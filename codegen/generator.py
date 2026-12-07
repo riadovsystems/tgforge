@@ -3,12 +3,13 @@
 This module holds the shared building blocks: naming (:func:`snake_case`, :func:`python_name`), type-ref →
 annotation mapping (:func:`annotation`), docs links (:func:`docs_url`), ruff-format-clean source snippets
 (:func:`string_literal`, :func:`docstring`) and the CLI that renders the package and writes it as bytes.
-Each generated module (``enums.py``, ``types.py``, ``methods.py``, …) is added to :func:`render` by its own item.
+:func:`render` returns every module of the package; ``__init__.py`` re-exports the others (DEC-021).
 """
 
 from __future__ import annotations
 
 import argparse
+import ast
 import keyword
 import re
 import sys
@@ -39,6 +40,7 @@ __all__ = [
     "UNION_STRATEGIES",
     "UPDATE_TYPE",
     "UPLOAD_CLASS",
+    "VERSION_NAME",
     "BaseError",
     "EnumAlias",
     "GenerationError",
@@ -53,6 +55,7 @@ __all__ = [
     "error_parent",
     "main",
     "member_tags",
+    "module_exports",
     "named_errors",
     "parameter_annotation",
     "python_name",
@@ -809,9 +812,16 @@ def _render_method(method: Method, aliases: dict[tuple[str, str], str], *, sync:
     return code[0] + docstring(_method_doc(method, ordered), indent=8) + "".join(code[1:])
 
 
+def _isort_key(name: str) -> tuple[int, str]:
+    """Ruff's isort order of imported names (``order-by-type``): ``CONSTANTS``, then ``Classes``, then the rest."""
+    if len(name) > 1 and name.isupper():
+        return 0, name.lower()
+    return (1 if name[:1].isupper() else 2), name.lower()
+
+
 def _import_block(module: str, names: Iterable[str]) -> str:
     """``from module import a, b`` sorted as ruff's isort does, wrapped one name per line when too long."""
-    ordered = sorted(set(names), key=str.lower)
+    ordered = sorted(set(names), key=_isort_key)
     if not ordered:
         return ""
     line = f"from {module} import {', '.join(ordered)}\n"
@@ -1265,14 +1275,46 @@ def _render_errors(spec: Spec, overrides: Overrides) -> str:
     return source
 
 
-def _render_init(spec: Spec) -> str:
+# --- __init__.py (DEC-021) ----------------------------------------------------------------------------------------
+
+VERSION_NAME = "BOT_API_VERSION"
+"""The one name ``__init__.py`` defines itself: the Bot API version of the spec."""
+
+
+def module_exports(source: bytes | str) -> list[str]:
+    """The ``__all__`` list of a rendered module (every generated module assigns it once, as a list literal)."""
+    for node in ast.parse(source).body:
+        if isinstance(node, ast.Assign) and [getattr(t, "id", None) for t in node.targets] == ["__all__"]:
+            return [ast.literal_eval(item) for item in node.value.elts]  # type: ignore[attr-defined]
+    raise GenerationError("generated module has no __all__")
+
+
+def _render_init(spec: Spec, modules: dict[str, str]) -> str:
+    """Re-export the public names of every other generated module, flat; a name in two modules fails generation."""
+    owners: dict[str, str] = {VERSION_NAME: "__init__.py"}
+    imports: list[str] = []
+    for path in sorted(modules):
+        names = module_exports(modules[path])
+        for name in names:
+            if name in owners:
+                raise GenerationError(f"{name!r} is exported by both {owners[name]} and {path}")
+            owners[name] = path
+        imports.append(_import_block(f"tgforge._generated.{path.removesuffix('.py')}", names))
     return (
         HEADER
-        + docstring(f"Telegram Bot API {spec.version} ({spec.release_date.isoformat()}), generated from the spec.")
+        + docstring(
+            f"Telegram Bot API {spec.version} ({spec.release_date.isoformat()}), generated from the spec.\n\n"
+            "Re-exports the public names of every generated module (DEC-021); ``BOT_API_VERSION`` is the spec's "
+            "version."
+        )
         + "\n"
-        + '__all__ = ["BOT_API_VERSION"]\n'
+        + "".join(imports)
         + "\n"
-        + f"BOT_API_VERSION = {string_literal(spec.version)}\n"
+        + "__all__ = [\n"
+        + "".join(f"    {string_literal(name)},\n" for name in sorted(owners))
+        + "]\n"
+        + "\n"
+        + f"{VERSION_NAME} = {string_literal(spec.version)}\n"
     )
 
 
@@ -1283,7 +1325,6 @@ def render(spec: Spec, overrides: Overrides | None = None) -> dict[str, bytes]:
     """
     overrides = Overrides() if overrides is None else overrides
     modules = {
-        "__init__.py": _render_init(spec),
         "enums.py": _render_enums(spec),
         "methods.py": _render_methods(spec),
         "types.py": _render_types(spec),
@@ -1294,6 +1335,7 @@ def render(spec: Spec, overrides: Overrides | None = None) -> dict[str, bytes]:
         modules["errors.py"] = _render_errors(spec, overrides)
     elif overrides.errors:
         raise GenerationError(f"overrides.yaml names errors, but the spec has no {RESPONSE_PARAMETERS} type")
+    modules["__init__.py"] = _render_init(spec, modules)
     return {path: modules[path].encode("utf-8") for path in sorted(modules)}
 
 

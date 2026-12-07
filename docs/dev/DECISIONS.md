@@ -584,3 +584,31 @@ and review in YAML.
 order as lookup order (silent shadowing); base classes in `overrides.yaml` (the hierarchy mirrors HTTP codes and is not
 a human edit); `tomllib` / JSON for overrides (no comments or long text as readable as YAML for hints, and the
 ROADMAP layout names `overrides.yaml`); `ruamel.yaml` (heavier, `msgspec.yaml` already targets PyYAML).
+
+## DEC-021. `_generated/__init__.py`: flat re-exports, one owner per name; CI rejects a stale package — `active`
+
+**Re-exports.** `__init__.py` imports every public name (the `__all__` of each rendered module: `enums`, `errors`,
+`methods`, `types`, `updates`, later `shortcuts`) with one explicit `from tgforge._generated.<module> import …` per
+module, and defines `BOT_API_VERSION`, the spec's version (`"10.5"`). Its `__all__` is generated: those names plus
+`BOT_API_VERSION`, sorted. The generator reads each module's `__all__` back from its rendered source (`ast`), so the
+list cannot drift from the modules. A name exported by two modules (or equal to `BOT_API_VERSION`) fails generation
+naming both modules; the per-module checks (enum alias vs type, DEC-015; error vs type, DEC-020; reserved names of
+`methods.py` / `updates.py`) stay and give the more specific message first. Imported names are ordered as ruff's
+isort does (`CONSTANTS`, `Classes`, then the rest), so the file is ruff-clean as written (DEC-014). `InputFile` is
+hand-written and is not re-exported here. The top-level `tgforge` package is unchanged: what it exposes is decided
+with `Bot` (stage 3 and later), and `tgforge.BOT_API_VERSION` stays `None` until the first generated release (DEC-002).
+
+**Checks.** `tests/test_generated_package.py` regenerates into a temp dir and compares the bytes and file set with the
+committed package, runs `ruff check` / `ruff format --check` on the committed package, checks every spec type and
+method exists (`Methods` and `SyncMethods`) and every re-export is the module's object. The earlier per-module
+"committed file is current" tests are folded into it. CI (`lint` job) regenerates and fails on `git diff --exit-code`
+or untracked files under `src/tgforge/_generated/`; it needs no network (the spec is committed).
+
+**Reason.** One import site (`from tgforge._generated import Message, Methods, BotBlocked`) for the hand-written layer
+of later stages; explicit imports instead of `*` keep type checkers and ruff exact; one owner per name makes the flat
+namespace safe as the spec grows.
+
+**Rejected.** Re-exporting modules only (`from tgforge._generated import types`: shadows the stdlib name in user
+code and pushes the clash problem to every caller); `from .module import *` (opaque to readers and some tools); no
+`__all__` (F401 on every import and an unclear public set); lazy `__getattr__` imports (the package is imported as a
+whole anyway, `methods.py` needs `types.py`).

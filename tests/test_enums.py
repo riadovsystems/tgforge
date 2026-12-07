@@ -1,8 +1,7 @@
-"""Tests for the generated ``enums.py``: alias naming, sharing, coverage of the spec and the committed module."""
+"""Tests for the generated ``enums.py``: alias naming, sharing and coverage of the spec."""
 
 from __future__ import annotations
 
-import ast
 import datetime
 import importlib
 import typing
@@ -10,12 +9,10 @@ from pathlib import Path
 
 import pytest
 from codegen.generator import GenerationError, alias_name, enum_aliases, render, tag_fields
-from codegen.overrides import load as load_overrides
 from codegen.spec import Field, Method, Primitive, Spec, TypeDef, decode
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = ROOT / "spec" / "bot_api.json"
-GENERATED = ROOT / "src" / "tgforge" / "_generated"
 
 STRING = Primitive(name="String")
 
@@ -130,11 +127,3 @@ def test_tag_fields_have_no_alias() -> None:
     enums = importlib.import_module("tgforge._generated.enums")
     for name in ("ChatMemberOwnerStatus", "BotCommandScopeChatType", "ReactionTypeEmojiType"):
         assert not hasattr(enums, name)
-
-
-def test_committed_package_is_up_to_date() -> None:
-    files = render(decode(SPEC.read_bytes()), load_overrides(SPEC.with_name("overrides.yaml")))
-    for path, data in files.items():
-        assert (GENERATED / path).read_bytes() == data, f"{path} is stale: rerun python -m codegen.generator"
-    tree = ast.parse(files["enums.py"])
-    assert ast.get_docstring(tree)

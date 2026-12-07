@@ -24,7 +24,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
   - [x] Cross-check: recorded fixture of a public machine-readable Bot API spec for the same version
     (`tests/fixtures/`, test-only, per DEC-001); compare method and type sets, fields/parameters, required flags and
     types. Verified by the cross-check test passing, with any intentional differences listed explicitly in the test.
-- [ ] Stage 2 — generator.
+- [x] Stage 2 — generator.
   - [x] Spec: discriminators and enum values. Parser extension adding new fields with defaults (DEC-006):
     for every union member, the tag field and its value (`type`/`status`/`source` described as `always “x”` or
     `must be x`); for string fields and parameters, the closed list of values stated in the description
@@ -65,7 +65,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     / `ServerError` and named errors (`ChatNotFound`, `MessageNotModified`, `BotBlocked`, …) whose message says what
     to do; a generated `error_for(code, description)` lookup. DEC entry. Verified by tests on the lookup table and on
     overrides validation errors.
-  - [ ] Completeness and reproducibility: generate everything into the committed `_generated/` package
+  - [x] Completeness and reproducibility: generate everything into the committed `_generated/` package
     (`__init__.py` re-exports, `BOT_API_VERSION` of the spec); tests that every spec type and method exists in the
     generated code, that regenerating into a temp dir yields identical bytes, and that `ruff check` / `ruff format
     --check` pass on it; a CI step that fails on a stale `_generated/`. Verified by the tests and a clean

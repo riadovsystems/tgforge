@@ -262,13 +262,11 @@ def test_render_is_deterministic_and_lf() -> None:
     spec = decode(SPEC.read_bytes())
     files = render(spec)
     assert files == render(spec)
-    assert {"__init__.py", "enums.py", "methods.py", "types.py"} <= set(files)
+    assert set(files) == {"__init__.py", "enums.py", "errors.py", "methods.py", "types.py", "updates.py"}
     for data in files.values():
         assert data.startswith(HEADER.encode())
         assert b"\r" not in data and data.endswith(b"\n") and not data.endswith(b"\n\n")
-    namespace: dict[str, object] = {}
-    exec(compile(files["__init__.py"], "__init__.py", "exec"), namespace)  # noqa: S102 - our own output
-    assert namespace["BOT_API_VERSION"] == spec.version
+    assert f'\nBOT_API_VERSION = "{spec.version}"\n'.encode() in files["__init__.py"]
 
 
 def test_cli_writes_package(tmp_path: Path) -> None:
@@ -285,10 +283,6 @@ def test_cli_writes_package(tmp_path: Path) -> None:
         assert (out / path).read_bytes() == data
     assert not stale.exists()
     assert keep.read_bytes() == b"Y = 2\n"
-    check = _ruff("format", "--check", str(out))
-    assert check.returncode == 0, check.stdout + check.stderr
-    lint = _ruff("check", "--no-cache", str(out))
-    assert lint.returncode == 0, lint.stdout + lint.stderr
 
 
 def test_cli_reports_bad_spec(tmp_path: Path, capsys) -> None:

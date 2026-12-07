@@ -47,10 +47,6 @@ def _module(*errors: ErrorDef) -> types.ModuleType:
 # --- the committed module ------------------------------------------------------------------------------------------
 
 
-def test_committed_module_matches_the_generator() -> None:
-    assert render(SPEC, OVERRIDES)["errors.py"] == (ROOT / "src" / "tgforge" / "_generated" / "errors.py").read_bytes()
-
-
 def test_hierarchy() -> None:
     for name in ("BadRequest", "Unauthorized", "Forbidden", "NotFound", "Conflict", "TooManyRequests", "ServerError"):
         assert getattr(e, name).__mro__[1] is e.TelegramError, name

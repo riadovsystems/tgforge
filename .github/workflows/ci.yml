@@ -16,6 +16,12 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - run: uv run --group dev ruff check .
       - run: uv run --group dev ruff format --check .
+      - name: Generated code is up to date
+        run: |
+          uv run --group dev python -m codegen.generator --spec spec/bot_api.json --out src/tgforge/_generated
+          git diff --exit-code -- src/tgforge/_generated/
+          untracked=$(git ls-files --others --exclude-standard -- src/tgforge/_generated/)
+          test -z "$untracked" || { echo "untracked generated files: $untracked"; exit 1; }
 
   test:
     runs-on: ubuntu-latest
