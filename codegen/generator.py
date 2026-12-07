@@ -1064,7 +1064,9 @@ def _render_methods(spec: Spec, plans: list[ShortcutPlan]) -> str:
 
 # --- shortcuts (DEC-034, DEC-035) ---------------------------------------------------------------------------------
 
-BOT_MEMBERS = frozenset({"call", "close_client", "include", "middleware", "on_error", "run_polling", "stop_polling"})
+BOT_MEMBERS = frozenset(
+    {"call", "close_client", "include", "middleware", "on_error", "process_update", "run_polling", "stop_polling"}
+)
 """Public members ``Bot`` and ``AsyncBot`` define by hand (``tgforge.bot``); no shortcut or decorator may take them.
 
 Dunders and private names need no entry: a shortcut name is snake_case without a leading underscore. A test keeps

@@ -30,6 +30,10 @@ backoff, ``Unauthorized`` and ``Conflict`` end it (DEC-046, DEC-062). Updates ar
 (``Bot``) or tasks (``AsyncBot``) at a time; stopping, Ctrl+C included, waits for the handlers in flight and confirms
 the handled updates (DEC-047, DEC-063).
 
+For a webhook served by a web framework, ``bot.process_update(body)`` (awaited on ``AsyncBot``) dispatches one update
+from the request body (bytes, ``str``, a decoded ``dict`` or an ``Update``) in the caller's thread or task, and
+:func:`tgforge.webhook.check_secret_token` checks the ``X-Telegram-Bot-Api-Secret-Token`` header (DEC-048, DEC-064).
+
 An error answer raises the ``TelegramError`` subclass from ``error_for`` (DEC-020); a network failure, a timeout or an
 answer that is not an envelope raises a :class:`tgforge.transport.TransportError` (DEC-023). Only a request that never
 left the bot is retried (``connect_retries=``, DEC-045): ``httpx.ConnectError`` (connection refused or reset while
@@ -319,27 +323,46 @@ class _BotCore:
         """
         updates = _UpdateBatch()
         for raw in _RAW_LIST_DECODER.decode(result):
-            try:
-                updates.append(_UPDATE_DECODER.decode(raw))
-                continue
-            except msgspec.DecodeError as exc:  # a ValidationError: raw is valid JSON
-                error = exc
-            reason = redact_token(str(error), self._token)
-            update: Update | None = None
-            try:
-                update_id = _UPDATE_ID_DECODER.decode(raw).update_id
-            except msgspec.DecodeError:
-                _logger.warning("getUpdates: skipped an update without a readable update_id: %s", reason)
-            else:
-                _logger.warning(
-                    "getUpdates: update %d is returned without a kind, it failed to decode: %s", update_id, reason
-                )
-                update = Update(update_id=update_id)
+            update, undecodable = self._decode_update(raw, raw, "getUpdates", "returned")
+            if update is not None:
                 updates.append(update)
-            undecodable = UndecodableUpdate(msgspec.json.decode(raw), update, reason)
-            undecodable.__cause__ = error
-            updates.undecodable.append(undecodable)
+            if undecodable is not None:
+                updates.undecodable.append(undecodable)
         return updates
+
+    def _decode_update(
+        self, raw: bytes | msgspec.Raw, body: object, where: str, done: str
+    ) -> tuple[Update | None, UndecodableUpdate | None]:
+        """One update from its JSON ``raw``: ``(update, None)`` or, when it fails to decode, ``(kind-less update,
+        UndecodableUpdate)``.
+
+        The kind-less ``Update(update_id=…)`` is ``None`` when even the ``update_id`` cannot be read. A warning naming
+        ``where`` (``getUpdates``, ``process_update``) and what is ``done`` with the update is logged (DEC-029); the
+        :class:`~tgforge.errors.UndecodableUpdate` carries the decoded JSON, or ``body`` as it was given when ``raw`` is
+        not JSON at all (a webhook body, DEC-048), and chains the ``msgspec`` error.
+        """
+        try:
+            return _UPDATE_DECODER.decode(raw), None
+        except msgspec.DecodeError as exc:  # a ValidationError, or malformed JSON in a webhook body
+            error = exc
+        reason = redact_token(str(error), self._token)
+        update: Update | None = None
+        try:
+            update_id = _UPDATE_ID_DECODER.decode(raw).update_id
+        except msgspec.DecodeError:
+            _logger.warning("%s: skipped an update without a readable update_id: %s", where, reason)
+        else:
+            _logger.warning(
+                "%s: update %d is %s without a kind, it failed to decode: %s", where, update_id, done, reason
+            )
+            update = Update(update_id=update_id)
+        try:
+            payload: Any = msgspec.json.decode(raw)
+        except msgspec.DecodeError:  # not JSON: the body as it was given
+            payload = body
+        undecodable = UndecodableUpdate(payload, update, reason)
+        undecodable.__cause__ = error
+        return update, undecodable
 
     def _bad_response(self, method: str, response: httpx.Response, reason: str) -> BadResponse:
         text = redact_token(response.content.decode("utf-8", errors="replace"), self._token)

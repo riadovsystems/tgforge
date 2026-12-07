@@ -55,6 +55,10 @@ queues up beyond the batch in hand; ``workers=1`` is strictly sequential. ``stop
 bots), ``KeyboardInterrupt`` (on ``AsyncBot``: the polling task cancelled, which is what ``asyncio.run`` does on
 Ctrl+C) or a ``BaseException`` from a handler stop taking updates, wait for the handlers in flight and confirm the
 offset of the updates handed out with a last ``getUpdates(offset=…, limit=1, timeout=0)``.
+
+``process_update(data)`` (awaited on ``AsyncBot``, DEC-048, DEC-064) dispatches one webhook update in the caller's own
+thread or task, no workers: the body is decoded like a ``getUpdates`` entry, and one that fails reaches the error
+handler as an :class:`UndecodableUpdate`.
 """
 
 from __future__ import annotations
@@ -68,6 +72,8 @@ import queue
 import threading
 from collections.abc import Awaitable, Callable, Coroutine, Iterator, Sequence
 from typing import TYPE_CHECKING, Any, ClassVar, Final, NamedTuple, TypeVar
+
+import msgspec
 
 from tgforge._generated.errors import ServerError, TooManyRequests
 from tgforge._generated.types import BotFullInfo, ChatMember, Update
@@ -432,6 +438,26 @@ class _Dispatcher:
         for error in _undecodable(updates):
             yield None, functools.partial(report, error, error.update)
 
+    def _webhook_update(
+        self, data: bytes | bytearray | str | dict[str, Any] | Update
+    ) -> tuple[Update | None, UndecodableUpdate | None]:
+        """The update of ``process_update``'s ``data`` (DEC-064): ``(update, None)``, or for a body that fails to decode
+        ``(kind-less update or None, UndecodableUpdate)``, decoded and logged like a ``getUpdates`` entry (DEC-029)."""
+        if isinstance(data, Update):
+            return data, None
+        if isinstance(data, (bytes, bytearray)):
+            raw = bytes(data)
+        elif isinstance(data, str):
+            raw = data.encode("utf-8", "surrogatepass")  # a lone surrogate fails to decode below, as invalid JSON
+        elif isinstance(data, dict):
+            raw = msgspec.json.encode(data)  # a TypeError for a dict that is not JSON data (a datetime value, say)
+        else:
+            raise TypeError(
+                "process_update takes the request body as bytes or str, the decoded JSON as a dict, or an Update, "
+                f"not {type(data).__name__}"
+            )
+        return self._decode_update(raw, data, "process_update", "dispatched")  # type: ignore[attr-defined]  # _BotCore
+
     def _confirm_failed(self, error: Exception, offset: int) -> None:
         """The last ``getUpdates`` of a shutdown failed: a warning, nothing raised (DEC-063)."""
         _logger.warning(
@@ -742,6 +768,33 @@ class _SyncDispatcher(_Dispatcher):
         if self._polling:
             self._polling_stop.set()
 
+    def process_update(self, data: bytes | bytearray | str | dict[str, Any] | Update, /) -> None:
+        """Dispatch one update received by a webhook (DEC-048); for a web framework's view.
+
+        ``data`` is the request body as it came (``bytes`` or ``str``), the body decoded as JSON (a ``dict``), or an
+        :class:`~tgforge.types.Update`. The update goes through middleware, the first matching handler and the error
+        handler, as with :meth:`run_polling`, but right here, in the calling thread: no workers (the web server has its
+        own), and this returns when the handler is done. A body that cannot be decoded (not JSON, or not an update this
+        version knows how to read) is logged as a warning and reaches the error handler as an
+        :class:`~tgforge.errors.UndecodableUpdate`; when its ``update_id`` can be read, the kind-less
+        ``Update(update_id=…)`` goes through middleware first. Exceptions of handlers do not leave here (DEC-044), so
+        the view can always answer 200 and Telegram does not send the update again. Any other type of ``data``, or a
+        ``dict`` holding values that are not JSON data, is a ``TypeError``.
+
+        Check the ``X-Telegram-Bot-Api-Secret-Token`` header with :func:`tgforge.webhook.check_secret_token` before
+        calling this::
+
+            if not check_secret_token(request.headers.get(SECRET_TOKEN_HEADER), SECRET):
+                return Response(status=403)
+            bot.process_update(request.get_data())
+            return Response(status=200)
+        """
+        update, undecodable = self._webhook_update(data)
+        if update is not None:
+            self._dispatch(update)
+        if undecodable is not None:
+            self._report(undecodable, update)
+
     def _dispatch_updates(self, updates: list[Update]) -> None:
         """Dispatch a ``getUpdates`` batch in order, then report its undecodable updates to the error handler."""
         for _, work in self._batch_work(updates):
@@ -981,6 +1034,27 @@ class _AsyncDispatcher(_Dispatcher):
         else:  # asyncio.Event is not thread-safe: wake the pause from its own loop
             with contextlib.suppress(RuntimeError):  # the loop closed meanwhile: nothing left to stop
                 loop.call_soon_threadsafe(stop.set)
+
+    async def process_update(self, data: bytes | bytearray | str | dict[str, Any] | Update, /) -> None:
+        """Dispatch one update received by a webhook (DEC-048); for a web framework's view.
+
+        The same as :meth:`tgforge.bot.Bot.process_update`, awaited: ``data`` is the request body (``bytes`` or
+        ``str``), the decoded JSON (a ``dict``) or an :class:`~tgforge.types.Update`; the update goes through
+        middleware, the first matching handler and the error handler in the calling task (no workers), and this
+        returns when the handler is done. An undecodable body reaches the error handler as an
+        :class:`~tgforge.errors.UndecodableUpdate`; handler exceptions do not leave here. Check the secret header with
+        :func:`tgforge.webhook.check_secret_token` first::
+
+            if not check_secret_token(request.headers.get(SECRET_TOKEN_HEADER), SECRET):
+                return Response(status_code=403)
+            await bot.process_update(await request.body())
+            return Response(status_code=200)
+        """
+        update, undecodable = self._webhook_update(data)
+        if update is not None:
+            await self._dispatch(update)
+        if undecodable is not None:
+            await self._report(undecodable, update)
 
     async def _dispatch_updates(self, updates: list[Update]) -> None:
         """Dispatch a ``getUpdates`` batch in order, then report its undecodable updates to the error handler."""

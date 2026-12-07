@@ -1557,6 +1557,8 @@ both covers them without making `aiohttp` or another server a dependency of ever
 **Rejected.** Building blocks only (every user writes the same server); depending on `aiohttp` / `starlette`
 (DEC-003: the runtime dependencies are `httpx` and `msgspec`); a full HTTP server implementation (only one POST endpoint is needed).
 
+→ `process_update`, the decoding of bodies and `tgforge.webhook.check_secret_token` are in DEC-064.
+
 ## DEC-049. `answer_widget`: `answerWidgetQuery` on a `WidgetQuery` or `SharedWidgetQuery` — `active`
 
 Maintainer approval (2026-12-07), naming per DEC-039.
@@ -2263,3 +2265,60 @@ semantics); an unbounded queue or fetching ahead of free workers (DEC-047: backp
 swallowing `KeyboardInterrupt` and returning normally (code after `run_polling` would run as if `stop_polling()` had
 been called; DEC-044 never catches it); confirming with no `limit` (up to 100 updates fetched for nothing); confirming
 after an error that ended polling; per-chat ordering (DEC-047).
+
+## DEC-064. Webhook building blocks: `process_update(data, /)`, `tgforge.webhook.check_secret_token` — `active`
+
+Implements the building blocks of DEC-048 (backlog item "Webhook building blocks"); `run_webhook` is the next item.
+
+**`process_update`.** `bot.process_update(data, /)` on both bots (awaited on `AsyncBot`), hand-written in
+`tgforge.dispatcher` next to `run_polling`, listed in the generator's `BOT_MEMBERS`; DEC-031's identical-API test covers
+it as an awaited member. `data` is one required positional-only parameter (DEC-051; like `include` and `middleware`):
+`bytes` or `bytearray` (the body as frameworks give it: Flask `request.get_data()`, Starlette `await request.body()`,
+aiohttp `await request.read()`, Django `request.body`), `str` (a body some framework already decoded as text), a
+`dict` (the body decoded as JSON, `request.json`) or an `Update`. Any other type is a `TypeError` (a bug in the view,
+not a bad body); `memoryview` and other `Mapping`s are not taken, to keep the annotation short and exact. It returns
+`None`: whether a handler ran is not a public contract (as DEC-059 decided for `call_next`), and a view answers 200
+either way.
+
+**Decoding.** Bytes and `str` (encoded as UTF-8; a lone surrogate passes through as invalid input) and a `dict` (encoded
+back to JSON with `msgspec`) all go through the very decoder of `getUpdates` entries: `_BotCore._decode_update`, split
+out of `_decode_updates`, so a webhook update and a polled one can never be read differently. A `dict` holding a
+value `msgspec` cannot encode is a `TypeError` from the encoder (it did not come from a JSON body). An `Update` is
+dispatched as it is.
+
+**Undecodable bodies.** As a `getUpdates` entry (DEC-029, DEC-060): a `WARNING` on `tgforge.bot` prefixed
+`process_update:`; when the `update_id` can be read, the kind-less `Update(update_id=…)` is dispatched through
+middleware first, then the `UndecodableUpdate` is reported to `on_error` with it, otherwise only the report with
+`None`. New for bodies: malformed JSON (`msgspec.DecodeError`, not only `ValidationError`) is undecodable too, and then
+`UndecodableUpdate.raw` is the body exactly as given (`bytes` / `str`), since there is no decoded JSON. Without an error
+handler the warning is the one report (DEC-060). Handler exceptions are contained by `_dispatch` (DEC-044), so
+`process_update` raises only for a wrong `data` type and `BaseException`s; the view can answer 200 and Telegram does
+not redeliver.
+
+**Where it runs.** In the caller's thread (`Bot`) or task (`AsyncBot`), no workers and no queue (DEC-047): the web server
+already has its own concurrency, and the call returns when the handler is done, so a framework's request timeout
+covers the handler. Concurrent calls from several server threads share only state that is already safe (DEC-063: the
+`get_me()` lock, read-only registries).
+
+**Secret token.** A new public submodule `tgforge.webhook` (DEC-033: later stages may add a submodule; the top level
+is unchanged; it is imported as an attribute of the package like `tgforge.router`), `__all__ = ["SECRET_TOKEN_HEADER",
+"check_secret_token"]`. `SECRET_TOKEN_HEADER = "X-Telegram-Bot-Api-Secret-Token"`.
+`check_secret_token(header, secret_token) -> bool`: both required, positional (DEC-051); `header` is the header value
+as `str`, `bytes` (raw ASGI headers) or `None` (no header), `secret_token` the value given to `setWebhook`. Compared as
+bytes with `hmac.compare_digest` (constant time; `str` header encoded as UTF-8 so a non-ASCII header is a plain
+mismatch, not the `TypeError` `compare_digest` raises for non-ASCII `str`). A missing header is `False`. A
+`secret_token` `setWebhook` would reject (not 1-256 characters of `A-Za-z0-9_-`) is a `ValueError` whose message does not
+include the value; a non-`str` secret or a `header` of another type is a `TypeError`. Header lookup (case-insensitive)
+is the framework's job. The name follows the Bot API parameter `secret_token`; a function, not a bot method, because
+the bot does not know the secret when the user calls `set_webhook` themselves (`run_webhook` will use the same
+function with the secret it sets). `tgforge.webhook` is also where `run_webhook`'s server code can live.
+
+**Reason.** One decoding path for polling and webhooks keeps DEC-029 / DEC-044 true for both; returning nothing and
+containing handler errors makes the obvious view (check, process, answer 200) correct; a module-level check works
+with any framework and with secrets the bot never saw.
+
+**Rejected.** A `secret_token=` parameter on `process_update` (mixes transport checks into dispatch; the view must
+answer 403 itself anyway); a bot method `bot.check_secret_token(...)` (the bot does not hold the secret); returning
+whether a handler ran (above); `msgspec.convert` for a `dict` (a second decoding path that could disagree with the
+JSON one); raising for a malformed body (a 500 makes Telegram resend the same bad body); running `process_update`
+in the polling workers (DEC-047 says the caller's thread or task).

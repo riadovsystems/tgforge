@@ -13,7 +13,7 @@ import inspect
 import json
 import signal
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -355,12 +355,24 @@ def test_async_stop_interrupts_a_long_poll_in_progress() -> None:
     assert script.confirmations == [confirmation(2)]
 
 
+@pytest.fixture
+def default_sigint() -> Iterator[None]:
+    """Python's own SIGINT handler for the test, whatever the runner inherited (an ignored SIGINT, a CI wrapper's
+    handler): ``KeyboardInterrupt`` on ``Bot``; ``asyncio.run`` installs its cancelling handler only over this one."""
+    previous = signal.signal(signal.SIGINT, signal.default_int_handler)
+    try:
+        yield
+    finally:
+        signal.signal(signal.SIGINT, previous)
+
+
 def interrupt(request: httpx.Request) -> httpx.Response:
     """Ctrl+C while ``getUpdates`` is out: a real SIGINT (``asyncio.run`` cancels the polling task on it)."""
     signal.raise_signal(signal.SIGINT)  # Bot: KeyboardInterrupt here; AsyncBot: the polling task is cancelled
     return httpx.Response(200, json={"ok": True, "result": []})
 
 
+@pytest.mark.usefixtures("default_sigint")
 def test_keyboard_interrupt_waits_confirms_and_is_raised(flavor: Flavor, joining: threading.Event) -> None:
     log: list[str] = []
     script = Logged(log, batch(message(1, "slow")), interrupt)

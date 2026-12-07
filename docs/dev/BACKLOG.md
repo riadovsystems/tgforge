@@ -237,7 +237,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `Bot` and `AsyncBot` over `httpx.MockTransport`; a test that every shortcut of `overrides.yaml` exists on both
     bots with equal signatures apart from `async` and that no shortcut name is a spec method. Verified by the tests
     and `git status` clean after regenerating.
-- [ ] Stage 5 — dispatcher (DEC-041 … DEC-048, DEC-050, DEC-052 … DEC-063).
+- [ ] Stage 5 — dispatcher (DEC-041 … DEC-048, DEC-050, DEC-052 … DEC-064).
   - [x] Split stage 5 into items: maintainer decisions recorded in DEC-041 … DEC-048 and ROADMAP.
   - [x] `answer_widget` shortcut (`answerWidgetQuery`, approved 2026-12-07; DEC-039 naming): `overrides.yaml` entry
     with target `WidgetQuery`, `widget_query_id` ← `id`, `data` keyword-only as generated; fill checked against the
@@ -322,7 +322,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     Verified by tests with blocking handlers (events / barriers, no real sleeps): two handlers run at once with
     `workers=2`, never more than `workers`, strictly sequential with `workers=1`, shutdown waits for an in-flight
     handler, the confirming `getUpdates` sent with the right offset, for both bots.
-  - [ ] Webhook building blocks (DEC-048): `process_update(data)` (bytes / `dict` / `Update`, awaited on `AsyncBot`)
+  - [x] Webhook building blocks (DEC-048, DEC-064): `process_update(data)` (bytes / `dict` / `Update`, awaited on `AsyncBot`)
     through middleware, handlers and `on_error`; an undecodable body → `UndecodableUpdate`; a constant-time
     secret-token check helper (names fixed in the DEC entry). Verified by tests for both bots: the recorded update
     samples as bytes, dict and `Update` reaching the same handler, a malformed body reaching `on_error`, the secret
