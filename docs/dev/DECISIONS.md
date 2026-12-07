@@ -3409,7 +3409,7 @@ payload, a random sample, stats), opt-in, after the pilot bot (stage 11). Not pa
 
 ## DEC-097. DEC-083 withdrawn: `AsyncBot` keeps the handover-time state lock of DEC-078 — `active`
 
-Maintainer decision (2026-12-08), first item of stage 7. Replaces DEC-083; DEC-078 stands as written.
+Orchestrator decision (2026-12-08), reported to the maintainer; first item of stage 7. Replaces DEC-083; DEC-078 stands as written.
 
 **Rule.** On `AsyncBot` the per-key state lock is still awaited when the update's `ctx` is handed to a middleware, the
 handler or the error handler, or its session to a `state=` check (DEC-078): declaring `ctx` serializes the updates of
