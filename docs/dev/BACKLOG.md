@@ -409,7 +409,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     the run, a handler calling `bot.state(...)` for its own key not deadlocking, and a `bot.state(...).set(...)` from
     another thread while a handler holds the session: overwritten by the session save when the handler changed
     `ctx.state` / `ctx.data`, kept when it changed nothing.
-  - [ ] SQLite storage (DEC-071, standard library `sqlite3`): `SqliteStorage(path, *, ttl=None, clock=time.time)` in
+  - [x] SQLite storage (DEC-071, standard library `sqlite3`): `SqliteStorage(path, *, ttl=None, clock=time.time)` in
     `tgforge.state`, a sync blocking `Storage` (on `AsyncBot` run through `asyncio.to_thread`); one table
     `(key TEXT PRIMARY KEY, value BLOB, expires REAL)` created on first use, expired rows ignored on read and removed on
     write; safe across threads (one connection behind a lock); `close()` and context manager. New DEC entry. Verified

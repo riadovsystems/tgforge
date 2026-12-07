@@ -60,3 +60,13 @@ def _check_ttl(ttl: object) -> float | None:
     if not (ttl > 0 and math.isfinite(ttl)):
         raise ValueError(f"ttl must be a positive, finite number of seconds (or None for no expiry), not {ttl!r}")
     return float(ttl)
+
+
+def _check_key(key: object) -> None:
+    if not isinstance(key, str):
+        raise TypeError(f"a storage key must be str, not {type(key).__name__}")
+
+
+def _check_value(value: object) -> None:
+    if not isinstance(value, bytes):
+        raise TypeError(f"a storage record must be bytes, not {type(value).__name__}")

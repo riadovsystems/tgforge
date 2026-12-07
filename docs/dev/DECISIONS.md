@@ -2965,3 +2965,44 @@ in the property (a contended key would have to fail or block the loop); on `Asyn
 take the lock at a read (the maintainer chose lazy reads for `MemoryStorage`, DEC-076); releasing before the error
 handler (a second update could read the stored record while the error handler still looks at the unsaved one, and on
 `Bot` the error handler's own lazy read would take the lock again).
+
+## DEC-079. `SqliteStorage`: one lazily opened connection behind a lock, one table checked by its columns, expiry stored per row — `active`
+
+Implements DEC-071 (backlog item "SQLite storage").
+
+**Shape.** `SqliteStorage(path, *, ttl=None, clock=time.time)` in `tgforge.state` (module `_sqlite`): `path` a `str` or
+an `os.PathLike` of `str` (a `bytes` path is a `TypeError`), `":memory:"` included (a database of that storage only).
+A sync `Storage` that counts as blocking (`nonblocking = False`, spelled out): `Bot` calls it in its worker threads,
+`AsyncBot` through `asyncio.to_thread` (DEC-075). Only the standard library `sqlite3`; runtime dependencies unchanged.
+
+**Connection.** Nothing is opened at construction (a bot module can build its storage at import without creating a
+file); the first `get` / `set` / `delete` opens one connection (`check_same_thread=False`, `isolation_level=None`)
+shared by all threads behind one `threading.Lock`, held for one statement or one write transaction. A failed open (a
+bad path, an incompatible table) closes the connection and raises; the next call tries again. Default journal mode
+(no WAL: it would leave `-wal` / `-shm` files next to the user's database and changes a database-wide setting) and
+`sqlite3`'s default 5 s busy timeout for another process holding the file.
+
+**Schema.** One table `tgforge_state (key TEXT PRIMARY KEY NOT NULL, value BLOB NOT NULL, expires REAL) WITHOUT ROWID`
+and a partial index on `expires` (rows with an expiry only), created in a `BEGIN IMMEDIATE` transaction on first use
+when the database has no such table, so the file may hold the application's own tables. The schema's version is its
+column list, checked on open (`PRAGMA table_info`): a table of another shape is a `RuntimeError` naming both column
+lists. `PRAGMA user_version` is not used: it belongs to the whole database, and an application sharing the file may use
+it for its own migrations. A later layout change adds a migration keyed on the old column list.
+
+**Expiry.** `expires` is the absolute time (`clock() + ttl`) stored with the row, `NULL` without `ttl`; so a row keeps
+the expiry it was written with whatever `ttl` a later storage on the file has. A row with `clock() >= expires` reads as
+missing (not deleted on read: a read stays a read); every write (`set` or `delete`) removes the expired rows in the same
+`BEGIN IMMEDIATE` transaction as the write, through the index, so abandoned dialogs do not pile up and a failed sweep
+rolls the write back. `clock=` defaults to `time.time`, not `time.monotonic` (MemoryStorage's): the stored time must
+mean the same to the next process.
+
+**Closing.** `close()` (idempotent) and a context manager; any use after `close()` is a `RuntimeError`, even when the
+storage was never opened. The bots never close a storage: the application that made it does.
+
+**Reason.** One connection behind a lock is the simplest way to be safe across `Bot`'s workers and `to_thread` with
+`sqlite3` (a connection per thread would leak with `to_thread`'s pool); SQLite serializes writers anyway.
+
+**Rejected.** A connection per thread (threads of `asyncio.to_thread` come and go, closing their connections needs
+bookkeeping); deleting expired rows on read (a read would write, and take the write lock); a sweep only every N writes
+(the index makes each sweep proportional to what it removes); `user_version` for the schema version (shared with the
+application); WAL mode by default.

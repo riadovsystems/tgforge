@@ -7,7 +7,7 @@ import time
 from collections.abc import Callable
 from typing import ClassVar
 
-from tgforge.state._storage import _check_ttl
+from tgforge.state._storage import _check_key, _check_ttl, _check_value
 
 __all__ = ["MemoryStorage"]
 
@@ -55,8 +55,7 @@ class MemoryStorage:
     def set(self, key: str, value: bytes, /) -> None:
         """Store ``value`` under ``key``; with ``ttl`` the key expires ``ttl`` seconds from now."""
         _check_key(key)
-        if not isinstance(value, bytes):
-            raise TypeError(f"a storage record must be bytes, not {type(value).__name__}")
+        _check_value(value)
         with self._lock:
             if self._ttl is None:
                 self._records[key] = (value, None)
@@ -80,8 +79,3 @@ class MemoryStorage:
 
     def __repr__(self) -> str:
         return f"MemoryStorage(ttl={self._ttl!r})"
-
-
-def _check_key(key: object) -> None:
-    if not isinstance(key, str):
-        raise TypeError(f"a storage key must be str, not {type(key).__name__}")
