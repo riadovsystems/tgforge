@@ -1748,6 +1748,7 @@ spec); the content list in `overrides.yaml` (a second schema for one closed list
 
 → `commands=` joins the `Message` decorators (after `content=`, before `func=`) in DEC-054.
 → `text=` and `regexp=` join them (after `commands=`, before `func=`) in DEC-055.
+→ `data=` and `prefix=` join `on_callback_query` (after `chat_type=`, before `func=`) in DEC-056.
 
 ## DEC-054. `commands=`: the text's leading command entity, case-insensitive, one lazy cached `get_me()` — `active`
 
@@ -1834,3 +1835,34 @@ patterns cover it without a new parameter); `re.match` or `re.fullmatch` (DEC-05
 pattern); compiling patterns at each update (an invalid pattern would fail on the first message instead of at import);
 `text=` / `regexp=` on `on_inline_query` reading `query` (a different field under the same name; it can be its own
 argument later if wanted).
+
+## DEC-056. `data=` and `prefix=`: `CallbackQuery.data` only, exact and `str.startswith`, 1-64-byte values — `active`
+
+Implements `data=` and `prefix=` of DEC-042 (backlog item "`data=` and `prefix=` for callback queries") on the engine
+of DEC-053.
+
+**Match.** `data=` passes when `CallbackQuery.data` equals one of the values exactly (case and whitespace count, like
+`text=`); `prefix=` when it starts with one of them (`str.startswith`, so `prefix="order:"` matches
+`"order:42:confirm"`, and a value matches itself). A list is OR; both given are AND, like any two filters. A query
+without `data` (a game button: `game_short_name` instead) never matches either; `func=` filters it. Neither reads the
+originating message, so a query from an inaccessible or inline message is matched by its data alone. No I/O.
+
+**Values.** One `str` or a non-empty list / tuple of them (DEC-053's string-filter rule), annotated
+`str | Sequence[str] | None`, keyword-only (DEC-051). Since `callback_data` is 1-64 bytes, an empty string is a
+`ValueError` (`data=""` could never match, and `prefix=""` would match every query with data — said with
+`func=lambda q: q.data is not None`), and so is a value longer than 64 bytes in UTF-8 (it could never match). Checked
+when the decorator is called.
+
+**Where.** Only on the decorator whose payload is `CallbackQuery` (`on_callback_query`), checked after `chat_type=` and
+before `func=` (engine order: `chat_type`, `content`, `commands`, `text`, `regexp`, `data`, `prefix`, `func`). The
+generator adds them by payload type (`CALLBACK_QUERY_TYPE`) and fails generation if `CallbackQuery.data` stops being an
+optional `String`, so a spec change cannot silently leave the filter reading a missing field.
+`WidgetQuery.data` and `SharedWidgetQuery.data` ("data of the query", sent by a widget, not a button's callback data)
+do not take them: the item and ROADMAP scope these filters to callback queries, and widget queries carry a `type`
+union a data filter would have to account for. Adding them later is additive (new keyword arguments on two
+decorators); `func=` covers them until then.
+
+**Rejected.** Regular expressions on the data (`regexp=` stays a message-text filter, DEC-055; `func=` or a structured
+callback-data helper can come later); stripping or case-folding; `prefix=""` meaning "has data" (a hidden special
+case); a separate `data_prefix=` name (ROADMAP fixes `prefix=`); parsing the data (`"order:42"` → fields), which is
+a callback-data factory, not a filter.

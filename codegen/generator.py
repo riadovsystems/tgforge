@@ -1667,14 +1667,34 @@ def chat_type_plans(spec: Spec) -> dict[str, ChatTypePlan]:
     return plans
 
 
+CALLBACK_QUERY_TYPE = "CallbackQuery"
+"""The payload type whose optional ``String`` field :data:`CALLBACK_DATA_FIELD` ``data=`` and ``prefix=`` read
+(DEC-056)."""
+CALLBACK_DATA_FIELD = "data"
+
+
+def _check_callback_data(spec: Spec) -> None:
+    """Fail generation if ``CallbackQuery`` exists but its ``data`` is no longer an optional string (DEC-056)."""
+    callback = next((t for t in spec.types if t.name == CALLBACK_QUERY_TYPE), None)
+    if callback is None:
+        return
+    field = next((f for f in callback.fields if f.name == CALLBACK_DATA_FIELD), None)
+    if field is None or field.type != _STRING or field.required:
+        raise GenerationError(
+            f"{CALLBACK_QUERY_TYPE}.{CALLBACK_DATA_FIELD}: data= and prefix= expect an optional String field"
+        )
+
+
 def kind_filters(spec: Spec) -> dict[str, list[str]]:
     """Update kind → the filters its decorator takes, in signature order (DEC-042, DEC-053).
 
     ``chat_type`` where the payload carries its chat (:func:`chat_type_plans`), ``content``, ``commands``, ``text``
-    and ``regexp`` where the payload is a ``Message`` (DEC-054, DEC-055), and ``func`` on every decorator, always last.
+    and ``regexp`` where the payload is a ``Message`` (DEC-054, DEC-055), ``data`` and ``prefix`` where it is a
+    ``CallbackQuery`` (DEC-056), and ``func`` on every decorator, always last.
     """
     chat = chat_type_plans(spec)
     content = bool(message_content_fields(spec))
+    _check_callback_data(spec)
     table: dict[str, list[str]] = {}
     for kind in update_kinds(spec):
         names: list[str] = []
@@ -1684,6 +1704,8 @@ def kind_filters(spec: Spec) -> dict[str, list[str]]:
             names.append("content")
         if kind.payload == MESSAGE_TYPE:
             names += ["commands", "text", "regexp"]
+        if kind.payload == CALLBACK_QUERY_TYPE:
+            names += ["data", "prefix"]
         table[kind.name] = [*names, "func"]
     return table
 
@@ -1742,6 +1764,16 @@ def _decorator_doc(kind: UpdateKindPlan, description: str, filters: list[str], *
             "- regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that "
             "``re.search`` finds in the message text; the caption of a media message is not matched."
         )
+    if "data" in filters:
+        lines.append(
+            "- data: Optional. The callback data of the button, matched exactly; a query without data (a game) never "
+            "matches."
+        )
+    if "prefix" in filters:
+        lines.append(
+            '- prefix: Optional. A string the callback data starts with (``"order:"`` matches ``"order:42:confirm"``); '
+            "a query without data never matches."
+        )
     lines += [
         f"- func: Optional. A callable taking the ``{kind.payload}``; the handler runs only if it returns a true "
         f"value. It is {func}, and runs after the other filters.",
@@ -1766,6 +1798,8 @@ def _filter_params(kind: UpdateKindPlan, filters: list[str], chat: dict[str, Cha
             params.append("text: str | Sequence[str] | None = None")
         elif name == "regexp":
             params.append("regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None")
+        elif name in ("data", "prefix"):
+            params.append(f"{name}: str | Sequence[str] | None = None")
         elif name == "func":
             params.append(f"func: Callable[[{kind.payload}], object] | None = None")
         else:  # pragma: no cover - kind_filters and this function grow together

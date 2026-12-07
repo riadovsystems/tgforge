@@ -57,7 +57,7 @@ KIND_FILTERS: Final[dict[UpdateKind, tuple[str, ...]]] = {
     "message_reaction_count": ("chat_type", "func"),
     "inline_query": ("chat_type", "func"),
     "chosen_inline_result": ("func",),
-    "callback_query": ("chat_type", "func"),
+    "callback_query": ("chat_type", "data", "prefix", "func"),
     "widget_query": ("chat_type", "func"),
     "shared_widget_query": ("func",),
     "shipping_query": ("func",),
@@ -678,6 +678,8 @@ class Handlers:
         self,
         *,
         chat_type: ChatType | Sequence[ChatType] | None = None,
+        data: str | Sequence[str] | None = None,
+        prefix: str | Sequence[str] | None = None,
         func: Callable[[CallbackQuery], object] | None = None,
     ) -> Callable[[_CallbackQueryHandler], _CallbackQueryHandler]:
         """Register a handler of ``callback_query`` updates: New incoming callback query
@@ -690,13 +692,16 @@ class Handlers:
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
+        - data: Optional. The callback data of the button, matched exactly; a query without data (a game) never matches.
+        - prefix: Optional. A string the callback data starts with (``"order:"`` matches ``"order:42:confirm"``); a
+          query without data never matches.
         - func: Optional. A callable taking the ``CallbackQuery``; the handler runs only if it returns a true value. It
           is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
           filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("callback_query", chat_type=chat_type, func=func)
+        return self._register("callback_query", chat_type=chat_type, data=data, prefix=prefix, func=func)
 
     def on_widget_query(
         self,
@@ -1488,6 +1493,8 @@ class AsyncHandlers:
         self,
         *,
         chat_type: ChatType | Sequence[ChatType] | None = None,
+        data: str | Sequence[str] | None = None,
+        prefix: str | Sequence[str] | None = None,
         func: Callable[[CallbackQuery], object] | None = None,
     ) -> Callable[[_AsyncCallbackQueryHandler], _AsyncCallbackQueryHandler]:
         """Register a handler of ``callback_query`` updates: New incoming callback query
@@ -1500,12 +1507,15 @@ class AsyncHandlers:
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
+        - data: Optional. The callback data of the button, matched exactly; a query without data (a game) never matches.
+        - prefix: Optional. A string the callback data starts with (``"order:"`` matches ``"order:42:confirm"``); a
+          query without data never matches.
         - func: Optional. A callable taking the ``CallbackQuery``; the handler runs only if it returns a true value. It
           is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("callback_query", chat_type=chat_type, func=func)
+        return self._register("callback_query", chat_type=chat_type, data=data, prefix=prefix, func=func)
 
     def on_widget_query(
         self,

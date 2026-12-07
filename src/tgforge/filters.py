@@ -1,4 +1,4 @@
-"""The filter engine behind the keyword arguments of the ``on_<kind>`` decorators (DEC-041, DEC-042, DEC-053 … DEC-055).
+"""The filter engine behind the keyword arguments of the ``on_<kind>`` decorators (DEC-041, DEC-042, DEC-053 … DEC-056).
 
 Each filter has a builder registered in :data:`_BUILDERS` under its argument name. When a decorator is called,
 :func:`build_checks` checks that the kind takes every given filter (``KIND_FILTERS`` of the generated
@@ -264,6 +264,50 @@ def _regexp(owner: Owner, kind: UpdateKind, value: Any) -> Check:
         return text is not None and any(pattern.search(text) for pattern in patterns)
 
     return Check("regexp=", test)
+
+
+_CALLBACK_DATA_BYTES: Final = 64
+"""``callback_data`` of an inline keyboard button is 1-64 bytes, so longer or empty values could never match."""
+
+
+def _callback_strings(name: str, value: object) -> frozenset[str]:
+    """The values of ``data=`` / ``prefix=``: strings of 1-64 UTF-8 bytes, as callback data can be (DEC-056)."""
+    values = frozenset(_strings(name, value))
+    for item in sorted(values):
+        if not item:
+            raise ValueError(
+                f"{name}='' would match {'nothing' if name == 'data' else 'any callback data'}: callback data is "
+                f"never empty; leave {name}= out, or use func=lambda query: query.data is not None"
+            )
+        if len(item.encode()) > _CALLBACK_DATA_BYTES:
+            raise ValueError(
+                f"{name}={item[:20]!r}... is longer than {_CALLBACK_DATA_BYTES} bytes in UTF-8, and callback data "
+                "never is"
+            )
+    return values
+
+
+@_builder("data")
+def _data(owner: Owner, kind: UpdateKind, value: Any) -> Check:
+    """The callback data equals one of the values exactly; a query without data (a game) never matches (DEC-056)."""
+    wanted = _callback_strings("data", value)
+
+    def test(payload: object) -> bool:
+        return getattr(payload, "data", None) in wanted
+
+    return Check("data=", test)
+
+
+@_builder("prefix")
+def _prefix(owner: Owner, kind: UpdateKind, value: Any) -> Check:
+    """The callback data starts with one of the values; a query without data never matches (DEC-056)."""
+    prefixes = tuple(sorted(_callback_strings("prefix", value)))
+
+    def test(payload: object) -> bool:
+        data = getattr(payload, "data", None)
+        return data is not None and data.startswith(prefixes)
+
+    return Check("prefix=", test)
 
 
 @_builder("func")
