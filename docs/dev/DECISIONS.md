@@ -2556,21 +2556,32 @@ after a raising handler; a persisted `bot.data` (non-serializable contents are i
 Maintainer decision (2026-12-07), for stage 6.
 
 **Storages.** `MemoryStorage` and `SqliteStorage` (standard library `sqlite3`) need no new runtime dependency;
-`RedisStorage` uses redis-py (`redis`, with `redis.asyncio` for `AsyncBot`), installed by the optional extra
-`tgforge[redis]` (DEC-003). Storages keep opaque records by key; tgforge owns the record format, which leaves room for
-the persisted dialog step of a later `ctx.ask` (ROADMAP "Later").
+`RedisStorage` (a sync `redis.Redis`) and `AsyncRedisStorage` (a `redis.asyncio.Redis`) use redis-py, installed by the
+optional extra `tgforge[redis]` (DEC-003). Storages keep opaque records under a bare key (no prefix; only the redis
+storages add `prefix=`, default `"tgforge:"`, since a Redis database is often shared); tgforge owns the record format,
+which leaves room for the persisted dialog step of a later `ctx.ask` (ROADMAP "Later").
 
-**`ttl=`.** Every storage takes an optional `ttl=` (seconds, a positive number) after which a key's state and data
-expire; the default `None` means no expiry.
+**Sync and async.** There is a sync `Storage` and an `AsyncStorage` protocol. `Bot` accepts only a sync `Storage` (an
+`AsyncStorage` is a `TypeError` at construction). `AsyncBot` accepts an `AsyncStorage`, called directly, or a sync
+`Storage`, which it runs through `asyncio.to_thread` unless the storage declares itself non-blocking (`MemoryStorage`),
+then it calls it directly. So `MemoryStorage` and `SqliteStorage` are sync storages usable by both bots, `RedisStorage`
+by both (on `AsyncBot` through a thread) and `AsyncRedisStorage` by `AsyncBot` only.
 
-**Tests.** Offline: redis is tested over a small hand-written in-memory fake client implementing only the commands
-used; no Redis server and no `fakeredis` dependency.
+**`ttl=`.** Expiry is a storage constructor option only: `ttl=` (seconds, a positive number) after which a key's state
+and data expire; the default `None` means no expiry. `set()` takes no TTL, so a custom storage stays three methods.
+Storages that measure time themselves (`MemoryStorage`, `SqliteStorage`) take an injectable `clock=`.
+
+**Tests.** One conformance suite runs on every storage, its TTL checks with a patched clock. Redis is tested offline
+over a small hand-written in-memory fake client (sync and async, with its own injectable clock) implementing only the
+commands used; no Redis server and no `fakeredis` dependency.
 
 **Reason.** Memory for development and tests, sqlite for a single-process bot that survives restarts without a server,
 redis for deployments that already have one; expiry is a common need for abandoned dialogs but surprising as a default.
 
 **Rejected.** Redis as a hard dependency (DEC-003); `fakeredis` (a large dev dependency for a few commands); expiry on
-by default (a dialog would silently disappear).
+by default (a dialog would silently disappear); a per-call TTL in `set()` (every storage would have to support it, for
+no use the constructor option does not cover); only async storages on `AsyncBot` (sqlite and a sync redis client would
+need a second implementation each).
 
 ## DEC-072. Updates of one state key are not interleaved: a per-key in-process lock — `active`
 
@@ -2581,8 +2592,15 @@ their load → handler → save at the same time: the update holds an in-process
 until the write-back. Updates of different keys, and updates that do not use state, stay concurrent. Across processes
 (several bot instances on one redis) the rule is last write wins, and the docs say so.
 
+**`bot.state(...)` does not take the lock.** Its reads and writes go straight to the storage: a handler calling
+`bot.state(...)` for its own key while its session holds the lock would otherwise deadlock. So a write through
+`bot.state(...)` (from a handler, another thread or a scheduler) races with a session like a write from another
+process: when the session then saves (it changed `ctx.state` / `ctx.data`), the session's record wins; when it changed
+nothing it writes nothing, and the `bot.state(...)` write stays. The docs say this too.
+
 **Reason.** Without it two fast messages of one user read the same step and the second save overwrites the first, a
 bug that appears only under load.
 
 **Rejected.** Last write wins in one process (the bug above); per-chat ordering queues for every update (DEC-047);
-compare-and-set versions in the storages (every storage gets harder to write; a cross-process need is not in v1).
+compare-and-set versions in the storages (every storage gets harder to write; a cross-process need is not in v1);
+`bot.state(...)` taking the lock (the deadlock above; a re-entrant lock would not help across threads).

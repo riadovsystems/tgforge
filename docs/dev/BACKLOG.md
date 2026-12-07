@@ -356,27 +356,32 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     object in middleware, handler and error handler, `None` for an `UndecodableUpdate` without update, no `Context`
     built when nobody declared it, too many positional parameters and a defaulted extra one rejected at decoration
     time, and the reproducibility test.
-  - [ ] Storage protocol and the memory storage (DEC-068, DEC-069, DEC-071): `tgforge.state` with `Storage` (sync)
-    and `AsyncStorage` protocols over opaque records (`get(key) -> bytes | None`, `set(key, value, ttl)`,
-    `delete(key)`), so a custom storage is three methods; tgforge owns the record format: a versioned `msgspec` struct
-    (`state: str | None`, `data: dict[str, Any]`, a reserved slot for the persisted dialog step of a later `ctx.ask`)
-    encoded as JSON; the `(chat_id, user_id)` key encoded as a string with a `tgforge:` prefix. `MemoryStorage(*,
-    ttl=None)` serves both bots (a `threading.Lock`, expiry checked on read against an injectable clock). A reusable
-    conformance suite (`tests/storage_contract.py`) that the later storages run too. New DEC entry. Verified by the
-    conformance suite on `MemoryStorage`: a missing key, set / get / delete, keys isolated, data round-tripped as JSON,
-    data that JSON cannot carry rejected with `TypeError` at write, a record with unknown fields (a newer tgforge) read
-    without losing them, an unknown future record version rejected with a hint, `ttl=None` never expiring, a `ttl`
-    expiring the key (patched clock, no real waiting), an invalid `ttl` (zero, negative, `bool`) rejected.
+  - [ ] Storage protocol and the memory storage (DEC-068, DEC-069, DEC-071): `tgforge.state` with a sync `Storage`
+    and an `AsyncStorage` protocol over opaque records (`get(key) -> bytes | None`, `set(key, value)`, `delete(key)`;
+    awaited on `AsyncStorage`), so a custom storage is three methods; a sync storage may declare itself non-blocking
+    (a class attribute), which lets `AsyncBot` call it directly instead of through `asyncio.to_thread`. Expiry is a
+    storage constructor option (`ttl=None`), never a `set()` argument. tgforge owns the record format: a versioned
+    `msgspec` struct (`state: str | None`, `data: dict[str, Any]`, a reserved slot for the persisted dialog step of a
+    later `ctx.ask`) encoded as JSON; storages receive the `(chat_id, user_id)` key as a bare string with no prefix.
+    `MemoryStorage(*, ttl=None, clock=time.monotonic)`: a sync, non-blocking `Storage` (a `threading.Lock`, expiry
+    checked on read). A reusable conformance suite (`tests/storage_contract.py`, sync and async runners, the clock
+    injected) that the later storages run too. New DEC entry. Verified by the conformance suite on `MemoryStorage`: a
+    missing key, set / get / delete, keys isolated, data round-tripped as JSON, data that JSON cannot carry rejected
+    with `TypeError` at write, a record with unknown fields (a newer tgforge) read without losing them, an unknown
+    future record version rejected with a hint, `ttl=None` never expiring, a `ttl` expiring the key with a patched
+    clock (no real waiting), an invalid `ttl` (zero, negative, `bool`) rejected at construction.
   - [ ] `bot.state(...)` (DEC-068, DEC-070): `Bot(..., storage=…)` / `AsyncBot(..., storage=…)` keyword option,
-    `MemoryStorage()` by default (an `AsyncStorage` on `Bot` and a sync-only one on `AsyncBot` are a `TypeError` at
-    construction); `bot.state(obj, /)` with a payload that has an author, or `bot.state(*, user_id=…, chat_id=…)`
+    `MemoryStorage()` by default. `Bot` accepts only a sync `Storage` (an `AsyncStorage` is a `TypeError` at
+    construction); `AsyncBot` accepts an `AsyncStorage`, called directly, or a sync `Storage`, run through
+    `asyncio.to_thread` unless it declares itself non-blocking (`MemoryStorage`), then called directly; `bot.state(obj, /)` with a payload that has an author, or `bot.state(*, user_id=…, chat_id=…)`
     (`user_id` alone = the private chat), returning a handle with `get()`, `set(state, /)`, `clear()`, `get_data()`,
     `set_data(data, /)`, `update_data(**values)` — plain on `Bot`, coroutines on `AsyncBot` (DEC-031); `state=""`
     written is a clear (DEC-069); `state` joins `BOT_MEMBERS` and DEC-031's identical-API test. New DEC entry.
     Verified by tests for both bots: the same key from a message, a callback query on that message and explicit ids;
     a group message and a private message of one user keeping separate states; a payload without a user and
     contradicting arguments rejected; values visible through a second handle; `clear()` removing state and data; a
-    `StrEnum` state stored as its value; the storage flavour checks.
+    `StrEnum` state stored as its value; an `AsyncStorage` on `Bot` rejected; on `AsyncBot` a blocking sync storage
+    called in a worker thread, `MemoryStorage` and an `AsyncStorage` called in the event loop's thread.
   - [ ] `ctx.state`, `ctx.data` and `bot.data` (DEC-070): the session — the record loaded lazily at most once per
     update, `ctx.state = "step"` and `ctx.data[...] = …` written back once after the handler returns, nothing written
     when it raises or when nothing changed; `ctx.state` on an update without a user is a `RuntimeError` naming the
@@ -394,26 +399,32 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     rejected at decoration time, and the reproducibility test.
   - [ ] Concurrency safety under `workers=` (DEC-072, DEC-047, DEC-063): a per-key lock (`threading.Lock` /
     `asyncio.Lock`, created on demand and dropped when free) held from an update's first state read to its write-back,
-    taken only by updates that use state; different keys stay concurrent; the docs say that across processes the last
-    write wins. New DEC entry. Verified by tests with barriers (no real sleeps), for both bots: two updates of one
-    author never inside the handler at once with `workers=2`, two authors concurrently, 50 increments of a counter in
-    `ctx.data` from one author with `workers=4` ending at 50, the lock table empty after the run, `bot.state(...)` used
-    from another thread while polling.
-  - [ ] SQLite storage (DEC-071, standard library `sqlite3`): `SqliteStorage(path, *, ttl=None)` in `tgforge.state`,
-    one table `(key TEXT PRIMARY KEY, value BLOB, expires REAL)` created on first use, expired rows ignored on read and
-    removed on write; safe across threads (one connection behind a lock), `AsyncBot` access through
-    `asyncio.to_thread`; `close()` and context manager. New DEC entry. Verified by the conformance suite (TTL cases
-    included) on a `tmp_path` database, a restart test (a second `SqliteStorage` on the same file sees the first one's
+    taken only by updates that use state; different keys stay concurrent. `bot.state(...)` never takes the lock (a
+    handler calling it for its own key would deadlock): its writes go straight to the storage and the last write
+    wins, as across processes; the docs say both. New DEC entry. Verified by tests with barriers (no real sleeps), for
+    both bots: two updates of one author never inside the handler at once with `workers=2`, two authors concurrently,
+    50 increments of a counter in `ctx.data` from one author with `workers=4` ending at 50, the lock table empty after
+    the run, a handler calling `bot.state(...)` for its own key not deadlocking, and a `bot.state(...).set(...)` from
+    another thread while a handler holds the session: overwritten by the session save when the handler changed
+    `ctx.state` / `ctx.data`, kept when it changed nothing.
+  - [ ] SQLite storage (DEC-071, standard library `sqlite3`): `SqliteStorage(path, *, ttl=None, clock=time.time)` in
+    `tgforge.state`, a sync blocking `Storage` (on `AsyncBot` run through `asyncio.to_thread`); one table
+    `(key TEXT PRIMARY KEY, value BLOB, expires REAL)` created on first use, expired rows ignored on read and removed on
+    write; safe across threads (one connection behind a lock); `close()` and context manager. New DEC entry. Verified
+    by the conformance suite (TTL cases with a patched `clock=`) on a `tmp_path` database, the same on `AsyncBot`, a restart test (a second `SqliteStorage` on the same file sees the first one's
     state), a dialog over both bots, concurrent writers from threads, and a test that `pyproject.toml` runtime
     dependencies are unchanged.
   - [ ] Redis storage (DEC-071, DEC-003): the `tgforge[redis]` optional extra (`redis`, redis-py) in
-    `pyproject.toml`; `RedisStorage(client, *, prefix="tgforge:", ttl=None)` in `tgforge.state.redis` taking a
-    `redis.Redis` for `Bot` and a `redis.asyncio.Redis` for `AsyncBot` (the wrong one a `TypeError` at bot
-    construction); expiry by the key's Redis TTL (`SET … EX`); importing it without the extra raises `ImportError`
-    with the `pip install "tgforge[redis]"` hint. New DEC entry. Verified offline: the conformance suite over a small
-    hand-written in-memory fake client (sync and async) implementing only the commands used (no Redis server, no
-    network, no `fakeredis`), the `EX` argument sent for a `ttl` and absent without one, the import hint with the
-    library hidden, the key prefix in the stored keys, and runtime dependencies unchanged.
+    `pyproject.toml`; in `tgforge.state.redis`, `RedisStorage(client, *, prefix="tgforge:", ttl=None)` taking a sync
+    `redis.Redis` (a blocking `Storage`: on `Bot`, and on `AsyncBot` through `asyncio.to_thread`) and
+    `AsyncRedisStorage(client, *, prefix="tgforge:", ttl=None)` taking a `redis.asyncio.Redis` (an `AsyncStorage`,
+    `AsyncBot` only); the wrong client type is a `TypeError` at construction. The prefix is added by these storages
+    only; expiry is Redis's own (`SET … EX`); importing the module without the extra raises `ImportError` with the
+    `pip install "tgforge[redis]"` hint. New DEC entry. Verified offline: the conformance suite over a small
+    hand-written in-memory fake client (sync and async) implementing only the commands used, with its own injectable
+    clock for expiry (no Redis server, no network, no `fakeredis`); the `EX` argument sent for a `ttl` and absent
+    without one; stored keys carrying the prefix (default and custom); a wrong client type rejected; the import hint
+    with the library hidden; runtime dependencies unchanged.
   - [ ] Stage closure: README sections for `ctx`, `bot.state(...)`, `ctx.state` / `ctx.data`, `state=`, `bot.data`
     and the storages (sync and async), executed by `tests/test_readme.py` (DEC-066); the "Not there yet" note and the
     `tgforge` docstring updated; public names exported per DEC-033; an end-to-end test with public imports only: a
