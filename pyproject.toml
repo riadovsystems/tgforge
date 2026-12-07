@@ -23,7 +23,10 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Python Modules",
     "Typing :: Typed",
 ]
-dependencies = ["msgspec>=0.19"]
+dependencies = [
+    "httpx>=0.27",
+    "msgspec>=0.19",
+]
 
 [project.urls]
 Homepage = "https://github.com/riadovsystems/tgforge"

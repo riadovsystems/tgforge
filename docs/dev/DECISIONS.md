@@ -612,3 +612,42 @@ namespace safe as the spec grows.
 code and pushes the clash problem to every caller); `from .module import *` (opaque to readers and some tools); no
 `__all__` (F401 on every import and an unclear public set); lazy `__getattr__` imports (the package is imported as a
 whole anyway, `methods.py` needs `types.py`).
+
+## DEC-022. `Bot` core: constructor, client injection, `aclose`, decoder cache — `active`
+
+**Constructor.** `Bot(token, *, base_url="https://api.telegram.org", client=None, transport=None)` in
+`src/tgforge/bot.py`, subclassing `Methods` (DEC-017) and implementing `_call`. Requests are
+`POST <base_url>/bot<token>/<method>` (trailing `/` of `base_url` stripped, so a local Bot API server is just
+`base_url="http://localhost:8081"`), body `msgspec.json.encode(params)` with `Content-Type: application/json`:
+structs encode without `None` fields and with their tag class variables (DEC-016); lists and tuples encode as arrays.
+Other `Sequence` types are not converted (msgspec rejects them); multipart for `InputFile` is a later item.
+
+**HTTP client.** By default the bot creates an `httpx.AsyncClient(timeout=DEFAULT_TIMEOUT)` (30 s, connect 10 s) and
+owns it. `client=` takes the user's own `httpx.AsyncClient` (proxies, limits, timeouts): the bot uses its timeouts
+and never closes it, because the caller may share it. `transport=` gives the bot's own client a custom
+`httpx.AsyncBaseTransport` (`httpx.MockTransport` in tests); passing both raises `ValueError`. For `getUpdates` with a
+`timeout`, the request's read timeout is the client's read timeout plus that `timeout` (unless the client has no read
+timeout), so long polling is not cut off; other methods use the client's timeouts unchanged.
+
+**Lifecycle: `aclose()`.** `async with Bot(token) as bot:` closes on exit; `await bot.aclose()` does the same by hand.
+`close` and `log_out` are Bot API methods and keep their meaning; `aclose` is the `httpx` / `contextlib.aclosing`
+name for closing an async resource. A test checks that no hand-written attribute of `Bot` (class or instance) shadows
+a `Methods` name other than `_call`. `SyncBot` needs its own non-`close` name (its item decides it).
+
+**Answers.** The body is decoded as an envelope struct (`ok`, `result` as `msgspec.Raw`, `error_code`,
+`description`); `result` is then decoded into the `return_type` passed by the generated method with
+`dec_hook=types.dec_hook`. Decoders are cached per return type (`functools.cache`; return types are hashable typing
+objects such as `list[Update]` and `Message | Literal[True]`), so each type's decoder is built once per process.
+`ok: false` raises `error_for(error_code, description)` for now; parameters, non-envelope answers, transport errors
+and token redaction in errors are the next item.
+
+**Token.** Kept in a private attribute; `repr(bot)` shows only the class and `base_url`.
+
+**Reason.** One keyword per need (own client, test transport, local server) keeps the constructor small; ownership by
+"who created it" is the `httpx` convention and avoids closing a shared client. Decoding the envelope first and the
+result second keeps one generic `_call` for every method without a struct per return type.
+
+**Rejected.** `close()` / `shutdown()` on `Bot` (`close` is a Bot API method; `shutdown` reads as stopping polling,
+a stage 5 concern); always closing an injected client (breaks shared clients); a `timeout=` constructor argument (an
+own `client=` already covers it); decoding the whole answer with a per-type generic envelope
+(`Envelope[Message]`, one more generated-looking type per return type, same speed); a decoder built per call.

@@ -1,0 +1,21 @@
+{
+  "ok": true,
+  "result": {
+    "message_id": 4108,
+    "from": {
+      "id": 7301846529,
+      "is_bot": true,
+      "first_name": "Order Desk",
+      "username": "order_desk_bot"
+    },
+    "chat": {
+      "id": 384719265,
+      "first_name": "Taras",
+      "username": "taras_m",
+      "type": "private"
+    },
+    "date": 1765112400,
+    "edit_date": 1765112460,
+    "text": "Order #17 is on its way"
+  }
+}

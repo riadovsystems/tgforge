@@ -1,0 +1,34 @@
+{
+  "ok": true,
+  "result": {
+    "message_id": 4108,
+    "from": {
+      "id": 7301846529,
+      "is_bot": true,
+      "first_name": "Order Desk",
+      "username": "order_desk_bot"
+    },
+    "chat": {
+      "id": 384719265,
+      "first_name": "Taras",
+      "username": "taras_m",
+      "type": "private"
+    },
+    "date": 1765112400,
+    "text": "Order #17 is ready",
+    "reply_markup": {
+      "inline_keyboard": [
+        [
+          {
+            "text": "Track",
+            "url": "https://example.com/orders/17"
+          },
+          {
+            "text": "Repeat",
+            "callback_data": "order:17:repeat"
+          }
+        ]
+      ]
+    }
+  }
+}

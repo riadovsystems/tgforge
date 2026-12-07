@@ -71,7 +71,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     --check` pass on it; a CI step that fails on a stale `_generated/`. Verified by the tests and a clean
     `git status` after regeneration.
 - [ ] Stage 3 — transport.
-  - [ ] `Bot` core (async): `httpx` becomes a runtime dependency (DEC-003); `src/tgforge/bot.py` with
+  - [x] `Bot` core (async): `httpx` becomes a runtime dependency (DEC-003); `src/tgforge/bot.py` with
     `Bot(token, *, base_url=…)` subclassing `Methods` and implementing `_call(method, params, return_type)`
     (DEC-017): params encoded as a JSON body with `msgspec` (structs with `omit_defaults`, tag class variables,
     lists and tuples), POST to `<base_url>/bot<token>/<method>` (`base_url` for a local Bot API server), the
