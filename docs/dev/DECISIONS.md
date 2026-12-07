@@ -2282,9 +2282,12 @@ either way.
 
 **Decoding.** Bytes and `str` (encoded as UTF-8; a lone surrogate passes through as invalid input) and a `dict` (encoded
 back to JSON with `msgspec`) all go through the very decoder of `getUpdates` entries: `_BotCore._decode_update`, split
-out of `_decode_updates`, so a webhook update and a polled one can never be read differently. A `dict` holding a
-value `msgspec` cannot encode is a `TypeError` from the encoder (it did not come from a JSON body). An `Update` is
-dispatched as it is.
+out of `_decode_updates`, so a webhook update and a polled one can never be read differently. A `dict` that
+`msgspec` cannot encode back to JSON (an object it does not know, a `str` with a lone surrogate, which `json.loads`
+gives for `"\ud83d"`) is undecodable like a bad body (below): the `UndecodableUpdate` carries the `dict` as `raw`, the
+encoder's `TypeError` / `ValueError` (`UnicodeEncodeError`) as `__cause__`, and the kind-less update when
+`data["update_id"]` is an `int` (not a `bool`). Values `msgspec` does encode (`datetime`, `bytes`, `set`, …) are encoded
+and then decoded like any body. An `Update` is dispatched as it is.
 
 **Undecodable bodies.** As a `getUpdates` entry (DEC-029, DEC-060): a `WARNING` on `tgforge.bot` prefixed
 `process_update:`; when the `update_id` can be read, the kind-less `Update(update_id=…)` is dispatched through

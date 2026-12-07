@@ -450,7 +450,16 @@ class _Dispatcher:
         elif isinstance(data, str):
             raw = data.encode("utf-8", "surrogatepass")  # a lone surrogate fails to decode below, as invalid JSON
         elif isinstance(data, dict):
-            raw = msgspec.json.encode(data)  # a TypeError for a dict that is not JSON data (a datetime value, say)
+            try:
+                raw = msgspec.json.encode(data)
+            except (TypeError, ValueError, msgspec.EncodeError) as error:
+                # Not JSON data: an object msgspec cannot encode, a str with a lone surrogate (UnicodeEncodeError).
+                update_id = data.get("update_id")
+                if isinstance(update_id, bool) or not isinstance(update_id, int):
+                    update_id = None
+                return self._undecodable_update(  # type: ignore[attr-defined, no-any-return]  # _BotCore
+                    error, update_id, data, "process_update", "dispatched"
+                )
         else:
             raise TypeError(
                 "process_update takes the request body as bytes or str, the decoded JSON as a dict, or an Update, "
@@ -775,11 +784,11 @@ class _SyncDispatcher(_Dispatcher):
         :class:`~tgforge.types.Update`. The update goes through middleware, the first matching handler and the error
         handler, as with :meth:`run_polling`, but right here, in the calling thread: no workers (the web server has its
         own), and this returns when the handler is done. A body that cannot be decoded (not JSON, or not an update this
-        version knows how to read) is logged as a warning and reaches the error handler as an
-        :class:`~tgforge.errors.UndecodableUpdate`; when its ``update_id`` can be read, the kind-less
-        ``Update(update_id=…)`` goes through middleware first. Exceptions of handlers do not leave here (DEC-044), so
-        the view can always answer 200 and Telegram does not send the update again. Any other type of ``data``, or a
-        ``dict`` holding values that are not JSON data, is a ``TypeError``.
+        version knows how to read, or a ``dict`` that cannot be encoded as JSON) is logged as a warning and reaches the
+        error handler as an :class:`~tgforge.errors.UndecodableUpdate`; when its ``update_id`` can be read, the
+        kind-less ``Update(update_id=…)`` goes through middleware first. Exceptions of handlers do not leave here
+        (DEC-044), so the view can always answer 200 and Telegram does not send the update again. Any other type of
+        ``data`` is a ``TypeError``.
 
         Check the ``X-Telegram-Bot-Api-Secret-Token`` header with :func:`tgforge.webhook.check_secret_token` before
         calling this::

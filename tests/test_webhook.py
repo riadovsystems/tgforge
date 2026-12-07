@@ -196,15 +196,15 @@ def test_other_types_are_a_type_error(flavor: Flavor, bot: Bot | AsyncBot, data:
         process(bot, data)
 
 
-def test_a_dict_that_is_not_json_data_is_a_type_error(flavor: Flavor, bot: Bot | AsyncBot) -> None:
-    with pytest.raises(TypeError):
-        process(bot, {"update_id": 1, "when": object()})
-
-
 # --- undecodable bodies ---------------------------------------------------------------------------------------------
 
+NOT_JSON_DICTS = [{"message": {"text": "\ud83d"}}, {"message": {"when": object()}}]
+"""Dicts ``msgspec`` cannot encode: a lone surrogate (``json.loads`` of ``"\\ud83d"`` gives one), an object."""
 
-@pytest.mark.parametrize("body", [b"not json", b"", b'{"update_id": 1', "\ud800", b"\xff\xfe"], ids=repr)
+
+@pytest.mark.parametrize(
+    "body", [b"not json", b"", b'{"update_id": 1', "\ud800", b"\xff\xfe", *NOT_JSON_DICTS], ids=repr
+)
 def test_a_malformed_body_reaches_on_error(
     flavor: Flavor, bot: Bot | AsyncBot, logs: pytest.LogCaptureFixture, body: Any
 ) -> None:
@@ -217,11 +217,48 @@ def test_a_malformed_body_reaches_on_error(
     assert isinstance(error, UndecodableUpdate)
     assert update is None and error.update is None
     assert error.raw is body  # not JSON: the body as it was given
-    assert isinstance(error.__cause__, msgspec.DecodeError)
+    if isinstance(body, dict):
+        assert isinstance(error.__cause__, (TypeError, UnicodeEncodeError))
+    else:
+        assert isinstance(error.__cause__, msgspec.DecodeError)
     assert str(error).startswith("an update without a readable update_id could not be decoded: ")
     warnings = [r for r in logs.records if r.levelno >= logging.WARNING]
     assert [(r.name, r.levelno) for r in warnings] == [("tgforge.bot", logging.WARNING)]
     assert warnings[0].getMessage().startswith("process_update: skipped an update without a readable update_id")
+
+
+@pytest.mark.parametrize("value", ["\ud83d", object()], ids=["lone-surrogate", "object"])
+def test_a_dict_that_cannot_be_encoded_goes_through_middleware_then_on_error(
+    flavor: Flavor, bot: Bot | AsyncBot, logs: pytest.LogCaptureFixture, value: Any
+) -> None:
+    data = {"update_id": 77, "message": {"text": value}}
+    seen: list[Any] = []
+
+    def through(update: Update, call_next: Callable[[], Any]) -> Any:
+        seen.append(update)
+        return call_next()
+
+    bot.middleware(make(flavor.is_async, through))
+    errors = record_errors(bot)
+    process(bot, data)
+    ((error, update),) = errors
+    assert update == Update(update_id=77)
+    assert seen == [update] and seen[0] is update
+    assert isinstance(error, UndecodableUpdate)
+    assert error.raw is data and error.update is update
+    assert isinstance(error.__cause__, (TypeError, UnicodeEncodeError))
+    (warning,) = [r for r in logs.records if r.levelno >= logging.WARNING]
+    assert warning.getMessage().startswith("process_update: update 77 is dispatched without a kind")
+
+
+@pytest.mark.parametrize("update_id", [True, "77", None])
+def test_a_dict_without_an_int_update_id_that_cannot_be_encoded(
+    flavor: Flavor, bot: Bot | AsyncBot, update_id: Any
+) -> None:
+    errors = record_errors(bot)
+    process(bot, {"update_id": update_id, "x": object()})
+    ((error, update),) = errors
+    assert isinstance(error, UndecodableUpdate) and update is None
 
 
 @pytest.mark.parametrize("form", ["bytes", "str", "dict"])

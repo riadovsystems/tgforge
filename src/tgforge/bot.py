@@ -345,21 +345,30 @@ class _BotCore:
             return _UPDATE_DECODER.decode(raw), None
         except msgspec.DecodeError as exc:  # a ValidationError, or malformed JSON in a webhook body
             error = exc
+        try:
+            update_id: int | None = _UPDATE_ID_DECODER.decode(raw).update_id
+        except msgspec.DecodeError:
+            update_id = None
+        try:
+            payload: Any = msgspec.json.decode(raw)
+        except msgspec.DecodeError:  # not JSON: the body as it was given
+            payload = body
+        return self._undecodable_update(error, update_id, payload, where, done)
+
+    def _undecodable_update(
+        self, error: Exception, update_id: int | None, payload: Any, where: str, done: str
+    ) -> tuple[Update | None, UndecodableUpdate]:
+        """The kind-less ``Update(update_id=…)`` (``None`` without an id) and the :class:`UndecodableUpdate` of an
+        update that failed to decode with ``error``; the warning of DEC-029 naming ``where`` is logged."""
         reason = redact_token(str(error), self._token)
         update: Update | None = None
-        try:
-            update_id = _UPDATE_ID_DECODER.decode(raw).update_id
-        except msgspec.DecodeError:
+        if update_id is None:
             _logger.warning("%s: skipped an update without a readable update_id: %s", where, reason)
         else:
             _logger.warning(
                 "%s: update %d is %s without a kind, it failed to decode: %s", where, update_id, done, reason
             )
             update = Update(update_id=update_id)
-        try:
-            payload: Any = msgspec.json.decode(raw)
-        except msgspec.DecodeError:  # not JSON: the body as it was given
-            payload = body
         undecodable = UndecodableUpdate(payload, update, reason)
         undecodable.__cause__ = error
         return update, undecodable
