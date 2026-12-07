@@ -18,6 +18,7 @@ from codegen.overrides import decode as decode_overrides
 from codegen.overrides import load as load_overrides
 from codegen.spec import Spec, decode
 
+from tgforge._generated.handlers import AsyncHandlers, Handlers
 from tgforge._generated.methods import AsyncMethods, Methods
 from tgforge.bot import AsyncBot, Bot
 
@@ -229,8 +230,13 @@ def test_render_checks_shortcuts(spec: Spec) -> None:
         render(spec, decode_overrides(_yaml(name="send_message")))
 
 
+def test_shortcut_named_like_a_decorator_fails(spec: Spec) -> None:
+    assert "handler decorator" in _error(spec, _yaml(name="on_message"))
+
+
 def test_bot_members_match_the_bots() -> None:
     """:data:`BOT_MEMBERS` lists every public member the bots define by hand, so no shortcut can shadow one."""
-    for bot, mixin in ((Bot, Methods), (AsyncBot, AsyncMethods)):
-        hand_written = {name for name in dir(bot) if not name.startswith("_")} - set(dir(mixin))
+    for bot, mixins in ((Bot, (Methods, Handlers)), (AsyncBot, (AsyncMethods, AsyncHandlers))):
+        generated = {name for mixin in mixins for name in dir(mixin)}
+        hand_written = {name for name in dir(bot) if not name.startswith("_")} - generated
         assert hand_written == BOT_MEMBERS, bot.__name__

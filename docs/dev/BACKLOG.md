@@ -237,7 +237,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `Bot` and `AsyncBot` over `httpx.MockTransport`; a test that every shortcut of `overrides.yaml` exists on both
     bots with equal signatures apart from `async` and that no shortcut name is a spec method. Verified by the tests
     and `git status` clean after regenerating.
-- [ ] Stage 5 — dispatcher (DEC-041 … DEC-048, DEC-050).
+- [ ] Stage 5 — dispatcher (DEC-041 … DEC-048, DEC-050, DEC-052).
   - [x] Split stage 5 into items: maintainer decisions recorded in DEC-041 … DEC-048 and ROADMAP.
   - [x] `answer_widget` shortcut (`answerWidgetQuery`, approved 2026-12-07; DEC-039 naming): `overrides.yaml` entry
     with target `WidgetQuery`, `widget_query_id` ← `id`, `data` keyword-only as generated; fill checked against the
@@ -245,7 +245,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     existing `answer_widget` pointer line. Regenerate `_generated/`. Verified by
     request-body tests for `Bot` and `AsyncBot` on a recorded or hand-built `WidgetQuery` (with and without `data`),
     the shortcut-signature test of stage 4 covering it, and the reproducibility test.
-  - [ ] Dispatch core: generated `on_<kind>` decorators (one per `Update` field, typed with the payload, only `func=`
+  - [x] Dispatch core (DEC-052): generated `on_<kind>` decorators (one per `Update` field, typed with the payload, only `func=`
     for now) for `Bot` and `AsyncBot` from one code path in the generator (the DEC entry picks the file, e.g.
     `_generated/handlers.py`, and updates the ROADMAP layout); a hand-written handler registry and a private
     `_dispatch(update)` (awaited on `AsyncBot`) that runs the first matching handler in registration order with the

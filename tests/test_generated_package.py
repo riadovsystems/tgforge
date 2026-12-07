@@ -34,7 +34,7 @@ SPEC_PATH = ROOT / "spec" / "bot_api.json"
 SPEC = decode(SPEC_PATH.read_bytes())
 SHORTCUTS = {shortcut.name for shortcut in load_overrides(SPEC_PATH.with_name("overrides.yaml")).shortcuts}
 GENERATED = ROOT / "src" / "tgforge" / "_generated"
-MODULES = ("enums", "errors", "methods", "types", "updates")
+MODULES = ("enums", "errors", "handlers", "methods", "types", "updates")
 
 
 def _py_files(directory: Path) -> dict[str, bytes]:

@@ -262,7 +262,7 @@ def test_render_is_deterministic_and_lf() -> None:
     spec = decode(SPEC.read_bytes())
     files = render(spec)
     assert files == render(spec)
-    assert set(files) == {"__init__.py", "enums.py", "errors.py", "methods.py", "types.py", "updates.py"}
+    assert set(files) == {"__init__.py", "enums.py", "errors.py", "handlers.py", "methods.py", "types.py", "updates.py"}
     for data in files.values():
         assert data.startswith(HEADER.encode())
         assert b"\r" not in data and data.endswith(b"\n") and not data.endswith(b"\n\n")

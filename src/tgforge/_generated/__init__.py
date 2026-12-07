@@ -94,6 +94,7 @@ from tgforge._generated.errors import (
     error_class,
     error_for,
 )
+from tgforge._generated.handlers import AsyncHandlers, Handlers
 from tgforge._generated.methods import AsyncMethods, Methods
 from tgforge._generated.types import (
     AcceptedGiftTypes,
@@ -531,6 +532,7 @@ __all__ = [
     "Animation",
     "AnswerChatJoinRequestQueryResult",
     "AreaPosition",
+    "AsyncHandlers",
     "AsyncMethods",
     "Audio",
     "BOT_API_VERSION",
@@ -660,6 +662,7 @@ __all__ = [
     "GiveawayCompleted",
     "GiveawayCreated",
     "GiveawayWinners",
+    "Handlers",
     "InaccessibleMessage",
     "InlineKeyboardButton",
     "InlineKeyboardButtonStyle",

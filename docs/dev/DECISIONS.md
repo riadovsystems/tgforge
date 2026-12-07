@@ -1355,6 +1355,9 @@ DEC-038); filling the destination topic from the source message (it belongs to t
 
 Maintainer decision (2026-12-07), for stage 5.
 
+→ The generated module (`_generated/handlers.py`), the registry (`tgforge.dispatcher`) and the registration checks are
+in DEC-052.
+
 **Decorators.** `@bot.on_<kind>(...)` for every kind of DEC-019 (`on_message`, `on_edited_message`,
 `on_callback_query`, `on_widget_query`, …), with identical names on `Bot`, `AsyncBot` and `Router`. The name is the
 `Update` field name, never a shorter alias: `on_callback_query`, not `on_callback` (ROADMAP "API rules" 1; the old
@@ -1396,7 +1399,7 @@ Maintainer decision (2026-12-07).
 - `chat_type=` — the `Chat.type` values (`ChatType` of `enums.py`) of the chat the update belongs to;
 - `content=` — the content of a message (`"text"`, `"photo"`, …), names taken from `Message` fields;
 - `func=` — any callable taking the payload and returning a truth value (a plain `def` on `Bot`, `def` or
-  `async def` on `AsyncBot` is settled by its item);
+  `async def` on `AsyncBot` is settled by its item: DEC-052, both kinds on `AsyncBot`);
 - `data=` and `prefix=` — the callback data of a callback query, exact match and string prefix;
 - `admin_only=` — the author of the update is an administrator or the creator of the chat (a `getChatMember` call).
 Each decorator accepts only the filters that make sense for its payload type; that per-kind list is generated, so a
@@ -1605,3 +1608,64 @@ cannot.
 **Rejected.** All optional parameters positional (shifts on upgrade); the main argument of a shortcut positional
 (the same risk for one argument, and two spellings of the rule); a fixed order of our own, to make positional calls
 safe (it would mean appending new parameters forever and diverging from the docs).
+
+## DEC-052. Dispatch core: `_generated/handlers.py`, a registry in `tgforge.dispatcher`, `func=` kinds — `active`
+
+Implements DEC-041 for stage 5 (backlog item "Dispatch core"); filters other than `func=` come with their own items.
+
+**Generated decorators: `_generated/handlers.py`.** One generator path (`_handlers_class(..., sync=...)`, like
+`methods.py`, DEC-018) renders two mixins, `Handlers` (subclassed by `Bot`) and `AsyncHandlers` (by `AsyncBot`), with
+one `on_<kind>` per update kind of DEC-019 in docs order: `@bot.on_message()`, `@bot.on_callback_query()`, …. Each is a
+plain method (both bots, DEC-031 exempts them by an explicit list in the identical-API test) with keyword-only filters
+(DEC-051), today only `func: Callable[[<Payload>], object] | None = None`, returning
+`Callable[[_<Payload>Handler], _<Payload>Handler]`: a private `TypeVar` per payload type, bound to
+`Callable[[<Payload>], object]` in `Handlers` and `Callable[[<Payload>], Awaitable[object]]` in `AsyncHandlers`, so the
+decorated function keeps its own type and a type checker sees the payload type in the handler. The body is one call,
+`return self._register("<kind>", func=func)`; `_register` is abstract in the mixins like `_call` in `methods.py`. The
+module is rendered only when the spec has `Update` (as `updates.py`); a spec type named like a name of the module, or a
+Bot API method whose Python name equals a decorator name, fails generation; so does a shortcut named like a decorator.
+The decorator always takes parentheses: a bare `@bot.on_message` is a `TypeError` from the signature (one positional
+parameter, `self`); accepting both forms needs overloads per decorator for little gain.
+
+**Hand-written registry: `src/tgforge/dispatcher.py`.** `_Dispatcher` keeps `kind → [handler, …]` per bot instance
+(created in `_BotCore.__init__` through `super().__init__()`; MRO `Bot(_BotCore, _SyncDispatcher, Methods, Handlers)`
+and `AsyncBot(_BotCore, _AsyncDispatcher, AsyncMethods, AsyncHandlers)`). `_register` checks the filters when the
+decorator is called and returns the function that checks and appends the handler when it is applied. `_dispatch(update)`
+(awaited on `AsyncBot`, private until `run_polling` / `process_update` call it) takes the kind and payload from
+`update_kind_payload`, tries the handlers of that kind in registration order, runs the first whose filters pass with the
+payload and returns whether one ran. A kind-less update and an update no handler matches are skipped with a `DEBUG`
+record on the `tgforge.dispatcher` logger (`update <id> has no kind known to this version, skipped`,
+`update <id> (<kind>) matched no handler, skipped`). Exceptions from handlers and filters propagate for now; DEC-044's
+`on_error` item routes them. The module is not a public submodule (DEC-033): users reach it only through the bots.
+
+**Registration checks** (all `TypeError` when the decorator runs, naming the callable by `__qualname__`):
+- handler kind: `Bot` rejects an `async def` handler, `AsyncBot` a plain `def` one. "Async" is
+  `inspect.iscoroutinefunction` of the callable (it sees through `functools.partial`) or of its class's `__call__`
+  (callable objects).
+- arity: the handler has exactly one positional parameter (positional-only or positional-or-keyword, with or without a
+  default), no `*args`, and no required keyword-only parameter. A second positional parameter is rejected even with a
+  default: it is reserved for `ctx` (stage 6, ROADMAP "API rules" 8), which will be passed when declared. A callable
+  without a readable signature (some builtins) is accepted.
+- `func=` must be callable; checked when `on_<kind>(func=…)` is called, before any handler.
+
+**`func=` kinds.** On `Bot`, `func=` must be a plain `def`: an `async def` is rejected at registration (its call
+returns a coroutine, which is always true, so the filter would pass every update and the coroutine would never be
+awaited); a plain callable that still returns an awaitable (`lambda m: check(m)` with an `async def check`) raises
+`TypeError` at dispatch, after closing the coroutine. A handler on `Bot` that returns an awaitable is treated the same.
+On `AsyncBot`, `func=` may be a plain `def` or an `async def`: an awaitable result is awaited, then tested for truth.
+Async filters are where an async bot does I/O (a database, a cache) to decide; refusing them would push that check into
+the handler and lose first-match fall-through to the next handler. A sync `func=` on `AsyncBot` is accepted like any
+sync code the user calls inside an async handler: it must not block. The annotation is `Callable[[Payload], object]` on
+both bots (it admits coroutine functions too), so the parameters stay identical (DEC-031); the runtime check is what
+rejects an `async def` on `Bot`.
+
+**Reason.** Decorators generated from `Update` follow every Bot API release with no hand edits (DEC-041); `TypeVar`
+returns keep handlers fully typed for agents and IDEs. A per-kind registry makes dispatch a dictionary lookup plus the
+handlers of one kind. Checking kind and arity at decoration turns the usual mistakes into an error at import time.
+
+**Rejected.** Hand-written decorators (drift from the spec); one flavour-neutral mixin typed `Callable[[Payload], Any]`
+(an `async def` handler on `Bot` would type-check silently, and the decorated function would lose its type); returning
+`Callable[[Payload], object]` instead of a `TypeVar` (the decorated name would lose its signature); the registry in
+`bot.py` (the router, middleware and polling items extend it; `bot.py` is the transport); a public `dispatch()` now
+(DEC-046 / DEC-048 define the public entry points); accepting a second positional parameter with a default (stage 6
+would start passing `ctx` to it and change its meaning); rejecting `async def` filters on `AsyncBot` (above).

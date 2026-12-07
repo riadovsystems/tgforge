@@ -14,6 +14,10 @@ object passed first and calls one generated method by keyword, under the same na
 
 :meth:`Bot.call` / :meth:`AsyncBot.call` send any method by its docs name through the same ``_call`` (DEC-028).
 
+Handlers are registered with the generated ``on_<kind>`` decorators (``@bot.on_message()``), plain methods on both bots:
+``Bot`` takes plain ``def`` handlers, ``AsyncBot`` ``async def`` ones (DEC-041, DEC-052); :mod:`tgforge.dispatcher`
+keeps the registry and runs the first matching handler of an update.
+
 ``getUpdates`` results are decoded one update at a time: an update that fails to decode does not fail the batch, it
 becomes a kind-less ``Update(update_id=…)``, is logged and is passed to ``_on_undecodable_update`` (DEC-029).
 
@@ -36,8 +40,10 @@ import httpx
 import msgspec
 
 from tgforge._generated.errors import error_for
+from tgforge._generated.handlers import AsyncHandlers, Handlers
 from tgforge._generated.methods import AsyncMethods, Methods, _drop_none
 from tgforge._generated.types import ResponseParameters, Update, dec_hook
+from tgforge.dispatcher import _AsyncDispatcher, _SyncDispatcher
 from tgforge.input_file import InputFile
 from tgforge.transport import BadResponse, NetworkError, TimedOut, protect_token, redact_exception, redact_token
 
@@ -184,6 +190,7 @@ class _BotCore:
         self._base_url = base_url.rstrip("/")
         self._owns_client = client is None
         protect_token(token)
+        super().__init__()  # the handler registry of the dispatcher next in the MRO
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}(base_url={self._base_url!r})"
@@ -284,7 +291,7 @@ class _BotCore:
         return error_class(method, f"{type(exc).__name__}: {reason}")
 
 
-class Bot(_BotCore, Methods):
+class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
     """A Telegram bot: every Bot API method as a plain method (``bot.send_message(chat_id, "Hi")``).
 
     ``token`` is the token from @BotFather. ``base_url`` points to a local Bot API server if you run one.
@@ -355,7 +362,7 @@ class Bot(_BotCore, Methods):
         return self._call(_method_name(method), _drop_none(params), Any)
 
 
-class AsyncBot(_BotCore, AsyncMethods):
+class AsyncBot(_BotCore, _AsyncDispatcher, AsyncMethods, AsyncHandlers):
     """A Telegram bot for ``asyncio``: every Bot API method as an ``async`` method.
 
     The same names, parameters, answers and errors as :class:`Bot`, awaited (``await bot.send_message(chat_id, "Hi")``),

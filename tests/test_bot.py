@@ -22,7 +22,11 @@ from tgforge._generated.types import (
     InlineKeyboardMarkup,
     Message,
 )
+from tgforge._generated.updates import UPDATE_KIND_TYPES
 from tgforge.bot import DEFAULT_BASE_URL, DEFAULT_TIMEOUT, AsyncBot, Bot, _BotCore
+
+PLAIN_MEMBERS = frozenset(f"on_{kind}" for kind in UPDATE_KIND_TYPES)
+"""Registration members: plain methods on both bots, they do no I/O (DEC-031, DEC-041)."""
 
 RESPONSES = Path(__file__).parent / "fixtures" / "responses"
 
@@ -209,9 +213,16 @@ def test_bot_and_async_bot_have_the_same_public_api() -> None:
     """Sync-first naming (DEC-031): the same public names and signatures on both bots; only ``await`` differs."""
     assert _public(Bot) == _public(AsyncBot)
     assert {"call", "close_client", "send_message", "close", "log_out"} <= _public(Bot)
+    assert PLAIN_MEMBERS <= _public(Bot)
     for name in sorted(_public(Bot)):
         sync_member, async_member = getattr(Bot, name), getattr(AsyncBot, name)
         assert inspect.isfunction(sync_member) and not inspect.iscoroutinefunction(sync_member), name
+        if name in PLAIN_MEMBERS:
+            # Plain on both; the parameters are the same, the return types differ only in the handler kind.
+            assert inspect.isfunction(async_member) and not inspect.iscoroutinefunction(async_member), name
+            sync_params = inspect.signature(sync_member).parameters
+            assert sync_params == inspect.signature(async_member).parameters, name
+            continue
         assert inspect.iscoroutinefunction(async_member), name
         assert inspect.signature(sync_member) == inspect.signature(async_member), name
     # The context managers: `with Bot(...)` and `async with AsyncBot(...)`.

@@ -21,8 +21,10 @@ spec/
   overrides.yaml      human edits: shortcuts, enums, constraints, examples, error names
 codegen/              docs parser → bot_api.json; generator → src/tgforge/_generated/
 src/tgforge/
-  _generated/         types.py, methods.py (API methods + shortcuts), enums.py, errors.py, updates.py
-  bot.py              Bot: transport, retries, rate limits, uploads, call(), on_* decorators
+  _generated/         types.py, methods.py (API methods + shortcuts), enums.py, errors.py, updates.py,
+                      handlers.py (on_<kind> decorators, DEC-052)
+  bot.py              Bot / AsyncBot: transport, retries, rate limits, uploads, call()
+  dispatcher.py       handler registry and dispatch behind the on_<kind> decorators (DEC-052)
   router.py           Router — optional reusable handler set: bot.include(router)
   context.py          Context (ctx)
   state/              bot.state(who); storages: memory / sqlite / redis

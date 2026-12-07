@@ -25,12 +25,15 @@ from codegen.overrides import load as overrides_load
 from codegen.spec import ArrayOf, Field, Method, OneOf, Primitive, Spec, TypeDef, TypeName, TypeRef, decode
 
 __all__ = [
+    "ASYNC_HANDLERS_CLASS",
     "ASYNC_METHODS_CLASS",
     "ATTACH_PHRASINGS",
     "BASE_ERRORS",
     "BOT_MEMBERS",
+    "DECORATOR_PREFIX",
     "DOCS_URL",
     "ERROR_PARAMETERS",
+    "HANDLERS_CLASS",
     "HAND_WRITTEN_TYPES",
     "HEADER",
     "INPUT_FILE_MODULE",
@@ -56,6 +59,7 @@ __all__ = [
     "alias_name",
     "annotation",
     "attach_fields",
+    "decorator_names",
     "docs_url",
     "display_width",
     "docstring",
@@ -1175,10 +1179,12 @@ def _plan_source(
     return StructPlan(struct.name, tuple(built))
 
 
-def _check_shortcut_name(shortcut: Shortcut, method_names: dict[str, str]) -> None:
+def _check_shortcut_name(shortcut: Shortcut, method_names: dict[str, str], decorators: set[str]) -> None:
     where = f"shortcut {shortcut.name}"
     if shortcut.name in method_names:
         raise GenerationError(f"{where}: the name clashes with Bot API method {method_names[shortcut.name]}")
+    if shortcut.name in decorators:
+        raise GenerationError(f"{where}: the name is a generated handler decorator")
     if shortcut.name in BOT_MEMBERS:
         raise GenerationError(f"{where}: the name is a hand-written member of Bot / AsyncBot")
     if shortcut.name in METHOD_LOCALS:
@@ -1242,15 +1248,17 @@ def shortcut_plans(spec: Spec, overrides: Overrides) -> list[ShortcutPlan]:
     value assignable to its parameter; a source missing on some target type, or one that may be ``None``, is allowed
     only for an optional parameter; a guard is a ``Boolean`` (or ``True``) field; an ``omit`` entry is an optional
     parameter of the method (DEC-038). A name that is a Bot API method
-    (``send_message``), a hand-written member of the bots (:data:`BOT_MEMBERS`) or a name in
+    (``send_message``), a handler decorator (``on_message``, DEC-052), a hand-written member of the bots
+    (:data:`BOT_MEMBERS`) or a name in
     :data:`METHOD_LOCALS` fails generation (ROADMAP "API rules" 1 and 11, DEC-034).
     """
     methods = {method.name: method for method in spec.methods}
     method_names = {python_name(method.name): method.name for method in spec.methods}
     by_name = {typedef.name: typedef for typedef in spec.types}
+    decorators = set(decorator_names(spec)) if overrides.shortcuts else set()
     plans: list[ShortcutPlan] = []
     for shortcut in overrides.shortcuts:
-        _check_shortcut_name(shortcut, method_names)
+        _check_shortcut_name(shortcut, method_names, decorators)
         plans.append(_shortcut_plan(shortcut, methods, by_name))
     return plans
 
@@ -1503,6 +1511,136 @@ def _render_updates(spec: Spec) -> str:
     source = "".join(parts)
     if max(display_width(line) for line in source.splitlines()) > LINE_LENGTH:
         raise GenerationError("updates.py: generated line too long")
+    return source
+
+
+# --- handlers.py (DEC-041, DEC-052) -------------------------------------------------------------------------------
+
+HANDLERS_CLASS = "Handlers"
+"""The mixin of ``on_<kind>`` decorators for ``Bot``: handlers are plain ``def`` functions."""
+ASYNC_HANDLERS_CLASS = "AsyncHandlers"
+"""The mixin of ``on_<kind>`` decorators for ``AsyncBot``: handlers are ``async def`` functions."""
+DECORATOR_PREFIX = "on_"
+"""``on_`` + an update kind is the name of its decorator (``on_message``, ``on_callback_query``; DEC-041)."""
+_HANDLERS_RESERVED = frozenset(
+    {"Any", "Awaitable", "Callable", "TypeVar", "UpdateKind", HANDLERS_CLASS, ASYNC_HANDLERS_CLASS}
+)
+
+
+def decorator_names(spec: Spec) -> list[str]:
+    """``on_<kind>`` for every update kind in docs order; empty for a spec without ``Update`` (small test specs)."""
+    if not any(t.name == UPDATE_TYPE for t in spec.types):
+        return []
+    return [DECORATOR_PREFIX + kind.name for kind in update_kinds(spec)]
+
+
+def _handler_var(payload: str, *, sync: bool) -> str:
+    """The private ``TypeVar`` of a handler of ``payload``: ``_MessageHandler`` / ``_AsyncMessageHandler``."""
+    return f"_{'' if sync else 'Async'}{payload}Handler"
+
+
+def _decorator_doc(kind: UpdateKindPlan, description: str, *, sync: bool) -> str:
+    handler = "a plain ``def``" if sync else "an ``async def``"
+    func = (
+        "a plain ``def`` (an ``async def`` is rejected: its result would always be true)"
+        if sync
+        else "a ``def`` or an ``async def`` (awaited)"
+    )
+    return (
+        f"Register a handler of ``{kind.name}`` updates: {description.strip()}\n\n"
+        f"The handler is {handler} taking the ``{kind.payload}``, the value of ``Update.{kind.name}``. Handlers of a "
+        "kind are tried in registration order; the first whose filters all pass handles the update and no other "
+        "handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one "
+        "that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.\n\n"
+        "Filters:\n"
+        f"- func: Optional. A callable taking the ``{kind.payload}``; the handler runs only if it returns a true "
+        f"value. It is {func}.\n\n"
+        f"{docs_url(UPDATE_TYPE)}"
+    )
+
+
+def _handlers_class(kinds: list[UpdateKindPlan], descriptions: dict[str, str], *, sync: bool) -> str:
+    """The decorator mixin of one bot flavour; ``sync`` only changes handler types and docstrings (DEC-052)."""
+    handler = "plain ``def``" if sync else "``async def``"
+    parts = [
+        f"class {HANDLERS_CLASS if sync else ASYNC_HANDLERS_CLASS}:\n",
+        docstring(
+            f"``on_<kind>`` decorators, one per update kind (DEC-041): handlers are {handler} functions taking the "
+            "payload of the update.\n\n"
+            "Each decorator passes its kind and filters to :meth:`_register`, which the bot implements; the "
+            "decorators themselves are plain methods on both bots (registration does no I/O).",
+            indent=4,
+        ),
+        "\n",
+        "    def _register(self, kind: UpdateKind, /, **filters: Any) -> Callable[[Any], Any]:\n",
+        docstring(
+            "Check ``filters`` and return the decorator that checks and registers a handler of ``kind``.\n\n"
+            "Abstract: the dispatcher implements it; this mixin only declares the typed decorators.",
+            indent=8,
+        ),
+        "        raise NotImplementedError\n",
+    ]
+    for kind in kinds:
+        var = _handler_var(kind.payload, sync=sync)
+        params = ["self", "*", f"func: Callable[[{kind.payload}], object] | None = None"]
+        signature = _signature(f"def {DECORATOR_PREFIX}{kind.name}(", params, f") -> Callable[[{var}], {var}]:", 4)
+        parts += [
+            "\n",
+            signature,
+            docstring(_decorator_doc(kind, descriptions[kind.name], sync=sync), indent=8),
+            f"        return self._register({string_literal(kind.name)}, func=func)\n",
+        ]
+    return "".join(parts)
+
+
+def _render_handlers(spec: Spec) -> str:
+    kinds = update_kinds(spec)
+    if clash := {t.name for t in spec.types} & _HANDLERS_RESERVED:
+        raise GenerationError(f"spec types clash with names used by handlers.py: {sorted(clash)}")
+    method_names = {python_name(method.name): method.name for method in spec.methods}
+    for name in decorator_names(spec):
+        if name in method_names:
+            raise GenerationError(f"decorator {name} clashes with Bot API method {method_names[name]}")
+    update = next(t for t in spec.types if t.name == UPDATE_TYPE)
+    descriptions = {item.name: " ".join(item.description.split()) for item in update.fields}
+    payloads = list(dict.fromkeys(kind.payload for kind in kinds))  # docs order of first use, no duplicates
+    variables: list[str] = []
+    for sync in (True, False):
+        returns = "object" if sync else "Awaitable[object]"
+        for payload in payloads:
+            var = _handler_var(payload, sync=sync)
+            bound = f"bound=Callable[[{payload}], {returns}]"
+            variables.append(_signature(f"{var} = TypeVar(", [string_literal(var), bound], ")", 0))
+    parts = [
+        HEADER,
+        docstring(
+            f"Handler decorators: ``on_<kind>`` for every update kind, as two mixins: ``{HANDLERS_CLASS}`` for "
+            f"``Bot`` (plain ``def`` handlers) and ``{ASYNC_HANDLERS_CLASS}`` for ``AsyncBot`` (``async def`` "
+            "handlers) (DEC-041, DEC-052).\n\n"
+            "Each decorator is typed with the payload of its kind (``on_message`` takes a handler of ``Message``), "
+            "takes the filters as keyword-only arguments and returns the handler unchanged. Both mixins have the "
+            "same decorators and parameters."
+        ),
+        "\n",
+        "from __future__ import annotations\n",
+        "\n",
+        "from collections.abc import Awaitable, Callable\n",
+        "from typing import Any, TypeVar\n",
+        "\n",
+        _import_block("tgforge._generated.types", payloads),
+        "from tgforge._generated.updates import UpdateKind\n",
+        "\n",
+        f'__all__ = ["{HANDLERS_CLASS}", "{ASYNC_HANDLERS_CLASS}"]\n',
+        "\n",
+        *variables,
+        "\n\n",
+        _handlers_class(kinds, descriptions, sync=True),
+        "\n\n",
+        _handlers_class(kinds, descriptions, sync=False),
+    ]
+    source = "".join(parts)
+    if max(display_width(line) for line in source.splitlines()) > LINE_LENGTH:
+        raise GenerationError("handlers.py: generated line too long")
     return source
 
 
@@ -1827,6 +1965,7 @@ def render(spec: Spec, overrides: Overrides | None = None) -> dict[str, bytes]:
     }
     if any(t.name == UPDATE_TYPE for t in spec.types):  # small test specs may have no Update; the real one has
         modules["updates.py"] = _render_updates(spec)
+        modules["handlers.py"] = _render_handlers(spec)
     if any(t.name == RESPONSE_PARAMETERS for t in spec.types):  # likewise for ResponseParameters and errors.py
         modules["errors.py"] = _render_errors(spec, overrides)
     elif overrides.errors:
