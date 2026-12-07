@@ -220,3 +220,28 @@ shortcuts:
       chat_id: chat.id
       message_id: message_id
     doc: Delete a message.
+  # --- Answering queries (DEC-039) --------------------------------------------------------------------------------
+  - name: answer_callback
+    method: answerCallbackQuery
+    target: CallbackQuery
+    fill:
+      callback_query_id: id
+    doc: Answer a callback query (a pressed inline keyboard button).
+  - name: answer_inline
+    method: answerInlineQuery
+    target: InlineQuery
+    fill:
+      inline_query_id: id
+    doc: Answer an inline query with a list of results.
+  - name: answer_shipping
+    method: answerShippingQuery
+    target: ShippingQuery
+    fill:
+      shipping_query_id: id
+    doc: Answer a shipping query (a flexible-price invoice asked for shipping options).
+  - name: answer_pre_checkout
+    method: answerPreCheckoutQuery
+    target: PreCheckoutQuery
+    fill:
+      pre_checkout_query_id: id
+    doc: Answer a pre-checkout query (confirm or reject the order before payment).

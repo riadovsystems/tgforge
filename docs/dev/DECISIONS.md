@@ -1282,3 +1282,27 @@ modified", `fallback=`) are stage 7.
 positional on `edit_text` (an exception to ROADMAP "API rules" 2, which DEC-034 leaves to the maintainer); one
 `edit(message, text=…, caption=…, media=…)` dispatching to four methods (not one Bot API method per shortcut, and the
 parameters of the four methods would mix).
+
+## DEC-039. Query-answering shortcuts: `answer_callback`, `answer_inline`, `answer_shipping`, `answer_pre_checkout` — `active`
+
+**Names.** `bot.answer_callback(callback_query, *, text=…, show_alert=…, url=…, cache_time=…)`
+(`answerCallbackQuery`), `bot.answer_inline(inline_query, results, *, …)` (`answerInlineQuery`),
+`bot.answer_shipping(shipping_query, ok, *, shipping_options=…, error_message=…)` (`answerShippingQuery`) and
+`bot.answer_pre_checkout(pre_checkout_query, ok, *, error_message=…)` (`answerPreCheckoutQuery`). The method name
+without the `Query` suffix: the object already says it is a query, and the four stay distinct from the spec methods
+(`answer_callback_query`, …), none of which they equal at 10.5. Each fills only the `*_query_id` parameter from the
+query's `id` ("Unique identifier for the query to be answered" in all four methods, `id` "Unique identifier for this
+query" in all four types). Everything else follows ROADMAP "API rules" 2 as generated: required `results` / `ok`
+positional, optional ones keyword-only (`bot.answer_callback(cb, text="Done")`, `bot.answer_pre_checkout(q, True)`).
+`error_message` ("Required if ok is False") stays optional as in the docs: the shortcuts add no checks the methods lack.
+
+**Left to the generated methods.** `answerWebAppQuery` (the `web_app_query_id` arrives in a Web App's init data, not in
+an update object), `answerGuestQuery` (`Message.guest_query_id` is optional, so it cannot fill a required parameter,
+DEC-035) and `answerChatJoinRequestQuery` (no spec object carries its id). `answerWidgetQuery` has an object
+(`WidgetQuery.id`), but stage 4 lists only the four shortcuts above; a widget shortcut is a later backlog item if wanted,
+under the same naming rule (`answer_widget`).
+
+**Rejected.** `answer` alone, dispatching on the query type (not one Bot API method per shortcut, DEC-034, and the
+methods' parameters differ); `answer_callback_query` and the like (the spec methods own those names, API rule 1);
+`text` positional on `answer_callback` (optional at 10.5, an exception to API rule 2 that DEC-034 leaves to the
+maintainer).

@@ -1,0 +1,22 @@
+{
+  "update_id": 918273651,
+  "shipping_query": {
+    "id": "1652148720394879002",
+    "from": {
+      "id": 384719265,
+      "is_bot": false,
+      "first_name": "Taras",
+      "username": "taras_m",
+      "language_code": "uk"
+    },
+    "invoice_payload": "order:42",
+    "shipping_address": {
+      "country_code": "PL",
+      "state": "",
+      "city": "Krakow",
+      "street_line1": "ul. Dluga 12",
+      "street_line2": "",
+      "post_code": "31-147"
+    }
+  }
+}

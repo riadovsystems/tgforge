@@ -70,6 +70,10 @@ def test_committed_overrides_plan(spec: Spec) -> None:
         ("edit_media", "editMessageMedia"),
         ("edit_reply_markup", "editMessageReplyMarkup"),
         ("delete", "deleteMessage"),
+        ("answer_callback", "answerCallbackQuery"),
+        ("answer_inline", "answerInlineQuery"),
+        ("answer_shipping", "answerShippingQuery"),
+        ("answer_pre_checkout", "answerPreCheckoutQuery"),
     ]
     edits = [plan for plan in plans if plan.name.startswith("edit_")]
     assert [plan.omitted for plan in edits] == [("inline_message_id",)] * 4

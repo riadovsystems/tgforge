@@ -31,6 +31,7 @@ from tgforge._generated.types import (
     BotName,
     BotShortDescription,
     BusinessConnection,
+    CallbackQuery,
     ChatAdministratorRights,
     ChatFullInfo,
     ChatInviteLink,
@@ -45,6 +46,7 @@ from tgforge._generated.types import (
     Gifts,
     InaccessibleMessage,
     InlineKeyboardMarkup,
+    InlineQuery,
     InlineQueryResult,
     InlineQueryResultsButton,
     InputChecklist,
@@ -72,6 +74,7 @@ from tgforge._generated.types import (
     OwnedGifts,
     PassportElementError,
     Poll,
+    PreCheckoutQuery,
     PreparedInlineMessage,
     PreparedKeyboardButton,
     ReactionType,
@@ -81,6 +84,7 @@ from tgforge._generated.types import (
     SentGuestMessage,
     SentWebAppMessage,
     ShippingOption,
+    ShippingQuery,
     StarAmount,
     StarTransactions,
     Sticker,
@@ -6244,6 +6248,130 @@ class Methods:
         """
         return self.delete_message(chat_id=message.chat.id, message_id=message.message_id)
 
+    def answer_callback(
+        self,
+        callback_query: CallbackQuery,
+        /,
+        *,
+        text: str | None = None,
+        show_alert: bool | None = None,
+        url: str | None = None,
+        cache_time: int | None = None,
+    ) -> Literal[True]:
+        """Answer a callback query (a pressed inline keyboard button).
+
+        From ``callback_query``:
+        - callback_query_id: ``callback_query.id``
+
+        Parameters:
+        - text: Optional. Text of the notification. If not specified, nothing will be shown to the user, 0-200
+          characters.
+        - show_alert: Optional. If True, an alert will be shown by the client instead of a notification at the top of
+          the chat screen. Defaults to False.
+        - url: Optional. URL that will be opened by the user's client. If you have created a Game and accepted the
+          conditions via @BotFather, specify the URL that opens your game - note that this will only work if the query
+          comes from a callback_game button. Otherwise, you may use links like t.me/your_bot?start=XXXX that open your
+          bot with a parameter.
+        - cache_time: Optional. The maximum amount of time in seconds that the result of the callback query may be
+          cached client-side. Defaults to 0.
+
+        Calls :meth:`answer_callback_query` (answerCallbackQuery):
+        https://core.telegram.org/bots/api#answercallbackquery
+        """
+        return self.answer_callback_query(
+            callback_query_id=callback_query.id, text=text, show_alert=show_alert, url=url, cache_time=cache_time
+        )
+
+    def answer_inline(
+        self,
+        inline_query: InlineQuery,
+        /,
+        results: Sequence[InlineQueryResult],
+        *,
+        cache_time: int | None = None,
+        is_personal: bool | None = None,
+        next_offset: str | None = None,
+        button: InlineQueryResultsButton | None = None,
+    ) -> Literal[True]:
+        """Answer an inline query with a list of results.
+
+        From ``inline_query``:
+        - inline_query_id: ``inline_query.id``
+
+        Parameters:
+        - results: A JSON-serialized Array of results for the inline query
+        - cache_time: Optional. The maximum amount of time in seconds that the result of the inline query may be cached
+          on the server. Defaults to 300.
+        - is_personal: Optional. Pass True if results may be cached on the server side only for the user that sent the
+          query. By default, results may be returned to any user who sends the same query.
+        - next_offset: Optional. Pass the offset that a client should send in the next query with the same text to
+          receive more results. Pass an empty string if there are no more results or if you don't support pagination.
+          Offset length can't exceed 64 bytes.
+        - button: Optional. A JSON-serialized object describing a button to be shown above inline query results
+
+        Calls :meth:`answer_inline_query` (answerInlineQuery): https://core.telegram.org/bots/api#answerinlinequery
+        """
+        return self.answer_inline_query(
+            inline_query_id=inline_query.id,
+            results=results,
+            cache_time=cache_time,
+            is_personal=is_personal,
+            next_offset=next_offset,
+            button=button,
+        )
+
+    def answer_shipping(
+        self,
+        shipping_query: ShippingQuery,
+        /,
+        ok: bool,
+        *,
+        shipping_options: Sequence[ShippingOption] | None = None,
+        error_message: str | None = None,
+    ) -> Literal[True]:
+        """Answer a shipping query (a flexible-price invoice asked for shipping options).
+
+        From ``shipping_query``:
+        - shipping_query_id: ``shipping_query.id``
+
+        Parameters:
+        - ok: Pass True if delivery to the specified address is possible and False if there are any problems (for
+          example, if delivery to the specified address is not possible)
+        - shipping_options: Optional. Required if ok is True. A JSON-serialized Array of available shipping options.
+        - error_message: Optional. Required if ok is False. Error message in human-readable form that explains why it is
+          impossible to complete the order (e.g. “Sorry, delivery to your desired address is unavailable”). Telegram
+          will display this message to the user.
+
+        Calls :meth:`answer_shipping_query` (answerShippingQuery):
+        https://core.telegram.org/bots/api#answershippingquery
+        """
+        return self.answer_shipping_query(
+            shipping_query_id=shipping_query.id, ok=ok, shipping_options=shipping_options, error_message=error_message
+        )
+
+    def answer_pre_checkout(
+        self, pre_checkout_query: PreCheckoutQuery, /, ok: bool, *, error_message: str | None = None
+    ) -> Literal[True]:
+        """Answer a pre-checkout query (confirm or reject the order before payment).
+
+        From ``pre_checkout_query``:
+        - pre_checkout_query_id: ``pre_checkout_query.id``
+
+        Parameters:
+        - ok: Specify True if everything is alright (goods are available, etc.) and the bot is ready to proceed with the
+          order. Use False if there are any problems.
+        - error_message: Optional. Required if ok is False. Error message in human-readable form that explains the
+          reason for failure to proceed with the checkout (e.g. "Sorry, somebody just bought the last of our amazing
+          black T-shirts while you were busy filling out your payment details. Please choose a different color or
+          garment!"). Telegram will display this message to the user.
+
+        Calls :meth:`answer_pre_checkout_query` (answerPreCheckoutQuery):
+        https://core.telegram.org/bots/api#answerprecheckoutquery
+        """
+        return self.answer_pre_checkout_query(
+            pre_checkout_query_id=pre_checkout_query.id, ok=ok, error_message=error_message
+        )
+
 
 class AsyncMethods:
     """Every Bot API method as an ``async`` method: names and parameters as in the docs, in snake_case (DEC-017).
@@ -12397,3 +12525,127 @@ class AsyncMethods:
         Calls :meth:`delete_message` (deleteMessage): https://core.telegram.org/bots/api#deletemessage
         """
         return await self.delete_message(chat_id=message.chat.id, message_id=message.message_id)
+
+    async def answer_callback(
+        self,
+        callback_query: CallbackQuery,
+        /,
+        *,
+        text: str | None = None,
+        show_alert: bool | None = None,
+        url: str | None = None,
+        cache_time: int | None = None,
+    ) -> Literal[True]:
+        """Answer a callback query (a pressed inline keyboard button).
+
+        From ``callback_query``:
+        - callback_query_id: ``callback_query.id``
+
+        Parameters:
+        - text: Optional. Text of the notification. If not specified, nothing will be shown to the user, 0-200
+          characters.
+        - show_alert: Optional. If True, an alert will be shown by the client instead of a notification at the top of
+          the chat screen. Defaults to False.
+        - url: Optional. URL that will be opened by the user's client. If you have created a Game and accepted the
+          conditions via @BotFather, specify the URL that opens your game - note that this will only work if the query
+          comes from a callback_game button. Otherwise, you may use links like t.me/your_bot?start=XXXX that open your
+          bot with a parameter.
+        - cache_time: Optional. The maximum amount of time in seconds that the result of the callback query may be
+          cached client-side. Defaults to 0.
+
+        Calls :meth:`answer_callback_query` (answerCallbackQuery):
+        https://core.telegram.org/bots/api#answercallbackquery
+        """
+        return await self.answer_callback_query(
+            callback_query_id=callback_query.id, text=text, show_alert=show_alert, url=url, cache_time=cache_time
+        )
+
+    async def answer_inline(
+        self,
+        inline_query: InlineQuery,
+        /,
+        results: Sequence[InlineQueryResult],
+        *,
+        cache_time: int | None = None,
+        is_personal: bool | None = None,
+        next_offset: str | None = None,
+        button: InlineQueryResultsButton | None = None,
+    ) -> Literal[True]:
+        """Answer an inline query with a list of results.
+
+        From ``inline_query``:
+        - inline_query_id: ``inline_query.id``
+
+        Parameters:
+        - results: A JSON-serialized Array of results for the inline query
+        - cache_time: Optional. The maximum amount of time in seconds that the result of the inline query may be cached
+          on the server. Defaults to 300.
+        - is_personal: Optional. Pass True if results may be cached on the server side only for the user that sent the
+          query. By default, results may be returned to any user who sends the same query.
+        - next_offset: Optional. Pass the offset that a client should send in the next query with the same text to
+          receive more results. Pass an empty string if there are no more results or if you don't support pagination.
+          Offset length can't exceed 64 bytes.
+        - button: Optional. A JSON-serialized object describing a button to be shown above inline query results
+
+        Calls :meth:`answer_inline_query` (answerInlineQuery): https://core.telegram.org/bots/api#answerinlinequery
+        """
+        return await self.answer_inline_query(
+            inline_query_id=inline_query.id,
+            results=results,
+            cache_time=cache_time,
+            is_personal=is_personal,
+            next_offset=next_offset,
+            button=button,
+        )
+
+    async def answer_shipping(
+        self,
+        shipping_query: ShippingQuery,
+        /,
+        ok: bool,
+        *,
+        shipping_options: Sequence[ShippingOption] | None = None,
+        error_message: str | None = None,
+    ) -> Literal[True]:
+        """Answer a shipping query (a flexible-price invoice asked for shipping options).
+
+        From ``shipping_query``:
+        - shipping_query_id: ``shipping_query.id``
+
+        Parameters:
+        - ok: Pass True if delivery to the specified address is possible and False if there are any problems (for
+          example, if delivery to the specified address is not possible)
+        - shipping_options: Optional. Required if ok is True. A JSON-serialized Array of available shipping options.
+        - error_message: Optional. Required if ok is False. Error message in human-readable form that explains why it is
+          impossible to complete the order (e.g. “Sorry, delivery to your desired address is unavailable”). Telegram
+          will display this message to the user.
+
+        Calls :meth:`answer_shipping_query` (answerShippingQuery):
+        https://core.telegram.org/bots/api#answershippingquery
+        """
+        return await self.answer_shipping_query(
+            shipping_query_id=shipping_query.id, ok=ok, shipping_options=shipping_options, error_message=error_message
+        )
+
+    async def answer_pre_checkout(
+        self, pre_checkout_query: PreCheckoutQuery, /, ok: bool, *, error_message: str | None = None
+    ) -> Literal[True]:
+        """Answer a pre-checkout query (confirm or reject the order before payment).
+
+        From ``pre_checkout_query``:
+        - pre_checkout_query_id: ``pre_checkout_query.id``
+
+        Parameters:
+        - ok: Specify True if everything is alright (goods are available, etc.) and the bot is ready to proceed with the
+          order. Use False if there are any problems.
+        - error_message: Optional. Required if ok is False. Error message in human-readable form that explains the
+          reason for failure to proceed with the checkout (e.g. "Sorry, somebody just bought the last of our amazing
+          black T-shirts while you were busy filling out your payment details. Please choose a different color or
+          garment!"). Telegram will display this message to the user.
+
+        Calls :meth:`answer_pre_checkout_query` (answerPreCheckoutQuery):
+        https://core.telegram.org/bots/api#answerprecheckoutquery
+        """
+        return await self.answer_pre_checkout_query(
+            pre_checkout_query_id=pre_checkout_query.id, ok=ok, error_message=error_message
+        )

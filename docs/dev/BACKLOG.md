@@ -220,7 +220,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     Verified by request-body tests for both bots: `edit_text` on a `Message` and on the `InaccessibleMessage` of a
     recorded callback query, both results (`Message` and `True`) decoded, `edit_reply_markup` with an inline keyboard,
     `edit_media` with a local file (multipart, DEC-027), `delete`, a business message carrying `business_connection_id`.
-  - [ ] Answering queries: `answer_callback` (`answerCallbackQuery`, `callback_query_id` ← `id`, `text` keyword-only as
+  - [x] Answering queries: `answer_callback` (`answerCallbackQuery`, `callback_query_id` ← `id`, `text` keyword-only as
     it is optional), `answer_inline` (`answerInlineQuery`, `inline_query_id` ← `id`), `answer_shipping` and
     `answer_pre_checkout` (`answerShippingQuery` / `answerPreCheckoutQuery`, `*_query_id` ← `id`). Names final in a DEC
     entry (none is a spec method; `answer_web_app_query` and the other `answer*Query` methods without an object to read

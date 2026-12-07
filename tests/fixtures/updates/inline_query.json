@@ -1,0 +1,16 @@
+{
+  "update_id": 918273650,
+  "inline_query": {
+    "id": "1652148720394879001",
+    "from": {
+      "id": 384719265,
+      "is_bot": false,
+      "first_name": "Taras",
+      "username": "taras_m",
+      "language_code": "uk"
+    },
+    "query": "order 42",
+    "offset": "",
+    "chat_type": "sender"
+  }
+}

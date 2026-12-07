@@ -1,0 +1,28 @@
+{
+  "update_id": 918273652,
+  "pre_checkout_query": {
+    "id": "1652148720394879003",
+    "from": {
+      "id": 384719265,
+      "is_bot": false,
+      "first_name": "Taras",
+      "username": "taras_m",
+      "language_code": "uk"
+    },
+    "currency": "EUR",
+    "total_amount": 1850,
+    "invoice_payload": "order:42",
+    "shipping_option_id": "courier",
+    "order_info": {
+      "name": "Taras M",
+      "shipping_address": {
+        "country_code": "PL",
+        "state": "",
+        "city": "Krakow",
+        "street_line1": "ul. Dluga 12",
+        "street_line2": "",
+        "post_code": "31-147"
+      }
+    }
+  }
+}

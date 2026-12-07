@@ -115,6 +115,10 @@ def test_committed_file_shortcuts() -> None:
         "edit_media",
         "edit_reply_markup",
         "delete",
+        "answer_callback",
+        "answer_inline",
+        "answer_shipping",
+        "answer_pre_checkout",
     ]
 
 
