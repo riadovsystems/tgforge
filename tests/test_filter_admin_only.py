@@ -20,7 +20,7 @@ from codegen.spec import decode
 from conftest import Flavor
 
 from tgforge._generated.handlers import KIND_FILTERS, AsyncHandlers, Handlers
-from tgforge._generated.types import CallbackQuery, Message, Update, dec_hook
+from tgforge._generated.types import CallbackQuery, InaccessibleMessage, Message, Update, dec_hook
 from tgforge._generated.updates import UPDATE_KIND_TYPES
 from tgforge.bot import AsyncBot, Bot
 from tgforge.errors import ChatNotFound
@@ -304,3 +304,22 @@ def test_cheap_filters_first(flavor: Flavor, bot: Bot | AsyncBot, api: FakeApi) 
     api.answers = [CREATOR]
     assert matches(flavor, bot, group_message(), regexp="^/help", admin_only=True, func=func)
     assert len(seen) == 1
+
+
+def inaccessible_callback_in(chat_type: str) -> Update:
+    """``callback_query.json`` whose message is an ``InaccessibleMessage`` (``date`` 0) in a chat of ``chat_type``."""
+    raw = sample("callback_query.json")
+    chat_id = USER if chat_type == "private" else GROUP
+    raw["callback_query"]["message"] = {"chat": {"id": chat_id, "type": chat_type}, "message_id": 5, "date": 0}
+    update = to_update(raw)
+    assert update.callback_query is not None
+    assert isinstance(update.callback_query.message, InaccessibleMessage)
+    return update
+
+
+def test_callback_query_from_an_inaccessible_message(flavor: Flavor, bot: Bot | AsyncBot, api: FakeApi) -> None:
+    assert not matches(flavor, bot, inaccessible_callback_in("private"), "callback_query", admin_only=True)
+    assert api.requests == []
+    api.answers = [CREATOR]
+    assert matches(flavor, bot, inaccessible_callback_in("supergroup"), "callback_query", admin_only=True)
+    assert api.requests == [("getChatMember", {"chat_id": GROUP, "user_id": USER})]

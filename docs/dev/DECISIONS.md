@@ -1750,7 +1750,8 @@ spec); the content list in `overrides.yaml` (a second schema for one closed list
 → `commands=` joins the `Message` decorators (after `content=`, before `func=`) in DEC-054.
 → `text=` and `regexp=` join them (after `commands=`, before `func=`) in DEC-055.
 → `data=` and `prefix=` join `on_callback_query` (after `chat_type=`, before `func=`) in DEC-056.
-→ `admin_only=` joins the `Message` decorators and `on_callback_query` (last before `func=`) in DEC-057.
+→ `admin_only=` joins the `Message` decorators and `on_callback_query` (last before `func=`), and builders may return
+`None` for a value that filters nothing (`admin_only=False`), in DEC-057.
 
 ## DEC-054. `commands=`: the text's leading command entity, case-insensitive, one lazy cached `get_me()` — `active`
 
