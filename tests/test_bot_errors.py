@@ -249,3 +249,16 @@ def test_redact_helpers() -> None:
     redact_exception(outer, TOKEN)
     assert outer.args == ("x<token>",)
     assert inner.args == ("<token>", 3)
+
+
+def test_redact_exception_reaches_groups_and_os_errors() -> None:
+    """Sub-exceptions of an exception group, and the attributes ``str(OSError)`` reads (DEC-032)."""
+    nested = ValueError(f"deep {TOKEN}")
+    os_error = OSError(2, f"nf {TOKEN}", f"/x/{TOKEN}", None, f"/y/{TOKEN}")
+    group = ExceptionGroup("grp", [RuntimeError(f"a {TOKEN}"), ExceptionGroup("inner", [nested, os_error])])
+    redact_exception(group, TOKEN)
+    assert TOKEN not in "".join(traceback.format_exception(group))
+    assert group.exceptions[0].args == ("a <token>",)
+    assert nested.args == ("deep <token>",)
+    assert (os_error.strerror, os_error.filename, os_error.filename2) == ("nf <token>", "/x/<token>", "/y/<token>")
+    assert TOKEN not in str(os_error)

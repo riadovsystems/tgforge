@@ -2056,8 +2056,11 @@ result is DEC-052's `TypeError`, closed). An exception it raises is logged at `E
 `tgforge.dispatcher` (`error handler <name> raised <Type> while handling <Type> of update <id>; dispatching
 continues`) and contained. Without one: the error is logged at `ERROR` with its traceback (`update <id> raised <Type>;
 dispatching continues`). Before logging, `redact_exception` removes the token from the exception and its chain in
-place (DEC-032; user exceptions can carry a URL with the token); the record's own text never contains it. The error
-handler receives the exception unredacted, as the user's code raised it.
+place (DEC-032; user exceptions can carry a URL with the token); the record's own text never contains it. Since user
+exceptions are arbitrary, `redact_exception` now also visits the sub-exceptions of an exception group (a `TaskGroup`
+in an async handler) and the `strerror` / `filename` / `filename2` of an `OSError`, which `str()` reads instead of
+`args`; an exception group's own message is read-only and stays as raised. The error handler receives the exception
+unredacted, as the user's code raised it.
 
 **`UndecodableUpdate`.** Defined in `tgforge.dispatcher` (`__all__ = ["UndecodableUpdate"]`) and re-exported by
 `tgforge.errors` with the transport names, so DEC-033's "defining module" check covers it; a plain `Exception` (not a

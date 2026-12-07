@@ -271,15 +271,30 @@ def test_system_exit_is_never_caught(flavor: Flavor, bot: Bot | AsyncBot) -> Non
 # --- the token never reaches the logs ----------------------------------------------------------------------------
 
 
-def test_no_token_in_the_logged_errors(flavor: Flavor, bot: Bot | AsyncBot, logs: pytest.LogCaptureFixture) -> None:
-    """Exception messages that carry the token (a URL built by the user, say) are redacted before logging."""
-    bot.on_message()(raising(flavor.is_async, Boom(f"GET https://api.telegram.org/bot{TOKEN}/getMe failed")))
-    dispatch(bot, MESSAGE)
-    bot.on_error(raising(flavor.is_async, RuntimeError(f"cannot alert with {TOKEN}"), 2))
-    dispatch(bot, MESSAGE)
+@pytest.mark.parametrize(
+    ("make_error", "shown"),
+    [
+        (lambda: Boom(f"GET https://api.telegram.org/bot{TOKEN}/getMe failed"), "getMe failed"),
+        # an ExceptionGroup (a TaskGroup in a handler): its sub-exceptions are printed in the traceback
+        (lambda: ExceptionGroup("grp", [RuntimeError(f"GET /bot{TOKEN}/getMe failed")]), "getMe failed"),
+        # OSError: str() reads strerror and the file names, not args
+        (lambda: OSError(2, f"nf {TOKEN}", f"/x/{TOKEN}"), "/x/<token>"),
+    ],
+    ids=["message", "group", "oserror"],
+)
+def test_no_token_in_the_logged_errors(
+    flavor: Flavor, logs: pytest.LogCaptureFixture, make_error: Callable[[], Exception], shown: str
+) -> None:
+    """Exceptions that carry the token (a URL built by the user, say) are redacted before logging."""
+    for with_error_handler in (False, True):
+        bot = flavor.make()
+        if with_error_handler:  # the error handler's own failure is logged the same way
+            bot.on_error(raising(flavor.is_async, make_error(), 2))
+        bot.on_message()(raising(flavor.is_async, make_error()))
+        dispatch(bot, MESSAGE)
+        flavor.close(bot)
     assert len(error_records(logs)) == 2
-    assert "getMe failed" in logs.text
-    assert "cannot alert with" in logs.text
+    assert logs.text.count(shown) >= 2
     # the `logs` fixture checks that the token is in no record
 
 

@@ -127,10 +127,11 @@ def redact_token(text: str, token: str) -> str:
 
 
 def redact_exception(exc: BaseException, token: str) -> None:
-    """Remove ``token`` from ``exc`` and from every exception chained to it, in place.
+    """Remove ``token`` from ``exc`` and from every exception chained to it or grouped in it, in place.
 
-    Redacts the string arguments and notes (DEC-023) and, for ``httpx`` errors, the URL of the attached ``request``
-    (DEC-032).
+    Redacts the string arguments and notes (DEC-023), ``strerror`` / ``filename`` / ``filename2`` of an ``OSError``,
+    and, for ``httpx`` errors, the URL of the attached ``request`` (DEC-032). Sub-exceptions of an exception group are
+    visited like chained ones; the group's own message cannot be changed (it is read-only).
     """
     _redact_exception(exc, functools.partial(redact_token, token=token))
 
@@ -148,9 +149,16 @@ def _redact_exception(exc: BaseException, redact: Callable[[str], str]) -> None:
         notes = getattr(current, "__notes__", None)
         if isinstance(notes, list):
             current.__notes__ = [redact(n) if isinstance(n, str) else n for n in notes]
+        if isinstance(current, OSError):  # str() reads these attributes, not args
+            for name in ("strerror", "filename", "filename2"):
+                value = getattr(current, name)
+                if isinstance(value, str):
+                    setattr(current, name, redact(value))
         if isinstance(current, httpx.HTTPError):
             _redact_request(current, redact)
         pending.extend(linked for linked in (current.__cause__, current.__context__) if linked is not None)
+        if isinstance(current, BaseExceptionGroup):
+            pending.extend(current.exceptions)
 
 
 def _redact_request(exc: httpx.HTTPError, redact: Callable[[str], str]) -> None:
