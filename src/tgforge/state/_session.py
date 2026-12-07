@@ -3,6 +3,10 @@
 The dispatcher makes a session together with the update's ``Context`` and saves it after the middleware chain and the
 handler returned; nothing is saved when they raise. A session that was never read is never saved, and a record that
 reads back unchanged is not written.
+
+An update holds the per-key lock of its key (DEC-072, DEC-078) from the session's first read to the end of its
+dispatch, write-back included: on ``Bot`` taken by that read, on ``AsyncBot`` awaited before a ``ctx`` or the session
+is handed to a function (a property cannot await). The dispatcher calls :meth:`_Session.release` at the end.
 """
 
 from __future__ import annotations
@@ -10,6 +14,7 @@ from __future__ import annotations
 from typing import Any
 
 from tgforge.state._handle import _check_state, _DirectStorage, _is_empty
+from tgforge.state._lock import AsyncKeyLocks, SyncKeyLocks
 from tgforge.state._record import Record, dump_record, load_record
 from tgforge.state._storage import AsyncStorage, Storage
 
@@ -19,13 +24,21 @@ __all__: list[str] = []
 class _Session:
     """The state record of one update's author (DEC-068), loaded at most once; ``key`` is ``None`` without one."""
 
-    __slots__ = ("_before", "_record", "key", "kind")
+    __slots__ = ("_before", "_locked", "_locks", "_record", "key", "kind")
 
-    def __init__(self, kind: str | None, key: str | None) -> None:
+    def __init__(self, locks: SyncKeyLocks | AsyncKeyLocks, kind: str | None, key: str | None) -> None:
         self.kind = kind
         self.key = key
         self._record: Record | None = None
         self._before = b""  # the record as loaded, encoded: a save compares with it
+        self._locks = locks
+        self._locked = False  # this update holds the lock of its key (DEC-072)
+
+    def release(self) -> None:
+        """Let the next update of this key go on; nothing when the lock was not taken. Called once, at the end."""
+        if self._locked and self.key is not None:
+            self._locked = False
+            self._locks.release(self.key)
 
     def _loaded(self, raw: bytes | None) -> None:
         self._record = Record() if raw is None else load_record(raw)
@@ -75,16 +88,20 @@ class _Session:
 class SyncSession(_Session):
     """The session of a ``Bot`` update: read from the storage the first time ``ctx.state`` / ``ctx.data`` is used."""
 
-    __slots__ = ("_storage",)
+    __slots__ = ("_storage", "_sync_locks")
 
-    def __init__(self, storage: Storage, kind: str | None, key: str | None) -> None:
-        super().__init__(kind, key)
+    def __init__(self, storage: Storage, locks: SyncKeyLocks, kind: str | None, key: str | None) -> None:
+        super().__init__(locks, kind, key)
         self._storage = storage
+        self._sync_locks = locks
 
     def _get(self, name: str) -> Record:
         record = self._record
         if record is None:
             key = self._require_key(name)
+            if not self._locked:  # a failed read keeps the lock: trying again must not wait for itself
+                self._sync_locks.acquire(key)
+                self._locked = True
             self._loaded(self._storage.get(key))
             record = self._record
         return record  # type: ignore[return-value]
@@ -107,15 +124,26 @@ class AsyncSession(_Session):
     first time ``ctx.state`` / ``ctx.data`` is used. Over an ``AsyncStorage`` or a blocking sync storage (run in a
     worker thread) reading ``ctx.state`` cannot await, so :meth:`load` is awaited before a ``ctx`` is handed to a
     function.
+
+    :meth:`lock` is awaited before a ``ctx`` or the session is handed to a function, whatever the storage: a lazy read
+    in a property could not wait for the lock either (DEC-078).
     """
 
-    __slots__ = ("_direct", "_read", "_storage")
+    __slots__ = ("_async_locks", "_direct", "_read", "_storage")
 
-    def __init__(self, storage: AsyncStorage, kind: str | None, key: str | None) -> None:
-        super().__init__(kind, key)
+    def __init__(self, storage: AsyncStorage, locks: AsyncKeyLocks, kind: str | None, key: str | None) -> None:
+        super().__init__(locks, kind, key)
+        self._async_locks = locks
         self._storage = storage
         self._direct = storage._storage if isinstance(storage, _DirectStorage) else None
         self._read = False  # load() was tried: a failed read is not repeated for the error handler
+
+    async def lock(self) -> None:
+        """Hold the lock of this update's key (DEC-072), once; nothing for an update without a key."""
+        if self._locked or self.key is None:
+            return
+        await self._async_locks.acquire(self.key)
+        self._locked = True
 
     async def load(self) -> None:
         """Read the record before ``ctx`` is handed over, unless the storage can be read lazily."""

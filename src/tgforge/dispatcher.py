@@ -27,6 +27,13 @@ when nobody declared ``ctx``) and reads the record there, once per update whatev
 the ``ctx.state`` of the handler that runs is that record. An update without a state key never matches ``state=`` and
 reads nothing.
 
+Updates of one state key that use state are not interleaved (DEC-072, DEC-078): the update holds an in-process lock of
+its key (``tgforge.state._lock``, made on demand and dropped when free) from its session's first read to the end of its
+dispatch, write-back and error handler included. On ``Bot`` the first read takes it; on ``AsyncBot`` it is awaited
+before a ``ctx`` or a ``state=`` check gets the session, since a property cannot wait. Updates of other keys, and those
+that use no state, are not held up. ``bot.state(...)`` never takes it: its writes go straight to the storage, and the
+last write wins.
+
 ``commands=`` needs the bot's usernames: ``_bot_usernames`` calls ``get_me()`` once, lazily, the first time a command
 that names a bot (``/start@name``) has to be checked, and caches the answer for the life of the bot (DEC-054). A failed
 call is not cached; the error propagates from the filter and the next such command tries again.
@@ -102,6 +109,7 @@ from tgforge._generated.types import BotFullInfo, ChatMember, Update
 from tgforge._generated.updates import UPDATE_KIND_TYPES, UpdateKind, update_kind_payload
 from tgforge.context import Context
 from tgforge.filters import Check, build_checks, is_async, qualified_name
+from tgforge.state._lock import AsyncKeyLocks, SyncKeyLocks
 from tgforge.state._record import state_key
 from tgforge.state._session import AsyncSession, SyncSession
 from tgforge.transport import BadResponse, NetworkError, redact_exception, redact_token
@@ -364,13 +372,18 @@ class _ContextSlot:
             found = update_kind_payload(self._update)
             parts = None if found is None else _payload_state_key_parts(*found)
             self.session = self._session_class(
-                self._bot._storage, None if found is None else found[0], None if parts is None else state_key(*parts)
+                self._bot._storage,
+                self._bot._state_locks,
+                None if found is None else found[0],
+                None if parts is None else state_key(*parts),
             )
         return self.session
 
     async def aget_session(self) -> AsyncSession:
-        """:meth:`get_session` on ``AsyncBot``, its record read when the storage cannot be read lazily (DEC-076)."""
+        """:meth:`get_session` on ``AsyncBot``, its key's lock held (DEC-078) and its record read when the storage
+        cannot be read lazily (DEC-076)."""
         session: AsyncSession = self.get_session()
+        await session.lock()
         await session.load()
         return session
 
@@ -382,29 +395,29 @@ class _ContextSlot:
         return self._context
 
     async def aget(self) -> Context[Any]:
-        """:meth:`get` on ``AsyncBot``: the session's record is read before ``ctx`` reaches a function (DEC-076)."""
+        """:meth:`get` on ``AsyncBot``: the key's lock is held (DEC-078) and the session's record read (DEC-076) before
+        ``ctx`` reaches a function."""
         context = self.get()
-        await self.session.load()
+        await self.aget_session()
         return context
 
-
-def _error_context(bot: Any, update: Update | None, slot: _ContextSlot | None) -> Context[Any] | None:
-    """The ``ctx`` of an error handler: the update's own (``slot``), a new one, or ``None`` without an update."""
-    if update is None:
-        return None
-    return (slot if slot is not None else _ContextSlot(bot, update, SyncSession)).get()
+    def release(self) -> None:
+        """End of the update: release the lock of its state key if its session took it (DEC-072)."""
+        if self.session is not None:
+            self.session.release()
 
 
-async def _async_error_context(bot: Any, update: Update | None, slot: _ContextSlot | None) -> Context[Any] | None:
-    """:func:`_error_context` on ``AsyncBot``, its session read when it can be.
+async def _async_error_context(slot: _ContextSlot | None) -> Context[Any] | None:
+    """The ``ctx`` of an error handler on ``AsyncBot`` (``None`` without an update), its key's lock held and its
+    session read when it can be.
 
     A failed read (often the very error being reported) does not keep the error handler from running: it gets the
     ``ctx`` anyway, and ``ctx.state`` / ``ctx.data`` on it raise ``RuntimeError``.
     """
-    if update is None:
+    if slot is None:
         return None
-    slot = slot if slot is not None else _ContextSlot(bot, update, AsyncSession)
     context = slot.get()
+    await slot.session.lock()
     with contextlib.suppress(Exception):
         await slot.session.load()
     return context
@@ -922,6 +935,7 @@ class _SyncDispatcher(_Dispatcher):
     def __init__(self) -> None:
         super().__init__()
         self._usernames_lock = threading.Lock()  # handlers run in a thread pool (DEC-047): one getMe for all
+        self._state_locks = SyncKeyLocks()  # one update of a state key at a time (DEC-072)
         self._polling_stop = threading.Event()  # set by stop_polling (DEC-046)
         self._webhook_stop: threading.Event | None = None  # set by stop_webhook while run_webhook runs (DEC-065)
 
@@ -956,7 +970,10 @@ class _SyncDispatcher(_Dispatcher):
         Updates are handled in a pool of ``workers`` threads (2 by default, DEC-047): at most ``workers`` at a time,
         and fetching waits while all of them are busy. With more than one worker, two updates of one chat may be
         handled at the same time and finish in any order; ``workers=1`` handles one update after another. Handlers
-        share the bot, so state they change needs a lock of its own.
+        share the bot, so state they change needs a lock of its own. ``ctx.state`` / ``ctx.data`` have one (DEC-072):
+        two updates of one user in one chat that use them (or ``state=``) run their state part one after the other, from
+        the first read of ``ctx.state`` / ``ctx.data`` to the save; ``bot.state(...)`` takes no lock, and between
+        processes the last write wins.
 
         A failure that time heals is retried forever: a network failure or timeout (``NetworkError``, ``TimedOut``),
         an answer that is not a Bot API envelope (``BadResponse``), ``ServerError`` (5xx) and ``TooManyRequests``. The
@@ -1169,6 +1186,8 @@ class _SyncDispatcher(_Dispatcher):
         except Exception as error:
             self._report(error, update, slot)
             return False
+        finally:
+            slot.release()  # held since the first state read, write-back and error handler included (DEC-072)
 
     def _report(self, error: Exception, update: Update | None, slot: _ContextSlot | None = None) -> None:
         """Hand ``error`` to the error handler, or log it; an error handler's own exception is logged (DEC-044).
@@ -1178,14 +1197,20 @@ class _SyncDispatcher(_Dispatcher):
         if handler is None:
             self._log_error(error, update)
             return
+        own = slot is None and update is not None and self._error_takes_ctx
+        if own:
+            slot = _ContextSlot(self, update, SyncSession)  # type: ignore[arg-type]  # update is not None
         try:
             if self._error_takes_ctx:
-                result = handler(error, update, _error_context(self, update, slot))
+                result = handler(error, update, None if slot is None else slot.get())
             else:
                 result = handler(error, update)
             _sync_result(result, f"error handler {qualified_name(handler)}")
         except Exception as failure:
             self._log_failed_error_handler(failure, error, update)
+        finally:
+            if own:
+                slot.release()  # type: ignore[union-attr]
 
     def _run_chain(self, update: Update, slot: _ContextSlot) -> bool:
         """The middleware chain around :meth:`_handle`; exceptions propagate."""
@@ -1254,6 +1279,7 @@ class _AsyncDispatcher(_Dispatcher):
     def __init__(self) -> None:
         super().__init__()
         self._usernames_lock = asyncio.Lock()  # concurrent handler tasks (DEC-047): one getMe for all
+        self._state_locks = AsyncKeyLocks()  # one update of a state key at a time (DEC-072)
         self._polling_stopping = False  # set by stop_polling, from any thread (DEC-046)
         self._polling_stop: asyncio.Event | None = None  # wakes a backoff pause; made by run_polling in its loop
         self._polling_loop: asyncio.AbstractEventLoop | None = None
@@ -1294,7 +1320,10 @@ class _AsyncDispatcher(_Dispatcher):
 
         Each update is handled in a task of its own, at most ``workers`` at a time (2 by default, DEC-047); fetching
         waits while all of them are busy, and ``workers=1`` handles one update after another. With more than one, two
-        updates of one chat may be handled at the same time and finish in any order.
+        updates of one chat may be handled at the same time and finish in any order, except that two updates of one user
+        in one chat that use ``ctx`` or ``state=`` run one after the other (DEC-072, DEC-078): the second waits from the
+        point its ``ctx`` or ``state=`` check would be handed over until the first is saved. ``bot.state(...)`` takes no
+        lock, and between processes the last write wins.
 
         Graceful shutdown (DEC-047): :meth:`stop_polling` interrupts a ``getUpdates`` in progress (what it would have
         brought is left for the next run) or lets the batch in hand be handed out, waits for the handlers in flight and
@@ -1556,6 +1585,8 @@ class _AsyncDispatcher(_Dispatcher):
         except Exception as error:
             await self._report(error, update, slot)
             return False
+        finally:
+            slot.release()  # held since ctx or state= first needed it, write-back and error handler included (DEC-078)
 
     async def _report(self, error: Exception, update: Update | None, slot: _ContextSlot | None = None) -> None:
         """Hand ``error`` to the error handler, or log it; an error handler's own exception is logged (DEC-044).
@@ -1565,13 +1596,19 @@ class _AsyncDispatcher(_Dispatcher):
         if handler is None:
             self._log_error(error, update)
             return
+        own = slot is None and update is not None and self._error_takes_ctx
+        if own:
+            slot = _ContextSlot(self, update, AsyncSession)  # type: ignore[arg-type]  # update is not None
         try:
             if self._error_takes_ctx:
-                await handler(error, update, await _async_error_context(self, update, slot))
+                await handler(error, update, await _async_error_context(slot))
             else:
                 await handler(error, update)
         except Exception as failure:
             self._log_failed_error_handler(failure, error, update)
+        finally:
+            if own:
+                slot.release()  # type: ignore[union-attr]
 
     async def _run_chain(self, update: Update, slot: _ContextSlot) -> bool:
         """The middleware chain around :meth:`_handle`; exceptions propagate."""

@@ -399,7 +399,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     chosen by state, a handler without `state=` matching in any state, `state=""` and `state="*"`, an update without a
     user not matching any `state=`, `on_poll` having no `state` parameter, an empty list and a non-string value
     rejected at decoration time, and the reproducibility test.
-  - [ ] Concurrency safety under `workers=` (DEC-072, DEC-047, DEC-063): a per-key lock (`threading.Lock` /
+  - [x] Concurrency safety under `workers=` (DEC-072, DEC-047, DEC-063): a per-key lock (`threading.Lock` /
     `asyncio.Lock`, created on demand and dropped when free) held from an update's first state read to its write-back,
     taken only by updates that use state; different keys stay concurrent. `bot.state(...)` never takes the lock (a
     handler calling it for its own key would deadlock): its writes go straight to the storage and the last write

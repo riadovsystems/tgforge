@@ -2614,6 +2614,8 @@ bug that appears only under load.
 compare-and-set versions in the storages (every storage gets harder to write; a cross-process need is not in v1);
 `bot.state(...)` taking the lock (the deadlock above; a re-entrant lock would not help across threads).
 
+→ Implemented by DEC-078.
+
 ## DEC-073. `Context`: a generic read-only holder in `tgforge.context`, built lazily per update from generated author tables — `active`
 
 Implements DEC-067 (backlog item "`ctx` by signature and the `Context` object").
@@ -2840,6 +2842,7 @@ changes such as `ctx.data["cart"].append(...)` would be missed); a `ctx.data` se
 enough; additive later).
 
 → The state= filter makes the session without a Context and may read the storage: DEC-077.
+→ The session holds the per-key lock of DEC-072: DEC-078.
 
 ## DEC-077. `state=`: a filter on every kind with an author, reading the update's session, after the cheap filters — `active`
 
@@ -2899,3 +2902,57 @@ within one update); building a `Context` for the filter (nothing unless declared
 payload filters (a storage read for updates a `commands=` would drop) or after `admin_only=` (a request for updates in
 the wrong step); `state=""` matching updates without a key; a registration error when the storage is missing (there is
 always one); the kinds of `state=` as a hand list in the generator (drifts from `USER_PATHS`).
+
+→ The lock is taken where the filter gets the session: DEC-078.
+
+## DEC-078. The per-key state lock: held by the session from its first read to the end of the dispatch — `active`
+
+Implements DEC-072 (backlog item "Concurrency safety under `workers=`").
+
+**Table.** Each bot has a private table of per-key locks (`tgforge.state._lock`: `SyncKeyLocks` of `threading.Lock`
+on `Bot`, `AsyncKeyLocks` of `asyncio.Lock` on `AsyncBot`; `bot._state_locks`). A key's lock is made by the first update
+that needs it and dropped when the last one holding it or waiting for it releases it (a count per key, changed under one
+short-held mutex on `Bot`; on `AsyncBot` only the loop's thread touches the table), so the table is empty whenever no
+update uses state and never grows with the number of users. A wait that ends in an exception (a cancelled task, a
+`KeyboardInterrupt`) takes its count back. The key is the session's key (DEC-076), the same string the storage
+gets.
+
+**When it is taken.** By the update's session (DEC-076), at most once per update:
+
+- On `Bot`: at the session's first read, i.e. the first `ctx.state` / `ctx.data` or `state=` check (a blocking wait in
+  the worker thread). A handler that never touches state, or uses `ctx` only for `ctx.user`, takes nothing. A failed
+  read keeps the lock, so the error handler reading `ctx.state` does not wait for its own update.
+- On `AsyncBot`: awaited when the update's `ctx` is handed to a middleware, the handler or the error handler, or the
+  session to a `state=` check, for an update that has a key, whatever the storage. A property cannot await, and with a
+  non-blocking storage (`MemoryStorage`) the record is still read lazily in the property (DEC-076), which could not wait
+  for a lock held by another task. So on `AsyncBot` "uses state" means "declares `ctx` or meets a `state=` check": a
+  handler declaring `ctx` only for `ctx.user` waits for another update of the same key, a technical consequence of the
+  same kind as DEC-076's early read. An uncontended `asyncio.Lock` is taken without yielding, so the cost without
+  contention is a dict lookup.
+
+An update without a key (no user, `sender_chat` set, an unknown kind) never takes a lock.
+
+**When it is released.** In a `finally` at the end of `_dispatch`: after the save, or after the error handler when the
+chain raised (the error handler sees the update's unsaved session, DEC-076, and must not race a second update reading
+the stored one), and on a `BaseException` too. An error handler called for an event outside a dispatch
+(`UndecodableUpdate`) gets a slot of its own, released after it.
+
+**`bot.state(...)`.** Takes no lock (DEC-072): a handler may call it for its own key without waiting for itself; what it
+writes while a session holds the key is overwritten by that session's save when the session changed something, kept
+when it did not (the session writes nothing then, DEC-076). The `Bot.state`, `Context.state` and `run_polling`
+docstrings say it, and that between processes the last write wins.
+
+**Not guarded.** A handler that dispatches another update of its own key in its own thread or task
+(`process_update(...)` called from a handler) waits for itself; nothing in tgforge does that.
+
+**Reason.** Taking the lock in the session keeps it in the one place that reads and saves the record, so the filter,
+the middleware and the handler share one acquisition; a count per key drops locks without a sweep; on `AsyncBot` the
+handover is the last point where waiting is possible.
+
+**Rejected.** One lock per update for every update with a key (serializes updates that use no state; DEC-072); weak
+references to drop free locks (a lock nobody refers to while a waiter is about to take it could be replaced, two
+holders at once); a sweep of free locks (work proportional to the users); on `AsyncBot` trying the lock without waiting
+in the property (a contended key would have to fail or block the loop); on `AsyncBot` reading every storage early to
+take the lock at a read (the maintainer chose lazy reads for `MemoryStorage`, DEC-076); releasing before the error
+handler (a second update could read the stored record while the error handler still looks at the unsaved one, and on
+`Bot` the error handler's own lazy read would take the lock again).

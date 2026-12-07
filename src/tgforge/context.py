@@ -97,6 +97,10 @@ class Context(Generic[_BotT]):
         :attr:`data` is used. On ``AsyncBot`` with an ``AsyncStorage`` or a blocking sync storage (run in a worker
         thread) an attribute cannot await, so there it is read before ``ctx`` is handed to the middleware, handler or
         error handler that declared it (DEC-076).
+
+        From that first read to the save, another update of the same user in the same chat that uses state waits
+        (DEC-072); on ``AsyncBot`` the wait starts when ``ctx`` is handed over, whatever the storage (DEC-078).
+        ``bot.state(...)`` never waits, and what it writes meanwhile is overwritten if this session changes anything.
         """
         return self._require_session().state
 

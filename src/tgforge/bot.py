@@ -39,8 +39,9 @@ until ``bot.stop_webhook()``, with the same workers and graceful shutdown (DEC-0
 State lives in the bot's ``storage=`` (:class:`~tgforge.state.MemoryStorage` by default): ``bot.state(message)`` or
 ``bot.state(user_id=…, chat_id=…)`` returns a handle on one user's state and data in one chat (DEC-068, DEC-070,
 DEC-075). Inside a handler that declares ``ctx``, ``ctx.state`` and ``ctx.data`` are the same values of the update's
-author, read once and saved after the handler returns (DEC-070, DEC-076); ``bot.data`` is a plain ``dict`` for
-objects the whole bot shares, never stored.
+author, read once and saved after the handler returns (DEC-070, DEC-076); two updates of one author using them do not
+interleave (a per-key lock, DEC-072, DEC-078), while ``bot.state(...)`` takes no lock. ``bot.data`` is a plain ``dict``
+for objects the whole bot shares, never stored.
 
 An error answer raises the ``TelegramError`` subclass from ``error_for`` (DEC-020); a network failure, a timeout or an
 answer that is not an envelope raises a :class:`tgforge.transport.TransportError` (DEC-023). Only a request that never
@@ -592,8 +593,10 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
             bot.state(message).update_data(name="Taras")
             bot.state(user_id=user_id).clear()
 
-        The handle takes no lock (DEC-072): what it writes may be overwritten by the session of an update of the same
-        user in the same chat that is being handled at that moment.
+        The handle takes no lock (DEC-072), so a handler may call it for its own user without waiting for itself: what
+        it writes goes straight to the storage and may be overwritten by the session of an update of the same user in
+        the same chat being handled at that moment, if that session changed ``ctx.state`` / ``ctx.data`` (the last
+        write wins, as between processes); a session that changed nothing writes nothing and leaves it.
         """
         return StateHandle(self._storage, self._state_key(obj, user_id, chat_id))
 
