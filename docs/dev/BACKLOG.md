@@ -96,7 +96,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     retry: retry on `retry_after` and the rate-limit queue are stage 7 conveniences (ROADMAP). Verified by tests with
     recorded error answers: 400 chat not found → `ChatNotFound`, 403 blocked → `BotBlocked`, 429 with `retry_after`,
     400 with `migrate_to_chat_id`, 401, 5xx, non-JSON body, `httpx` timeout; no exception text contains the token.
-  - [ ] `SyncBot`: subclasses `SyncMethods` (DEC-018) over `httpx.Client` with the same constructor, lifecycle (sync
+  - [x] `SyncBot`: subclasses `SyncMethods` (DEC-018) over `httpx.Client` with the same constructor, lifecycle (sync
     context manager) and errors; request building and answer parsing are shared with `Bot` (only the I/O call
     differs, no duplicated encoding or decoding code). Verified by running the `Bot` core and error tests against
     both classes (parametrized) with the same fake HTTP layer.

@@ -1,18 +1,20 @@
-"""Tests for the async ``Bot`` core over a fake HTTP layer (``httpx.MockTransport``, recorded answers)."""
+"""Tests for the ``Bot`` / ``SyncBot`` core over a fake HTTP layer (``httpx.MockTransport``, recorded answers).
+
+Every behaviour test runs against both classes through the ``flavor`` fixture (``conftest.py``).
+"""
 
 from __future__ import annotations
 
-import asyncio
+import inspect
 import json
-from collections.abc import Callable, Coroutine
 from pathlib import Path
-from typing import Any, TypeVar
 
 import httpx
 import msgspec
 import pytest
+from conftest import TOKEN, Flavor
 
-from tgforge._generated.methods import Methods
+from tgforge._generated.methods import Methods, SyncMethods
 from tgforge._generated.types import (
     BotFullInfo,
     InaccessibleMessage,
@@ -20,11 +22,9 @@ from tgforge._generated.types import (
     InlineKeyboardMarkup,
     Message,
 )
-from tgforge.bot import DEFAULT_BASE_URL, DEFAULT_TIMEOUT, Bot
+from tgforge.bot import DEFAULT_BASE_URL, DEFAULT_TIMEOUT, Bot, SyncBot, _BotCore
 
 RESPONSES = Path(__file__).parent / "fixtures" / "responses"
-TOKEN = "123456789:AAH-secret-token-value_xyz"  # noqa: S105 (a fake token)
-T = TypeVar("T")
 
 
 class FakeTelegram:
@@ -47,17 +47,9 @@ class FakeTelegram:
         return self.requests[0]
 
 
-def run(factory: Callable[[Bot], Coroutine[Any, Any, T]], fake: FakeTelegram, **kwargs: Any) -> T:
-    async def main() -> T:
-        async with Bot(TOKEN, transport=httpx.MockTransport(fake), **kwargs) as bot:
-            return await factory(bot)
-
-    return asyncio.run(main())
-
-
-def test_get_me() -> None:
+def test_get_me(flavor: Flavor) -> None:
     fake = FakeTelegram("get_me.json")
-    me = run(lambda bot: bot.get_me(), fake)
+    me = flavor.run_one(fake, lambda bot: bot.get_me())
     assert isinstance(me, BotFullInfo)
     assert me.username == "order_desk_bot"
     assert fake.request.method == "POST"
@@ -66,7 +58,7 @@ def test_get_me() -> None:
     assert fake.request.headers["content-type"] == "application/json"
 
 
-def test_send_message_with_reply_markup() -> None:
+def test_send_message_with_reply_markup(flavor: Flavor) -> None:
     fake = FakeTelegram("send_message.json")
     keyboard = InlineKeyboardMarkup(
         inline_keyboard=[
@@ -76,7 +68,9 @@ def test_send_message_with_reply_markup() -> None:
             ]
         ]
     )
-    message = run(lambda bot: bot.send_message("Order #17 is ready", chat_id=384719265, reply_markup=keyboard), fake)
+    message = flavor.run_one(
+        fake, lambda bot: bot.send_message("Order #17 is ready", chat_id=384719265, reply_markup=keyboard)
+    )
     assert str(fake.request.url) == f"https://api.telegram.org/bot{TOKEN}/sendMessage"
     assert fake.request.content == (
         b'{"chat_id":384719265,"text":"Order #17 is ready","reply_markup":{"inline_keyboard":'
@@ -88,12 +82,12 @@ def test_send_message_with_reply_markup() -> None:
     assert message.reply_markup == keyboard
 
 
-def test_params_with_tuples_and_tagged_structs() -> None:
+def test_params_with_tuples_and_tagged_structs(flavor: Flavor) -> None:
     from tgforge._generated.types import BotCommand, BotCommandScopeAllPrivateChats
 
     fake = FakeTelegram("edit_message_text_true.json")
     commands = (BotCommand(command="start", description="Start"),)
-    run(lambda bot: bot.set_my_commands(commands, scope=BotCommandScopeAllPrivateChats()), fake)
+    flavor.run_one(fake, lambda bot: bot.set_my_commands(commands, scope=BotCommandScopeAllPrivateChats()))
     assert json.loads(fake.request.content) == {
         "commands": [{"command": "start", "description": "Start"}],
         "scope": {"type": "all_private_chats"},
@@ -104,10 +98,10 @@ def test_params_with_tuples_and_tagged_structs() -> None:
     ("answer", "expected"),
     [("edit_message_text_message.json", Message), ("edit_message_text_true.json", bool)],
 )
-def test_edit_message_text_decodes_message_or_true(answer: str, expected: type) -> None:
+def test_edit_message_text_decodes_message_or_true(flavor: Flavor, answer: str, expected: type) -> None:
     fake = FakeTelegram(answer)
     text = "Order #17 is on its way"
-    result = run(lambda bot: bot.edit_message_text(chat_id=384719265, message_id=4108, text=text), fake)
+    result = flavor.run_one(fake, lambda bot: bot.edit_message_text(chat_id=384719265, message_id=4108, text=text))
     assert isinstance(result, expected)
     if expected is bool:
         assert result is True
@@ -115,9 +109,9 @@ def test_edit_message_text_decodes_message_or_true(answer: str, expected: type) 
         assert isinstance(result, Message) and result.edit_date == 1765112460
 
 
-def test_maybe_inaccessible_message_result_goes_through_dec_hook() -> None:
+def test_maybe_inaccessible_message_result_goes_through_dec_hook(flavor: Flavor) -> None:
     fake = FakeTelegram("get_updates_inaccessible_message.json")
-    updates = run(lambda bot: bot.get_updates(), fake)
+    updates = flavor.run_one(fake, lambda bot: bot.get_updates())
     assert [update.update_id for update in updates] == [918273644, 918273645]
     first, second = (update.callback_query for update in updates)
     assert first is not None and isinstance(first.message, InaccessibleMessage)
@@ -125,21 +119,20 @@ def test_maybe_inaccessible_message_result_goes_through_dec_hook() -> None:
     assert second.message.text == "Order #17 is ready"
 
 
-def test_base_url_for_a_local_server() -> None:
+def test_base_url_for_a_local_server(flavor: Flavor) -> None:
     fake = FakeTelegram("get_me.json")
-    run(lambda bot: bot.get_me(), fake, base_url="http://localhost:8081/")
+    flavor.run_one(fake, lambda bot: bot.get_me(), base_url="http://localhost:8081/")
     assert str(fake.request.url) == f"http://localhost:8081/bot{TOKEN}/getMe"
 
 
-def test_get_updates_read_timeout_grows_by_long_polling_timeout() -> None:
+def test_get_updates_read_timeout_grows_by_long_polling_timeout(flavor: Flavor) -> None:
     fake = FakeTelegram("get_updates_inaccessible_message.json", getMe="get_me.json")
-
-    async def calls(bot: Bot) -> None:
-        await bot.get_updates(timeout=50)
-        await bot.get_updates()
-        await bot.get_me()
-
-    run(calls, fake)
+    flavor.run(
+        fake,
+        lambda bot: bot.get_updates(timeout=50),
+        lambda bot: bot.get_updates(),
+        lambda bot: bot.get_me(),
+    )
     polling, short, other = (request.extensions["timeout"] for request in fake.requests)
     assert DEFAULT_TIMEOUT.read is not None
     assert polling == {**DEFAULT_TIMEOUT.as_dict(), "read": DEFAULT_TIMEOUT.read + 50}
@@ -147,70 +140,74 @@ def test_get_updates_read_timeout_grows_by_long_polling_timeout() -> None:
     assert other == DEFAULT_TIMEOUT.as_dict()
 
 
-def test_injected_client_is_used_and_left_open() -> None:
+def test_injected_client_is_used_and_left_open(flavor: Flavor) -> None:
     fake = FakeTelegram("get_updates_inaccessible_message.json")
-
-    async def main() -> httpx.AsyncClient:
-        client = httpx.AsyncClient(transport=httpx.MockTransport(fake), timeout=httpx.Timeout(5.0))
-        async with Bot(TOKEN, client=client) as bot:
-            await bot.get_updates(timeout=10)
-        assert not client.is_closed
-        await client.aclose()
-        return client
-
-    asyncio.run(main())
+    client = flavor.client(fake, timeout=httpx.Timeout(5.0))
+    flavor.run(None, lambda bot: bot.get_updates(timeout=10), client=client)
+    assert not client.is_closed
+    flavor.close_client(client)
     assert fake.request.extensions["timeout"]["read"] == 15.0
 
 
-def test_owned_client_is_closed() -> None:
-    async def main() -> Bot:
-        async with Bot(TOKEN, transport=httpx.MockTransport(FakeTelegram("get_me.json"))) as bot:
-            pass
-        return bot
-
-    bot = asyncio.run(main())
+def test_owned_client_is_closed(flavor: Flavor) -> None:
+    bot = flavor.make(transport=httpx.MockTransport(FakeTelegram("get_me.json")))
+    assert not bot._client.is_closed
+    flavor.close(bot)
     assert bot._client.is_closed
 
 
-def test_client_and_transport_are_exclusive() -> None:
+def test_context_manager_closes_the_owned_client(flavor: Flavor) -> None:
+    clients: list[httpx.AsyncClient | httpx.Client] = []
+    flavor.run(FakeTelegram("get_me.json"), lambda bot: clients.append(bot._client) or bot.get_me())
+    assert clients[0].is_closed
+
+
+def test_client_and_transport_are_exclusive(flavor: Flavor) -> None:
     with pytest.raises(ValueError, match="either"):
-        Bot(TOKEN, client=httpx.AsyncClient(), transport=httpx.MockTransport(lambda request: httpx.Response(200)))
+        flavor.make(client=object(), transport=httpx.MockTransport(lambda request: httpx.Response(200)))
 
 
-def test_defaults() -> None:
-    bot = Bot(TOKEN)
+def test_defaults(flavor: Flavor) -> None:
+    bot = flavor.make()
+    assert isinstance(bot._client, httpx.AsyncClient if flavor.is_async else httpx.Client)
     assert bot._base_url == DEFAULT_BASE_URL
     assert bot._client.timeout == DEFAULT_TIMEOUT
-    asyncio.run(bot.aclose())
+    flavor.close(bot)
 
 
-def test_token_not_in_repr() -> None:
-    bot = Bot(TOKEN, base_url="http://localhost:8081")
+def test_token_not_in_repr(flavor: Flavor) -> None:
+    bot = flavor.make(base_url="http://localhost:8081")
     assert TOKEN not in repr(bot)
     assert TOKEN.split(":")[1] not in repr(bot)
-    assert repr(bot) == "Bot(base_url='http://localhost:8081')"
-    asyncio.run(bot.aclose())
+    assert repr(bot) == f"{flavor}(base_url='http://localhost:8081')"
+    flavor.close(bot)
 
 
-def test_no_hand_written_attribute_shadows_a_method() -> None:
-    method_names = {name for name in vars(Methods) if not name.startswith("__")}
-    bot = Bot(TOKEN)
-    hand_written = {name for name in vars(Bot) if not name.startswith("__")} | set(vars(bot))
-    asyncio.run(bot.aclose())
+@pytest.mark.parametrize(("bot_class", "mixin"), [(Bot, Methods), (SyncBot, SyncMethods)])
+def test_no_hand_written_attribute_shadows_a_method(bot_class: type[Bot] | type[SyncBot], mixin: type) -> None:
+    method_names = {name for name in vars(mixin) if not name.startswith("__")}
+    bot = bot_class(TOKEN)
+    hand_written_classes = [cls for cls in bot_class.__mro__ if cls not in (mixin, object)]
+    hand_written = {name for cls in hand_written_classes for name in vars(cls) if not name.startswith("__")}
+    hand_written |= set(vars(bot))
+    Flavor(bot_class).close(bot)
     assert hand_written & method_names == {"_call"}
     assert "close" in method_names and "log_out" in method_names
 
 
-def test_error_answer_raises() -> None:
+def test_both_bots_share_the_core() -> None:
+    assert Bot.__mro__[1] is _BotCore and SyncBot.__mro__[1] is _BotCore
+    assert inspect.iscoroutinefunction(Bot._call) and not inspect.iscoroutinefunction(SyncBot._call)
+    # Only the I/O differs: the constructors take the same keywords.
+    assert list(inspect.signature(Bot).parameters) == list(inspect.signature(SyncBot).parameters)
+
+
+def test_error_answer_raises(flavor: Flavor) -> None:
     def answer(request: httpx.Request) -> httpx.Response:
         body = {"ok": False, "error_code": 401, "description": "Unauthorized"}
         return httpx.Response(401, content=msgspec.json.encode(body))
 
     from tgforge._generated.errors import Unauthorized
 
-    async def main() -> None:
-        async with Bot(TOKEN, transport=httpx.MockTransport(answer)) as bot:
-            await bot.get_me()
-
     with pytest.raises(Unauthorized):
-        asyncio.run(main())
+        flavor.run_one(answer, lambda bot: bot.get_me())

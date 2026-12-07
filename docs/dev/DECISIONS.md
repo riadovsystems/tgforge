@@ -697,3 +697,35 @@ would pretend to be a Bot API answer); letting `httpx` exceptions escape (users 
 their messages may carry the token); wrapping by building new copies of the chained `httpx` errors (loses the
 original types and attributes; redacting in place keeps them); one `TransportError` class without subclasses
 (timeouts and non-envelope answers need different handling: wait vs. check the proxy).
+
+## DEC-024. `SyncBot`: shared `_BotCore`, `httpx.Client`, `close_client()` — `active`
+
+**Shape.** `SyncBot` lives in `src/tgforge/bot.py` next to `Bot` and subclasses `SyncMethods` (DEC-018). Both bots
+subclass a private `_BotCore` (first in the MRO) that holds the token, `base_url` and client ownership and does all
+work without I/O: `_request` (URL, `msgspec` JSON body, headers, the `getUpdates` read timeout of DEC-022), `_parse`
+(envelope, `error_for`, `BadResponse`, cached result decoders) and `_network_error` (token redaction, `NetworkError` /
+`TimedOut`, DEC-023). Each `_call` is four lines: build the request, `post` it with its own client (`await` in `Bot`),
+map an `httpx.RequestError`, parse. Later transport items (multipart, `attach://`, `call()`, per-update decoding of
+`getUpdates`) extend `_BotCore`, so both bots get them at once.
+
+**Constructor and client.** The same keywords as `Bot`: `SyncBot(token, *, base_url=…, client=None, transport=None)`,
+with `client=` an `httpx.Client` (the bot never closes it) and `transport=` an `httpx.BaseTransport` for the bot's own
+`httpx.Client(timeout=DEFAULT_TIMEOUT)`; both at once raise `ValueError`. Answers, exceptions and the token-free `repr`
+are the same code as `Bot`'s.
+
+**Lifecycle: `close_client()`.** `with SyncBot(token) as bot:` closes on exit; `bot.close_client()` does the same by
+hand and, like `aclose`, leaves an injected client open. `close` is the Bot API method (it closes the bot instance on
+the Bot API server) and `aclose` would wrongly suggest a coroutine, so the name says what is closed. `Bot` keeps
+`aclose` (DEC-022). The no-shadowing test covers every hand-written class in each bot's MRO.
+
+**Tests.** The `flavor` fixture in `tests/conftest.py` runs every `Bot` core and error test against both classes with
+the same `httpx.MockTransport` fake, hiding `await` behind `Flavor.run`.
+
+**Reason.** The backlog item forbids duplicated encoding or decoding; a mixin without I/O is the smallest shape that
+shares everything except the one `post` call, and keeps the generated mixins (DEC-017, DEC-018) unchanged.
+
+**Rejected.** `SyncBot` wrapping a `Bot` and running each call in an event loop (a loop per call or a background
+thread; breaks inside a running loop and hides `httpx.Client` options); a sans-I/O generator driven by both `_call`s
+(more machinery than one shared request/parse pair); `close()` on `SyncBot` (shadows the Bot API method);
+`shutdown()` (DEC-022: reads as stopping polling); `disconnect()` (suggests a network session the Bot API does not
+have); a separate `sync_bot.py` (the shared core would need a third module).

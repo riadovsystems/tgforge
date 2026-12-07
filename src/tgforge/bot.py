@@ -1,8 +1,9 @@
-"""``Bot``: the async transport behind the generated ``Methods`` (DEC-017, DEC-022).
+"""``Bot`` and ``SyncBot``: the transport behind the generated ``Methods`` / ``SyncMethods`` (DEC-017, DEC-018).
 
-Every generated method builds its wire-named parameters and awaits :meth:`Bot._call`, which encodes them as a JSON body
-with ``msgspec``, POSTs them to ``<base_url>/bot<token>/<method>``, reads the ``{"ok": …, "result": …}`` envelope and
-decodes ``result`` into the method's return type with :func:`tgforge._generated.types.dec_hook` (DEC-016).
+Every generated method builds its wire-named parameters and calls ``_call``, which encodes them as a JSON body with
+``msgspec``, POSTs them to ``<base_url>/bot<token>/<method>``, reads the ``{"ok": …, "result": …}`` envelope and
+decodes ``result`` into the method's return type with :func:`tgforge._generated.types.dec_hook` (DEC-016, DEC-022).
+Both bots share that code in ``_BotCore``; only the HTTP call differs (DEC-024).
 
 An error answer raises the ``TelegramError`` subclass from ``error_for`` (DEC-020); a network failure, a timeout or an
 answer that is not an envelope raises a :class:`tgforge.transport.TransportError` (DEC-023). Nothing is retried.
@@ -12,17 +13,17 @@ from __future__ import annotations
 
 import functools
 from types import TracebackType
-from typing import Any, Final
+from typing import Any, Final, NamedTuple
 
 import httpx
 import msgspec
 
 from tgforge._generated.errors import error_for
-from tgforge._generated.methods import Methods
+from tgforge._generated.methods import Methods, SyncMethods
 from tgforge._generated.types import ResponseParameters, dec_hook
 from tgforge.transport import BadResponse, NetworkError, TimedOut, redact_exception, redact_token
 
-__all__ = ["DEFAULT_BASE_URL", "DEFAULT_TIMEOUT", "Bot"]
+__all__ = ["DEFAULT_BASE_URL", "DEFAULT_TIMEOUT", "Bot", "SyncBot"]
 
 DEFAULT_BASE_URL: Final = "https://api.telegram.org"
 """The public Bot API server. Pass ``base_url=`` to use a local Bot API server instead."""
@@ -52,68 +53,48 @@ def _result_decoder(return_type: Any) -> msgspec.json.Decoder[Any]:
     return msgspec.json.Decoder(return_type, dec_hook=dec_hook)
 
 
-class Bot(Methods):
-    """A Telegram bot: every Bot API method as an ``async`` method (``await bot.send_message(chat_id, "Hi")``).
+class _Request(NamedTuple):
+    """One Bot API request, as keyword arguments of ``httpx.Client.post`` / ``httpx.AsyncClient.post``."""
 
-    ``token`` is the token from @BotFather. ``base_url`` points to a local Bot API server if you run one.
-    By default the bot creates its own ``httpx.AsyncClient`` and closes it in :meth:`aclose`; pass ``client=`` to use
-    your own client (proxies, limits, timeouts; you close it) or ``transport=`` to give the bot's client a custom
-    ``httpx`` transport (e.g. ``httpx.MockTransport`` in tests).
+    url: str
+    content: bytes
+    headers: dict[str, str]
+    timeout: httpx.Timeout
 
-    Use it as an async context manager, or call :meth:`aclose` when done::
 
-        async with Bot(token) as bot:
-            me = await bot.get_me()
+def _timeout(method: str, params: dict[str, Any], timeout: httpx.Timeout) -> httpx.Timeout:
+    """The client's timeouts, with ``read`` extended by the long-polling ``timeout`` of ``getUpdates``."""
+    polling = params.get("timeout") if method == "getUpdates" else None
+    if not polling or timeout.read is None:
+        return timeout
+    return httpx.Timeout(connect=timeout.connect, read=timeout.read + polling, write=timeout.write, pool=timeout.pool)
+
+
+class _BotCore:
+    """Request building and answer parsing shared by :class:`Bot` and :class:`SyncBot`; no I/O here (DEC-024).
+
+    Holds the token, ``base_url`` and client ownership. A subclass creates its HTTP client, sends :meth:`_request`
+    with it and passes the answer to :meth:`_parse`, or an ``httpx.RequestError`` to :meth:`_network_error`.
     """
 
-    def __init__(
-        self,
-        token: str,
-        *,
-        base_url: str = DEFAULT_BASE_URL,
-        client: httpx.AsyncClient | None = None,
-        transport: httpx.AsyncBaseTransport | None = None,
-    ) -> None:
+    def __init__(self, token: str, base_url: str, *, client: object, transport: object) -> None:
         if client is not None and transport is not None:
             raise ValueError("pass either client= or transport=, not both")
         self._token = token
         self._base_url = base_url.rstrip("/")
         self._owns_client = client is None
-        self._client = client if client is not None else httpx.AsyncClient(timeout=DEFAULT_TIMEOUT, transport=transport)
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}(base_url={self._base_url!r})"
 
-    async def __aenter__(self) -> Bot:
-        return self
-
-    async def __aexit__(
-        self,
-        exc_type: type[BaseException] | None,
-        exc: BaseException | None,
-        traceback: TracebackType | None,
-    ) -> None:
-        await self.aclose()
-
-    async def aclose(self) -> None:
-        """Close the HTTP client if the bot created it; a client passed as ``client=`` is left open.
-
-        Named ``aclose`` because ``close`` and ``log_out`` are Bot API methods.
-        """
-        if self._owns_client:
-            await self._client.aclose()
-
-    async def _call(self, method: str, params: dict[str, Any], return_type: Any) -> Any:
-        try:
-            response = await self._client.post(
-                f"{self._base_url}/bot{self._token}/{method}",
-                content=_ENCODER.encode(params),
-                headers={"Content-Type": "application/json"},
-                timeout=self._timeout(method, params),
-            )
-        except httpx.RequestError as exc:
-            raise self._network_error(method, exc) from exc
-        return self._parse(method, response, return_type)
+    def _request(self, method: str, params: dict[str, Any], client_timeout: httpx.Timeout) -> _Request:
+        """URL, JSON body, headers and timeouts of a call of ``method`` with wire-named ``params``."""
+        return _Request(
+            url=f"{self._base_url}/bot{self._token}/{method}",
+            content=_ENCODER.encode(params),
+            headers={"Content-Type": "application/json"},
+            timeout=_timeout(method, params, client_timeout),
+        )
 
     def _parse(self, method: str, response: httpx.Response, return_type: Any) -> Any:
         """``result`` of a Bot API answer; ``TelegramError`` for an error answer, ``BadResponse`` for anything else."""
@@ -141,12 +122,107 @@ class Bot(Methods):
         reason = str(exc) or "no details"
         return error_class(method, f"{type(exc).__name__}: {reason}")
 
-    def _timeout(self, method: str, params: dict[str, Any]) -> httpx.Timeout:
-        """The client's timeouts, with ``read`` extended by the long-polling ``timeout`` of ``getUpdates``."""
-        timeout = self._client.timeout
-        polling = params.get("timeout") if method == "getUpdates" else None
-        if not polling or timeout.read is None:
-            return timeout
-        return httpx.Timeout(
-            connect=timeout.connect, read=timeout.read + polling, write=timeout.write, pool=timeout.pool
-        )
+
+class Bot(_BotCore, Methods):
+    """A Telegram bot: every Bot API method as an ``async`` method (``await bot.send_message(chat_id, "Hi")``).
+
+    ``token`` is the token from @BotFather. ``base_url`` points to a local Bot API server if you run one.
+    By default the bot creates its own ``httpx.AsyncClient`` and closes it in :meth:`aclose`; pass ``client=`` to use
+    your own client (proxies, limits, timeouts; you close it) or ``transport=`` to give the bot's client a custom
+    ``httpx`` transport (e.g. ``httpx.MockTransport`` in tests). Without ``asyncio``, use :class:`SyncBot`.
+
+    Use it as an async context manager, or call :meth:`aclose` when done::
+
+        async with Bot(token) as bot:
+            me = await bot.get_me()
+    """
+
+    def __init__(
+        self,
+        token: str,
+        *,
+        base_url: str = DEFAULT_BASE_URL,
+        client: httpx.AsyncClient | None = None,
+        transport: httpx.AsyncBaseTransport | None = None,
+    ) -> None:
+        super().__init__(token, base_url, client=client, transport=transport)
+        self._client = client if client is not None else httpx.AsyncClient(timeout=DEFAULT_TIMEOUT, transport=transport)
+
+    async def __aenter__(self) -> Bot:
+        return self
+
+    async def __aexit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None:
+        await self.aclose()
+
+    async def aclose(self) -> None:
+        """Close the HTTP client if the bot created it; a client passed as ``client=`` is left open.
+
+        Named ``aclose`` because ``close`` and ``log_out`` are Bot API methods.
+        """
+        if self._owns_client:
+            await self._client.aclose()
+
+    async def _call(self, method: str, params: dict[str, Any], return_type: Any) -> Any:
+        request = self._request(method, params, self._client.timeout)
+        try:
+            response = await self._client.post(**request._asdict())
+        except httpx.RequestError as exc:
+            raise self._network_error(method, exc) from exc
+        return self._parse(method, response, return_type)
+
+
+class SyncBot(_BotCore, SyncMethods):
+    """A Telegram bot without ``asyncio``: every Bot API method as a plain method (``bot.send_message(chat_id, "Hi")``).
+
+    The same constructor, answers and errors as :class:`Bot`, over an ``httpx.Client``: ``client=`` takes your own
+    ``httpx.Client`` (you close it), ``transport=`` an ``httpx.BaseTransport`` for the bot's own client.
+
+    Use it as a context manager, or call :meth:`close_client` when done::
+
+        with SyncBot(token) as bot:
+            me = bot.get_me()
+    """
+
+    def __init__(
+        self,
+        token: str,
+        *,
+        base_url: str = DEFAULT_BASE_URL,
+        client: httpx.Client | None = None,
+        transport: httpx.BaseTransport | None = None,
+    ) -> None:
+        super().__init__(token, base_url, client=client, transport=transport)
+        self._client = client if client is not None else httpx.Client(timeout=DEFAULT_TIMEOUT, transport=transport)
+
+    def __enter__(self) -> SyncBot:
+        return self
+
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None:
+        self.close_client()
+
+    def close_client(self) -> None:
+        """Close the HTTP client if the bot created it; a client passed as ``client=`` is left open.
+
+        Not named ``close``: ``close`` and ``log_out`` are Bot API methods (``bot.close()`` closes the bot instance on
+        the Bot API server).
+        """
+        if self._owns_client:
+            self._client.close()
+
+    def _call(self, method: str, params: dict[str, Any], return_type: Any) -> Any:
+        request = self._request(method, params, self._client.timeout)
+        try:
+            response = self._client.post(**request._asdict())
+        except httpx.RequestError as exc:
+            raise self._network_error(method, exc) from exc
+        return self._parse(method, response, return_type)

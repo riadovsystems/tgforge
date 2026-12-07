@@ -1,15 +1,14 @@
-"""Error answers and transport failures of ``Bot`` over a fake HTTP layer (``httpx.MockTransport``)."""
+"""Error answers and transport failures of ``Bot`` and ``SyncBot`` (``flavor``) over ``httpx.MockTransport``."""
 
 from __future__ import annotations
 
-import asyncio
 import pickle
 import traceback
-from collections.abc import Callable
 from pathlib import Path
 
 import httpx
 import pytest
+from conftest import TOKEN, Flavor, Handler
 
 from tgforge._generated.errors import (
     BadRequest,
@@ -23,14 +22,10 @@ from tgforge._generated.errors import (
     Unauthorized,
 )
 from tgforge._generated.types import ResponseParameters
-from tgforge.bot import Bot
 from tgforge.transport import BadResponse, NetworkError, TimedOut, TransportError, redact_exception, redact_token
 
 RESPONSES = Path(__file__).parent / "fixtures" / "responses"
-TOKEN = "123456789:AAH-secret-token-value_xyz"  # noqa: S105 (a fake token)
 SECRET = TOKEN.split(":")[1]
-
-Handler = Callable[[httpx.Request], httpx.Response]
 
 
 def recorded(name: str, status: int, content_type: str = "application/json") -> Handler:
@@ -38,7 +33,7 @@ def recorded(name: str, status: int, content_type: str = "application/json") -> 
     return lambda request: httpx.Response(status, content=body, headers={"Content-Type": content_type})
 
 
-def call_get_me(handler: Handler) -> list[httpx.Request]:
+def call_get_me(flavor: Flavor, handler: Handler) -> list[httpx.Request]:
     """Calls ``get_me`` through ``handler``; returns the requests the fake HTTP layer saw."""
     requests: list[httpx.Request] = []
 
@@ -46,17 +41,13 @@ def call_get_me(handler: Handler) -> list[httpx.Request]:
         requests.append(request)
         return handler(request)
 
-    async def main() -> None:
-        async with Bot(TOKEN, transport=httpx.MockTransport(transport)) as bot:
-            await bot.get_me()
-
-    asyncio.run(main())
+    flavor.run(transport, lambda bot: bot.get_me())
     return requests
 
 
-def raised(handler: Handler) -> BaseException:
+def raised(flavor: Flavor, handler: Handler) -> BaseException:
     with pytest.raises(Exception) as info:
-        call_get_me(handler)
+        call_get_me(flavor, handler)
     return info.value
 
 
@@ -81,9 +72,9 @@ def assert_no_token(exc: BaseException) -> None:
     ],
 )
 def test_error_answer_raises_its_class(
-    answer: str, status: int, expected: type[TelegramError], base: type[TelegramError], description: str
+    flavor: Flavor, answer: str, status: int, expected: type[TelegramError], base: type[TelegramError], description: str
 ) -> None:
-    exc = raised(recorded(answer, status))
+    exc = raised(flavor, recorded(answer, status))
     assert type(exc) is expected
     assert isinstance(exc, base)
     assert exc.error_code == status
@@ -94,29 +85,29 @@ def test_error_answer_raises_its_class(
     assert_no_token(exc)
 
 
-def test_too_many_requests_carries_retry_after() -> None:
-    exc = raised(recorded("error_too_many_requests.json", 429))
+def test_too_many_requests_carries_retry_after(flavor: Flavor) -> None:
+    exc = raised(flavor, recorded("error_too_many_requests.json", 429))
     assert type(exc) is TooManyRequests
     assert exc.retry_after == 17
     assert exc.parameters == ResponseParameters(retry_after=17)
     assert_no_token(exc)
 
 
-def test_chat_migrated_carries_migrate_to_chat_id() -> None:
-    exc = raised(recorded("error_chat_migrated.json", 400))
+def test_chat_migrated_carries_migrate_to_chat_id(flavor: Flavor) -> None:
+    exc = raised(flavor, recorded("error_chat_migrated.json", 400))
     assert type(exc) is ChatMigrated
     assert exc.migrate_to_chat_id == -1001987654321
     assert exc.parameters == ResponseParameters(migrate_to_chat_id=-1001987654321)
 
 
-def test_error_answer_without_error_code_uses_the_http_status() -> None:
-    exc = raised(lambda request: httpx.Response(403, content=b'{"ok":false,"description":"Forbidden"}'))
+def test_error_answer_without_error_code_uses_the_http_status(flavor: Flavor) -> None:
+    exc = raised(flavor, lambda request: httpx.Response(403, content=b'{"ok":false,"description":"Forbidden"}'))
     assert type(exc) is Forbidden
     assert exc.error_code == 403
 
 
-def test_html_from_a_proxy_is_a_bad_response() -> None:
-    exc = raised(recorded("bad_gateway.html", 502, "text/html"))
+def test_html_from_a_proxy_is_a_bad_response(flavor: Flavor) -> None:
+    exc = raised(flavor, recorded("bad_gateway.html", 502, "text/html"))
     assert type(exc) is BadResponse
     assert not isinstance(exc, TelegramError)
     assert exc.method == "getMe"
@@ -138,24 +129,24 @@ def test_html_from_a_proxy_is_a_bad_response() -> None:
         (200, b"[1, 2]", "Expected `object`, got `array`"),
     ],
 )
-def test_answers_that_are_not_an_envelope(status: int, body: bytes, reason: str) -> None:
-    exc = raised(lambda request: httpx.Response(status, content=body))
+def test_answers_that_are_not_an_envelope(flavor: Flavor, status: int, body: bytes, reason: str) -> None:
+    exc = raised(flavor, lambda request: httpx.Response(status, content=body))
     assert type(exc) is BadResponse
     assert exc.status_code == status
     assert reason in str(exc)
 
 
-def test_long_body_is_cut() -> None:
-    exc = raised(lambda request: httpx.Response(502, content=b"x" * 1000))
+def test_long_body_is_cut(flavor: Flavor) -> None:
+    exc = raised(flavor, lambda request: httpx.Response(502, content=b"x" * 1000))
     assert isinstance(exc, BadResponse)
     assert exc.body == "x" * 200 + "…"
 
 
-def test_timeout_is_timed_out_and_chains_the_httpx_error() -> None:
+def test_timeout_is_timed_out_and_chains_the_httpx_error(flavor: Flavor) -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         raise httpx.ReadTimeout("timed out", request=request)
 
-    exc = raised(handler)
+    exc = raised(flavor, handler)
     assert type(exc) is TimedOut
     assert isinstance(exc, NetworkError) and isinstance(exc, TransportError)
     assert not isinstance(exc, TelegramError)
@@ -164,7 +155,7 @@ def test_timeout_is_timed_out_and_chains_the_httpx_error() -> None:
     assert_no_token(exc)
 
 
-def test_network_failure_is_a_network_error_without_the_token() -> None:
+def test_network_failure_is_a_network_error_without_the_token(flavor: Flavor) -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         try:
             raise OSError(f"proxy refused {request.url}")
@@ -173,7 +164,7 @@ def test_network_failure_is_a_network_error_without_the_token() -> None:
             error.add_note(f"while posting to {request.url}")
             raise error from inner
 
-    exc = raised(handler)
+    exc = raised(flavor, handler)
     assert type(exc) is NetworkError
     assert isinstance(exc.__cause__, httpx.ConnectError)
     assert isinstance(exc.__cause__.__cause__, OSError)
@@ -182,15 +173,15 @@ def test_network_failure_is_a_network_error_without_the_token() -> None:
     assert_no_token(exc)
 
 
-def test_token_echoed_in_answers_is_redacted() -> None:
+def test_token_echoed_in_answers_is_redacted(flavor: Flavor) -> None:
     echo = f'{{"ok":false,"error_code":400,"description":"Bad Request: bot{TOKEN} is odd"}}'.encode()
-    exc = raised(lambda request: httpx.Response(400, content=echo))
+    exc = raised(flavor, lambda request: httpx.Response(400, content=echo))
     assert type(exc) is BadRequest
     assert exc.description == "Bad Request: bot<token> is odd"
     assert_no_token(exc)
 
     html = f"<html>no route to /bot{TOKEN}/getMe</html>".encode()
-    exc = raised(lambda request: httpx.Response(404, content=html))
+    exc = raised(flavor, lambda request: httpx.Response(404, content=html))
     assert type(exc) is BadResponse
     assert exc.body == "<html>no route to /bot<token>/getMe</html>"
     assert_no_token(exc)
@@ -204,7 +195,7 @@ def test_token_echoed_in_answers_is_redacted() -> None:
         recorded("bad_gateway.html", 502, "text/html"),
     ],
 )
-def test_no_automatic_retry(handler: Handler) -> None:
+def test_no_automatic_retry(flavor: Flavor, handler: Handler) -> None:
     requests: list[httpx.Request] = []
 
     def counting(request: httpx.Request) -> httpx.Response:
@@ -212,11 +203,11 @@ def test_no_automatic_retry(handler: Handler) -> None:
         return handler(request)
 
     with pytest.raises(Exception):  # noqa: B017, PT011 (any of the errors above)
-        call_get_me(counting)
+        call_get_me(flavor, counting)
     assert len(requests) == 1
 
 
-def test_no_automatic_retry_after_a_timeout() -> None:
+def test_no_automatic_retry_after_a_timeout(flavor: Flavor) -> None:
     requests: list[httpx.Request] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -224,7 +215,7 @@ def test_no_automatic_retry_after_a_timeout() -> None:
         raise httpx.ConnectTimeout("timed out", request=request)
 
     with pytest.raises(TimedOut):
-        call_get_me(handler)
+        call_get_me(flavor, handler)
     assert len(requests) == 1
 
 
