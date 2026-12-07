@@ -2096,3 +2096,43 @@ exception before passing it to the error handler (the user's own exception, and 
 DEC-023 / DEC-032); a pending list or callback on the bot for undecodable updates (above); logging an
 `UndecodableUpdate` a second time from the dispatcher (duplicate records); making `UndecodableUpdate` a `TransportError`
 (the answer was a valid envelope).
+
+## DEC-061. Unsent-request retry: `connect_retries=3`, `connect_backoff=0.5`, one built `httpx.Request` — `active`
+
+Implements DEC-045 (backlog item "Retry of requests that were never sent").
+
+**Options.** Both bots take `connect_retries: int = 3` and `connect_backoff: float = 0.5`, keyword-only (DEC-051), with
+the same names and defaults (`DEFAULT_CONNECT_RETRIES`, `DEFAULT_CONNECT_BACKOFF` in `tgforge.bot`). `connect_retries`
+counts retries after the first attempt, so a request is tried at most `connect_retries + 1` times; `0` switches
+retries off. The pause before retry `n` is `connect_backoff * 2 ** (n - 1)`, at most 30 seconds (private
+`_MAX_CONNECT_DELAY`): 0.5, 1 and 2 s by default, 3.5 s in all, well under the default 10 s connect timeout of one
+attempt. A negative, non-finite, `bool` or non-number value is a `ValueError` at construction. "connect" in the names
+because a failed connection is what they are about; the docstrings say that `PoolTimeout` counts too.
+
+**What is retried.** Exactly `httpx.ConnectError` (refused, reset while connecting, DNS failure), `httpx.ConnectTimeout`
+and `httpx.PoolTimeout`, the private `_UNSENT_ERRORS`, as DEC-045 lists them. Not `httpx.ProxyError` (a proxy refusing
+the tunnel is a setup problem), not `UnsupportedProtocol` (a wrong `base_url` does not heal), not other `RequestError`s,
+not other exceptions (event hooks), not answers.
+
+**One built request.** `_call` builds the `httpx.Request` once (`client.build_request(...)` with the `_Request` fields,
+then `client.send(request)` instead of `client.post(...)`) and sends that object again on a retry: the same bytes,
+multipart boundary included; files were read once into the request (DEC-025), so a stream `InputFile` is never read
+twice. `post` is `build_request` + `send` in `httpx`, so hooks, auth and the user client's settings work as before.
+
+**Reporting.** Each retry writes a `WARNING` on `tgforge.bot` (`getMe: the request was not sent (ConnectError: …); retry
+1 of 3 in 0.5 s`, the `httpx` message token-redacted, DEC-032). When the retries run out, the last failure raises the
+usual `NetworkError` / `TimedOut`, chaining only that last `httpx` error, with `(after N attempts)` appended to
+`detail` when there was more than one attempt; the class hint is unchanged.
+
+**Tests.** The pauses go through the module globals `tgforge.bot._sleep` (`time.sleep`) and `_async_sleep`
+(`asyncio.sleep`), looked up at call time; an autouse `retry_sleeps` fixture in `tests/conftest.py` replaces both and
+records the delays, so no test waits.
+
+**Reason.** Three quick retries cover a dropped Wi-Fi or a restarting proxy without hiding a real outage for long;
+reusing the built request is what makes "never read a stream twice" true by construction.
+
+**Rejected.** Random jitter (one bot's retries do not stampede a server, and fixed delays keep the behaviour and tests
+deterministic); an options object or a callback policy (two numbers cover DEC-045; stage 7 retries on `retry_after`
+will need their own options anyway); counting attempts instead of retries (`connect_retries=0` reads naturally as
+"off"); re-encoding the parameters per attempt (would read streams again); a pause without an upper bound (with large
+`connect_retries` the doubling would reach minutes).

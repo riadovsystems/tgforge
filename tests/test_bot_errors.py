@@ -207,12 +207,13 @@ def test_no_automatic_retry(flavor: Flavor, handler: Handler) -> None:
     assert len(requests) == 1
 
 
-def test_no_automatic_retry_after_a_timeout(flavor: Flavor) -> None:
+def test_no_automatic_retry_after_a_read_timeout(flavor: Flavor) -> None:
+    """Only requests that never left the bot are retried (DEC-045, ``tests/test_retry.py``)."""
     requests: list[httpx.Request] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
         requests.append(request)
-        raise httpx.ConnectTimeout("timed out", request=request)
+        raise httpx.ReadTimeout("timed out", request=request)
 
     with pytest.raises(TimedOut):
         call_get_me(flavor, handler)

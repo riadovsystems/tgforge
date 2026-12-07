@@ -4,8 +4,9 @@
 can end with raises a :class:`TransportError`: :class:`NetworkError` when no answer arrived (connection refused, reset,
 DNS, proxy, …), :class:`TimedOut` when a timeout expired, :class:`BadResponse` when an answer arrived but is not a Bot
 API envelope (an HTML page from a proxy, an empty body, a ``502`` without JSON). The ``httpx`` error, if any, is
-chained as ``__cause__``. The bot token never appears in these messages (:func:`redact_token`). Nothing is retried
-automatically.
+chained as ``__cause__``. The bot token never appears in these messages (:func:`redact_token`). The bots retry only a
+request that never left them (connect error, connect or pool timeout, DEC-045) before raising :class:`NetworkError` /
+:class:`TimedOut`; nothing else is retried automatically.
 
 The token is also kept out of the log records of ``httpx`` / ``httpcore`` (they log the request URL, ``/bot<token>/…``)
 and out of the ``request`` of chained ``httpx`` errors: every bot registers its token with :func:`protect_token`, a

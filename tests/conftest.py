@@ -15,6 +15,7 @@ from typing import Any
 import httpx
 import pytest
 
+import tgforge.bot
 from tgforge.bot import AsyncBot, Bot
 
 TOKEN = "123456789:AAH-secret-token-value_xyz"  # noqa: S105 (a fake token)
@@ -97,6 +98,22 @@ def record_errors(bot: Bot | AsyncBot) -> list[tuple[Exception, Any]]:
 @pytest.fixture(params=[Bot, AsyncBot], ids=["Bot", "AsyncBot"])
 def flavor(request: pytest.FixtureRequest) -> Flavor:
     return Flavor(request.param)
+
+
+@pytest.fixture(autouse=True)
+def retry_sleeps(monkeypatch: pytest.MonkeyPatch) -> list[float]:
+    """Replaces the pauses before retries of unsent requests (DEC-045): nothing waits, the delays are kept."""
+    delays: list[float] = []
+
+    def sleep(delay: float) -> None:
+        delays.append(delay)
+
+    async def async_sleep(delay: float) -> None:
+        delays.append(delay)
+
+    monkeypatch.setattr(tgforge.bot, "_sleep", sleep)
+    monkeypatch.setattr(tgforge.bot, "_async_sleep", async_sleep)
+    return delays
 
 
 @dataclass

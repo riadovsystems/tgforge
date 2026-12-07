@@ -237,7 +237,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `Bot` and `AsyncBot` over `httpx.MockTransport`; a test that every shortcut of `overrides.yaml` exists on both
     bots with equal signatures apart from `async` and that no shortcut name is a spec method. Verified by the tests
     and `git status` clean after regenerating.
-- [ ] Stage 5 — dispatcher (DEC-041 … DEC-048, DEC-050, DEC-052 … DEC-060).
+- [ ] Stage 5 — dispatcher (DEC-041 … DEC-048, DEC-050, DEC-052 … DEC-061).
   - [x] Split stage 5 into items: maintainer decisions recorded in DEC-041 … DEC-048 and ROADMAP.
   - [x] `answer_widget` shortcut (`answerWidgetQuery`, approved 2026-12-07; DEC-039 naming): `overrides.yaml` entry
     with target `WidgetQuery`, `widget_query_id` ← `id`, `data` keyword-only as generated; fill checked against the
@@ -302,13 +302,13 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     handler with and without `on_error`, a raising error handler, `KeyboardInterrupt` not caught, the recorded
     `getUpdates` batch of DEC-029 reaching `on_error` with `UndecodableUpdate` (raw dict, chained `msgspec` error,
     kind-less `Update` or `None`), no token in any captured log.
-  - [ ] Retry of requests that were never sent (DEC-045): `ConnectError`, `ConnectTimeout`, `PoolTimeout` retried with
-    bounded backoff for every call; read/write timeouts, mid-request failures, `BadResponse` and Telegram error answers
-    never; options on the bot constructor (attempts, backoff, off), the same on both bots; the built request is reused
-    (streams read once). Docstrings list exactly what is retried. Verified by tests with `httpx.MockTransport` raising
-    each `httpx` error class: connect errors retried then succeed, retries exhausted → `NetworkError` / `TimedOut`, a
-    read timeout and a `RemoteProtocolError` not retried (one request seen), a stream upload sent identically on the
-    retry, retries off, backoff sleeps patched (no real waiting), for both bots.
+  - [x] Retry of requests that were never sent (DEC-045, DEC-061): `ConnectError`, `ConnectTimeout`, `PoolTimeout`
+    retried with bounded backoff for every call; read/write timeouts, mid-request failures, `BadResponse` and Telegram
+    error answers never; options on the bot constructor (attempts, backoff, off), the same on both bots; the built
+    request is reused (streams read once). Docstrings list exactly what is retried. Verified by tests with
+    `httpx.MockTransport` raising each `httpx` error class: connect errors retried then succeed, retries exhausted →
+    `NetworkError` / `TimedOut`, a read timeout and a `RemoteProtocolError` not retried (one request seen), a stream
+    upload sent identically on the retry, retries off, backoff sleeps patched (no real waiting), for both bots.
   - [ ] Long polling (DEC-046): `run_polling(...)` / `stop_polling()` dispatching sequentially for now; offset handling,
     long-poll `timeout`, `allowed_updates` computed from registered kinds (routers included) or given explicitly;
     `NetworkError` / `TimedOut` / `BadResponse` / `ServerError` / `TooManyRequests` retried with capped backoff

@@ -25,7 +25,10 @@ handler (``@bot.on_error``) as an :class:`~tgforge.errors.UndecodableUpdate` aft
 from handlers, filters and middleware go to the same error handler, or are logged; dispatching continues.
 
 An error answer raises the ``TelegramError`` subclass from ``error_for`` (DEC-020); a network failure, a timeout or an
-answer that is not an envelope raises a :class:`tgforge.transport.TransportError` (DEC-023). Nothing is retried.
+answer that is not an envelope raises a :class:`tgforge.transport.TransportError` (DEC-023). Only a request that never
+left the bot is retried (``connect_retries=``, DEC-045): ``httpx.ConnectError`` (connection refused or reset while
+connecting, DNS failure), ``httpx.ConnectTimeout`` and ``httpx.PoolTimeout``. Nothing else is: not a read or write
+timeout, not a connection lost during the request, not a protocol error, not ``BadResponse``, not an error answer.
 
 The token is in every request URL, so it is kept out of what leaves the bot: exception messages and the ``request`` of
 chained ``httpx`` errors, and the ``httpx`` / ``httpcore`` log records (:func:`tgforge.transport.protect_token`). The
@@ -34,8 +37,11 @@ library never returns or logs a URL that contains the token (DEC-032).
 
 from __future__ import annotations
 
+import asyncio
 import functools
 import logging
+import math
+import time
 from types import TracebackType
 from typing import Any, Final, NamedTuple
 
@@ -50,13 +56,36 @@ from tgforge.dispatcher import UndecodableUpdate, _AsyncDispatcher, _SyncDispatc
 from tgforge.input_file import InputFile
 from tgforge.transport import BadResponse, NetworkError, TimedOut, protect_token, redact_exception, redact_token
 
-__all__ = ["DEFAULT_BASE_URL", "DEFAULT_TIMEOUT", "AsyncBot", "Bot"]
+__all__ = [
+    "DEFAULT_BASE_URL",
+    "DEFAULT_CONNECT_BACKOFF",
+    "DEFAULT_CONNECT_RETRIES",
+    "DEFAULT_TIMEOUT",
+    "AsyncBot",
+    "Bot",
+]
 
 DEFAULT_BASE_URL: Final = "https://api.telegram.org"
 """The public Bot API server. Pass ``base_url=`` to use a local Bot API server instead."""
 
 DEFAULT_TIMEOUT: Final = httpx.Timeout(30.0, connect=10.0)
 """Timeouts of the HTTP client the bot creates; ``getUpdates`` adds its own long-polling ``timeout`` to ``read``."""
+
+DEFAULT_CONNECT_RETRIES: Final = 3
+"""How many times a request that never left the bot is sent again (``connect_retries=``, DEC-045)."""
+
+DEFAULT_CONNECT_BACKOFF: Final = 0.5
+"""Seconds before the first such retry, doubled before each next one (``connect_backoff=``, DEC-045)."""
+
+_MAX_CONNECT_DELAY: Final = 30.0
+"""The longest pause before a retry of a request that never left the bot."""
+
+_UNSENT_ERRORS: Final = (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout)
+"""``httpx`` errors raised before the request was sent: the only ones that are retried (DEC-045)."""
+
+# The pauses before retries, looked up at call time: tests replace them so that nothing really waits.
+_sleep = time.sleep
+_async_sleep = asyncio.sleep
 
 
 class _Envelope(msgspec.Struct):
@@ -200,9 +229,29 @@ class _BotCore:
     with it and passes the answer to :meth:`_parse`, or an ``httpx.RequestError`` to :meth:`_network_error`.
     """
 
-    def __init__(self, token: str, base_url: str, *, client: object, transport: object) -> None:
+    def __init__(
+        self,
+        token: str,
+        base_url: str,
+        *,
+        client: object,
+        transport: object,
+        connect_retries: int,
+        connect_backoff: float,
+    ) -> None:
         if client is not None and transport is not None:
             raise ValueError("pass either client= or transport=, not both")
+        if isinstance(connect_retries, bool) or not isinstance(connect_retries, int) or connect_retries < 0:
+            raise ValueError(f"connect_retries must be an int >= 0 (0 switches retries off), not {connect_retries!r}")
+        if (
+            isinstance(connect_backoff, bool)
+            or not isinstance(connect_backoff, (int, float))
+            or not math.isfinite(connect_backoff)
+            or connect_backoff < 0
+        ):
+            raise ValueError(f"connect_backoff must be a number of seconds >= 0, not {connect_backoff!r}")
+        self._connect_retries = connect_retries
+        self._connect_backoff = float(connect_backoff)
         self._token = token
         self._base_url = base_url.rstrip("/")
         self._owns_client = client is None
@@ -294,12 +343,38 @@ class _BotCore:
         """Remove the token from an exception raised while sending (an event hook's, a transport's), in place."""
         redact_exception(exc, self._token)
 
-    def _network_error(self, method: str, exc: httpx.RequestError) -> NetworkError:
-        """The ``NetworkError`` (``TimedOut`` for a timeout) for an ``httpx`` failure, with the token redacted."""
+    def _retry_delay(self, method: str, exc: httpx.RequestError, attempt: int) -> float | None:
+        """The pause before sending again after ``exc`` ended attempt number ``attempt``, or ``None`` to raise ``exc``.
+
+        Only a request that never left the bot is sent again (DEC-045): ``exc`` is an ``httpx.ConnectError``,
+        ``httpx.ConnectTimeout`` or ``httpx.PoolTimeout``, and at most ``connect_retries`` times. The pause is
+        ``connect_backoff`` seconds, doubled before each next retry, at most 30 seconds. Each retry is logged as a
+        warning on ``tgforge.bot``, token redacted.
+        """
+        if not isinstance(exc, _UNSENT_ERRORS) or attempt > self._connect_retries:
+            return None
+        delay = min(self._connect_backoff * 2 ** (attempt - 1), _MAX_CONNECT_DELAY)
+        _logger.warning(
+            "%s: the request was not sent (%s: %s); retry %d of %d in %.1f s",
+            method,
+            type(exc).__name__,
+            redact_token(str(exc), self._token) or "no details",
+            attempt,
+            self._connect_retries,
+            delay,
+        )
+        return delay
+
+    def _network_error(self, method: str, exc: httpx.RequestError, attempts: int) -> NetworkError:
+        """The ``NetworkError`` (``TimedOut`` for a timeout) for an ``httpx`` failure, with the token redacted.
+
+        ``attempts`` is how many times the request was tried; more than one is said in the message.
+        """
         redact_exception(exc, self._token)
         error_class = TimedOut if isinstance(exc, httpx.TimeoutException) else NetworkError
         reason = str(exc) or "no details"
-        return error_class(method, f"{type(exc).__name__}: {reason}")
+        tries = f" (after {attempts} attempts)" if attempts > 1 else ""
+        return error_class(method, f"{type(exc).__name__}: {reason}{tries}")
 
 
 class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
@@ -310,6 +385,16 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
     your own ``httpx.Client`` (proxies, limits, timeouts; you close it) or ``transport=`` to give the bot's client a
     custom ``httpx.BaseTransport`` (e.g. ``httpx.MockTransport`` in tests). With ``asyncio``, use :class:`AsyncBot`:
     the same names and parameters, awaited.
+
+    A request that never left the bot is sent again, for every call (DEC-045): exactly when sending fails with
+    ``httpx.ConnectError`` (connection refused or reset while connecting, DNS failure), ``httpx.ConnectTimeout`` or
+    ``httpx.PoolTimeout`` (no free connection in the client's pool). Such a request did not reach Telegram, so sending
+    it again cannot post a message twice. It is retried up to ``connect_retries`` times (``0`` switches retries off),
+    pausing ``connect_backoff`` seconds before the first retry and twice as long before each next one (at most 30
+    seconds); the same encoded request is sent again, so an ``InputFile`` stream is not read twice. Nothing else is
+    retried: not read or write timeouts, not a connection lost during the request, not protocol errors, not
+    ``BadResponse``, not any error answer of Telegram. When the retries run out, the last failure raises the usual
+    ``NetworkError`` (``TimedOut`` for a timeout).
 
     Use it as a context manager, or call :meth:`close_client` when done::
 
@@ -324,8 +409,17 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
         base_url: str = DEFAULT_BASE_URL,
         client: httpx.Client | None = None,
         transport: httpx.BaseTransport | None = None,
+        connect_retries: int = DEFAULT_CONNECT_RETRIES,
+        connect_backoff: float = DEFAULT_CONNECT_BACKOFF,
     ) -> None:
-        super().__init__(token, base_url, client=client, transport=transport)
+        super().__init__(
+            token,
+            base_url,
+            client=client,
+            transport=transport,
+            connect_retries=connect_retries,
+            connect_backoff=connect_backoff,
+        )
         self._client = client if client is not None else httpx.Client(timeout=DEFAULT_TIMEOUT, transport=transport)
 
     def __enter__(self) -> Bot:
@@ -349,15 +443,23 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
             self._client.close()
 
     def _call(self, method: str, params: dict[str, Any], return_type: Any) -> Any:
-        request = self._request(method, params, self._client.timeout)
-        try:
-            response = self._client.post(**request._asdict())
-        except httpx.RequestError as exc:
-            raise self._network_error(method, exc) from exc
-        except Exception as exc:  # e.g. raise_for_status() in a response hook of the user's client
-            self._redact(exc)
-            raise
-        return self._parse(method, response, return_type)
+        # Built once: a retry sends the same request, files already read (DEC-025, DEC-045).
+        request = self._client.build_request("POST", **self._request(method, params, self._client.timeout)._asdict())
+        attempt = 0
+        while True:
+            attempt += 1
+            try:
+                response = self._client.send(request)
+            except httpx.RequestError as exc:
+                delay = self._retry_delay(method, exc, attempt)
+                if delay is None:
+                    raise self._network_error(method, exc, attempt) from exc
+            except Exception as exc:  # e.g. raise_for_status() in a response hook of the user's client
+                self._redact(exc)
+                raise
+            else:
+                return self._parse(method, response, return_type)
+            _sleep(delay)
 
     def call(self, method: str, /, **params: Any) -> Any:
         """Call any Bot API method by its name from the docs, e.g. one added to Telegram after this release.
@@ -380,6 +482,12 @@ class AsyncBot(_BotCore, _AsyncDispatcher, AsyncMethods, AsyncHandlers):
     over an ``httpx.AsyncClient``: ``client=`` takes your own ``httpx.AsyncClient`` (you close it), ``transport=`` an
     ``httpx.AsyncBaseTransport`` for the bot's own client.
 
+    A request that never left the bot is retried exactly as on :class:`Bot` (DEC-045): only after
+    ``httpx.ConnectError``, ``httpx.ConnectTimeout`` or ``httpx.PoolTimeout``, up to ``connect_retries`` times (``0``
+    switches retries off), pausing ``connect_backoff`` seconds and twice as long before each next retry (at most 30
+    seconds, with ``asyncio.sleep``). Read and write timeouts, a connection lost during the request, protocol errors,
+    ``BadResponse`` and error answers are never retried.
+
     Use it as an async context manager, or await :meth:`close_client` when done::
 
         async with AsyncBot(token) as bot:
@@ -393,8 +501,17 @@ class AsyncBot(_BotCore, _AsyncDispatcher, AsyncMethods, AsyncHandlers):
         base_url: str = DEFAULT_BASE_URL,
         client: httpx.AsyncClient | None = None,
         transport: httpx.AsyncBaseTransport | None = None,
+        connect_retries: int = DEFAULT_CONNECT_RETRIES,
+        connect_backoff: float = DEFAULT_CONNECT_BACKOFF,
     ) -> None:
-        super().__init__(token, base_url, client=client, transport=transport)
+        super().__init__(
+            token,
+            base_url,
+            client=client,
+            transport=transport,
+            connect_retries=connect_retries,
+            connect_backoff=connect_backoff,
+        )
         self._client = client if client is not None else httpx.AsyncClient(timeout=DEFAULT_TIMEOUT, transport=transport)
 
     async def __aenter__(self) -> AsyncBot:
@@ -418,15 +535,23 @@ class AsyncBot(_BotCore, _AsyncDispatcher, AsyncMethods, AsyncHandlers):
             await self._client.aclose()
 
     async def _call(self, method: str, params: dict[str, Any], return_type: Any) -> Any:
-        request = self._request(method, params, self._client.timeout)
-        try:
-            response = await self._client.post(**request._asdict())
-        except httpx.RequestError as exc:
-            raise self._network_error(method, exc) from exc
-        except Exception as exc:  # e.g. raise_for_status() in a response hook of the user's client
-            self._redact(exc)
-            raise
-        return self._parse(method, response, return_type)
+        # Built once: a retry sends the same request, files already read (DEC-025, DEC-045).
+        request = self._client.build_request("POST", **self._request(method, params, self._client.timeout)._asdict())
+        attempt = 0
+        while True:
+            attempt += 1
+            try:
+                response = await self._client.send(request)
+            except httpx.RequestError as exc:
+                delay = self._retry_delay(method, exc, attempt)
+                if delay is None:
+                    raise self._network_error(method, exc, attempt) from exc
+            except Exception as exc:  # e.g. raise_for_status() in a response hook of the user's client
+                self._redact(exc)
+                raise
+            else:
+                return self._parse(method, response, return_type)
+            await _async_sleep(delay)
 
     async def call(self, method: str, /, **params: Any) -> Any:
         """Call any Bot API method by its name from the docs, e.g. one added to Telegram after this release.
