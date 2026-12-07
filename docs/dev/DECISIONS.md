@@ -764,7 +764,9 @@ request is the JSON body of DEC-022; with one or more it is `multipart/form-data
 with its `filename` and `content_type`. Every other parameter is a form field: a `str` as it is, anything else as its
 `msgspec` JSON text — integers `384719265`, booleans `true` / `false`, structs (`reply_markup`) and lists
 (`caption_entities`) as JSON — which is how the Bot API reads form fields. `None` values were already dropped by the
-generated methods. `InputFile` nested in structs (`InputMedia*`, `attach://`) is DEC-027.
+generated methods. `InputFile` nested in structs (`InputMedia*`, `attach://`) is a later item; until then such a value
+is not encodable and `msgspec` raises.
+→ done in DEC-027.
 
 **Reason.** One class with one argument matches the docs' single `InputFile` type and the generated annotations
 (`InputFile | str`); type-based dispatch is unambiguous because a `str` means a path only inside `InputFile`, while a
@@ -807,10 +809,14 @@ annotation-only choice also widens the spec format. Listing the fields in `overr
 go stale when Telegram adds a media type, while the docs wording already identifies them. Typing them `InputFile`
 only: a `file_id` or URL in a media group would no longer type-check.
 
-**Consequence.** The transport turns each nested `InputFile` into `"attach://<name>"` plus a multipart part
-(DEC-027).
+**Consequence.** Until the `attach://` upload item lands, encoding a struct that holds an `InputFile` still raises
+(DEC-025); that item turns each nested `InputFile` into `"attach://<name>"` plus a multipart part.
+→ done in DEC-027.
 
 ## DEC-027. `attach://` uploads: nested `InputFile` encoded by an `enc_hook`, parts `file1`, `file2`, … — `active`
+
+Fulfils the pending consequence of DEC-025 (nested `InputFile` not encodable) and DEC-026 (`attach://` fields
+without transport support).
 
 **Encoding.** `_BotCore._request` (DEC-024, both bots) builds a private `_Attachments` per request: a
 `msgspec.json.Encoder` whose `enc_hook` turns every `InputFile` it meets inside a value (structs, lists, at any depth)
@@ -826,10 +832,12 @@ parameter order, then nested ones in encoding order. Files are read when the req
 
 **Names.** Nested files are named `file1`, `file2`, … in the order met, skipping any name that is a parameter of the
 request (a form field and a part with one name would be ambiguous) or already taken. Names are per request, so the
-same media sent twice gets the same names. **One object, one part:** the hook keys files by object identity, so an
-`InputFile` used twice in a request (two `InputMedia` items, or a top-level parameter also referenced in a struct) is
-sent once and every use points to the same part; a top-level file keeps its parameter name (`attach://thumbnail`).
-This also matters for streams, which can be read only once (DEC-025). Two distinct `InputFile` objects with the same
+same media sent twice gets the same names. **One object, one read:** the hook keys nested files by object identity, so
+an `InputFile` used twice inside structs (two `InputMedia` items) is one part and every use points to it. Every
+top-level file parameter is its own part named after the parameter, even when two parameters get the same object
+(`document` and `thumbnail`): the Bot API looks each one up by its own name. A nested use of an object that is also a
+top-level parameter points to the first such parameter (`attach://thumbnail`). Contents are read once per object per
+request and reused for all its parts, which matters for streams that can be read only once (DEC-025). Two distinct `InputFile` objects with the same
 contents are two parts: comparing contents would need reading everything first.
 
 **Reason.** The `enc_hook` is the one place where `msgspec` already visits every value, so nested files of any
@@ -841,4 +849,5 @@ lookup by part name unambiguous.
 must know every container type); a list of attach-capable fields in the transport (duplicates DEC-026 and goes stale);
 random or UUID part names (non-deterministic bodies, harder tests, no benefit inside one request); naming parts after
 the files' `filename` (not unique, may hold characters that need escaping); sending a repeated `InputFile` once per use
-(a stream would be empty the second time).
+(a stream would be empty the second time); one part for two top-level parameters with the
+same object (the second parameter would be missing).

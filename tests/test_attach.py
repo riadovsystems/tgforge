@@ -212,3 +212,17 @@ def test_other_objects_are_still_not_encodable(flavor: Flavor) -> None:
     with pytest.raises(TypeError, match="Encoding objects of type object is unsupported"):
         flavor.run_one(fake, _raw_call({"photo": InputFile(PHOTO_FRONT), "media": [object()]}))
     assert fake.requests == []
+
+
+def test_one_stream_as_two_top_level_parameters(flavor: Flavor) -> None:
+    stream = io.BytesIO(THUMB)
+    file = InputFile(stream, filename="thumb.jpg")
+    fake = FakeUpload("send_document.json")
+
+    flavor.run_one(fake, lambda bot: bot.send_document(file, chat_id=384719265, thumbnail=file))
+
+    parts = fake.parts
+    assert parts["document"] == Part("thumb.jpg", "image/jpeg", THUMB)
+    assert parts["thumbnail"] == Part("thumb.jpg", "image/jpeg", THUMB)  # the stream was read once, used twice
+    assert parts.keys() == {"document", "thumbnail", "chat_id"}
+    assert not stream.closed

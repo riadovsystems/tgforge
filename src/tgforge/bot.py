@@ -80,8 +80,9 @@ class _Attachments:
     """The files of one request: top-level file parameters and ``InputFile`` values nested in structs (DEC-027).
 
     :meth:`encode` encodes a value as JSON and replaces every nested ``InputFile`` with ``"attach://<name>"``, keeping
-    the file under that part name. Names are unique in the request and never equal a parameter name; the same
-    ``InputFile`` object gets one name and is sent once, also when it is a top-level parameter as well.
+    the file under that part name. Names are unique in the request and never equal a parameter name; the same nested
+    ``InputFile`` object gets one name. Every top-level file parameter is its own part, even when two parameters hold
+    the same object; a nested use of such an object refers to the first one. :meth:`parts` reads each object once.
     """
 
     def __init__(self, params: dict[str, Any]) -> None:
@@ -89,13 +90,23 @@ class _Attachments:
         self._names: dict[int, str] = {}
         self.files: dict[str, InputFile] = {}
         for name, value in params.items():
-            if isinstance(value, InputFile) and id(value) not in self._names:
-                self._names[id(value)] = name
+            if isinstance(value, InputFile):
+                self._names.setdefault(id(value), name)
                 self.files[name] = value
         self._encoder = msgspec.json.Encoder(enc_hook=self._enc_hook)
 
     def encode(self, value: Any) -> bytes:
         return self._encoder.encode(value)
+
+    def parts(self) -> dict[str, tuple[str, bytes, str]]:
+        """The multipart file parts: name → (filename, contents, content type); each object is read once (DEC-025)."""
+        contents: dict[int, bytes] = {}
+        parts: dict[str, tuple[str, bytes, str]] = {}
+        for name, file in self.files.items():
+            if id(file) not in contents:
+                contents[id(file)] = file._read()
+            parts[name] = (file.filename, contents[id(file)], file.content_type)
+        return parts
 
     def _enc_hook(self, obj: Any) -> str:
         if not isinstance(obj, InputFile):
@@ -156,8 +167,7 @@ class _BotCore:
             for name, value in params.items()
             if not isinstance(value, InputFile)
         }
-        files = {name: (file.filename, file._read(), file.content_type) for name, file in attachments.files.items()}
-        return _Request(url, {}, timeout, data=data, files=files)
+        return _Request(url, {}, timeout, data=data, files=attachments.parts())
 
     def _parse(self, method: str, response: httpx.Response, return_type: Any) -> Any:
         """``result`` of a Bot API answer; ``TelegramError`` for an error answer, ``BadResponse`` for anything else."""
