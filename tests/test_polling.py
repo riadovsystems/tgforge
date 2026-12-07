@@ -2,8 +2,10 @@
 
 ``Script`` answers each ``getUpdates`` request with the next scripted step (a batch of updates, an error answer, a
 failure) through ``httpx.MockTransport`` and keeps the request bodies; when the steps run out it calls
-``bot.stop_polling()`` and answers an empty batch. Backoff pauses are replaced by the autouse ``retry_sleeps`` fixture
-(``tests/conftest.py``), so nothing waits and the delays are checked.
+``bot.stop_polling()`` and answers an empty batch. The last ``getUpdates`` of a graceful shutdown (``limit=1``,
+DEC-047) is kept apart, in ``confirmations``. ``poll`` runs with ``workers=1`` unless told otherwise, so these tests of
+DEC-062 see one update after another; concurrency is tested in ``test_workers.py``. Backoff pauses are replaced by the
+autouse ``retry_sleeps`` fixture (``tests/conftest.py``), so nothing waits and the delays are checked.
 """
 
 from __future__ import annotations
@@ -73,18 +75,24 @@ def raising(exception: type[httpx.RequestError]) -> Step:
 class Script:
     """The fake Bot API: scripted ``getUpdates`` answers in order, then ``stop_polling()`` and an empty batch.
 
-    A request after that stop fails the test.
+    A request after that stop fails the test, except the confirming ``getUpdates(limit=1)`` of the shutdown, which is
+    kept in ``confirmations`` and answered with an empty batch.
     """
 
     def __init__(self, *steps: Step) -> None:
         self.steps = list(steps)
         self.bodies: list[dict[str, Any]] = []
+        self.confirmations: list[dict[str, Any]] = []
         self.bot: Bot | AsyncBot | None = None
         self.stopped = False
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         assert request.url.path.endswith("/getUpdates"), request.url.path
-        self.bodies.append(json.loads(request.content))
+        body = json.loads(request.content)
+        if body.get("limit") == 1:
+            self.confirmations.append(body)
+            return httpx.Response(200, json={"ok": True, "result": []})
+        self.bodies.append(body)
         if self.steps:
             return self.steps.pop(0)(request)
         assert self.bot is not None
@@ -96,7 +104,11 @@ class Script:
 
 
 def poll(flavor: Flavor, script: Script, setup: Callable[[Any], None] = lambda bot: None, **options: Any) -> None:
-    """A bot over ``script``: ``setup(bot)`` registers handlers, then ``run_polling(**options)`` until it returns."""
+    """A bot over ``script``: ``setup(bot)`` registers handlers, then ``run_polling(**options)`` until it returns.
+
+    ``workers`` is 1 unless given.
+    """
+    options.setdefault("workers", 1)
     bot = flavor.make(transport=httpx.MockTransport(script), connect_retries=0)
     script.bot = bot
     try:
@@ -365,6 +377,8 @@ def test_stop_polling_from_a_handler_finishes_the_batch(flavor: Flavor) -> None:
     poll(flavor, script, on_message(flavor, calls, action))
     assert calls == ["stop", "after"]
     assert len(script.bodies) == 1
+    # The graceful shutdown confirms the batch (DEC-047).
+    assert script.confirmations == [{"offset": 3, "limit": 1, "timeout": 0, "allowed_updates": ["message"]}]
 
 
 class StopFromThread(Script):

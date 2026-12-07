@@ -237,7 +237,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `Bot` and `AsyncBot` over `httpx.MockTransport`; a test that every shortcut of `overrides.yaml` exists on both
     bots with equal signatures apart from `async` and that no shortcut name is a spec method. Verified by the tests
     and `git status` clean after regenerating.
-- [ ] Stage 5 — dispatcher (DEC-041 … DEC-048, DEC-050, DEC-052 … DEC-062).
+- [ ] Stage 5 — dispatcher (DEC-041 … DEC-048, DEC-050, DEC-052 … DEC-063).
   - [x] Split stage 5 into items: maintainer decisions recorded in DEC-041 … DEC-048 and ROADMAP.
   - [x] `answer_widget` shortcut (`answerWidgetQuery`, approved 2026-12-07; DEC-039 naming): `overrides.yaml` entry
     with target `WidgetQuery`, `widget_query_id` ← `id`, `data` keyword-only as generated; fill checked against the
@@ -316,7 +316,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     tests over a scripted fake HTTP layer (sequences of `getUpdates` answers, patched sleeps): offsets advance, the
     computed `allowed_updates` in the request body, each retried failure then recovery, 401 and 409 stopping with the
     error, `stop_polling()` from a handler, for both bots.
-  - [ ] Concurrency and graceful shutdown (DEC-047): `workers=2` default on `run_polling`, thread pool on `Bot`,
+  - [x] Concurrency and graceful shutdown (DEC-047, DEC-063): `workers=2` default on `run_polling`, thread pool on `Bot`,
     semaphore-bounded tasks on `AsyncBot`, fetching waits when all workers are busy; shutdown on `stop_polling()` /
     `KeyboardInterrupt` waits for in-flight handlers and confirms the offset with a final `getUpdates(timeout=0)`.
     Verified by tests with blocking handlers (events / barriers, no real sleeps): two handlers run at once with

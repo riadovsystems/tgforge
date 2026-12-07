@@ -43,21 +43,30 @@ batch's updates are dispatched.
 
 ``run_polling()`` (awaited on ``AsyncBot``, DEC-046, DEC-062) loops ``getUpdates`` with a long-poll ``timeout``, the
 offset after the last update received and ``allowed_updates`` computed from the kinds that have handlers (routers
-included) unless given, and passes each batch to ``_dispatch_updates``, one update after another. Network failures,
-answers that are not a Bot API envelope, ``ServerError`` and ``TooManyRequests`` are retried after a pause (exactly
-``retry_after`` when Telegram gives one, otherwise 1 s doubled per failure in a row, at most 30 s); every other error,
-``Unauthorized`` and ``Conflict`` first of all, is raised from ``run_polling``. ``stop_polling()`` (a plain method on
-both bots) makes it return once the batch being handled is done.
+included) unless given. Network failures, answers that are not a Bot API envelope, ``ServerError`` and
+``TooManyRequests`` are retried after a pause (exactly ``retry_after`` when Telegram gives one, otherwise 1 s doubled
+per failure in a row, at most 30 s); every other error, ``Unauthorized`` and ``Conflict`` first of all, is raised from
+``run_polling``.
+
+Each update of a batch (then each undecodable one's report) is handed to one of ``workers`` workers (DEC-047, DEC-063):
+daemon threads of a ``_WorkerPool`` on ``Bot``, tasks bounded by a semaphore (``_AsyncWorkers``) on ``AsyncBot``.
+Handing over and fetching both wait for a free worker, so at most ``workers`` updates are handled at a time and nothing
+queues up beyond the batch in hand; ``workers=1`` is strictly sequential. ``stop_polling()`` (a plain method on both
+bots), ``KeyboardInterrupt`` (on ``AsyncBot``: the polling task cancelled, which is what ``asyncio.run`` does on
+Ctrl+C) or a ``BaseException`` from a handler stop taking updates, wait for the handlers in flight and confirm the
+offset of the updates handed out with a last ``getUpdates(offset=…, limit=1, timeout=0)``.
 """
 
 from __future__ import annotations
 
 import asyncio
 import contextlib
+import functools
 import inspect
 import logging
+import queue
 import threading
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import Awaitable, Callable, Coroutine, Iterator, Sequence
 from typing import TYPE_CHECKING, Any, ClassVar, Final, NamedTuple, TypeVar
 
 from tgforge._generated.errors import ServerError, TooManyRequests
@@ -120,6 +129,13 @@ _MAX_POLLING_DELAY: Final = 30.0
 
 _RETRIED_POLLING_ERRORS: Final = (NetworkError, BadResponse, ServerError, TooManyRequests)
 """Failures of ``getUpdates`` that ``run_polling`` outlives (DEC-046); ``NetworkError`` includes ``TimedOut``."""
+
+_WORKERS: Final = 2
+"""The default number of updates ``run_polling`` handles at a time (DEC-047)."""
+
+_TICK: Final = 0.5
+"""Seconds between checks for Ctrl+C while ``Bot.run_polling`` waits for its workers (a bare lock wait may not see it
+on Windows); a wait ends as soon as what it waits for happens, not at the next tick."""
 
 
 # The pauses of run_polling are looked up at call time: tests replace them so that nothing really waits.
@@ -349,7 +365,7 @@ class _Dispatcher:
         kind, payload = found
         return kind, payload, self._handlers.get(kind, [])
 
-    def _polling_options(self, timeout: int, allowed_updates: Sequence[str] | None) -> list[str]:
+    def _polling_options(self, timeout: int, allowed_updates: Sequence[str] | None, workers: int) -> list[str]:
         """Check ``run_polling``'s options; the ``allowed_updates`` to send: given, or computed (DEC-046, DEC-062).
 
         Computed, it is every kind that has a handler (routers included), in the order of the ``Update`` fields; with no
@@ -357,6 +373,8 @@ class _Dispatcher:
         """
         if isinstance(timeout, bool) or not isinstance(timeout, int) or timeout < 0:
             raise ValueError(f"timeout must be an int number of seconds >= 0, not {timeout!r}")
+        if isinstance(workers, bool) or not isinstance(workers, int) or workers < 1:
+            raise ValueError(f"workers must be an int >= 1, not {workers!r}")
         if self._polling:
             raise RuntimeError("run_polling is already running on this bot; call stop_polling() first")
         if allowed_updates is None:
@@ -401,6 +419,150 @@ class _Dispatcher:
         delay = _backoff(failures)
         _logger.warning("getUpdates returned only updates without a readable update_id; polling again in %.1f s", delay)
         return delay
+
+    def _batch_work(self, updates: list[Update]) -> Iterator[tuple[int | None, Callable[[], Any]]]:
+        """The work of a ``getUpdates`` batch in order: ``(update_id, dispatch)`` per update, then
+        ``(None, report)`` per undecodable update (DEC-060). Calls return ``None`` on ``Bot``, a coroutine on
+        ``AsyncBot``.
+        """
+        dispatch: Callable[[Update], Any] = self._dispatch  # type: ignore[attr-defined]  # per flavour
+        report: Callable[[Exception, Update | None], Any] = self._report  # type: ignore[attr-defined]  # per flavour
+        for update in updates:
+            yield update.update_id, functools.partial(dispatch, update)
+        for error in _undecodable(updates):
+            yield None, functools.partial(report, error, error.update)
+
+    def _confirm_failed(self, error: Exception, offset: int) -> None:
+        """The last ``getUpdates`` of a shutdown failed: a warning, nothing raised (DEC-063)."""
+        _logger.warning(
+            "could not confirm the handled updates with getUpdates(offset=%d) (%s: %s); they may be delivered again",
+            offset,
+            type(error).__name__,
+            redact_token(str(error), self._token),  # type: ignore[attr-defined]  # _BotCore
+        )
+
+
+class _Offset:
+    """Where ``run_polling`` stands: ``next``, the offset after the updates handed to workers, and ``confirmed``, the
+    offset carried by the last ``getUpdates`` that succeeded (DEC-063)."""
+
+    __slots__ = ("confirmed", "next")
+
+    def __init__(self) -> None:
+        self.next: int | None = None
+        self.confirmed: int | None = None
+
+    def take(self, update_id: int | None) -> None:
+        """An update was handed to a worker: the next ``getUpdates`` confirms it."""
+        if update_id is not None:
+            self.next = update_id + 1 if self.next is None else max(self.next, update_id + 1)
+
+    def unconfirmed(self) -> int | None:
+        """The offset a last ``getUpdates`` has to send, or ``None`` when Telegram already has it."""
+        return None if self.next is None or self.next == self.confirmed else self.next
+
+
+def _acquire(lock: threading.Semaphore) -> None:
+    """Acquire ``lock`` in steps of :data:`_TICK`, so a Ctrl+C in the main thread is not held up (Windows)."""
+    while not lock.acquire(timeout=_TICK):
+        pass
+
+
+class _WorkerPool:
+    """``Bot``'s workers (DEC-047, DEC-063): ``count`` daemon threads running submitted calls, at most ``count`` at a
+    time; :meth:`submit` waits for a free one.
+
+    A ``BaseException`` that is not an ``Exception`` (``_dispatch`` contains those) escaping a call, such as a
+    ``KeyboardInterrupt`` or ``SystemExit`` raised by a handler, is kept in :attr:`failure` (the first one) and
+    ``on_failure`` is called, so ``run_polling`` can stop and raise it. Daemon threads: a handler stuck forever does not
+    keep the process alive once ``run_polling`` has been interrupted a second time.
+    """
+
+    def __init__(self, count: int, on_failure: Callable[[], object]) -> None:
+        self._slots = threading.Semaphore(count)
+        self._calls: queue.SimpleQueue[Callable[[], object] | None] = queue.SimpleQueue()
+        self._on_failure = on_failure
+        self._closed = False
+        self.failure: BaseException | None = None
+        self._threads = [
+            threading.Thread(target=self._work, name=f"tgforge-worker-{number}", daemon=True)
+            for number in range(1, count + 1)
+        ]
+        for thread in self._threads:
+            thread.start()
+
+    def wait_free(self) -> None:
+        """Return once a worker is free (without taking it)."""
+        _acquire(self._slots)
+        self._slots.release()
+
+    def submit(self, call: Callable[[], object]) -> None:
+        """Hand ``call`` to a worker, waiting for a free one."""
+        _acquire(self._slots)
+        self._calls.put(call)
+
+    def _work(self) -> None:
+        while (call := self._calls.get()) is not None:
+            try:
+                call()
+            except BaseException as failure:  # noqa: BLE001 (kept and raised by run_polling)
+                if self.failure is None:
+                    self.failure = failure
+                self._on_failure()
+            finally:
+                self._slots.release()
+
+    def join(self) -> None:
+        """Let the workers finish the calls handed to them, then end them; a second call only waits."""
+        if not self._closed:
+            self._closed = True
+            for _ in self._threads:
+                self._calls.put(None)
+        for thread in self._threads:
+            while thread.is_alive():
+                thread.join(_TICK)
+
+
+class _AsyncWorkers:
+    """``AsyncBot``'s workers (DEC-047, DEC-063): a task per submitted call, at most ``count`` at a time;
+    :meth:`submit` waits for a free one. A ``BaseException`` from a call is kept as on :class:`_WorkerPool`;
+    ``asyncio.CancelledError`` is not (only :meth:`join` being cancelled cancels the tasks).
+    """
+
+    def __init__(self, count: int, on_failure: Callable[[], object]) -> None:
+        self._slots = asyncio.Semaphore(count)
+        self._tasks: set[asyncio.Task[None]] = set()
+        self._on_failure = on_failure
+        self.failure: BaseException | None = None
+
+    async def wait_free(self) -> None:
+        """Return once a worker is free (without taking it)."""
+        await self._slots.acquire()
+        self._slots.release()
+
+    async def submit(self, call: Callable[[], Awaitable[object]]) -> None:
+        """Start ``call()`` as a task, waiting for a free worker first."""
+        await self._slots.acquire()
+        task = asyncio.ensure_future(self._work(call))
+        self._tasks.add(task)
+        task.add_done_callback(self._tasks.discard)
+
+    async def _work(self, call: Callable[[], Awaitable[object]]) -> None:
+        try:
+            await call()
+        except asyncio.CancelledError:
+            raise
+        except BaseException as failure:  # noqa: BLE001 (kept and raised by run_polling)
+            if self.failure is None:
+                self.failure = failure
+            self._on_failure()
+        finally:
+            self._slots.release()
+
+    async def join(self) -> None:
+        """Wait for the tasks in flight; cancelled, it cancels them."""
+        if self._tasks:
+            await asyncio.gather(*self._tasks, return_exceptions=True)
 
 
 def _usernames_of(me: BotFullInfo) -> frozenset[str]:
@@ -475,69 +637,115 @@ class _SyncDispatcher(_Dispatcher):
         """The user is the creator or an administrator of the chat: one ``get_chat_member()`` (DEC-057)."""
         return _is_admin(self.get_chat_member(chat_id, user_id))  # type: ignore[attr-defined]  # Methods
 
-    def run_polling(self, *, timeout: int = _POLLING_TIMEOUT, allowed_updates: Sequence[str] | None = None) -> None:
+    def run_polling(
+        self,
+        *,
+        timeout: int = _POLLING_TIMEOUT,
+        allowed_updates: Sequence[str] | None = None,
+        workers: int = _WORKERS,
+    ) -> None:
         """Receive updates with long polling and dispatch them until :meth:`stop_polling` is called (DEC-046).
 
         Loops ``getUpdates`` with the long-poll ``timeout`` (seconds Telegram holds the request open while there is
         nothing new, 10 by default) and the offset after the last update received, so each update is fetched once.
-        Each batch is dispatched in order, one update after another: middleware, the first matching handler, the error
-        handler (``@bot.on_error``), which also gets the updates that could not be decoded. ``allowed_updates`` is
-        computed from the kinds that have handlers, those of included routers too (with no handler at all, ``[]``:
-        Telegram's default kinds), so opt-in kinds such as ``chat_member`` arrive as soon as they have a handler; pass
-        a list to choose yourself.
+        Each update goes through middleware, the first matching handler and the error handler (``@bot.on_error``),
+        which also gets the updates that could not be decoded. ``allowed_updates`` is computed from the kinds that have
+        handlers, those of included routers too (with no handler at all, ``[]``: Telegram's default kinds), so opt-in
+        kinds such as ``chat_member`` arrive as soon as they have a handler; pass a list to choose yourself.
+
+        Updates are handled in a pool of ``workers`` threads (2 by default, DEC-047): at most ``workers`` at a time,
+        and fetching waits while all of them are busy. With more than one worker, two updates of one chat may be
+        handled at the same time and finish in any order; ``workers=1`` handles one update after another. Handlers
+        share the bot, so state they change needs a lock of its own.
 
         A failure that time heals is retried forever: a network failure or timeout (``NetworkError``, ``TimedOut``),
         an answer that is not a Bot API envelope (``BadResponse``), ``ServerError`` (5xx) and ``TooManyRequests``. The
         pause is exactly ``retry_after`` when Telegram gives one, otherwise 1 s, doubled after each failure in a row up
         to 30 s, and back to 1 s after a successful call; each retry is logged as a warning. Any other error is raised
-        from here and ends polling: ``Unauthorized`` (the token is wrong or revoked), ``Conflict`` (another instance is
-        polling, or a webhook is set) and other error answers. ``KeyboardInterrupt`` is not caught.
+        from here and ends polling once the handlers in flight are done: ``Unauthorized`` (the token is wrong or
+        revoked), ``Conflict`` (another instance is polling, or a webhook is set) and other error answers.
 
-        Returns after :meth:`stop_polling` once the batch being dispatched is done; a ``getUpdates`` call in progress is
-        waited for (at most ``timeout`` seconds more). Running it twice at a time on one bot is a ``RuntimeError``.
+        Graceful shutdown (DEC-047): after :meth:`stop_polling` the batch in hand is handed out, a ``getUpdates`` in
+        progress is waited for (at most ``timeout`` seconds; what it brings is left for the next run), the handlers in
+        flight run to completion, and a last ``getUpdates(timeout=0)`` confirms the handled updates so they are not
+        delivered again; then this returns. ``KeyboardInterrupt`` (Ctrl+C) does the same without handing out the rest
+        of the batch and is raised afterwards; a second one stops the waiting. A ``KeyboardInterrupt`` or
+        ``SystemExit`` raised by a handler stops polling the same way and is raised here. Running it twice at a time on
+        one bot is a ``RuntimeError``.
         """
-        kinds = self._polling_options(timeout, allowed_updates)
+        kinds = self._polling_options(timeout, allowed_updates, workers)
         self._polling_stop.clear()
         self._polling = True
         try:
-            offset: int | None = None
-            failures = 0
-            while not self._polling_stop.is_set():
-                try:
-                    updates: list[Update] = self.get_updates(  # type: ignore[attr-defined]  # Methods
-                        offset=offset, timeout=timeout, allowed_updates=kinds
-                    )
-                except Exception as error:
-                    failures += 1
-                    delay = self._polling_delay(error, failures)
-                    if delay is None:
-                        raise
-                    _polling_wait(self._polling_stop, delay)
-                    continue
-                stalled = self._stalled_delay(updates, offset, failures + 1)
-                failures = 0 if stalled is None else failures + 1
-                offset = _next_offset(updates, offset)
-                self._dispatch_updates(updates)
-                if stalled is not None:
-                    _polling_wait(self._polling_stop, stalled)
+            offset = _Offset()
+            pool = _WorkerPool(workers, self._polling_stop.set)
+            interrupt: KeyboardInterrupt | None = None
+            try:
+                self._poll(pool, offset, timeout, kinds)
+            except KeyboardInterrupt as error:
+                interrupt = error
+            finally:
+                pool.join()  # an error raised by polling leaves after the handlers in flight, too
+            self._confirm(offset, kinds)
+            failure = interrupt or pool.failure
+            if failure is not None:
+                raise failure
         finally:
             self._polling = False
 
-    def stop_polling(self) -> None:
-        """Make a running :meth:`run_polling` return (DEC-046); callable from a handler or another thread.
+    def _poll(self, pool: _WorkerPool, offset: _Offset, timeout: int, kinds: list[str]) -> None:
+        """The polling loop of :meth:`run_polling`, up to a stop; every update taken is handed to ``pool``."""
+        stop = self._polling_stop
+        failures = 0
+        while True:
+            pool.wait_free()
+            if stop.is_set():
+                return
+            try:
+                updates: list[Update] = self.get_updates(  # type: ignore[attr-defined]  # Methods
+                    offset=offset.next, timeout=timeout, allowed_updates=kinds
+                )
+            except Exception as error:
+                failures += 1
+                delay = self._polling_delay(error, failures)
+                if delay is None:
+                    raise
+                _polling_wait(stop, delay)
+                continue
+            offset.confirmed = offset.next
+            if stop.is_set():  # stopped while the request was out: these updates are left for the next run
+                return
+            stalled = self._stalled_delay(updates, offset.next, failures + 1)
+            failures = 0 if stalled is None else failures + 1
+            for update_id, work in self._batch_work(updates):
+                pool.submit(work)
+                offset.take(update_id)
+            if stalled is not None:
+                _polling_wait(stop, stalled)
 
-        Polling stops after the batch being dispatched; a backoff pause ends at once. Does nothing when the bot is not
-        polling.
+    def _confirm(self, offset: _Offset, kinds: list[str]) -> None:
+        """Confirm the updates handed out with a last ``getUpdates(timeout=0)`` unless Telegram has the offset."""
+        unconfirmed = offset.unconfirmed()
+        if unconfirmed is None:
+            return
+        try:
+            self.get_updates(offset=unconfirmed, limit=1, timeout=0, allowed_updates=kinds)  # type: ignore[attr-defined]
+        except Exception as error:
+            self._confirm_failed(error, unconfirmed)
+
+    def stop_polling(self) -> None:
+        """Make a running :meth:`run_polling` return (DEC-046, DEC-047); callable from a handler or another thread.
+
+        No update is taken after the batch in hand; a backoff pause ends at once. ``run_polling`` returns once the
+        handlers in flight are done and the handled updates are confirmed. Does nothing when the bot is not polling.
         """
         if self._polling:
             self._polling_stop.set()
 
     def _dispatch_updates(self, updates: list[Update]) -> None:
         """Dispatch a ``getUpdates`` batch in order, then report its undecodable updates to the error handler."""
-        for update in updates:
-            self._dispatch(update)
-        for error in _undecodable(updates):
-            self._report(error, error.update)
+        for _, work in self._batch_work(updates):
+            work()
 
     def _dispatch(self, update: Update) -> bool:
         """Pass ``update`` through the middleware to its first matching handler; ``True`` if a handler ran (DEC-043).
@@ -597,6 +805,12 @@ class _SyncDispatcher(_Dispatcher):
         return False
 
 
+async def _in_own_task(awaitable: Coroutine[Any, Any, None]) -> None:
+    """Await ``awaitable`` in a new task: free of a cancellation already delivered to the caller, cancelled with it if
+    the caller is cancelled again."""
+    await asyncio.ensure_future(awaitable)
+
+
 async def _passes(checks: tuple[Check, ...], payload: Any) -> bool:
     """All ``checks`` pass (``AsyncBot``): tried in order up to the first that fails, awaitable results awaited."""
     for check in checks:
@@ -637,31 +851,84 @@ class _AsyncDispatcher(_Dispatcher):
         return _is_admin(await self.get_chat_member(chat_id, user_id))  # type: ignore[attr-defined]  # AsyncMethods
 
     async def run_polling(
-        self, *, timeout: int = _POLLING_TIMEOUT, allowed_updates: Sequence[str] | None = None
+        self,
+        *,
+        timeout: int = _POLLING_TIMEOUT,
+        allowed_updates: Sequence[str] | None = None,
+        workers: int = _WORKERS,
     ) -> None:
         """Receive updates with long polling and dispatch them until :meth:`stop_polling` is called (DEC-046).
 
         The same as :meth:`tgforge.bot.Bot.run_polling`, awaited: ``getUpdates`` with the long-poll ``timeout`` (10 s by
-        default) and the offset, each batch dispatched in order, ``allowed_updates`` computed from the kinds that have
-        handlers unless given; ``NetworkError``, ``TimedOut``, ``BadResponse``, ``ServerError`` and ``TooManyRequests``
-        retried after a pause (``retry_after`` exactly, otherwise 1 s doubled up to 30 s, with ``asyncio``);
-        ``Unauthorized``, ``Conflict`` and other errors raised. Returns after :meth:`stop_polling` once the batch being
-        dispatched is done; a ``getUpdates`` call in progress is waited for. Running it twice at a time on one bot is a
-        ``RuntimeError``.
+        default) and the offset, ``allowed_updates`` computed from the kinds that have handlers unless given;
+        ``NetworkError``, ``TimedOut``, ``BadResponse``, ``ServerError`` and ``TooManyRequests`` retried after a pause
+        (``retry_after`` exactly, otherwise 1 s doubled up to 30 s, with ``asyncio``); ``Unauthorized``, ``Conflict``
+        and other errors raised once the handlers in flight are done.
+
+        Each update is handled in a task of its own, at most ``workers`` at a time (2 by default, DEC-047); fetching
+        waits while all of them are busy, and ``workers=1`` handles one update after another. With more than one, two
+        updates of one chat may be handled at the same time and finish in any order.
+
+        Graceful shutdown (DEC-047): :meth:`stop_polling` interrupts a ``getUpdates`` in progress (what it would have
+        brought is left for the next run) or lets the batch in hand be handed out, waits for the handlers in flight and
+        confirms the handled updates with a last ``getUpdates(timeout=0)``; then this returns. Cancelling the task that
+        runs it (``asyncio.run`` does so on Ctrl+C, then raises ``KeyboardInterrupt``) does the same without handing out
+        the rest of the batch and re-raises the cancellation; a second cancellation cancels the handlers in flight. A
+        ``KeyboardInterrupt`` or ``SystemExit`` raised by a handler stops polling the same way and is raised here.
+        Running it twice at a time on one bot is a ``RuntimeError``.
         """
-        kinds = self._polling_options(timeout, allowed_updates)
+        kinds = self._polling_options(timeout, allowed_updates, workers)
         stop = asyncio.Event()
         self._polling_stop, self._polling_loop = stop, asyncio.get_running_loop()
         self._polling_stopping = False
         self._polling = True
         try:
-            offset: int | None = None
-            failures = 0
-            while not self._polling_stopping:
+            offset = _Offset()
+            pool = _AsyncWorkers(workers, self.stop_polling)
+            cancelled: asyncio.CancelledError | None = None
+            try:
+                await self._poll(pool, offset, timeout, kinds, stop)
+            except asyncio.CancelledError as error:
+                cancelled = error
+            except BaseException:
+                await _in_own_task(pool.join())  # the error leaves after the handlers in flight
+                raise
+            # A task of its own: the cancelled polling task may be cancelled again (then the handlers are), and the
+            # last getUpdates must not inherit its pending cancellation.
+            await _in_own_task(self._finish(pool, offset, kinds))
+            failure = cancelled or pool.failure
+            if failure is not None:
+                raise failure
+        finally:
+            self._polling = False
+            self._polling_stop = self._polling_loop = None
+
+    async def _poll(
+        self, pool: _AsyncWorkers, offset: _Offset, timeout: int, kinds: list[str], stop: asyncio.Event
+    ) -> None:
+        """The polling loop of :meth:`run_polling`, up to a stop; every update taken is handed to ``pool``."""
+        stopped = asyncio.ensure_future(stop.wait())
+        failures = 0
+        try:
+            while True:
+                await pool.wait_free()
+                if self._polling_stopping:
+                    return
+                fetch = asyncio.ensure_future(
+                    self.get_updates(offset=offset.next, timeout=timeout, allowed_updates=kinds)  # type: ignore[attr-defined]
+                )
                 try:
-                    updates: list[Update] = await self.get_updates(  # type: ignore[attr-defined]  # AsyncMethods
-                        offset=offset, timeout=timeout, allowed_updates=kinds
-                    )
+                    await asyncio.wait((fetch, stopped), return_when=asyncio.FIRST_COMPLETED)
+                finally:
+                    if not fetch.done():  # stop_polling, or this task cancelled: the long poll is abandoned
+                        fetch.cancel()
+                if fetch.cancelled() or not fetch.done():
+                    await asyncio.wait((fetch,))
+                    if not fetch.cancelled():
+                        fetch.exception()  # it finished first after all: its answer is left for the next run
+                    return
+                try:
+                    updates: list[Update] = fetch.result()
                 except Exception as error:
                     failures += 1
                     delay = self._polling_delay(error, failures)
@@ -669,22 +936,37 @@ class _AsyncDispatcher(_Dispatcher):
                         raise
                     await _async_polling_wait(stop, delay)
                     continue
-                stalled = self._stalled_delay(updates, offset, failures + 1)
+                offset.confirmed = offset.next
+                if self._polling_stopping:  # stopped as the answer came: these updates are left for the next run
+                    return
+                stalled = self._stalled_delay(updates, offset.next, failures + 1)
                 failures = 0 if stalled is None else failures + 1
-                offset = _next_offset(updates, offset)
-                await self._dispatch_updates(updates)
+                for update_id, work in self._batch_work(updates):
+                    await pool.submit(work)
+                    offset.take(update_id)
                 if stalled is not None:
                     await _async_polling_wait(stop, stalled)
         finally:
-            self._polling = False
-            self._polling_stop = self._polling_loop = None
+            stopped.cancel()
+
+    async def _finish(self, pool: _AsyncWorkers, offset: _Offset, kinds: list[str]) -> None:
+        """Wait for the handlers in flight, then confirm the updates handed out with a last ``getUpdates``."""
+        await pool.join()
+        unconfirmed = offset.unconfirmed()
+        if unconfirmed is None:
+            return
+        try:
+            await self.get_updates(offset=unconfirmed, limit=1, timeout=0, allowed_updates=kinds)  # type: ignore[attr-defined]
+        except Exception as error:
+            self._confirm_failed(error, unconfirmed)
 
     def stop_polling(self) -> None:
-        """Make a running :meth:`run_polling` return (DEC-046); a plain method, callable from a handler, another task
-        or another thread.
+        """Make a running :meth:`run_polling` return (DEC-046, DEC-047); a plain method, callable from a handler,
+        another task or another thread.
 
-        Polling stops after the batch being dispatched; a backoff pause ends at once. Does nothing when the bot is not
-        polling.
+        A ``getUpdates`` in progress is interrupted, no update is taken after the batch in hand, a backoff pause ends at
+        once; ``run_polling`` returns once the handlers in flight are done and the handled updates are confirmed. Does
+        nothing when the bot is not polling.
         """
         stop, loop = self._polling_stop, self._polling_loop
         if stop is None or loop is None:
@@ -702,10 +984,8 @@ class _AsyncDispatcher(_Dispatcher):
 
     async def _dispatch_updates(self, updates: list[Update]) -> None:
         """Dispatch a ``getUpdates`` batch in order, then report its undecodable updates to the error handler."""
-        for update in updates:
-            await self._dispatch(update)
-        for error in _undecodable(updates):
-            await self._report(error, error.update)
+        for _, work in self._batch_work(updates):
+            await work()
 
     async def _dispatch(self, update: Update) -> bool:
         """Pass ``update`` through the middleware to its first matching handler; ``True`` if a handler ran (DEC-043).

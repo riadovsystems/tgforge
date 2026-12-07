@@ -2198,3 +2198,68 @@ warning a second); capping `retry_after` (Telegram would answer 429 again); a ji
 stampede, and fixed delays keep tests deterministic); options for the backoff numbers (none asked for; easy to add as
 keywords); stopping in the middle of a batch (above); recomputing `allowed_updates` per request (handlers are not
 expected to be registered while polling, and `include` after start would make the requests drift).
+
+## DEC-063. Workers and graceful shutdown: daemon threads / bounded tasks, a confirming `getUpdates(limit=1)` — `active`
+
+Implements DEC-047 (backlog item "Concurrency and graceful shutdown") and the parts of stopping that DEC-062 left to
+it.
+
+**Signature.** `run_polling(*, timeout=10, allowed_updates=None, workers=2)` on both bots; `workers` is an `int >= 1`
+(a `bool`, a float or a string is a `ValueError`, checked before any request).
+
+**Workers.** `Bot`: a private `_WorkerPool` of `workers` **daemon** threads (`tgforge-worker-N`) fed by a queue, with a
+semaphore of `workers` slots; not `concurrent.futures.ThreadPoolExecutor`, whose threads are joined at interpreter
+exit, so a handler stuck forever would keep the process alive after a second Ctrl+C. `AsyncBot`: `_AsyncWorkers`, a
+task per update bounded by an `asyncio.Semaphore`. Each update of a batch, then each `UndecodableUpdate` report of the
+batch (DEC-060), is handed out in order; handing out takes a slot (waits for a free worker), and before each
+`getUpdates` the loop also waits for a free worker. So at most `workers` updates run, at most one batch is held, and
+`workers=1` is strictly sequential: an update starts after the previous one finished, and the next `getUpdates` is
+sent after the batch is done. Middleware, filters, the handler and `on_error` of one update run in its worker. Already
+safe under concurrency (DEC-054): the one `get_me()` of `commands=` (a `threading.Lock` / `asyncio.Lock` with a second
+check); the middleware list, the error handler and the handlers are read, not changed, while polling. On `Bot` the
+polling thread waits for slots and threads in steps of 0.5 s (`_TICK`) so Ctrl+C is seen on Windows, where a bare lock
+wait may not be interrupted; the wait still ends as soon as a worker is free.
+
+**Stopping.** Three triggers: `stop_polling()`; Ctrl+C — `KeyboardInterrupt` in the polling thread on `Bot`, the
+polling task cancelled on `AsyncBot` (what `asyncio.run` does on SIGINT before raising `KeyboardInterrupt` itself;
+any other cancellation of the task is treated the same); and a `BaseException` that is not an `Exception` raised in a
+worker (a handler's `sys.exit()`, `KeyboardInterrupt`; `_dispatch` contains every `Exception`, DEC-060), which is kept
+(the first one) and stops polling like `stop_polling()`. Then: no new update is taken — after `stop_polling()` the
+batch in hand is still handed out (DEC-062), after Ctrl+C it is not; a batch answered after the stop was asked for is
+left unhandled and unconfirmed (it comes again on the next run). On `AsyncBot` `stop_polling()` also interrupts a
+`getUpdates` in progress (the request task is cancelled); on `Bot` it is waited for, at most `timeout` seconds — a
+blocking `httpx` call cannot be cancelled from another thread without closing the client the handlers share. Then the
+handlers in flight run to completion, and the offset is confirmed. `run_polling` then returns (`stop_polling()`) or
+raises the `KeyboardInterrupt` / cancellation / kept `BaseException`. A second Ctrl+C stops the waiting: on `AsyncBot`
+the handler tasks are cancelled; on `Bot` the exception leaves `run_polling` and the daemon workers end with the
+process. An error that ends polling (`Unauthorized`, `Conflict`, …, DEC-062) is raised after the handlers in flight
+finish (so a `with Bot(...)` block does not close the client under them), without confirming: the API is failing.
+
+**Confirming.** `_Offset` keeps `next` (one past the highest `update_id` handed to a worker; it moves per update, so a
+Ctrl+C in the middle of a batch confirms only the updates that were started) and `confirmed` (the offset carried by
+the last `getUpdates` that succeeded; an interrupted or failed one does not count). If they differ, the last request is
+`getUpdates(offset=next, limit=1, timeout=0, allowed_updates=<the same list>)`: `limit=1` because its answer is thrown
+away (those updates are above the offset, not confirmed, and come again next run), the same `allowed_updates` so the
+stored setting does not change. A failure of that request is a `WARNING` (token redacted) and is not raised: the
+updates may come again, and raising would hide why polling stopped. Note that with `workers > 1` a `getUpdates` sent
+while handlers are still running already confirms their updates (as in DEC-062, the offset moves when a batch is taken);
+an update whose handler is cut off by killing the process is then not delivered again. The confirmation only covers a
+clean stop.
+
+**Cancellation hygiene (`AsyncBot`).** After the polling task caught its cancellation, the shutdown runs in a task of
+its own (`_in_own_task`): awaiting in the cancelled task works, but the last `getUpdates` must not run in a task with a
+pending cancellation count (cancel scopes such as `anyio`'s, under `httpx`, may read it), and awaiting a separate task lets a second
+cancellation reach it (then `asyncio.gather` cancels the handler tasks). `CancelledError` from a handler task is not
+kept as a failure.
+
+**Tests.** Barriers (`threading.Barrier`, `asyncio.Barrier`) prove that `workers` handlers run at once, an `Active`
+counter that never more do, and a barrier action that no `getUpdates` was sent while all workers were busy; waiting at
+shutdown is proved by handlers that finish only after the workers' `join` started (patched to set an event). Ctrl+C is
+a real `signal.raise_signal(SIGINT)` from the fake transport. Timeouts on barriers and events only turn a hang into a
+failure.
+
+**Rejected.** Running `workers=1` inline in the polling thread (two code paths; the pool of one keeps the same
+semantics); an unbounded queue or fetching ahead of free workers (DEC-047: backpressure); `ThreadPoolExecutor` (above);
+swallowing `KeyboardInterrupt` and returning normally (code after `run_polling` would run as if `stop_polling()` had
+been called; DEC-044 never catches it); confirming with no `limit` (up to 100 updates fetched for nothing); confirming
+after an error that ended polling; per-chat ordering (DEC-047).
