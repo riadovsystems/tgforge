@@ -162,7 +162,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     name is the same object as in its defining module, that the top level exports exactly the agreed names, and an
     offline end-to-end test: `with Bot(...)` and `async with AsyncBot(...)` sending a message with an inline
     keyboard and a photo upload over the fake HTTP layer.
-- [ ] Stage 4 — shortcuts on the bot, from `overrides.yaml` (DEC-034: `bot.reply_to(message, "text")`, not
+- [x] Stage 4 — shortcuts on the bot, from `overrides.yaml` (DEC-034: `bot.reply_to(message, "text")`, not
   `msg.reply("text")`; the same names on `Bot` and `AsyncBot`).
   - [x] Overrides `shortcuts` section and the naming rule (no generated output yet). Schema in `codegen/overrides.py`: a
     list of `{name, method, target, fill, doc}` — `method` the docs name (`sendMessage`), `target` a spec type or a list
@@ -231,7 +231,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `from_chat_id` ← `chat.id`, `message_id` ← `message_id`), `pin` / `unpin` (`pinChatMessage` /
     `unpinChatMessage`, with `business_connection_id`), `react` (`setMessageReaction`). Names final in a DEC entry.
     Regenerate. Verified by request-body tests for both bots, including a business message for `pin`.
-  - [ ] Stage closure: README example with shortcuts and the "Not there yet" note updated; `tgforge.bot` module
+  - [x] Stage closure: README example with shortcuts and the "Not there yet" note updated; `tgforge.bot` module
     docstring mentions them; an end-to-end test with public imports only: decode recorded updates, then
     `bot.reply_to(update.message, …)`, `bot.answer_callback(cb, …)`, `bot.edit_text(cb.message, …)` with
     `Bot` and `AsyncBot` over `httpx.MockTransport`; a test that every shortcut of `overrides.yaml` exists on both

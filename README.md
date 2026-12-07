@@ -3,9 +3,9 @@
 **Telegram Bot API for Python — the whole API, fully typed, updated the day Telegram ships a new version.**
 
 > ⚠️ Early development, not released yet (PyPI holds a placeholder). What works now: every Bot API method and type,
-> generated from the docs, on a sync `Bot` and an async `AsyncBot`, file uploads and typed errors. Not there yet:
-> handlers and polling (the dispatcher), shortcuts such as `bot.reply_to(message, …)`, state, `MockBot`,
-> `llms.txt`, the `doc` CLI and the daily auto-update.
+> generated from the docs, on a sync `Bot` and an async `AsyncBot`, file uploads, typed errors and shortcuts such
+> as `bot.reply_to(message, …)`. Not there yet: handlers and polling (the dispatcher), state, `MockBot`, `llms.txt`,
+> the `doc` CLI and the daily auto-update.
 > Roadmap: [docs/dev/ROADMAP.md](https://github.com/riadovsystems/tgforge/blob/main/docs/dev/ROADMAP.md).
 
 ## Why
@@ -51,6 +51,29 @@ async def main() -> None:
 
 asyncio.run(main())
 ```
+
+Shortcuts are methods of the bot that take a received object and read the chat, message or query id from it, so
+you pass only what you want to say. They have the same names on `Bot` and `AsyncBot` and call one generated method
+(`reply_to` → `send_message`), so every other parameter of that method is there, keyword-only:
+
+```python
+from tgforge import Bot
+from tgforge.types import CallbackQuery, Message
+
+
+def on_message(bot: Bot, message: Message) -> None:
+    bot.reply_to(message, "Order #17 is ready", parse_mode="HTML")  # quotes the message, same chat and topic
+
+
+def on_callback(bot: Bot, callback_query: CallbackQuery) -> None:
+    bot.answer_callback(callback_query, text="Confirmed")
+    if callback_query.message is not None:
+        bot.edit_text(callback_query.message, text="Order #17 confirmed")
+```
+
+Also there: `answer_to` (same chat, no quote), `edit_caption`, `edit_media`, `edit_reply_markup`, `delete`,
+`forward`, `copy`, `pin`, `unpin`, `react`, `answer_inline`, `answer_shipping` and `answer_pre_checkout`. Until the
+dispatcher lands, the objects come from your own loop over `bot.get_updates()`.
 
 The top level holds only `Bot`, `AsyncBot`, `InputFile` and the version; everything else is in `tgforge.types`,
 `tgforge.errors`, `tgforge.enums` and `tgforge.updates`. A method that tgforge does not know yet is one call away:

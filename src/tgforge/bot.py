@@ -7,6 +7,11 @@ POSTs them to ``<base_url>/bot<token>/<method>``, reads the ``{"ok": …, "resul
 ``result`` into the method's return type with :func:`tgforge._generated.types.dec_hook` (DEC-016, DEC-022).
 Both bots share that code in ``_BotCore``; only the HTTP call differs (DEC-024).
 
+Shortcuts such as ``bot.reply_to(message, "text")`` or ``bot.answer_callback(callback_query, text="Done")`` are
+generated into the same mixins from ``spec/overrides.yaml``: each reads its target (chat, message, query id) from the
+object passed first and calls one generated method by keyword, under the same name and signature on both bots
+(DEC-034, DEC-036).
+
 :meth:`Bot.call` / :meth:`AsyncBot.call` send any method by its docs name through the same ``_call`` (DEC-028).
 
 ``getUpdates`` results are decoded one update at a time: an update that fails to decode does not fail the batch, it
