@@ -11,10 +11,12 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any, Literal
 
+import msgspec
 import pytest
 from codegen.generator import (
     HEADER,
     METHODS_CLASS,
+    SYNC_METHODS_CLASS,
     GenerationError,
     docs_url,
     enum_aliases,
@@ -27,7 +29,7 @@ from codegen.spec import ArrayOf, Field, Method, OneOf, Primitive, Spec, TypeNam
 
 from tgforge._generated import enums, methods
 from tgforge._generated import types as t
-from tgforge._generated.methods import Methods
+from tgforge._generated.methods import Methods, SyncMethods
 from tgforge.input_file import InputFile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -48,6 +50,18 @@ class Recorder(Methods):
         return self.result
 
 
+class SyncRecorder(SyncMethods):
+    """A ``SyncMethods`` subclass that records every ``_call`` and returns a canned result."""
+
+    def __init__(self, result: object = None) -> None:
+        self.calls: list[tuple[str, dict[str, Any], Any]] = []
+        self.result = result
+
+    def _call(self, method: str, params: dict[str, Any], return_type: Any) -> Any:
+        self.calls.append((method, params, return_type))
+        return self.result
+
+
 def _hints(name: str) -> dict[str, Any]:
     return typing.get_type_hints(getattr(Methods, name), vars(methods))
 
@@ -59,7 +73,7 @@ def test_every_spec_method_is_an_async_method() -> None:
     names = {python_name(method.name) for method in SPEC.methods}
     public = {name for name in vars(Methods) if not name.startswith("_")}
     assert public == names
-    assert methods.__all__ == [METHODS_CLASS]
+    assert methods.__all__ == [METHODS_CLASS, SYNC_METHODS_CLASS]
     for name in names:
         assert inspect.iscoroutinefunction(getattr(Methods, name)), name
 
@@ -132,6 +146,71 @@ def test_docstrings() -> None:
 def test_call_is_abstract() -> None:
     with pytest.raises(NotImplementedError):
         asyncio.run(Methods().get_me())
+
+
+# --- the sync mixin --------------------------------------------------------------------------------------------------
+
+
+def _public(cls: type) -> list[str]:
+    return [name for name in vars(cls) if not name.startswith("_")]
+
+
+def test_sync_mixin_mirrors_the_async_one() -> None:
+    """Same names in the same order, same signatures, annotations and docstrings; only ``async`` differs."""
+    assert _public(SyncMethods) == _public(Methods)
+    for name in [*_public(Methods), "_call"]:
+        async_method, sync_method = getattr(Methods, name), getattr(SyncMethods, name)
+        assert inspect.iscoroutinefunction(async_method), name
+        assert not inspect.iscoroutinefunction(sync_method), name
+        assert inspect.signature(sync_method) == inspect.signature(async_method), name
+        assert sync_method.__doc__ == async_method.__doc__, name
+        hints = typing.get_type_hints(sync_method, vars(methods))
+        assert hints == typing.get_type_hints(async_method, vars(methods)), name
+
+
+def test_sync_class_comes_last_without_async_code() -> None:
+    """``SyncMethods`` follows ``Methods`` in the module; signatures may wrap differently, as ``async `` is gone."""
+    source = (ROOT / "src" / "tgforge" / "_generated" / "methods.py").read_text(encoding="utf-8")
+    head, sync_body = source.split(f"\nclass {SYNC_METHODS_CLASS}:\n")
+    assert f"\nclass {METHODS_CLASS}:\n" in head
+    assert "async def" not in sync_body and "await " not in sync_body
+    assert sync_body.count("        return self._call(") == len(SPEC.methods)
+
+
+def test_sync_call_is_abstract() -> None:
+    with pytest.raises(NotImplementedError):
+        SyncMethods().get_me()
+
+
+def test_sync_recorder_records_the_same_requests() -> None:
+    markup = t.InlineKeyboardMarkup(inline_keyboard=[[t.InlineKeyboardButton(text="Hi", callback_data="hi")]])
+    media = (t.InputMediaPhoto(media="file-id-1"), t.InputMediaPhoto(media="file-id-2", caption="Two"))
+    sync_bot = SyncRecorder(result="ok")
+    assert sync_bot.get_me() == "ok"
+    assert sync_bot.send_message("Hello", chat_id=42, parse_mode="HTML", reply_markup=markup) == "ok"
+    assert sync_bot.send_media_group(-100123, media, protect_content=True) == "ok"
+    assert sync_bot.edit_message_text(inline_message_id="abc", text="New") == "ok"
+    assert sync_bot.calls == [
+        ("getMe", {}, t.BotFullInfo),
+        ("sendMessage", {"chat_id": 42, "text": "Hello", "parse_mode": "HTML", "reply_markup": markup}, t.Message),
+        ("sendMediaGroup", {"chat_id": -100123, "media": media, "protect_content": True}, list[t.Message]),
+        ("editMessageText", {"inline_message_id": "abc", "text": "New"}, t.Message | Literal[True]),
+    ]
+    async_bot = Recorder()
+
+    async def replay() -> None:
+        await async_bot.get_me()
+        await async_bot.send_message("Hello", chat_id=42, parse_mode="HTML", reply_markup=markup)
+        await async_bot.send_media_group(-100123, media, protect_content=True)
+        await async_bot.edit_message_text(inline_message_id="abc", text="New")
+
+    asyncio.run(replay())
+    assert async_bot.calls == sync_bot.calls
+
+
+def test_sync_keyword_only_parameters_reject_positional_use() -> None:
+    with pytest.raises(TypeError):
+        SyncRecorder().send_media_group(1, [], "business-id")  # type: ignore[misc]
 
 
 # --- recorded calls --------------------------------------------------------------------------------------------------
@@ -216,6 +295,14 @@ def _method(name: str, *params: Field) -> Method:
     return Method(name=name, description="Does things.", parameters=params, returns=Primitive(name="True"))
 
 
+@pytest.mark.parametrize("name", [METHODS_CLASS, SYNC_METHODS_CLASS, "Sequence"])
+def test_type_named_like_a_methods_helper_raises(name: str) -> None:
+    clash = msgspec.structs.replace(SPEC.types[0], name=name)
+    spec = Spec(version="1.0", release_date=SPEC.release_date, types=(*SPEC.types, clash), methods=())
+    with pytest.raises(GenerationError, match="clash with names used by methods.py"):
+        render(spec)
+
+
 def test_parameter_named_like_a_body_local_raises() -> None:
     bad = _method("doThing", Field(name="params", type=STRING, required=True, description="x"))
     with pytest.raises(GenerationError, match="used by the method body"):
@@ -254,6 +341,8 @@ def test_signature_layouts_are_ruff_clean(tmp_path: Path) -> None:
     assert source.startswith(HEADER.encode())
     text = source.decode()
     assert "    async def ping(self) -> Literal[True]:\n" in text
+    assert '    def ping(self) -> Literal[True]:\n        """Does things.' in text
+    assert '        return self._call("ping", {}, Literal[True])\n' in text
     assert "    async def medium_length_method_name(\n        self, *, first_with" in text
     assert "        from_user: int,\n        *,\n" in text
     assert '"from": from_user' in text

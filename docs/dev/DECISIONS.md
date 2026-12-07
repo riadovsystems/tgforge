@@ -483,3 +483,21 @@ expects. Passing the return type from the generated code keeps the transport gen
 (`types.Message`, noisier hovers and docs); `abc.ABC` for the mixin (forces a metaclass on `Bot`); `Sequence[str]`
 for string arrays (accepts a bare string); `list[X]` everywhere (invariance rejects correctly typed lists of union
 members); `Iterable[X]` (generators are consumed once and are not encodable by `msgspec`).
+
+## DEC-018. Sync methods: `SyncMethods` in the same `methods.py` — `active`
+
+**Shape.** `methods.py` defines a second class, `SyncMethods`, after `Methods`, rendered by the same function with
+`sync=True` (DEC-017): plain `def` methods and a plain `_call` that raises `NotImplementedError`. Names, order,
+parameters, annotations, docstrings and request building are identical; only `async` / `await` differ. Signatures are
+laid out per mixin, so a line that fits without `async ` may be one line in `SyncMethods` and wrapped in `Methods`.
+`__all__` is `["Methods", "SyncMethods"]`; a spec type named `SyncMethods` fails generation like `Methods`. `SyncBot`
+(stage 3) subclasses `SyncMethods` and implements a sync `_call`; `MockBot` can do the same for sync tests.
+
+**Reason.** The ROADMAP layout lists one `methods.py`, and both mixins need exactly the same imports and the same
+`_drop_none` helper; one module keeps them in one place and needs no new layout entry. The name follows the
+`Bot` / `SyncBot` pair of DEC-003. Tests compare the two classes through `inspect` (names, signatures, type hints,
+docstrings), not as text, because the wrapping may differ.
+
+**Rejected.** A separate `sync_methods.py` (a second copy of the import block and helper, and a module not in the
+ROADMAP layout); deriving the sync class at runtime by wrapping the async methods (loses static signatures for type
+checkers and editors, needs an event loop per call); `MethodsSync` (reads worse next to `SyncBot`).

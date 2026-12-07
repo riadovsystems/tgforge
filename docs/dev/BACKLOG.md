@@ -53,7 +53,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     the spec, docstring with description, parameters and docs link. Each method builds the wire-named params (drops
     `None`) and awaits an abstract `_call(method, params, return_type)` that stage 3 implements. Verified with a
     recording subclass: `send_message`, `get_me`, `send_media_group`, `edit_message_text` (`Message | Literal[True]`).
-  - [ ] Sync methods: a second mixin generated from the same code path with plain `def` and a sync `_call`, for
+  - [x] Sync methods: a second mixin generated from the same code path with plain `def` and a sync `_call`, for
     `SyncBot` (DEC-003). Verified by tests that both mixins expose the same names and signatures (except `async`)
     and by a recording subclass.
   - [ ] `updates.py`: update kinds from the `Update` fields — a `Literal` of kind names, kind → payload type

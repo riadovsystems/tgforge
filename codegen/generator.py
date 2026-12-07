@@ -30,6 +30,7 @@ __all__ = [
     "METHODS_CLASS",
     "METHOD_LOCALS",
     "RENAMES",
+    "SYNC_METHODS_CLASS",
     "UNION_STRATEGIES",
     "UPLOAD_CLASS",
     "EnumAlias",
@@ -704,9 +705,11 @@ def _render_dec_hook(hooked: list[UnionPlan]) -> str:
 
 METHODS_CLASS = "Methods"
 """The generated async mixin of every Bot API method; ``Bot`` (stage 3) subclasses it and implements ``_call``."""
+SYNC_METHODS_CLASS = "SyncMethods"
+"""The generated sync mixin, in the same module after ``Methods`` (DEC-018); ``SyncBot`` (stage 3) subclasses it."""
 METHOD_LOCALS = frozenset({"self", "params"})
 """Names a generated method body uses; a parameter mapping to one of them fails generation."""
-_METHODS_RESERVED = frozenset({"Any", "Literal", "Sequence", METHODS_CLASS})
+_METHODS_RESERVED = frozenset({"Any", "Literal", "Sequence", METHODS_CLASS, SYNC_METHODS_CLASS})
 _STRING = Primitive(name="String")
 
 
@@ -816,7 +819,7 @@ def _methods_class(spec: Spec, *, sync: bool) -> str:
     )
     prefix = "" if sync else "async "
     parts = [
-        f"class {METHODS_CLASS}:\n",
+        f"class {SYNC_METHODS_CLASS if sync else METHODS_CLASS}:\n",
         docstring(
             "Every Bot API method as "
             + ("a plain" if sync else "an ``async``")
@@ -848,16 +851,18 @@ def _render_methods(spec: Spec) -> str:
             used_types.update(_ref_names(item.type))
             if (method.name, item.name) in aliases:
                 used_aliases.add(aliases[method.name, item.name])
-    body = _methods_class(spec, sync=False)
+    body = _methods_class(spec, sync=False) + "\n\n" + _methods_class(spec, sync=True)
     uses_upload = UPLOAD_CLASS in used_types
     used_types -= HAND_WRITTEN_TYPES
     typing_names = ["Any"] + (["Literal"] if "Literal[" in body else [])
     parts = [
         HEADER,
         docstring(
-            "Bot API methods as a mixin of ``async`` methods (DEC-017).\n\n"
+            f"Bot API methods as two mixins: ``{METHODS_CLASS}`` of ``async`` methods for ``Bot`` and "
+            f"``{SYNC_METHODS_CLASS}`` of plain methods for ``SyncBot`` (DEC-017, DEC-018).\n\n"
             "Each method takes the parameters of the docs, builds the request with wire names, leaves out ``None`` "
-            "values and awaits ``_call(method, params, return_type)``, which the transport implements."
+            "values and returns ``_call(method, params, return_type)`` (awaited in the async mixin), which the "
+            "transport implements. Both mixins have the same methods, signatures and docstrings."
         ),
         "\n",
         "from __future__ import annotations\n",
@@ -874,7 +879,7 @@ def _render_methods(spec: Spec) -> str:
         parts += ["\n", first_party]
     parts += [
         "\n",
-        f'__all__ = ["{METHODS_CLASS}"]\n',
+        f'__all__ = ["{METHODS_CLASS}", "{SYNC_METHODS_CLASS}"]\n',
         "\n\n",
         "def _drop_none(params: dict[str, Any]) -> dict[str, Any]:\n",
         docstring("The request parameters without the ones left at ``None``.", indent=4),
