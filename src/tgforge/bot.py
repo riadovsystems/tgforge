@@ -33,6 +33,8 @@ the handled updates (DEC-047, DEC-063).
 For a webhook served by a web framework, ``bot.process_update(body)`` (awaited on ``AsyncBot``) dispatches one update
 from the request body (bytes, ``str``, a decoded ``dict`` or an ``Update``) in the caller's thread or task, and
 :func:`tgforge.webhook.check_secret_token` checks the ``X-Telegram-Bot-Api-Secret-Token`` header (DEC-048, DEC-064).
+Without one, ``bot.run_webhook(url)`` (awaited on ``AsyncBot``) serves the webhook itself with the standard library
+until ``bot.stop_webhook()``, with the same workers and graceful shutdown (DEC-065).
 
 An error answer raises the ``TelegramError`` subclass from ``error_for`` (DEC-020); a network failure, a timeout or an
 answer that is not an envelope raises a :class:`tgforge.transport.TransportError` (DEC-023). Only a request that never

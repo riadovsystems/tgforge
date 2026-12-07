@@ -2433,3 +2433,22 @@ stop (DEC-048); keep-alive connections (an idle connection holds a thread and th
 does not need); `serve_forever` + `shutdown()` (`shutdown()` blocks and deadlocks if called from the serving thread);
 the TLS handshake in `accept()` (one slow client blocks every other); reading chunked bodies (Telegram does not send
 them; a smaller parser has fewer ways to be wrong).
+
+## DEC-066. README examples are executed by the tests — `active`
+
+Stage 5 closure (backlog item "Stage closure" of stage 5).
+
+**Rule.** `tests/test_readme.py` runs every `python` code block of `README.md` in order in one namespace, like a
+doctest session, with `TOKEN`, `CHAT_ID` and `SECRET` defined and `tgforge.Bot` / `tgforge.AsyncBot` replaced by
+subclasses over a fake Bot API (`httpx.MockTransport`, recorded answers). `getUpdates` answers one batch that reaches
+the README's handlers and then stops the bot, so `run_polling()` returns; `run_webhook` only records its arguments (no
+port is bound). The test checks the replies the handlers sent and fails on any logged warning or error, so a renamed
+method, a wrong parameter, a filter that no longer exists or a handler that raises shows up as a failing test. A
+framework view in the README is written as a plain function (headers, body → status) so it runs without a framework.
+
+**Consequence.** README examples share state from block to block (`bot` from "Handling updates" is the one the
+"Routers", "Middleware", "Errors", "Long polling" and "Webhook" blocks use), and every block must run offline as
+written. Placeholders are the three names above.
+
+**Rejected.** Compiling the blocks only (catches syntax, not a wrong keyword or a removed method); one self-contained
+script per block (repeats the setup in every example and makes the README longer).
