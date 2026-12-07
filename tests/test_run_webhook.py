@@ -88,7 +88,7 @@ def sync_exchange(raw: bytes, accept: Callable[[bytes], bool]) -> bytes:
     handler.wfile = io.BytesIO()
     handler.server = SimpleNamespace(endpoint=_Endpoint(PATH, SECRET, TOKEN), accept=accept)  # type: ignore[assignment]
     handler.client_address = ("127.0.0.1", 50000)
-    handler.serve(lambda: None)
+    handler.serve(lambda: True)
     return handler.wfile.getvalue()
 
 
@@ -200,6 +200,15 @@ def test_no_free_worker_at_shutdown_is_503(exchange: Exchange) -> None:
         (request(length=str(_MAX_BODY_SIZE + 1), body=b""), 413),
         (b"POST " + b"/x" * _MAX_LINE + b" HTTP/1.1\r\n\r\n", 414),
         (b"NONSENSE\r\n\r\n", 400),
+        (request(extra=("Transfer-Encoding : chunked",)), 400),
+        (request(extra=("X-Note: a", " folded continuation")), 400),
+        (request(extra=("\tTransfer-Encoding: chunked",)), 400),
+        (request(extra=("Bad Name: value",)), 400),
+        (request(extra=("Bad(name): value",)), 400),
+        (request(extra=("no colon here",)), 400),
+        (request(extra=("X-Note: a\rb",)), 400),
+        (request(extra=tuple(f"X-{n}: {n}" for n in range(101))), 431),
+        (request(extra=("X-Long: " + "a" * _MAX_LINE,)), 431),
     ],
     ids=[
         "path",
@@ -217,6 +226,15 @@ def test_no_free_worker_at_shutdown_is_503(exchange: Exchange) -> None:
         "oversized",
         "line-too-long",
         "bad-request-line",
+        "te-space",
+        "folded",
+        "folded-te",
+        "name-space",
+        "name-char",
+        "no-colon",
+        "value-cr",
+        "too-many-headers",
+        "header-too-long",
     ],
 )
 def test_rejected(exchange: Exchange, raw: bytes, status: int) -> None:
@@ -240,16 +258,44 @@ def test_client_gone_before_the_body_ends(exchange: Exchange) -> None:
     assert accepted.bodies == []
 
 
-def test_async_bad_header_lines() -> None:
+def test_no_100_continue_before_the_checks(exchange: Exchange) -> None:
+    # A client that waits for 100 Continue gets the refusal itself, never an invitation to send the body.
+    raw = request(secret=WRONG, body=b"", extra=("Expect: 100-continue",))
+    answer = exchange(raw, Accepted())
+    assert status_of(answer) == 403
+    assert b"100 Continue" not in answer
+
+
+def test_sync_connection_cut_off_while_reading_is_not_handed_over() -> None:
+    # The deadline (or a shutdown) cut the connection off just as the body was read: read() says so, the update is not
+    # handed to a worker and no 200 is written (Telegram sends it again on a new connection).
     accepted = Accepted()
-    for raw in (
-        request(extra=("no colon here",)),
-        request(extra=("Bad Name : value",)),
-        request(extra=(" folded continuation",)),
-        request(extra=tuple(f"X-{n}: {n}" for n in range(101))),
-    ):
-        assert status_of(async_exchange(raw, accepted)) in (400, 431)
+    handler = _RequestHandler.__new__(_RequestHandler)
+    handler.rfile = io.BytesIO(request())
+    handler.wfile = io.BytesIO()
+    handler.server = SimpleNamespace(endpoint=_Endpoint(PATH, SECRET, TOKEN), accept=accepted)  # type: ignore[assignment]
+    handler.serve(lambda: False)
     assert accepted.bodies == []
+    assert handler.wfile.getvalue() == b""
+
+
+def test_sync_abort_or_hand_over_never_both() -> None:
+    server = _WebhookServer(("127.0.0.1", 0), _Endpoint(PATH, SECRET, TOKEN), Accepted(), None)
+    first, second = socket.socket(), socket.socket()
+    try:
+        # Cut off first: the late stop_reading reports it, so the request is not handed over.
+        assert server.start_reading(first)
+        server.abort_reading(first)
+        assert not server.stop_reading(first)
+        # Read first: the late deadline leaves the connection alone.
+        assert server.start_reading(second)
+        assert server.stop_reading(second)
+        server.abort_reading(second)
+        assert second.fileno() != -1
+    finally:
+        first.close()
+        second.close()
+        server.close()
 
 
 def test_token_never_logged(exchange: Exchange, caplog: pytest.LogCaptureFixture) -> None:
@@ -498,7 +544,12 @@ def test_stop_from_another_thread_with_a_given_secret(flavor: Flavor) -> None:
     def serve(bot: Any) -> Any:
         bot_ref.append(bot)
         return bot.run_webhook(
-            "https://example.com/a", path="/b", secret_token=SECRET, allowed_updates=["callback_query"], workers=1
+            "https://example.com/a",
+            port=0,
+            path="/b",
+            secret_token=SECRET,
+            allowed_updates=["callback_query"],
+            workers=1,
         )
 
     flavor.run(api, serve)

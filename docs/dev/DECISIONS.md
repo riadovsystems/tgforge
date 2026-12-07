@@ -2341,7 +2341,8 @@ is the path served, by default the path of `url` (`/` without one); a proxy that
 are checked before anything happens (`TypeError` / `ValueError`; an invalid `secret_token` without its value in the
 message); `allowed_updates` and `workers` exactly as `run_polling` (DEC-062, DEC-063). `run_webhook` while `run_polling`
 runs on the same bot (or the reverse, or a second `run_webhook`) is a `RuntimeError`. Not offered yet (keywords later if
-asked): `setWebhook`'s `drop_pending_updates`, `max_connections`, `ip_address`, `certificate`, and the body limit.
+asked): `setWebhook`'s `drop_pending_updates`, `max_connections`, `ip_address`, `certificate`, and the body and
+connection limits.
 
 **Order.** The port is bound first, then `setWebhook(url, allowed_updates=…, secret_token=…)` is called, then requests
 are served: a port in use fails before Telegram's setting changes, and once `setWebhook` returns the socket already
@@ -2368,21 +2369,40 @@ while all `workers` are busy (DEC-047 backpressure; Telegram's own `max_connecti
 200 means "taken", not "handled". Workers are the polling ones: `_WorkerPool` / `_AsyncWorkers` with a new `offer(call,
 stop)` that gives up when the stop comes first.
 
-**`Bot`.** A `http.server.ThreadingHTTPServer` subclass: a daemon thread per connection (kept in a set to be waited for
-at shutdown), served by a loop of `handle_request()` every 0.5 s (a stop or Ctrl+C is seen within a tick, Windows
-included), not `serve_forever`, so `stop_webhook()` only sets an event. The FQDN lookup of `HTTPServer.server_bind` is
-skipped (it can take seconds); `SO_REUSEADDR` is off on Windows, where it would let a second server take the same port.
-The handler reuses `BaseHTTPRequestHandler.parse_request` (its 64 KiB line and 100-header limits; a malformed request
-line is answered with an HTTP/1.1 status line, not HTTP/0.9 style). The 10 s deadline is a socket timeout per read plus
-a timer that cuts the connection off; cutting off is `shutdown(SHUT_RDWR)` on the raw socket (bypassing the `ssl` layer
-the reading thread uses), and on Windows, where `shutdown` does not wake a read already blocked, also the C-level close
-of the handle (`socket.close` would wait for the handler's `makefile` files). With `ssl_context` the listening socket is
-wrapped with `do_handshake_on_connect=False` and each connection's thread does the handshake under its deadline, so a
-slow handshake never blocks accepting.
+**Request head.** Both servers read the request line and the headers through one private parser (`_Head`, fed a line
+at a time), so a request one refuses the other never accepts: the request line is `METHOD target HTTP/1.1` (or `1.0`)
+with a token method and a target without spaces or control characters; a header line is a token name directly followed
+by `:` (so `Transfer-Encoding : chunked` and a name with spaces or other non-token characters are 400), a line that
+starts with a space or tab (obsolete folding) is 400, a CR or NUL inside a line is 400; a line over 64 KiB is 414 (the
+request line) or 431 (a header), more than 100 headers 431. `http.server`'s own `parse_request` is not used: its
+email-style header parser let `Transfer-Encoding : chunked` and folded lines through (to a 200) where the `asyncio`
+parser answered 400, and it sends `100 Continue` before any check of ours. Neither server ever sends `100 Continue`;
+a client that asks for it gets the final answer (403 for a wrong secret) or, after a short wait, sends its body anyway.
 
-**`AsyncBot`.** `asyncio.start_server` (with `ssl=` and `ssl_handshake_timeout=10` when given, reader limit 64 KiB) and
-a minimal HTTP/1.x parser: request line `METHOD target HTTP/1.1|1.0`, at most 100 header lines of 64 KiB, no folding,
-then `readexactly(Content-Length)`, all under one `wait_for` of 10 s.
+**Connection limit.** Each server keeps at most 200 connections open (`_MAX_CONNECTIONS`, private; Telegram opens 40 by
+default and at most 100); one more is closed at once, without an answer, before a thread or task is spent on it:
+`Bot` takes a non-blocking slot of a semaphore in `process_request` and gives it back when the connection's thread
+ends, `AsyncBot` counts its connection tasks. A flood of idle connections then costs at most 200 threads for at most
+10 s each, and the requests Telegram sends meanwhile are retried by Telegram.
+
+**`Bot`.** A `http.server.ThreadingHTTPServer` subclass with a plain `socketserver.StreamRequestHandler`: a daemon
+thread per connection (kept in a set to be waited for at shutdown), served by a loop of `handle_request()` every 0.5 s
+(a stop or Ctrl+C is seen within a tick, Windows included), not `serve_forever`, so `stop_webhook()` only sets an event.
+The FQDN lookup of `HTTPServer.server_bind` is skipped (it can take seconds); `SO_REUSEADDR` is off on Windows, where it
+would let a second server take the same port. The 10 s deadline is a socket timeout per read plus a timer that cuts the
+connection off; cutting off is `shutdown(SHUT_RDWR)` on the raw socket (bypassing the `ssl` layer the reading thread
+uses), and on Windows, where `shutdown` does not wake a read already blocked, also the C-level close of the handle
+(`socket.close` would wait for the handler's `makefile` files). Cutting off (by the deadline or by shutdown) and
+finishing the read are decided under one lock: the server's set of connections still reading. `abort_reading` cuts a
+connection off only while it is in the set, and `stop_reading`, called once the body is read, tells whether it still
+was; if not, the update is not handed to a worker. So a request is either cut off or handed over and answered, never
+handed over on a dead connection (a 200 Telegram never sees would make it send the update again, a duplicate). With
+`ssl_context` the listening socket is wrapped with `do_handshake_on_connect=False` and each connection's thread does the
+handshake under its deadline, so a slow handshake never blocks accepting.
+
+**`AsyncBot`.** `asyncio.start_server` (with `ssl=` and `ssl_handshake_timeout=10` when given, reader limit 64 KiB),
+the head parser above fed by `readuntil(b"\n")`, then `readexactly(Content-Length)`, all under one `wait_for` of 10 s.
+One thread runs every connection, so cutting off and handing over cannot race.
 
 **Shutdown (DEC-047).** Triggers: `stop_webhook()`; Ctrl+C (`KeyboardInterrupt` on `Bot`, the task cancelled on
 `AsyncBot`); a `BaseException` from a handler (kept by the workers, as in polling). Then no update is taken any more:

@@ -35,7 +35,8 @@ import sys
 import threading
 import time
 from http import HTTPStatus
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import ThreadingHTTPServer
+from socketserver import StreamRequestHandler
 from typing import TYPE_CHECKING, Final
 from urllib.parse import urlsplit
 
@@ -99,6 +100,10 @@ _MAX_LINE: Final = 65536
 
 _MAX_HEADERS: Final = 100
 """The most header lines read (as :mod:`http.server`)."""
+
+_MAX_CONNECTIONS: Final = 200
+"""The most connections a ``run_webhook`` server keeps open at a time; more are closed at once (Telegram allows 40 by
+default, ``max_connections`` up to 100)."""
 
 _TICK: Final = 0.5
 """Seconds between checks for a stop (and for Ctrl+C on Windows) while ``Bot.run_webhook`` waits."""
@@ -214,11 +219,61 @@ def _linger(connection: socket.socket) -> None:
                 return
 
 
-class _RequestHandler(BaseHTTPRequestHandler):
+_TOKEN_CHARS: Final = r"!#$%&'*+\-.^_`|~0-9A-Za-z"  # noqa: S105 (the characters of an HTTP token, RFC 9110)
+_REQUEST_LINE: Final = re.compile(rf"([{_TOKEN_CHARS}]+) ([^\x00-\x20\x7f]+) HTTP/1\.[01]")
+"""``METHOD target HTTP/1.1`` (or ``1.0``): a token, a target without spaces or control characters, the version."""
+
+_HEADER_LINE: Final = re.compile(rf"([{_TOKEN_CHARS}]+):[ \t]*(.*?)[ \t]*")
+"""``Name: value``: a token right before the colon (no space, so ``Transfer-Encoding : chunked`` and a folded line,
+which starts with a space or tab, do not match)."""
+
+
+class _Head:
+    """The request line and headers of one request, fed a line at a time by either server (DEC-065): the same rules
+    for both, so a request one server refuses is never accepted by the other."""
+
+    __slots__ = ("headers", "method", "status", "target")
+
+    def __init__(self) -> None:
+        self.method = self.target = ""
+        self.headers: dict[str, list[str]] = {}  # lowercased name -> values in order
+        self.status = 0  # set when the head is refused
+
+    def feed(self, line: bytes | None) -> bool:
+        """Take the next line, with its ``\\n`` end, or ``None`` for a line longer than :data:`_MAX_LINE`; ``True``
+        once the head is complete (:attr:`status` 0) or refused (:attr:`status` the answer)."""
+        first = not self.method
+        if line is None:
+            self.status = _URI_TOO_LONG if first else HTTPStatus.REQUEST_HEADER_FIELDS_TOO_LARGE
+            return True
+        line = line[:-2] if line.endswith(b"\r\n") else line[:-1]
+        text = line.decode("latin-1")
+        if "\r" in text or "\0" in text:
+            self.status = HTTPStatus.BAD_REQUEST
+            return True
+        if first:
+            match = _REQUEST_LINE.fullmatch(text)
+            if match is None:
+                self.status = HTTPStatus.BAD_REQUEST
+                return True
+            self.method, self.target = match.group(1), match.group(2)
+            return False
+        if not text:
+            return True
+        if sum(map(len, self.headers.values())) >= _MAX_HEADERS:
+            self.status = HTTPStatus.REQUEST_HEADER_FIELDS_TOO_LARGE
+            return True
+        match = _HEADER_LINE.fullmatch(text)
+        if match is None:
+            self.status = HTTPStatus.BAD_REQUEST
+            return True
+        self.headers.setdefault(match.group(1).lower(), []).append(match.group(2))
+        return False
+
+
+class _RequestHandler(StreamRequestHandler):
     """One connection of ``Bot.run_webhook``: one request, read within :data:`_REQUEST_TIMEOUT`, then the answer."""
 
-    protocol_version = "HTTP/1.1"
-    default_request_version = "HTTP/1.1"  # error answers to a malformed request line get a status line too
     timeout = _REQUEST_TIMEOUT  # per socket operation; the deadline of handle() bounds the whole request
     server: _WebhookServer
 
@@ -226,13 +281,13 @@ class _RequestHandler(BaseHTTPRequestHandler):
         server, connection = self.server, self.connection
         if not server.start_reading(connection):
             return
-        deadline = threading.Timer(_REQUEST_TIMEOUT, _abort, (connection,))
+        deadline = threading.Timer(_REQUEST_TIMEOUT, server.abort_reading, (connection,))
         deadline.daemon = True
         deadline.start()
 
-        def read() -> None:
+        def read() -> bool:
             deadline.cancel()
-            server.stop_reading(connection)
+            return server.stop_reading(connection)
 
         try:
             if isinstance(connection, ssl.SSLSocket):
@@ -243,42 +298,37 @@ class _RequestHandler(BaseHTTPRequestHandler):
         finally:
             read()
 
-    def serve(self, read: Callable[[], object]) -> None:
-        """Read one request from ``rfile`` and answer it on ``wfile``; ``read()`` is called once the whole request has
-        been read, before the update is handed over."""
-        self.close_connection = True
-        self.raw_requestline = self.rfile.readline(_MAX_LINE + 1)
-        if not self.raw_requestline:
-            return
-        if len(self.raw_requestline) > _MAX_LINE:
-            self.requestline = self.request_version = self.command = ""
-            self.send_error(_URI_TOO_LONG)
-            return
-        if not self.parse_request():  # answers 400 / 431 / 505 itself
-            return
-        self.close_connection = True  # parse_request reads Connection: keep-alive; one request per connection
-        headers: dict[str, list[str]] = {}
-        for name, value in self.headers.items():
-            headers.setdefault(name.lower(), []).append(value.strip())
+    def serve(self, read: Callable[[], bool]) -> None:
+        """Read one request from ``rfile`` and answer it on ``wfile``. ``read()`` is called once the whole request has
+        been read; ``False`` means the connection was cut off meanwhile (deadline, shutdown): the update is then not
+        handed over, so no 200 is lost on a dead connection."""
+        head = _Head()
+        while True:
+            line = self.rfile.readline(_MAX_LINE + 1)
+            if not line.endswith(b"\n"):
+                if len(line) <= _MAX_LINE:  # the end of the stream inside the head: the client went away
+                    return
+                line = None
+            if head.feed(line):
+                break
         endpoint = self.server.endpoint
-        status, length = endpoint.check(self.command, self.path, headers)
+        status = head.status
         if not status:
-            body = self.rfile.read(length)
-            if len(body) < length:  # the client went away
-                return
-            read()
-            status = HTTPStatus.OK if self.server.accept(body) else HTTPStatus.SERVICE_UNAVAILABLE
-        endpoint.log(self.command, self.path, status)
+            status, length = endpoint.check(head.method, head.target, head.headers)
+            if not status:
+                body = self.rfile.read(length)
+                if len(body) < length or not read():  # the client went away, or the connection was cut off
+                    return
+                status = HTTPStatus.OK if self.server.accept(body) else HTTPStatus.SERVICE_UNAVAILABLE
+        endpoint.log(head.method, head.target, status)
         self.wfile.write(_response(status))
         self.wfile.flush()
 
-    def log_message(self, format: str, *args: object) -> None:  # noqa: A002 (the base class's name)
-        _logger.debug("webhook: %s", redact_token(format % args, self.server.endpoint.token))
-
 
 class _WebhookServer(ThreadingHTTPServer):
-    """``Bot.run_webhook``'s server: a daemon thread per connection, waited for at :meth:`close`; connections still
-    reading their request are dropped then (they would be answered 503 anyway, and Telegram sends again)."""
+    """``Bot.run_webhook``'s server: a daemon thread per connection, at most :data:`_MAX_CONNECTIONS` at a time (more
+    are closed at once), waited for at :meth:`close`; connections still reading their request are dropped then (they
+    would be answered 503 anyway, and Telegram sends again)."""
 
     daemon_threads = True
     block_on_close = False
@@ -295,10 +345,11 @@ class _WebhookServer(ThreadingHTTPServer):
         self.accept = accept
         self.timeout = _TICK  # handle_request returns at least this often
         self._lock = threading.Lock()
+        self._connection_slots = threading.Semaphore(_MAX_CONNECTIONS)
         self._connection_threads: set[threading.Thread] = set()
         self._reading: set[socket.socket] = set()
         self._closing = False
-        super().__init__(address, _RequestHandler)
+        super().__init__(address, _RequestHandler)  # type: ignore[arg-type]
         if ssl_context is not None:  # the handshake happens in the connection's thread, under its deadline
             self.socket = ssl_context.wrap_socket(self.socket, server_side=True, do_handshake_on_connect=False)
 
@@ -308,6 +359,10 @@ class _WebhookServer(ThreadingHTTPServer):
         self.server_name, self.server_port = str(self.server_address[0]), int(self.server_address[1])
 
     def process_request(self, request: socket.socket, client_address: object) -> None:  # type: ignore[override]
+        if not self._connection_slots.acquire(blocking=False):  # too many connections: this one is closed at once
+            _logger.debug("webhook: %d connections open, one more closed", _MAX_CONNECTIONS)
+            self.close_request(request)  # type: ignore[arg-type]
+            return
         thread = threading.Thread(
             target=self._connection, args=(request, client_address), name="tgforge-webhook", daemon=True
         )
@@ -321,6 +376,7 @@ class _WebhookServer(ThreadingHTTPServer):
         finally:
             with self._lock:
                 self._connection_threads.discard(threading.current_thread())
+            self._connection_slots.release()
 
     def start_reading(self, connection: socket.socket) -> bool:
         """A connection starts reading its request; ``False`` once the server is closing."""
@@ -330,9 +386,23 @@ class _WebhookServer(ThreadingHTTPServer):
             self._reading.add(connection)
             return True
 
-    def stop_reading(self, connection: socket.socket) -> None:
+    def stop_reading(self, connection: socket.socket) -> bool:
+        """A connection has read its request; ``False`` when it was cut off first (:meth:`abort_reading`)."""
         with self._lock:
+            if connection not in self._reading:
+                return False
             self._reading.discard(connection)
+            return True
+
+    def abort_reading(self, connection: socket.socket) -> None:
+        """Cut off a connection that is still reading its request (its deadline, or a shutdown); one that has read it
+        is left alone. Decided under the lock :meth:`stop_reading` takes, so a request is either cut off or handed
+        over, never both."""
+        with self._lock:
+            if connection not in self._reading:
+                return
+            self._reading.discard(connection)
+            _abort(connection)
 
     def shutdown_request(self, request: socket.socket) -> None:  # type: ignore[override]
         _linger(request)
@@ -349,7 +419,7 @@ class _WebhookServer(ThreadingHTTPServer):
             self._closing = True
             reading = list(self._reading)
         for connection in reading:
-            _abort(connection)
+            self.abort_reading(connection)
         while True:
             with self._lock:
                 threads = list(self._connection_threads)
@@ -376,43 +446,23 @@ class _Connections:
             await asyncio.gather(*self.tasks, return_exceptions=True)
 
 
-async def _read_line(reader: asyncio.StreamReader) -> bytes | None:
-    """One line without its end, or ``None`` when it is longer than the reader's limit (:data:`_MAX_LINE`);
-    ``IncompleteReadError`` at the end of the stream."""
-    try:
-        line = await reader.readuntil(b"\n")
-    except asyncio.LimitOverrunError:
-        return None
-    return line.rstrip(b"\r\n")
-
-
 async def _read_request(endpoint: _Endpoint, reader: asyncio.StreamReader) -> tuple[str, str, int | bytes]:
-    """``(method, target, status to answer or body)`` of one request read from ``reader``: a minimal HTTP/1.x parser
-    (a request line, header lines without folding, a ``Content-Length`` body)."""
-    line = await _read_line(reader)
-    if line is None:
-        return "", "", _URI_TOO_LONG
-    parts = line.decode("latin-1").split(" ")
-    if len(parts) != 3 or parts[2] not in ("HTTP/1.1", "HTTP/1.0") or not parts[0] or not parts[1]:  # noqa: PLR2004
-        return "", "", HTTPStatus.BAD_REQUEST
-    method, target, _ = parts
-    headers: dict[str, list[str]] = {}
-    for _ in range(_MAX_HEADERS + 1):
-        line = await _read_line(reader)
-        if line is None:
-            return method, target, HTTPStatus.REQUEST_HEADER_FIELDS_TOO_LARGE
-        if not line:
+    """``(method, target, status to answer or body)`` of one request read from ``reader``: the head through
+    :class:`_Head`, then a ``Content-Length`` body; ``IncompleteReadError`` when the stream ends early."""
+    head = _Head()
+    while True:
+        try:
+            line: bytes | None = await reader.readuntil(b"\n")
+        except asyncio.LimitOverrunError:  # longer than the reader's limit, _MAX_LINE
+            line = None
+        if head.feed(line):
             break
-        name, colon, value = line.decode("latin-1").partition(":")
-        if not colon or not name or name != name.strip(" \t"):  # also rejects folded (indented) lines
-            return method, target, HTTPStatus.BAD_REQUEST
-        headers.setdefault(name.lower(), []).append(value.strip(" \t"))
-    else:
-        return method, target, HTTPStatus.REQUEST_HEADER_FIELDS_TOO_LARGE
-    status, length = endpoint.check(method, target, headers)
+    if head.status:
+        return head.method, head.target, head.status
+    status, length = endpoint.check(head.method, head.target, head.headers)
     if status:
-        return method, target, status
-    return method, target, await reader.readexactly(length)
+        return head.method, head.target, status
+    return head.method, head.target, await reader.readexactly(length)
 
 
 async def _async_linger(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
@@ -435,6 +485,9 @@ async def _serve_connection(
     task = asyncio.current_task()
     try:
         if connections.closing or task is None:
+            return
+        if len(connections.tasks) >= _MAX_CONNECTIONS:  # too many connections: this one is closed at once
+            _logger.debug("webhook: %d connections open, one more closed", _MAX_CONNECTIONS)
             return
         connections.tasks[task] = True
         try:
