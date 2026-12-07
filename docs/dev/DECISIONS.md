@@ -1,0 +1,56 @@
+# Decisions
+
+Each decision is written once, with the reason and the rejected alternatives. Changing a decision means a new entry
+that says "replaces DEC-NNN"; old entries are not rewritten. Status: `active` · `replaced by DEC-NNN` · `open`.
+
+---
+
+## DEC-001. Generated core, hand-written conveniences — `active`
+
+Every Bot API method and type is generated from a pinned machine-readable spec (`spec/bot_api.json`), which is itself
+produced by our own parser of https://core.telegram.org/bots/api. Human-facing quality (shortcuts, enums, constraints,
+examples, error names) comes from `spec/overrides.yaml`, also fed to the generator. Hand-written code is limited to the
+transport, dispatcher, state and utilities.
+
+**Reason.** Full coverage and same-day updates are the point of the project; hand-written wrappers are exactly why
+other libraries lag behind Bot API releases.
+
+**Rejected.** Hand-written API (lags, gaps); third-party spec repositories as a runtime/build dependency (we would
+inherit their delays — they may be used only as a cross-check in tests).
+
+**Consequence.** Generated files are committed and must be reproducible: regenerating without a spec change yields no
+diff. A test checks that every method and type in the spec exists in the code.
+
+## DEC-002. Package version follows the Bot API version — `active`
+
+From the first generated release the version is `X.Y.Z`: `X.Y` = Telegram Bot API version the code is generated from,
+`Z` = tgforge release counter within that Bot API version (fixes, conveniences, docs). Bot API 10.5 → `10.5.0`,
+`10.5.1`…; Bot API 10.6 → `10.6.0`. `tgforge.BOT_API_VERSION` exposes `X.Y`. The placeholder release reserving the
+name is `0.0.1`.
+
+**Reason.** Users and agents see at a glance which Bot API they get; "upgrade to 10.6" means the same thing in
+Telegram's changelog and in `pip`.
+
+**Rejected.** Independent SemVer (needs a lookup table to know the Bot API version); CalVer (same problem).
+
+**Consequence.** There is no major version reserved for tgforge's own breaking changes. Therefore: the generated layer
+never breaks on its own (it mirrors Telegram); the convenience layer changes incompatibly only with a
+`DeprecationWarning` for at least one previous Bot API minor version, and the change is listed in the changelog. If
+Telegram ever removes something, tgforge follows Telegram.
+
+## DEC-003. Runtime and typing choices — `active`
+
+Python `>=3.11` (CI matrix up to the newest release); runtime dependencies: `httpx` (transport) and `msgspec`
+(types: `msgspec.Struct(frozen=True, kw_only=True)`); `redis` only as an extra. Async first; a `SyncBot` is generated
+next to `Bot`. Build: hatchling; development: uv; releases: PyPI Trusted Publishing from `release.yml`.
+
+**Reason.** `msgspec` decodes updates several times faster than pydantic with one small dependency; users only touch
+attributes, so the choice is invisible to them. 3.11 keeps the library usable outside the newest interpreters.
+
+**Rejected.** pydantic v2 (heavier, slower; better known by agents, but agents use the attributes, not the library);
+aiohttp (httpx gives one client for sync and async).
+
+## DEC-004. Public repository language and process — `active`
+
+Code, docstrings, README, docs, issues and commit messages are in English: the library is public and international.
+Planning lives in `docs/dev/ROADMAP.md` (stages) and `docs/dev/BACKLOG.md` (next items); decisions — in this file.

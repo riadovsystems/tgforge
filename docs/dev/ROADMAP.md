@@ -1,0 +1,102 @@
+# Roadmap
+
+What tgforge is building and in which order. Decisions with reasons: [DECISIONS.md](DECISIONS.md).
+Current work queue: [BACKLOG.md](BACKLOG.md).
+
+## Requirements
+
+1. The **whole** Telegram Bot API (not MTProto): every method, every type, no exceptions.
+2. Same-day support for new Bot API versions.
+3. Pleasant for humans: logical names, type hints, docstrings, one consistent style.
+4. As convenient as possible for AI agents writing bots with it.
+5. Simple like pyTelegramBotAPI: one `bot`, filters as decorator arguments, no extra imports.
+6. `ctx` is an optional handler argument.
+7. Conveniences that remove boilerplate (auto-answered callbacks, safe edits, …) — each can be switched off.
+
+## Layout
+
+```text
+spec/
+  bot_api.json        pinned Bot API spec (version + release date inside), produced by codegen/parser
+  overrides.yaml      human edits: shortcuts, enums, constraints, examples, error names
+codegen/              docs parser → bot_api.json; generator → src/tgforge/_generated/
+src/tgforge/
+  _generated/         types.py, methods.py, shortcuts.py, enums.py, errors.py, updates.py
+  bot.py              Bot: transport, retries, rate limits, uploads, call(), on_* decorators
+  router.py           Router — optional reusable handler set: bot.include(router)
+  context.py          Context (ctx)
+  state/              bot.state(who); storages: memory / sqlite / redis
+  filters.py          filters as keyword arguments
+  utils/              keyboards, callback data, html, deep links, initData
+  testing.py          MockBot
+  __main__.py         CLI: python -m tgforge doc <method|type>
+tests/  examples/  docs/
+```
+
+## API rules
+
+1. **Names = Bot API in snake_case.** `sendMessage` → `bot.send_message`; parameters exactly as in the docs. Renamed
+   only on clashes with Python (`from` → `from_user`). Conveniences live in a separate layer; base names never change.
+2. **Required parameters first, the rest keyword-only** (`*`). `Literal[...]` for enums, `Annotated[..., MaxLen(n)]`
+   for constraints, `X | None = None` for optional parameters.
+3. **Docstrings** from the official docs + `overrides.yaml`: description, parameters, link to the docs section, example.
+4. **Types:** `msgspec.Struct(frozen=True, kw_only=True)`; discriminated unions (`status`, `type`) are generated.
+5. **Async first**, `SyncBot` generated alongside.
+6. **One `bot`.** `@bot.on_message(...)`, `@bot.on_callback(...)` and one decorator per update type (generated from
+   `Update` fields). `Router` is optional, for modules reused across bots; same decorators.
+7. **Filters are decorator arguments:** `commands=`, `data=`, `prefix=`, `state=`, `chat_type=`, `content=`,
+   `admin_only=`, `func=lambda ...`. No filter objects (`F`, `Command`).
+8. **Handler signature is `(update_obj)` or `(update_obj, ctx)`**: `ctx` is passed only if declared. No dependency
+   injection by parameter names.
+9. **State:** `bot.state(msg | cb | user_id=…, chat_id=…)` works anywhere (admin tools, schedulers);
+   `ctx.state` / `ctx.data` are shortcuts for the author of the current update; `bot.data` is bot-wide shared data.
+   No implicit "current update" via contextvars.
+10. **Escape hatch:** `await bot.call("anyNewMethod", **params)` — raw call by the name from the docs.
+
+## Conveniences
+
+- **Core:** auto-answer callback queries (`auto_answer_callbacks=True`); safe `msg.edit()` (ignores
+  `message is not modified`, `fallback="send"`); auto-split text > 4096 / caption > 1024 without breaking HTML;
+  retry on `retry_after` + rate-limit queue (1/s per chat, 20/min per group, 30/s global); `@bot.on_blocked`;
+  `@bot.on_error`; defaults (`parse_mode`, link previews) set once in `Bot(...)`.
+- **Everyday:** typed callback data (`data=("del", order_id)` → `prefix="del"`, `order_id: int`); keyboard builder
+  (`columns=`), pagination; `@bot.on_album` (collects media groups); `msg.start_payload` / `bot.deep_link()`;
+  `bot.broadcast()` with a report; `bot.download()`; `html.bold()` with escaping; `@throttle(n)`.
+- **Later:** `await ctx.ask("…")` (dialog as code; the step is persisted in the state storage so it survives restarts —
+  design the state layer for it from the start); `bot.run_webhook(url=…)`; Mini App `initData` and Login Widget
+  validation; i18n.
+
+## For AI agents
+
+- `py.typed`, complete typing; pyright strict in CI over `src/` and `examples/`.
+- `llms.txt` and `llms-full.txt` generated from the spec (repository + docs site).
+- `AGENTS.md`: how to write a bot with tgforge, accepted patterns, what not to do.
+- `python -m tgforge doc send_message` — offline reference matching the installed version.
+- Exceptions that say what to do (`ChatNotFound`: "the bot is not in the chat or the id is wrong; …").
+- `tgforge.testing.MockBot` — records calls; tests without network.
+- `examples/` run in CI against `MockBot`.
+
+## Updates and releases
+
+A scheduled GitHub Action runs the parser daily; if `bot_api.json` changes it regenerates the code, runs the tests
+and opens a PR with an automatic changelog ("added method X, field Y on Message"). The maintainer merges; a `v*` tag
+publishes to PyPI via Trusted Publishing (DEC-002 for version numbers).
+
+## Stages
+
+0. **Scaffold** — package, CI, release workflow, placeholder `0.0.1` on PyPI. *(done)*
+1. **Docs parser** `core.telegram.org/bots/api` → `spec/bot_api.json`; deterministic output; cross-checked in tests
+   against a public machine-readable spec.
+2. **Generator** — types, enums, unions, methods (async + sync), errors, update types, docstrings; idempotent;
+   completeness test.
+3. **Transport** — httpx, typed exceptions, `retry_after`, `migrate_to_chat_id`, `InputFile` (path/bytes/stream),
+   multipart, `attach://` for media groups, `call()`, `base_url` for a local Bot API server.
+4. **`overrides.yaml` → shortcuts** (`msg.reply/answer/edit/delete`, `cb.answer`, …), generated.
+5. **Dispatcher** — `on_*` for every update type, keyword filters, `Router` + `include`, middleware, `on_error`,
+   long polling, webhook (`secret_token`), graceful shutdown.
+6. **State and context** — `bot.state(...)`, `ctx` by signature, `bot.data`, memory/sqlite/redis storages.
+7. **Conveniences** — core and everyday lists above.
+8. **Agent experience** — `llms.txt`, `AGENTS.md` completed, CLI `doc`, `MockBot`, examples in CI.
+9. **Docs site** — MkDocs Material from docstrings + `llms.txt`.
+10. **Auto-update** — daily parser → PR; first generated release `X.Y.0`.
+11. **Pilot** — a real bot migrated; lessons → DECISIONS and API fixes.

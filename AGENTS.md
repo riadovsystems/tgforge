@@ -1,0 +1,21 @@
+# AGENTS.md
+
+Guide for AI agents working **on** tgforge. (A guide for agents writing bots **with** tgforge comes in stage 8.)
+
+## Read first
+
+- `docs/dev/ROADMAP.md` — requirements, layout, API rules, stages.
+- `docs/dev/DECISIONS.md` — before any architectural choice; add a DEC entry for new ones.
+- `docs/dev/BACKLOG.md` — take the first open item; split a stage into items before starting it.
+
+## Rules
+
+- Generated code (`src/tgforge/_generated/`) is never edited by hand: change the generator, `spec/overrides.yaml` or
+  the parser, then regenerate. Regenerating without changes must produce no diff.
+- Public names follow the Bot API docs in snake_case (ROADMAP, "API rules"). Do not invent synonyms.
+- Every change comes with tests. Tests never touch the network: use recorded fixtures and `MockBot`.
+- Before committing: `uv run --group dev ruff check --fix .`, `uv run --group dev ruff format .`,
+  `uv run --group dev pytest -q` — all green.
+- Mark the item done in `docs/dev/BACKLOG.md`; record non-obvious choices in `docs/dev/DECISIONS.md`.
+- English everywhere in the repository (DEC-004).
+- Never publish releases or push tags; releases are made by the maintainer.
