@@ -368,7 +368,14 @@ class _WebhookServer(ThreadingHTTPServer):
         )
         with self._lock:
             self._connection_threads.add(thread)
-        thread.start()
+        try:
+            thread.start()
+        except BaseException:  # no thread (can't start new thread): give everything back, close() must not join it
+            with self._lock:
+                self._connection_threads.discard(thread)
+            self._connection_slots.release()
+            self.close_request(request)  # type: ignore[arg-type]
+            raise
 
     def _connection(self, request: socket.socket, client_address: object) -> None:
         try:

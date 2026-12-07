@@ -2383,7 +2383,10 @@ a client that asks for it gets the final answer (403 for a wrong secret) or, aft
 default and at most 100); one more is closed at once, without an answer, before a thread or task is spent on it:
 `Bot` takes a non-blocking slot of a semaphore in `process_request` and gives it back when the connection's thread
 ends, `AsyncBot` counts its connection tasks. A flood of idle connections then costs at most 200 threads for at most
-10 s each, and the requests Telegram sends meanwhile are retried by Telegram.
+10 s each, and the requests Telegram sends meanwhile are retried by Telegram. If a connection's thread cannot be
+started (`RuntimeError: can't start new thread`), `process_request` takes the thread out of the set (so shutdown never
+joins a thread that did not start), gives the slot back, closes the connection and re-raises; `socketserver` logs it
+through `handle_error` and the server goes on.
 
 **`Bot`.** A `http.server.ThreadingHTTPServer` subclass with a plain `socketserver.StreamRequestHandler`: a daemon
 thread per connection (kept in a set to be waited for at shutdown), served by a loop of `handle_request()` every 0.5 s

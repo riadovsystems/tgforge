@@ -728,3 +728,115 @@ def test_async_close_cancels_connections_still_reading() -> None:
     writer = asyncio.run(main())
     assert writer.closed
     assert writer.data == b""
+
+
+# --- the connection limit --------------------------------------------------------------------------------------------
+
+
+def _wait_until(condition: Callable[[], bool]) -> None:
+    deadline = time.monotonic() + WAIT
+    while not condition():
+        assert time.monotonic() < deadline, "timed out"
+        time.sleep(0.01)
+
+
+def _served(server: _WebhookServer, accepted: Accepted) -> int:
+    """Sends a whole valid request to ``server``, lets it handle the connection; the answer's status."""
+    with socket.create_connection(server.server_address[:2], timeout=WAIT) as client:
+        client.sendall(request())
+        server.handle_request()
+        answer = b""
+        while chunk := client.recv(4096):
+            answer += chunk
+    return status_of(answer)
+
+
+def test_sync_connection_cap(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(tgforge.webhook, "_MAX_CONNECTIONS", 1)  # read when the server (its semaphore) is made
+    accepted = Accepted()
+    server = _WebhookServer(("127.0.0.1", 0), _Endpoint(PATH, SECRET, TOKEN), accepted, None)
+    try:
+        first = socket.create_connection(server.server_address[:2], timeout=WAIT)
+        try:
+            first.sendall(PARTIAL)
+            server.handle_request()  # the first connection takes the one slot and keeps reading
+            with socket.create_connection(server.server_address[:2], timeout=WAIT) as second:
+                server.handle_request()  # one too many: closed at once, no thread, no answer
+                started = time.monotonic()
+                assert second.recv(1024) == b""
+                assert time.monotonic() - started < WAIT / 2
+            assert len(server._connection_threads) == 1
+        finally:
+            first.close()  # its thread reads the end of the stream and gives the slot back
+        _wait_until(lambda: not server._connection_threads)
+        assert _served(server, accepted) == 200  # the slot is free again: a new connection is served
+        assert accepted.bodies == [BODY]
+    finally:
+        server.close()
+
+
+def test_sync_thread_start_failure_gives_the_slot_back(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(tgforge.webhook, "_MAX_CONNECTIONS", 1)
+    start = threading.Thread.start
+    failures: list[str] = []
+
+    def failing_start(self: threading.Thread) -> None:
+        if self.name == "tgforge-webhook" and not failures:
+            failures.append(self.name)
+            raise RuntimeError("can't start new thread")
+        start(self)
+
+    monkeypatch.setattr(threading.Thread, "start", failing_start)
+    accepted = Accepted()
+    server = _WebhookServer(("127.0.0.1", 0), _Endpoint(PATH, SECRET, TOKEN), accepted, None)
+    try:
+        with socket.create_connection(server.server_address[:2], timeout=WAIT) as client:
+            client.sendall(request())
+            server.handle_request()  # process_request raises; socketserver logs it and closes the connection
+            assert _dropped(client)
+        assert failures == ["tgforge-webhook"]
+        assert not server._connection_threads  # close() must not join a thread that never started
+        assert _served(server, accepted) == 200  # the one slot was given back
+        assert accepted.bodies == [BODY]
+    finally:
+        started = time.monotonic()
+        server.close()
+        assert time.monotonic() - started < WAIT / 2
+
+
+def test_async_connection_cap(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(tgforge.webhook, "_MAX_CONNECTIONS", 1)
+    accepted = Accepted()
+
+    async def accept(body: bytes) -> bool:
+        return accepted(body)
+
+    async def main() -> None:
+        endpoint = _Endpoint(PATH, SECRET, TOKEN)
+        connections = _Connections()
+        first_reader, first_writer = asyncio.StreamReader(), FakeWriter()
+        first_reader.feed_data(PARTIAL)  # and keeps reading
+        first = asyncio.ensure_future(
+            _serve_connection(endpoint, accept, connections, first_reader, first_writer)  # type: ignore[arg-type]
+        )
+        while not connections.tasks:
+            await asyncio.sleep(0)
+        # One too many: closed at once, without an answer, the request never read.
+        second_reader, second = asyncio.StreamReader(), FakeWriter()
+        second_reader.feed_data(request())
+        await asyncio.wait_for(_serve_connection(endpoint, accept, connections, second_reader, second), WAIT)  # type: ignore[arg-type]
+        assert second.closed
+        assert second.data == b""
+        # The first client goes away: its task ends and the slot is free again.
+        first_reader.feed_eof()
+        await asyncio.wait_for(first, WAIT)
+        assert first_writer.data == b""
+        assert not connections.tasks
+        third_reader, third = asyncio.StreamReader(), FakeWriter()
+        third_reader.feed_data(request())
+        third_reader.feed_eof()
+        await asyncio.wait_for(_serve_connection(endpoint, accept, connections, third_reader, third), WAIT)  # type: ignore[arg-type]
+        assert status_of(bytes(third.data)) == 200
+
+    asyncio.run(main())
+    assert accepted.bodies == [BODY]
