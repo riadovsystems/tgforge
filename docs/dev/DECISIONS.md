@@ -1298,7 +1298,8 @@ positional, optional ones keyword-only (`bot.answer_callback(cb, text="Done")`, 
 
 **Left to the generated methods.** `answerWebAppQuery` (the `web_app_query_id` arrives in a Web App's init data, not in
 an update object), `answerGuestQuery` (`Message.guest_query_id` is optional, so it cannot fill a required parameter,
-DEC-035) and `answerChatJoinRequestQuery` (no spec object carries its id). `answerWidgetQuery` has an object
+DEC-035) and `answerChatJoinRequestQuery` (`ChatJoinRequest.query_id` is optional, so it cannot fill the required
+`chat_join_request_query_id`, DEC-035). `answerWidgetQuery` has an object
 (`WidgetQuery.id`), but stage 4 lists only the four shortcuts above; a widget shortcut is a later backlog item if wanted,
 under the same naming rule (`answer_widget`).
 
