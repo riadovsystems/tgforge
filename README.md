@@ -54,7 +54,7 @@ asyncio.run(main())
 
 Shortcuts are methods of the bot that take a received object and read the chat, message or query id from it, so
 you pass only what you want to say. They have the same names on `Bot` and `AsyncBot` and call one generated method
-(`reply_to` → `send_message`), so every other parameter of that method is there, keyword-only:
+(`reply_to` → `send_message`), so the remaining parameters of that method are there, and the optional ones are keyword-only:
 
 ```python
 from tgforge import Bot
