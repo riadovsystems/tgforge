@@ -1,0 +1,25 @@
+{
+  "update_id": 918273644,
+  "callback_query": {
+    "id": "1652148720394872191",
+    "from": {
+      "id": 384719265,
+      "is_bot": false,
+      "first_name": "Taras",
+      "username": "taras_m",
+      "language_code": "uk"
+    },
+    "message": {
+      "chat": {
+        "id": 384719265,
+        "type": "private",
+        "username": "taras_m",
+        "first_name": "Taras"
+      },
+      "message_id": 4107,
+      "date": 0
+    },
+    "chat_instance": "-3964720185736251904",
+    "data": "order:17:repeat"
+  }
+}

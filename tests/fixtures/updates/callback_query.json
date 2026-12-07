@@ -1,0 +1,48 @@
+{
+  "update_id": 918273642,
+  "callback_query": {
+    "id": "1652148720394872133",
+    "from": {
+      "id": 384719265,
+      "is_bot": false,
+      "first_name": "Taras",
+      "username": "taras_m",
+      "language_code": "uk"
+    },
+    "message": {
+      "message_id": 5830,
+      "from": {
+        "id": 7012345678,
+        "is_bot": true,
+        "first_name": "tgforge demo",
+        "username": "tgforge_demo_bot"
+      },
+      "chat": {
+        "id": 384719265,
+        "type": "private",
+        "username": "taras_m",
+        "first_name": "Taras"
+      },
+      "date": 1764846400,
+      "text": "Order #42: 2 items, 18.50 EUR",
+      "reply_markup": {
+        "inline_keyboard": [
+          [
+            {
+              "text": "Confirm",
+              "style": "success",
+              "callback_data": "order:42:confirm"
+            },
+            {
+              "text": "Cancel",
+              "style": "danger",
+              "callback_data": "order:42:cancel"
+            }
+          ]
+        ]
+      }
+    },
+    "chat_instance": "-3964720185736251904",
+    "data": "order:42:confirm"
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "update_id": 918273641,
+  "message": {
+    "message_id": 5821,
+    "from": {
+      "id": 384719265,
+      "is_bot": false,
+      "first_name": "Taras",
+      "last_name": "Melnyk",
+      "username": "taras_m",
+      "language_code": "uk",
+      "is_premium": true
+    },
+    "chat": {
+      "id": -1002143658709,
+      "type": "supergroup",
+      "title": "tgforge testers",
+      "username": "tgforge_testers"
+    },
+    "date": 1764846312,
+    "reply_to_message": {
+      "message_id": 5819,
+      "from": {
+        "id": 528193746,
+        "is_bot": false,
+        "first_name": "Anna"
+      },
+      "chat": {
+        "id": -1002143658709,
+        "type": "supergroup",
+        "title": "tgforge testers",
+        "username": "tgforge_testers"
+      },
+      "date": 1764846190,
+      "forward_origin": {
+        "type": "user",
+        "date": 1764759001,
+        "sender_user": {
+          "id": 610284937,
+          "is_bot": false,
+          "first_name": "Max"
+        }
+      },
+      "text": "Does the bot answer /help in groups?"
+    },
+    "text": "/help@tgforge_demo_bot see https://core.telegram.org/bots/api",
+    "entities": [
+      {
+        "type": "bot_command",
+        "offset": 0,
+        "length": 22
+      },
+      {
+        "type": "url",
+        "offset": 27,
+        "length": 34
+      }
+    ]
+  }
+}

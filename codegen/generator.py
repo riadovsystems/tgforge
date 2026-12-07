@@ -12,36 +12,43 @@ import argparse
 import keyword
 import re
 import sys
-import textwrap
+import unicodedata
 from collections.abc import Iterable
 from pathlib import Path
 from typing import NamedTuple
 
 import msgspec
 
-from codegen.spec import ArrayOf, Field, OneOf, Primitive, Spec, TypeName, TypeRef, decode
+from codegen.spec import ArrayOf, Field, OneOf, Primitive, Spec, TypeDef, TypeName, TypeRef, decode
 
 __all__ = [
     "DOCS_URL",
     "HAND_WRITTEN_TYPES",
     "HEADER",
+    "INPUT_FILE_MODULE",
     "LINE_LENGTH",
     "RENAMES",
+    "UNION_STRATEGIES",
     "UPLOAD_CLASS",
     "EnumAlias",
     "GenerationError",
+    "UnionPlan",
     "alias_name",
     "annotation",
     "docs_url",
+    "display_width",
     "docstring",
     "enum_aliases",
     "main",
+    "member_tags",
     "python_name",
     "python_names",
+    "received_types",
     "render",
     "snake_case",
     "string_literal",
     "tag_fields",
+    "union_plans",
     "write_package",
 ]
 
@@ -155,6 +162,44 @@ def string_literal(value: str) -> str:
     return quote + "".join(out) + quote
 
 
+_ZERO_WIDTH = frozenset("​‌‍⁠︎️")
+
+
+def display_width(text: str) -> int:
+    """Columns ``text`` takes as ruff's ``E501`` counts them, never less.
+
+    East Asian wide and full-width characters, emoji and the symbol blocks often shown as emoji count 2; zero-width
+    joiners, variation selectors and combining marks count 0; everything else counts 1.
+    """
+    width = 0
+    for char in text:
+        if char in _ZERO_WIDTH or unicodedata.combining(char):
+            continue
+        code = ord(char)
+        wide = unicodedata.east_asian_width(char) in "WF" or 0x2600 <= code <= 0x27BF or code >= 0x1F000
+        width += 2 if wide else 1
+    return width
+
+
+def _wrap(line: str, width: int, hanging: str) -> list[str]:
+    """Greedy wrap at spaces by :func:`display_width`; a word wider than ``width`` gets a line of its own."""
+    lines: list[str] = []
+    current = ""
+    for word in line.split(" "):
+        if not word:
+            continue
+        if not current:
+            current = (hanging if lines else "") + word
+        elif display_width(f"{current} {word}") > width:
+            lines.append(current)
+            current = hanging + word
+        else:
+            current = f"{current} {word}"
+    if current:
+        lines.append(current)
+    return lines
+
+
 def docstring(text: str, *, indent: int = 0) -> str:
     """A ``\"\"\"`` docstring for ``text`` (DEC-009 plain text), wrapped to :data:`LINE_LENGTH`, ending in a newline.
 
@@ -166,7 +211,7 @@ def docstring(text: str, *, indent: int = 0) -> str:
     if body.endswith('"') and not body.endswith('\\"'):
         body = body[:-1] + '\\"'
     one_line = f'{pad}"""{body}"""'
-    if "\n" not in body and len(one_line) <= LINE_LENGTH:
+    if "\n" not in body and display_width(one_line) <= LINE_LENGTH:
         return one_line + "\n"
     lines: list[str] = []
     for number, line in enumerate(body.split("\n")):
@@ -177,15 +222,7 @@ def docstring(text: str, *, indent: int = 0) -> str:
         hanging = "  " if line.startswith("- ") else ""
         if number == 0:
             line = '"""' + line
-        lines.extend(
-            textwrap.wrap(
-                line,
-                width=LINE_LENGTH - indent,
-                subsequent_indent=hanging,
-                break_long_words=False,
-                break_on_hyphens=False,
-            )
-        )
+        lines.extend(_wrap(line, LINE_LENGTH - indent, hanging))
     return "".join(f"{pad}{line}\n" if line else "\n" for line in lines) + f'{pad}"""\n'
 
 
@@ -295,6 +332,359 @@ def _render_enums(spec: Spec) -> str:
     return "".join(parts)
 
 
+# --- types.py (DEC-016) -------------------------------------------------------------------------------------------
+
+INPUT_FILE_MODULE = "tgforge.input_file"
+"""Hand-written module of :data:`UPLOAD_CLASS` (a placeholder until stage 3)."""
+
+UNION_STRATEGIES: dict[str, str] = {
+    "MaybeInaccessibleMessage": "inaccessible_date",
+    "RichText": "prose_alternatives",
+    "InlineQueryResult": "outgoing",
+    "InputMessageContent": "outgoing",
+}
+"""Unions that are not plain ``msgspec`` tagged unions, and how each is generated (DEC-016):
+
+- ``inaccessible_date`` — two untagged members, one with a ``date`` field that is "Always 0"; decoded by
+  :func:`dec_hook` in the generated module (``date == 0`` → that member, otherwise the other one);
+- ``prose_alternatives`` — a tagged union whose description also allows ``a String`` and ``an Array of <itself>``;
+  decoded by the hook as ``str | list[<itself>] | <tagged members>``;
+- ``outgoing`` — a union only ever sent, never received (checked: not reachable from ``Update`` or a method's return
+  type); a plain alias of its members, each struct still encodes its tag; ``msgspec`` cannot decode it.
+
+Any other union without a discriminator, or with repeated tags, fails generation."""
+
+_HOOKED = ("inaccessible_date", "prose_alternatives")
+
+
+class UnionPlan(NamedTuple):
+    """How one abstract type of the spec is generated: ``tagged`` or a strategy of :data:`UNION_STRATEGIES`."""
+
+    name: str
+    members: tuple[str, ...]
+    strategy: str
+    special: str | None = None
+    """For ``inaccessible_date``: the member whose ``date`` is always 0."""
+
+
+def _ref_names(ref: TypeRef) -> Iterable[str]:
+    if isinstance(ref, TypeName):
+        yield ref.name
+    elif isinstance(ref, ArrayOf):
+        yield from _ref_names(ref.item)
+    elif isinstance(ref, OneOf):
+        for option in ref.options:
+            yield from _ref_names(option)
+
+
+def received_types(spec: Spec) -> set[str]:
+    """Types Telegram sends: reachable from ``Update`` and from method return types through fields and members."""
+    by_name = {t.name: t for t in spec.types}
+    stack = [name for method in spec.methods for name in _ref_names(method.returns)]
+    stack.append("Update")
+    seen: set[str] = set()
+    while stack:
+        name = stack.pop()
+        if name in seen or name not in by_name:
+            continue
+        seen.add(name)
+        typedef = by_name[name]
+        stack.extend(typedef.members)
+        for item in typedef.fields:
+            stack.extend(_ref_names(item.type))
+    return seen
+
+
+def member_tags(spec: Spec) -> dict[str, tuple[str, str]]:
+    """Union member → ``(tag field, tag value)`` for every member of a union with a discriminator."""
+    by_name = {t.name: t for t in spec.types}
+    tags: dict[str, tuple[str, str]] = {}
+    for typedef in spec.types:
+        if typedef.discriminator is None:
+            continue
+        for member in typedef.members:
+            fields = [f for f in by_name[member].fields if f.name == typedef.discriminator]
+            if len(fields) != 1 or len(fields[0].values) != 1:
+                raise GenerationError(f"{member}: tag field {typedef.discriminator!r} of {typedef.name} has no value")
+            tag = (typedef.discriminator, fields[0].values[0])
+            if tags.setdefault(member, tag) != tag:
+                raise GenerationError(f"{member}: tagged as {tags[member]} and as {tag} in different unions")
+    return tags
+
+
+def union_plans(spec: Spec) -> list[UnionPlan]:
+    """Every union of the spec in docs order with its strategy; an unlisted union that is not tagged raises."""
+    by_name = {t.name: t for t in spec.types}
+    tags = member_tags(spec)
+    received = received_types(spec)
+    plans: list[UnionPlan] = []
+    for typedef in spec.types:
+        if not typedef.members:
+            continue
+        name = typedef.name
+        values = [tags[member][1] for member in typedef.members] if typedef.discriminator else []
+        unique = typedef.discriminator is not None and len(set(values)) == len(values)
+        strategy = UNION_STRATEGIES.get(name)
+        special: str | None = None
+        if strategy is None:
+            if typedef.discriminator is None:
+                raise GenerationError(f"{name}: union without a discriminator; give it a strategy in UNION_STRATEGIES")
+            if not unique:
+                raise GenerationError(f"{name}: union with repeated tags; give it a strategy in UNION_STRATEGIES")
+            strategy = "tagged"
+        elif strategy == "outgoing":
+            if name in received:
+                raise GenerationError(f"{name}: listed as outgoing, but Telegram sends it (reachable from Update)")
+        elif strategy == "inaccessible_date":
+            special = _inaccessible_member(typedef.members, by_name, name)
+        elif strategy == "prose_alternatives":
+            if not unique:
+                raise GenerationError(f"{name}: prose alternatives need a tagged union with unique tags")
+            if "a String" not in typedef.description or f"an Array of {name}" not in typedef.description:
+                raise GenerationError(f"{name}: the docs no longer allow a String and an Array of {name}")
+        else:
+            raise GenerationError(f"{name}: unknown union strategy {strategy!r}")
+        plans.append(UnionPlan(name, typedef.members, strategy, special))
+    _check_inline_unions(spec, tags, received)
+    return plans
+
+
+def _check_inline_unions(spec: Spec, tags: dict[str, tuple[str, str]], received: set[str]) -> None:
+    """A field typed ``A or B`` with several structs is an inline union: received types need it tagged."""
+    unions = {t.name for t in spec.types if t.members}
+    for typedef in spec.types:
+        if typedef.name not in received:
+            continue
+        for item in typedef.fields:
+            refs = item.type.item if isinstance(item.type, ArrayOf) else item.type
+            if not isinstance(refs, OneOf):
+                continue
+            structs = [
+                option.name
+                for option in refs.options
+                if isinstance(option, TypeName) and option.name not in unions | HAND_WRITTEN_TYPES
+            ]
+            if len(structs) < 2:
+                continue
+            fields = {tags[name][0] if name in tags else None for name in structs}
+            values = [tags[name][1] for name in structs if name in tags]
+            if None in fields or len(fields) != 1 or len(set(values)) != len(values):
+                raise GenerationError(f"{typedef.name}.{item.name}: received inline union of untagged types")
+
+
+def _inaccessible_member(members: tuple[str, ...], by_name: dict[str, TypeDef], union: str) -> str:
+    found = [
+        member
+        for member in members
+        for item in by_name[member].fields
+        if item.name == "date" and item.required and item.description.startswith("Always 0")
+    ]
+    if len(members) != 2 or len(found) != 1:
+        raise GenerationError(f"{union}: expected two members, one with a date that is always 0")
+    return found[0]
+
+
+def _wrap_union(head: str, options: list[str], indent: int, tail: str = "") -> str:
+    """``head + "A | B" + tail`` as ruff formats it: one line, else the union in parentheses on one or more lines."""
+    pad = " " * indent
+    joined = " | ".join(options)
+    if len(pad + head + joined + tail) <= LINE_LENGTH:
+        return f"{pad}{head}{joined}{tail}\n"
+    if len(pad + "    " + joined) <= LINE_LENGTH:
+        return f"{pad}{head}(\n{pad}    {joined}\n{pad}){tail}\n"
+    lines = [f"{pad}    {options[0]}\n", *(f"{pad}    | {option}\n" for option in options[1:])]
+    return f"{pad}{head}(\n" + "".join(lines) + f"{pad}){tail}\n"
+
+
+def _top_level_options(text: str) -> list[str]:
+    """Split ``A | list[B | C] | None`` at the top-level ``|`` only."""
+    options: list[str] = []
+    depth = start = 0
+    for index, char in enumerate(text):
+        if char == "[":
+            depth += 1
+        elif char == "]":
+            depth -= 1
+        elif char == "|" and depth == 0:
+            options.append(text[start:index].strip())
+            start = index + 1
+    options.append(text[start:].strip())
+    return options
+
+
+def _field_annotation(owner: str, item: Field, aliases: dict[tuple[str, str], str]) -> str:
+    alias = aliases.get((owner, item.name))
+    if alias is None:
+        return annotation(item.type)
+    if item.type == Primitive(name="String"):
+        return f"{alias} | str"
+    if item.type == ArrayOf(item=Primitive(name="String")):
+        return f"list[{alias} | str]"
+    raise GenerationError(f"{owner}.{item.name}: values on a non-string field")
+
+
+def _render_struct(typedef: TypeDef, tag: tuple[str, str] | None, aliases: dict[tuple[str, str], str]) -> str:
+    config = "" if tag is None else f", tag_field={string_literal(tag[0])}, tag={string_literal(tag[1])}"
+    bases = f"_Struct, frozen=True, kw_only=True{config}"
+    head = f"class {typedef.name}({bases}):\n"
+    if len(head) - 1 > LINE_LENGTH:
+        head = f"class {typedef.name}(\n    {bases}\n):\n"
+        if len(bases) + 4 > LINE_LENGTH:
+            raise GenerationError(f"{typedef.name}: class line too long")
+    text = f"{typedef.description}\n\n{docs_url(typedef.name)}".strip()
+    parts = [head, docstring(text, indent=4)]
+    if typedef.fields:
+        parts.append("\n")
+    for (name, wire), item in zip(python_names(typedef.fields, typedef.name), typedef.fields, strict=True):
+        if tag is not None and wire == tag[0]:
+            value = string_literal(tag[1])
+            line = f"    {name}: ClassVar[Literal[{value}]] = {value}\n"
+        else:
+            ann = _field_annotation(typedef.name, item, aliases)
+            if not item.required:
+                ann += " | None"
+            if name != wire:
+                default = "default=None, " if not item.required else ""
+                value = f" = msgspec.field({default}name={string_literal(wire)})"
+            else:
+                value = "" if item.required else " = None"
+            line = _wrap_union(f"{name}: ", _top_level_options(ann), 4, value)
+        if max(len(text) for text in line.splitlines()) > LINE_LENGTH:
+            raise GenerationError(f"{typedef.name}.{wire}: field line too long")
+        parts.append(line)
+        description = item.description if item.required else f"Optional. {item.description}"
+        parts.append(docstring(description.strip() or wire, indent=4))
+    return "".join(parts)
+
+
+def _render_types(spec: Spec) -> str:
+    plans = union_plans(spec)
+    by_name = {t.name: t for t in spec.types}
+    tags = member_tags(spec)
+    aliases = {(a.owner, a.field): a.name for a in enum_aliases(spec) if a.owner in by_name}
+    structs = [t for t in spec.types if not t.members and t.name not in HAND_WRITTEN_TYPES]
+    used_aliases = sorted(
+        {aliases[t.name, f.name] for t in structs for f in t.fields if (t.name, f.name) in aliases}, key=str.lower
+    )
+    uses_upload = any(UPLOAD_CLASS in annotation(f.type) for t in structs for f in t.fields)
+    hooked = [plan for plan in plans if plan.strategy in _HOOKED]
+    exported = sorted([t.name for t in structs] + [plan.name for plan in plans] + ["dec_hook"])
+    parts = [
+        HEADER,
+        docstring(
+            "Bot API types as frozen ``msgspec`` structs (DEC-016).\n\n"
+            "Optional fields default to ``None`` and are left out when encoding. A union whose members carry a tag "
+            "(``ChatMember`` by ``status``) is a ``msgspec`` tagged union; the tag is a class variable of each "
+            'member (``ChatMemberOwner.status == "creator"``). ``MaybeInaccessibleMessage`` and ``RichText`` '
+            "need :func:`dec_hook`: pass it to every ``msgspec`` decoder of these types. "
+            "``InlineQueryResult`` and ``InputMessageContent`` are only sent, so they are plain aliases."
+        ),
+        "\n",
+        "from __future__ import annotations\n",
+        "\n",
+        "from typing import TYPE_CHECKING, Any, ClassVar, Literal, TypeAlias\n",
+        "\n",
+        "import msgspec\n",
+        "\n",
+    ]
+    if used_aliases:
+        line = f"from tgforge._generated.enums import {', '.join(used_aliases)}\n"
+        if len(line) - 1 <= LINE_LENGTH:
+            parts.append(line)
+        else:
+            parts.append("from tgforge._generated.enums import (\n")
+            parts.extend(f"    {name},\n" for name in used_aliases)
+            parts.append(")\n")
+    if uses_upload:
+        parts.append(f"from {INPUT_FILE_MODULE} import {UPLOAD_CLASS}\n")
+    parts += ["\n", "__all__ = [\n", *(f"    {string_literal(name)},\n" for name in exported), "]\n"]
+    parts += [
+        "\n\n",
+        "class _Struct(msgspec.Struct, frozen=True, kw_only=True, omit_defaults=True):\n",
+        docstring(
+            "Base of every generated type: frozen, keyword-only, ``None`` fields left out when encoding.", indent=4
+        ),
+        "\n\n",
+        "class _HookedUnion(type):\n",
+        docstring("Runtime class of a union decoded by :func:`dec_hook`; ``isinstance`` checks its members.", indent=4),
+        "\n",
+        "    _members: Any\n",
+        "\n",
+        "    def __instancecheck__(cls, instance: object) -> bool:\n",
+        "        return isinstance(instance, cls._members)\n",
+    ]
+    for typedef in structs:
+        parts += ["\n\n", _render_struct(typedef, tags.get(typedef.name), aliases)]
+    gap = "\n\n"  # two blank lines after a class, one between aliases
+    for plan in plans:
+        if plan.strategy in _HOOKED:
+            continue
+        parts.append(gap)
+        parts.append(_wrap_union(f"{plan.name}: TypeAlias = ", list(plan.members), 0))
+        parts.append(docstring(_union_doc(by_name[plan.name]), indent=0))
+        gap = "\n"
+    if hooked:
+        parts += [gap, "if TYPE_CHECKING:\n"]
+        for plan in hooked:
+            options = list(plan.members)
+            if plan.strategy == "prose_alternatives":
+                options = ["str", f'list["{plan.name}"]', *options]
+            parts.append(_wrap_union(f"{plan.name}: TypeAlias = ", options, 4))
+            parts.append(docstring(_union_doc(by_name[plan.name]), indent=4))
+        parts.append("else:\n")
+        for plan in hooked:
+            classes = list(plan.members)
+            if plan.strategy == "prose_alternatives":
+                classes = ["str", "list", *classes]
+            parts.append("\n")
+            parts.append(f"    class {plan.name}(metaclass=_HookedUnion):\n")
+            parts.append(docstring(_union_doc(by_name[plan.name]), indent=8))
+            parts.append("\n")
+            parts.append(_wrap_union("_members = ", classes, 8))
+        for plan in hooked:
+            if plan.strategy == "prose_alternatives":
+                parts.append("\n\n")
+                options = ["str", f"list[{plan.name}]", *plan.members]
+                parts.append(_wrap_union(f"{_runtime_union(plan.name)}: Any = ", options, 0))
+    parts += ["\n\n", _render_dec_hook(hooked)]
+    return "".join(parts)
+
+
+def _runtime_union(name: str) -> str:
+    """Module-level name of the union ``msgspec`` converts a prose-alternatives union to: ``RichText`` →
+    ``_RICH_TEXT``."""
+    return f"_{snake_case(name).upper()}"
+
+
+def _union_doc(typedef: TypeDef) -> str:
+    members = "\n".join(f"- ``{member}``" for member in typedef.members)
+    return f"{typedef.description}\n{members}\n\n{docs_url(typedef.name)}".strip()
+
+
+def _render_dec_hook(hooked: list[UnionPlan]) -> str:
+    lines = [
+        "def dec_hook(type_: Any, obj: Any) -> Any:\n",
+        docstring(
+            "``msgspec`` decode hook for the unions it cannot decode on its own (DEC-016).\n\n"
+            "Pass it to every decoder of Bot API types: ``msgspec.json.decode(data, type=Update, "
+            "dec_hook=dec_hook)``.",
+            indent=4,
+        ),
+    ]
+    for plan in hooked:
+        lines.append(f"    if type_ is {plan.name}:\n")
+        if plan.strategy == "inaccessible_date":
+            (other,) = [member for member in plan.members if member != plan.special]
+            lines.append(
+                f'        target = {plan.special} if isinstance(obj, dict) and obj.get("date") == 0 else {other}\n'
+            )
+            lines.append("        return msgspec.convert(obj, target, dec_hook=dec_hook)\n")
+        else:
+            lines.append(f"        return msgspec.convert(obj, {_runtime_union(plan.name)}, dec_hook=dec_hook)\n")
+    lines.append('    raise NotImplementedError(f"tgforge types cannot decode {type_!r}")\n')
+    return "".join(lines)
+
+
 def _render_init(spec: Spec) -> str:
     return (
         HEADER
@@ -308,7 +698,11 @@ def _render_init(spec: Spec) -> str:
 
 def render(spec: Spec) -> dict[str, bytes]:
     """Every file of the generated package: path relative to the package directory → UTF-8 bytes with LF."""
-    modules = {"__init__.py": _render_init(spec), "enums.py": _render_enums(spec)}
+    modules = {
+        "__init__.py": _render_init(spec),
+        "enums.py": _render_enums(spec),
+        "types.py": _render_types(spec),
+    }
     return {path: modules[path].encode("utf-8") for path in sorted(modules)}
 
 

@@ -373,3 +373,68 @@ by hand (`ParseMode`, `ChatKind`) — they belong to `overrides.yaml` as additio
 the documented values); deciding strictness per type by reachability from `Update` or method parameters (types
 change direction as the API grows, which would flip public annotations; many are both). `enum.StrEnum` (values must
 be compared as strings on the wire anyway, and `Literal` costs nothing at runtime).
+
+## DEC-016. `types.py`: structs, tags as class variables, union strategies, `InputFile` placeholder — `active`
+
+**Structs.** Every spec type with fields (or none) is `class X(_Struct, frozen=True, kw_only=True)`; the private base
+`_Struct` adds `omit_defaults=True`, so optional fields (`X | None = None`) are left out when encoding and an encoded
+object is exactly what Telegram sends or expects (no `null`s). Fields keep docs order; renamed fields keep the wire
+name (`from_user: User | None = msgspec.field(default=None, name="from")`). Enum fields are `Alias | str`
+(DEC-015). Each class has a docstring (description + docs link) and each field an attribute docstring (description,
+prefixed with `Optional.` for optional fields). Unknown fields in received JSON are ignored (msgspec default), so a
+field Telegram adds tomorrow never breaks decoding. `kw_only` is repeated on every class: msgspec applies it only to
+the fields of the class that sets it.
+
+**Tags.** A union member gets `tag_field` / `tag` (DEC-013) and its tag field becomes a class variable,
+`status: ClassVar[Literal["creator"]] = "creator"`: readable as `member.status` (type checkers narrow on it), always
+encoded by msgspec, never a constructor argument. A union with unique tags is a plain alias of its members
+(`ChatMember: TypeAlias = ChatMemberOwner | …`), which msgspec decodes as a tagged union. An **unknown tag is a
+`msgspec.ValidationError`** (strict, as DEC-015 states for tags): a new member kind arrives with the same-day
+regenerated release, and stage 5 decides how the dispatcher reports an update it cannot decode.
+
+**Unions that are not plain tagged unions** — the closed table `UNION_STRATEGIES` in `codegen/generator.py`:
+
+| Union | Strategy | Why |
+| --- | --- | --- |
+| `MaybeInaccessibleMessage` | `inaccessible_date` | untagged; the docs say `InaccessibleMessage.date` is always 0 |
+| `RichText` | `prose_alternatives` | tagged members plus "a String" and "an Array of RichText" stated in prose (DEC-008) |
+| `InlineQueryResult` | `outgoing` | tags repeat (`InlineQueryResultAudio` and `…CachedAudio` are both `audio`, 7 pairs) |
+| `InputMessageContent` | `outgoing` | untagged |
+
+- `inaccessible_date` and `prose_alternatives` are **hook-decoded**: under `TYPE_CHECKING` the name is the real
+  alias (`Message | InaccessibleMessage`; `str | list["RichText"] | RichTextBold | …`), at runtime it is a class whose
+  metaclass makes `isinstance` check the members. msgspec sees that class as a custom type and calls the generated
+  `dec_hook`: `date == 0` → `InaccessibleMessage`, otherwise `Message`; `RichText` → `msgspec.convert` to
+  `str | list[RichText] | <tagged members>`. Every decoder of Bot API types takes `dec_hook=types.dec_hook` (stage 3
+  transport does this once). The generator checks the docs still say "Always 0" / "a String … an Array of RichText".
+- `outgoing` unions are plain aliases of their members; each member still encodes its own tag (`"type": "audio"`).
+  msgspec cannot build a decoder for them, which is fine because Telegram never sends them: the generator computes
+  the **received types** (reachable from `Update` and from every method's return type through fields and members)
+  and fails if an `outgoing` union is among them.
+- Any other union without a discriminator or with repeated tags fails generation, as does a field of a received type
+  typed `A or B` with several structs that are not tagged by one field (an inline union msgspec could not decode).
+  Outgoing types may have such fields (`InputRichMessageMedia.media`).
+
+Decoding is guaranteed for received types (a test builds a decoder for each of them); outgoing-only types are
+guaranteed to encode. Recorded update samples (hand-written, realistic payloads) live in `tests/fixtures/updates/`
+and must decode, re-encode to the same JSON and decode again to an equal object.
+
+**`InputFile` placeholder.** `src/tgforge/input_file.py` (hand-written, outside `_generated/`) defines an empty
+`InputFile` class; generated modules import it from `tgforge.input_file` when an annotation needs it (at 10.5 only
+method parameters do, so `types.py` does not import it yet). Stage 3 fills it in (path / bytes / stream, multipart,
+`attach://`) at the same import path. A one-module home keeps generated code from depending on `bot.py`.
+
+**Formatting.** Generated output stays ruff-clean without a per-file config: long class headers, field annotations
+and union aliases are wrapped the way `ruff format` does, and docstrings wrap by display width (`display_width`
+counts emoji and wide characters as 2, zero-width joiners and variation selectors as 0, never less than ruff's
+`E501` does), because some descriptions list emoji.
+
+**Reason.** Tagged unions are what msgspec decodes fastest and what type checkers narrow best; class-variable tags keep
+the docs' `status` / `type` attributes without making users pass them. Hook decoding touches only two unions, keeps
+their public names usable in annotations and `isinstance`, and needs no extra dependency on Python 3.11.
+
+**Rejected.** Tags as regular fields with a default (would be constructor arguments and could be set wrong); a
+fallback "unknown member" struct per union (new public names for a case the same-day release covers);
+`typing_extensions.TypeAliasType` for recursive `RichText` (a new runtime dependency for one alias); guessing
+`InputMessageContent` / `InlineQueryResult` members by field shape (heuristics for data Telegram never sends);
+`InputFile` inside `_generated/` (generated-only) or in `bot.py` (circular imports once methods use it).

@@ -40,7 +40,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
   - [x] `enums.py`: a `Literal[...]` alias per enum field/parameter from the spec values, deterministic alias names
     (DEC entry for naming and for sharing one alias between fields with the same values). Verified by tests that
     every enum-valued field in the spec has an alias and aliases import cleanly.
-  - [ ] `types.py`: every type as `msgspec.Struct(frozen=True, kw_only=True)`, optional fields `X | None = None`,
+  - [x] `types.py`: every type as `msgspec.Struct(frozen=True, kw_only=True)`, optional fields `X | None = None`,
     wire renames, enum fields typed with `enums.py` aliases, docstrings (description, fields, docs link). Unions
     with a discriminator become tagged unions (`tag_field`/`tag`); unions without one (`MaybeInaccessibleMessage`,
     `InputMessageContent`, prose alternatives of `RichText`) get an explicit, listed strategy (DEC entry; e.g. a
