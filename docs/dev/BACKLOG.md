@@ -37,7 +37,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `from` → `from_user` with the wire name kept), type-ref → annotation mapping (`Integer` → `int`, `True` →
     `Literal[True]`, `one_of` → `X | Y`, `InputFile` → the upload class), docs anchor URLs. DEC entry for the
     generated layout and rename rules. Verified by table-driven unit tests for naming and annotation mapping.
-  - [ ] `enums.py`: a `Literal[...]` alias per enum field/parameter from the spec values, deterministic alias names
+  - [x] `enums.py`: a `Literal[...]` alias per enum field/parameter from the spec values, deterministic alias names
     (DEC entry for naming and for sharing one alias between fields with the same values). Verified by tests that
     every enum-valued field in the spec has an alias and aliases import cleanly.
   - [ ] `types.py`: every type as `msgspec.Struct(frozen=True, kw_only=True)`, optional fields `X | None = None`,

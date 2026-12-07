@@ -15,6 +15,7 @@ import sys
 import textwrap
 from collections.abc import Iterable
 from pathlib import Path
+from typing import NamedTuple
 
 import msgspec
 
@@ -27,16 +28,20 @@ __all__ = [
     "LINE_LENGTH",
     "RENAMES",
     "UPLOAD_CLASS",
+    "EnumAlias",
     "GenerationError",
+    "alias_name",
     "annotation",
     "docs_url",
     "docstring",
+    "enum_aliases",
     "main",
     "python_name",
     "python_names",
     "render",
     "snake_case",
     "string_literal",
+    "tag_fields",
     "write_package",
 ]
 
@@ -184,6 +189,112 @@ def docstring(text: str, *, indent: int = 0) -> str:
     return "".join(f"{pad}{line}\n" if line else "\n" for line in lines) + f'{pad}"""\n'
 
 
+class EnumAlias(NamedTuple):
+    """One ``Literal`` alias of ``enums.py``: the values of ``owner.field`` (a type field or a method parameter).
+
+    ``canonical`` is ``None`` for the first field with these values (the alias is defined as ``Literal[...]``) and
+    the name of that first alias for every later field with the same set of values (the alias refers to it).
+    """
+
+    name: str
+    owner: str
+    field: str
+    values: tuple[str, ...]
+    canonical: str | None
+
+
+def alias_name(owner: str, field: str) -> str:
+    """``Chat`` + ``type`` → ``ChatType``; ``sendPoll`` + ``type`` → ``SendPollType``; ``callback_query_mode`` →
+    ``…CallbackQueryMode``. The owner keeps its docs spelling with the first letter capitalized."""
+    if not _WIRE_NAME.fullmatch(owner):
+        raise GenerationError(f"not a Bot API name: {owner!r}")
+    return owner[0].upper() + owner[1:] + "".join(part.capitalize() for part in snake_case(field).split("_"))
+
+
+def tag_fields(spec: Spec) -> set[tuple[str, str]]:
+    """``(type, field)`` pairs that are union tags (DEC-013): they become ``msgspec`` tags, not enum aliases."""
+    tags: set[tuple[str, str]] = set()
+    for typedef in spec.types:
+        if typedef.discriminator is not None:
+            tags.update((member, typedef.discriminator) for member in typedef.members)
+    return tags
+
+
+def enum_aliases(spec: Spec) -> list[EnumAlias]:
+    """Every alias of ``enums.py`` in order: type fields in docs order, then method parameters (DEC-015).
+
+    Each field or parameter with ``values`` gets ``<Owner><Field>``, except union tag fields. Fields whose sets of
+    values are equal share one ``Literal``: the first defines it, later ones are aliases of it. Two aliases with the
+    same name, or an alias named like a spec type, fail generation.
+    """
+    tags = tag_fields(spec)
+    owners: list[tuple[str, Iterable[Field]]] = [(t.name, t.fields) for t in spec.types]
+    owners += [(m.name, m.parameters) for m in spec.methods]
+    type_names = {t.name for t in spec.types}
+    first: dict[frozenset[str], str] = {}
+    seen: dict[str, str] = {}
+    aliases: list[EnumAlias] = []
+    for owner, fields in owners:
+        for item in fields:
+            if not item.values or (owner, item.name) in tags:
+                continue
+            name = alias_name(owner, item.name)
+            where = f"{owner}.{item.name}"
+            if name in seen:
+                raise GenerationError(f"{where}: alias {name!r} is already used by {seen[name]}")
+            if name in type_names or name in _ENUMS_RESERVED:
+                raise GenerationError(f"{where}: alias {name!r} clashes with a type or an imported name")
+            seen[name] = where
+            key = frozenset(item.values)
+            canonical = first.setdefault(key, name)
+            aliases.append(EnumAlias(name, owner, item.name, item.values, None if canonical == name else canonical))
+    return aliases
+
+
+_ENUMS_RESERVED = frozenset({"Literal", "TypeAlias"})
+
+
+def _literal(name: str, values: tuple[str, ...]) -> str:
+    head = f"{name}: TypeAlias = Literal["
+    one_line = head + ", ".join(string_literal(value) for value in values) + "]\n"
+    if len(one_line) - 1 <= LINE_LENGTH:
+        return one_line
+    return head + "\n" + "".join(f"    {string_literal(value)},\n" for value in values) + "]\n"
+
+
+def _render_enums(spec: Spec) -> str:
+    aliases = enum_aliases(spec)
+    users: dict[str, list[str]] = {}
+    for alias in aliases:
+        users.setdefault(alias.canonical or alias.name, []).append(f"``{alias.owner}.{alias.field}``")
+    names = sorted(alias.name for alias in aliases)
+    parts = [
+        HEADER,
+        docstring(
+            "Closed value lists of Bot API fields and parameters as ``Literal`` aliases (DEC-015).\n\n"
+            "Every field or parameter whose docs list its values has an alias named ``<Owner><Field>`` "
+            "(``Chat.type`` → ``ChatType``, ``sendPoll.type`` → ``SendPollType``); fields with the same values share "
+            "one ``Literal``. Telegram adds values to lists of received objects, so generated types annotate such "
+            "fields as ``Alias | str``; method parameters use the alias itself."
+        ),
+        "\n",
+        "from typing import Literal, TypeAlias\n",
+        "\n",
+        "__all__ = [\n",
+        *(f"    {string_literal(name)},\n" for name in names),
+        "]\n",
+    ]
+    for alias in aliases:
+        parts.append("\n")
+        if alias.canonical is None:
+            parts.append(_literal(alias.name, alias.values))
+            parts.append(docstring(f"Values of {', '.join(users[alias.name])}."))
+        else:
+            parts.append(f"{alias.name}: TypeAlias = {alias.canonical}\n")
+            parts.append(docstring(f"Values of ``{alias.owner}.{alias.field}``: same as ``{alias.canonical}``."))
+    return "".join(parts)
+
+
 def _render_init(spec: Spec) -> str:
     return (
         HEADER
@@ -197,7 +308,7 @@ def _render_init(spec: Spec) -> str:
 
 def render(spec: Spec) -> dict[str, bytes]:
     """Every file of the generated package: path relative to the package directory → UTF-8 bytes with LF."""
-    modules = {"__init__.py": _render_init(spec)}
+    modules = {"__init__.py": _render_init(spec), "enums.py": _render_enums(spec)}
     return {path: modules[path].encode("utf-8") for path in sorted(modules)}
 
 

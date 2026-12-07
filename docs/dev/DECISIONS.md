@@ -328,3 +328,48 @@ directly keeps regeneration byte-identical on every platform and makes the "no d
 needs ruff at generation time); trailing `_` for `from` (`from_` is awkward and unlike other libraries); renaming
 builtin-shadowing names such as `id` (they are fine as attributes and the docs use them); `Sequence[X]` / `tuple`
 for arrays (`list` is what `msgspec` decodes; parameter containers may be widened later by a new entry).
+
+## DEC-015. `enums.py`: one `Literal` alias per field, shared by value set; lenient on received fields — `active`
+
+**Which fields.** Every type field and method parameter with `values` (DEC-013) gets an alias, except union tag
+fields (the `discriminator` field on a member of a tagged union): those become `msgspec` tags in `types.py`, not
+attributes. A one-value field outside a union (`InputMediaVoiceNote.type`, `RefundedPayment.currency`) does get an
+alias. At 10.5: 51 aliases, 34 distinct `Literal`s.
+
+**Names.** `<Owner><Field>`: the type name, or the method name with its first letter capitalized, followed by the
+field's snake_case parts capitalized — `Chat.type` → `ChatType`, `sendPoll.type` → `SendPollType`,
+`setMySettings.callback_query_mode` → `SetMySettingsCallbackQueryMode`. Two aliases with the same name, or an alias
+named like a spec type (or `Literal` / `TypeAlias`), fail generation. Order: type fields in docs order, then method
+parameters in docs order; `__all__` is sorted.
+
+**Sharing.** Fields whose *sets* of values are equal share one `Literal`: the first in the order above defines it
+(`ChatType: TypeAlias = Literal[...]`, values in that field's docs order); every later one is still its own name,
+bound to the first (`ChatFullInfoType: TypeAlias = ChatType`). Sets that only overlap (`ChatType` vs
+`InlineQueryChatType`, which adds `"sender"`) are not merged.
+
+**Use in generated code (binding for the `types.py` and `methods.py` items).**
+
+- Type fields are annotated `Alias | str` (optional ones `Alias | str | None = None`), for every type, received or
+  sent. `msgspec` accepts that union and decodes any string, so a value Telegram adds tomorrow (`MessageEntity.type`,
+  `ReactionTypeEmoji.emoji`, any "currently" list) never fails decoding an update; editors still show and complete
+  the documented values.
+- Method parameters are annotated with the alias alone: a type checker catches typos in values the bot sends, and
+  nothing is validated at runtime (Telegram answers an unknown value with an error, and a new value arrives with
+  the same-day regenerated release). Passing a received value back (`send_poll(type=poll.type)`) needs a narrowing
+  check or `cast` — accepted cost.
+- Tags stay strict by construction: they are `msgspec` tags, and how an unknown tag or a non-unique tag is decoded is
+  the `types.py` item's decision (DEC-013, "Consequence").
+
+**Reason.** A name derived from `Owner.field` is predictable without a lookup (users and agents can write
+`MessageEntityType` from the docs alone), and it never disappears when values change: if two lists become equal or
+stop being equal, only what an alias is bound to changes, not which names exist. Sharing keeps one definition per
+value list for readers and type checkers. Leniency belongs where data comes in (decoding), strictness where data
+goes out (parameters).
+
+**Rejected.** One alias per distinct value set named after its first owner only (`PollType` used for
+`sendPoll.type`): a new earlier field or a changed list would rename or remove public names. Semantic names chosen
+by hand (`ParseMode`, `ChatKind`) — they belong to `overrides.yaml` as additions, not as the generated base. Strict
+`Literal` on received fields (a new value breaks decoding of the whole update); plain `str` on received fields (loses
+the documented values); deciding strictness per type by reachability from `Update` or method parameters (types
+change direction as the API grows, which would flip public annotations; many are both). `enum.StrEnum` (values must
+be compared as strings on the wire anyway, and `Literal` costs nothing at runtime).
