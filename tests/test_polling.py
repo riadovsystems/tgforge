@@ -193,9 +193,24 @@ def test_explicit_allowed_updates_are_sent(flavor: Flavor) -> None:
     assert script.bodies[0]["allowed_updates"] == ["message", "message_reaction"]
 
 
-@pytest.mark.parametrize("value", ["message", [1], b"message"])
+def test_allowed_updates_from_a_generator(flavor: Flavor) -> None:
+    script = Script()
+    poll(flavor, script, allowed_updates=(kind for kind in ("message", "chat_member")))
+    assert script.bodies[0]["allowed_updates"] == ["message", "chat_member"]
+
+
+def test_allowed_updates_from_a_set(flavor: Flavor) -> None:
+    script = Script()
+    poll(flavor, script, allowed_updates={"message", "callback_query"})
+    assert set(script.bodies[0]["allowed_updates"]) == {"message", "callback_query"}
+    assert len(script.bodies[0]["allowed_updates"]) == 2
+
+
+@pytest.mark.parametrize("value", ["message", [1], b"message", "generator"])
 def test_allowed_updates_must_be_a_list_of_names(flavor: Flavor, value: Any) -> None:
     script = Script()
+    if value == "generator":
+        value = (kind for kind in ["message", 1])  # made per bot: a generator is read once
     with pytest.raises(TypeError, match="allowed_updates must be a list of update kinds"):
         poll(flavor, script, allowed_updates=value)
     assert script.bodies == []
@@ -427,6 +442,28 @@ def test_undecodable_updates_reach_on_error(flavor: Flavor) -> None:
     # The offset confirms the whole batch, the kind-less update included.
     raw = json.loads((RESPONSES / "get_updates_unknown_member_status.json").read_bytes())["result"]
     assert script.bodies[1]["offset"] == max(entry["update_id"] for entry in raw) + 1
+
+
+def test_a_batch_that_does_not_move_the_offset_is_backed_off(
+    flavor: Flavor, retry_sleeps: list[float], logs: pytest.LogCaptureFixture
+) -> None:
+    """Only updates without a readable ``update_id``: the offset cannot move, so polling pauses instead of spinning."""
+    calls: list[str] = []
+    without_id = batch({"update_id": "not a number", "message": MESSAGE})
+    errors: list[list[tuple[Exception, Any]]] = []
+
+    def setup(bot: Any) -> None:
+        on_message(flavor, calls)(bot)
+        errors.append(record_errors(bot))
+
+    script = Script(batch(message(7)), without_id, without_id, batch(message(8)), without_id)
+    poll(flavor, script, setup)
+    assert calls == ["hi", "hi"]
+    assert [body.get("offset") for body in script.bodies] == [None, 8, 8, 8, 9, 9]
+    # Failures in a row double the pause; a batch that moves the offset resets it.
+    assert retry_sleeps == [1.0, 2.0, 1.0]
+    assert len(errors[0]) == 3 and all(isinstance(e, UndecodableUpdate) for e, _ in errors[0])
+    assert sum("without a readable update_id; polling again" in r.getMessage() for r in logs.records) == 3
 
 
 # --- the real pauses -----------------------------------------------------------------------------------------------

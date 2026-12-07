@@ -361,11 +361,12 @@ class _Dispatcher:
             raise RuntimeError("run_polling is already running on this bot; call stop_polling() first")
         if allowed_updates is None:
             return [kind for kind in UPDATE_KIND_TYPES if self._handlers.get(kind)]
-        if isinstance(allowed_updates, (str, bytes)) or not all(isinstance(kind, str) for kind in allowed_updates):
+        kinds = None if isinstance(allowed_updates, (str, bytes)) else list(allowed_updates)  # read an iterator once
+        if kinds is None or not all(isinstance(kind, str) for kind in kinds):
             raise TypeError(
                 f"allowed_updates must be a list of update kinds such as ['message'], not {allowed_updates!r}"
             )
-        return list(allowed_updates)
+        return kinds
 
     def _polling_delay(self, error: Exception, failures: int) -> float | None:
         """The pause before polling again after ``error``, the ``failures``-th in a row; ``None`` to raise it.
@@ -378,14 +379,27 @@ class _Dispatcher:
         if isinstance(error, TooManyRequests) and error.retry_after is not None:
             delay = float(error.retry_after)
         else:
-            # The exponent is capped: 2 ** 1024 would overflow a float, and the delay is capped anyway.
-            delay = min(_POLLING_BACKOFF * 2.0 ** min(failures - 1, 32), _MAX_POLLING_DELAY)
+            delay = _backoff(failures)
         _logger.warning(
             "getUpdates failed (%s: %s); polling again in %.1f s",
             type(error).__name__,
             redact_token(str(error), self._token),  # type: ignore[attr-defined]  # _BotCore
             delay,
         )
+        return delay
+
+    @staticmethod
+    def _stalled_delay(updates: list[Update], offset: int | None, failures: int) -> float | None:
+        """The pause after a non-empty batch that did not move ``offset``, the ``failures``-th failure in a row;
+        ``None`` when the batch was empty or the offset moved (DEC-062).
+
+        Only updates whose ``update_id`` could not be read (DEC-029) leave a batch without moving the offset; polling
+        again at once would fetch them again in a tight loop, so the usual backoff pause is taken.
+        """
+        if not (updates or _undecodable(updates)) or _next_offset(updates, offset) != offset:
+            return None
+        delay = _backoff(failures)
+        _logger.warning("getUpdates returned only updates without a readable update_id; polling again in %.1f s", delay)
         return delay
 
 
@@ -403,6 +417,12 @@ def _which(update: Update | None) -> str:
 def _undecodable(updates: Iterable[Update]) -> tuple[UndecodableUpdate, ...]:
     """The updates of a ``getUpdates`` batch that failed to decode (DEC-044); a plain list has none."""
     return tuple(getattr(updates, "undecodable", ()))
+
+
+def _backoff(failures: int) -> float:
+    """The pause of ``run_polling`` after failure number ``failures`` in a row: 1 s doubled each time, at most 30 s."""
+    # The exponent is capped: 2 ** 1024 would overflow a float, and the delay is capped anyway.
+    return min(_POLLING_BACKOFF * 2.0 ** min(failures - 1, 32), _MAX_POLLING_DELAY)
 
 
 def _next_offset(updates: list[Update], offset: int | None) -> int | None:
@@ -494,9 +514,12 @@ class _SyncDispatcher(_Dispatcher):
                         raise
                     _polling_wait(self._polling_stop, delay)
                     continue
-                failures = 0
+                stalled = self._stalled_delay(updates, offset, failures + 1)
+                failures = 0 if stalled is None else failures + 1
                 offset = _next_offset(updates, offset)
                 self._dispatch_updates(updates)
+                if stalled is not None:
+                    _polling_wait(self._polling_stop, stalled)
         finally:
             self._polling = False
 
@@ -646,9 +669,12 @@ class _AsyncDispatcher(_Dispatcher):
                         raise
                     await _async_polling_wait(stop, delay)
                     continue
-                failures = 0
+                stalled = self._stalled_delay(updates, offset, failures + 1)
+                failures = 0 if stalled is None else failures + 1
                 offset = _next_offset(updates, offset)
                 await self._dispatch_updates(updates)
+                if stalled is not None:
+                    await _async_polling_wait(stop, stalled)
         finally:
             self._polling = False
             self._polling_stop = self._polling_loop = None

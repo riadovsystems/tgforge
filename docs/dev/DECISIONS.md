@@ -2156,13 +2156,18 @@ options (`limit`, dropping pending updates) are not offered yet; they can be add
 **`allowed_updates`.** `None` (the default) computes the kinds that have at least one handler, routers included (they
 are in the registry after `include`, DEC-058), in the order of the `Update` fields, once when `run_polling` starts. No
 handler at all gives `[]`, which Telegram reads as its default set: a bot with only middleware still receives the usual
-kinds. A given value is sent as a list; a `str` / `bytes` (the `allowed_updates="message"` slip) or a non-`str` item is
+kinds. A given value (any iterable: a list, a tuple, a set, a generator) is read once into a list and sent as that
+list; a `str` / `bytes` (the `allowed_updates="message"` slip) or a non-`str` item is
 a `TypeError`. Names are not checked against `UPDATE_KIND_TYPES`: a kind newer than the release must still be
 requestable. It is sent with every `getUpdates`, not just the first.
 
 **Offset.** Starts unset (Telegram's earliest unconfirmed update) and becomes the highest `update_id` of each non-empty
 batch plus one, set before the batch is dispatched; kind-less updates (DEC-029) count. The next `getUpdates` confirms
-the batch.
+the batch. A non-empty batch that does not move the offset (only entries whose `update_id` cannot be read: they are
+left out of the batch and reported as `UndecodableUpdate`, DEC-060) would be fetched again at once forever; after
+dispatching it, polling takes the usual backoff pause (1 s doubled per such batch in a row, at most 30 s, counted with
+the failures below, logged as a `WARNING`) before the next `getUpdates`. Telegram is not known to send such entries;
+the pause only keeps a malformed answer from turning into a tight loop.
 
 **Failures.** Retried: `NetworkError` (so `TimedOut`), `BadResponse`, `ServerError`, `TooManyRequests` — the private
 `_RETRIED_POLLING_ERRORS`. The pause is `retry_after` exactly when a `TooManyRequests` carries it (not capped: Telegram
