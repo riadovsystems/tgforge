@@ -138,7 +138,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     a recorded `getUpdates` answer of three updates where the middle one has an unknown `ChatMember.status`: three
     updates returned, the middle one kind-less, the others intact, a log record emitted, the hook called once with
     the raw dict and the error; an entry without a readable `update_id` is skipped and logged; same for `SyncBot`.
-  - [ ] Sync-first naming (maintainer decision, 2026-12-07): `Bot` is the sync client, `AsyncBot` the async one;
+  - [x] Sync-first naming (maintainer decision, 2026-12-07): `Bot` is the sync client, `AsyncBot` the async one;
     every Bot API method has the same name and signature on both (only `await` differs), and so do the hand-written
     members (`call()`, the context manager, the client-closing method: one shared name, e.g. `close_client()` on
     both, awaited on `AsyncBot`). Rename the generated mixins to match in the generator (no hand edits), move the

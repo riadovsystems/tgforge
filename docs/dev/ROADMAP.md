@@ -41,7 +41,7 @@ tests/  examples/  docs/
    for constraints, `X | None = None` for optional parameters.
 3. **Docstrings** from the official docs + `overrides.yaml`: description, parameters, link to the docs section, example.
 4. **Types:** `msgspec.Struct(frozen=True, kw_only=True)`; discriminated unions (`status`, `type`) are generated.
-5. **Async first**, `SyncBot` generated alongside.
+5. **Sync first:** `Bot` is the sync client, `AsyncBot` the async one with the same names (DEC-031).
 6. **One `bot`.** `@bot.on_message(...)`, `@bot.on_callback(...)` and one decorator per update type (generated from
    `Update` fields). `Router` is optional, for modules reused across bots; same decorators.
 7. **Filters are decorator arguments:** `commands=`, `data=`, `prefix=`, `state=`, `chat_type=`, `content=`,
@@ -51,7 +51,7 @@ tests/  examples/  docs/
 9. **State:** `bot.state(msg | cb | user_id=…, chat_id=…)` works anywhere (admin tools, schedulers);
    `ctx.state` / `ctx.data` are shortcuts for the author of the current update; `bot.data` is bot-wide shared data.
    No implicit "current update" via contextvars.
-10. **Escape hatch:** `await bot.call("anyNewMethod", **params)` — raw call by the name from the docs.
+10. **Escape hatch:** `bot.call("anyNewMethod", **params)` (awaited on `AsyncBot`) — raw call by the docs name.
 
 ## Conveniences
 

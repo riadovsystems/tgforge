@@ -1,4 +1,4 @@
-"""Error answers and transport failures of ``Bot`` and ``SyncBot`` (``flavor``) over ``httpx.MockTransport``."""
+"""Error answers and transport failures of ``Bot`` and ``AsyncBot`` (``flavor``) over ``httpx.MockTransport``."""
 
 from __future__ import annotations
 

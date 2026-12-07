@@ -1,4 +1,4 @@
-"""``Bot`` and ``SyncBot``: the transport behind the generated ``Methods`` / ``SyncMethods`` (DEC-017, DEC-018).
+"""``Bot`` and ``AsyncBot``: the transport behind the generated ``Methods`` / ``AsyncMethods`` (DEC-017, DEC-031).
 
 Every generated method builds its wire-named parameters and calls ``_call``, which encodes them as a JSON body with
 ``msgspec`` (``multipart/form-data`` when a parameter is an :class:`~tgforge.input_file.InputFile`, DEC-025, or holds
@@ -7,7 +7,7 @@ POSTs them to ``<base_url>/bot<token>/<method>``, reads the ``{"ok": …, "resul
 ``result`` into the method's return type with :func:`tgforge._generated.types.dec_hook` (DEC-016, DEC-022).
 Both bots share that code in ``_BotCore``; only the HTTP call differs (DEC-024).
 
-:meth:`Bot.call` / :meth:`SyncBot.call` send any method by its docs name through the same ``_call`` (DEC-028).
+:meth:`Bot.call` / :meth:`AsyncBot.call` send any method by its docs name through the same ``_call`` (DEC-028).
 
 ``getUpdates`` results are decoded one update at a time: an update that fails to decode does not fail the batch, it
 becomes a kind-less ``Update(update_id=…)``, is logged and is passed to ``_on_undecodable_update`` (DEC-029).
@@ -27,12 +27,12 @@ import httpx
 import msgspec
 
 from tgforge._generated.errors import error_for
-from tgforge._generated.methods import Methods, SyncMethods, _drop_none
+from tgforge._generated.methods import AsyncMethods, Methods, _drop_none
 from tgforge._generated.types import ResponseParameters, Update, dec_hook
 from tgforge.input_file import InputFile
 from tgforge.transport import BadResponse, NetworkError, TimedOut, redact_exception, redact_token
 
-__all__ = ["DEFAULT_BASE_URL", "DEFAULT_TIMEOUT", "Bot", "SyncBot"]
+__all__ = ["DEFAULT_BASE_URL", "DEFAULT_TIMEOUT", "AsyncBot", "Bot"]
 
 DEFAULT_BASE_URL: Final = "https://api.telegram.org"
 """The public Bot API server. Pass ``base_url=`` to use a local Bot API server instead."""
@@ -162,7 +162,7 @@ def _method_name(method: str) -> str:
 
 
 class _BotCore:
-    """Request building and answer parsing shared by :class:`Bot` and :class:`SyncBot`; no I/O here (DEC-024).
+    """Request building and answer parsing shared by :class:`Bot` and :class:`AsyncBot`; no I/O here (DEC-024).
 
     Holds the token, ``base_url`` and client ownership. A subclass creates its HTTP client, sends :meth:`_request`
     with it and passes the answer to :meth:`_parse`, or an ``httpx.RequestError`` to :meth:`_network_error`.
@@ -270,80 +270,17 @@ class _BotCore:
 
 
 class Bot(_BotCore, Methods):
-    """A Telegram bot: every Bot API method as an ``async`` method (``await bot.send_message(chat_id, "Hi")``).
+    """A Telegram bot: every Bot API method as a plain method (``bot.send_message(chat_id, "Hi")``).
 
     ``token`` is the token from @BotFather. ``base_url`` points to a local Bot API server if you run one.
-    By default the bot creates its own ``httpx.AsyncClient`` and closes it in :meth:`aclose`; pass ``client=`` to use
-    your own client (proxies, limits, timeouts; you close it) or ``transport=`` to give the bot's client a custom
-    ``httpx`` transport (e.g. ``httpx.MockTransport`` in tests). Without ``asyncio``, use :class:`SyncBot`.
-
-    Use it as an async context manager, or call :meth:`aclose` when done::
-
-        async with Bot(token) as bot:
-            me = await bot.get_me()
-    """
-
-    def __init__(
-        self,
-        token: str,
-        *,
-        base_url: str = DEFAULT_BASE_URL,
-        client: httpx.AsyncClient | None = None,
-        transport: httpx.AsyncBaseTransport | None = None,
-    ) -> None:
-        super().__init__(token, base_url, client=client, transport=transport)
-        self._client = client if client is not None else httpx.AsyncClient(timeout=DEFAULT_TIMEOUT, transport=transport)
-
-    async def __aenter__(self) -> Bot:
-        return self
-
-    async def __aexit__(
-        self,
-        exc_type: type[BaseException] | None,
-        exc: BaseException | None,
-        traceback: TracebackType | None,
-    ) -> None:
-        await self.aclose()
-
-    async def aclose(self) -> None:
-        """Close the HTTP client if the bot created it; a client passed as ``client=`` is left open.
-
-        Named ``aclose`` because ``close`` and ``log_out`` are Bot API methods.
-        """
-        if self._owns_client:
-            await self._client.aclose()
-
-    async def _call(self, method: str, params: dict[str, Any], return_type: Any) -> Any:
-        request = self._request(method, params, self._client.timeout)
-        try:
-            response = await self._client.post(**request._asdict())
-        except httpx.RequestError as exc:
-            raise self._network_error(method, exc) from exc
-        return self._parse(method, response, return_type)
-
-    async def call(self, method: str, /, **params: Any) -> Any:
-        """Call any Bot API method by its name from the docs, e.g. one added to Telegram after this release.
-
-        ``method`` is the docs name (``"sendMessage"``, not ``send_message``); ``params`` are passed by their docs
-        names, and those left at ``None`` are dropped. Encoding, uploads (``InputFile`` at the top level or nested
-        in structs, DEC-025, DEC-027) and errors are the same as for the generated methods. The result is the plain
-        decoded JSON of ``result`` (``dict``, ``list``, ``str``, ``int``, ``bool``…), not a typed object::
-
-            result = await bot.call("sendMessage", chat_id=chat_id, text="Hi")
-            result["message_id"]
-        """
-        return await self._call(_method_name(method), _drop_none(params), Any)
-
-
-class SyncBot(_BotCore, SyncMethods):
-    """A Telegram bot without ``asyncio``: every Bot API method as a plain method (``bot.send_message(chat_id, "Hi")``).
-
-    The same constructor, answers and errors as :class:`Bot`, over an ``httpx.Client``: ``client=`` takes your own
-    ``httpx.Client`` (you close it), ``transport=`` an ``httpx.BaseTransport`` for the bot's own client.
+    By default the bot creates its own ``httpx.Client`` and closes it in :meth:`close_client`; pass ``client=`` to use
+    your own ``httpx.Client`` (proxies, limits, timeouts; you close it) or ``transport=`` to give the bot's client a
+    custom ``httpx.BaseTransport`` (e.g. ``httpx.MockTransport`` in tests). With ``asyncio``, use :class:`AsyncBot`:
+    the same names and parameters, awaited.
 
     Use it as a context manager, or call :meth:`close_client` when done::
 
-        with SyncBot(token) as bot:
+        with Bot(token) as bot:
             me = bot.get_me()
     """
 
@@ -358,7 +295,7 @@ class SyncBot(_BotCore, SyncMethods):
         super().__init__(token, base_url, client=client, transport=transport)
         self._client = client if client is not None else httpx.Client(timeout=DEFAULT_TIMEOUT, transport=transport)
 
-    def __enter__(self) -> SyncBot:
+    def __enter__(self) -> Bot:
         return self
 
     def __exit__(
@@ -389,9 +326,75 @@ class SyncBot(_BotCore, SyncMethods):
     def call(self, method: str, /, **params: Any) -> Any:
         """Call any Bot API method by its name from the docs, e.g. one added to Telegram after this release.
 
-        The same as :meth:`Bot.call` without ``await``: ``method`` by its docs name, ``params`` by their docs names
-        (``None`` dropped), the result as plain decoded JSON::
+        ``method`` is the docs name (``"sendMessage"``, not ``send_message``); ``params`` are passed by their docs
+        names, and those left at ``None`` are dropped. Encoding, uploads (``InputFile`` at the top level or nested
+        in structs, DEC-025, DEC-027) and errors are the same as for the generated methods. The result is the plain
+        decoded JSON of ``result`` (``dict``, ``list``, ``str``, ``int``, ``bool``…), not a typed object::
 
             result = bot.call("sendMessage", chat_id=chat_id, text="Hi")
+            result["message_id"]
         """
         return self._call(_method_name(method), _drop_none(params), Any)
+
+
+class AsyncBot(_BotCore, AsyncMethods):
+    """A Telegram bot for ``asyncio``: every Bot API method as an ``async`` method.
+
+    The same names, parameters, answers and errors as :class:`Bot`, awaited (``await bot.send_message(chat_id, "Hi")``),
+    over an ``httpx.AsyncClient``: ``client=`` takes your own ``httpx.AsyncClient`` (you close it), ``transport=`` an
+    ``httpx.AsyncBaseTransport`` for the bot's own client.
+
+    Use it as an async context manager, or await :meth:`close_client` when done::
+
+        async with AsyncBot(token) as bot:
+            me = await bot.get_me()
+    """
+
+    def __init__(
+        self,
+        token: str,
+        *,
+        base_url: str = DEFAULT_BASE_URL,
+        client: httpx.AsyncClient | None = None,
+        transport: httpx.AsyncBaseTransport | None = None,
+    ) -> None:
+        super().__init__(token, base_url, client=client, transport=transport)
+        self._client = client if client is not None else httpx.AsyncClient(timeout=DEFAULT_TIMEOUT, transport=transport)
+
+    async def __aenter__(self) -> AsyncBot:
+        return self
+
+    async def __aexit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None:
+        await self.close_client()
+
+    async def close_client(self) -> None:
+        """Close the HTTP client if the bot created it; a client passed as ``client=`` is left open.
+
+        The same as :meth:`Bot.close_client`, awaited. Not named ``close``: ``close`` and ``log_out`` are Bot API
+        methods.
+        """
+        if self._owns_client:
+            await self._client.aclose()
+
+    async def _call(self, method: str, params: dict[str, Any], return_type: Any) -> Any:
+        request = self._request(method, params, self._client.timeout)
+        try:
+            response = await self._client.post(**request._asdict())
+        except httpx.RequestError as exc:
+            raise self._network_error(method, exc) from exc
+        return self._parse(method, response, return_type)
+
+    async def call(self, method: str, /, **params: Any) -> Any:
+        """Call any Bot API method by its name from the docs, e.g. one added to Telegram after this release.
+
+        The same as :meth:`Bot.call`, awaited: ``method`` by its docs name, ``params`` by their docs names (``None``
+        dropped), the result as plain decoded JSON::
+
+            result = await bot.call("sendMessage", chat_id=chat_id, text="Hi")
+        """
+        return await self._call(_method_name(method), _drop_none(params), Any)

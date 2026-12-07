@@ -1,6 +1,6 @@
 """``getUpdates`` survives undecodable updates (DEC-029): one bad update never fails the batch.
 
-Every test runs against both ``Bot`` and ``SyncBot`` through the ``flavor`` fixture (``conftest.py``).
+Every test runs against both ``Bot`` and ``AsyncBot`` through the ``flavor`` fixture (``conftest.py``).
 """
 
 from __future__ import annotations

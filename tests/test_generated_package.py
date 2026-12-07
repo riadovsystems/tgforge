@@ -27,7 +27,7 @@ from codegen.spec import decode
 
 import tgforge._generated as generated
 from tgforge._generated import types
-from tgforge._generated.methods import Methods, SyncMethods
+from tgforge._generated.methods import AsyncMethods, Methods
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC_PATH = ROOT / "spec" / "bot_api.json"
@@ -76,7 +76,7 @@ def test_every_spec_type_exists() -> None:
         assert getattr(generated, typedef.name) is getattr(types, typedef.name), typedef.name
 
 
-@pytest.mark.parametrize("mixin", [Methods, SyncMethods], ids=lambda cls: cls.__name__)
+@pytest.mark.parametrize("mixin", [Methods, AsyncMethods], ids=lambda cls: cls.__name__)
 def test_every_spec_method_exists(mixin: type) -> None:
     names = {python_name(method.name) for method in SPEC.methods}
     assert {name for name in vars(mixin) if not name.startswith("_")} == names
@@ -102,7 +102,7 @@ def test_bot_api_version_is_the_spec_version() -> None:
     assert generated.__doc__.startswith(f"Telegram Bot API {SPEC.version} ({SPEC.release_date.isoformat()})")
 
 
-@pytest.mark.parametrize(("name", "other"), [("UpdateKind", "updates.py"), ("Methods", "methods.py")])
+@pytest.mark.parametrize(("name", "other"), [("UpdateKind", "updates.py"), ("AsyncMethods", "methods.py")])
 def test_a_name_exported_by_two_modules_fails_generation(name: str, other: str) -> None:
     error = ErrorDef(name=name, error_code=400, description="x", hint="Do something.")
     with pytest.raises(GenerationError, match=f"'{name}' is exported by both errors.py and {other}"):

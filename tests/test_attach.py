@@ -1,4 +1,4 @@
-"""Tests for ``attach://`` uploads: ``InputFile`` nested in params (DEC-027), for ``Bot`` and ``SyncBot``."""
+"""Tests for ``attach://`` uploads: ``InputFile`` nested in params (DEC-027), for ``Bot`` and ``AsyncBot``."""
 
 from __future__ import annotations
 

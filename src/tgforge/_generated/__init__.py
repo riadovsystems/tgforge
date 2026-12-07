@@ -94,7 +94,7 @@ from tgforge._generated.errors import (
     error_class,
     error_for,
 )
-from tgforge._generated.methods import Methods, SyncMethods
+from tgforge._generated.methods import AsyncMethods, Methods
 from tgforge._generated.types import (
     AcceptedGiftTypes,
     AffiliateInfo,
@@ -531,6 +531,7 @@ __all__ = [
     "Animation",
     "AnswerChatJoinRequestQueryResult",
     "AreaPosition",
+    "AsyncMethods",
     "Audio",
     "BOT_API_VERSION",
     "BackgroundFill",
@@ -975,7 +976,6 @@ __all__ = [
     "SuggestedPostRefunded",
     "SuggestedPostRefundedReason",
     "SwitchInlineQueryChosenChat",
-    "SyncMethods",
     "TelegramError",
     "TerminatedByOtherGetUpdates",
     "TextQuote",

@@ -1,4 +1,4 @@
-"""Tests for the escape hatch ``call()`` of ``Bot`` and ``SyncBot`` (DEC-028) over a fake HTTP layer."""
+"""Tests for the escape hatch ``call()`` of ``Bot`` and ``AsyncBot`` (DEC-028) over a fake HTTP layer."""
 
 from __future__ import annotations
 
@@ -11,9 +11,9 @@ import pytest
 from conftest import TOKEN, FakeUpload, Flavor
 
 from tgforge._generated.errors import ChatNotFound
-from tgforge._generated.methods import Methods, SyncMethods
+from tgforge._generated.methods import AsyncMethods, Methods
 from tgforge._generated.types import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Message
-from tgforge.bot import Bot, SyncBot
+from tgforge.bot import AsyncBot, Bot
 from tgforge.input_file import InputFile
 
 SPEC = Path(__file__).parents[1] / "spec" / "bot_api.json"
@@ -131,9 +131,9 @@ def test_call_does_not_shadow_a_bot_api_method() -> None:
     spec = json.loads(SPEC.read_text(encoding="utf-8"))
     wire_names = {method["name"] for method in spec["methods"]}
     assert "call" not in wire_names
-    assert "call" not in vars(Methods) and "call" not in vars(SyncMethods)
-    assert "call" in vars(Bot) and "call" in vars(SyncBot)
-    assert inspect.iscoroutinefunction(Bot.call) and not inspect.iscoroutinefunction(SyncBot.call)
-    method_param = inspect.signature(Bot.call).parameters["method"]
+    assert "call" not in vars(AsyncMethods) and "call" not in vars(Methods)
+    assert "call" in vars(AsyncBot) and "call" in vars(Bot)
+    assert inspect.iscoroutinefunction(AsyncBot.call) and not inspect.iscoroutinefunction(Bot.call)
+    method_param = inspect.signature(AsyncBot.call).parameters["method"]
     assert method_param.kind is inspect.Parameter.POSITIONAL_ONLY
-    assert inspect.signature(Bot.call) == inspect.signature(SyncBot.call)
+    assert inspect.signature(AsyncBot.call) == inspect.signature(Bot.call)

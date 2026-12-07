@@ -40,6 +40,8 @@ Telegram ever removes something, tgforge follows Telegram.
 
 ## DEC-003. Runtime and typing choices — `active`
 
+→ "Async first; a `SyncBot` next to `Bot`" is replaced in DEC-031 (sync `Bot`, async `AsyncBot`).
+
 Python `>=3.11` (CI matrix up to the newest release); runtime dependencies: `httpx` (transport) and `msgspec`
 (types: `msgspec.Struct(frozen=True, kw_only=True)`); `redis` only as an extra. Async first; a `SyncBot` is generated
 next to `Bot`. Build: hatchling; development: uv; releases: PyPI Trusted Publishing from `release.yml`.
@@ -488,6 +490,8 @@ members); `Iterable[X]` (generators are consumed once and are not encodable by `
 
 ## DEC-018. Sync methods: `SyncMethods` in the same `methods.py` — `active`
 
+→ The mixin names and their order in `methods.py` are replaced in DEC-031 (`Methods` sync, `AsyncMethods` async).
+
 **Shape.** `methods.py` defines a second class, `SyncMethods`, after `Methods`, rendered by the same function with
 `sync=True` (DEC-017): plain `def` methods and a plain `_call` that raises `NotImplementedError`. Names, order,
 parameters, annotations, docstrings and request building are identical; only `async` / `await` differ. Signatures are
@@ -617,6 +621,8 @@ whole anyway, `methods.py` needs `types.py`).
 
 ## DEC-022. `Bot` core: constructor, client injection, `aclose`, decoder cache — `active`
 
+→ The async class name (`AsyncBot`) and its close method (`close_client()`) are replaced in DEC-031.
+
 **Constructor.** `Bot(token, *, base_url="https://api.telegram.org", client=None, transport=None)` in
 `src/tgforge/bot.py`, subclassing `Methods` (DEC-017) and implementing `_call`. Requests are
 `POST <base_url>/bot<token>/<method>` (trailing `/` of `base_url` stripped, so a local Bot API server is just
@@ -701,6 +707,8 @@ original types and attributes; redacting in place keeps them); one `TransportErr
 (timeouts and non-envelope answers need different handling: wait vs. check the proxy).
 
 ## DEC-024. `SyncBot`: shared `_BotCore`, `httpx.Client`, `close_client()` — `active`
+
+→ The class name (`SyncBot` is now `Bot`) and "`Bot` keeps `aclose`" are replaced in DEC-031.
 
 **Shape.** `SyncBot` lives in `src/tgforge/bot.py` next to `Bot` and subclasses `SyncMethods` (DEC-018). Both bots
 subclass a private `_BotCore` (first in the MRO) that holds the token, `base_url` and client ownership and does all
@@ -926,3 +934,32 @@ on the interpreter. The supported range is 3.11+ (DEC-003), and local runs use t
 went unnoticed until CI.
 
 **Consequence.** Local checks before merging also run the test suite on the oldest supported Python (3.11).
+
+## DEC-031. Sync-first naming: `Bot` is sync, `AsyncBot` is async, one API on both — `active`
+
+Maintainer decision (2026-12-07). Replaces the naming parts of DEC-003 ("async first, `SyncBot` next to `Bot`"),
+DEC-018 (mixin names and order), DEC-022 (`Bot` is async, `aclose`) and DEC-024 (`SyncBot`, "`Bot` keeps `aclose`");
+everything else in those entries stands.
+
+**Names.** `tgforge.bot.Bot` is the sync client (`httpx.Client`, `with Bot(token) as bot:`); `tgforge.bot.AsyncBot` is
+the async one (`httpx.AsyncClient`, `async with AsyncBot(token) as bot:`). The generated mixins follow: `Methods` holds
+the plain methods (subclassed by `Bot`) and `AsyncMethods` the `async` ones (subclassed by `AsyncBot`); `methods.py`
+renders `Methods` first, `__all__ = ["Methods", "AsyncMethods"]`, and a spec type named `AsyncMethods` fails
+generation like `Methods`. The generator constants are `METHODS_CLASS` and `ASYNC_METHODS_CLASS`. Older entries
+(DEC-017, DEC-028, DEC-029, …) that say `Bot` for the async class or `SyncBot` for the sync one are read with these
+names.
+
+**One API, `await` aside.** Every public member has the same name and signature on both classes: the generated
+methods, `call()` and the client-closing method `close_client()` (awaited on `AsyncBot`; `aclose` is gone). The
+constructors take the same parameters; only the `httpx` client and transport classes in `client=` / `transport=`
+differ. The context manager is `with` on `Bot` and `async with` on `AsyncBot`. A test compares the public names and
+signatures of both classes and checks that every public member of `AsyncBot` is a coroutine function and none of
+`Bot` is. `close_client` keeps DEC-024's reason: `close` and `log_out` are Bot API methods.
+
+**Reason.** Most first bots and scripts (and agents writing them) run without `asyncio`; the short name should be the
+one that works in a plain script, and `Async*` is the usual prefix for the async twin (`httpx.Client` /
+`httpx.AsyncClient`). One shared close name means switching flavour is adding or removing `await`, nothing else.
+
+**Rejected.** Keeping async `Bot` + `SyncBot` (the maintainer chose sync-first); `aclose()` on `AsyncBot` next to
+`close_client()` on `Bot` (two names for one action); `close_client()` plus an `aclose()` alias (two names again);
+renaming only the bots and keeping `Methods` async (the mixin name would mean the opposite of the bot name).

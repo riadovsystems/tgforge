@@ -1,4 +1,4 @@
-"""Shared fixtures: ``flavor`` runs a transport test against both ``Bot`` and ``SyncBot`` (DEC-024); ``FakeUpload``
+"""Shared fixtures: ``flavor`` runs a transport test against both ``Bot`` and ``AsyncBot`` (DEC-024); ``FakeUpload``
 records multipart requests (DEC-025, DEC-027)."""
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from typing import Any
 import httpx
 import pytest
 
-from tgforge.bot import Bot, SyncBot
+from tgforge.bot import AsyncBot, Bot
 
 TOKEN = "123456789:AAH-secret-token-value_xyz"  # noqa: S105 (a fake token)
 
@@ -25,11 +25,11 @@ Handler = Callable[[httpx.Request], httpx.Response]
 
 
 class Flavor:
-    """One bot class (async ``Bot`` or ``SyncBot``) with helpers that hide ``await`` from the tests."""
+    """One bot class (sync ``Bot`` or ``AsyncBot``) with helpers that hide ``await`` from the tests."""
 
-    def __init__(self, bot_class: type[Bot] | type[SyncBot]) -> None:
+    def __init__(self, bot_class: type[Bot] | type[AsyncBot]) -> None:
         self.bot_class = bot_class
-        self.is_async = bot_class is Bot
+        self.is_async = bot_class is AsyncBot
 
     def __repr__(self) -> str:
         return self.bot_class.__name__
@@ -37,30 +37,30 @@ class Flavor:
     def run(self, handler: Handler | None, *calls: Callable[[Any], Any], **bot_kwargs: Any) -> list[Any]:
         """Opens a bot over ``httpx.MockTransport(handler)`` (or ``bot_kwargs`` alone), makes the calls, closes it.
 
-        Each call gets the bot and returns a coroutine (``Bot``) or a result (``SyncBot``); results are returned.
+        Each call gets the bot and returns a result (``Bot``) or a coroutine (``AsyncBot``); results are returned.
         """
         if handler is not None:
             bot_kwargs["transport"] = httpx.MockTransport(handler)
         if self.is_async:
 
             async def main() -> list[Any]:
-                async with Bot(TOKEN, **bot_kwargs) as bot:
+                async with AsyncBot(TOKEN, **bot_kwargs) as bot:
                     return [await call(bot) for call in calls]
 
             return asyncio.run(main())
-        with SyncBot(TOKEN, **bot_kwargs) as bot:
+        with Bot(TOKEN, **bot_kwargs) as bot:
             return [call(bot) for call in calls]
 
     def run_one(self, handler: Handler, call: Callable[[Any], Any], **bot_kwargs: Any) -> Any:
         return self.run(handler, call, **bot_kwargs)[0]
 
-    def make(self, **bot_kwargs: Any) -> Bot | SyncBot:
+    def make(self, **bot_kwargs: Any) -> Bot | AsyncBot:
         return self.bot_class(TOKEN, **bot_kwargs)
 
-    def close(self, bot: Bot | SyncBot) -> None:
+    def close(self, bot: Bot | AsyncBot) -> None:
         """Closes the bot's HTTP client by the bot's own close method."""
-        if isinstance(bot, Bot):
-            asyncio.run(bot.aclose())
+        if isinstance(bot, AsyncBot):
+            asyncio.run(bot.close_client())
         else:
             bot.close_client()
 
@@ -76,7 +76,7 @@ class Flavor:
             client.close()
 
 
-@pytest.fixture(params=[Bot, SyncBot], ids=["Bot", "SyncBot"])
+@pytest.fixture(params=[Bot, AsyncBot], ids=["Bot", "AsyncBot"])
 def flavor(request: pytest.FixtureRequest) -> Flavor:
     return Flavor(request.param)
 

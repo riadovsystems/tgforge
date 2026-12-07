@@ -25,6 +25,7 @@ from codegen.overrides import load as overrides_load
 from codegen.spec import ArrayOf, Field, Method, OneOf, Primitive, Spec, TypeDef, TypeName, TypeRef, decode
 
 __all__ = [
+    "ASYNC_METHODS_CLASS",
     "ATTACH_PHRASINGS",
     "BASE_ERRORS",
     "DOCS_URL",
@@ -37,7 +38,6 @@ __all__ = [
     "METHOD_LOCALS",
     "RENAMES",
     "RESPONSE_PARAMETERS",
-    "SYNC_METHODS_CLASS",
     "UNION_STRATEGIES",
     "UPDATE_TYPE",
     "UPLOAD_CLASS",
@@ -774,12 +774,12 @@ def _render_dec_hook(hooked: list[UnionPlan]) -> str:
 # --- methods.py (DEC-017) -----------------------------------------------------------------------------------------
 
 METHODS_CLASS = "Methods"
-"""The generated async mixin of every Bot API method; ``Bot`` (stage 3) subclasses it and implements ``_call``."""
-SYNC_METHODS_CLASS = "SyncMethods"
-"""The generated sync mixin, in the same module after ``Methods`` (DEC-018); ``SyncBot`` (stage 3) subclasses it."""
+"""The generated sync mixin of every Bot API method; ``Bot`` subclasses it and implements ``_call`` (DEC-031)."""
+ASYNC_METHODS_CLASS = "AsyncMethods"
+"""The generated async mixin, in the same module after ``Methods``; ``AsyncBot`` subclasses it (DEC-018, DEC-031)."""
 METHOD_LOCALS = frozenset({"self", "params"})
 """Names a generated method body uses; a parameter mapping to one of them fails generation."""
-_METHODS_RESERVED = frozenset({"Any", "Literal", "Sequence", METHODS_CLASS, SYNC_METHODS_CLASS})
+_METHODS_RESERVED = frozenset({"Any", "Literal", "Sequence", METHODS_CLASS, ASYNC_METHODS_CLASS})
 
 
 def parameter_annotation(ref: TypeRef, alias: str | None = None) -> str:
@@ -891,11 +891,11 @@ def _methods_class(spec: Spec, *, sync: bool) -> str:
     call_doc = (
         "Send ``method`` (the docs name) with ``params`` (wire names, ``None`` values already dropped) and decode "
         "the result as ``return_type``.\n\n"
-        "Abstract: the transport (stage 3) implements it; this mixin only builds the requests."
+        "Abstract: the transport implements it; this mixin only builds the requests."
     )
     prefix = "" if sync else "async "
     parts = [
-        f"class {SYNC_METHODS_CLASS if sync else METHODS_CLASS}:\n",
+        f"class {METHODS_CLASS if sync else ASYNC_METHODS_CLASS}:\n",
         docstring(
             "Every Bot API method as "
             + ("a plain" if sync else "an ``async``")
@@ -927,15 +927,15 @@ def _render_methods(spec: Spec) -> str:
             used_types.update(_ref_names(item.type))
             if (method.name, item.name) in aliases:
                 used_aliases.add(aliases[method.name, item.name])
-    body = _methods_class(spec, sync=False) + "\n\n" + _methods_class(spec, sync=True)
+    body = _methods_class(spec, sync=True) + "\n\n" + _methods_class(spec, sync=False)
     uses_upload = UPLOAD_CLASS in used_types
     used_types -= HAND_WRITTEN_TYPES
     typing_names = ["Any"] + (["Literal"] if "Literal[" in body else [])
     parts = [
         HEADER,
         docstring(
-            f"Bot API methods as two mixins: ``{METHODS_CLASS}`` of ``async`` methods for ``Bot`` and "
-            f"``{SYNC_METHODS_CLASS}`` of plain methods for ``SyncBot`` (DEC-017, DEC-018).\n\n"
+            f"Bot API methods as two mixins: ``{METHODS_CLASS}`` of plain methods for ``Bot`` and "
+            f"``{ASYNC_METHODS_CLASS}`` of ``async`` methods for ``AsyncBot`` (DEC-017, DEC-018, DEC-031).\n\n"
             "Each method takes the parameters of the docs, builds the request with wire names, leaves out ``None`` "
             "values and returns ``_call(method, params, return_type)`` (awaited in the async mixin), which the "
             "transport implements. Both mixins have the same methods, signatures and docstrings."
@@ -955,7 +955,7 @@ def _render_methods(spec: Spec) -> str:
         parts += ["\n", first_party]
     parts += [
         "\n",
-        f'__all__ = ["{METHODS_CLASS}", "{SYNC_METHODS_CLASS}"]\n',
+        f'__all__ = ["{METHODS_CLASS}", "{ASYNC_METHODS_CLASS}"]\n',
         "\n\n",
         "def _drop_none(params: dict[str, Any]) -> dict[str, Any]:\n",
         docstring("The request parameters without the ones left at ``None``.", indent=4),

@@ -1,4 +1,4 @@
-"""Tests for ``InputFile`` and multipart uploads of top-level file parameters (DEC-025), for ``Bot`` and ``SyncBot``."""
+"""Tests for ``InputFile`` and multipart uploads of top-level file parameters (DEC-025), for both bots."""
 
 from __future__ import annotations
 

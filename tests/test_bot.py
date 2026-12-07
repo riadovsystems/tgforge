@@ -1,4 +1,4 @@
-"""Tests for the ``Bot`` / ``SyncBot`` core over a fake HTTP layer (``httpx.MockTransport``, recorded answers).
+"""Tests for the ``Bot`` / ``AsyncBot`` core over a fake HTTP layer (``httpx.MockTransport``, recorded answers).
 
 Every behaviour test runs against both classes through the ``flavor`` fixture (``conftest.py``).
 """
@@ -14,7 +14,7 @@ import msgspec
 import pytest
 from conftest import TOKEN, Flavor
 
-from tgforge._generated.methods import Methods, SyncMethods
+from tgforge._generated.methods import AsyncMethods, Methods
 from tgforge._generated.types import (
     BotFullInfo,
     InaccessibleMessage,
@@ -22,7 +22,7 @@ from tgforge._generated.types import (
     InlineKeyboardMarkup,
     Message,
 )
-from tgforge.bot import DEFAULT_BASE_URL, DEFAULT_TIMEOUT, Bot, SyncBot, _BotCore
+from tgforge.bot import DEFAULT_BASE_URL, DEFAULT_TIMEOUT, AsyncBot, Bot, _BotCore
 
 RESPONSES = Path(__file__).parent / "fixtures" / "responses"
 
@@ -183,8 +183,8 @@ def test_token_not_in_repr(flavor: Flavor) -> None:
     flavor.close(bot)
 
 
-@pytest.mark.parametrize(("bot_class", "mixin"), [(Bot, Methods), (SyncBot, SyncMethods)])
-def test_no_hand_written_attribute_shadows_a_method(bot_class: type[Bot] | type[SyncBot], mixin: type) -> None:
+@pytest.mark.parametrize(("bot_class", "mixin"), [(Bot, Methods), (AsyncBot, AsyncMethods)])
+def test_no_hand_written_attribute_shadows_a_method(bot_class: type[Bot] | type[AsyncBot], mixin: type) -> None:
     method_names = {name for name in vars(mixin) if not name.startswith("__")}
     bot = bot_class(TOKEN)
     hand_written_classes = [cls for cls in bot_class.__mro__ if cls not in (mixin, object)]
@@ -196,10 +196,32 @@ def test_no_hand_written_attribute_shadows_a_method(bot_class: type[Bot] | type[
 
 
 def test_both_bots_share_the_core() -> None:
-    assert Bot.__mro__[1] is _BotCore and SyncBot.__mro__[1] is _BotCore
-    assert inspect.iscoroutinefunction(Bot._call) and not inspect.iscoroutinefunction(SyncBot._call)
-    # Only the I/O differs: the constructors take the same keywords.
-    assert list(inspect.signature(Bot).parameters) == list(inspect.signature(SyncBot).parameters)
+    assert Bot.__mro__[1] is _BotCore and AsyncBot.__mro__[1] is _BotCore
+    assert issubclass(Bot, Methods) and issubclass(AsyncBot, AsyncMethods)
+    assert not inspect.iscoroutinefunction(Bot._call) and inspect.iscoroutinefunction(AsyncBot._call)
+
+
+def _public(cls: type) -> set[str]:
+    return {name for name in dir(cls) if not name.startswith("_")}
+
+
+def test_bot_and_async_bot_have_the_same_public_api() -> None:
+    """Sync-first naming (DEC-031): the same public names and signatures on both bots; only ``await`` differs."""
+    assert _public(Bot) == _public(AsyncBot)
+    assert {"call", "close_client", "send_message", "close", "log_out"} <= _public(Bot)
+    for name in sorted(_public(Bot)):
+        sync_member, async_member = getattr(Bot, name), getattr(AsyncBot, name)
+        assert inspect.isfunction(sync_member) and not inspect.iscoroutinefunction(sync_member), name
+        assert inspect.iscoroutinefunction(async_member), name
+        assert inspect.signature(sync_member) == inspect.signature(async_member), name
+    # The context managers: `with Bot(...)` and `async with AsyncBot(...)`.
+    assert hasattr(Bot, "__enter__") and hasattr(Bot, "__exit__") and not hasattr(Bot, "__aenter__")
+    assert hasattr(AsyncBot, "__aenter__") and hasattr(AsyncBot, "__aexit__") and not hasattr(AsyncBot, "__enter__")
+    # The constructors take the same parameters; only the httpx client and transport classes differ.
+    sync_init, async_init = inspect.signature(Bot), inspect.signature(AsyncBot)
+    assert [(p.name, p.kind, p.default) for p in sync_init.parameters.values()] == [
+        (p.name, p.kind, p.default) for p in async_init.parameters.values()
+    ]
 
 
 def test_error_answer_raises(flavor: Flavor) -> None:
