@@ -163,7 +163,12 @@ def _prepare(connection: sqlite3.Connection) -> None:
 
 class _transaction:
     """``BEGIN IMMEDIATE`` … ``COMMIT``, or ``ROLLBACK`` on any exception (the write lock is taken at once, so two
-    processes creating the table or writing never deadlock on an upgrade from a read lock)."""
+    processes creating the table or writing never deadlock on an upgrade from a read lock).
+
+    The transaction never outlives the block: a failed ``COMMIT`` (``database is locked`` while another process keeps
+    reading past the busy timeout) leaves it open in SQLite, so it is rolled back before the error is raised; and a
+    ``ROLLBACK`` is issued only while a transaction is open, since SQLite rolls some errors back itself and a second
+    ``ROLLBACK`` would replace the original error with "no transaction is active"."""
 
     __slots__ = ("_connection",)
 
@@ -177,6 +182,14 @@ class _transaction:
         self, exc_type: type[BaseException] | None, exc: BaseException | None, traceback: TracebackType | None
     ) -> None:
         if exc_type is None:
-            self._connection.execute("COMMIT")
+            try:
+                self._connection.execute("COMMIT")
+            except BaseException:
+                self._rollback()
+                raise
         else:
+            self._rollback()
+
+    def _rollback(self) -> None:
+        if self._connection.in_transaction:
             self._connection.execute("ROLLBACK")

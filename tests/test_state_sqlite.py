@@ -336,3 +336,41 @@ def test_a_write_and_its_sweep_are_one_transaction(tmp_path: Path) -> None:
         with pytest.raises(sqlite3.IntegrityError, match="sweep refused"):
             storage.set("1:1", b"lost")
         assert rows(path)[0] == ("1:1", b"kept", 1010.0)  # the replace was rolled back with the sweep
+
+
+def test_a_failed_commit_leaves_no_transaction_open(tmp_path: Path) -> None:
+    path = tmp_path / "bot.db"
+    with SqliteStorage(path) as storage:
+        storage.set("1:1", b"before")
+        storage._connect().execute("PRAGMA busy_timeout = 50")
+        reader = sqlite3.connect(path, isolation_level=None)
+        reader.execute("BEGIN")
+        assert reader.execute("SELECT value FROM tgforge_state").fetchall() == [(b"before",)]  # holds a read lock
+        with pytest.raises(sqlite3.OperationalError, match="locked"):
+            storage.set("1:1", b"blocked")  # COMMIT cannot get the exclusive lock
+        assert not storage._connect().in_transaction
+        reader.execute("COMMIT")
+        reader.close()
+        assert storage.get("1:1") == b"before"  # the failed write was rolled back
+        storage.set("1:1", b"after")
+        storage.delete("1:2")
+        assert storage.get("1:1") == b"after"
+    assert rows(path) == [("1:1", b"after", None)]
+
+
+def test_an_error_sqlite_rolled_back_itself_is_raised_unchanged(tmp_path: Path) -> None:
+    path = tmp_path / "bot.db"
+    with SqliteStorage(path) as storage:
+        storage.set("1:1", b"kept")
+        with sqlite3.connect(path) as connection:  # RAISE(ROLLBACK) ends the transaction inside SQLite
+            connection.execute(
+                "CREATE TRIGGER refuse BEFORE INSERT ON tgforge_state WHEN new.key = '9:9' "
+                "BEGIN SELECT RAISE(ROLLBACK, 'insert refused'); END"
+            )
+        connection.close()
+        with pytest.raises(sqlite3.IntegrityError, match="insert refused"):
+            storage.set("9:9", b"x")
+        assert not storage._connect().in_transaction
+        storage.set("1:1", b"still usable")
+        assert storage.get("1:1") == b"still usable"
+        assert storage.get("9:9") is None

@@ -2996,6 +2996,11 @@ missing (not deleted on read: a read stays a read); every write (`set` or `delet
 rolls the write back. `clock=` defaults to `time.time`, not `time.monotonic` (MemoryStorage's): the stored time must
 mean the same to the next process.
 
+**Failed transactions.** A write transaction never outlives the call: a failed `COMMIT` (`database is locked` while another
+process keeps reading past the busy timeout) leaves it open in SQLite, holding the write lock and making every later
+write fail, so it is rolled back before the error is raised; `ROLLBACK` is issued only while `in_transaction`, since
+SQLite rolls some errors back itself and a second `ROLLBACK` would replace the original error.
+
 **Closing.** `close()` (idempotent) and a context manager; any use after `close()` is a `RuntimeError`, even when the
 storage was never opened. The bots never close a storage: the application that made it does.
 
