@@ -70,7 +70,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     generated code, that regenerating into a temp dir yields identical bytes, and that `ruff check` / `ruff format
     --check` pass on it; a CI step that fails on a stale `_generated/`. Verified by the tests and a clean
     `git status` after regeneration.
-- [ ] Stage 3 — transport.
+- [x] Stage 3 — transport.
   - [x] `Bot` core (async): `httpx` becomes a runtime dependency (DEC-003); `src/tgforge/bot.py` with
     `Bot(token, *, base_url=…)` subclassing `Methods` and implementing `_call(method, params, return_type)`
     (DEC-017): params encoded as a JSON body with `msgspec` (structs with `omit_defaults`, tag class variables,
@@ -153,7 +153,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     token (stage 7 `bot.download()` streams bytes and exposes no file URL). Verified by tests that capture
     `logging` at DEBUG for `httpx`/`httpcore` during calls, errors and timeouts and find no token anywhere, for both
     bots.
-  - [ ] Package surface, rule (b) chosen by the maintainer (2026-12-07): top-level `tgforge` exports only `Bot`,
+  - [x] Package surface, rule (b) chosen by the maintainer (2026-12-07): top-level `tgforge` exports only `Bot`,
     `AsyncBot`, `InputFile` and the version names; public submodules `tgforge.types`, `tgforge.errors` (generated
     errors plus the transport errors), `tgforge.enums`, `tgforge.updates` re-export from `_generated` / hand-written
     modules so IDEs show where a name lives. `BOT_API_VERSION` stays `None` until the first generated release

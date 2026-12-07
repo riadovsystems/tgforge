@@ -1,10 +1,29 @@
 """tgforge — Telegram Bot API for Python.
 
-Early development: the package name is reserved and the API is not implemented yet.
+Early development: every Bot API method and type is generated and callable, with no dispatcher yet::
+
+    from tgforge import Bot, InputFile
+    from tgforge.types import InlineKeyboardButton, InlineKeyboardMarkup
+
+    with Bot(token) as bot:
+        button = InlineKeyboardButton(text="Docs", url="https://core.telegram.org/bots/api")
+        bot.send_message("Hi", chat_id=chat_id, reply_markup=InlineKeyboardMarkup(inline_keyboard=[[button]]))
+        bot.send_photo(InputFile("cat.jpg"), chat_id=chat_id)
+
+The top level holds only the clients and the version (DEC-033): :class:`Bot` (sync), :class:`AsyncBot` (the same
+methods, awaited), :class:`InputFile` for uploads. Everything else lives in a public submodule: ``tgforge.types``,
+``tgforge.errors``, ``tgforge.enums``, ``tgforge.updates``.
 See https://github.com/riadovsystems/tgforge for the roadmap.
 """
 
-__all__ = ["BOT_API_VERSION", "__version__"]
+from tgforge import enums as enums
+from tgforge import errors as errors
+from tgforge import types as types
+from tgforge import updates as updates
+from tgforge.bot import AsyncBot, Bot
+from tgforge.input_file import InputFile
+
+__all__ = ["BOT_API_VERSION", "AsyncBot", "Bot", "InputFile", "__version__"]
 
 __version__ = "0.0.1"
 

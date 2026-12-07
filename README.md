@@ -2,7 +2,10 @@
 
 **Telegram Bot API for Python — the whole API, fully typed, updated the day Telegram ships a new version.**
 
-> ⚠️ Early development. The name is reserved on PyPI; the API below is the design target, not working code yet.
+> ⚠️ Early development, not released yet (PyPI holds a placeholder). What works now: every Bot API method and type,
+> generated from the docs, on a sync `Bot` and an async `AsyncBot`, file uploads and typed errors. Not there yet:
+> handlers and polling (the dispatcher), shortcuts such as `msg.reply()`, state, `MockBot`, `llms.txt`, the `doc`
+> CLI and the daily auto-update.
 > Roadmap: [docs/dev/ROADMAP.md](https://github.com/riadovsystems/tgforge/blob/main/docs/dev/ROADMAP.md).
 
 ## Why
@@ -12,37 +15,46 @@
 - **Same-day updates.** A daily job detects a new Bot API release, regenerates the code and opens a pull request.
 - **Names you already know.** `sendMessage` → `bot.send_message`, parameters exactly as in the
   [official docs](https://core.telegram.org/bots/api). Conveniences live on top and never rename the base API.
-- **Simple.** One `bot` object, filters as decorator arguments, no magic.
+- **Simple.** One `bot` object, sync or async with the same names, no magic.
 - **Built for humans and AI agents.** Full type hints, docstrings from the official docs, `py.typed`, `llms.txt`,
   an offline `python -m tgforge doc <method>` reference and a `MockBot` for tests.
 
-## Design target
+## What works now
+
+Direct Bot API calls. `Bot` is the sync client; `AsyncBot` has the same methods and parameters, awaited.
 
 ```python
-from tgforge import Bot, CallbackQuery, Context, Message, btn, inline
+from tgforge import Bot, InputFile
+from tgforge.errors import BotBlocked
+from tgforge.types import InlineKeyboardButton, InlineKeyboardMarkup
 
-bot = Bot(TOKEN)
-
-
-@bot.on_message(commands=["start"])
-async def start(msg: Message):
-    await msg.reply("Hi! What's your name?", reply_markup=inline([[btn("Skip", data="skip")]]))
-    await bot.state(msg).set("waiting_name")
-
-
-@bot.on_message(state="waiting_name")
-async def got_name(msg: Message, ctx: Context):  # ctx is optional: declare it only when you need it
-    await ctx.state.clear()
-    await bot.send_message(chat_id=msg.chat.id, text=f"Nice to meet you, {msg.text}")
-
-
-@bot.on_callback(data="skip")
-async def skip(cb: CallbackQuery):  # callback queries are answered automatically
-    await bot.state(cb).clear()
-
-
-bot.run_polling()
+with Bot(TOKEN) as bot:
+    keyboard = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="Track", url="https://example.com")]])
+    bot.send_message("Your order is ready", chat_id=CHAT_ID, reply_markup=keyboard)
+    try:
+        bot.send_photo(InputFile("receipt.png"), chat_id=CHAT_ID, caption="Receipt")
+    except BotBlocked:
+        pass  # the user blocked the bot
 ```
+
+```python
+import asyncio
+
+from tgforge import AsyncBot
+
+
+async def main() -> None:
+    async with AsyncBot(TOKEN) as bot:
+        me = await bot.get_me()
+        await bot.send_message(f"Hi, I am {me.first_name}", chat_id=CHAT_ID)
+
+
+asyncio.run(main())
+```
+
+The top level holds only `Bot`, `AsyncBot`, `InputFile` and the version; everything else is in `tgforge.types`,
+`tgforge.errors`, `tgforge.enums` and `tgforge.updates`. A method that tgforge does not know yet is one call away:
+`bot.call("newMethod", chat_id=CHAT_ID)` returns the plain decoded JSON.
 
 ## Versioning
 

@@ -593,6 +593,8 @@ ROADMAP layout names `overrides.yaml`); `ruamel.yaml` (heavier, `msgspec.yaml` a
 
 ## DEC-021. `_generated/__init__.py`: flat re-exports, one owner per name; CI rejects a stale package — `active`
 
+→ What the top-level `tgforge` package exposes (left open here) is settled in DEC-033.
+
 **Re-exports.** `__init__.py` imports every public name (the `__all__` of each rendered module: `enums`, `errors`,
 `methods`, `types`, `updates`, later `shortcuts`) with one explicit `from tgforge._generated.<module> import …` per
 module, and defines `BOT_API_VERSION`, the spec's version (`"10.5"`). Its `__all__` is generated: those names plus
@@ -1026,3 +1028,42 @@ level to `WARNING` (changes the user's logging config and hides useful records);
 handlers (handlers are the user's, and records of child loggers would be rewritten everywhere);
 `logging.setLogRecordFactory` (process-global, replaces a factory the user may have set); dropping the `request` from
 `httpx` errors (`httpx` raises `RuntimeError` on access, breaking code that reads `exc.request.method`).
+
+## DEC-033. Package surface: clients at the top level, everything else in public submodules — `active`
+
+Maintainer decision (2026-12-07, rule (b) of the options listed in the backlog). Settles what DEC-021 deferred.
+
+**Top level.** `tgforge.__all__` is exactly `Bot`, `AsyncBot`, `InputFile`, `__version__` and `BOT_API_VERSION` (still
+`None` until the first generated release, DEC-002). The package also imports its public submodules as attributes
+(`from tgforge import types as types`, …), so `import tgforge` then `tgforge.errors.BotBlocked` works; they are not
+in `__all__`, so `from tgforge import *` gives only the five names.
+
+**Public submodules.** `tgforge.types` (every Bot API type and `dec_hook`), `tgforge.enums` (the `Literal` aliases),
+`tgforge.updates` (`UpdateKind`, the kind → payload mapping, `update_kind_payload`) and `tgforge.errors` (the
+generated `TelegramError` hierarchy with `error_for` / `error_class`, plus the transport errors `TransportError`,
+`NetworkError`, `TimedOut`, `BadResponse` of `tgforge.transport`). Each is a short hand-written module:
+`from tgforge._generated.<module> import *` and `__all__ += <module>.__all__` (plus the explicit transport names in
+`errors`), so its public set is the defining module's `__all__` and cannot drift as the spec grows; objects are
+re-exported unchanged, so `isinstance` and `except` work with either import path and an IDE jumps to the definition.
+`__all__ += module.__all__` is a form type checkers (pyright) understand for re-exports. Not public: the generated
+mixins `Methods` / `AsyncMethods` (reach them through the bots), `tgforge.transport`'s token helpers, and
+`tgforge._generated` itself (internal; its flat namespace stays the import site of the hand-written layer, DEC-021).
+`InputFile` stays at the top level only (`tgforge.input_file` remains its defining module, DEC-016). Later stages put
+new public names in the matching submodule (e.g. shortcuts on the types they extend) or add a submodule; the top level
+grows only by maintainer decision.
+
+**Checks.** `tests/test_package.py`: the top level's `__all__` is exactly the agreed names; every submodule's `__all__`
+is the union of its defining modules' `__all__` with no duplicates, and each name (also via `import *`) is the very
+object of its defining module; internal names stay out. `tests/test_end_to_end.py`: `with Bot(...)` and
+`async with AsyncBot(...)` send a message with an inline keyboard, a photo upload and get a `ChatNotFound`, using only
+public imports, over `httpx.MockTransport`.
+
+**Reason.** The Bot API has 400+ types and 30+ errors; a flat top level would mix them with the clients and make every
+new Bot API type a top-level name. Submodules group names by role, as in the Bot API docs, and keep the top level
+stable. Star imports from the generated modules keep the hand-written files constant across Bot API versions.
+
+**Rejected.** (a) A flat `tgforge` with every generated name (the maintainer chose (b)); (c) only the clients now and
+the rest later (users need the types today for keyboards and media); explicit name lists in the public modules
+(426 type names copied by hand, drifting at every Bot API release) or generated into `src/tgforge/` (the generator
+would write outside `_generated/` for no gain over `__all__ +=`); `tgforge.types` re-exporting `InputFile` (one name,
+one public place).
