@@ -1,9 +1,15 @@
-"""Shared fixtures: ``flavor`` runs a transport test against both ``Bot`` and ``SyncBot`` (DEC-024)."""
+"""Shared fixtures: ``flavor`` runs a transport test against both ``Bot`` and ``SyncBot`` (DEC-024); ``FakeUpload``
+records multipart requests (DEC-025, DEC-027)."""
 
 from __future__ import annotations
 
 import asyncio
+import email.parser
+import email.policy
 from collections.abc import Callable
+from dataclasses import dataclass
+from email.message import EmailMessage
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -12,6 +18,8 @@ import pytest
 from tgforge.bot import Bot, SyncBot
 
 TOKEN = "123456789:AAH-secret-token-value_xyz"  # noqa: S105 (a fake token)
+
+RESPONSES = Path(__file__).parent / "fixtures" / "responses"
 
 Handler = Callable[[httpx.Request], httpx.Response]
 
@@ -71,3 +79,51 @@ class Flavor:
 @pytest.fixture(params=[Bot, SyncBot], ids=["Bot", "SyncBot"])
 def flavor(request: pytest.FixtureRequest) -> Flavor:
     return Flavor(request.param)
+
+
+@dataclass
+class Part:
+    filename: str | None
+    content_type: str | None
+    content: bytes
+
+
+class FakeUpload:
+    """Answers with a recorded JSON file and keeps the requests (multipart bodies read in full)."""
+
+    def __init__(self, answer: str) -> None:
+        self.answer = answer
+        self.requests: list[httpx.Request] = []
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        request.read()
+        self.requests.append(request)
+        body = (RESPONSES / self.answer).read_bytes()
+        return httpx.Response(200, content=body, headers={"Content-Type": "application/json"})
+
+    @property
+    def parts(self) -> dict[str, Part]:
+        """The multipart body of the single request: form field name → part."""
+        assert len(self.requests) == 1
+        request = self.requests[0]
+        content_type = request.headers["content-type"]
+        assert content_type.startswith("multipart/form-data; boundary=")
+        raw = f"Content-Type: {content_type}\r\n\r\n".encode() + request.content
+        message = email.parser.BytesParser(policy=email.policy.HTTP).parsebytes(raw)
+        assert isinstance(message, EmailMessage)
+        assert message.is_multipart()
+        parts: dict[str, Part] = {}
+        for part in message.iter_parts():
+            assert isinstance(part, EmailMessage)
+            name = part.get_param("name", header="content-disposition")
+            assert isinstance(name, str)
+            assert name not in parts
+            filename = part.get_filename()
+            payload = part.get_payload(decode=True)
+            assert isinstance(payload, bytes)
+            parts[name] = Part(filename, part.get("content-type") if filename else None, payload)
+        return parts
+
+    def fields(self) -> dict[str, str]:
+        """Parts without a filename, as text."""
+        return {name: part.content.decode() for name, part in self.parts.items() if part.filename is None}

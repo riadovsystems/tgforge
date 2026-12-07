@@ -764,8 +764,7 @@ request is the JSON body of DEC-022; with one or more it is `multipart/form-data
 with its `filename` and `content_type`. Every other parameter is a form field: a `str` as it is, anything else as its
 `msgspec` JSON text — integers `384719265`, booleans `true` / `false`, structs (`reply_markup`) and lists
 (`caption_entities`) as JSON — which is how the Bot API reads form fields. `None` values were already dropped by the
-generated methods. `InputFile` nested in structs (`InputMedia*`, `attach://`) is a later item; until then such a value
-is not encodable and `msgspec` raises.
+generated methods. `InputFile` nested in structs (`InputMedia*`, `attach://`) is DEC-027.
 
 **Reason.** One class with one argument matches the docs' single `InputFile` type and the generated annotations
 (`InputFile | str`); type-based dispatch is unambiguous because a `str` means a path only inside `InputFile`, while a
@@ -808,5 +807,38 @@ annotation-only choice also widens the spec format. Listing the fields in `overr
 go stale when Telegram adds a media type, while the docs wording already identifies them. Typing them `InputFile`
 only: a `file_id` or URL in a media group would no longer type-check.
 
-**Consequence.** Until the `attach://` upload item lands, encoding a struct that holds an `InputFile` still raises
-(DEC-025); that item turns each nested `InputFile` into `"attach://<name>"` plus a multipart part.
+**Consequence.** The transport turns each nested `InputFile` into `"attach://<name>"` plus a multipart part
+(DEC-027).
+
+## DEC-027. `attach://` uploads: nested `InputFile` encoded by an `enc_hook`, parts `file1`, `file2`, … — `active`
+
+**Encoding.** `_BotCore._request` (DEC-024, both bots) builds a private `_Attachments` per request: a
+`msgspec.json.Encoder` whose `enc_hook` turns every `InputFile` it meets inside a value (structs, lists, at any depth)
+into the string `"attach://<name>"` and keeps the file under `<name>`. No walk over the params and no copy of the
+frozen structs: `msgspec` calls the hook exactly where an `InputFile` sits. Any other unsupported object still raises
+`TypeError` (`Encoding objects of type … is unsupported`, as `msgspec` words it) before anything is sent.
+
+**Body.** Without a top-level `InputFile` the params are first encoded as the JSON body; if the hook met no file, that
+JSON body is sent as before (DEC-022). Otherwise the request is `multipart/form-data` as in DEC-025: each non-file
+parameter is a form field (`str` as is, anything else as JSON encoded by the same hook, so `media` holds the
+`attach://` references), each file a part with its `filename` and `content_type`. Top-level files come first, in
+parameter order, then nested ones in encoding order. Files are read when the request is built (DEC-025).
+
+**Names.** Nested files are named `file1`, `file2`, … in the order met, skipping any name that is a parameter of the
+request (a form field and a part with one name would be ambiguous) or already taken. Names are per request, so the
+same media sent twice gets the same names. **One object, one part:** the hook keys files by object identity, so an
+`InputFile` used twice in a request (two `InputMedia` items, or a top-level parameter also referenced in a struct) is
+sent once and every use points to the same part; a top-level file keeps its parameter name (`attach://thumbnail`).
+This also matters for streams, which can be read only once (DEC-025). Two distinct `InputFile` objects with the same
+contents are two parts: comparing contents would need reading everything first.
+
+**Reason.** The `enc_hook` is the one place where `msgspec` already visits every value, so nested files of any
+current or future `InputMedia*`-like type (DEC-026) work without a list of types or fields in the transport. Short
+generic names keep the body readable and are valid multipart names; reserving the parameter names keeps the Bot API's
+lookup by part name unambiguous.
+
+**Rejected.** Walking the params with `msgspec.structs.replace` to swap files for strings (a second traversal that
+must know every container type); a list of attach-capable fields in the transport (duplicates DEC-026 and goes stale);
+random or UUID part names (non-deterministic bodies, harder tests, no benefit inside one request); naming parts after
+the files' `filename` (not unique, may hold characters that need escaping); sending a repeated `InputFile` once per use
+(a stream would be empty the second time).

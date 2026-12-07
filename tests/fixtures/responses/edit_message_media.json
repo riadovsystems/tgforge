@@ -1,0 +1,21 @@
+{
+  "ok": true,
+  "result": {
+    "message_id": 4109,
+    "from": {"id": 7301846529, "is_bot": true, "first_name": "Order Desk", "username": "order_desk_bot"},
+    "chat": {"id": 384719265, "first_name": "Taras", "username": "taras_m", "type": "private"},
+    "date": 1765112460,
+    "edit_date": 1765113120,
+    "video": {
+      "file_id": "BAACAgIAAxkDAAIQDWc0bB2vX1Qp8sT2kHf3nYb7uRjL",
+      "file_unique_id": "AgADfVcAAkNpiUk",
+      "width": 640,
+      "height": 360,
+      "duration": 4,
+      "file_name": "unboxing.mp4",
+      "mime_type": "video/mp4",
+      "file_size": 48211
+    },
+    "caption": "Order #17: unboxing"
+  }
+}

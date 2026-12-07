@@ -1,0 +1,36 @@
+{
+  "ok": true,
+  "result": [
+    {
+      "message_id": 4120,
+      "from": {"id": 7301846529, "is_bot": true, "first_name": "Order Desk", "username": "order_desk_bot"},
+      "chat": {"id": 384719265, "first_name": "Taras", "username": "taras_m", "type": "private"},
+      "date": 1765113000,
+      "media_group_id": "13874152003961577",
+      "photo": [
+        {"file_id": "AgACAgIAAxkDAAIQGGc0bA1Pk7nV0aQ2", "file_unique_id": "AQADgOQxG0NpiUl4", "file_size": 1206, "width": 90, "height": 67}
+      ],
+      "caption": "Order #17: front and back"
+    },
+    {
+      "message_id": 4121,
+      "from": {"id": 7301846529, "is_bot": true, "first_name": "Order Desk", "username": "order_desk_bot"},
+      "chat": {"id": 384719265, "first_name": "Taras", "username": "taras_m", "type": "private"},
+      "date": 1765113000,
+      "media_group_id": "13874152003961577",
+      "photo": [
+        {"file_id": "AgACAgIAAxkDAAIQGWc0bA1Pk7nV0aQ3", "file_unique_id": "AQADgeQxG0NpiUl4", "file_size": 1188, "width": 90, "height": 67}
+      ]
+    },
+    {
+      "message_id": 4122,
+      "from": {"id": 7301846529, "is_bot": true, "first_name": "Order Desk", "username": "order_desk_bot"},
+      "chat": {"id": 384719265, "first_name": "Taras", "username": "taras_m", "type": "private"},
+      "date": 1765113000,
+      "media_group_id": "13874152003961577",
+      "photo": [
+        {"file_id": "AgACAgIAAxkDAAIQDWc0aX5v1Qp8sT2kHf3nYb7uRjLmAAJx5DEbQ2mJSZr0aQAB", "file_unique_id": "AQADceQxG0NpiUl4", "file_size": 1206, "width": 90, "height": 67}
+      ]
+    }
+  ]
+}

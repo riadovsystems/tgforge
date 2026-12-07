@@ -115,7 +115,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     DEC-013 (an unknown wording near `attach://` fails generation), and such a field on a received type (DEC-016)
     fails generation. DEC entry (generator rule vs spec flag vs `overrides.yaml`); regenerate `_generated/`.
     Verified by generator unit tests, the list of affected fields at 10.5 and the completeness/reproducibility test.
-  - [ ] `attach://` uploads: an `InputFile` nested anywhere in the params (inside `InputMedia*` of
+  - [x] `attach://` uploads: an `InputFile` nested anywhere in the params (inside `InputMedia*` of
     `send_media_group` / `edit_message_media`, `InputPaidMedia`, `InputSticker` of `create_new_sticker_set` /
     `add_sticker_to_set`, `InputProfilePhoto`, `InputStoryContent`) is encoded as `"attach://<name>"` with the file
     sent as its own part (e.g. an `enc_hook` collecting files while the params are JSON-encoded); names are unique per

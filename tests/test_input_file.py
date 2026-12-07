@@ -2,22 +2,15 @@
 
 from __future__ import annotations
 
-import email.parser
-import email.policy
 import io
 import json
-from dataclasses import dataclass
-from email.message import EmailMessage
 from pathlib import Path
 
-import httpx
 import pytest
-from conftest import Flavor
+from conftest import FakeUpload, Flavor, Part
 
 from tgforge._generated.types import InlineKeyboardButton, InlineKeyboardMarkup, Message
 from tgforge.input_file import DEFAULT_CONTENT_TYPE, DEFAULT_FILENAME, InputFile
-
-RESPONSES = Path(__file__).parent / "fixtures" / "responses"
 
 PHOTO = b"\x89PNG\r\n\x1a\n fake photo bytes \x00\xff"
 PDF = b"%PDF-1.7 fake invoice\r\n--not-a-boundary--\r\n"
@@ -129,54 +122,6 @@ def test_repr_has_no_contents() -> None:
 
 
 # --- multipart over the fake HTTP layer ------------------------------------------------------------------------------
-
-
-@dataclass
-class Part:
-    filename: str | None
-    content_type: str | None
-    content: bytes
-
-
-class FakeUpload:
-    """Answers with a recorded JSON file and keeps the requests (multipart bodies read in full)."""
-
-    def __init__(self, answer: str) -> None:
-        self.answer = answer
-        self.requests: list[httpx.Request] = []
-
-    def __call__(self, request: httpx.Request) -> httpx.Response:
-        request.read()
-        self.requests.append(request)
-        body = (RESPONSES / self.answer).read_bytes()
-        return httpx.Response(200, content=body, headers={"Content-Type": "application/json"})
-
-    @property
-    def parts(self) -> dict[str, Part]:
-        """The multipart body of the single request: form field name → part."""
-        assert len(self.requests) == 1
-        request = self.requests[0]
-        content_type = request.headers["content-type"]
-        assert content_type.startswith("multipart/form-data; boundary=")
-        raw = f"Content-Type: {content_type}\r\n\r\n".encode() + request.content
-        message = email.parser.BytesParser(policy=email.policy.HTTP).parsebytes(raw)
-        assert isinstance(message, EmailMessage)
-        assert message.is_multipart()
-        parts: dict[str, Part] = {}
-        for part in message.iter_parts():
-            assert isinstance(part, EmailMessage)
-            name = part.get_param("name", header="content-disposition")
-            assert isinstance(name, str)
-            assert name not in parts
-            filename = part.get_filename()
-            payload = part.get_payload(decode=True)
-            assert isinstance(payload, bytes)
-            parts[name] = Part(filename, part.get("content-type") if filename else None, payload)
-        return parts
-
-    def fields(self) -> dict[str, str]:
-        """Parts without a filename, as text."""
-        return {name: part.content.decode() for name, part in self.parts.items() if part.filename is None}
 
 
 @pytest.mark.parametrize("kind", ["path", "bytes", "stream"])

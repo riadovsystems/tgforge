@@ -1,7 +1,8 @@
 """``Bot`` and ``SyncBot``: the transport behind the generated ``Methods`` / ``SyncMethods`` (DEC-017, DEC-018).
 
 Every generated method builds its wire-named parameters and calls ``_call``, which encodes them as a JSON body with
-``msgspec`` (``multipart/form-data`` when a parameter is an :class:`~tgforge.input_file.InputFile`, DEC-025),
+``msgspec`` (``multipart/form-data`` when a parameter is an :class:`~tgforge.input_file.InputFile`, DEC-025, or holds
+one nested in a struct, sent as ``attach://<name>``, DEC-027),
 POSTs them to ``<base_url>/bot<token>/<method>``, reads the ``{"ok": …, "result": …}`` envelope and decodes
 ``result`` into the method's return type with :func:`tgforge._generated.types.dec_hook` (DEC-016, DEC-022).
 Both bots share that code in ``_BotCore``; only the HTTP call differs (DEC-024).
@@ -32,8 +33,6 @@ DEFAULT_BASE_URL: Final = "https://api.telegram.org"
 
 DEFAULT_TIMEOUT: Final = httpx.Timeout(30.0, connect=10.0)
 """Timeouts of the HTTP client the bot creates; ``getUpdates`` adds its own long-polling ``timeout`` to ``read``."""
-
-_ENCODER: Final = msgspec.json.Encoder()
 
 
 class _Envelope(msgspec.Struct):
@@ -70,13 +69,45 @@ class _Request(NamedTuple):
     files: dict[str, tuple[str, bytes, str]] | None = None
 
 
-def _form_value(value: Any) -> str:
-    """A non-file parameter as a multipart form field.
+_ATTACH_PREFIX: Final = "attach://"
+"""How a struct field refers to a file sent as its own multipart part (``attach://<part name>``)."""
 
-    Strings are sent as they are; anything else (numbers, booleans, structs, lists) as JSON text, which is how the Bot
-    API reads form fields.
+_ATTACH_NAME: Final = "file{}"
+"""Part names of nested files: ``file1``, ``file2``, …, skipping any parameter name of the request."""
+
+
+class _Attachments:
+    """The files of one request: top-level file parameters and ``InputFile`` values nested in structs (DEC-027).
+
+    :meth:`encode` encodes a value as JSON and replaces every nested ``InputFile`` with ``"attach://<name>"``, keeping
+    the file under that part name. Names are unique in the request and never equal a parameter name; the same
+    ``InputFile`` object gets one name and is sent once, also when it is a top-level parameter as well.
     """
-    return value if isinstance(value, str) else _ENCODER.encode(value).decode()
+
+    def __init__(self, params: dict[str, Any]) -> None:
+        self._reserved = set(params)
+        self._names: dict[int, str] = {}
+        self.files: dict[str, InputFile] = {}
+        for name, value in params.items():
+            if isinstance(value, InputFile) and id(value) not in self._names:
+                self._names[id(value)] = name
+                self.files[name] = value
+        self._encoder = msgspec.json.Encoder(enc_hook=self._enc_hook)
+
+    def encode(self, value: Any) -> bytes:
+        return self._encoder.encode(value)
+
+    def _enc_hook(self, obj: Any) -> str:
+        if not isinstance(obj, InputFile):
+            raise TypeError(f"Encoding objects of type {type(obj).__name__} is unsupported")
+        name = self._names.get(id(obj))
+        if name is None:
+            number = len(self.files) + 1
+            while (name := _ATTACH_NAME.format(number)) in self._reserved or name in self.files:
+                number += 1
+            self._names[id(obj)] = name
+            self.files[name] = obj
+        return _ATTACH_PREFIX + name
 
 
 def _timeout(method: str, params: dict[str, Any], timeout: httpx.Timeout) -> httpx.Timeout:
@@ -107,20 +138,25 @@ class _BotCore:
     def _request(self, method: str, params: dict[str, Any], client_timeout: httpx.Timeout) -> _Request:
         """URL, body, headers and timeouts of a call of ``method`` with wire-named ``params``.
 
-        The body is JSON, or ``multipart/form-data`` when a parameter value is an ``InputFile``: each file is a part
-        named after its parameter, read now (DEC-025); every other parameter is a form field (:func:`_form_value`).
+        The body is JSON, or ``multipart/form-data`` when there is a file to send: a top-level ``InputFile`` is a part
+        named after its parameter (DEC-025); an ``InputFile`` nested in a struct or list is encoded as
+        ``"attach://<name>"`` and sent as the part ``<name>`` (DEC-027). Files are read now, each object once. Every
+        other parameter is a form field: a ``str`` as it is, anything else as JSON text, which is how the Bot API reads
+        form fields.
         """
         url = f"{self._base_url}/bot{self._token}/{method}"
         timeout = _timeout(method, params, client_timeout)
-        if not any(isinstance(value, InputFile) for value in params.values()):
-            return _Request(url, {"Content-Type": "application/json"}, timeout, content=_ENCODER.encode(params))
-        data: dict[str, str] = {}
-        files: dict[str, tuple[str, bytes, str]] = {}
-        for name, value in params.items():
-            if isinstance(value, InputFile):
-                files[name] = (value.filename, value._read(), value.content_type)
-            else:
-                data[name] = _form_value(value)
+        attachments = _Attachments(params)
+        if not attachments.files:
+            content = attachments.encode(params)
+            if not attachments.files:
+                return _Request(url, {"Content-Type": "application/json"}, timeout, content=content)
+        data = {
+            name: value if isinstance(value, str) else attachments.encode(value).decode()
+            for name, value in params.items()
+            if not isinstance(value, InputFile)
+        }
+        files = {name: (file.filename, file._read(), file.content_type) for name, file in attachments.files.items()}
         return _Request(url, {}, timeout, data=data, files=files)
 
     def _parse(self, method: str, response: httpx.Response, return_type: Any) -> Any:

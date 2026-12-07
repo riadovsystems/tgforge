@@ -1,7 +1,8 @@
 """``InputFile``: a local file to upload with a request (hand-written, DEC-016, DEC-025).
 
 Pass an ``InputFile`` where the Bot API accepts one (``bot.send_photo(chat_id, InputFile("cat.jpg"))``) and the bot
-sends the request as ``multipart/form-data``. A ``file_id`` or an HTTP URL is passed as a plain ``str`` instead.
+sends the request as ``multipart/form-data``; inside a struct (``InputMediaPhoto(media=InputFile("a.jpg"))``) it is sent
+as ``attach://<name>`` with its own part (DEC-027). A ``file_id`` or an HTTP URL is passed as a plain ``str`` instead.
 """
 
 from __future__ import annotations
