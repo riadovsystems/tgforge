@@ -25,6 +25,27 @@ DEFAULT_CONTENT_TYPE: Final = "application/octet-stream"
 # ``/etc/mime.types``), so the same filename could get another content type on another machine.
 _MIME_TYPES: Final = mimetypes.MimeTypes()
 
+# The built-in table also differs between Python versions (``.webp`` only since 3.13), so the extensions Telegram
+# uploads use are pinned here and give the same content type on every supported Python.
+_TELEGRAM_TYPES: Final = {
+    ".webp": "image/webp",
+    ".webm": "video/webm",
+    ".tgs": "application/x-tgsticker",
+    ".ogg": "audio/ogg",
+    ".oga": "audio/ogg",
+    ".opus": "audio/ogg",
+    ".m4a": "audio/mp4",
+    ".mp3": "audio/mpeg",
+    ".mp4": "video/mp4",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+    ".gif": "image/gif",
+}
+for _extension, _type in _TELEGRAM_TYPES.items():
+    _MIME_TYPES.add_type(_type, _extension)
+del _extension, _type
+
 
 class InputFile:
     """The contents of a file to be uploaded with multipart/form-data.

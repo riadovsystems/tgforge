@@ -197,3 +197,24 @@ def test_file_id_and_url_stay_json(flavor: Flavor) -> None:
     request = fake.requests[0]
     assert request.headers["content-type"] == "application/json"
     assert json.loads(request.content) == {"chat_id": 384719265, "photo": "https://example.com/parcel.png"}
+
+
+@pytest.mark.parametrize(
+    ("filename", "content_type"),
+    [
+        ("sticker.webp", "image/webp"),
+        ("sticker.webm", "video/webm"),
+        ("sticker.tgs", "application/x-tgsticker"),
+        ("voice.ogg", "audio/ogg"),
+        ("voice.oga", "audio/ogg"),
+        ("voice.opus", "audio/ogg"),
+        ("song.m4a", "audio/mp4"),
+        ("song.mp3", "audio/mpeg"),
+        ("clip.mp4", "video/mp4"),
+        ("photo.JPG", "image/jpeg"),
+        ("photo.png", "image/png"),
+        ("anim.gif", "image/gif"),
+    ],
+)
+def test_telegram_extensions_same_on_every_python(filename: str, content_type: str) -> None:
+    assert InputFile(b"x", filename=filename).content_type == content_type

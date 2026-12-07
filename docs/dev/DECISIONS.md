@@ -750,6 +750,7 @@ attribute when that is a path (an `open(..., "rb")` file); otherwise `"file"`. `
 the filename's extension from the **built-in** `mimetypes` table (a private `mimetypes.MimeTypes()` instance, which
 does not read the Windows registry or `/etc/mime.types`), so the same filename gets the same type on every machine;
 an unknown extension gives `application/octet-stream`. Telegram detects media by content, so the type is a hint.
+→ extension table pinned per Python version in DEC-030.
 
 **When files are read.** Contents are read when the request is built, right before it is sent (`_BotCore._request`,
 private `InputFile._read`): a path is opened, read whole and closed then, so the file on disk at send time is
@@ -911,3 +912,17 @@ same-day regenerated release still brings the typed member, and until then the u
 whole batch with lenient types (two decoders per type for a rare case); dropping undecodable updates silently (the
 dispatcher could not report them); raising after returning the good ones (no way to do both); a public hook or callback
 argument now (the dispatcher API is stage 5's to design).
+
+## DEC-030. Content types of Telegram upload extensions are pinned, not taken from the Python version — `active`
+
+DEC-025's "same type on every machine" did not hold across Python versions: the built-in `mimetypes` table only knows
+`.webp` from 3.13 on, so CI on 3.11 / 3.12 sent stickers as `application/octet-stream`. `tgforge.input_file` now adds
+a fixed table for the extensions Telegram uploads use (`.webp`, `.webm`, `.tgs`, `.ogg`, `.oga`, `.opus`, `.m4a`,
+`.mp3`, `.mp4`, `.jpg`, `.jpeg`, `.png`, `.gif`) to its private `MimeTypes()` instance; other extensions still come
+from the built-in table.
+
+**Reason.** The content type is part of what tests compare and what users see in multipart bodies; it must not depend
+on the interpreter. The supported range is 3.11+ (DEC-003), and local runs use the newest Python, so a version gap
+went unnoticed until CI.
+
+**Consequence.** Local checks before merging also run the test suite on the oldest supported Python (3.11).
