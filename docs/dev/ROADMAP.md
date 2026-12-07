@@ -52,13 +52,16 @@ tests/  examples/  docs/
    `ctx.state` / `ctx.data` are shortcuts for the author of the current update; `bot.data` is bot-wide shared data.
    No implicit "current update" via contextvars.
 10. **Escape hatch:** `bot.call("anyNewMethod", **params)` (awaited on `AsyncBot`) — raw call by the docs name.
+11. **Shortcuts are bot methods that take the object:** `bot.reply_to(message, "text")`,
+    `bot.answer_callback(callback_query, "Done")` — never `msg.reply()`; decoded types stay plain data. A shortcut
+    name never equals a Bot API method name (DEC-034).
 
 ## Conveniences
 
-- **Core:** auto-answer callback queries (`auto_answer_callbacks=True`); safe `msg.edit()` (ignores
-  `message is not modified`, `fallback="send"`); auto-split text > 4096 / caption > 1024 without breaking HTML;
-  retry on `retry_after` + rate-limit queue (1/s per chat, 20/min per group, 30/s global); `@bot.on_blocked`;
-  `@bot.on_error`; defaults (`parse_mode`, link previews) set once in `Bot(...)`.
+- **Core:** auto-answer callback queries (`auto_answer_callbacks=True`); safe edits (the `bot.edit_*` shortcuts ignore
+  `message is not modified`, `fallback="send"`); auto-split text > 4096 / caption > 1024 without breaking HTML; retry on
+  `retry_after` + rate-limit queue (1/s per chat, 20/min per group, 30/s global); `@bot.on_blocked`; `@bot.on_error`;
+  defaults (`parse_mode`, link previews) set once in `Bot(...)`.
 - **Everyday:** typed callback data (`data=("del", order_id)` → `prefix="del"`, `order_id: int`); keyboard builder
   (`columns=`), pagination; `@bot.on_album` (collects media groups); `msg.start_payload` / `bot.deep_link()`;
   `bot.broadcast()` with a report; `bot.download()` (bytes or a stream, never a URL with the token, DEC-032);
@@ -92,7 +95,8 @@ publishes to PyPI via Trusted Publishing (DEC-002 for version numbers).
    completeness test.
 3. **Transport** — httpx, typed exceptions, `retry_after`, `migrate_to_chat_id`, `InputFile` (path/bytes/stream),
    multipart, `attach://` for media groups, `call()`, `base_url` for a local Bot API server.
-4. **`overrides.yaml` → shortcuts** (`msg.reply/answer/edit/delete`, `cb.answer`, …), generated.
+4. **`overrides.yaml` → shortcuts on the bot** (`bot.reply_to(message, …)`, `bot.edit_text(message, …)`,
+   `bot.delete(message)`, `bot.answer_callback(callback_query, …)`, …), generated for `Bot` and `AsyncBot` (DEC-034).
 5. **Dispatcher** — `on_*` for every update type, keyword filters, `Router` + `include`, middleware, `on_error`,
    long polling, webhook (`secret_token`), graceful shutdown.
 6. **State and context** — `bot.state(...)`, `ctx` by signature, `bot.data`, memory/sqlite/redis storages.

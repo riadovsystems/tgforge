@@ -4,8 +4,8 @@
 
 > ⚠️ Early development, not released yet (PyPI holds a placeholder). What works now: every Bot API method and type,
 > generated from the docs, on a sync `Bot` and an async `AsyncBot`, file uploads and typed errors. Not there yet:
-> handlers and polling (the dispatcher), shortcuts such as `msg.reply()`, state, `MockBot`, `llms.txt`, the `doc`
-> CLI and the daily auto-update.
+> handlers and polling (the dispatcher), shortcuts such as `bot.reply_to(message, …)`, state, `MockBot`,
+> `llms.txt`, the `doc` CLI and the daily auto-update.
 > Roadmap: [docs/dev/ROADMAP.md](https://github.com/riadovsystems/tgforge/blob/main/docs/dev/ROADMAP.md).
 
 ## Why

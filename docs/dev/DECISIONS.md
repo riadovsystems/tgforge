@@ -287,6 +287,8 @@ item of stage 2.
 
 ## DEC-014. Generator: layout, output format, rename and annotation rules — `active`
 
+→ Shortcuts are bot methods (DEC-034); whether they get their own `shortcuts.py` is settled by the stage 4 items.
+
 `python -m codegen.generator --spec spec/bot_api.json --out src/tgforge/_generated` decodes the spec (DEC-006),
 renders every file in memory (`render(spec)` → relative path → bytes) and writes them with `Path.write_bytes`: UTF-8,
 LF, one trailing newline, no text-mode I/O (as DEC-011). A bad spec prints to stderr and exits 1 without writing.
@@ -594,6 +596,8 @@ ROADMAP layout names `overrides.yaml`); `ruamel.yaml` (heavier, `msgspec.yaml` a
 ## DEC-021. `_generated/__init__.py`: flat re-exports, one owner per name; CI rejects a stale package — `active`
 
 → What the top-level `tgforge` package exposes (left open here) is settled in DEC-033.
+
+→ Shortcuts are bot methods (DEC-034); a `shortcuts` module is re-exported only if stage 4 creates one.
 
 **Re-exports.** `__init__.py` imports every public name (the `__all__` of each rendered module: `enums`, `errors`,
 `methods`, `types`, `updates`, later `shortcuts`) with one explicit `from tgforge._generated.<module> import …` per
@@ -1031,6 +1035,8 @@ handlers (handlers are the user's, and records of child loggers would be rewritt
 
 ## DEC-033. Package surface: clients at the top level, everything else in public submodules — `active`
 
+→ Shortcuts are methods of the bots, not of the types they read (DEC-034); they add no public names to the submodules.
+
 Maintainer decision (2026-12-07, rule (b) of the options listed in the backlog). Settles what DEC-021 deferred.
 
 **Top level.** `tgforge.__all__` is exactly `Bot`, `AsyncBot`, `InputFile`, `__version__` and `BOT_API_VERSION` (still
@@ -1067,3 +1073,32 @@ the rest later (users need the types today for keyboards and media); explicit na
 (426 type names copied by hand, drifting at every Bot API release) or generated into `src/tgforge/` (the generator
 would write outside `_generated/` for no gain over `__all__ +=`); `tgforge.types` re-exporting `InputFile` (one name,
 one public place).
+
+## DEC-034. Shortcuts live on the bot and take the object: `bot.reply_to(message, "text")` — `active`
+
+Maintainer decision (2026-12-07). Replaces the `msg.reply/answer/edit/delete`, `cb.answer` form the ROADMAP gave for
+stage 4 and the "shortcuts on the types they extend" example of DEC-033.
+
+**Rule.** A shortcut is a method of the bot (pyTelegramBotAPI style) whose first, positional-only argument is a decoded
+object (`Message`, `CallbackQuery`, …); it reads the target of the call from that object and passes the remaining
+arguments to one generated Bot API method: `bot.reply_to(message, "text")`, not `message.reply("text")`. Decoded
+types stay plain frozen `msgspec` structs (DEC-016) with no bot reference and no methods that send anything.
+Shortcuts exist under the same names and signatures on `Bot` and `AsyncBot`, awaited on `AsyncBot` (DEC-031).
+
+**Names.** A shortcut name is never the snake_case name of a Bot API method of the spec and never a hand-written
+member of the bots (`call`, `close_client`, …), so it can neither shadow nor rename a Bot API method (ROADMAP "API
+rules" 1); generation fails on such a clash, also when a later Bot API version adds a clashing method (then the
+shortcut is renamed with a deprecation period, DEC-002). The concrete names, how shortcuts are declared in
+`spec/overrides.yaml` and generated, and how object fields map to parameters are settled by the stage 4 items in
+their own entries.
+
+**Reason.** The call says who sends (the bot), where (read from the object) and what (the arguments). Structs without
+a bot reference decode, compare, pickle and get built by hand (tests, admin tools, a message stored earlier) like any
+data, and a shortcut works on a hand-built object as well as on a received one. Methods of the bot get the sync /
+async split for free: the same generated code path renders both mixins (DEC-018, DEC-031), so no generic types or
+per-flavour copies of the types are needed.
+
+**Rejected.** Methods on the types (`msg.reply()`): every decoded object would need a reference to the bot that
+received it (set by the dispatcher, missing on hand-built objects), and the return type differs between `Bot` and
+`AsyncBot`, so the types would need a generic parameter or two copies; a bound helper object
+(`bot.on(msg).reply(...)`): a second way to spell the same call, nothing gained over a plain method.
