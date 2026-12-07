@@ -1084,6 +1084,10 @@ object (`Message`, `CallbackQuery`, …); it reads the target of the call from t
 arguments to one generated Bot API method: `bot.reply_to(message, "text")`, not `message.reply("text")`. Decoded
 types stay plain frozen `msgspec` structs (DEC-016) with no bot reference and no methods that send anything.
 Shortcuts exist under the same names and signatures on `Bot` and `AsyncBot`, awaited on `AsyncBot` (DEC-031).
+Their parameters follow ROADMAP "API rules" 2 like every method: the object, then the underlying method's required
+parameters, then every optional one keyword-only (`bot.answer_callback(callback_query, text="Done")`). Making an
+optional parameter positional (`bot.answer_callback(callback_query, "Done")`) was considered as an exception to
+rule 2 and is left to the maintainer; until decided, there is none.
 
 **Names.** A shortcut name is never the snake_case name of a Bot API method of the spec and never a hand-written
 member of the bots (`call`, `close_client`, …), so it can neither shadow nor rename a Bot API method (ROADMAP "API

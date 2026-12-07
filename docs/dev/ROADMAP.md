@@ -53,7 +53,7 @@ tests/  examples/  docs/
    No implicit "current update" via contextvars.
 10. **Escape hatch:** `bot.call("anyNewMethod", **params)` (awaited on `AsyncBot`) — raw call by the docs name.
 11. **Shortcuts are bot methods that take the object:** `bot.reply_to(message, "text")`,
-    `bot.answer_callback(callback_query, "Done")` — never `msg.reply()`; decoded types stay plain data. A shortcut
+    `bot.answer_callback(callback_query, text="Done")` — never `msg.reply()`; decoded types stay plain data. A shortcut
     name never equals a Bot API method name (DEC-034).
 
 ## Conveniences

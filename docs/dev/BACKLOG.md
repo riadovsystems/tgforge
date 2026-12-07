@@ -164,31 +164,30 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     keyboard and a photo upload over the fake HTTP layer.
 - [ ] Stage 4 — shortcuts on the bot, from `overrides.yaml` (DEC-034: `bot.reply_to(message, "text")`, not
   `msg.reply("text")`; the same names on `Bot` and `AsyncBot`).
-  - [ ] Overrides `shortcuts` section and the naming rule (no generated output yet). Schema in `codegen/overrides.py`:
-    a list of `{name, method, target, fill, positional, doc}` — `method` the docs name (`sendMessage`), `target` a
-    spec type or a list of them (`[Message, InaccessibleMessage]`), `fill` maps a wire parameter of the method to a
-    source from a closed grammar: a dotted field path of the target (`chat.id`, `direct_messages_topic.topic_id`;
-    `None` when an optional field on the way is `None`), a path guarded by a boolean field
-    (`{path: message_thread_id, if: is_topic_message}`), or a struct built from paths
-    (`{struct: ReplyParameters, fields: {message_id: message_id}}`); `positional` lists optional parameters that
-    become positional after the object (`text` of `answerCallbackQuery` / `editMessageText`); `doc` one line.
+  - [ ] Overrides `shortcuts` section and the naming rule (no generated output yet). Schema in `codegen/overrides.py`: a
+    list of `{name, method, target, fill, doc}` — `method` the docs name (`sendMessage`), `target` a spec type or a list
+    of them (`[Message, InaccessibleMessage]`), `fill` maps a wire parameter of the method to a source from a closed
+    grammar: a dotted field path of the target (`chat.id`, `direct_messages_topic.topic_id`; `None` when an optional
+    field on the way is `None`), a path guarded by a boolean field (`{path: message_thread_id, if: is_topic_message}`),
+    or a struct built from paths (`{struct: ReplyParameters, fields: {message_id: message_id}}`); `doc` one line. No
+    option to make an optional parameter positional: shortcuts follow ROADMAP "API rules" 2 like every method (DEC-034).
     Structural checks in `overrides.py`; checks against the spec in the generator (e.g. `shortcut_plans(spec,
     overrides)`): the method, types and fields exist, every path resolves with a type assignable to the parameter
-    (`Chat.id` → `chat_id: int | str`), a path missing on one member of a union target is allowed only for an
-    optional parameter (then `None` for that member), the guard is a `Boolean` field, a parameter is filled once and
-    a filled one is not `positional`. Name rule (ROADMAP "API rules" 1 and 11): snake_case, unique, not the
-    `python_name` of any spec method, not a hand-written member of `Bot` / `AsyncBot` (`call`, `close_client`,
-    dunders; a test keeps that reserved list in sync with the classes), not in `METHOD_LOCALS`. DEC entry (schema,
-    grammar, name rule, what happens when a new Bot API method takes a shortcut's name: generation fails, the
-    shortcut is renamed with a deprecation per DEC-002). Verified by decode / validation tests naming the failing
-    path, and `shortcut_plans` tests on the committed spec with inline YAML: a name clash (`send_message`), an
-    unknown field (`chat.idd`), a type mismatch, a path missing on every union member, a doubly filled parameter.
+    (`Chat.id` → `chat_id: int | str`), a path missing on one member of a union target is allowed only for an optional
+    parameter (then `None` for that member), the guard is a `Boolean` field, a parameter is filled once. Name rule
+    (ROADMAP "API rules" 1 and 11): snake_case, unique, not the `python_name` of any spec method, not a hand-written
+    member of `Bot` / `AsyncBot` (`call`, `close_client`, dunders; a test keeps that reserved list in sync with the
+    classes), not in `METHOD_LOCALS`. DEC entry (schema, grammar, name rule, what happens when a new Bot API method
+    takes a shortcut's name: generation fails, the shortcut is renamed with a deprecation per DEC-002). Verified by
+    decode / validation tests naming the failing path, and `shortcut_plans` tests on the committed spec with inline
+    YAML: a name clash (`send_message`), an unknown field (`chat.idd`), a type mismatch, a path missing on every union
+    member, a doubly filled parameter.
   - [ ] Generator: render shortcuts into the bots' method mixins. Each shortcut becomes a method of `Methods` and
     `AsyncMethods` (or of a `shortcuts.py` mixin pair the bots also subclass; the DEC entry picks one, with the
     reason, and the ROADMAP layout follows), from the same code path for both flavours (DEC-018). Signature: `self`,
     the object positional-only (named after the target type in snake_case, `message`, `callback_query`; a clash
-    with a parameter of the method fails generation), the method's required parameters and the `positional` ones,
-    `*`, the rest keyword-only — every parameter not in `fill`, with the method's own annotation and default
+    with a parameter of the method fails generation), the method's required parameters (positional or keyword), `*`,
+    the rest keyword-only — every parameter not in `fill`, with the method's own annotation and default
     (DEC-017), so a new Bot API parameter reaches the shortcut by regenerating; the return annotation is the
     method's. Body: calls the generated method by keyword (`return self.send_message(text=text,
     chat_id=message.chat.id, …)`, awaited in `AsyncMethods`), so request building, `_drop_none`, uploads and errors
@@ -210,24 +209,24 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     non-forum reply with `message_thread_id` but no `is_topic_message`, a business message, a channel direct-messages
     topic (recorded samples in `tests/fixtures/updates/`, adding the missing ones), a hand-built `Message`, and
     `parse_mode` / `reply_markup` passed through.
-  - [ ] Edits and delete of a message: `edit_text` (`editMessageText`, `text` positional), `edit_caption`,
-    `edit_media`, `edit_reply_markup` and `delete` (`deleteMessage`), with target `[Message, InaccessibleMessage]`
-    so `callback_query.message` (`MaybeInaccessibleMessage`) passes without narrowing: `chat_id` ← `chat.id`,
-    `message_id` ← `message_id`, `business_connection_id` ← `business_connection_id` where the method takes it
-    (`Message` only). Return types stay the methods' (`Message | Literal[True]`). The DEC entry records the cases
-    left to the generated methods: inline messages (`inline_message_id` of a callback query without `message`) and
-    deleting business messages (`deleteBusinessMessages`). Safe edits (`message is not modified`, `fallback=`) stay
-    in stage 7. Regenerate. Verified by request-body tests for both bots: `edit_text` on a `Message` and on the
-    `InaccessibleMessage` of a recorded callback query, both results (`Message` and `True`) decoded,
-    `edit_reply_markup` with an inline keyboard, `edit_media` with a local file (multipart, DEC-027), `delete`, a
-    business message carrying `business_connection_id`.
-  - [ ] Answering queries: `answer_callback` (`answerCallbackQuery`, `callback_query_id` ← `id`, `text`
-    positional), `answer_inline` (`answerInlineQuery`, `inline_query_id` ← `id`), `answer_shipping` and
-    `answer_pre_checkout` (`answerShippingQuery` / `answerPreCheckoutQuery`, `*_query_id` ← `id`). Names final in a
-    DEC entry (none is a spec method; `answer_web_app_query` and the other `answer*Query` methods without an object
-    to read keep only their generated form). Regenerate. Verified by request-body tests for both bots on recorded
-    and hand-built queries: `answer_callback(cb)`, `answer_callback(cb, "Done", show_alert=True)`, `answer_inline`
-    with two results, `answer_pre_checkout(q, True)` / with `error_message`.
+  - [ ] Edits and delete of a message: `edit_text` (`editMessageText`; `text` is keyword-only, since at 10.5 it is
+    optional: "required if rich_message isn't specified"), `edit_caption`, `edit_media`, `edit_reply_markup` and
+    `delete` (`deleteMessage`), with target `[Message, InaccessibleMessage]` so `callback_query.message`
+    (`MaybeInaccessibleMessage`) passes without narrowing: `chat_id` ← `chat.id`, `message_id` ← `message_id`,
+    `business_connection_id` ← `business_connection_id` where the method takes it (`Message` only). Return types stay
+    the methods' (`Message | Literal[True]`). The DEC entry records the cases left to the generated methods: inline
+    messages (`inline_message_id` of a callback query without `message`) and deleting business messages
+    (`deleteBusinessMessages`). Safe edits (`message is not modified`, `fallback=`) stay in stage 7. Regenerate.
+    Verified by request-body tests for both bots: `edit_text` on a `Message` and on the `InaccessibleMessage` of a
+    recorded callback query, both results (`Message` and `True`) decoded, `edit_reply_markup` with an inline keyboard,
+    `edit_media` with a local file (multipart, DEC-027), `delete`, a business message carrying `business_connection_id`.
+  - [ ] Answering queries: `answer_callback` (`answerCallbackQuery`, `callback_query_id` ← `id`, `text` keyword-only as
+    it is optional), `answer_inline` (`answerInlineQuery`, `inline_query_id` ← `id`), `answer_shipping` and
+    `answer_pre_checkout` (`answerShippingQuery` / `answerPreCheckoutQuery`, `*_query_id` ← `id`). Names final in a DEC
+    entry (none is a spec method; `answer_web_app_query` and the other `answer*Query` methods without an object to read
+    keep only their generated form). Regenerate. Verified by request-body tests for both bots on recorded and hand-built
+    queries: `answer_callback(cb)`, `answer_callback(cb, text="Done", show_alert=True)`, `answer_inline` with two
+    results, `answer_pre_checkout(q, True)` / with `error_message`.
   - [ ] More message actions: `forward` and `copy` (`forwardMessage` / `copyMessage` to a `chat_id` argument,
     `from_chat_id` ← `chat.id`, `message_id` ← `message_id`), `pin` / `unpin` (`pinChatMessage` /
     `unpinChatMessage`, with `business_connection_id`), `react` (`setMessageReaction`). Names final in a DEC entry.
