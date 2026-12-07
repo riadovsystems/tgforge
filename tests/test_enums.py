@@ -113,7 +113,7 @@ def test_every_enum_field_of_the_spec_has_an_alias() -> None:
         if item.values and (owner, item.name) not in tags
     }
     assert len(expected) > 40
-    assert set(enums.__all__) == set(expected)
+    assert set(enums.__all__) == set(expected) | {"MessageContent"}  # plus the content= values (DEC-053)
     for name, values in expected.items():
         alias = getattr(enums, name)
         assert typing.get_origin(alias) is typing.Literal, name

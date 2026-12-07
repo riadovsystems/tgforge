@@ -332,12 +332,57 @@ def _literal(name: str, values: tuple[str, ...]) -> str:
     return head + "\n" + "".join(f"    {string_literal(value)},\n" for value in values) + "]\n"
 
 
+MESSAGE_TYPE = "Message"
+CONTENT_ALIAS = "MessageContent"
+"""The ``Literal`` of ``Message`` content field names in ``enums.py``: the values of ``content=`` (DEC-053)."""
+CONTENT_FIRST_FIELD = "text"
+"""The first content field of ``Message`` in docs order; the fields before it describe the message, not its content."""
+NOT_CONTENT_FIELDS = frozenset(
+    {
+        "entities",
+        "link_preview_options",
+        "suggested_post_info",
+        "effect_id",
+        "caption",
+        "caption_entities",
+        "show_caption_above_media",
+        "has_media_spoiler",
+        "reply_markup",
+    }
+)
+"""``Message`` fields after :data:`CONTENT_FIRST_FIELD` that modify a content instead of being one (DEC-053)."""
+
+
+def message_content_fields(spec: Spec) -> list[str]:
+    """``Message`` fields that are a content (``text``, ``photo``, ``new_chat_members``, …), in docs order (DEC-053).
+
+    Every field from :data:`CONTENT_FIRST_FIELD` on, except :data:`NOT_CONTENT_FIELDS`. Empty for a spec without
+    ``Message.text`` (small test specs; the tests of the real spec check ``text`` and ``photo``). A name of
+    :data:`NOT_CONTENT_FIELDS` that ``Message`` does not have (the list went stale) or a field whose Python name
+    differs from its wire name fail generation.
+    """
+    message = next((t for t in spec.types if t.name == MESSAGE_TYPE), None)
+    names = [item.name for item in message.fields] if message else []
+    if CONTENT_FIRST_FIELD not in names:
+        return []
+    if stale := sorted(NOT_CONTENT_FIELDS - set(names)):
+        raise GenerationError(f"NOT_CONTENT_FIELDS names fields {MESSAGE_TYPE} does not have: {stale}")
+    fields = [name for name in names[names.index(CONTENT_FIRST_FIELD) :] if name not in NOT_CONTENT_FIELDS]
+    for name in fields:
+        if python_name(name) != name:
+            raise GenerationError(f"{MESSAGE_TYPE}.{name}: a content field must be a valid snake_case Python name")
+    return fields
+
+
 def _render_enums(spec: Spec) -> str:
     aliases = enum_aliases(spec)
+    content = message_content_fields(spec)
+    if content and (CONTENT_ALIAS in {t.name for t in spec.types} | {alias.name for alias in aliases}):
+        raise GenerationError(f"{CONTENT_ALIAS} clashes with a spec type or an enum alias")
     users: dict[str, list[str]] = {}
     for alias in aliases:
         users.setdefault(alias.canonical or alias.name, []).append(f"``{alias.owner}.{alias.field}``")
-    names = sorted(alias.name for alias in aliases)
+    names = sorted([alias.name for alias in aliases] + ([CONTENT_ALIAS] if content else []))
     parts = [
         HEADER,
         docstring(
@@ -345,7 +390,9 @@ def _render_enums(spec: Spec) -> str:
             "Every field or parameter whose docs list its values has an alias named ``<Owner><Field>`` "
             "(``Chat.type`` → ``ChatType``, ``sendPoll.type`` → ``SendPollType``); fields with the same values share "
             "one ``Literal``. Telegram adds values to lists of received objects, so generated types annotate such "
-            "fields as ``Alias | str``; method parameters use the alias itself."
+            "fields as ``Alias | str``; method parameters use the alias itself.\n\n"
+            f"``{CONTENT_ALIAS}`` lists the ``{MESSAGE_TYPE}`` fields that are a content of the message, the values of "
+            "the ``content=`` handler filter (DEC-053)."
         ),
         "\n",
         "from typing import Literal, TypeAlias\n",
@@ -362,6 +409,15 @@ def _render_enums(spec: Spec) -> str:
         else:
             parts.append(f"{alias.name}: TypeAlias = {alias.canonical}\n")
             parts.append(docstring(f"Values of ``{alias.owner}.{alias.field}``: same as ``{alias.canonical}``."))
+    if content:
+        parts += [
+            "\n",
+            _literal(CONTENT_ALIAS, tuple(content)),
+            docstring(
+                f"Content fields of ``{MESSAGE_TYPE}``: a message has the content ``name`` when its field ``name`` is "
+                "set. The values of the ``content=`` handler filter (DEC-053)."
+            ),
+        ]
     return "".join(parts)
 
 
@@ -1522,9 +1578,111 @@ ASYNC_HANDLERS_CLASS = "AsyncHandlers"
 """The mixin of ``on_<kind>`` decorators for ``AsyncBot``: handlers are ``async def`` functions."""
 DECORATOR_PREFIX = "on_"
 """``on_`` + an update kind is the name of its decorator (``on_message``, ``on_callback_query``; DEC-041)."""
+CHAT_TYPE_PATHS = "CHAT_TYPE_PATHS"
+"""``handlers.py`` table: kind → attribute paths of the chat type of its payload, tried in order (DEC-053)."""
+CHAT_TYPE_VALUES = "CHAT_TYPE_VALUES"
+"""``handlers.py`` table: kind → the values ``chat_type=`` accepts on its decorator (DEC-053)."""
+KIND_FILTERS = "KIND_FILTERS"
+"""``handlers.py`` table: kind → the filters its decorator takes, in signature order (DEC-042, DEC-053)."""
 _HANDLERS_RESERVED = frozenset(
-    {"Any", "Awaitable", "Callable", "TypeVar", "UpdateKind", HANDLERS_CLASS, ASYNC_HANDLERS_CLASS}
+    {
+        "Any",
+        "Awaitable",
+        "Callable",
+        "Final",
+        "Sequence",
+        "TypeVar",
+        "UpdateKind",
+        "get_args",
+        HANDLERS_CLASS,
+        ASYNC_HANDLERS_CLASS,
+        CHAT_TYPE_PATHS,
+        CHAT_TYPE_VALUES,
+        KIND_FILTERS,
+    }
 )
+CHAT_TYPE = "Chat"
+"""The type whose ``type`` field is the chat type of ``chat_type=`` (DEC-053)."""
+
+
+class ChatTypePlan(NamedTuple):
+    """Where the payload of one kind carries its chat type, and the ``Literal`` alias of the values (DEC-053).
+
+    ``paths`` are Python attribute paths from the payload, tried in order; the first that reaches a value that is not
+    ``None`` decides. ``alias`` is the ``enums.py`` alias annotating ``chat_type=`` on the decorator.
+    """
+
+    paths: tuple[tuple[str, ...], ...]
+    alias: str
+
+
+def chat_type_plans(spec: Spec) -> dict[str, ChatTypePlan]:
+    """Update kind → :class:`ChatTypePlan`, for the kinds whose payload carries the chat it belongs to (DEC-053).
+
+    The sources, in this order: a field ``chat`` of type ``Chat`` (``chat.type``); a field ``message`` whose type, or
+    every member of whose union, has such a ``chat`` (``message.chat.type``, ``CallbackQuery``); a field
+    ``chat_type`` with a closed value list (``InlineQuery.chat_type``). Other chats of a payload (``voter_chat``,
+    ``actor_chat``) are not the chat of the update and play no part. The alias is the one of the source fields whose
+    values include every other source's; no such alias, or a source field without an alias, fails generation.
+    """
+    by_name = {t.name: t for t in spec.types}
+    aliases = {(alias.owner, alias.field): alias for alias in enum_aliases(spec)}
+
+    def has_chat(type_name: str) -> bool:
+        typedef = by_name.get(type_name)
+        if typedef is None:
+            return False
+        if typedef.members:
+            return all(has_chat(member) for member in typedef.members)
+        return any(f.name == "chat" and f.type == TypeName(name=CHAT_TYPE) for f in typedef.fields)
+
+    plans: dict[str, ChatTypePlan] = {}
+    for kind in update_kinds(spec):
+        fields = {item.name: item for item in by_name[kind.payload].fields}
+        paths: list[tuple[str, ...]] = []
+        leaves: list[tuple[str, str]] = []
+        if has_chat(kind.payload):
+            paths.append(("chat", "type"))
+            leaves.append((CHAT_TYPE, "type"))
+        message = fields.get("message")
+        if message is not None and isinstance(message.type, TypeName) and has_chat(message.type.name):
+            paths.append(("message", "chat", "type"))
+            leaves.append((CHAT_TYPE, "type"))
+        chat_type = fields.get("chat_type")
+        if chat_type is not None and chat_type.values:
+            paths.append(("chat_type",))
+            leaves.append((kind.payload, "chat_type"))
+        if not paths:
+            continue
+        where = f"{kind.payload} (chat_type= of on_{kind.name})"
+        missing = [f"{owner}.{field}" for owner, field in leaves if (owner, field) not in aliases]
+        if missing:
+            raise GenerationError(f"{where}: no closed value list for {missing}")
+        sources = [aliases[leaf] for leaf in leaves]
+        widest = next((a for a in sources if all(set(o.values) <= set(a.values) for o in sources)), None)
+        if widest is None:
+            raise GenerationError(f"{where}: no alias covers the values of every chat type source")
+        plans[kind.name] = ChatTypePlan(tuple(paths), widest.name)
+    return plans
+
+
+def kind_filters(spec: Spec) -> dict[str, list[str]]:
+    """Update kind → the filters its decorator takes, in signature order (DEC-042, DEC-053).
+
+    ``chat_type`` where the payload carries its chat (:func:`chat_type_plans`), ``content`` where the payload is a
+    ``Message``, and ``func`` on every decorator, always last.
+    """
+    chat = chat_type_plans(spec)
+    content = bool(message_content_fields(spec))
+    table: dict[str, list[str]] = {}
+    for kind in update_kinds(spec):
+        names: list[str] = []
+        if kind.name in chat:
+            names.append("chat_type")
+        if content and kind.payload == MESSAGE_TYPE:
+            names.append("content")
+        table[kind.name] = [*names, "func"]
+    return table
 
 
 def decorator_names(spec: Spec) -> list[str]:
@@ -1539,27 +1697,66 @@ def _handler_var(payload: str, *, sync: bool) -> str:
     return f"_{'' if sync else 'Async'}{payload}Handler"
 
 
-def _decorator_doc(kind: UpdateKindPlan, description: str, *, sync: bool) -> str:
+def _decorator_doc(kind: UpdateKindPlan, description: str, filters: list[str], *, sync: bool) -> str:
     handler = "a plain ``def``" if sync else "an ``async def``"
     func = (
         "a plain ``def`` (an ``async def`` is rejected: its result would always be true)"
         if sync
         else "a ``def`` or an ``async def`` (awaited)"
     )
-    return (
-        f"Register a handler of ``{kind.name}`` updates: {description.strip()}\n\n"
+    lines = [
+        f"Register a handler of ``{kind.name}`` updates: {description.strip()}",
+        "",
         f"The handler is {handler} taking the ``{kind.payload}``, the value of ``Update.{kind.name}``. Handlers of a "
         "kind are tried in registration order; the first whose filters all pass handles the update and no other "
         "handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one "
-        "that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.\n\n"
-        "Filters:\n"
+        "that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.",
+        "",
+        "Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):",
+    ]
+    if "chat_type" in filters:
+        lines.append(
+            '- chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, '
+            "...); an update without a chat never matches."
+        )
+    if "content" in filters:
+        lines.append(
+            f"- content: Optional. The content of the message: the name of a ``{MESSAGE_TYPE}`` field that is set "
+            '(``"text"``, ``"photo"``, ...).'
+        )
+    lines += [
         f"- func: Optional. A callable taking the ``{kind.payload}``; the handler runs only if it returns a true "
-        f"value. It is {func}.\n\n"
-        f"{docs_url(UPDATE_TYPE)}"
-    )
+        f"value. It is {func}, and runs after the other filters.",
+        "",
+        docs_url(UPDATE_TYPE),
+    ]
+    return "\n".join(lines)
 
 
-def _handlers_class(kinds: list[UpdateKindPlan], descriptions: dict[str, str], *, sync: bool) -> str:
+def _filter_params(kind: UpdateKindPlan, filters: list[str], chat: dict[str, ChatTypePlan]) -> list[str]:
+    """The keyword-only filter parameters of one decorator, in :func:`kind_filters` order (DEC-051, DEC-053)."""
+    params: list[str] = []
+    for name in filters:
+        if name == "chat_type":
+            alias = chat[kind.name].alias
+            params.append(f"chat_type: {alias} | Sequence[{alias}] | None = None")
+        elif name == "content":
+            params.append(f"content: {CONTENT_ALIAS} | Sequence[{CONTENT_ALIAS}] | None = None")
+        elif name == "func":
+            params.append(f"func: Callable[[{kind.payload}], object] | None = None")
+        else:  # pragma: no cover - kind_filters and this function grow together
+            raise GenerationError(f"no parameter for filter {name!r}")
+    return params
+
+
+def _handlers_class(
+    kinds: list[UpdateKindPlan],
+    descriptions: dict[str, str],
+    filters: dict[str, list[str]],
+    chat: dict[str, ChatTypePlan],
+    *,
+    sync: bool,
+) -> str:
     """The decorator mixin of one bot flavour; ``sync`` only changes handler types and docstrings (DEC-052)."""
     handler = "plain ``def``" if sync else "``async def``"
     parts = [
@@ -1582,15 +1779,33 @@ def _handlers_class(kinds: list[UpdateKindPlan], descriptions: dict[str, str], *
     ]
     for kind in kinds:
         var = _handler_var(kind.payload, sync=sync)
-        params = ["self", "*", f"func: Callable[[{kind.payload}], object] | None = None"]
+        names = filters[kind.name]
+        params = ["self", "*", *_filter_params(kind, names, chat)]
         signature = _signature(f"def {DECORATOR_PREFIX}{kind.name}(", params, f") -> Callable[[{var}], {var}]:", 4)
+        call = _signature("return self._register(", [string_literal(kind.name), *(f"{n}={n}" for n in names)], ")", 8)
         parts += [
             "\n",
             signature,
-            docstring(_decorator_doc(kind, descriptions[kind.name], sync=sync), indent=8),
-            f"        return self._register({string_literal(kind.name)}, func=func)\n",
+            docstring(_decorator_doc(kind, descriptions[kind.name], names, sync=sync), indent=8),
+            call,
         ]
     return "".join(parts)
+
+
+def _table(name: str, annotation: str, doc: str, entries: list[tuple[str, str]]) -> str:
+    """A module-level ``Final`` dict of the kinds, one entry per line, as ruff formats it."""
+    body = "".join(f"    {string_literal(key)}: {value},\n" for key, value in entries)
+    return f"{name}: Final[{annotation}] = {{\n{body}}}\n" + docstring(doc)
+
+
+def _tuple_literal(items: Iterable[str]) -> str:
+    """A tuple display of already rendered items: ``(a,)`` for one, ``(a, b)`` for more."""
+    rendered = list(items)
+    return f"({rendered[0]},)" if len(rendered) == 1 else f"({', '.join(rendered)})"
+
+
+def _strings_literal(values: Iterable[str]) -> str:
+    return _tuple_literal(string_literal(value) for value in values)
 
 
 def _render_handlers(spec: Spec) -> str:
@@ -1603,6 +1818,11 @@ def _render_handlers(spec: Spec) -> str:
             raise GenerationError(f"decorator {name} clashes with Bot API method {method_names[name]}")
     update = next(t for t in spec.types if t.name == UPDATE_TYPE)
     descriptions = {item.name: " ".join(item.description.split()) for item in update.fields}
+    chat = chat_type_plans(spec)
+    filters = kind_filters(spec)
+    enum_names = sorted(
+        {plan.alias for plan in chat.values()} | ({CONTENT_ALIAS} if message_content_fields(spec) else set())
+    )
     payloads = list(dict.fromkeys(kind.payload for kind in kinds))  # docs order of first use, no duplicates
     variables: list[str] = []
     for sync in (True, False):
@@ -1611,6 +1831,29 @@ def _render_handlers(spec: Spec) -> str:
             var = _handler_var(payload, sync=sync)
             bound = f"bound=Callable[[{payload}], {returns}]"
             variables.append(_signature(f"{var} = TypeVar(", [string_literal(var), bound], ")", 0))
+    tables = [
+        _table(
+            KIND_FILTERS,
+            "dict[UpdateKind, tuple[str, ...]]",
+            "The filters each decorator takes, in signature order (DEC-042, DEC-053).",
+            [(kind.name, _strings_literal(filters[kind.name])) for kind in kinds],
+        ),
+        "\n",
+        _table(
+            CHAT_TYPE_PATHS,
+            "dict[UpdateKind, tuple[tuple[str, ...], ...]]",
+            "Attribute paths from the payload to its chat type, tried in order; the first value that is not ``None`` "
+            "decides (DEC-053).",
+            [(kind, _tuple_literal(_strings_literal(path) for path in plan.paths)) for kind, plan in chat.items()],
+        ),
+        "\n",
+        _table(
+            CHAT_TYPE_VALUES,
+            "dict[UpdateKind, tuple[str, ...]]",
+            "The values ``chat_type=`` accepts on each decorator that has it: those of its annotation (DEC-053).",
+            [(kind, f"get_args({plan.alias})") for kind, plan in chat.items()],
+        ),
+    ]
     parts = [
         HEADER,
         docstring(
@@ -1618,25 +1861,29 @@ def _render_handlers(spec: Spec) -> str:
             f"``Bot`` (plain ``def`` handlers) and ``{ASYNC_HANDLERS_CLASS}`` for ``AsyncBot`` (``async def`` "
             "handlers) (DEC-041, DEC-052).\n\n"
             "Each decorator is typed with the payload of its kind (``on_message`` takes a handler of ``Message``), "
-            "takes the filters as keyword-only arguments and returns the handler unchanged. Both mixins have the "
-            "same decorators and parameters."
+            "takes the filters its payload supports as keyword-only arguments and returns the handler unchanged. Both "
+            "mixins have the same decorators and parameters. The tables below tell the dispatcher which filters each "
+            "kind takes and where its payload carries the chat type (DEC-053)."
         ),
         "\n",
         "from __future__ import annotations\n",
         "\n",
-        "from collections.abc import Awaitable, Callable\n",
-        "from typing import Any, TypeVar\n",
+        "from collections.abc import Awaitable, Callable, Sequence\n",
+        "from typing import Any, Final, TypeVar, get_args\n",
         "\n",
+        _import_block("tgforge._generated.enums", enum_names),
         _import_block("tgforge._generated.types", payloads),
         "from tgforge._generated.updates import UpdateKind\n",
         "\n",
         f'__all__ = ["{HANDLERS_CLASS}", "{ASYNC_HANDLERS_CLASS}"]\n',
         "\n",
+        *tables,
+        "\n",
         *variables,
         "\n\n",
-        _handlers_class(kinds, descriptions, sync=True),
+        _handlers_class(kinds, descriptions, filters, chat, sync=True),
         "\n\n",
-        _handlers_class(kinds, descriptions, sync=False),
+        _handlers_class(kinds, descriptions, filters, chat, sync=False),
     ]
     source = "".join(parts)
     if max(display_width(line) for line in source.splitlines()) > LINE_LENGTH:

@@ -1416,6 +1416,7 @@ hatch for the rest.
 every kind (a meaningless `data=` on `on_message` would be accepted silently).
 
 → `text=` and `regexp=` moved into v1 by DEC-050.
+→ The filter engine, `chat_type=` and `content=` (per-kind tables, `MessageContent`) are in DEC-053.
 
 ## DEC-043. Middleware wraps every update: `@bot.middleware` with `call_next` — `active`
 
@@ -1669,3 +1670,75 @@ handlers of one kind. Checking kind and arity at decoration turns the usual mist
 `bot.py` (the router, middleware and polling items extend it; `bot.py` is the transport); a public `dispatch()` now
 (DEC-046 / DEC-048 define the public entry points); accepting a second positional parameter with a default (stage 6
 would start passing `ctx` to it and change its meaning); rejecting `async def` filters on `AsyncBot` (above).
+
+## DEC-053. Filter engine, `chat_type=` and `content=`: generated per-kind tables, builders in `tgforge.filters` — `active`
+
+Implements DEC-041's AND / OR and the first two payload filters of DEC-042 (backlog item "Filter engine and payload
+filters"); `commands=`, `text=` / `regexp=`, `data=` / `prefix=` and `admin_only=` plug into the same engine in their
+own items.
+
+**Engine: `src/tgforge/filters.py`** (internal like `tgforge.dispatcher`, DEC-033; the ROADMAP layout's `filters.py`).
+Each filter has a builder registered under its argument name; the registry's order is the check order. When
+`on_<kind>(...)` is called, `_register` calls `build_checks`: a filter the kind does not take is a `TypeError`
+(the signature already rejects it; the check guards `Router` and direct `_register` calls), `None` means not given,
+and every given filter becomes one `Check(name, test)`. A handler stores its checks and runs only if all pass, tried in
+order up to the first that fails (AND). A check returns a truth value or, for `func=` on `AsyncBot` and later I/O
+filters, an awaitable: `AsyncBot` awaits it, `Bot` raises `TypeError` as DEC-052 already does for `func=`. Builders get
+the bot (`Owner`: today only `_is_async`), the kind and the value, so `commands=` (the bot's username) and
+`admin_only=` (`getChatMember`) need no change to the engine. Check order: `chat_type`, `content`, then `func` last, so
+the user's callable (which may do I/O) only sees payloads the cheap filters let through; later items insert their
+filters before `func`.
+
+**Values.** A string filter takes one `str` or a non-empty sequence of `str` (a list or tuple; OR); `bytes`, sets and
+other types are a `TypeError`, an empty list a `ValueError` (it would match nothing, surely a bug: leave the filter out
+to match all), a value outside the annotation's `Literal` (`chat_type="privat"`) a `ValueError` — all when the
+decorator is called. The annotation is `Alias | Sequence[Alias] | None`.
+
+**`chat_type=`: where each payload carries its chat** (generated, `chat_type_plans` in the generator). Sources of a
+payload type, in this order: a field `chat` of type `Chat` → `chat.type`; a field `message` whose type, or every member
+of whose union, has such a `chat` → `message.chat.type` (`CallbackQuery`: `InaccessibleMessage` carries its chat too);
+a field `chat_type` with a closed value list → `chat_type` (`InlineQuery`). The first source whose value is not `None`
+decides; no value (a callback query from an inline message) never matches. Other chats of a payload (`voter_chat` of
+`PollAnswer`, `actor_chat` of `MessageReactionUpdated`, `user_chat_id` of `BusinessConnection`) are not the chat the
+update belongs to and play no part. The annotation is the enum alias of a source whose values include all the others'
+(otherwise generation fails): `ChatType` for `Chat.type`, `InlineQueryChatType` for inline queries — so
+`chat_type="sender"` (the docs' value for a private chat with the inline query sender) is accepted there and matched
+exactly; no value is translated. `WidgetQuery` has both `chat` (widget in a chat message) and `chat_type` (widget in an
+inline message), so `on_widget_query` tries `chat.type`, then `chat_type`, annotated `WidgetQueryChatType`.
+
+**`content=`: `MessageContent` in `enums.py`.** A `Literal` of the `Message` fields that are a content, in docs order:
+every field from `text` on except a closed list of fields that modify a content (`entities`, `link_preview_options`,
+`suggested_post_info`, `effect_id`, `caption`, `caption_entities`, `show_caption_above_media`, `has_media_spoiler`,
+`reply_markup`; `NOT_CONTENT_FIELDS` in the generator). It covers media (`photo`, `sticker`, …), `poll`, `location`, …
+and service messages (`new_chat_members`, `pinned_message`, …), 81 values at 10.5. A message has the content `x` when
+its field `x` is not `None`; a list matches any. Only the decorators whose payload is `Message` take it (a callback
+query is not filtered by the content of its message: `func=` does that). The fields before `text` describe the message
+(sender, chat, reply, forward), not its content. A new `Message` field after `text` becomes a value when regenerated —
+right for new media and service messages, which is what Telegram adds; a new modifier field shows up in the reviewed
+diff of `enums.py` and is added to `NOT_CONTENT_FIELDS`; a name of that list missing from the spec fails generation.
+`MessageContent` is public through `tgforge.enums` (DEC-033) for typing handler code; its name follows
+`<Owner><Field>` and a clash with a spec type or alias fails generation.
+
+**Generated per-kind tables** (in `_generated/handlers.py`, not in its `__all__`): `KIND_FILTERS` (kind → filters of
+its decorator, in signature order), `CHAT_TYPE_PATHS` (kind → attribute paths) and `CHAT_TYPE_VALUES` (kind → accepted
+values, `get_args` of the alias). The decorator passes each of its filters by name to `_register`. At 10.5:
+
+| Decorators | Filters |
+| --- | --- |
+| `on_message`, `on_edited_message`, `on_channel_post`, `on_edited_channel_post`, `on_business_message`, `on_edited_business_message`, `on_guest_message` | `chat_type` (`chat.type`), `content`, `func` |
+| `on_deleted_business_messages`, `on_message_reaction`, `on_message_reaction_count`, `on_my_chat_member`, `on_chat_member`, `on_chat_join_request`, `on_chat_boost`, `on_removed_chat_boost`, `on_stopped_message_generation` | `chat_type` (`chat.type`), `func` |
+| `on_callback_query` | `chat_type` (`message.chat.type`), `func` |
+| `on_inline_query` | `chat_type` (`chat_type`, `InlineQueryChatType`), `func` |
+| `on_widget_query` | `chat_type` (`chat.type`, then `chat_type`; `WidgetQueryChatType`), `func` |
+| `on_business_connection`, `on_chosen_inline_result`, `on_shared_widget_query`, `on_shipping_query`, `on_pre_checkout_query`, `on_purchased_paid_media`, `on_poll`, `on_poll_answer`, `on_managed_bot`, `on_subscription` | `func` |
+
+**Reason.** Tables generated from the spec keep each decorator's filters in step with the payload types, so a new kind
+or a new chat-carrying field needs no hand edit (DEC-042); builders keyed by name let each later filter be one function
+with its tests. Exact matching against the field's own value list keeps `chat_type=` a plain reading of the docs.
+
+**Rejected.** Mapping inline `"sender"` to `"private"` (a value the docs keep distinct; `chat_type=["sender",
+"private"]` says it); `chat_type` from `PollAnswer.voter_chat` or `MessageReactionUpdated.actor_chat` (they are who
+acted, not where); `content=` on `on_callback_query` (filters the message, not the query); content values for the
+modifier fields (`caption` would match any captioned media; `func=` covers it, and `text=` matching captions is
+DEC-050's item); an empty list meaning "match nothing" silently; a hand-written per-kind filter table (drifts from the
+spec); the content list in `overrides.yaml` (a second schema for one closed list the generator already checks).

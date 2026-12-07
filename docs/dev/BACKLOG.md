@@ -237,7 +237,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `Bot` and `AsyncBot` over `httpx.MockTransport`; a test that every shortcut of `overrides.yaml` exists on both
     bots with equal signatures apart from `async` and that no shortcut name is a spec method. Verified by the tests
     and `git status` clean after regenerating.
-- [ ] Stage 5 — dispatcher (DEC-041 … DEC-048, DEC-050, DEC-052).
+- [ ] Stage 5 — dispatcher (DEC-041 … DEC-048, DEC-050, DEC-052, DEC-053).
   - [x] Split stage 5 into items: maintainer decisions recorded in DEC-041 … DEC-048 and ROADMAP.
   - [x] `answer_widget` shortcut (`answerWidgetQuery`, approved 2026-12-07; DEC-039 naming): `overrides.yaml` entry
     with target `WidgetQuery`, `widget_query_id` ← `id`, `data` keyword-only as generated; fill checked against the
@@ -257,8 +257,9 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     handlers, `func=` true and false, an `async def` `func=` on each bot accepted or rejected as the DEC says, a
     kind-less `Update`, the wrong handler kind and arity rejected at decoration time, generated decorators for
     every `UPDATE_KIND_TYPES` entry, and the reproducibility test.
-  - [ ] Filter engine and payload filters: AND across arguments, a list value = OR (DEC-041); `chat_type=` (the
-    `ChatType` values, read from where each payload carries its chat: `message.chat`, `callback_query.message.chat`,
+  - [x] Filter engine and payload filters (DEC-053): AND across arguments, a list value = OR (DEC-041); `chat_type=`
+    (the `ChatType` values, read from where each payload carries its chat: `message.chat`,
+    `callback_query.message.chat`,
     `inline_query.chat_type`, …) and `content=` (a generated `Literal` of `Message` content fields, `"text"`,
     `"photo"`, …). The generator adds each filter only to the decorators whose payload supports it (DEC-042); the
     per-kind table is generated and listed in the DEC entry. Verified by unit tests of the matcher (AND, OR, empty

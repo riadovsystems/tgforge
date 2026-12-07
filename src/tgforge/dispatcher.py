@@ -6,7 +6,8 @@ at once and returns the decorator that checks the handler and appends it to the 
 registration order. An update without a kind this version knows, or without a matching handler, is skipped with a
 ``DEBUG`` record on the ``tgforge.dispatcher`` logger.
 
-Kinds of callables (DEC-052): ``Bot`` takes plain ``def`` handlers and ``func=`` filters; ``AsyncBot`` takes
+Filters are built by ``tgforge.filters`` (DEC-053): a handler keeps its checks in check order and runs only if all of
+them pass. Kinds of callables (DEC-052): ``Bot`` takes plain ``def`` handlers and ``func=`` filters; ``AsyncBot`` takes
 ``async def`` handlers and ``func=`` filters of either kind (an awaitable result is awaited). The wrong kind raises
 ``TypeError`` when the decorator runs, naming the callable.
 """
@@ -20,6 +21,7 @@ from typing import Any, ClassVar, Final, NamedTuple
 
 from tgforge._generated.types import Update
 from tgforge._generated.updates import UPDATE_KIND_TYPES, UpdateKind, update_kind_payload
+from tgforge.filters import Check, build_checks, is_async, qualified_name
 
 __all__: list[str] = []
 
@@ -29,22 +31,10 @@ _POSITIONAL: Final = (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSIT
 
 
 class _Handler(NamedTuple):
-    """One registered handler with its filters."""
+    """One registered handler with the checks of its filters, in check order (DEC-053)."""
 
     callback: Callable[[Any], Any]
-    func: Callable[[Any], Any] | None
-
-
-def _name(obj: object) -> str:
-    """How an error message names a handler or a filter: its qualified name, or its ``repr``."""
-    name = getattr(obj, "__qualname__", None)
-    return name if isinstance(name, str) else repr(obj)
-
-
-def _is_async(obj: object) -> bool:
-    """``obj`` is an ``async def`` function (also wrapped in ``functools.partial``) or has an ``async def __call__``."""
-    call = type(obj).__call__ if callable(obj) and not inspect.isroutine(obj) else None
-    return inspect.iscoroutinefunction(obj) or inspect.iscoroutinefunction(call)
+    checks: tuple[Check, ...]
 
 
 def _check_arity(handler: Callable[..., Any], payload: str) -> None:
@@ -61,7 +51,7 @@ def _check_arity(handler: Callable[..., Any], payload: str) -> None:
     ]
     if len(positional) != 1 or variadic or required_keywords:
         raise TypeError(
-            f"handler {_name(handler)} must take exactly one positional argument, the {payload}; "
+            f"handler {qualified_name(handler)} must take exactly one positional argument, the {payload}; "
             f"its signature is {signature}"
         )
 
@@ -75,35 +65,25 @@ class _Dispatcher:
         self._handlers: dict[str, list[_Handler]] = {}
 
     def _register(self, kind: UpdateKind, /, **filters: Any) -> Callable[[Any], Any]:
-        """Check the filters of ``kind`` now; return the decorator that checks and registers a handler (DEC-041)."""
-        func = filters.pop("func", None)
-        if filters:
-            raise TypeError(f"unknown filters for {kind} handlers: {', '.join(sorted(filters))}")
-        if func is not None:
-            if not callable(func):
-                raise TypeError(f"func= must be a callable taking the payload, not {type(func).__name__}")
-            if not self._is_async and _is_async(func):
-                raise TypeError(
-                    f"func={_name(func)} is an async def, but {type(self).__name__} takes plain def filters "
-                    "(its result would be a coroutine, always true); make it a plain def or use AsyncBot"
-                )
+        """Build the filters of ``kind`` now; return the decorator that checks and registers a handler (DEC-041)."""
+        checks = build_checks(self, kind, filters)
         payload = UPDATE_KIND_TYPES[kind].__name__
 
         def register(handler: Callable[..., Any]) -> Callable[..., Any]:
             if not callable(handler):
                 raise TypeError(f"on_{kind} decorates a function, not {type(handler).__name__}")
-            if self._is_async and not _is_async(handler):
+            if self._is_async and not is_async(handler):
                 raise TypeError(
-                    f"handler {_name(handler)} is a plain def, but AsyncBot takes async def handlers; "
+                    f"handler {qualified_name(handler)} is a plain def, but AsyncBot takes async def handlers; "
                     "make it an async def or use Bot"
                 )
-            if not self._is_async and _is_async(handler):
+            if not self._is_async and is_async(handler):
                 raise TypeError(
-                    f"handler {_name(handler)} is an async def, but Bot takes plain def handlers; "
+                    f"handler {qualified_name(handler)} is an async def, but Bot takes plain def handlers; "
                     "make it a plain def or use AsyncBot"
                 )
             _check_arity(handler, payload)
-            self._handlers.setdefault(kind, []).append(_Handler(handler, func))
+            self._handlers.setdefault(kind, []).append(_Handler(handler, checks))
             return handler
 
         return register
@@ -144,12 +124,23 @@ class _SyncDispatcher(_Dispatcher):
             return False
         kind, payload, handlers = found
         for handler in handlers:
-            if handler.func is not None and not _sync_result(handler.func(payload), f"func={_name(handler.func)}"):
+            if not all(_sync_result(check.test(payload), check.name) for check in handler.checks):
                 continue
-            _sync_result(handler.callback(payload), f"handler {_name(handler.callback)}")
+            _sync_result(handler.callback(payload), f"handler {qualified_name(handler.callback)}")
             return True
         _unmatched(update, kind)
         return False
+
+
+async def _passes(checks: tuple[Check, ...], payload: Any) -> bool:
+    """All ``checks`` pass (``AsyncBot``): tried in order up to the first that fails, awaitable results awaited."""
+    for check in checks:
+        passed = check.test(payload)
+        if inspect.isawaitable(passed):
+            passed = await passed
+        if not passed:
+            return False
+    return True
 
 
 class _AsyncDispatcher(_Dispatcher):
@@ -164,12 +155,8 @@ class _AsyncDispatcher(_Dispatcher):
             return False
         kind, payload, handlers = found
         for handler in handlers:
-            if handler.func is not None:
-                passed = handler.func(payload)
-                if inspect.isawaitable(passed):
-                    passed = await passed
-                if not passed:
-                    continue
+            if not await _passes(handler.checks, payload):
+                continue
             await handler.callback(payload)
             return True
         _unmatched(update, kind)

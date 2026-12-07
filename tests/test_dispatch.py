@@ -21,7 +21,7 @@ from codegen.generator import decorator_names
 from codegen.spec import decode
 from conftest import Flavor
 
-from tgforge._generated.handlers import AsyncHandlers, Handlers
+from tgforge._generated.handlers import KIND_FILTERS, AsyncHandlers, Handlers
 from tgforge._generated.types import Update, dec_hook
 from tgforge._generated.updates import UPDATE_KIND_TYPES, update_kind_payload
 from tgforge.bot import AsyncBot, Bot
@@ -103,9 +103,10 @@ def test_decorator_is_typed_with_the_payload(kind: str) -> None:
     for mixin in (Handlers, AsyncHandlers):
         decorator = getattr(mixin, f"on_{kind}")
         signature = inspect.signature(decorator)
-        assert list(signature.parameters) == ["self", "func"]
+        assert list(signature.parameters) == ["self", *KIND_FILTERS[kind]]  # type: ignore[index]
+        for parameter in list(signature.parameters.values())[1:]:
+            assert parameter.kind is inspect.Parameter.KEYWORD_ONLY and parameter.default is None  # DEC-051
         func = signature.parameters["func"]
-        assert func.kind is inspect.Parameter.KEYWORD_ONLY and func.default is None  # DEC-051
         assert func.annotation == f"Callable[[{payload}], object] | None"
         hints = typing.get_type_hints(decorator)
         handler_var = typing.get_args(hints["return"])[0][0]

@@ -1,0 +1,35 @@
+{
+  "update_id": 918273655,
+  "message": {
+    "message_id": 5842,
+    "from": {
+      "id": 528193746,
+      "is_bot": false,
+      "first_name": "Anna"
+    },
+    "chat": {
+      "id": -1002143658709,
+      "type": "supergroup",
+      "title": "tgforge testers",
+      "username": "tgforge_testers"
+    },
+    "date": 1764847500,
+    "photo": [
+      {
+        "file_id": "AgACAgIAAxkBAAIW0mc0bA1x9Lr3uQ5mNw2kP8sVfJcTAAKx5jEbQ2mJSU7wEXHaoU6HAQADAgADcwADNgQ",
+        "file_unique_id": "AQADseYxG0NpiUl4",
+        "file_size": 1388,
+        "width": 90,
+        "height": 68
+      },
+      {
+        "file_id": "AgACAgIAAxkBAAIW0mc0bA1x9Lr3uQ5mNw2kP8sVfJcTAAKx5jEbQ2mJSU7wEXHaoU6HAQADAgADbQADNgQ",
+        "file_unique_id": "AQADseYxG0NpiUly",
+        "file_size": 21405,
+        "width": 320,
+        "height": 240
+      }
+    ],
+    "caption": "The new box design"
+  }
+}

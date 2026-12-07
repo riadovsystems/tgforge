@@ -3,14 +3,17 @@
 handlers) and ``AsyncHandlers`` for ``AsyncBot`` (``async def`` handlers) (DEC-041, DEC-052).
 
 Each decorator is typed with the payload of its kind (``on_message`` takes a handler of ``Message``), takes the filters
-as keyword-only arguments and returns the handler unchanged. Both mixins have the same decorators and parameters.
+its payload supports as keyword-only arguments and returns the handler unchanged. Both mixins have the same decorators
+and parameters. The tables below tell the dispatcher which filters each kind takes and where its payload carries the
+chat type (DEC-053).
 """
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
-from typing import Any, TypeVar
+from collections.abc import Awaitable, Callable, Sequence
+from typing import Any, Final, TypeVar, get_args
 
+from tgforge._generated.enums import ChatType, InlineQueryChatType, MessageContent, WidgetQueryChatType
 from tgforge._generated.types import (
     BotSubscriptionUpdated,
     BusinessConnection,
@@ -38,6 +41,87 @@ from tgforge._generated.types import (
 from tgforge._generated.updates import UpdateKind
 
 __all__ = ["Handlers", "AsyncHandlers"]
+
+KIND_FILTERS: Final[dict[UpdateKind, tuple[str, ...]]] = {
+    "message": ("chat_type", "content", "func"),
+    "edited_message": ("chat_type", "content", "func"),
+    "channel_post": ("chat_type", "content", "func"),
+    "edited_channel_post": ("chat_type", "content", "func"),
+    "business_connection": ("func",),
+    "business_message": ("chat_type", "content", "func"),
+    "edited_business_message": ("chat_type", "content", "func"),
+    "deleted_business_messages": ("chat_type", "func"),
+    "guest_message": ("chat_type", "content", "func"),
+    "message_reaction": ("chat_type", "func"),
+    "message_reaction_count": ("chat_type", "func"),
+    "inline_query": ("chat_type", "func"),
+    "chosen_inline_result": ("func",),
+    "callback_query": ("chat_type", "func"),
+    "widget_query": ("chat_type", "func"),
+    "shared_widget_query": ("func",),
+    "shipping_query": ("func",),
+    "pre_checkout_query": ("func",),
+    "purchased_paid_media": ("func",),
+    "poll": ("func",),
+    "poll_answer": ("func",),
+    "my_chat_member": ("chat_type", "func"),
+    "chat_member": ("chat_type", "func"),
+    "chat_join_request": ("chat_type", "func"),
+    "chat_boost": ("chat_type", "func"),
+    "removed_chat_boost": ("chat_type", "func"),
+    "managed_bot": ("func",),
+    "subscription": ("func",),
+    "stopped_message_generation": ("chat_type", "func"),
+}
+"""The filters each decorator takes, in signature order (DEC-042, DEC-053)."""
+
+CHAT_TYPE_PATHS: Final[dict[UpdateKind, tuple[tuple[str, ...], ...]]] = {
+    "message": (("chat", "type"),),
+    "edited_message": (("chat", "type"),),
+    "channel_post": (("chat", "type"),),
+    "edited_channel_post": (("chat", "type"),),
+    "business_message": (("chat", "type"),),
+    "edited_business_message": (("chat", "type"),),
+    "deleted_business_messages": (("chat", "type"),),
+    "guest_message": (("chat", "type"),),
+    "message_reaction": (("chat", "type"),),
+    "message_reaction_count": (("chat", "type"),),
+    "inline_query": (("chat_type",),),
+    "callback_query": (("message", "chat", "type"),),
+    "widget_query": (("chat", "type"), ("chat_type",)),
+    "my_chat_member": (("chat", "type"),),
+    "chat_member": (("chat", "type"),),
+    "chat_join_request": (("chat", "type"),),
+    "chat_boost": (("chat", "type"),),
+    "removed_chat_boost": (("chat", "type"),),
+    "stopped_message_generation": (("chat", "type"),),
+}
+"""Attribute paths from the payload to its chat type, tried in order; the first value that is not ``None`` decides
+(DEC-053).
+"""
+
+CHAT_TYPE_VALUES: Final[dict[UpdateKind, tuple[str, ...]]] = {
+    "message": get_args(ChatType),
+    "edited_message": get_args(ChatType),
+    "channel_post": get_args(ChatType),
+    "edited_channel_post": get_args(ChatType),
+    "business_message": get_args(ChatType),
+    "edited_business_message": get_args(ChatType),
+    "deleted_business_messages": get_args(ChatType),
+    "guest_message": get_args(ChatType),
+    "message_reaction": get_args(ChatType),
+    "message_reaction_count": get_args(ChatType),
+    "inline_query": get_args(InlineQueryChatType),
+    "callback_query": get_args(ChatType),
+    "widget_query": get_args(WidgetQueryChatType),
+    "my_chat_member": get_args(ChatType),
+    "chat_member": get_args(ChatType),
+    "chat_join_request": get_args(ChatType),
+    "chat_boost": get_args(ChatType),
+    "removed_chat_boost": get_args(ChatType),
+    "stopped_message_generation": get_args(ChatType),
+}
+"""The values ``chat_type=`` accepts on each decorator that has it: those of its annotation (DEC-053)."""
 
 _MessageHandler = TypeVar("_MessageHandler", bound=Callable[[Message], object])
 _BusinessConnectionHandler = TypeVar("_BusinessConnectionHandler", bound=Callable[[BusinessConnection], object])
@@ -141,7 +225,11 @@ class Handlers:
         raise NotImplementedError
 
     def on_message(
-        self, *, func: Callable[[Message], object] | None = None
+        self,
+        *,
+        chat_type: ChatType | Sequence[ChatType] | None = None,
+        content: MessageContent | Sequence[MessageContent] | None = None,
+        func: Callable[[Message], object] | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
         """Register a handler of ``message`` updates: New incoming message of any kind - text, photo, sticker, etc.
 
@@ -150,16 +238,25 @@ class Handlers:
         (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does not take
         exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
+          without a chat never matches.
+        - content: Optional. The content of the message: the name of a ``Message`` field that is set (``"text"``,
+          ``"photo"``, ...).
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
-          plain ``def`` (an ``async def`` is rejected: its result would always be true).
+          plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
+          filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("message", func=func)
+        return self._register("message", chat_type=chat_type, content=content, func=func)
 
     def on_edited_message(
-        self, *, func: Callable[[Message], object] | None = None
+        self,
+        *,
+        chat_type: ChatType | Sequence[ChatType] | None = None,
+        content: MessageContent | Sequence[MessageContent] | None = None,
+        func: Callable[[Message], object] | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
         """Register a handler of ``edited_message`` updates: New version of a message that is known to the bot and was
         edited. This update may at times be triggered by changes to message fields that are either unavailable or not
@@ -170,16 +267,25 @@ class Handlers:
         is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does
         not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
+          without a chat never matches.
+        - content: Optional. The content of the message: the name of a ``Message`` field that is set (``"text"``,
+          ``"photo"``, ...).
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
-          plain ``def`` (an ``async def`` is rejected: its result would always be true).
+          plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
+          filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("edited_message", func=func)
+        return self._register("edited_message", chat_type=chat_type, content=content, func=func)
 
     def on_channel_post(
-        self, *, func: Callable[[Message], object] | None = None
+        self,
+        *,
+        chat_type: ChatType | Sequence[ChatType] | None = None,
+        content: MessageContent | Sequence[MessageContent] | None = None,
+        func: Callable[[Message], object] | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
         """Register a handler of ``channel_post`` updates: New incoming channel post of any kind - text, photo, sticker,
         etc.
@@ -189,16 +295,25 @@ class Handlers:
         tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does not
         take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
+          without a chat never matches.
+        - content: Optional. The content of the message: the name of a ``Message`` field that is set (``"text"``,
+          ``"photo"``, ...).
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
-          plain ``def`` (an ``async def`` is rejected: its result would always be true).
+          plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
+          filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("channel_post", func=func)
+        return self._register("channel_post", chat_type=chat_type, content=content, func=func)
 
     def on_edited_channel_post(
-        self, *, func: Callable[[Message], object] | None = None
+        self,
+        *,
+        chat_type: ChatType | Sequence[ChatType] | None = None,
+        content: MessageContent | Sequence[MessageContent] | None = None,
+        func: Callable[[Message], object] | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
         """Register a handler of ``edited_channel_post`` updates: New version of a channel post that is known to the bot
         and was edited. This update may at times be triggered by changes to message fields that are either unavailable
@@ -209,13 +324,18 @@ class Handlers:
         is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does
         not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
+          without a chat never matches.
+        - content: Optional. The content of the message: the name of a ``Message`` field that is set (``"text"``,
+          ``"photo"``, ...).
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
-          plain ``def`` (an ``async def`` is rejected: its result would always be true).
+          plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
+          filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("edited_channel_post", func=func)
+        return self._register("edited_channel_post", chat_type=chat_type, content=content, func=func)
 
     def on_business_connection(
         self, *, func: Callable[[BusinessConnection], object] | None = None
@@ -228,16 +348,21 @@ class Handlers:
         other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or
         one that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - func: Optional. A callable taking the ``BusinessConnection``; the handler runs only if it returns a true
-          value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true).
+          value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after
+          the other filters.
 
         https://core.telegram.org/bots/api#update
         """
         return self._register("business_connection", func=func)
 
     def on_business_message(
-        self, *, func: Callable[[Message], object] | None = None
+        self,
+        *,
+        chat_type: ChatType | Sequence[ChatType] | None = None,
+        content: MessageContent | Sequence[MessageContent] | None = None,
+        func: Callable[[Message], object] | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
         """Register a handler of ``business_message`` updates: New message from a connected business account
 
@@ -246,16 +371,25 @@ class Handlers:
         is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does
         not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
+          without a chat never matches.
+        - content: Optional. The content of the message: the name of a ``Message`` field that is set (``"text"``,
+          ``"photo"``, ...).
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
-          plain ``def`` (an ``async def`` is rejected: its result would always be true).
+          plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
+          filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("business_message", func=func)
+        return self._register("business_message", chat_type=chat_type, content=content, func=func)
 
     def on_edited_business_message(
-        self, *, func: Callable[[Message], object] | None = None
+        self,
+        *,
+        chat_type: ChatType | Sequence[ChatType] | None = None,
+        content: MessageContent | Sequence[MessageContent] | None = None,
+        func: Callable[[Message], object] | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
         """Register a handler of ``edited_business_message`` updates: New version of a message from a connected business
         account
@@ -265,16 +399,24 @@ class Handlers:
         handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that
         does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
+          without a chat never matches.
+        - content: Optional. The content of the message: the name of a ``Message`` field that is set (``"text"``,
+          ``"photo"``, ...).
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
-          plain ``def`` (an ``async def`` is rejected: its result would always be true).
+          plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
+          filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("edited_business_message", func=func)
+        return self._register("edited_business_message", chat_type=chat_type, content=content, func=func)
 
     def on_deleted_business_messages(
-        self, *, func: Callable[[BusinessMessagesDeleted], object] | None = None
+        self,
+        *,
+        chat_type: ChatType | Sequence[ChatType] | None = None,
+        func: Callable[[BusinessMessagesDeleted], object] | None = None,
     ) -> Callable[[_BusinessMessagesDeletedHandler], _BusinessMessagesDeletedHandler]:
         """Register a handler of ``deleted_business_messages`` updates: Messages were deleted from a connected business
         account
@@ -285,16 +427,23 @@ class Handlers:
         unchanged; a handler of the wrong kind or one that does not take exactly one positional argument raises
         ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
+          without a chat never matches.
         - func: Optional. A callable taking the ``BusinessMessagesDeleted``; the handler runs only if it returns a true
-          value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true).
+          value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after
+          the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("deleted_business_messages", func=func)
+        return self._register("deleted_business_messages", chat_type=chat_type, func=func)
 
     def on_guest_message(
-        self, *, func: Callable[[Message], object] | None = None
+        self,
+        *,
+        chat_type: ChatType | Sequence[ChatType] | None = None,
+        content: MessageContent | Sequence[MessageContent] | None = None,
+        func: Callable[[Message], object] | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
         """Register a handler of ``guest_message`` updates: New guest message. The bot can use the field
         Message.guest_query_id and the method answerGuestQuery to send a message in response.
@@ -304,16 +453,24 @@ class Handlers:
         tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does not
         take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
+          without a chat never matches.
+        - content: Optional. The content of the message: the name of a ``Message`` field that is set (``"text"``,
+          ``"photo"``, ...).
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
-          plain ``def`` (an ``async def`` is rejected: its result would always be true).
+          plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
+          filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("guest_message", func=func)
+        return self._register("guest_message", chat_type=chat_type, content=content, func=func)
 
     def on_message_reaction(
-        self, *, func: Callable[[MessageReactionUpdated], object] | None = None
+        self,
+        *,
+        chat_type: ChatType | Sequence[ChatType] | None = None,
+        func: Callable[[MessageReactionUpdated], object] | None = None,
     ) -> Callable[[_MessageReactionUpdatedHandler], _MessageReactionUpdatedHandler]:
         """Register a handler of ``message_reaction`` updates: A reaction to a message was changed by a user. The bot
         must be an administrator in the chat and must explicitly specify "message_reaction" in the list of
@@ -324,16 +481,22 @@ class Handlers:
         other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or
         one that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
+          without a chat never matches.
         - func: Optional. A callable taking the ``MessageReactionUpdated``; the handler runs only if it returns a true
-          value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true).
+          value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after
+          the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("message_reaction", func=func)
+        return self._register("message_reaction", chat_type=chat_type, func=func)
 
     def on_message_reaction_count(
-        self, *, func: Callable[[MessageReactionCountUpdated], object] | None = None
+        self,
+        *,
+        chat_type: ChatType | Sequence[ChatType] | None = None,
+        func: Callable[[MessageReactionCountUpdated], object] | None = None,
     ) -> Callable[[_MessageReactionCountUpdatedHandler], _MessageReactionCountUpdatedHandler]:
         """Register a handler of ``message_reaction_count`` updates: Reactions to a message with anonymous reactions
         were changed. The bot must be an administrator in the chat and must explicitly specify "message_reaction_count"
@@ -346,16 +509,22 @@ class Handlers:
         unchanged; a handler of the wrong kind or one that does not take exactly one positional argument raises
         ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
+          without a chat never matches.
         - func: Optional. A callable taking the ``MessageReactionCountUpdated``; the handler runs only if it returns a
-          true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true).
+          true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs
+          after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("message_reaction_count", func=func)
+        return self._register("message_reaction_count", chat_type=chat_type, func=func)
 
     def on_inline_query(
-        self, *, func: Callable[[InlineQuery], object] | None = None
+        self,
+        *,
+        chat_type: InlineQueryChatType | Sequence[InlineQueryChatType] | None = None,
+        func: Callable[[InlineQuery], object] | None = None,
     ) -> Callable[[_InlineQueryHandler], _InlineQueryHandler]:
         """Register a handler of ``inline_query`` updates: New incoming inline query
 
@@ -364,13 +533,16 @@ class Handlers:
         is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does
         not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
+          without a chat never matches.
         - func: Optional. A callable taking the ``InlineQuery``; the handler runs only if it returns a true value. It is
-          a plain ``def`` (an ``async def`` is rejected: its result would always be true).
+          a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
+          filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("inline_query", func=func)
+        return self._register("inline_query", chat_type=chat_type, func=func)
 
     def on_chosen_inline_result(
         self, *, func: Callable[[ChosenInlineResult], object] | None = None
@@ -385,16 +557,20 @@ class Handlers:
         other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or
         one that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - func: Optional. A callable taking the ``ChosenInlineResult``; the handler runs only if it returns a true
-          value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true).
+          value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after
+          the other filters.
 
         https://core.telegram.org/bots/api#update
         """
         return self._register("chosen_inline_result", func=func)
 
     def on_callback_query(
-        self, *, func: Callable[[CallbackQuery], object] | None = None
+        self,
+        *,
+        chat_type: ChatType | Sequence[ChatType] | None = None,
+        func: Callable[[CallbackQuery], object] | None = None,
     ) -> Callable[[_CallbackQueryHandler], _CallbackQueryHandler]:
         """Register a handler of ``callback_query`` updates: New incoming callback query
 
@@ -403,16 +579,22 @@ class Handlers:
         is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does
         not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
+          without a chat never matches.
         - func: Optional. A callable taking the ``CallbackQuery``; the handler runs only if it returns a true value. It
-          is a plain ``def`` (an ``async def`` is rejected: its result would always be true).
+          is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
+          filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("callback_query", func=func)
+        return self._register("callback_query", chat_type=chat_type, func=func)
 
     def on_widget_query(
-        self, *, func: Callable[[WidgetQuery], object] | None = None
+        self,
+        *,
+        chat_type: WidgetQueryChatType | Sequence[WidgetQueryChatType] | None = None,
+        func: Callable[[WidgetQuery], object] | None = None,
     ) -> Callable[[_WidgetQueryHandler], _WidgetQueryHandler]:
         """Register a handler of ``widget_query`` updates: New incoming query from a widget in a message sent by the bot
         or via the bot
@@ -422,13 +604,16 @@ class Handlers:
         is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does
         not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
+          without a chat never matches.
         - func: Optional. A callable taking the ``WidgetQuery``; the handler runs only if it returns a true value. It is
-          a plain ``def`` (an ``async def`` is rejected: its result would always be true).
+          a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
+          filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("widget_query", func=func)
+        return self._register("widget_query", chat_type=chat_type, func=func)
 
     def on_shared_widget_query(
         self, *, func: Callable[[SharedWidgetQuery], object] | None = None
@@ -441,9 +626,10 @@ class Handlers:
         other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or
         one that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - func: Optional. A callable taking the ``SharedWidgetQuery``; the handler runs only if it returns a true value.
-          It is a plain ``def`` (an ``async def`` is rejected: its result would always be true).
+          It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the
+          other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -460,9 +646,10 @@ class Handlers:
         is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does
         not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - func: Optional. A callable taking the ``ShippingQuery``; the handler runs only if it returns a true value. It
-          is a plain ``def`` (an ``async def`` is rejected: its result would always be true).
+          is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
+          filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -479,9 +666,10 @@ class Handlers:
         other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or
         one that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - func: Optional. A callable taking the ``PreCheckoutQuery``; the handler runs only if it returns a true value.
-          It is a plain ``def`` (an ``async def`` is rejected: its result would always be true).
+          It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the
+          other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -498,9 +686,10 @@ class Handlers:
         other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or
         one that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - func: Optional. A callable taking the ``PaidMediaPurchased``; the handler runs only if it returns a true
-          value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true).
+          value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after
+          the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -515,9 +704,10 @@ class Handlers:
         (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does not take
         exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - func: Optional. A callable taking the ``Poll``; the handler runs only if it returns a true value. It is a
-          plain ``def`` (an ``async def`` is rejected: its result would always be true).
+          plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
+          filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -534,16 +724,20 @@ class Handlers:
         is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does
         not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - func: Optional. A callable taking the ``PollAnswer``; the handler runs only if it returns a true value. It is
-          a plain ``def`` (an ``async def`` is rejected: its result would always be true).
+          a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
+          filters.
 
         https://core.telegram.org/bots/api#update
         """
         return self._register("poll_answer", func=func)
 
     def on_my_chat_member(
-        self, *, func: Callable[[ChatMemberUpdated], object] | None = None
+        self,
+        *,
+        chat_type: ChatType | Sequence[ChatType] | None = None,
+        func: Callable[[ChatMemberUpdated], object] | None = None,
     ) -> Callable[[_ChatMemberUpdatedHandler], _ChatMemberUpdatedHandler]:
         """Register a handler of ``my_chat_member`` updates: The bot's chat member status was updated in a chat. For
         private chats, this update is received only when the bot is blocked or unblocked by the user.
@@ -553,16 +747,22 @@ class Handlers:
         other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or
         one that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
+          without a chat never matches.
         - func: Optional. A callable taking the ``ChatMemberUpdated``; the handler runs only if it returns a true value.
-          It is a plain ``def`` (an ``async def`` is rejected: its result would always be true).
+          It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the
+          other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("my_chat_member", func=func)
+        return self._register("my_chat_member", chat_type=chat_type, func=func)
 
     def on_chat_member(
-        self, *, func: Callable[[ChatMemberUpdated], object] | None = None
+        self,
+        *,
+        chat_type: ChatType | Sequence[ChatType] | None = None,
+        func: Callable[[ChatMemberUpdated], object] | None = None,
     ) -> Callable[[_ChatMemberUpdatedHandler], _ChatMemberUpdatedHandler]:
         """Register a handler of ``chat_member`` updates: A chat member's status was updated in a chat. The bot must be
         an administrator in the chat and must explicitly specify "chat_member" in the list of allowed_updates to receive
@@ -573,16 +773,22 @@ class Handlers:
         handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that
         does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
+          without a chat never matches.
         - func: Optional. A callable taking the ``ChatMemberUpdated``; the handler runs only if it returns a true value.
-          It is a plain ``def`` (an ``async def`` is rejected: its result would always be true).
+          It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the
+          other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("chat_member", func=func)
+        return self._register("chat_member", chat_type=chat_type, func=func)
 
     def on_chat_join_request(
-        self, *, func: Callable[[ChatJoinRequest], object] | None = None
+        self,
+        *,
+        chat_type: ChatType | Sequence[ChatType] | None = None,
+        func: Callable[[ChatJoinRequest], object] | None = None,
     ) -> Callable[[_ChatJoinRequestHandler], _ChatJoinRequestHandler]:
         """Register a handler of ``chat_join_request`` updates: A request to join the chat has been sent. The bot must
         have the can_invite_users administrator right in the chat to receive these updates.
@@ -592,16 +798,22 @@ class Handlers:
         other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or
         one that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
+          without a chat never matches.
         - func: Optional. A callable taking the ``ChatJoinRequest``; the handler runs only if it returns a true value.
-          It is a plain ``def`` (an ``async def`` is rejected: its result would always be true).
+          It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the
+          other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("chat_join_request", func=func)
+        return self._register("chat_join_request", chat_type=chat_type, func=func)
 
     def on_chat_boost(
-        self, *, func: Callable[[ChatBoostUpdated], object] | None = None
+        self,
+        *,
+        chat_type: ChatType | Sequence[ChatType] | None = None,
+        func: Callable[[ChatBoostUpdated], object] | None = None,
     ) -> Callable[[_ChatBoostUpdatedHandler], _ChatBoostUpdatedHandler]:
         """Register a handler of ``chat_boost`` updates: A chat boost was added or changed. The bot must be an
         administrator in the chat to receive these updates.
@@ -611,16 +823,22 @@ class Handlers:
         is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does
         not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
+          without a chat never matches.
         - func: Optional. A callable taking the ``ChatBoostUpdated``; the handler runs only if it returns a true value.
-          It is a plain ``def`` (an ``async def`` is rejected: its result would always be true).
+          It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the
+          other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("chat_boost", func=func)
+        return self._register("chat_boost", chat_type=chat_type, func=func)
 
     def on_removed_chat_boost(
-        self, *, func: Callable[[ChatBoostRemoved], object] | None = None
+        self,
+        *,
+        chat_type: ChatType | Sequence[ChatType] | None = None,
+        func: Callable[[ChatBoostRemoved], object] | None = None,
     ) -> Callable[[_ChatBoostRemovedHandler], _ChatBoostRemovedHandler]:
         """Register a handler of ``removed_chat_boost`` updates: A boost was removed from a chat. The bot must be an
         administrator in the chat to receive these updates.
@@ -630,13 +848,16 @@ class Handlers:
         other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or
         one that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
+          without a chat never matches.
         - func: Optional. A callable taking the ``ChatBoostRemoved``; the handler runs only if it returns a true value.
-          It is a plain ``def`` (an ``async def`` is rejected: its result would always be true).
+          It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the
+          other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("removed_chat_boost", func=func)
+        return self._register("removed_chat_boost", chat_type=chat_type, func=func)
 
     def on_managed_bot(
         self, *, func: Callable[[ManagedBotUpdated], object] | None = None
@@ -649,9 +870,10 @@ class Handlers:
         handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that
         does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - func: Optional. A callable taking the ``ManagedBotUpdated``; the handler runs only if it returns a true value.
-          It is a plain ``def`` (an ``async def`` is rejected: its result would always be true).
+          It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the
+          other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -667,16 +889,20 @@ class Handlers:
         other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or
         one that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - func: Optional. A callable taking the ``BotSubscriptionUpdated``; the handler runs only if it returns a true
-          value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true).
+          value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after
+          the other filters.
 
         https://core.telegram.org/bots/api#update
         """
         return self._register("subscription", func=func)
 
     def on_stopped_message_generation(
-        self, *, func: Callable[[MessageGenerationStopped], object] | None = None
+        self,
+        *,
+        chat_type: ChatType | Sequence[ChatType] | None = None,
+        func: Callable[[MessageGenerationStopped], object] | None = None,
     ) -> Callable[[_MessageGenerationStoppedHandler], _MessageGenerationStoppedHandler]:
         """Register a handler of ``stopped_message_generation`` updates: A user asked the bot to stop the generation of
         a message
@@ -687,13 +913,16 @@ class Handlers:
         unchanged; a handler of the wrong kind or one that does not take exactly one positional argument raises
         ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
+          without a chat never matches.
         - func: Optional. A callable taking the ``MessageGenerationStopped``; the handler runs only if it returns a true
-          value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true).
+          value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after
+          the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("stopped_message_generation", func=func)
+        return self._register("stopped_message_generation", chat_type=chat_type, func=func)
 
 
 class AsyncHandlers:
@@ -712,7 +941,11 @@ class AsyncHandlers:
         raise NotImplementedError
 
     def on_message(
-        self, *, func: Callable[[Message], object] | None = None
+        self,
+        *,
+        chat_type: ChatType | Sequence[ChatType] | None = None,
+        content: MessageContent | Sequence[MessageContent] | None = None,
+        func: Callable[[Message], object] | None = None,
     ) -> Callable[[_AsyncMessageHandler], _AsyncMessageHandler]:
         """Register a handler of ``message`` updates: New incoming message of any kind - text, photo, sticker, etc.
 
@@ -721,16 +954,24 @@ class AsyncHandlers:
         (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does not take
         exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
+          without a chat never matches.
+        - content: Optional. The content of the message: the name of a ``Message`` field that is set (``"text"``,
+          ``"photo"``, ...).
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
-          ``def`` or an ``async def`` (awaited).
+          ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("message", func=func)
+        return self._register("message", chat_type=chat_type, content=content, func=func)
 
     def on_edited_message(
-        self, *, func: Callable[[Message], object] | None = None
+        self,
+        *,
+        chat_type: ChatType | Sequence[ChatType] | None = None,
+        content: MessageContent | Sequence[MessageContent] | None = None,
+        func: Callable[[Message], object] | None = None,
     ) -> Callable[[_AsyncMessageHandler], _AsyncMessageHandler]:
         """Register a handler of ``edited_message`` updates: New version of a message that is known to the bot and was
         edited. This update may at times be triggered by changes to message fields that are either unavailable or not
@@ -741,16 +982,24 @@ class AsyncHandlers:
         is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does
         not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
+          without a chat never matches.
+        - content: Optional. The content of the message: the name of a ``Message`` field that is set (``"text"``,
+          ``"photo"``, ...).
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
-          ``def`` or an ``async def`` (awaited).
+          ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("edited_message", func=func)
+        return self._register("edited_message", chat_type=chat_type, content=content, func=func)
 
     def on_channel_post(
-        self, *, func: Callable[[Message], object] | None = None
+        self,
+        *,
+        chat_type: ChatType | Sequence[ChatType] | None = None,
+        content: MessageContent | Sequence[MessageContent] | None = None,
+        func: Callable[[Message], object] | None = None,
     ) -> Callable[[_AsyncMessageHandler], _AsyncMessageHandler]:
         """Register a handler of ``channel_post`` updates: New incoming channel post of any kind - text, photo, sticker,
         etc.
@@ -760,16 +1009,24 @@ class AsyncHandlers:
         tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does not
         take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
+          without a chat never matches.
+        - content: Optional. The content of the message: the name of a ``Message`` field that is set (``"text"``,
+          ``"photo"``, ...).
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
-          ``def`` or an ``async def`` (awaited).
+          ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("channel_post", func=func)
+        return self._register("channel_post", chat_type=chat_type, content=content, func=func)
 
     def on_edited_channel_post(
-        self, *, func: Callable[[Message], object] | None = None
+        self,
+        *,
+        chat_type: ChatType | Sequence[ChatType] | None = None,
+        content: MessageContent | Sequence[MessageContent] | None = None,
+        func: Callable[[Message], object] | None = None,
     ) -> Callable[[_AsyncMessageHandler], _AsyncMessageHandler]:
         """Register a handler of ``edited_channel_post`` updates: New version of a channel post that is known to the bot
         and was edited. This update may at times be triggered by changes to message fields that are either unavailable
@@ -780,13 +1037,17 @@ class AsyncHandlers:
         is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does
         not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
+          without a chat never matches.
+        - content: Optional. The content of the message: the name of a ``Message`` field that is set (``"text"``,
+          ``"photo"``, ...).
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
-          ``def`` or an ``async def`` (awaited).
+          ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("edited_channel_post", func=func)
+        return self._register("edited_channel_post", chat_type=chat_type, content=content, func=func)
 
     def on_business_connection(
         self, *, func: Callable[[BusinessConnection], object] | None = None
@@ -799,16 +1060,20 @@ class AsyncHandlers:
         other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or
         one that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - func: Optional. A callable taking the ``BusinessConnection``; the handler runs only if it returns a true
-          value. It is a ``def`` or an ``async def`` (awaited).
+          value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
         return self._register("business_connection", func=func)
 
     def on_business_message(
-        self, *, func: Callable[[Message], object] | None = None
+        self,
+        *,
+        chat_type: ChatType | Sequence[ChatType] | None = None,
+        content: MessageContent | Sequence[MessageContent] | None = None,
+        func: Callable[[Message], object] | None = None,
     ) -> Callable[[_AsyncMessageHandler], _AsyncMessageHandler]:
         """Register a handler of ``business_message`` updates: New message from a connected business account
 
@@ -817,16 +1082,24 @@ class AsyncHandlers:
         is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does
         not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
+          without a chat never matches.
+        - content: Optional. The content of the message: the name of a ``Message`` field that is set (``"text"``,
+          ``"photo"``, ...).
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
-          ``def`` or an ``async def`` (awaited).
+          ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("business_message", func=func)
+        return self._register("business_message", chat_type=chat_type, content=content, func=func)
 
     def on_edited_business_message(
-        self, *, func: Callable[[Message], object] | None = None
+        self,
+        *,
+        chat_type: ChatType | Sequence[ChatType] | None = None,
+        content: MessageContent | Sequence[MessageContent] | None = None,
+        func: Callable[[Message], object] | None = None,
     ) -> Callable[[_AsyncMessageHandler], _AsyncMessageHandler]:
         """Register a handler of ``edited_business_message`` updates: New version of a message from a connected business
         account
@@ -836,16 +1109,23 @@ class AsyncHandlers:
         other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or
         one that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
+          without a chat never matches.
+        - content: Optional. The content of the message: the name of a ``Message`` field that is set (``"text"``,
+          ``"photo"``, ...).
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
-          ``def`` or an ``async def`` (awaited).
+          ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("edited_business_message", func=func)
+        return self._register("edited_business_message", chat_type=chat_type, content=content, func=func)
 
     def on_deleted_business_messages(
-        self, *, func: Callable[[BusinessMessagesDeleted], object] | None = None
+        self,
+        *,
+        chat_type: ChatType | Sequence[ChatType] | None = None,
+        func: Callable[[BusinessMessagesDeleted], object] | None = None,
     ) -> Callable[[_AsyncBusinessMessagesDeletedHandler], _AsyncBusinessMessagesDeletedHandler]:
         """Register a handler of ``deleted_business_messages`` updates: Messages were deleted from a connected business
         account
@@ -856,16 +1136,22 @@ class AsyncHandlers:
         unchanged; a handler of the wrong kind or one that does not take exactly one positional argument raises
         ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
+          without a chat never matches.
         - func: Optional. A callable taking the ``BusinessMessagesDeleted``; the handler runs only if it returns a true
-          value. It is a ``def`` or an ``async def`` (awaited).
+          value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("deleted_business_messages", func=func)
+        return self._register("deleted_business_messages", chat_type=chat_type, func=func)
 
     def on_guest_message(
-        self, *, func: Callable[[Message], object] | None = None
+        self,
+        *,
+        chat_type: ChatType | Sequence[ChatType] | None = None,
+        content: MessageContent | Sequence[MessageContent] | None = None,
+        func: Callable[[Message], object] | None = None,
     ) -> Callable[[_AsyncMessageHandler], _AsyncMessageHandler]:
         """Register a handler of ``guest_message`` updates: New guest message. The bot can use the field
         Message.guest_query_id and the method answerGuestQuery to send a message in response.
@@ -875,16 +1161,23 @@ class AsyncHandlers:
         is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does
         not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
+          without a chat never matches.
+        - content: Optional. The content of the message: the name of a ``Message`` field that is set (``"text"``,
+          ``"photo"``, ...).
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
-          ``def`` or an ``async def`` (awaited).
+          ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("guest_message", func=func)
+        return self._register("guest_message", chat_type=chat_type, content=content, func=func)
 
     def on_message_reaction(
-        self, *, func: Callable[[MessageReactionUpdated], object] | None = None
+        self,
+        *,
+        chat_type: ChatType | Sequence[ChatType] | None = None,
+        func: Callable[[MessageReactionUpdated], object] | None = None,
     ) -> Callable[[_AsyncMessageReactionUpdatedHandler], _AsyncMessageReactionUpdatedHandler]:
         """Register a handler of ``message_reaction`` updates: A reaction to a message was changed by a user. The bot
         must be an administrator in the chat and must explicitly specify "message_reaction" in the list of
@@ -895,16 +1188,21 @@ class AsyncHandlers:
         other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or
         one that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
+          without a chat never matches.
         - func: Optional. A callable taking the ``MessageReactionUpdated``; the handler runs only if it returns a true
-          value. It is a ``def`` or an ``async def`` (awaited).
+          value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("message_reaction", func=func)
+        return self._register("message_reaction", chat_type=chat_type, func=func)
 
     def on_message_reaction_count(
-        self, *, func: Callable[[MessageReactionCountUpdated], object] | None = None
+        self,
+        *,
+        chat_type: ChatType | Sequence[ChatType] | None = None,
+        func: Callable[[MessageReactionCountUpdated], object] | None = None,
     ) -> Callable[[_AsyncMessageReactionCountUpdatedHandler], _AsyncMessageReactionCountUpdatedHandler]:
         """Register a handler of ``message_reaction_count`` updates: Reactions to a message with anonymous reactions
         were changed. The bot must be an administrator in the chat and must explicitly specify "message_reaction_count"
@@ -917,16 +1215,21 @@ class AsyncHandlers:
         unchanged; a handler of the wrong kind or one that does not take exactly one positional argument raises
         ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
+          without a chat never matches.
         - func: Optional. A callable taking the ``MessageReactionCountUpdated``; the handler runs only if it returns a
-          true value. It is a ``def`` or an ``async def`` (awaited).
+          true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("message_reaction_count", func=func)
+        return self._register("message_reaction_count", chat_type=chat_type, func=func)
 
     def on_inline_query(
-        self, *, func: Callable[[InlineQuery], object] | None = None
+        self,
+        *,
+        chat_type: InlineQueryChatType | Sequence[InlineQueryChatType] | None = None,
+        func: Callable[[InlineQuery], object] | None = None,
     ) -> Callable[[_AsyncInlineQueryHandler], _AsyncInlineQueryHandler]:
         """Register a handler of ``inline_query`` updates: New incoming inline query
 
@@ -935,13 +1238,15 @@ class AsyncHandlers:
         is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does
         not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
+          without a chat never matches.
         - func: Optional. A callable taking the ``InlineQuery``; the handler runs only if it returns a true value. It is
-          a ``def`` or an ``async def`` (awaited).
+          a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("inline_query", func=func)
+        return self._register("inline_query", chat_type=chat_type, func=func)
 
     def on_chosen_inline_result(
         self, *, func: Callable[[ChosenInlineResult], object] | None = None
@@ -956,16 +1261,19 @@ class AsyncHandlers:
         other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or
         one that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - func: Optional. A callable taking the ``ChosenInlineResult``; the handler runs only if it returns a true
-          value. It is a ``def`` or an ``async def`` (awaited).
+          value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
         return self._register("chosen_inline_result", func=func)
 
     def on_callback_query(
-        self, *, func: Callable[[CallbackQuery], object] | None = None
+        self,
+        *,
+        chat_type: ChatType | Sequence[ChatType] | None = None,
+        func: Callable[[CallbackQuery], object] | None = None,
     ) -> Callable[[_AsyncCallbackQueryHandler], _AsyncCallbackQueryHandler]:
         """Register a handler of ``callback_query`` updates: New incoming callback query
 
@@ -974,16 +1282,21 @@ class AsyncHandlers:
         handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that
         does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
+          without a chat never matches.
         - func: Optional. A callable taking the ``CallbackQuery``; the handler runs only if it returns a true value. It
-          is a ``def`` or an ``async def`` (awaited).
+          is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("callback_query", func=func)
+        return self._register("callback_query", chat_type=chat_type, func=func)
 
     def on_widget_query(
-        self, *, func: Callable[[WidgetQuery], object] | None = None
+        self,
+        *,
+        chat_type: WidgetQueryChatType | Sequence[WidgetQueryChatType] | None = None,
+        func: Callable[[WidgetQuery], object] | None = None,
     ) -> Callable[[_AsyncWidgetQueryHandler], _AsyncWidgetQueryHandler]:
         """Register a handler of ``widget_query`` updates: New incoming query from a widget in a message sent by the bot
         or via the bot
@@ -993,13 +1306,15 @@ class AsyncHandlers:
         is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does
         not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
+          without a chat never matches.
         - func: Optional. A callable taking the ``WidgetQuery``; the handler runs only if it returns a true value. It is
-          a ``def`` or an ``async def`` (awaited).
+          a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("widget_query", func=func)
+        return self._register("widget_query", chat_type=chat_type, func=func)
 
     def on_shared_widget_query(
         self, *, func: Callable[[SharedWidgetQuery], object] | None = None
@@ -1012,9 +1327,9 @@ class AsyncHandlers:
         other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or
         one that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - func: Optional. A callable taking the ``SharedWidgetQuery``; the handler runs only if it returns a true value.
-          It is a ``def`` or an ``async def`` (awaited).
+          It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1031,9 +1346,9 @@ class AsyncHandlers:
         handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that
         does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - func: Optional. A callable taking the ``ShippingQuery``; the handler runs only if it returns a true value. It
-          is a ``def`` or an ``async def`` (awaited).
+          is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1050,9 +1365,9 @@ class AsyncHandlers:
         other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or
         one that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - func: Optional. A callable taking the ``PreCheckoutQuery``; the handler runs only if it returns a true value.
-          It is a ``def`` or an ``async def`` (awaited).
+          It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1069,9 +1384,9 @@ class AsyncHandlers:
         other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or
         one that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - func: Optional. A callable taking the ``PaidMediaPurchased``; the handler runs only if it returns a true
-          value. It is a ``def`` or an ``async def`` (awaited).
+          value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1088,9 +1403,9 @@ class AsyncHandlers:
         (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does not take
         exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - func: Optional. A callable taking the ``Poll``; the handler runs only if it returns a true value. It is a
-          ``def`` or an ``async def`` (awaited).
+          ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1107,16 +1422,19 @@ class AsyncHandlers:
         is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does
         not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - func: Optional. A callable taking the ``PollAnswer``; the handler runs only if it returns a true value. It is
-          a ``def`` or an ``async def`` (awaited).
+          a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
         return self._register("poll_answer", func=func)
 
     def on_my_chat_member(
-        self, *, func: Callable[[ChatMemberUpdated], object] | None = None
+        self,
+        *,
+        chat_type: ChatType | Sequence[ChatType] | None = None,
+        func: Callable[[ChatMemberUpdated], object] | None = None,
     ) -> Callable[[_AsyncChatMemberUpdatedHandler], _AsyncChatMemberUpdatedHandler]:
         """Register a handler of ``my_chat_member`` updates: The bot's chat member status was updated in a chat. For
         private chats, this update is received only when the bot is blocked or unblocked by the user.
@@ -1126,16 +1444,21 @@ class AsyncHandlers:
         other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or
         one that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
+          without a chat never matches.
         - func: Optional. A callable taking the ``ChatMemberUpdated``; the handler runs only if it returns a true value.
-          It is a ``def`` or an ``async def`` (awaited).
+          It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("my_chat_member", func=func)
+        return self._register("my_chat_member", chat_type=chat_type, func=func)
 
     def on_chat_member(
-        self, *, func: Callable[[ChatMemberUpdated], object] | None = None
+        self,
+        *,
+        chat_type: ChatType | Sequence[ChatType] | None = None,
+        func: Callable[[ChatMemberUpdated], object] | None = None,
     ) -> Callable[[_AsyncChatMemberUpdatedHandler], _AsyncChatMemberUpdatedHandler]:
         """Register a handler of ``chat_member`` updates: A chat member's status was updated in a chat. The bot must be
         an administrator in the chat and must explicitly specify "chat_member" in the list of allowed_updates to receive
@@ -1146,16 +1469,21 @@ class AsyncHandlers:
         handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that
         does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
+          without a chat never matches.
         - func: Optional. A callable taking the ``ChatMemberUpdated``; the handler runs only if it returns a true value.
-          It is a ``def`` or an ``async def`` (awaited).
+          It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("chat_member", func=func)
+        return self._register("chat_member", chat_type=chat_type, func=func)
 
     def on_chat_join_request(
-        self, *, func: Callable[[ChatJoinRequest], object] | None = None
+        self,
+        *,
+        chat_type: ChatType | Sequence[ChatType] | None = None,
+        func: Callable[[ChatJoinRequest], object] | None = None,
     ) -> Callable[[_AsyncChatJoinRequestHandler], _AsyncChatJoinRequestHandler]:
         """Register a handler of ``chat_join_request`` updates: A request to join the chat has been sent. The bot must
         have the can_invite_users administrator right in the chat to receive these updates.
@@ -1165,16 +1493,21 @@ class AsyncHandlers:
         other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or
         one that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
+          without a chat never matches.
         - func: Optional. A callable taking the ``ChatJoinRequest``; the handler runs only if it returns a true value.
-          It is a ``def`` or an ``async def`` (awaited).
+          It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("chat_join_request", func=func)
+        return self._register("chat_join_request", chat_type=chat_type, func=func)
 
     def on_chat_boost(
-        self, *, func: Callable[[ChatBoostUpdated], object] | None = None
+        self,
+        *,
+        chat_type: ChatType | Sequence[ChatType] | None = None,
+        func: Callable[[ChatBoostUpdated], object] | None = None,
     ) -> Callable[[_AsyncChatBoostUpdatedHandler], _AsyncChatBoostUpdatedHandler]:
         """Register a handler of ``chat_boost`` updates: A chat boost was added or changed. The bot must be an
         administrator in the chat to receive these updates.
@@ -1184,16 +1517,21 @@ class AsyncHandlers:
         is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does
         not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
+          without a chat never matches.
         - func: Optional. A callable taking the ``ChatBoostUpdated``; the handler runs only if it returns a true value.
-          It is a ``def`` or an ``async def`` (awaited).
+          It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("chat_boost", func=func)
+        return self._register("chat_boost", chat_type=chat_type, func=func)
 
     def on_removed_chat_boost(
-        self, *, func: Callable[[ChatBoostRemoved], object] | None = None
+        self,
+        *,
+        chat_type: ChatType | Sequence[ChatType] | None = None,
+        func: Callable[[ChatBoostRemoved], object] | None = None,
     ) -> Callable[[_AsyncChatBoostRemovedHandler], _AsyncChatBoostRemovedHandler]:
         """Register a handler of ``removed_chat_boost`` updates: A boost was removed from a chat. The bot must be an
         administrator in the chat to receive these updates.
@@ -1203,13 +1541,15 @@ class AsyncHandlers:
         other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or
         one that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
+          without a chat never matches.
         - func: Optional. A callable taking the ``ChatBoostRemoved``; the handler runs only if it returns a true value.
-          It is a ``def`` or an ``async def`` (awaited).
+          It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("removed_chat_boost", func=func)
+        return self._register("removed_chat_boost", chat_type=chat_type, func=func)
 
     def on_managed_bot(
         self, *, func: Callable[[ManagedBotUpdated], object] | None = None
@@ -1222,9 +1562,9 @@ class AsyncHandlers:
         handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that
         does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - func: Optional. A callable taking the ``ManagedBotUpdated``; the handler runs only if it returns a true value.
-          It is a ``def`` or an ``async def`` (awaited).
+          It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1240,16 +1580,19 @@ class AsyncHandlers:
         other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or
         one that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - func: Optional. A callable taking the ``BotSubscriptionUpdated``; the handler runs only if it returns a true
-          value. It is a ``def`` or an ``async def`` (awaited).
+          value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
         return self._register("subscription", func=func)
 
     def on_stopped_message_generation(
-        self, *, func: Callable[[MessageGenerationStopped], object] | None = None
+        self,
+        *,
+        chat_type: ChatType | Sequence[ChatType] | None = None,
+        func: Callable[[MessageGenerationStopped], object] | None = None,
     ) -> Callable[[_AsyncMessageGenerationStoppedHandler], _AsyncMessageGenerationStoppedHandler]:
         """Register a handler of ``stopped_message_generation`` updates: A user asked the bot to stop the generation of
         a message
@@ -1260,10 +1603,12 @@ class AsyncHandlers:
         unchanged; a handler of the wrong kind or one that does not take exactly one positional argument raises
         ``TypeError`` here, not when an update arrives.
 
-        Filters:
+        Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
+          without a chat never matches.
         - func: Optional. A callable taking the ``MessageGenerationStopped``; the handler runs only if it returns a true
-          value. It is a ``def`` or an ``async def`` (awaited).
+          value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("stopped_message_generation", func=func)
+        return self._register("stopped_message_generation", chat_type=chat_type, func=func)

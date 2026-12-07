@@ -22,13 +22,13 @@ spec/
 codegen/              docs parser → bot_api.json; generator → src/tgforge/_generated/
 src/tgforge/
   _generated/         types.py, methods.py (API methods + shortcuts), enums.py, errors.py, updates.py,
-                      handlers.py (on_<kind> decorators, DEC-052)
+                      handlers.py (on_<kind> decorators and per-kind filter tables, DEC-052, DEC-053)
   bot.py              Bot / AsyncBot: transport, retries, rate limits, uploads, call()
   dispatcher.py       handler registry and dispatch behind the on_<kind> decorators (DEC-052)
   router.py           Router — optional reusable handler set: bot.include(router)
   context.py          Context (ctx)
   state/              bot.state(who); storages: memory / sqlite / redis
-  filters.py          filters as keyword arguments
+  filters.py          filter engine behind the decorator arguments (DEC-053)
   utils/              keyboards, callback data, html, deep links, initData
   testing.py          MockBot
   __main__.py         CLI: python -m tgforge doc <method|type>
