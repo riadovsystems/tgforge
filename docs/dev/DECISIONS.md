@@ -2059,8 +2059,12 @@ dispatching continues`). Before logging, `redact_exception` removes the token fr
 place (DEC-032; user exceptions can carry a URL with the token); the record's own text never contains it. Since user
 exceptions are arbitrary, `redact_exception` now also visits the sub-exceptions of an exception group (a `TaskGroup`
 in an async handler) and the `strerror` / `filename` / `filename2` of an `OSError`, which `str()` reads instead of
-`args`; an exception group's own message is read-only and stays as raised. The error handler receives the exception
-unredacted, as the user's code raised it.
+`args`. What cannot be changed in place (an exception group's own message is read-only) is covered by the record:
+the dispatcher builds it with `makeRecord`, keeps `exc_info` (tools that read the exception still get it) and
+pre-fills `exc_text` with the traceback as a default `logging.Formatter` formats it, token redacted; a `Formatter` uses
+a pre-filled `exc_text` instead of formatting `exc_info` again. A `logging.Filter` on the dispatcher logger was rejected
+for this: logging reconfiguration can remove it. The error handler receives the exception unredacted, as the user's
+code raised it.
 
 **`UndecodableUpdate`.** Defined in `tgforge.dispatcher` (`__all__ = ["UndecodableUpdate"]`) and re-exported by
 `tgforge.errors` with the transport names, so DEC-033's "defining module" check covers it; a plain `Exception` (not a

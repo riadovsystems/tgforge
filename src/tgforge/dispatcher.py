@@ -54,7 +54,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Final, NamedTuple, TypeVar
 from tgforge._generated.types import BotFullInfo, ChatMember, Update
 from tgforge._generated.updates import UPDATE_KIND_TYPES, UpdateKind, update_kind_payload
 from tgforge.filters import Check, build_checks, is_async, qualified_name
-from tgforge.transport import redact_exception
+from tgforge.transport import redact_exception, redact_token
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -64,6 +64,9 @@ if TYPE_CHECKING:
 __all__ = ["UndecodableUpdate"]
 
 _logger: Final = logging.getLogger(__name__)
+
+_TRACEBACK_FORMATTER: Final = logging.Formatter()
+"""Formats tracebacks for ``exc_text`` exactly as a default ``logging.Formatter`` would (DEC-060)."""
 
 
 class UndecodableUpdate(Exception):  # noqa: N818 (the name says what the update is, DEC-044)
@@ -226,21 +229,36 @@ class _Dispatcher:
         """
         if isinstance(error, UndecodableUpdate):
             return
-        redact_exception(error, self._token)  # type: ignore[attr-defined]  # _BotCore
-        _logger.error("%s raised %s; dispatching continues", _which(update), type(error).__name__, exc_info=error)
+        self._log_redacted("%s raised %s; dispatching continues", _which(update), type(error).__name__, error=error)
 
     def _log_failed_error_handler(self, failure: Exception, error: Exception, update: Update | None) -> None:
         """An exception raised by the error handler itself: logged with its traceback and contained (DEC-044)."""
-        redact_exception(failure, self._token)  # type: ignore[attr-defined]  # _BotCore
         redact_exception(error, self._token)  # type: ignore[attr-defined]  # _BotCore
-        _logger.error(
+        self._log_redacted(
             "error handler %s raised %s while handling %s of %s; dispatching continues",
             qualified_name(self._error_handler),
             type(failure).__name__,
             type(error).__name__,
             _which(update),
-            exc_info=failure,
+            error=failure,
         )
+
+    def _log_redacted(self, message: str, *args: object, error: BaseException) -> None:
+        """Log ``message`` at ``ERROR`` with ``error``'s traceback, the token removed from both (DEC-032, DEC-060).
+
+        The exception (its chain and groups included) is redacted in place for handlers that format it themselves;
+        ``exc_text``, which ``logging.Formatter`` uses instead of formatting ``exc_info`` again, is pre-filled with the
+        redacted traceback, which also covers what cannot be changed in place (an exception group's own message).
+        """
+        if not _logger.isEnabledFor(logging.ERROR):
+            return
+        token: str = self._token  # type: ignore[attr-defined]  # _BotCore
+        redact_exception(error, token)
+        exc_info = (type(error), error, error.__traceback__)
+        filename, line, function, _ = _logger.findCaller(stacklevel=2)
+        record = _logger.makeRecord(_logger.name, logging.ERROR, filename, line, message, args, exc_info, function)
+        record.exc_text = redact_token(_TRACEBACK_FORMATTER.formatException(exc_info), token)
+        _logger.handle(record)
 
     def _register(self, kind: UpdateKind, /, **filters: Any) -> Callable[[Any], Any]:
         """Build the filters of ``kind`` now; return the decorator that checks and registers a handler (DEC-041)."""

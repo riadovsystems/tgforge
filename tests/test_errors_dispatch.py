@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import functools
 import inspect
+import io
 import json
 import logging
 import pickle
@@ -279,20 +280,35 @@ def test_system_exit_is_never_caught(flavor: Flavor, bot: Bot | AsyncBot) -> Non
         (lambda: ExceptionGroup("grp", [RuntimeError(f"GET /bot{TOKEN}/getMe failed")]), "getMe failed"),
         # OSError: str() reads strerror and the file names, not args
         (lambda: OSError(2, f"nf {TOKEN}", f"/x/{TOKEN}"), "/x/<token>"),
+        # the group's own message is read-only: only the pre-filled exc_text keeps it out
+        (lambda: ExceptionGroup(f"GET /bot{TOKEN}/getMe failed", [RuntimeError("inner")]), "/bot<token>/getMe"),
     ],
-    ids=["message", "group", "oserror"],
+    ids=["message", "group", "oserror", "group message"],
 )
 def test_no_token_in_the_logged_errors(
     flavor: Flavor, logs: pytest.LogCaptureFixture, make_error: Callable[[], Exception], shown: str
 ) -> None:
-    """Exceptions that carry the token (a URL built by the user, say) are redacted before logging."""
-    for with_error_handler in (False, True):
-        bot = flavor.make()
-        if with_error_handler:  # the error handler's own failure is logged the same way
-            bot.on_error(raising(flavor.is_async, make_error(), 2))
-        bot.on_message()(raising(flavor.is_async, make_error()))
-        dispatch(bot, MESSAGE)
-        flavor.close(bot)
+    """Exceptions that carry the token (a URL built by the user, say) are redacted before logging: checked on the
+    output of a real handler with a ``logging.Formatter``, not only on the captured records."""
+    stream = io.StringIO()
+    output = logging.StreamHandler(stream)
+    output.setFormatter(logging.Formatter("%(levelname)s %(name)s %(message)s"))
+    dispatcher_logger = logging.getLogger("tgforge.dispatcher")
+    dispatcher_logger.addHandler(output)
+    try:
+        for with_error_handler in (False, True):
+            bot = flavor.make()
+            if with_error_handler:  # the error handler's own failure is logged the same way
+                bot.on_error(raising(flavor.is_async, make_error(), 2))
+            bot.on_message()(raising(flavor.is_async, make_error()))
+            dispatch(bot, MESSAGE)
+            flavor.close(bot)
+    finally:
+        dispatcher_logger.removeHandler(output)
+    text = stream.getvalue()
+    assert text.count("Traceback (most recent call last)") >= 2
+    assert text.count(shown) >= 2
+    assert TOKEN not in text
     assert len(error_records(logs)) == 2
     assert logs.text.count(shown) >= 2
     # the `logs` fixture checks that the token is in no record
