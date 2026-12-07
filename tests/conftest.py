@@ -19,6 +19,9 @@ import tgforge.bot
 import tgforge.dispatcher
 from tgforge.bot import AsyncBot, Bot
 
+# The storage conformance suite is a helper module of assertions, not a test module: rewrite its asserts too.
+pytest.register_assert_rewrite("storage_contract")
+
 TOKEN = "123456789:AAH-secret-token-value_xyz"  # noqa: S105 (a fake token)
 
 RESPONSES = Path(__file__).parent / "fixtures" / "responses"

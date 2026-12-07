@@ -356,7 +356,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     object in middleware, handler and error handler, `None` for an `UndecodableUpdate` without update, no `Context`
     built when nobody declared it, too many positional parameters and a defaulted extra one rejected at decoration
     time, and the reproducibility test.
-  - [ ] Storage protocol and the memory storage (DEC-068, DEC-069, DEC-071): `tgforge.state` with a sync `Storage`
+  - [x] Storage protocol and the memory storage (DEC-068, DEC-069, DEC-071): `tgforge.state` with a sync `Storage`
     and an `AsyncStorage` protocol over opaque records (`get(key) -> bytes | None`, `set(key, value)`, `delete(key)`;
     awaited on `AsyncStorage`), so a custom storage is three methods; a sync storage may declare itself non-blocking
     (a class attribute), which lets `AsyncBot` call it directly instead of through `asyncio.to_thread`. Expiry is a

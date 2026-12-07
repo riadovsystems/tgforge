@@ -19,7 +19,9 @@ methods, awaited), :class:`InputFile` for uploads. Everything else lives in a pu
 ``tgforge.errors``, ``tgforge.enums``, ``tgforge.updates``, ``tgforge.router`` (:class:`~tgforge.router.Router`,
 reusable handler sets for ``bot.include(router)``, DEC-058), ``tgforge.webhook`` (the secret-token check for a webhook
 served by a web framework, DEC-064), ``tgforge.context`` (:class:`~tgforge.context.Context`, the ``ctx`` a handler
-gets when it declares a second positional parameter, DEC-067).
+gets when it declares a second positional parameter, DEC-067), ``tgforge.state`` (the state storages:
+:class:`~tgforge.state.Storage` / :class:`~tgforge.state.AsyncStorage` and :class:`~tgforge.state.MemoryStorage`,
+DEC-071).
 See https://github.com/riadovsystems/tgforge for the roadmap.
 """
 
@@ -27,6 +29,7 @@ from tgforge import context as context
 from tgforge import enums as enums
 from tgforge import errors as errors
 from tgforge import router as router
+from tgforge import state as state
 from tgforge import types as types
 from tgforge import updates as updates
 from tgforge import webhook as webhook

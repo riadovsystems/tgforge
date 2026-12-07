@@ -2588,6 +2588,8 @@ by default (a dialog would silently disappear); a per-call TTL in `set()` (every
 no use the constructor option does not cover); only async storages on `AsyncBot` (sqlite and a sync redis client would
 need a second implementation each).
 
+→ The protocols, the record format, the key and `MemoryStorage` are in DEC-074.
+
 ## DEC-072. Updates of one state key are not interleaved: a per-key in-process lock — `active`
 
 Maintainer decision (2026-12-07), for stage 6. Narrows DEC-047's "no ordering guarantee" for state.
@@ -2675,3 +2677,67 @@ result and a coroutine); reading `ctx`'s need from the signature at every update
 registration); a defaulted `ctx` meaning "pass it" (above); the author as the first `User` field of any name (a
 message's `via_bot` or `new_chat_members` would win for some kinds); `ctx.chat` falling back to `InlineQuery.chat_type`
 (a string, not a `Chat`); the tables in `updates.py` (they serve the dispatcher, like `CHAT_TYPE_PATHS`).
+
+## DEC-074. `tgforge.state`: three-method storage protocols, a versioned JSON record, `MemoryStorage` — `active`
+
+Implements DEC-068, DEC-069 and DEC-071 (backlog item "Storage protocol and the memory storage").
+
+**Module.** `tgforge.state` is a public package (imported by `tgforge` as an attribute, not in the top level's
+`__all__`, DEC-033) re-exporting the `__all__` of its private modules: `_storage` (`Storage`, `AsyncStorage`) and
+`_memory` (`MemoryStorage`); the later storages add their modules the same way (`tgforge.state.redis` stays a separate
+public submodule, it needs the extra). The record codec, `tgforge.state._record`, is private: users never see a record.
+
+**Protocols.** `Storage` and `AsyncStorage` are `typing.Protocol`s of three positional-only methods over opaque
+records: `get(key, /) -> bytes | None` (`None` when missing or expired), `set(key, value, /)`, `delete(key, /)` (a
+missing key is not an error); awaited on `AsyncStorage`. They are not `runtime_checkable`: `isinstance` could not tell a
+sync storage from an async one (same method names), so the bots tell them apart by whether `get` is a coroutine
+function. Non-blocking is a class attribute `nonblocking = True`, read with `getattr(storage, "nonblocking", False)`
+and deliberately not a protocol member, so a custom storage stays three methods and counts as blocking unless it says
+otherwise.
+
+**Key.** `state_key(chat_id, user_id)` gives `"<chat_id>:<user_id>"` (the chat first, as in the `(chat_id, user_id)` of
+DEC-068), with no prefix; only the redis storages add theirs.
+
+**Record.** A `msgspec.Struct` `Record(state, data, step, extra)` encoded by `dump_record` as compact JSON
+`{"v": 1, "state": ..., "data": {...}}` plus `"step"` only when set. `v` (`RECORD_VERSION`) grows only for a change
+an older tgforge could not read correctly; an additive field keeps the version. `load_record` keeps the fields it does
+not know in `extra` and `dump_record` writes them back (known fields win), so an older tgforge sharing a storage with a
+newer one does not erase the newer one's fields; a record with `v` above `RECORD_VERSION` is a `ValueError` saying the
+record was written by a newer tgforge and to upgrade; bytes that are not a record (not JSON, not an object, no valid
+`v`, a wrong-typed `state` / `data`) are a `ValueError` too. `step` is the reserved slot for the persisted dialog step
+of a later `ctx.ask` (ROADMAP "Later"): `None` today, JSON-checked like `data`. `state=""` and a `StrEnum` state are
+written as `null` and as the plain string value (DEC-069).
+
+**What JSON can carry.** Checked at write, recursively, before encoding: `dict` with `str` keys, `list`, `str`, `int`,
+`float`, `bool`, `None` (subclasses included, so `StrEnum` / `IntEnum` values pass and come back as plain values).
+Anything else — `tuple`, `set`, `bytes`, `datetime`, a non-`str` key — is a `TypeError` naming the path
+(`data['cart'][1] is a tuple`), even where `msgspec` would encode it, because it would come back as something else
+(a `list`, a base64 `str`, an ISO `str`, a `str` key). A non-finite float and a container that contains itself are a
+`ValueError`. A rejected write leaves the stored record unchanged.
+
+**`ttl=`.** One shared check, `_check_ttl`: `None`, or a positive finite `int` / `float` (`ValueError` for zero,
+negative, `nan`, `inf` — "no expiry" is `None`; `TypeError` for a `bool` or a non-number). A key expires `ttl`
+seconds after its last write, i.e. when `clock() >= written + ttl`; every write restarts the countdown.
+
+**`MemoryStorage(*, ttl=None, clock=time.monotonic)`.** A dict of `key -> (bytes, expiry time or None)` behind one
+`threading.Lock` held only for the dict operation; `nonblocking = True`. Expiry is checked on read (an expired key is
+removed and reads as `None`); with `ttl` set, expired keys nobody reads are swept on write, a full sweep at most once
+per as many writes as keys it left (amortised O(1) per write), so abandoned dialogs do not keep memory. A non-`str`
+key or a non-`bytes` value is a `TypeError`. No `__len__` (an empty storage must not be falsy) and no `close()`.
+
+**Conformance suite.** `tests/storage_contract.py` (a helper module; its asserts are rewritten via
+`pytest.register_assert_rewrite` in `conftest.py`): `CASES` (name → `async def case(harness)`), `run_sync_case` and
+`run_async_case` (each case in its own `asyncio.run`, so async clients bind to that loop), a `FakeClock`, and a
+factory `make(*, ttl, clock)` per storage; storages with `close()` (plain or async) are closed after the case. Records
+go through the real codec. `MemoryStorage` runs it with both runners (the async one through a thin `AsyncStorage`
+wrapper, which also checks the runner itself).
+
+**Reason.** Bytes and a bare key are the smallest contract that sqlite, redis and a user's own storage can all meet;
+keeping the format, the key and the validation in one private codec means a format change (the `ctx.ask` step) never
+touches a storage, and an older tgforge neither corrupts nor drops a newer one's records.
+
+**Rejected.** Storages receiving a `Record` or a dict (each would serialize on its own, and a custom one could get the
+format wrong); `msgspec`'s permissive encoding of `tuple` / `set` / `datetime` (a value that changes type on the way
+back is a bug found late); dropping unknown fields on read (an older instance would erase a newer one's data); a
+`nonblocking` protocol member (every custom storage would need it); a sweeping background thread in `MemoryStorage`
+(a thread per storage for a cleanup that writes can do).

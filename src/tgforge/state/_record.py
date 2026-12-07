@@ -1,0 +1,125 @@
+"""The state record format tgforge writes into storages: versioned JSON (DEC-069, DEC-071, DEC-074).
+
+A storage sees only the key (``"<chat_id>:<user_id>"``, no prefix) and the encoded bytes; everything about the record
+lives here, so a custom storage stays three methods and a format change never touches a storage.
+
+Encoded record (compact JSON object)::
+
+    {"v": 1, "state": "step" | null, "data": {...}, "step": ...}
+
+``v`` is the format version: it grows only for a change an older tgforge could not read correctly; a field added by a
+newer tgforge keeps the version, and an older tgforge keeps such fields as they were (``Record.extra``) when it writes
+the record back. ``step`` is reserved for the persisted dialog step of a later ``ctx.ask`` (ROADMAP "Later") and is
+written only when set.
+"""
+
+from __future__ import annotations
+
+import math
+from typing import Any
+
+import msgspec
+
+RECORD_VERSION = 1
+"""The newest record version this tgforge reads; the one it writes."""
+
+_KNOWN_FIELDS = frozenset({"v", "state", "data", "step"})
+
+
+class Record(msgspec.Struct, kw_only=True):
+    """The decoded state record of one key."""
+
+    state: str | None = None
+    """The state name, ``None`` when no state is set (``""`` is written as ``None``, DEC-069)."""
+    data: dict[str, Any] = msgspec.field(default_factory=dict)
+    """The key's data: what JSON carries (``dict`` with ``str`` keys, ``list``, ``str``, ``int``, ``float``, ``bool``,
+    ``None``)."""
+    step: Any = None
+    """Reserved for the persisted dialog step of ``ctx.ask`` (ROADMAP "Later"); ``None`` today."""
+    extra: dict[str, Any] = msgspec.field(default_factory=dict)
+    """Fields of the stored record this tgforge does not know (written by a newer one), written back unchanged."""
+
+
+def state_key(chat_id: int, user_id: int) -> str:
+    """The storage key of ``(chat_id, user_id)`` (DEC-068): ``"<chat_id>:<user_id>"``, with no prefix."""
+    return f"{chat_id}:{user_id}"
+
+
+def dump_record(record: Record) -> bytes:
+    """Encode ``record`` for a storage.
+
+    Raises ``TypeError`` when the state is not a ``str`` / ``None`` or the data holds something JSON cannot carry
+    back unchanged (a ``tuple``, a ``set``, ``bytes``, a ``datetime``, a non-``str`` key, …), and ``ValueError`` for a
+    float JSON has no spelling for (``nan``, ``inf``) or a container that contains itself — at write, never at read.
+    """
+    state = record.state
+    if state is not None and not isinstance(state, str):
+        raise TypeError(f"a state must be a str or None, not {type(state).__name__}")
+    if not isinstance(record.data, dict):
+        raise TypeError(f"state data must be a dict, not {type(record.data).__name__}")
+    _check_json(record.data, "data", set())
+    _check_json(record.step, "step", set())
+    payload: dict[str, Any] = {"v": RECORD_VERSION, "state": str.__str__(state) if state else None, "data": record.data}
+    if record.step is not None:
+        payload["step"] = record.step
+    for name, value in record.extra.items():
+        payload.setdefault(name, value)
+    return msgspec.json.encode(payload)
+
+
+def load_record(raw: bytes) -> Record:
+    """Decode a record read from a storage.
+
+    Raises ``ValueError`` for bytes that are not a tgforge state record and for a record of a newer, unknown version
+    (with a hint to upgrade tgforge).
+    """
+    try:
+        obj = msgspec.json.decode(raw)
+    except msgspec.DecodeError as exc:
+        raise ValueError(f"not a tgforge state record: {exc}") from None
+    if not isinstance(obj, dict):
+        raise ValueError("not a tgforge state record: not a JSON object")
+    version = obj.get("v")
+    if type(version) is not int or version < 1:
+        raise ValueError(f"not a tgforge state record: bad version {version!r}")
+    if version > RECORD_VERSION:
+        raise ValueError(
+            f"the state record was written by a newer tgforge (record version {version}; this tgforge reads version "
+            f"{RECORD_VERSION} and older): upgrade tgforge to read it"
+        )
+    state = obj.get("state")
+    if state is not None and not isinstance(state, str):
+        raise ValueError(f"not a tgforge state record: the state is {type(state).__name__}")
+    data = obj.get("data", {})
+    if not isinstance(data, dict):
+        raise ValueError(f"not a tgforge state record: the data is {type(data).__name__}")
+    extra = {name: value for name, value in obj.items() if name not in _KNOWN_FIELDS}
+    return Record(state=state or None, data=data, step=obj.get("step"), extra=extra)
+
+
+def _check_json(value: object, path: str, seen: set[int]) -> None:
+    """Raise unless ``value`` is made only of what JSON reads back as the same value."""
+    if value is None or isinstance(value, str | bool | int):
+        return
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            raise ValueError(f"state {path} is {value!r}, which JSON cannot carry")
+        return
+    if isinstance(value, dict | list):
+        if id(value) in seen:
+            raise ValueError(f"state {path} contains itself")
+        seen.add(id(value))
+        if isinstance(value, dict):
+            for key, item in value.items():
+                if not isinstance(key, str):
+                    raise TypeError(f"state {path} has a {type(key).__name__} key {key!r}; JSON keys are str")
+                _check_json(item, f"{path}[{key!r}]", seen)
+        else:
+            for index, item in enumerate(value):
+                _check_json(item, f"{path}[{index}]", seen)
+        seen.discard(id(value))
+        return
+    raise TypeError(
+        f"state {path} is a {type(value).__name__}, which JSON cannot carry back unchanged "
+        "(use dict, list, str, int, float, bool or None)"
+    )
