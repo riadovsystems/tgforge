@@ -28,7 +28,14 @@ from codegen.spec import Spec, decode
 from conftest import Flavor
 
 from tgforge import enums
-from tgforge._generated.handlers import CHAT_TYPE_PATHS, CHAT_TYPE_VALUES, KIND_FILTERS, AsyncHandlers, Handlers
+from tgforge._generated.handlers import (
+    CHAT_TYPE_PATHS,
+    CHAT_TYPE_VALUES,
+    KIND_FILTERS,
+    AsyncHandlers,
+    Handlers,
+    RouterHandlers,
+)
 from tgforge._generated.types import Message, Update, dec_hook
 from tgforge._generated.updates import UPDATE_KIND_TYPES
 from tgforge.bot import AsyncBot, Bot
@@ -140,7 +147,7 @@ def test_message_content_values() -> None:
     assert set(values) <= fields
 
 
-@pytest.mark.parametrize("mixin", [Handlers, AsyncHandlers], ids=lambda cls: cls.__name__)
+@pytest.mark.parametrize("mixin", [Handlers, AsyncHandlers, RouterHandlers], ids=lambda cls: cls.__name__)
 def test_decorator_annotations(mixin: type) -> None:
     poll = inspect.signature(mixin.on_poll)  # type: ignore[attr-defined]
     assert list(poll.parameters) == ["self", "func"]

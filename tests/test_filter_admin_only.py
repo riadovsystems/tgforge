@@ -19,7 +19,7 @@ from codegen.generator import GenerationError, kind_filters
 from codegen.spec import decode
 from conftest import Flavor
 
-from tgforge._generated.handlers import KIND_FILTERS, AsyncHandlers, Handlers
+from tgforge._generated.handlers import KIND_FILTERS, AsyncHandlers, Handlers, RouterHandlers
 from tgforge._generated.types import CallbackQuery, InaccessibleMessage, Message, Update, dec_hook
 from tgforge._generated.updates import UPDATE_KIND_TYPES
 from tgforge.bot import AsyncBot, Bot
@@ -140,7 +140,7 @@ def test_admin_only_on_message_and_callback_query_payloads() -> None:
     assert KIND_FILTERS["callback_query"] == ("chat_type", "data", "prefix", "admin_only", "func")
 
 
-@pytest.mark.parametrize("mixin", [Handlers, AsyncHandlers], ids=lambda cls: cls.__name__)
+@pytest.mark.parametrize("mixin", [Handlers, AsyncHandlers, RouterHandlers], ids=lambda cls: cls.__name__)
 def test_admin_only_parameter(mixin: type) -> None:
     for name in ("on_message", "on_channel_post", "on_callback_query"):
         parameter = inspect.signature(getattr(mixin, name)).parameters["admin_only"]

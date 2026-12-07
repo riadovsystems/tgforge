@@ -30,6 +30,7 @@ PUBLIC_SUBMODULES = {
     "tgforge.enums": ["tgforge._generated.enums"],
     "tgforge.updates": ["tgforge._generated.updates"],
     "tgforge.errors": ["tgforge._generated.errors", "tgforge.transport"],
+    "tgforge.router": ["tgforge.router"],
 }
 
 
@@ -38,7 +39,7 @@ def test_top_level_exports_exactly_the_agreed_names() -> None:
     assert tgforge.Bot is tgforge.bot.Bot
     assert tgforge.AsyncBot is tgforge.bot.AsyncBot
     assert tgforge.InputFile is tgforge.input_file.InputFile
-    for name in ("types", "errors", "enums", "updates"):
+    for name in ("types", "errors", "enums", "updates", "router"):
         assert getattr(tgforge, name) is importlib.import_module(f"tgforge.{name}")
 
 
@@ -66,7 +67,7 @@ def test_errors_module_holds_both_error_families() -> None:
 
 
 def test_internal_names_stay_out_of_the_public_surface() -> None:
-    internal = {"Methods", "AsyncMethods", "redact_token", "protect_token", "REDACTED"}
+    internal = {"Methods", "AsyncMethods", "RouterHandlers", "redact_token", "protect_token", "REDACTED"}
     assert not internal & set(tgforge.__all__)
     for module_name in PUBLIC_SUBMODULES:
         assert not internal & set(importlib.import_module(module_name).__all__), module_name

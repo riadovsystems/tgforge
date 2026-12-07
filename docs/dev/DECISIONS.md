@@ -1088,6 +1088,9 @@ the rest later (users need the types today for keyboards and media); explicit na
 would write outside `_generated/` for no gain over `__all__ +=`); `tgforge.types` re-exporting `InputFile` (one name,
 one public place).
 
+→ `tgforge.router` (`Router`) is a public submodule from stage 5, imported as an attribute of the package and not
+in the top level's `__all__` (DEC-058).
+
 ## DEC-034. Shortcuts live on the bot and take the object: `bot.reply_to(message, "text")` — `active`
 
 Maintainer decision (2026-12-07). Replaces the `msg.reply/answer/edit/delete`, `cb.answer` form the ROADMAP gave for
@@ -1389,6 +1392,8 @@ both bots (a sync handler would block `AsyncBot`'s loop, an async one on `Bot` n
 kind at dispatch (the error would appear only when the first such update arrives); running every matching handler
 (order-dependent side effects, and one update answered twice).
 
+→ `Router` and `include` (the router's mixin, include-time kind checks, order, closed routers) are in DEC-058.
+
 ## DEC-042. Filters v1: `commands`, `chat_type`, `content`, `func`, `data`, `prefix`, `admin_only` — `active`
 
 Maintainer decision (2026-12-07).
@@ -1675,6 +1680,9 @@ handlers of one kind. Checking kind and arity at decoration turns the usual mist
 (DEC-046 / DEC-048 define the public entry points); accepting a second positional parameter with a default (stage 6
 would start passing `ctx` to it and change its meaning); rejecting `async def` filters on `AsyncBot` (above).
 
+→ A third mixin, `RouterHandlers`, renders the same decorators for `Router` (DEC-058); `include` joins the plain
+registration members of DEC-031's identical-API test.
+
 ## DEC-053. Filter engine, `chat_type=` and `content=`: generated per-kind tables, builders in `tgforge.filters` — `active`
 
 Implements DEC-041's AND / OR and the first two payload filters of DEC-042 (backlog item "Filter engine and payload
@@ -1922,3 +1930,57 @@ staleness question, and it needs a cache to pay off); private chats always match
 admin" (above); calling `getChatMember` for the placeholder author of a message sent on behalf of a chat; `admin_only:
 bool = False` (every filter parameter defaults to `None`, DEC-051 / DEC-053); `False` meaning non-administrators only (a
 second filter under one name, with its own private-chat and error questions).
+
+## DEC-058. `Router` + `include`: a third generated mixin, kinds checked at include, a snapshot and a closed router — `active`
+
+Implements `Router` of DEC-041 and ROADMAP "API rules" 6 (backlog item "`Router` + `include`").
+
+**Decorators.** `_generated/handlers.py` gets a third mixin, `RouterHandlers`, from the same generator path as
+`Handlers` / `AsyncHandlers` (`_handlers_class(..., flavour="sync" | "async" | "router")`): the same `on_<kind>` names,
+filters and parameters, so a router reads exactly like a bot. Its handler `TypeVar`s are the sync ones, bound to
+`Callable[[Payload], object]`, which admits a plain `def` and an `async def` alike (the router does not know its
+flavour); the docstrings say that the kind is checked when the router is included. `RouterHandlers` is internal like
+the other mixins.
+
+**Public name.** `Router` lives in `tgforge.router` (the ROADMAP layout's `router.py`), its defining module, with
+`__all__ = ["Router"]`; the package imports `router` as an attribute like `types` / `errors` (DEC-033), and the top level
+does not grow. Usage: `from tgforge.router import Router`.
+
+**Registration on a router.** `router.on_<kind>(...)` checks the filter values when it is called, exactly as on a bot
+(`build_checks` with a flavour-neutral owner that accepts both kinds of `func=`; the built checks are thrown away); the
+decorator checks that the handler is callable and takes one positional argument (DEC-052), and records
+`(kind, filter arguments, handler)`. The handler's kind and an `async def` `func=` cannot be checked yet.
+
+**`include`.** `bot.include(router)` and `router.include(router)` take the router positionally (one required parameter,
+DEC-051) and return `None`; `include` is a plain method on both bots (no I/O), listed with the decorators in DEC-031's
+identical-API test, and in the generator's `BOT_MEMBERS` (no shortcut may take the name). `bot.include(router)`:
+- checks every recorded handler's kind against the bot (`TypeError` naming the handler and `(included from <Router with
+  N handlers>)`) and builds each handler's filters with the bot as their owner, so `func=` of the wrong kind
+  (`async def` on `Bot`) is rejected here, and `commands=` / `admin_only=` ask this bot's `getMe` / `getChatMember`;
+- all or nothing: if any handler fails, the bot is unchanged and the router stays open;
+- appends the handlers at the point of the call: after the bot's handlers registered before it, before those registered
+  after it, in the router's own order, kind by kind (first match, DEC-041);
+- `router.include(other)` copies `other`'s handlers into `router` at that point, so nesting keeps one order; the kind is
+  checked only when the outermost router reaches a bot.
+
+**Twice and cycles.** Each bot and router remembers every router included into it, nested ones too. Including a router
+that is already there, directly or inside another router (`bot.include(a); bot.include(outer_with_a)`), is a
+`ValueError`: its handlers would be tried twice and the second copy could never run. Including a router into itself, or
+into a router it already contains, is a cycle (`ValueError`). The same router may be included into several bots (each
+builds its own checks) and into several routers.
+
+**Handlers added after `include` do not count: the router is closed.** `include` takes a snapshot, and from then on the
+included router refuses new handlers and new routers (`RuntimeError` from `on_<kind>(...)`, from a decorator taken
+earlier and applied later, and from `include` into it). A live view (the bot reading the router at every update) would
+let a handler skip the include-time kind check, and a silent snapshot would drop handlers registered after the include
+without a word; closing makes the order of module-level code explicit ("register, then include") and the mistake loud.
+
+**Reason.** Generating the router's decorators from the same path keeps them identical to the bots' for every Bot API
+release; checking kinds at include keeps DEC-041's "before any update" guarantee for code that does not know its bot.
+
+**Rejected.** `Router` subclassing `Handlers` (its docstrings would promise plain `def` handlers only); a generic
+flavour parameter (`Router[Sync]`), which would make every router declare what DEC-041 says it does not know; checking
+kinds at dispatch (DEC-041); a live router (above); silently ignoring handlers added after `include` (above); a second
+include of the same router being a no-op (hides a wiring mistake); router-level middleware or error handlers (DEC-043:
+routers carry handlers only in stage 5); `Router` at the top level (DEC-033: the top level grows only by maintainer
+decision); a `name=` for routers (error messages name the handler, which is enough to find it).

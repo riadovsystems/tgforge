@@ -95,7 +95,7 @@ from tgforge._generated.errors import (
     error_class,
     error_for,
 )
-from tgforge._generated.handlers import AsyncHandlers, Handlers
+from tgforge._generated.handlers import AsyncHandlers, Handlers, RouterHandlers
 from tgforge._generated.methods import AsyncMethods, Methods
 from tgforge._generated.types import (
     AcceptedGiftTypes,
@@ -940,6 +940,7 @@ __all__ = [
     "RichTextTonAddress",
     "RichTextUnderline",
     "RichTextUrl",
+    "RouterHandlers",
     "SendDiceEmoji",
     "SendPollType",
     "SentGuestMessage",

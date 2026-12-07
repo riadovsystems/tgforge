@@ -12,12 +12,14 @@ Early development: every Bot API method and type is generated and callable, with
 
 The top level holds only the clients and the version (DEC-033): :class:`Bot` (sync), :class:`AsyncBot` (the same
 methods, awaited), :class:`InputFile` for uploads. Everything else lives in a public submodule: ``tgforge.types``,
-``tgforge.errors``, ``tgforge.enums``, ``tgforge.updates``.
+``tgforge.errors``, ``tgforge.enums``, ``tgforge.updates``, ``tgforge.router`` (:class:`~tgforge.router.Router`,
+reusable handler sets for ``bot.include(router)``, DEC-058).
 See https://github.com/riadovsystems/tgforge for the roadmap.
 """
 
 from tgforge import enums as enums
 from tgforge import errors as errors
+from tgforge import router as router
 from tgforge import types as types
 from tgforge import updates as updates
 from tgforge.bot import AsyncBot, Bot

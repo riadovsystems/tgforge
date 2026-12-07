@@ -16,7 +16,8 @@ object passed first and calls one generated method by keyword, under the same na
 
 Handlers are registered with the generated ``on_<kind>`` decorators (``@bot.on_message()``), plain methods on both bots:
 ``Bot`` takes plain ``def`` handlers, ``AsyncBot`` ``async def`` ones (DEC-041, DEC-052); :mod:`tgforge.dispatcher`
-keeps the registry and runs the first matching handler of an update.
+keeps the registry and runs the first matching handler of an update. ``bot.include(router)`` adds the handlers of a
+:class:`tgforge.router.Router` at that point, checking their kind (DEC-058).
 
 ``getUpdates`` results are decoded one update at a time: an update that fails to decode does not fail the batch, it
 becomes a kind-less ``Update(update_id=…)``, is logged and is passed to ``_on_undecodable_update`` (DEC-029).

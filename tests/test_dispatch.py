@@ -21,7 +21,7 @@ from codegen.generator import decorator_names
 from codegen.spec import decode
 from conftest import Flavor
 
-from tgforge._generated.handlers import KIND_FILTERS, AsyncHandlers, Handlers
+from tgforge._generated.handlers import KIND_FILTERS, AsyncHandlers, Handlers, RouterHandlers
 from tgforge._generated.types import Update, dec_hook
 from tgforge._generated.updates import UPDATE_KIND_TYPES, update_kind_payload
 from tgforge.bot import AsyncBot, Bot
@@ -89,7 +89,7 @@ def check(flavor: Flavor, result: bool, seen: list[Any] | None = None) -> Callab
 def test_one_decorator_per_kind_on_both_bots() -> None:
     names = [f"on_{kind}" for kind in KINDS]
     assert names == decorator_names(decode((ROOT / "spec" / "bot_api.json").read_bytes()))
-    for mixin in (Handlers, AsyncHandlers):
+    for mixin in (Handlers, AsyncHandlers, RouterHandlers):
         assert sorted(name for name in vars(mixin) if name.startswith("on_")) == sorted(names), mixin.__name__
     for bot_class in (Bot, AsyncBot):
         for name in names:
@@ -100,7 +100,7 @@ def test_one_decorator_per_kind_on_both_bots() -> None:
 @pytest.mark.parametrize("kind", KINDS)
 def test_decorator_is_typed_with_the_payload(kind: str) -> None:
     payload = UPDATE_KIND_TYPES[kind].__name__  # type: ignore[index]
-    for mixin in (Handlers, AsyncHandlers):
+    for mixin in (Handlers, AsyncHandlers, RouterHandlers):
         decorator = getattr(mixin, f"on_{kind}")
         signature = inspect.signature(decorator)
         assert list(signature.parameters) == ["self", *KIND_FILTERS[kind]]  # type: ignore[index]
@@ -113,7 +113,7 @@ def test_decorator_is_typed_with_the_payload(kind: str) -> None:
         assert isinstance(handler_var, typing.TypeVar)
         arguments, returns = typing.get_args(handler_var.__bound__)
         assert arguments == [UPDATE_KIND_TYPES[kind]], mixin.__name__  # type: ignore[index]
-        if mixin is Handlers:
+        if mixin is not AsyncHandlers:  # Router: either kind (DEC-058)
             assert returns is object
         else:
             assert typing.get_origin(returns) is Awaitable and typing.get_args(returns) == (object,)

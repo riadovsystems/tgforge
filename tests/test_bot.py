@@ -25,8 +25,8 @@ from tgforge._generated.types import (
 from tgforge._generated.updates import UPDATE_KIND_TYPES
 from tgforge.bot import DEFAULT_BASE_URL, DEFAULT_TIMEOUT, AsyncBot, Bot, _BotCore
 
-PLAIN_MEMBERS = frozenset(f"on_{kind}" for kind in UPDATE_KIND_TYPES)
-"""Registration members: plain methods on both bots, they do no I/O (DEC-031, DEC-041)."""
+PLAIN_MEMBERS = frozenset({*(f"on_{kind}" for kind in UPDATE_KIND_TYPES), "include"})
+"""Registration members: plain methods on both bots, they do no I/O (DEC-031, DEC-041, DEC-058)."""
 
 RESPONSES = Path(__file__).parent / "fixtures" / "responses"
 

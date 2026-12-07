@@ -17,6 +17,12 @@ call is not cached; the error propagates from the filter and the next such comma
 
 ``admin_only=`` asks ``get_chat_member()`` through ``_is_chat_admin`` at every check that reaches it, with no cache, and
 lets its errors propagate (DEC-057).
+
+``include(router)`` (DEC-058) appends the handlers of a :class:`tgforge.router.Router` (its included routers'
+included) at the point of the call, as if they were registered there, after checking each handler's and ``func=``'s
+kind against the bot and building its filters with the bot as their owner. All or nothing: one wrong handler leaves
+the bot unchanged. A router (or one of its routers) already in the bot is a ``ValueError``; the router is closed to
+new handlers from then on.
 """
 
 from __future__ import annotations
@@ -26,11 +32,14 @@ import inspect
 import logging
 import threading
 from collections.abc import Awaitable, Callable
-from typing import Any, ClassVar, Final, NamedTuple
+from typing import TYPE_CHECKING, Any, ClassVar, Final, NamedTuple
 
 from tgforge._generated.types import BotFullInfo, ChatMember, Update
 from tgforge._generated.updates import UPDATE_KIND_TYPES, UpdateKind, update_kind_payload
 from tgforge.filters import Check, build_checks, is_async, qualified_name
+
+if TYPE_CHECKING:
+    from tgforge.router import Router
 
 __all__: list[str] = []
 
@@ -79,7 +88,21 @@ class _Dispatcher:
 
     def __init__(self) -> None:
         self._handlers: dict[str, list[_Handler]] = {}
+        self._routers: set[Router] = set()  # every router included, nested ones too (DEC-058)
         self._usernames: frozenset[str] | None = None  # filled by the first _bot_usernames (DEC-054)
+
+    def _check_kind(self, handler: Callable[..., Any], where: str = "") -> None:
+        """``handler`` is of the kind this bot takes (DEC-041); ``where`` names its router in the error."""
+        if self._is_async and not is_async(handler):
+            raise TypeError(
+                f"handler {qualified_name(handler)}{where} is a plain def, but AsyncBot takes async def handlers; "
+                "make it an async def or use Bot"
+            )
+        if not self._is_async and is_async(handler):
+            raise TypeError(
+                f"handler {qualified_name(handler)}{where} is an async def, but Bot takes plain def handlers; "
+                "make it a plain def or use AsyncBot"
+            )
 
     def _register(self, kind: UpdateKind, /, **filters: Any) -> Callable[[Any], Any]:
         """Build the filters of ``kind`` now; return the decorator that checks and registers a handler (DEC-041)."""
@@ -89,21 +112,39 @@ class _Dispatcher:
         def register(handler: Callable[..., Any]) -> Callable[..., Any]:
             if not callable(handler):
                 raise TypeError(f"on_{kind} decorates a function, not {type(handler).__name__}")
-            if self._is_async and not is_async(handler):
-                raise TypeError(
-                    f"handler {qualified_name(handler)} is a plain def, but AsyncBot takes async def handlers; "
-                    "make it an async def or use Bot"
-                )
-            if not self._is_async and is_async(handler):
-                raise TypeError(
-                    f"handler {qualified_name(handler)} is an async def, but Bot takes plain def handlers; "
-                    "make it a plain def or use AsyncBot"
-                )
+            self._check_kind(handler)
             _check_arity(handler, payload)
             self._handlers.setdefault(kind, []).append(_Handler(handler, checks))
             return handler
 
         return register
+
+    def include(self, router: Router, /) -> None:
+        """Add the handlers of ``router`` (and of the routers it includes) here, in their order (DEC-058).
+
+        They are tried as if they were registered at this point: after the bot's handlers registered before the call,
+        before those registered after it. Each handler and ``func=`` must be of the kind this bot takes (a ``TypeError``
+        naming it otherwise, and nothing is added); a router that is already in this bot, directly or inside another
+        router, is a ``ValueError``. The same router may be included into several bots. Once included, the router takes
+        no new handlers.
+        """
+        from tgforge.router import Router  # tgforge.router imports this module
+
+        if not isinstance(router, Router):
+            raise TypeError(f"include takes a Router, not {type(router).__name__}")
+        tree = router._tree()
+        if tree & self._routers:
+            raise ValueError(f"{router!r} (or a router it includes) is already included into this bot")
+        where = f" (included from {router!r})"
+        added: list[tuple[str, _Handler]] = []
+        for registration in router._registrations:
+            self._check_kind(registration.handler, where)
+            checks = build_checks(self, registration.kind, registration.filters)
+            added.append((registration.kind, _Handler(registration.handler, checks)))
+        for kind, handler in added:
+            self._handlers.setdefault(kind, []).append(handler)
+        self._routers |= tree
+        router._close()
 
     def _candidates(self, update: Update) -> tuple[str, Any, list[_Handler]] | None:
         """``(kind, payload, handlers of the kind)`` of ``update``, or ``None`` (logged) for a kind-less update."""

@@ -22,10 +22,11 @@ spec/
 codegen/              docs parser → bot_api.json; generator → src/tgforge/_generated/
 src/tgforge/
   _generated/         types.py, methods.py (API methods + shortcuts), enums.py, errors.py, updates.py,
-                      handlers.py (on_<kind> decorators and per-kind filter tables, DEC-052, DEC-053)
+                      handlers.py (on_<kind> decorators for Bot / AsyncBot / Router and per-kind filter
+                      tables, DEC-052, DEC-053, DEC-058)
   bot.py              Bot / AsyncBot: transport, retries, rate limits, uploads, call()
   dispatcher.py       handler registry and dispatch behind the on_<kind> decorators (DEC-052)
-  router.py           Router — optional reusable handler set: bot.include(router)
+  router.py           Router — optional reusable handler set: bot.include(router) (DEC-058)
   context.py          Context (ctx)
   state/              bot.state(who); storages: memory / sqlite / redis
   filters.py          filter engine behind the decorator arguments (DEC-053)

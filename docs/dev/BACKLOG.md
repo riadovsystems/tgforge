@@ -237,7 +237,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `Bot` and `AsyncBot` over `httpx.MockTransport`; a test that every shortcut of `overrides.yaml` exists on both
     bots with equal signatures apart from `async` and that no shortcut name is a spec method. Verified by the tests
     and `git status` clean after regenerating.
-- [ ] Stage 5 — dispatcher (DEC-041 … DEC-048, DEC-050, DEC-052 … DEC-057).
+- [ ] Stage 5 — dispatcher (DEC-041 … DEC-048, DEC-050, DEC-052 … DEC-058).
   - [x] Split stage 5 into items: maintainer decisions recorded in DEC-041 … DEC-048 and ROADMAP.
   - [x] `answer_widget` shortcut (`answerWidgetQuery`, approved 2026-12-07; DEC-039 naming): `overrides.yaml` entry
     with target `WidgetQuery`, `widget_query_id` ← `id`, `data` keyword-only as generated; fill checked against the
@@ -285,7 +285,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     private chats and for anonymous admins / channel posts, and whether results are cached (and for how long), are
     fixed in the DEC entry. Verified by tests over the fake HTTP layer with recorded `ChatMember` answers (creator,
     administrator, member, left), a private chat, a `getChatMember` error, for both bots.
-  - [ ] `Router` + `include` (`tgforge.router`, exported per DEC-033's rule): the same generated `on_<kind>`
+  - [x] `Router` + `include` (`tgforge.router`, exported per DEC-033's rule): the same generated `on_<kind>`
     decorators, flavour-neutral; `bot.include(router)` (and `router.include(router)`) places the router's handlers at
     the point of the call in matching order; handler kinds are checked at `include` (DEC-041); including a router twice
     or a cycle raises. The DEC entry settles whether handlers added to a router after `include` count. Verified by

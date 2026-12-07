@@ -16,7 +16,7 @@ import sys
 import unicodedata
 from collections.abc import Iterable
 from pathlib import Path
-from typing import NamedTuple
+from typing import Literal, NamedTuple
 
 import msgspec
 
@@ -42,6 +42,7 @@ __all__ = [
     "METHOD_LOCALS",
     "RENAMES",
     "RESPONSE_PARAMETERS",
+    "ROUTER_HANDLERS_CLASS",
     "UNION_STRATEGIES",
     "UPDATE_TYPE",
     "UPLOAD_CLASS",
@@ -1063,7 +1064,7 @@ def _render_methods(spec: Spec, plans: list[ShortcutPlan]) -> str:
 
 # --- shortcuts (DEC-034, DEC-035) ---------------------------------------------------------------------------------
 
-BOT_MEMBERS = frozenset({"call", "close_client"})
+BOT_MEMBERS = frozenset({"call", "close_client", "include"})
 """Public members ``Bot`` and ``AsyncBot`` define by hand (``tgforge.bot``); a shortcut may not take these names.
 
 Dunders and private names need no entry: a shortcut name is snake_case without a leading underscore. A test keeps
@@ -1576,6 +1577,15 @@ HANDLERS_CLASS = "Handlers"
 """The mixin of ``on_<kind>`` decorators for ``Bot``: handlers are plain ``def`` functions."""
 ASYNC_HANDLERS_CLASS = "AsyncHandlers"
 """The mixin of ``on_<kind>`` decorators for ``AsyncBot``: handlers are ``async def`` functions."""
+ROUTER_HANDLERS_CLASS = "RouterHandlers"
+"""The mixin of ``on_<kind>`` decorators for ``Router``: either kind, checked when the router is included (DEC-058)."""
+HandlerFlavour = Literal["sync", "async", "router"]
+"""Who a decorator mixin is for: ``Bot``, ``AsyncBot`` or the flavour-neutral ``Router`` (DEC-052, DEC-058)."""
+_FLAVOUR_CLASSES: dict[HandlerFlavour, str] = {
+    "sync": HANDLERS_CLASS,
+    "async": ASYNC_HANDLERS_CLASS,
+    "router": ROUTER_HANDLERS_CLASS,
+}
 DECORATOR_PREFIX = "on_"
 """``on_`` + an update kind is the name of its decorator (``on_message``, ``on_callback_query``; DEC-041)."""
 CHAT_TYPE_PATHS = "CHAT_TYPE_PATHS"
@@ -1597,6 +1607,7 @@ _HANDLERS_RESERVED = frozenset(
         "re",
         HANDLERS_CLASS,
         ASYNC_HANDLERS_CLASS,
+        ROUTER_HANDLERS_CLASS,
         CHAT_TYPE_PATHS,
         CHAT_TYPE_VALUES,
         KIND_FILTERS,
@@ -1741,24 +1752,36 @@ def decorator_names(spec: Spec) -> list[str]:
 
 
 def _handler_var(payload: str, *, sync: bool) -> str:
-    """The private ``TypeVar`` of a handler of ``payload``: ``_MessageHandler`` / ``_AsyncMessageHandler``."""
+    """The private ``TypeVar`` of a handler of ``payload``: ``_MessageHandler`` / ``_AsyncMessageHandler``.
+
+    ``Router`` uses the sync one: its bound ``Callable[[Payload], object]`` admits both kinds (DEC-058)."""
     return f"_{'' if sync else 'Async'}{payload}Handler"
 
 
-def _decorator_doc(kind: UpdateKindPlan, description: str, filters: list[str], *, sync: bool) -> str:
-    handler = "a plain ``def``" if sync else "an ``async def``"
-    func = (
-        "a plain ``def`` (an ``async def`` is rejected: its result would always be true)"
-        if sync
-        else "a ``def`` or an ``async def`` (awaited)"
+def _decorator_doc(kind: UpdateKindPlan, description: str, filters: list[str], *, flavour: HandlerFlavour) -> str:
+    handler = {
+        "sync": "a plain ``def``",
+        "async": "an ``async def``",
+        "router": "a plain ``def`` (for ``Bot``) or an ``async def`` (for ``AsyncBot``)",
+    }[flavour]
+    func = {
+        "sync": "a plain ``def`` (an ``async def`` is rejected: its result would always be true)",
+        "async": "a ``def`` or an ``async def`` (awaited)",
+        "router": "a plain ``def``, or also an ``async def`` (awaited) when the router is included into ``AsyncBot``",
+    }[flavour]
+    errors = (
+        "a handler that does not take exactly one positional argument raises ``TypeError`` here; a handler or "
+        "``func=`` of the wrong kind raises it when the router is included (DEC-058), not when an update arrives."
+        if flavour == "router"
+        else "a handler of the wrong kind or one that does not take exactly one positional argument raises "
+        "``TypeError`` here, not when an update arrives."
     )
     lines = [
         f"Register a handler of ``{kind.name}`` updates: {description.strip()}",
         "",
         f"The handler is {handler} taking the ``{kind.payload}``, the value of ``Update.{kind.name}``. Handlers of a "
         "kind are tried in registration order; the first whose filters all pass handles the update and no other "
-        "handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one "
-        "that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.",
+        f"handler is tried (DEC-041). The decorator returns the handler unchanged; {errors}",
         "",
         "Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):",
     ]
@@ -1845,30 +1868,40 @@ def _handlers_class(
     filters: dict[str, list[str]],
     chat: dict[str, ChatTypePlan],
     *,
-    sync: bool,
+    flavour: HandlerFlavour,
 ) -> str:
-    """The decorator mixin of one bot flavour; ``sync`` only changes handler types and docstrings (DEC-052)."""
-    handler = "plain ``def``" if sync else "``async def``"
-    parts = [
-        f"class {HANDLERS_CLASS if sync else ASYNC_HANDLERS_CLASS}:\n",
-        docstring(
+    """The decorator mixin of one flavour; it only changes handler types and docstrings (DEC-052, DEC-058)."""
+    if flavour == "router":
+        about = (
+            "``on_<kind>`` decorators, one per update kind (DEC-041), for a ``Router``: handlers take the payload of "
+            "the update and are plain ``def`` (for ``Bot``) or ``async def`` (for ``AsyncBot``) functions, checked "
+            "when included into a bot (DEC-058).\n\n"
+            "Each decorator passes its kind and filters to :meth:`_register`, which the router implements; the "
+            "decorators are the same as the bots' (registration does no I/O)."
+        )
+    else:
+        handler = "plain ``def``" if flavour == "sync" else "``async def``"
+        about = (
             f"``on_<kind>`` decorators, one per update kind (DEC-041): handlers are {handler} functions taking the "
             "payload of the update.\n\n"
             "Each decorator passes its kind and filters to :meth:`_register`, which the bot implements; the "
-            "decorators themselves are plain methods on both bots (registration does no I/O).",
-            indent=4,
-        ),
+            "decorators themselves are plain methods on both bots (registration does no I/O)."
+        )
+    owner = "router" if flavour == "router" else "dispatcher"
+    parts = [
+        f"class {_FLAVOUR_CLASSES[flavour]}:\n",
+        docstring(about, indent=4),
         "\n",
         "    def _register(self, kind: UpdateKind, /, **filters: Any) -> Callable[[Any], Any]:\n",
         docstring(
             "Check ``filters`` and return the decorator that checks and registers a handler of ``kind``.\n\n"
-            "Abstract: the dispatcher implements it; this mixin only declares the typed decorators.",
+            f"Abstract: the {owner} implements it; this mixin only declares the typed decorators.",
             indent=8,
         ),
         "        raise NotImplementedError\n",
     ]
     for kind in kinds:
-        var = _handler_var(kind.payload, sync=sync)
+        var = _handler_var(kind.payload, sync=flavour != "async")
         names = filters[kind.name]
         params = ["self", "*", *_filter_params(kind, names, chat)]
         signature = _signature(f"def {DECORATOR_PREFIX}{kind.name}(", params, f") -> Callable[[{var}], {var}]:", 4)
@@ -1876,7 +1909,7 @@ def _handlers_class(
         parts += [
             "\n",
             signature,
-            docstring(_decorator_doc(kind, descriptions[kind.name], names, sync=sync), indent=8),
+            docstring(_decorator_doc(kind, descriptions[kind.name], names, flavour=flavour), indent=8),
             call,
         ]
     return "".join(parts)
@@ -1947,11 +1980,12 @@ def _render_handlers(spec: Spec) -> str:
     parts = [
         HEADER,
         docstring(
-            f"Handler decorators: ``on_<kind>`` for every update kind, as two mixins: ``{HANDLERS_CLASS}`` for "
-            f"``Bot`` (plain ``def`` handlers) and ``{ASYNC_HANDLERS_CLASS}`` for ``AsyncBot`` (``async def`` "
-            "handlers) (DEC-041, DEC-052).\n\n"
+            f"Handler decorators: ``on_<kind>`` for every update kind, as three mixins: ``{HANDLERS_CLASS}`` for "
+            f"``Bot`` (plain ``def`` handlers), ``{ASYNC_HANDLERS_CLASS}`` for ``AsyncBot`` (``async def`` "
+            f"handlers) and ``{ROUTER_HANDLERS_CLASS}`` for ``Router`` (either kind, checked when the router is "
+            "included) (DEC-041, DEC-052, DEC-058).\n\n"
             "Each decorator is typed with the payload of its kind (``on_message`` takes a handler of ``Message``), "
-            "takes the filters its payload supports as keyword-only arguments and returns the handler unchanged. Both "
+            "takes the filters its payload supports as keyword-only arguments and returns the handler unchanged. All "
             "mixins have the same decorators and parameters. The tables below tell the dispatcher which filters each "
             "kind takes and where its payload carries the chat type (DEC-053)."
         ),
@@ -1966,15 +2000,17 @@ def _render_handlers(spec: Spec) -> str:
         _import_block("tgforge._generated.types", payloads),
         "from tgforge._generated.updates import UpdateKind\n",
         "\n",
-        f'__all__ = ["{HANDLERS_CLASS}", "{ASYNC_HANDLERS_CLASS}"]\n',
+        f'__all__ = ["{HANDLERS_CLASS}", "{ASYNC_HANDLERS_CLASS}", "{ROUTER_HANDLERS_CLASS}"]\n',
         "\n",
         *tables,
         "\n",
         *variables,
         "\n\n",
-        _handlers_class(kinds, descriptions, filters, chat, sync=True),
+        _handlers_class(kinds, descriptions, filters, chat, flavour="sync"),
         "\n\n",
-        _handlers_class(kinds, descriptions, filters, chat, sync=False),
+        _handlers_class(kinds, descriptions, filters, chat, flavour="async"),
+        "\n\n",
+        _handlers_class(kinds, descriptions, filters, chat, flavour="router"),
     ]
     source = "".join(parts)
     if max(display_width(line) for line in source.splitlines()) > LINE_LENGTH:
