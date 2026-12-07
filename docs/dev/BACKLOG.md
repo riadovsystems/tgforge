@@ -198,7 +198,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     (rendered source of a sample shortcut in both flavours, ruff-clean, `inspect` signature = the method's minus the
     filled parameters plus the object; a recording subclass sees the same `_call` as the direct call) and the
     completeness / reproducibility test.
-  - [ ] `reply_to` and `answer_to` (`sendMessage` into a message's chat): `fill` `chat_id` ← `chat.id`,
+  - [x] `reply_to` and `answer_to` (`sendMessage` into a message's chat): `fill` `chat_id` ← `chat.id`,
     `message_thread_id` ← `message_thread_id` only `if: is_topic_message` (a reply thread of a non-forum group must
     not be sent as a topic), `direct_messages_topic_id` ← `direct_messages_topic.topic_id`,
     `business_connection_id` ← `business_connection_id` (a reply to a business message goes out through the same

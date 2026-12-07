@@ -1,0 +1,42 @@
+{
+  "update_id": 918273651,
+  "message": {
+    "message_id": 9137,
+    "message_thread_id": 9021,
+    "from": {
+      "id": 528193746,
+      "is_bot": false,
+      "first_name": "Anna"
+    },
+    "chat": {
+      "id": -1002387461920,
+      "type": "supergroup",
+      "title": "tgforge support",
+      "is_forum": true
+    },
+    "date": 1764847100,
+    "is_topic_message": true,
+    "reply_to_message": {
+      "message_id": 9021,
+      "message_thread_id": 9021,
+      "from": {
+        "id": 528193746,
+        "is_bot": false,
+        "first_name": "Anna"
+      },
+      "chat": {
+        "id": -1002387461920,
+        "type": "supergroup",
+        "title": "tgforge support",
+        "is_forum": true
+      },
+      "date": 1764846000,
+      "is_topic_message": true,
+      "forum_topic_created": {
+        "name": "Bug reports",
+        "icon_color": 7322096
+      }
+    },
+    "text": "Long polling stops after a network error"
+  }
+}

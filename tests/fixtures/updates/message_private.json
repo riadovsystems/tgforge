@@ -1,0 +1,21 @@
+{
+  "update_id": 918273650,
+  "message": {
+    "message_id": 412,
+    "from": {
+      "id": 384719265,
+      "is_bot": false,
+      "first_name": "Taras",
+      "username": "taras_m",
+      "language_code": "uk"
+    },
+    "chat": {
+      "id": 384719265,
+      "type": "private",
+      "username": "taras_m",
+      "first_name": "Taras"
+    },
+    "date": 1764847000,
+    "text": "Hi! What can you do?"
+  }
+}

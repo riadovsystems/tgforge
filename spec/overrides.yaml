@@ -144,3 +144,32 @@ errors:
     hint: >-
       A webhook is set for this bot: call delete_webhook before long polling, or keep receiving updates through the
       webhook.
+
+# Shortcuts: bot methods that take a decoded object and call one Bot API method (DEC-034, DEC-035, DEC-036).
+# - name: the bot method (snake_case; never a spec method's name or a hand-written member of the bots).
+# - method: the Bot API method, docs name. target: a spec type or a list of them (the object's annotation).
+# - fill: method parameter (docs name) -> source in the object: a dotted field path; {path: P, if: G} (P only when
+#   the field G is true); {struct: T, fields: {f: P}} (a spec type built from paths). Every other parameter of the
+#   method stays in the signature with its own annotation and default.
+# - doc: one line for the docstring.
+shortcuts:
+  # --- Sending into a message's chat (DEC-037) --------------------------------------------------------------------
+  - name: reply_to
+    method: sendMessage
+    target: Message
+    fill:
+      chat_id: chat.id
+      message_thread_id: {path: message_thread_id, if: is_topic_message}
+      direct_messages_topic_id: direct_messages_topic.topic_id
+      business_connection_id: business_connection_id
+      reply_parameters: {struct: ReplyParameters, fields: {message_id: message_id}}
+    doc: Send a text message into the chat (and topic) of a message, as a reply to it.
+  - name: answer_to
+    method: sendMessage
+    target: Message
+    fill:
+      chat_id: chat.id
+      message_thread_id: {path: message_thread_id, if: is_topic_message}
+      direct_messages_topic_id: direct_messages_topic.topic_id
+      business_connection_id: business_connection_id
+    doc: Send a text message into the chat (and topic) of a message, without replying to it.

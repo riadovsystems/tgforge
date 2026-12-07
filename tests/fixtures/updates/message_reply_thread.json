@@ -1,0 +1,37 @@
+{
+  "update_id": 918273652,
+  "message": {
+    "message_id": 5840,
+    "message_thread_id": 5819,
+    "from": {
+      "id": 610284937,
+      "is_bot": false,
+      "first_name": "Max"
+    },
+    "chat": {
+      "id": -1002143658709,
+      "type": "supergroup",
+      "title": "tgforge testers",
+      "username": "tgforge_testers"
+    },
+    "date": 1764847200,
+    "reply_to_message": {
+      "message_id": 5819,
+      "message_thread_id": 5819,
+      "from": {
+        "id": 528193746,
+        "is_bot": false,
+        "first_name": "Anna"
+      },
+      "chat": {
+        "id": -1002143658709,
+        "type": "supergroup",
+        "title": "tgforge testers",
+        "username": "tgforge_testers"
+      },
+      "date": 1764846190,
+      "text": "Does the bot answer /help in groups?"
+    },
+    "text": "Yes, with the bot's username after the command"
+  }
+}

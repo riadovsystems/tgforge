@@ -129,6 +129,11 @@ def test_samples_are_the_expected_ones() -> None:
         "callback_query.json",
         "chat_member_updated.json",
         "inaccessible_message.json",
+        "message_private.json",
+        "message_forum_topic.json",
+        "message_reply_thread.json",
+        "business_message.json",
+        "message_direct_messages_topic.json",
     }
 
 

@@ -32,6 +32,7 @@ from tgforge._generated.methods import AsyncMethods, Methods
 ROOT = Path(__file__).resolve().parents[1]
 SPEC_PATH = ROOT / "spec" / "bot_api.json"
 SPEC = decode(SPEC_PATH.read_bytes())
+SHORTCUTS = {shortcut.name for shortcut in load_overrides(SPEC_PATH.with_name("overrides.yaml")).shortcuts}
 GENERATED = ROOT / "src" / "tgforge" / "_generated"
 MODULES = ("enums", "errors", "methods", "types", "updates")
 
@@ -79,7 +80,7 @@ def test_every_spec_type_exists() -> None:
 @pytest.mark.parametrize("mixin", [Methods, AsyncMethods], ids=lambda cls: cls.__name__)
 def test_every_spec_method_exists(mixin: type) -> None:
     names = {python_name(method.name) for method in SPEC.methods}
-    assert {name for name in vars(mixin) if not name.startswith("_")} == names
+    assert {name for name in vars(mixin) if not name.startswith("_")} == names | SHORTCUTS
     for name in names:
         assert inspect.isfunction(getattr(mixin, name)), name
 

@@ -1,0 +1,20 @@
+{
+  "update_id": 918273653,
+  "business_message": {
+    "message_id": 77,
+    "from": {
+      "id": 705148233,
+      "is_bot": false,
+      "first_name": "Olena",
+      "language_code": "uk"
+    },
+    "chat": {
+      "id": 705148233,
+      "type": "private",
+      "first_name": "Olena"
+    },
+    "date": 1764847300,
+    "business_connection_id": "AbCdEfGh1234_-xyz",
+    "text": "Is the shop open on Sunday?"
+  }
+}

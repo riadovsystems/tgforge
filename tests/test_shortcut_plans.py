@@ -60,7 +60,11 @@ REPLY_FILL = (
 
 
 def test_committed_overrides_plan(spec: Spec) -> None:
-    assert shortcut_plans(spec, load_overrides(SPEC_PATH.with_name("overrides.yaml"))) == []
+    plans = shortcut_plans(spec, load_overrides(SPEC_PATH.with_name("overrides.yaml")))
+    assert [(plan.name, plan.method.name) for plan in plans] == [
+        ("reply_to", "sendMessage"),
+        ("answer_to", "sendMessage"),
+    ]
 
 
 def test_reply_to_plan(spec: Spec) -> None:

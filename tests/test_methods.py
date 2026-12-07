@@ -25,6 +25,7 @@ from codegen.generator import (
     python_names,
     render,
 )
+from codegen.overrides import load as load_overrides
 from codegen.spec import ArrayOf, Field, Method, OneOf, Primitive, Spec, TypeName, decode
 
 from tgforge._generated import enums, methods
@@ -72,7 +73,8 @@ def _hints(name: str) -> dict[str, Any]:
 def test_every_spec_method_is_an_async_method() -> None:
     names = {python_name(method.name) for method in SPEC.methods}
     public = {name for name in vars(AsyncMethods) if not name.startswith("_")}
-    assert public == names
+    shortcuts = {shortcut.name for shortcut in load_overrides(ROOT / "spec" / "overrides.yaml").shortcuts}
+    assert public == names | shortcuts
     assert methods.__all__ == [METHODS_CLASS, ASYNC_METHODS_CLASS]
     for name in names:
         assert inspect.iscoroutinefunction(getattr(AsyncMethods, name)), name

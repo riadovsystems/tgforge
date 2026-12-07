@@ -109,6 +109,9 @@ class Methods:
 
     Required parameters come first, the rest are keyword-only and default to ``None`` (left out of the request).
     Subclasses implement :meth:`_call`.
+
+    After them come the shortcuts of ``overrides.yaml``: methods that take a decoded object and call one of the methods
+    above with parameters read from it (DEC-034, DEC-036).
     """
 
     def _call(self, method: str, params: dict[str, Any], return_type: Any) -> Any:
@@ -5923,12 +5926,164 @@ class Methods:
         }
         return self._call("getGameHighScores", _drop_none(params), list[GameHighScore])
 
+    def reply_to(
+        self,
+        message: Message,
+        /,
+        text: str,
+        *,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        parse_mode: str | None = None,
+        entities: Sequence[MessageEntity] | None = None,
+        link_preview_options: LinkPreviewOptions | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+    ) -> Message:
+        """Send a text message into the chat (and topic) of a message, as a reply to it.
+
+        From ``message``:
+        - business_connection_id: ``message.business_connection_id``
+        - chat_id: ``message.chat.id``
+        - message_thread_id: ``message.message_thread_id`` if ``message.is_topic_message``
+        - direct_messages_topic_id: ``message.direct_messages_topic.topic_id``
+        - reply_parameters: ``ReplyParameters(message_id=message.message_id)``
+
+        Parameters:
+        - text: Text of the message to be sent, 1-4096 characters after entities parsing
+        - ephemeral_message_parameters: Optional. A JSON-serialized object containing the parameters of the ephemeral
+          message to send
+        - parse_mode: Optional. Mode for parsing entities in the message text. See formatting options for more details.
+        - entities: Optional. A JSON-serialized list of special entities that appear in message text, which can be
+          specified instead of parse_mode
+        - link_preview_options: Optional. Link preview generation options for the message
+        - disable_notification: Optional. Sends the message silently. Users will receive a notification with no sound.
+        - protect_content: Optional. Protects the contents of the sent message from forwarding and saving
+        - allow_paid_broadcast: Optional. Pass True to allow up to 1000 messages per second, ignoring broadcasting
+          limits for a fee of 0.1 Telegram Stars per message. The relevant Stars will be withdrawn from the bot's
+          balance.
+        - message_effect_id: Optional. Unique identifier of the message effect to be added to the message; for private
+          chats only
+        - suggested_post_parameters: Optional. A JSON-serialized object containing the parameters of the suggested post
+          to send; for direct messages chats only. If the message is sent as a reply to another suggested post, then
+          that suggested post is automatically declined.
+        - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
+          reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
+
+        Calls :meth:`send_message` (sendMessage): https://core.telegram.org/bots/api#sendmessage
+        """
+        message_thread_id = None
+        if message.is_topic_message:
+            message_thread_id = message.message_thread_id
+        direct_messages_topic_id = None
+        if message.direct_messages_topic is not None:
+            direct_messages_topic_id = message.direct_messages_topic.topic_id
+        return self.send_message(
+            text=text,
+            business_connection_id=message.business_connection_id,
+            chat_id=message.chat.id,
+            message_thread_id=message_thread_id,
+            direct_messages_topic_id=direct_messages_topic_id,
+            ephemeral_message_parameters=ephemeral_message_parameters,
+            parse_mode=parse_mode,
+            entities=entities,
+            link_preview_options=link_preview_options,
+            disable_notification=disable_notification,
+            protect_content=protect_content,
+            allow_paid_broadcast=allow_paid_broadcast,
+            message_effect_id=message_effect_id,
+            suggested_post_parameters=suggested_post_parameters,
+            reply_parameters=ReplyParameters(message_id=message.message_id),
+            reply_markup=reply_markup,
+        )
+
+    def answer_to(
+        self,
+        message: Message,
+        /,
+        text: str,
+        *,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        parse_mode: str | None = None,
+        entities: Sequence[MessageEntity] | None = None,
+        link_preview_options: LinkPreviewOptions | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+    ) -> Message:
+        """Send a text message into the chat (and topic) of a message, without replying to it.
+
+        From ``message``:
+        - business_connection_id: ``message.business_connection_id``
+        - chat_id: ``message.chat.id``
+        - message_thread_id: ``message.message_thread_id`` if ``message.is_topic_message``
+        - direct_messages_topic_id: ``message.direct_messages_topic.topic_id``
+
+        Parameters:
+        - text: Text of the message to be sent, 1-4096 characters after entities parsing
+        - ephemeral_message_parameters: Optional. A JSON-serialized object containing the parameters of the ephemeral
+          message to send
+        - parse_mode: Optional. Mode for parsing entities in the message text. See formatting options for more details.
+        - entities: Optional. A JSON-serialized list of special entities that appear in message text, which can be
+          specified instead of parse_mode
+        - link_preview_options: Optional. Link preview generation options for the message
+        - disable_notification: Optional. Sends the message silently. Users will receive a notification with no sound.
+        - protect_content: Optional. Protects the contents of the sent message from forwarding and saving
+        - allow_paid_broadcast: Optional. Pass True to allow up to 1000 messages per second, ignoring broadcasting
+          limits for a fee of 0.1 Telegram Stars per message. The relevant Stars will be withdrawn from the bot's
+          balance.
+        - message_effect_id: Optional. Unique identifier of the message effect to be added to the message; for private
+          chats only
+        - suggested_post_parameters: Optional. A JSON-serialized object containing the parameters of the suggested post
+          to send; for direct messages chats only. If the message is sent as a reply to another suggested post, then
+          that suggested post is automatically declined.
+        - reply_parameters: Optional. Description of the message to reply to
+        - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
+          reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
+
+        Calls :meth:`send_message` (sendMessage): https://core.telegram.org/bots/api#sendmessage
+        """
+        message_thread_id = None
+        if message.is_topic_message:
+            message_thread_id = message.message_thread_id
+        direct_messages_topic_id = None
+        if message.direct_messages_topic is not None:
+            direct_messages_topic_id = message.direct_messages_topic.topic_id
+        return self.send_message(
+            text=text,
+            business_connection_id=message.business_connection_id,
+            chat_id=message.chat.id,
+            message_thread_id=message_thread_id,
+            direct_messages_topic_id=direct_messages_topic_id,
+            ephemeral_message_parameters=ephemeral_message_parameters,
+            parse_mode=parse_mode,
+            entities=entities,
+            link_preview_options=link_preview_options,
+            disable_notification=disable_notification,
+            protect_content=protect_content,
+            allow_paid_broadcast=allow_paid_broadcast,
+            message_effect_id=message_effect_id,
+            suggested_post_parameters=suggested_post_parameters,
+            reply_parameters=reply_parameters,
+            reply_markup=reply_markup,
+        )
+
 
 class AsyncMethods:
     """Every Bot API method as an ``async`` method: names and parameters as in the docs, in snake_case (DEC-017).
 
     Required parameters come first, the rest are keyword-only and default to ``None`` (left out of the request).
     Subclasses implement :meth:`_call`.
+
+    After them come the shortcuts of ``overrides.yaml``: methods that take a decoded object and call one of the methods
+    above with parameters read from it (DEC-034, DEC-036).
     """
 
     async def _call(self, method: str, params: dict[str, Any], return_type: Any) -> Any:
@@ -11756,3 +11911,152 @@ class AsyncMethods:
             "inline_message_id": inline_message_id,
         }
         return await self._call("getGameHighScores", _drop_none(params), list[GameHighScore])
+
+    async def reply_to(
+        self,
+        message: Message,
+        /,
+        text: str,
+        *,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        parse_mode: str | None = None,
+        entities: Sequence[MessageEntity] | None = None,
+        link_preview_options: LinkPreviewOptions | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+    ) -> Message:
+        """Send a text message into the chat (and topic) of a message, as a reply to it.
+
+        From ``message``:
+        - business_connection_id: ``message.business_connection_id``
+        - chat_id: ``message.chat.id``
+        - message_thread_id: ``message.message_thread_id`` if ``message.is_topic_message``
+        - direct_messages_topic_id: ``message.direct_messages_topic.topic_id``
+        - reply_parameters: ``ReplyParameters(message_id=message.message_id)``
+
+        Parameters:
+        - text: Text of the message to be sent, 1-4096 characters after entities parsing
+        - ephemeral_message_parameters: Optional. A JSON-serialized object containing the parameters of the ephemeral
+          message to send
+        - parse_mode: Optional. Mode for parsing entities in the message text. See formatting options for more details.
+        - entities: Optional. A JSON-serialized list of special entities that appear in message text, which can be
+          specified instead of parse_mode
+        - link_preview_options: Optional. Link preview generation options for the message
+        - disable_notification: Optional. Sends the message silently. Users will receive a notification with no sound.
+        - protect_content: Optional. Protects the contents of the sent message from forwarding and saving
+        - allow_paid_broadcast: Optional. Pass True to allow up to 1000 messages per second, ignoring broadcasting
+          limits for a fee of 0.1 Telegram Stars per message. The relevant Stars will be withdrawn from the bot's
+          balance.
+        - message_effect_id: Optional. Unique identifier of the message effect to be added to the message; for private
+          chats only
+        - suggested_post_parameters: Optional. A JSON-serialized object containing the parameters of the suggested post
+          to send; for direct messages chats only. If the message is sent as a reply to another suggested post, then
+          that suggested post is automatically declined.
+        - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
+          reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
+
+        Calls :meth:`send_message` (sendMessage): https://core.telegram.org/bots/api#sendmessage
+        """
+        message_thread_id = None
+        if message.is_topic_message:
+            message_thread_id = message.message_thread_id
+        direct_messages_topic_id = None
+        if message.direct_messages_topic is not None:
+            direct_messages_topic_id = message.direct_messages_topic.topic_id
+        return await self.send_message(
+            text=text,
+            business_connection_id=message.business_connection_id,
+            chat_id=message.chat.id,
+            message_thread_id=message_thread_id,
+            direct_messages_topic_id=direct_messages_topic_id,
+            ephemeral_message_parameters=ephemeral_message_parameters,
+            parse_mode=parse_mode,
+            entities=entities,
+            link_preview_options=link_preview_options,
+            disable_notification=disable_notification,
+            protect_content=protect_content,
+            allow_paid_broadcast=allow_paid_broadcast,
+            message_effect_id=message_effect_id,
+            suggested_post_parameters=suggested_post_parameters,
+            reply_parameters=ReplyParameters(message_id=message.message_id),
+            reply_markup=reply_markup,
+        )
+
+    async def answer_to(
+        self,
+        message: Message,
+        /,
+        text: str,
+        *,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        parse_mode: str | None = None,
+        entities: Sequence[MessageEntity] | None = None,
+        link_preview_options: LinkPreviewOptions | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+    ) -> Message:
+        """Send a text message into the chat (and topic) of a message, without replying to it.
+
+        From ``message``:
+        - business_connection_id: ``message.business_connection_id``
+        - chat_id: ``message.chat.id``
+        - message_thread_id: ``message.message_thread_id`` if ``message.is_topic_message``
+        - direct_messages_topic_id: ``message.direct_messages_topic.topic_id``
+
+        Parameters:
+        - text: Text of the message to be sent, 1-4096 characters after entities parsing
+        - ephemeral_message_parameters: Optional. A JSON-serialized object containing the parameters of the ephemeral
+          message to send
+        - parse_mode: Optional. Mode for parsing entities in the message text. See formatting options for more details.
+        - entities: Optional. A JSON-serialized list of special entities that appear in message text, which can be
+          specified instead of parse_mode
+        - link_preview_options: Optional. Link preview generation options for the message
+        - disable_notification: Optional. Sends the message silently. Users will receive a notification with no sound.
+        - protect_content: Optional. Protects the contents of the sent message from forwarding and saving
+        - allow_paid_broadcast: Optional. Pass True to allow up to 1000 messages per second, ignoring broadcasting
+          limits for a fee of 0.1 Telegram Stars per message. The relevant Stars will be withdrawn from the bot's
+          balance.
+        - message_effect_id: Optional. Unique identifier of the message effect to be added to the message; for private
+          chats only
+        - suggested_post_parameters: Optional. A JSON-serialized object containing the parameters of the suggested post
+          to send; for direct messages chats only. If the message is sent as a reply to another suggested post, then
+          that suggested post is automatically declined.
+        - reply_parameters: Optional. Description of the message to reply to
+        - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
+          reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
+
+        Calls :meth:`send_message` (sendMessage): https://core.telegram.org/bots/api#sendmessage
+        """
+        message_thread_id = None
+        if message.is_topic_message:
+            message_thread_id = message.message_thread_id
+        direct_messages_topic_id = None
+        if message.direct_messages_topic is not None:
+            direct_messages_topic_id = message.direct_messages_topic.topic_id
+        return await self.send_message(
+            text=text,
+            business_connection_id=message.business_connection_id,
+            chat_id=message.chat.id,
+            message_thread_id=message_thread_id,
+            direct_messages_topic_id=direct_messages_topic_id,
+            ephemeral_message_parameters=ephemeral_message_parameters,
+            parse_mode=parse_mode,
+            entities=entities,
+            link_preview_options=link_preview_options,
+            disable_notification=disable_notification,
+            protect_content=protect_content,
+            allow_paid_broadcast=allow_paid_broadcast,
+            message_effect_id=message_effect_id,
+            suggested_post_parameters=suggested_post_parameters,
+            reply_parameters=reply_parameters,
+            reply_markup=reply_markup,
+        )

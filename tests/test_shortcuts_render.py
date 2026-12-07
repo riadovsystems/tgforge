@@ -299,10 +299,12 @@ def test_object_is_positional_only(module: ModuleType) -> None:
         sync.reply_to(TOPIC, "hi", "HTML")  # optional parameters are keyword-only
 
 
-def test_empty_shortcuts_leave_methods_unchanged() -> None:
-    committed = (ROOT / "src" / "tgforge" / "_generated" / "methods.py").read_bytes()
-    assert render(SPEC)["methods.py"] == committed
-    assert render(SPEC, decode_overrides("shortcuts: []\n"))["methods.py"] == committed
+def test_empty_shortcuts_render_no_shortcuts() -> None:
+    """No overrides and an empty ``shortcuts`` give the same module: API methods only, no shortcut sentence."""
+    plain = render(SPEC)["methods.py"]
+    assert render(SPEC, decode_overrides("shortcuts: []\n"))["methods.py"] == plain
+    assert b"shortcuts" not in plain
+    assert b"def reply_to(" not in plain
 
 
 def test_object_name_clashing_with_a_parameter_fails() -> None:

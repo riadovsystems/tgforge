@@ -1,0 +1,29 @@
+{
+  "update_id": 918273654,
+  "message": {
+    "message_id": 318,
+    "from": {
+      "id": 384719265,
+      "is_bot": false,
+      "first_name": "Taras",
+      "username": "taras_m"
+    },
+    "chat": {
+      "id": -1002594817362,
+      "type": "supergroup",
+      "title": "tgforge news",
+      "is_direct_messages": true
+    },
+    "date": 1764847400,
+    "direct_messages_topic": {
+      "topic_id": 384719265,
+      "user": {
+        "id": 384719265,
+        "is_bot": false,
+        "first_name": "Taras",
+        "username": "taras_m"
+      }
+    },
+    "text": "Will there be a release this week?"
+  }
+}

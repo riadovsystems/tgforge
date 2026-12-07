@@ -106,8 +106,8 @@ def _shortcut(**changes: str) -> str:
     return "shortcuts:\n" + "\n".join(lines) + "\n"
 
 
-def test_committed_file_has_no_shortcuts_yet() -> None:
-    assert load(OVERRIDES).shortcuts == ()
+def test_committed_file_shortcuts() -> None:
+    assert [shortcut.name for shortcut in load(OVERRIDES).shortcuts] == ["reply_to", "answer_to"]
 
 
 def test_shortcut_decodes() -> None:

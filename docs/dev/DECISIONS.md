@@ -1214,3 +1214,32 @@ conditional expressions keep lines short and narrow cleanly under pyright strict
 runtime (no static signature, unchecked); one call per `isinstance` branch (repeats the long argument list); naming a
 union-target object after the union (`maybe_inaccessible_message`) or a fixed `obj` (less readable than the first
 target's name).
+
+## DEC-037. `reply_to` and `answer_to`: `sendMessage` into a message's chat, topic and business connection — `active`
+
+**Names.** `bot.reply_to(message, text, …)` sends a text message into the message's chat as a reply to it
+(`reply_parameters=ReplyParameters(message_id=message.message_id)`, pyTelegramBotAPI's `reply_to`);
+`bot.answer_to(message, text, …)` sends into the same place without replying (aiogram's `message.answer`). Neither is
+a spec method name at 10.5. `answer_to` keeps `reply_parameters` as a keyword-only parameter, so a reply to another
+message, a quote or `allow_sending_without_reply` stay possible; `reply_to` fills it, so a custom quote goes through
+`answer_to(message, …, reply_parameters=ReplyParameters(message_id=…, quote=…))` or `send_message`.
+
+**Fill** (both, checked against the 10.5 docs text of each `sendMessage` parameter and `Message` field):
+- `chat_id` ← `chat.id` — "Chat the message belongs to".
+- `message_thread_id` ← `message_thread_id` only if `is_topic_message`. The parameter is "for forum supergroups and
+  private chats of bots with forum topic mode enabled only", and `is_topic_message` is "True, if the message is sent
+  to a topic in a forum supergroup or a private chat with the bot". `Message.message_thread_id` is also set on replies
+  in a non-forum group ("message thread"), where sending it back as a topic would be wrong, hence the guard.
+- `direct_messages_topic_id` ← `direct_messages_topic.topic_id` — "required if the message is sent to a direct
+  messages chat"; `None` (dropped) when the message has no such topic.
+- `business_connection_id` ← `business_connection_id` — a message received through a business connection "belongs to
+  a chat of the corresponding business account", so the answer must go out through the same connection; `None`
+  otherwise.
+
+`ephemeral_message_parameters`, `suggested_post_parameters` and the rest stay keyword-only parameters of the
+method (DEC-034); the shortcuts guess nothing beyond where the message lives.
+
+**Rejected.** `reply` / `answer` (read as methods of the message, which DEC-034 rules out, and `answer` is too close to
+the `answer*` Bot API methods); one shortcut with a `quote: bool` flag (a hand-written option outside the fill grammar
+and a second way to set `reply_parameters`); filling `message_thread_id` unguarded (wrong for reply threads of
+non-forum groups).
