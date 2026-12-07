@@ -1252,6 +1252,17 @@ class _Value(NamedTuple):
     expression: str
     text: str
     """How the docstring describes it."""
+    struct: tuple[str, tuple[str, ...]] | None = None
+    """For a struct: its class and ``field=value`` arguments, to wrap an assignment that is too long."""
+
+
+def _assign(local: str, value: _Value) -> str:
+    """``local = value`` in an ``if`` body, the struct call wrapped as ruff formats it when the line is too long."""
+    line = f"            {local} = {value.expression}\n"
+    if value.struct is None or len(line) - 1 <= LINE_LENGTH:
+        return line
+    struct, arguments = value.struct
+    return _signature(f"{local} = {struct}(", list(arguments), ")", 12)
 
 
 def _path_value(obj: str, path: ResolvedPath) -> tuple[tuple[str, ...], str]:
@@ -1279,7 +1290,7 @@ def _source_value(obj: str, source: PathPlan | StructPlan) -> _Value:
         checks, expression = _path_value(obj, path)
         fields.append(f"{name}={expression} if {' and '.join(checks)} else None" if checks else f"{name}={expression}")
     expression = f"{source.struct}({', '.join(fields)})"
-    return _Value((), expression, f"``{expression}``")
+    return _Value((), expression, f"``{expression}``", (source.struct, tuple(fields)))
 
 
 def shortcut_object_name(plan: ShortcutPlan) -> str:
@@ -1310,9 +1321,21 @@ def _shortcut_value(obj: str, plan: ShortcutPlan, param: ParamPlan) -> tuple[str
             text += f"; ``None`` for {', '.join(missing)}"
     if not missing and len(values) == 1 and not values[0].conditions:
         return values[0].expression, [], text
-    # One path serves every target, so the targets differ only in where the value may be missing or None: start at
-    # None (only optional parameters get here, DEC-035) and set it where the type and the conditions allow.
     local = param.python_name
+    if not missing and not any(value.conditions for value in values):
+        # Every target has an unconditional value, but not the same expression (a struct whose fields read optional
+        # fields on some targets only): branch on the type with a final ``else``, never through ``None``, so a
+        # required parameter keeps its type.
+        lines: list[str] = []
+        for index, (value, types) in enumerate(groups.items()):
+            if index == len(groups) - 1:
+                lines.append("        else:\n")
+            else:
+                lines.append(f"        {'if' if index == 0 else 'elif'} {_isinstance(obj, types)}:\n")
+            lines.append(_assign(local, value))
+        return local, lines, text
+    # The value may be missing or None on some target: start at None (DEC-035 allows that only for optional
+    # parameters) and set it where the type and the conditions allow.
     lines = [f"        {local} = None\n"]
     for value, types in groups.items():
         conditions = list(value.conditions)
@@ -1320,7 +1343,7 @@ def _shortcut_value(obj: str, plan: ShortcutPlan, param: ParamPlan) -> tuple[str
             conditions.insert(0, _isinstance(obj, types))
         # Never empty: a group short of some targets gets an isinstance check, a lone group has conditions.
         lines.append(f"        if {' and '.join(conditions)}:\n")
-        lines.append(f"            {local} = {value.expression}\n")
+        lines.append(_assign(local, value))
     return local, lines, text
 
 

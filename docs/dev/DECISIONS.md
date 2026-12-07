@@ -1189,10 +1189,13 @@ The return annotation is the method's.
 `reply_parameters=ReplyParameters(message_id=message.message_id)`. Anything conditional — an optional field on the way,
 a guard, a source missing on some union member — becomes a local named like the parameter, set to `None` and then
 assigned under `if` (`if message.is_topic_message:`, `if message.direct_messages_topic is not None:`,
-`if isinstance(message, Message):`). DEC-035 lets only optional parameters have such sources, so the `None` start is
-always valid for the parameter's type. One fill path serves every target, so targets differ only in which conditions
-apply; an `isinstance` check is added only when a branch covers some of the targets. An optional struct field read
-through an optional field is an inline conditional expression. The body ends with one call of the generated method,
+`if isinstance(message, Message):`). DEC-035 lets only optional parameters have such sources (a missing member, an
+optional field on the way, a guard), so this `None` start is valid for the parameter's type. One fill path serves every
+target, so targets differ only in which conditions apply; an `isinstance` check is added only when a branch covers
+some of the targets. An optional struct field read through an optional field is an inline conditional expression, so
+a struct can differ per target while every target has a value; such a parameter may be required
+(`permissions: {struct: ChatPermissions, …}` on `[Message, CallbackQuery]`), so it is branched with `if isinstance` /
+`else` and never starts at `None`. A struct assignment too long for one line is wrapped as `ruff format` does. The body ends with one call of the generated method,
 every parameter by keyword in signature order (`return self.send_message(text=text, …)`, `return await …` in
 `AsyncMethods`), so request building, `_drop_none`, uploads and errors stay in the API method. Lines are laid out as
 `ruff format` does (as DEC-017); a line that cannot fit fails generation.

@@ -316,3 +316,44 @@ def test_object_name_clashing_with_a_parameter_fails() -> None:
     )
     with pytest.raises(GenerationError, match="object name 'message_id' clashes with a parameter of copyMessage"):
         render(SPEC, overrides)
+
+
+RESTRICT_SENDER = """\
+shortcuts:
+  - name: restrict_sender
+    method: restrictChatMember
+    target: [Message, CallbackQuery]
+    fill:
+      permissions: {struct: ChatPermissions, fields: {can_send_polls: from.is_bot}}
+    doc: Restrict.
+"""
+
+RESTRICT_SENDER_BODY = """\
+        if isinstance(message, Message):
+            permissions = ChatPermissions(
+                can_send_polls=message.from_user.is_bot if message.from_user is not None else None
+            )
+        else:
+            permissions = ChatPermissions(can_send_polls=message.from_user.is_bot)
+        return self.restrict_chat_member(
+"""
+
+
+def test_required_struct_differing_per_target_never_starts_at_none(tmp_path: Path) -> None:
+    """A required parameter built differently per target branches with ``else``, so it stays non-optional; the long
+    struct call is wrapped as ruff does."""
+    source = render(SPEC, decode_overrides(RESTRICT_SENDER))["methods.py"].decode("utf-8")
+    sync = _sync_part(source)
+    assert RESTRICT_SENDER_BODY in sync
+    assert "permissions = None" not in sync
+    assert RESTRICT_SENDER_BODY.replace("return self.", "return await self.") in _async_part(source)
+    path = tmp_path / "methods.py"
+    path.write_text(source, encoding="utf-8", newline="\n")
+    for args in (("format", "--check", "--diff"), ("check", "--no-cache")):
+        result = subprocess.run(  # noqa: S603 - fixed arguments, local ruff
+            [sys.executable, "-m", "ruff", *args, "--config", str(ROOT / "pyproject.toml"), str(path)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 0, result.stdout + result.stderr
