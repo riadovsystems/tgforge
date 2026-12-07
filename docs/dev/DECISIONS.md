@@ -54,3 +54,15 @@ aiohttp (httpx gives one client for sync and async).
 
 Code, docstrings, README, docs, issues and commit messages are in English: the library is public and international.
 Planning lives in `docs/dev/ROADMAP.md` (stages) and `docs/dev/BACKLOG.md` (next items); decisions — in this file.
+
+## DEC-005. Recorded docs fixture, stdlib-only fetcher — `active`
+
+`codegen/fetch_docs.py` saves https://core.telegram.org/bots/api to `tests/fixtures/bot_api.html`; the recorded page
+is committed, and parser tests read only that file. The fetcher is the single code path allowed to use the network
+and runs only by hand (or in the daily update job). It uses `urllib` from the standard library, because `httpx` is a
+runtime dependency of the library, not of build tooling, and is not installed yet.
+
+**Reason.** Tests stay offline and deterministic; the fixture is a reviewable snapshot of what the parser was built
+against. Refreshing it is an explicit, reviewable diff.
+
+**Rejected.** Fetching in tests (flaky, network in CI); `httpx` in codegen (adds a dependency before stage 3).

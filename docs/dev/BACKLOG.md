@@ -4,7 +4,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
 
 - [x] Stage 0 — scaffold: package, CI, release workflow, placeholder `0.0.1`.
 - [ ] Stage 1 — docs parser → `spec/bot_api.json`.
-  - [ ] Recorded docs fixture: `codegen/fetch_docs.py` (CLI, the only code that touches the network) saves
+  - [x] Recorded docs fixture: `codegen/fetch_docs.py` (CLI, the only code that touches the network) saves
     `core.telegram.org/bots/api` to `tests/fixtures/bot_api.html`; commit the recorded page. Verified by a test that
     loads the fixture offline and finds the "Recent changes" and "Available methods" sections.
   - [ ] Spec schema: `codegen/spec.py` with `msgspec` structs (spec version + release date, types with fields, methods
