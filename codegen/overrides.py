@@ -85,8 +85,9 @@ class Shortcut(_Base, frozen=True, kw_only=True):
     ``fill`` maps a parameter of ``method`` (docs name) to where its value comes from in the object; a value is
     one of: a dotted field path (``chat.id``; ``None`` when an optional field on the way is ``None``), a guarded path
     (``{path: message_thread_id, if: is_topic_message}``) or a struct built from paths
-    (``{struct: ReplyParameters, fields: {message_id: message_id}}``). Every other parameter of the method is a
-    parameter of the shortcut, in the method's order and with its default (ROADMAP "API rules" 2).
+    (``{struct: ReplyParameters, fields: {message_id: message_id}}``). ``omit`` lists optional parameters the
+    shortcut does not offer (never sent). Every other parameter of the method is a parameter of the shortcut, in the
+    method's order and with its default (ROADMAP "API rules" 2).
     """
 
     name: str
@@ -97,6 +98,9 @@ class Shortcut(_Base, frozen=True, kw_only=True):
     """The type of the object, or a list of types it may be (``[Message, InaccessibleMessage]``)."""
     fill: dict[str, str | FillSource]
     """Parameter of ``method`` (docs name) → source in the object."""
+    omit: tuple[str, ...] = ()
+    """Optional parameters of ``method`` (docs names) the shortcut does not offer, because they contradict what the
+    object is (``inline_message_id`` when the object is a chat message, DEC-038); they are never sent."""
     doc: str
     """What the shortcut does, one line: the first line of its docstring."""
 
@@ -232,6 +236,13 @@ def _check_shortcuts(shortcuts: tuple[Shortcut, ...]) -> None:
             if not _WIRE_NAME.fullmatch(param):
                 raise OverridesError(f"{where}: fill: {param!r} is not a parameter name as in the docs")
             _check_source(f"{where}: fill.{param}", source)
+        for param in shortcut.omit:
+            if not _WIRE_NAME.fullmatch(param):
+                raise OverridesError(f"{where}: omit: {param!r} is not a parameter name as in the docs")
+            if param in shortcut.fill:
+                raise OverridesError(f"{where}: omit: {param!r} is also in fill")
+        if len(set(shortcut.omit)) != len(shortcut.omit):
+            raise OverridesError(f"{where}: omit lists a parameter twice")
         if not _one_line(shortcut.doc):
             raise OverridesError(f"{where}: doc must be non-empty text on one line with single spaces")
 

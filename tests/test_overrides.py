@@ -107,7 +107,15 @@ def _shortcut(**changes: str) -> str:
 
 
 def test_committed_file_shortcuts() -> None:
-    assert [shortcut.name for shortcut in load(OVERRIDES).shortcuts] == ["reply_to", "answer_to"]
+    assert [shortcut.name for shortcut in load(OVERRIDES).shortcuts] == [
+        "reply_to",
+        "answer_to",
+        "edit_text",
+        "edit_caption",
+        "edit_media",
+        "edit_reply_markup",
+        "delete",
+    ]
 
 
 def test_shortcut_decodes() -> None:
@@ -136,6 +144,12 @@ def test_union_target_and_unguarded_mapping() -> None:
     (shortcut,) = decode(content).shortcuts
     assert targets(shortcut) == ("Message", "InaccessibleMessage")
     assert fills(shortcut) == [("message_id", PathFill(("message_id",)))]
+    assert shortcut.omit == ()
+
+
+def test_omit_decodes() -> None:
+    (shortcut,) = decode(_shortcut(method="editMessageText", omit="[inline_message_id]")).shortcuts
+    assert shortcut.omit == ("inline_message_id",)
 
 
 @pytest.mark.parametrize(
@@ -172,6 +186,10 @@ def test_union_target_and_unguarded_mapping() -> None:
         (_shortcut(doc='""'), "doc must be non-empty text on one line"),
         (_shortcut(doc='"two\\nlines"'), "doc must be non-empty text on one line"),
         (_shortcut(fill="{chat_id: chat.id, chat_id: chat.username}"), "duplicate key 'chat_id' on line 5"),
+        (_shortcut(omit="inline_message_id"), "at `$.shortcuts[0].omit`"),
+        (_shortcut(omit="[inlineMessageId]"), "omit: 'inlineMessageId' is not a parameter name as in the docs"),
+        (_shortcut(omit="[chat_id]"), "omit: 'chat_id' is also in fill"),
+        (_shortcut(omit="[text, text]"), "omit lists a parameter twice"),
     ],
 )
 def test_shortcut_validation_errors(content: str, message: str) -> None:

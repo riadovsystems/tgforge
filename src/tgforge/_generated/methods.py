@@ -43,6 +43,7 @@ from tgforge._generated.types import (
     ForumTopic,
     GameHighScore,
     Gifts,
+    InaccessibleMessage,
     InlineKeyboardMarkup,
     InlineQueryResult,
     InlineQueryResultsButton,
@@ -6075,6 +6076,174 @@ class Methods:
             reply_markup=reply_markup,
         )
 
+    def edit_text(
+        self,
+        message: Message | InaccessibleMessage,
+        /,
+        *,
+        text: str | None = None,
+        parse_mode: str | None = None,
+        entities: Sequence[MessageEntity] | None = None,
+        link_preview_options: LinkPreviewOptions | None = None,
+        rich_message: InputRichMessage | None = None,
+        reply_markup: InlineKeyboardMarkup | None = None,
+    ) -> Message | Literal[True]:
+        """Edit the text of a message.
+
+        From ``message``:
+        - business_connection_id: ``message.business_connection_id`` for Message; ``None`` for InaccessibleMessage
+        - chat_id: ``message.chat.id``
+        - message_id: ``message.message_id``
+
+        Not offered (never sent): inline_message_id.
+
+        Parameters:
+        - text: Optional. New text of the message, 1-4096 characters after entity parsing; required if rich_message
+          isn't specified
+        - parse_mode: Optional. Mode for parsing entities in the message text. See formatting options for more details.
+        - entities: Optional. A JSON-serialized list of special entities that appear in message text, which can be
+          specified instead of parse_mode
+        - link_preview_options: Optional. Link preview generation options for the message
+        - rich_message: Optional. New rich content of the message; required if text isn't specified. Direct upload of
+          new files and explicit upload of files by a URL aren't supported when an inline message is edited.
+        - reply_markup: Optional. A JSON-serialized object for an inline keyboard
+
+        Calls :meth:`edit_message_text` (editMessageText): https://core.telegram.org/bots/api#editmessagetext
+        """
+        business_connection_id = None
+        if isinstance(message, Message):
+            business_connection_id = message.business_connection_id
+        return self.edit_message_text(
+            business_connection_id=business_connection_id,
+            chat_id=message.chat.id,
+            message_id=message.message_id,
+            text=text,
+            parse_mode=parse_mode,
+            entities=entities,
+            link_preview_options=link_preview_options,
+            rich_message=rich_message,
+            reply_markup=reply_markup,
+        )
+
+    def edit_caption(
+        self,
+        message: Message | InaccessibleMessage,
+        /,
+        *,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        reply_markup: InlineKeyboardMarkup | None = None,
+    ) -> Message | Literal[True]:
+        """Edit the caption of a message.
+
+        From ``message``:
+        - business_connection_id: ``message.business_connection_id`` for Message; ``None`` for InaccessibleMessage
+        - chat_id: ``message.chat.id``
+        - message_id: ``message.message_id``
+
+        Not offered (never sent): inline_message_id.
+
+        Parameters:
+        - caption: Optional. New caption of the message, 0-1024 characters after entities parsing
+        - parse_mode: Optional. Mode for parsing entities in the message caption. See formatting options for more
+          details.
+        - caption_entities: Optional. A JSON-serialized list of special entities that appear in the caption, which can
+          be specified instead of parse_mode
+        - show_caption_above_media: Optional. Pass True if the caption must be shown above the message media. Supported
+          only for animation, live photo, paid media, photo, video and widget messages.
+        - reply_markup: Optional. A JSON-serialized object for an inline keyboard
+
+        Calls :meth:`edit_message_caption` (editMessageCaption): https://core.telegram.org/bots/api#editmessagecaption
+        """
+        business_connection_id = None
+        if isinstance(message, Message):
+            business_connection_id = message.business_connection_id
+        return self.edit_message_caption(
+            business_connection_id=business_connection_id,
+            chat_id=message.chat.id,
+            message_id=message.message_id,
+            caption=caption,
+            parse_mode=parse_mode,
+            caption_entities=caption_entities,
+            show_caption_above_media=show_caption_above_media,
+            reply_markup=reply_markup,
+        )
+
+    def edit_media(
+        self,
+        message: Message | InaccessibleMessage,
+        /,
+        media: InputMedia,
+        *,
+        reply_markup: InlineKeyboardMarkup | None = None,
+    ) -> Message | Literal[True]:
+        """Replace the media of a message (or turn a text message into a media one).
+
+        From ``message``:
+        - business_connection_id: ``message.business_connection_id`` for Message; ``None`` for InaccessibleMessage
+        - chat_id: ``message.chat.id``
+        - message_id: ``message.message_id``
+
+        Not offered (never sent): inline_message_id.
+
+        Parameters:
+        - media: A JSON-serialized object for the new media content of the message
+        - reply_markup: Optional. A JSON-serialized object for a new inline keyboard
+
+        Calls :meth:`edit_message_media` (editMessageMedia): https://core.telegram.org/bots/api#editmessagemedia
+        """
+        business_connection_id = None
+        if isinstance(message, Message):
+            business_connection_id = message.business_connection_id
+        return self.edit_message_media(
+            media=media,
+            business_connection_id=business_connection_id,
+            chat_id=message.chat.id,
+            message_id=message.message_id,
+            reply_markup=reply_markup,
+        )
+
+    def edit_reply_markup(
+        self, message: Message | InaccessibleMessage, /, *, reply_markup: InlineKeyboardMarkup | None = None
+    ) -> Message | Literal[True]:
+        """Edit the inline keyboard of a message.
+
+        From ``message``:
+        - business_connection_id: ``message.business_connection_id`` for Message; ``None`` for InaccessibleMessage
+        - chat_id: ``message.chat.id``
+        - message_id: ``message.message_id``
+
+        Not offered (never sent): inline_message_id.
+
+        Parameters:
+        - reply_markup: Optional. A JSON-serialized object for an inline keyboard
+
+        Calls :meth:`edit_message_reply_markup` (editMessageReplyMarkup):
+        https://core.telegram.org/bots/api#editmessagereplymarkup
+        """
+        business_connection_id = None
+        if isinstance(message, Message):
+            business_connection_id = message.business_connection_id
+        return self.edit_message_reply_markup(
+            business_connection_id=business_connection_id,
+            chat_id=message.chat.id,
+            message_id=message.message_id,
+            reply_markup=reply_markup,
+        )
+
+    def delete(self, message: Message | InaccessibleMessage, /) -> Literal[True]:
+        """Delete a message.
+
+        From ``message``:
+        - chat_id: ``message.chat.id``
+        - message_id: ``message.message_id``
+
+        Calls :meth:`delete_message` (deleteMessage): https://core.telegram.org/bots/api#deletemessage
+        """
+        return self.delete_message(chat_id=message.chat.id, message_id=message.message_id)
+
 
 class AsyncMethods:
     """Every Bot API method as an ``async`` method: names and parameters as in the docs, in snake_case (DEC-017).
@@ -12060,3 +12229,171 @@ class AsyncMethods:
             reply_parameters=reply_parameters,
             reply_markup=reply_markup,
         )
+
+    async def edit_text(
+        self,
+        message: Message | InaccessibleMessage,
+        /,
+        *,
+        text: str | None = None,
+        parse_mode: str | None = None,
+        entities: Sequence[MessageEntity] | None = None,
+        link_preview_options: LinkPreviewOptions | None = None,
+        rich_message: InputRichMessage | None = None,
+        reply_markup: InlineKeyboardMarkup | None = None,
+    ) -> Message | Literal[True]:
+        """Edit the text of a message.
+
+        From ``message``:
+        - business_connection_id: ``message.business_connection_id`` for Message; ``None`` for InaccessibleMessage
+        - chat_id: ``message.chat.id``
+        - message_id: ``message.message_id``
+
+        Not offered (never sent): inline_message_id.
+
+        Parameters:
+        - text: Optional. New text of the message, 1-4096 characters after entity parsing; required if rich_message
+          isn't specified
+        - parse_mode: Optional. Mode for parsing entities in the message text. See formatting options for more details.
+        - entities: Optional. A JSON-serialized list of special entities that appear in message text, which can be
+          specified instead of parse_mode
+        - link_preview_options: Optional. Link preview generation options for the message
+        - rich_message: Optional. New rich content of the message; required if text isn't specified. Direct upload of
+          new files and explicit upload of files by a URL aren't supported when an inline message is edited.
+        - reply_markup: Optional. A JSON-serialized object for an inline keyboard
+
+        Calls :meth:`edit_message_text` (editMessageText): https://core.telegram.org/bots/api#editmessagetext
+        """
+        business_connection_id = None
+        if isinstance(message, Message):
+            business_connection_id = message.business_connection_id
+        return await self.edit_message_text(
+            business_connection_id=business_connection_id,
+            chat_id=message.chat.id,
+            message_id=message.message_id,
+            text=text,
+            parse_mode=parse_mode,
+            entities=entities,
+            link_preview_options=link_preview_options,
+            rich_message=rich_message,
+            reply_markup=reply_markup,
+        )
+
+    async def edit_caption(
+        self,
+        message: Message | InaccessibleMessage,
+        /,
+        *,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        reply_markup: InlineKeyboardMarkup | None = None,
+    ) -> Message | Literal[True]:
+        """Edit the caption of a message.
+
+        From ``message``:
+        - business_connection_id: ``message.business_connection_id`` for Message; ``None`` for InaccessibleMessage
+        - chat_id: ``message.chat.id``
+        - message_id: ``message.message_id``
+
+        Not offered (never sent): inline_message_id.
+
+        Parameters:
+        - caption: Optional. New caption of the message, 0-1024 characters after entities parsing
+        - parse_mode: Optional. Mode for parsing entities in the message caption. See formatting options for more
+          details.
+        - caption_entities: Optional. A JSON-serialized list of special entities that appear in the caption, which can
+          be specified instead of parse_mode
+        - show_caption_above_media: Optional. Pass True if the caption must be shown above the message media. Supported
+          only for animation, live photo, paid media, photo, video and widget messages.
+        - reply_markup: Optional. A JSON-serialized object for an inline keyboard
+
+        Calls :meth:`edit_message_caption` (editMessageCaption): https://core.telegram.org/bots/api#editmessagecaption
+        """
+        business_connection_id = None
+        if isinstance(message, Message):
+            business_connection_id = message.business_connection_id
+        return await self.edit_message_caption(
+            business_connection_id=business_connection_id,
+            chat_id=message.chat.id,
+            message_id=message.message_id,
+            caption=caption,
+            parse_mode=parse_mode,
+            caption_entities=caption_entities,
+            show_caption_above_media=show_caption_above_media,
+            reply_markup=reply_markup,
+        )
+
+    async def edit_media(
+        self,
+        message: Message | InaccessibleMessage,
+        /,
+        media: InputMedia,
+        *,
+        reply_markup: InlineKeyboardMarkup | None = None,
+    ) -> Message | Literal[True]:
+        """Replace the media of a message (or turn a text message into a media one).
+
+        From ``message``:
+        - business_connection_id: ``message.business_connection_id`` for Message; ``None`` for InaccessibleMessage
+        - chat_id: ``message.chat.id``
+        - message_id: ``message.message_id``
+
+        Not offered (never sent): inline_message_id.
+
+        Parameters:
+        - media: A JSON-serialized object for the new media content of the message
+        - reply_markup: Optional. A JSON-serialized object for a new inline keyboard
+
+        Calls :meth:`edit_message_media` (editMessageMedia): https://core.telegram.org/bots/api#editmessagemedia
+        """
+        business_connection_id = None
+        if isinstance(message, Message):
+            business_connection_id = message.business_connection_id
+        return await self.edit_message_media(
+            media=media,
+            business_connection_id=business_connection_id,
+            chat_id=message.chat.id,
+            message_id=message.message_id,
+            reply_markup=reply_markup,
+        )
+
+    async def edit_reply_markup(
+        self, message: Message | InaccessibleMessage, /, *, reply_markup: InlineKeyboardMarkup | None = None
+    ) -> Message | Literal[True]:
+        """Edit the inline keyboard of a message.
+
+        From ``message``:
+        - business_connection_id: ``message.business_connection_id`` for Message; ``None`` for InaccessibleMessage
+        - chat_id: ``message.chat.id``
+        - message_id: ``message.message_id``
+
+        Not offered (never sent): inline_message_id.
+
+        Parameters:
+        - reply_markup: Optional. A JSON-serialized object for an inline keyboard
+
+        Calls :meth:`edit_message_reply_markup` (editMessageReplyMarkup):
+        https://core.telegram.org/bots/api#editmessagereplymarkup
+        """
+        business_connection_id = None
+        if isinstance(message, Message):
+            business_connection_id = message.business_connection_id
+        return await self.edit_message_reply_markup(
+            business_connection_id=business_connection_id,
+            chat_id=message.chat.id,
+            message_id=message.message_id,
+            reply_markup=reply_markup,
+        )
+
+    async def delete(self, message: Message | InaccessibleMessage, /) -> Literal[True]:
+        """Delete a message.
+
+        From ``message``:
+        - chat_id: ``message.chat.id``
+        - message_id: ``message.message_id``
+
+        Calls :meth:`delete_message` (deleteMessage): https://core.telegram.org/bots/api#deletemessage
+        """
+        return await self.delete_message(chat_id=message.chat.id, message_id=message.message_id)

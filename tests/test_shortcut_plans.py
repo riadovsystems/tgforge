@@ -30,15 +30,16 @@ def spec() -> Spec:
     return decode(SPEC_PATH.read_bytes())
 
 
-def _yaml(name: str = "reply_to", method: str = "sendMessage", target: str = "Message", fill: str = "") -> str:
+def _yaml(
+    name: str = "reply_to", method: str = "sendMessage", target: str = "Message", fill: str = "", omit: str = ""
+) -> str:
     fill = fill or "{chat_id: chat.id}"
     return (
         "shortcuts:\n"
         f"  - name: {name}\n"
         f"    method: {method}\n"
         f"    target: {target}\n"
-        f"    fill: {fill}\n"
-        "    doc: A shortcut.\n"
+        f"    fill: {fill}\n" + (f"    omit: {omit}\n" if omit else "") + "    doc: A shortcut.\n"
     )
 
 
@@ -64,7 +65,14 @@ def test_committed_overrides_plan(spec: Spec) -> None:
     assert [(plan.name, plan.method.name) for plan in plans] == [
         ("reply_to", "sendMessage"),
         ("answer_to", "sendMessage"),
+        ("edit_text", "editMessageText"),
+        ("edit_caption", "editMessageCaption"),
+        ("edit_media", "editMessageMedia"),
+        ("edit_reply_markup", "editMessageReplyMarkup"),
+        ("delete", "deleteMessage"),
     ]
+    edits = [plan for plan in plans if plan.name.startswith("edit_")]
+    assert [plan.omitted for plan in edits] == [("inline_message_id",)] * 4
 
 
 def test_reply_to_plan(spec: Spec) -> None:
@@ -115,6 +123,17 @@ def test_union_target_member_without_the_field(spec: Spec) -> None:
     assert isinstance(message, PathPlan)
     assert inaccessible is None
     assert all(source is not None for source in by_name["chat_id"].sources)
+    assert plan.omitted == ()
+
+
+def test_omitted_parameters_in_method_order(spec: Spec) -> None:
+    content = _yaml(
+        method="editMessageText",
+        fill="{chat_id: chat.id, message_id: message_id}",
+        omit="[reply_markup, inline_message_id]",
+    )
+    (plan,) = _plans(spec, content)
+    assert plan.omitted == ("inline_message_id", "reply_markup")
 
 
 @pytest.mark.parametrize(
@@ -181,6 +200,8 @@ def test_union_target_member_without_the_field(spec: Spec) -> None:
             _yaml(method="sendChecklist", fill="{checklist: {struct: InputChecklist, fields: {title: text}}}"),
             "Message.text may be None, but InputChecklist.title is required",
         ),
+        (_yaml(omit="[inline_message_id]"), "omit: sendMessage has no parameter 'inline_message_id'"),
+        (_yaml(omit="[text]"), "shortcut reply_to: omit: text is a required parameter of sendMessage"),
     ],
 )
 def test_plan_errors(spec: Spec, content: str, message: str) -> None:

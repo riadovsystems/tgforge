@@ -209,7 +209,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     non-forum reply with `message_thread_id` but no `is_topic_message`, a business message, a channel direct-messages
     topic (recorded samples in `tests/fixtures/updates/`, adding the missing ones), a hand-built `Message`, and
     `parse_mode` / `reply_markup` passed through.
-  - [ ] Edits and delete of a message: `edit_text` (`editMessageText`; `text` is keyword-only, since at 10.5 it is
+  - [x] Edits and delete of a message: `edit_text` (`editMessageText`; `text` is keyword-only, since at 10.5 it is
     optional: "required if rich_message isn't specified"), `edit_caption`, `edit_media`, `edit_reply_markup` and
     `delete` (`deleteMessage`), with target `[Message, InaccessibleMessage]` so `callback_query.message`
     (`MaybeInaccessibleMessage`) passes without narrowing: `chat_id` ← `chat.id`, `message_id` ← `message_id`,

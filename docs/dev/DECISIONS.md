@@ -1119,7 +1119,8 @@ received it (set by the dispatcher, missing on hand-built objects), and the retu
 method (snake_case, not a keyword, unique), `method` the docs name (`sendMessage`), `target` one type name or a list
 of them (`[Message, InaccessibleMessage]`, no repeats), `fill` a non-empty mapping from a parameter of the method
 (docs name) to its source, `doc` one line. There is no option to make an optional parameter positional (DEC-034):
-the unfilled parameters keep the method's order and defaults (ROADMAP "API rules" 2).
+the unfilled parameters keep the method's order and defaults (ROADMAP "API rules" 2). An optional `omit` list of
+optional parameters the shortcut does not offer was added by DEC-038.
 
 **Fill grammar (closed).** A value is one of:
 - a dotted field path of the target, docs names (`chat.id`, `direct_messages_topic.topic_id`); the value is `None`
@@ -1243,3 +1244,41 @@ method (DEC-034); the shortcuts guess nothing beyond where the message lives.
 the `answer*` Bot API methods); one shortcut with a `quote: bool` flag (a hand-written option outside the fill grammar
 and a second way to set `reply_parameters`); filling `message_thread_id` unguarded (wrong for reply threads of
 non-forum groups).
+
+## DEC-038. Edit and delete shortcuts on `Message | InaccessibleMessage`; `omit` for contradicting parameters — `active`
+
+**Names.** `bot.edit_text(message, …)` (`editMessageText`), `bot.edit_caption(message, …)` (`editMessageCaption`),
+`bot.edit_media(message, media, …)` (`editMessageMedia`), `bot.edit_reply_markup(message, …)`
+(`editMessageReplyMarkup`) and `bot.delete(message)` (`deleteMessage`). None is a spec method name at 10.5. The
+target is `[Message, InaccessibleMessage]`, so `callback_query.message` (`MaybeInaccessibleMessage`) passes without
+narrowing: a button under a message older than 48 hours still edits or deletes it by chat and id. Return types stay the
+methods' (`Message | Literal[True]` for the edits, `Literal[True]` for `delete`). `edit_text` has no positional
+parameter: at 10.5 `text` is optional ("required if rich_message isn't specified"), so it is keyword-only like every
+optional parameter (`bot.edit_text(cb.message, text="Done")`, DEC-034); `media` of `edit_media` is required and stays
+positional.
+
+**Fill** (checked against the 10.5 docs text): `chat_id` ← `chat.id` and `message_id` ← `message_id` on both members
+(`InaccessibleMessage` has both, "Chat the message belonged to"); `business_connection_id` ← `business_connection_id`
+for the four edits ("Unique identifier of the business connection on behalf of which the message to be edited was
+sent"), `None` for `InaccessibleMessage`, which has no such field. `deleteMessage` takes no business connection, so
+`delete` fills only the ids.
+
+**`omit` (schema addition to DEC-035).** A shortcut may list optional parameters of its method in `omit: [...]`; they
+leave the signature and the call (never sent), and the docstring says ``Not offered (never sent): …``. The edits omit
+`inline_message_id`: it is the alternative to `chat_id` + `message_id` ("Required if chat_id and message_id are not
+specified"), which the shortcuts always fill, so offering it would only allow a request Telegram rejects. Rules: the
+names are docs names, unique, not also in `fill` (`overrides.py`); each is a parameter of the method and optional
+(`shortcut_plans`). Only the filled parameters dropping out of the signature was not enough, because the contradicting
+one is a different parameter; hand-editing the generated code is ruled out (AGENTS.md), and a generator rule keyed on
+`inline_message_id` would hide a per-shortcut choice in code.
+
+**Left to the generated methods.** Inline messages (a callback query from an inline message has `inline_message_id`
+and no `message`): `bot.edit_message_text(inline_message_id=cb.inline_message_id, text=…)`. Deleting business
+messages: `deleteBusinessMessages(business_connection_id, message_ids)`. Safe edits (ignoring "message is not
+modified", `fallback=`) are stage 7.
+
+**Rejected.** A target of `Message` only (every callback handler would need an `isinstance` before editing);
+`MaybeInaccessibleMessage` as the target (an abstract type without fields, DEC-035 asks for its members); `text`
+positional on `edit_text` (an exception to ROADMAP "API rules" 2, which DEC-034 leaves to the maintainer); one
+`edit(message, text=…, caption=…, media=…)` dispatching to four methods (not one Bot API method per shortcut, and the
+parameters of the four methods would mix).

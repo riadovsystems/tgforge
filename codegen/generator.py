@@ -1065,6 +1065,8 @@ class ShortcutPlan(NamedTuple):
     params: tuple[ParamPlan, ...]
     """The filled parameters, in the method's parameter order."""
     doc: str
+    omitted: tuple[str, ...] = ()
+    """Python names of the optional parameters the shortcut does not offer (``omit``), in the method's order."""
 
 
 def _assignable(source: TypeRef, target: TypeRef, by_name: dict[str, TypeDef]) -> bool:
@@ -1222,8 +1224,15 @@ def _shortcut_plan(shortcut: Shortcut, methods: dict[str, Method], by_name: dict
             if any(source is not None and source.optional for source in sources):
                 raise GenerationError(f"{at}: the value may be None, but {wire} is a required parameter")
         planned[wire] = ParamPlan(param, pairs[wire], tuple(sources))
+    for wire in shortcut.omit:
+        param = parameters.get(wire)
+        if param is None:
+            raise GenerationError(f"{where}: omit: {method.name} has no parameter {wire!r}")
+        if param.required:
+            raise GenerationError(f"{where}: omit: {wire} is a required parameter of {method.name}")
     params = tuple(planned[item.name] for item in method.parameters if item.name in planned)
-    return ShortcutPlan(shortcut.name, method, types, params, shortcut.doc)
+    omitted = tuple(pairs[item.name] for item in method.parameters if item.name in shortcut.omit)
+    return ShortcutPlan(shortcut.name, method, types, params, shortcut.doc, omitted)
 
 
 def shortcut_plans(spec: Spec, overrides: Overrides) -> list[ShortcutPlan]:
@@ -1231,7 +1240,8 @@ def shortcut_plans(spec: Spec, overrides: Overrides) -> list[ShortcutPlan]:
 
     The method, target types, parameters and fields must exist; every path resolves on at least one target type to a
     value assignable to its parameter; a source missing on some target type, or one that may be ``None``, is allowed
-    only for an optional parameter; a guard is a ``Boolean`` (or ``True``) field. A name that is a Bot API method
+    only for an optional parameter; a guard is a ``Boolean`` (or ``True``) field; an ``omit`` entry is an optional
+    parameter of the method (DEC-038). A name that is a Bot API method
     (``send_message``), a hand-written member of the bots (:data:`BOT_MEMBERS`) or a name in
     :data:`METHOD_LOCALS` fails generation (ROADMAP "API rules" 1 and 11, DEC-034).
     """
@@ -1353,6 +1363,8 @@ def _shortcut_doc(
     method = plan.method
     lines = [plan.doc, "", f"From ``{obj}``:"]
     lines += [f"- {name}: {text}" for name, text in filled]
+    if plan.omitted:
+        lines += ["", f"Not offered (never sent): {', '.join(plan.omitted)}."]
     if unfilled:
         lines += ["", "Parameters:"]
         for name, item in unfilled:
@@ -1371,6 +1383,7 @@ def _render_shortcut(plan: ShortcutPlan, aliases: dict[tuple[str, str], str], *,
     filled = {param.python_name: param for param in plan.params}
     if any(py_name == obj for py_name, _ in ordered):
         raise GenerationError(f"shortcut {plan.name}: object name {obj!r} clashes with a parameter of {method.name}")
+    ordered = [(py_name, item) for py_name, item in ordered if py_name not in plan.omitted]
     unfilled = [(py_name, item) for py_name, item in ordered if py_name not in filled]
     params = ["self", f"{obj}: {' | '.join(plan.targets)}", "/", *_parameter_entries(method, unfilled, aliases)]
     returns = annotation(method.returns)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import difflib
 import importlib.util
 import inspect
 import subprocess
@@ -40,6 +41,7 @@ shortcuts:
       chat_id: chat.id
       message_id: message_id
       business_connection_id: business_connection_id
+    omit: [inline_message_id]
     doc: Edit the text of a message.
   - name: answer_callback
     method: answerCallbackQuery
@@ -48,7 +50,7 @@ shortcuts:
     doc: Answer a callback query.
 """
 
-FILLED = {
+FILLED = {  # filled or omitted: not in the shortcut's signature
     ("reply_to", "send_message"): {
         "chat_id",
         "message_thread_id",
@@ -56,7 +58,7 @@ FILLED = {
         "business_connection_id",
         "reply_parameters",
     },
-    ("edit_text", "edit_message_text"): {"chat_id", "message_id", "business_connection_id"},
+    ("edit_text", "edit_message_text"): {"chat_id", "message_id", "business_connection_id", "inline_message_id"},
     ("answer_callback", "answer_callback_query"): {"callback_query_id"},
 }
 
@@ -148,6 +150,8 @@ def test_rendered_docstring(module: ModuleType) -> None:
     assert (
         "- business_connection_id: ``message.business_connection_id`` for Message; ``None`` for InaccessibleMessage"
     ) in edit
+    assert "\n\nNot offered (never sent): inline_message_id.\n\nParameters:\n- text: Optional." in edit
+    assert "Not offered" not in doc
     assert inspect.getdoc(module.Methods.reply_to) == inspect.getdoc(module.AsyncMethods.reply_to)
 
 
@@ -305,6 +309,19 @@ def test_empty_shortcuts_render_no_shortcuts() -> None:
     assert render(SPEC, decode_overrides("shortcuts: []\n"))["methods.py"] == plain
     assert b"shortcuts" not in plain
     assert b"def reply_to(" not in plain
+    # The committed module (with the shortcuts of overrides.yaml) is the plain one plus added lines only.
+    committed = (ROOT / "src" / "tgforge" / "_generated" / "methods.py").read_text(encoding="utf-8").splitlines()
+    opcodes = difflib.SequenceMatcher(None, plain.decode("utf-8").splitlines(), committed, autojunk=False).get_opcodes()
+    assert {tag for tag, *_ in opcodes} == {"equal", "insert"}
+
+
+def test_omitted_parameter_is_not_sent(module: ModuleType) -> None:
+    sync, _ = _recorders(module)
+    with pytest.raises(TypeError):
+        sync.edit_text(GONE, text="new", inline_message_id="abc")
+    sync.edit_text(GONE, text="new")
+    ((_, params, _),) = sync.calls
+    assert "inline_message_id" not in params
 
 
 def test_object_name_clashing_with_a_parameter_fails() -> None:
