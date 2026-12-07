@@ -111,3 +111,46 @@ text, lowercase words, `or`/`and` misplaced, stray punctuation — raises `TypeP
 docs change that adds a new form fails loudly instead of being guessed.
 
 **Rejected.** Fuzzy matching or defaulting unknown words to a type name; a regex-per-form table (does not compose).
+
+## DEC-008. Docs page parsing: stdlib `html.parser`, section walker, naming convention — `active`
+
+`codegen/html_tree.py` builds a small element tree with the standard library `html.parser` (void elements never take
+children; an end tag closes the nearest matching open element, stray end tags are ignored). `codegen/parser.py` cuts
+`<div id="dev_page_content">` into `h3` chapters and `h4` sections (an `<hr>` ends a section: the page closes with a
+sign-off paragraph), then classifies each `h4` by its title: `Message` (one capitalized word) is a type, `sendMessage`
+(one lower-camel word) is a method, anything with spaces (`Formatting options`, dates) is prose. Types and methods
+are found this way in every chapter, not only under "Available types" (`Update` lives in "Getting updates").
+
+- Version and release date come from the newest "Recent changes" entry: its `h4` date and the `Bot API X.Y` line.
+- A type with a `Field / Type / Description` table has fields; a field is optional when its description starts with
+  `Optional.`, and that prefix is removed (the flag carries it).
+- A type without a table whose list items are each exactly one link to a capitalized name is abstract; the list
+  becomes `members` and is left out of the description. Other lists stay in the description.
+- Alternatives stated only in prose are not members: `RichText` "can be either a String …, an Array of RichText, or
+  any of the following types" gets only the listed types; the rest is for `overrides.yaml` / the generator.
+- Anything else unexpected (a second table, a different header, a bad type expression, a row with the wrong cell
+  count, duplicate types, a member that is not documented) raises `DocsParseError` naming the section.
+
+**Reason.** The page is regular, server-rendered HTML; a few dozen lines of tree building avoid a new dependency, and
+the parser stays runnable anywhere `codegen` runs (daily update job included). Classifying by heading name matches
+how the docs themselves distinguish types from methods, so the method parser (next stage 1 item) plugs into the same
+walker.
+
+**Rejected.** `beautifulsoup4` / `lxml` as a dev dependency (convenient selectors, but more to install and pin for a
+page we only walk linearly); regexes over raw HTML (break on nested markup in descriptions); the `/bots/api.md`
+Markdown variant (not the page DEC-005 pinned as the fixture).
+
+## DEC-009. Descriptions are plain text — `active`
+
+Type, field (and later method and parameter) descriptions in `bot_api.json` are plain text: tags dropped, link and
+emphasis text kept, HTML entities decoded, emoji images replaced by the emoji, other images dropped. Whitespace runs
+collapse to one space; `<br>` and block boundaries become a line break, list items start with `- `, and blocks of a
+section are separated by a blank line. Every line is stripped and empty lines are removed within a block.
+
+**Reason.** Docstrings, `llms.txt` and the CLI `doc` command all want readable text; plain text is stable across
+cosmetic markup changes on the page, so the daily diff shows only real changes. Links to other types are recoverable
+by name (the generator can link known type and method names), and every type and method has a docs anchor derived
+from its name.
+
+**Rejected.** Raw HTML (every consumer would have to convert it); light Markdown markup (backticks, `*em*`, link
+targets) — more surface to keep deterministic, little gain for docstrings now; it can be added later as a new field.
