@@ -52,6 +52,8 @@ attributes, so the choice is invisible to them. 3.11 keeps the library usable ou
 **Rejected.** pydantic v2 (heavier, slower; better known by agents, but agents use the attributes, not the library);
 aiohttp (httpx gives one client for sync and async).
 
+→ The redis storage, its client library (redis-py) and the `tgforge[redis]` extra are in DEC-071.
+
 ## DEC-004. Public repository language and process — `active`
 
 Code, docstrings, README, docs, issues and commit messages are in English: the library is public and international.
@@ -1393,6 +1395,7 @@ kind at dispatch (the error would appear only when the first such update arrives
 (order-dependent side effects, and one update answered twice).
 
 → `Router` and `include` (the router's mixin, include-time kind checks, order, closed routers) are in DEC-058.
+→ `ctx` as an optional extra positional argument of handlers, middleware and `on_error` is in DEC-067.
 
 ## DEC-042. Filters v1: `commands`, `chat_type`, `content`, `func`, `data`, `prefix`, `admin_only` — `active`
 
@@ -1424,6 +1427,7 @@ every kind (a meaningless `data=` on `on_message` would be accepted silently).
 → The filter engine, `chat_type=` and `content=` (per-kind tables, `MessageContent`) are in DEC-053.
 → `commands=` (matching, case rules, the cached `get_me()`) is in DEC-054.
 → `admin_only=` (private chats, anonymous admins, no cache, errors) is in DEC-057.
+→ `state=` (names, `""` no state, `"*"` any state) is in DEC-069.
 
 ## DEC-043. Middleware wraps every update: `@bot.middleware` with `call_next` — `active`
 
@@ -1443,6 +1447,7 @@ people know from web frameworks and aiogram's outer middleware.
 that may replace the update object (decoded types are frozen; changing what a handler sees belongs to `ctx`, stage 6).
 
 → Registration, `call_next` and the checks are in DEC-059.
+→ Middleware may take `ctx` as an optional third positional argument (DEC-067).
 
 ## DEC-044. Errors: `@bot.on_error(error, update)`; default log and continue; `UndecodableUpdate` — `active`
 
@@ -1535,6 +1540,8 @@ shared state; 2 is a safe default that still shows concurrency early.
 
 **Rejected.** Sequential by default (one slow API call blocks everyone); unbounded tasks (no backpressure); per-chat
 ordering queues in v1 (more machinery than the default needs; may come later).
+
+→ Updates of one state key are not interleaved: a per-key in-process lock (DEC-072).
 
 ## DEC-048. Webhook: `process_update` + secret-token check, and a stdlib `run_webhook` — `active`
 
@@ -1691,6 +1698,8 @@ would start passing `ctx` to it and change its meaning); rejecting `async def` f
 
 → A third mixin, `RouterHandlers`, renders the same decorators for `Router` (DEC-058); `include` joins the plain
 registration members of DEC-031's identical-API test.
+
+→ The second positional parameter is now `ctx`, passed when declared (DEC-067).
 
 ## DEC-053. Filter engine, `chat_type=` and `content=`: generated per-kind tables, builders in `tgforge.filters` — `active`
 
@@ -2033,6 +2042,7 @@ handler (which would repeat its side effects) into a loud error.
 for; can be added later without breaking); allowing repeated `call_next` (above); middleware on routers (DEC-043).
 
 → What escapes the middleware now goes to `on_error` (DEC-060).
+→ A third positional parameter, `ctx`, is accepted (DEC-067).
 
 ## DEC-060. `on_error`: one handler, `_dispatch` routes errors, `UndecodableUpdate` travels with the batch — `active`
 
@@ -2101,6 +2111,8 @@ exception before passing it to the error handler (the user's own exception, and 
 DEC-023 / DEC-032); a pending list or callback on the bot for undecodable updates (above); logging an
 `UndecodableUpdate` a second time from the dispatcher (duplicate records); making `UndecodableUpdate` a `TransportError`
 (the answer was a valid envelope).
+
+→ A third positional parameter, `ctx` (`None` when there is no update), is accepted (DEC-067).
 
 ## DEC-061. Unsent-request retry: `connect_retries=3`, `connect_backoff=0.5`, one built `httpx.Request` — `active`
 
@@ -2452,3 +2464,125 @@ written. Placeholders are the three names above.
 
 **Rejected.** Compiling the blocks only (catches syntax, not a wrong keyword or a removed method); one self-contained
 script per block (repeats the setup in every example and makes the README longer).
+
+## DEC-067. `ctx` by signature: an optional extra positional argument of handlers, middleware and `on_error` — `active`
+
+Maintainer decision (2026-12-07), for stage 6. Implements ROADMAP "API rules" 8.
+
+**Rule.** A handler takes `(payload)` or `(payload, ctx)`; a middleware `(update, call_next)` or
+`(update, call_next, ctx)`; the error handler `(error, update)` or `(error, update, ctx)`. `ctx` is passed by position
+and only when the function declares the extra parameter (DEC-052's arity rule, with one more positional parameter
+allowed, still without a default and without `*args`); it is never found by parameter name (no dependency injection).
+`ctx` is a `tgforge.context.Context`, one per update, shared by the middleware, the handler and the error handler of that
+update, and built only when something declared it. The error handler gets `None` for `ctx` when there is no update
+(an `UndecodableUpdate` whose `update_id` could not be read, DEC-060). `func=` filters do not get `ctx`: they keep one
+argument, the payload; state checks use `state=` (DEC-069).
+
+**Reason.** One optional argument keeps the simple form simple (requirement 6) and gives middleware the place DEC-043
+reserved for changing what a handler sees; the same object across the chain lets a middleware prepare data for the
+handler.
+
+**Rejected.** Injection by parameter names (ROADMAP "API rules" 8); a `ctx` for handlers only (middleware could not
+pass anything on); a `ctx` argument for `func=` (two filter signatures; `state=` covers the common need); an implicit
+current update in contextvars (ROADMAP "API rules" 9).
+
+## DEC-068. State belongs to a user in a chat — `active`
+
+Maintainer decision (2026-12-07), for stage 6.
+
+**Key.** A state key is `(chat_id, user_id)`: the author of the update in the chat the update belongs to. In v1
+neither the forum topic (`message_thread_id`) nor the business connection is part of the key. An update with an author
+but no chat (an inline query, a callback query from an inline message, …) uses the user's private chat
+(`chat_id = user_id`). An update with no user (a channel post, a message sent on behalf of a chat without `from`, a
+`message_reaction_count`, …) has no state: `ctx.state` and `state=` are not available for it (`state=` is not offered on
+kinds whose payload never has a user). Where the author and the chat are read is a generated per-kind table, like
+`CHAT_TYPE_PATHS` (DEC-053). `bot.state(user_id=…, chat_id=…)` addresses a key directly; `user_id` alone means the
+user's private chat.
+
+**Reason.** "User in chat" is what a dialog is: the same user in a group and in private keeps two independent dialogs,
+and two users in one group do not share a step. It is also what ROADMAP "API rules" 9 (`user_id=…, chat_id=…`)
+describes.
+
+**Rejected.** Per user (a group dialog would leak into private); per chat (users of a group would overwrite each
+other's step); a key strategy chosen on the bot (one more option to explain for no common need; can be added later);
+topics and business connections in the key (rare; additive later).
+
+## DEC-069. State is `str | None`, data a JSON dict; `state=` matches by name, `""` no state, `"*"` any state — `active`
+
+Maintainer decision (2026-12-07), for stage 6.
+
+**Values.** A state is a `str` (a `StrEnum` member works, being a `str`) or `None` (no state); `""` is not a stored
+state (setting it is the same as clearing). The data of a key is a `dict[str, Any]` that JSON can carry (it is stored
+by the sqlite and redis storages); anything else is a `TypeError` when written, not when read back.
+
+**`state=` filter.** A `str` or a list of them (OR, DEC-041): a name matches that state; `state=""` matches only when
+no state is set; `state="*"` matches any set state. A handler without `state=` matches in any state, set or not
+(DEC-053: an absent filter filters nothing). An empty list is a `ValueError`, a non-string a `TypeError`, at
+decoration time.
+
+**Reason.** Strings are what every storage can keep and what an agent writes without an import (requirement 5);
+`""` and `"*"` give the two common special cases without a sentinel import, while `None` keeps meaning "no filter" like
+every other filter parameter (DEC-051, DEC-053).
+
+**Rejected.** State-group classes (aiogram's `StatesGroup`: an import and a class per dialog); `state=None` meaning "no
+state" (it would break DEC-053's meaning of `None`); arbitrary picklable data (unsafe and not portable between storages).
+
+## DEC-070. `ctx.state` / `ctx.data` are a session saved after the handler; `bot.state(...)` the explicit handle; `bot.data` a plain dict — `active`
+
+Maintainer decision (2026-12-07), for stage 6. Implements ROADMAP "API rules" 9.
+
+**Session.** `ctx.state` and `ctx.data` are the state and the data of the author of the current update (DEC-068). The
+record is loaded lazily, at most once per update, the first time `state=` or `ctx` needs it; `ctx.state = "step"` and
+changes to `ctx.data` are plain attribute and dict operations (no `await`, the same on both bots) and are written back
+once after the handler returns. When the handler raises, nothing is written. Reading `ctx.state` for an update without
+a user is a `RuntimeError` naming the kind.
+
+**Explicit handle.** `bot.state(obj, /)` (a payload with an author) or `bot.state(*, user_id=…, chat_id=…)` returns a
+handle with `get()`, `set(state, /)`, `clear()`, `get_data()`, `set_data(data, /)` and `update_data(**values)` — plain
+methods on `Bot`, coroutines on `AsyncBot` (DEC-031). It works anywhere (admin tools, schedulers, another thread) and
+reads and writes the storage directly.
+
+**`bot.data`.** A plain in-process `dict`, the same object for the bot's lifetime, never persisted and not locked: it
+holds shared objects (database pools, configuration), which often cannot be serialized.
+
+**Reason.** A session keeps dialog code free of storage calls and identical on `Bot` and `AsyncBot` (property access
+cannot be awaited); not saving after an exception keeps a failed step from half-advancing the dialog.
+
+**Rejected.** Awaited methods on `ctx` (`await ctx.state.set(...)`: two spellings between bots, more noise); saving
+after a raising handler; a persisted `bot.data` (non-serializable contents are its main use).
+
+## DEC-071. Storages: memory, sqlite (stdlib) and redis (redis-py extra); optional `ttl=`, off by default — `active`
+
+Maintainer decision (2026-12-07), for stage 6.
+
+**Storages.** `MemoryStorage` and `SqliteStorage` (standard library `sqlite3`) need no new runtime dependency;
+`RedisStorage` uses redis-py (`redis`, with `redis.asyncio` for `AsyncBot`), installed by the optional extra
+`tgforge[redis]` (DEC-003). Storages keep opaque records by key; tgforge owns the record format, which leaves room for
+the persisted dialog step of a later `ctx.ask` (ROADMAP "Later").
+
+**`ttl=`.** Every storage takes an optional `ttl=` (seconds, a positive number) after which a key's state and data
+expire; the default `None` means no expiry.
+
+**Tests.** Offline: redis is tested over a small hand-written in-memory fake client implementing only the commands
+used; no Redis server and no `fakeredis` dependency.
+
+**Reason.** Memory for development and tests, sqlite for a single-process bot that survives restarts without a server,
+redis for deployments that already have one; expiry is a common need for abandoned dialogs but surprising as a default.
+
+**Rejected.** Redis as a hard dependency (DEC-003); `fakeredis` (a large dev dependency for a few commands); expiry on
+by default (a dialog would silently disappear).
+
+## DEC-072. Updates of one state key are not interleaved: a per-key in-process lock — `active`
+
+Maintainer decision (2026-12-07), for stage 6. Narrows DEC-047's "no ordering guarantee" for state.
+
+**Rule.** With `workers > 1`, two updates of the same author in the same chat (DEC-068) that use state do not run
+their load → handler → save at the same time: the update holds an in-process lock for its key from the first state read
+until the write-back. Updates of different keys, and updates that do not use state, stay concurrent. Across processes
+(several bot instances on one redis) the rule is last write wins, and the docs say so.
+
+**Reason.** Without it two fast messages of one user read the same step and the second save overwrites the first, a
+bug that appears only under load.
+
+**Rejected.** Last write wins in one process (the bug above); per-chat ordering queues for every update (DEC-047);
+compare-and-set versions in the storages (every storage gets harder to write; a cross-process need is not in v1).

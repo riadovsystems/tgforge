@@ -31,8 +31,8 @@ src/tgforge/
   router.py           Router — optional reusable handler set: bot.include(router) (DEC-058)
   webhook.py          webhook building blocks: SECRET_TOKEN_HEADER, check_secret_token; the private
                       stdlib server of run_webhook (DEC-048, DEC-064, DEC-065)
-  context.py          Context (ctx)
-  state/              bot.state(who); storages: memory / sqlite / redis
+  context.py          Context (ctx) — optional extra positional argument (DEC-067)
+  state/              bot.state(who); storages: memory / sqlite / redis (DEC-068 … DEC-072)
   filters.py          filter engine behind the decorator arguments (DEC-053)
   utils/              keyboards, callback data, html, deep links, initData
   testing.py          MockBot
@@ -53,13 +53,14 @@ tests/  examples/  docs/
    the `Update` field and generated from it (DEC-041). `Bot` takes plain `def` handlers, `AsyncBot` `async def` ones.
    `Router` is optional, for modules reused across bots; same decorators.
 7. **Filters are decorator arguments:** `commands=`, `text=`, `regexp=`, `data=`, `prefix=`, `chat_type=`, `content=`, `admin_only=`,
-   `func=lambda ...` (DEC-042, DEC-050, DEC-055 … DEC-057), `state=` (stage 6). Arguments combine with AND, a list
+   `func=lambda ...` (DEC-042, DEC-050, DEC-055 … DEC-057), `state=` (DEC-069). Arguments combine with AND, a list
    value means OR; the first matching handler wins. No filter objects (`F`, `Command`).
 8. **Handler signature is `(update_obj)` or `(update_obj, ctx)`**: `ctx` is passed only if declared. No dependency
-   injection by parameter names.
+   injection by parameter names. Middleware and `on_error` take the same optional extra `ctx` (DEC-067).
 9. **State:** `bot.state(msg | cb | user_id=…, chat_id=…)` works anywhere (admin tools, schedulers);
    `ctx.state` / `ctx.data` are shortcuts for the author of the current update; `bot.data` is bot-wide shared data.
-   No implicit "current update" via contextvars.
+   No implicit "current update" via contextvars. State belongs to a user in a chat (DEC-068); `ctx.state` /
+   `ctx.data` are a session saved after the handler returns (DEC-070).
 10. **Escape hatch:** `bot.call("anyNewMethod", **params)` (awaited on `AsyncBot`) — raw call by the docs name.
 11. **Shortcuts are bot methods that take the object:** `bot.reply_to(message, "text")`,
     `bot.answer_callback(callback_query, text="Done")` — never `msg.reply()`; decoded types stay plain data. A shortcut
@@ -110,7 +111,8 @@ publishes to PyPI via Trusted Publishing (DEC-002 for version numbers).
    middleware (DEC-043), `on_error` + `UndecodableUpdate` (DEC-044), retry of requests that were never sent (DEC-045),
    `run_polling` / `stop_polling` (DEC-046), `workers=2` and graceful shutdown (DEC-047), `process_update` +
    `secret_token` and a stdlib `run_webhook` (DEC-048); the `answer_widget` shortcut.
-6. **State and context** — `bot.state(...)`, `ctx` by signature, `bot.data`, memory/sqlite/redis storages.
+6. **State and context** — `bot.state(...)`, `ctx` by signature, `bot.data`, memory/sqlite/redis storages
+   (DEC-067 … DEC-072).
 7. **Conveniences** — core and everyday lists above.
 8. **Agent experience** — `llms.txt`, `AGENTS.md` completed, CLI `doc`, `MockBot`, examples in CI.
 9. **Docs site** — MkDocs Material from docstrings + `llms.txt`.

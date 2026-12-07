@@ -341,9 +341,85 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     end-to-end test with public imports only: `Bot` and `AsyncBot` with a router, middleware, filters and `on_error`
     running `run_polling` over scripted `getUpdates` answers until `stop_polling()`, replies checked in the request
     bodies. Verified by the tests and `git status` clean after regenerating.
-- [ ] Stage 6 — state and context.
-  - [ ] Split stage 6 into items: read ROADMAP, DECISIONS and the code of the previous stages; replace this
-    line with items (one focused change with tests each, ending in "Verified by …"), like stage 1 and 2.
+- [ ] Stage 6 — state and context (DEC-067 … DEC-072).
+  - [x] Split stage 6 into items: maintainer decisions recorded in DEC-067 … DEC-072 and ROADMAP.
+  - [ ] `ctx` by signature and the `Context` object (DEC-067): `tgforge.context.Context` (public module,
+    `__all__ = ["Context"]`, DEC-033), one per update, built only when something declared it; read-only `bot`,
+    `update` and the author of the update (`user`, `chat` by DEC-068; `None` where the payload has none) from a
+    generated per-kind table of author and chat paths. A handler takes `(payload)` or `(payload, ctx)`, a middleware
+    `(update, call_next)` or `(update, call_next, ctx)`, the error handler `(error, update)` or
+    `(error, update, ctx)` (`ctx` is `None` when there is no update); the extra parameter is positional without a
+    default, passed by position, never by name. The generated handler `TypeVar`s of `Handlers` / `AsyncHandlers` /
+    `RouterHandlers` admit both shapes (generator change, regenerate). New DEC entry for the details. Verified by
+    tests for both bots and a router: one- and two-argument handlers over recorded samples, `ctx.update` / `ctx.bot` /
+    `ctx.user` / `ctx.chat` per kind (an inline query, a channel post, a callback from an inline message), the same
+    object in middleware, handler and error handler, `None` for an `UndecodableUpdate` without update, no `Context`
+    built when nobody declared it, too many positional parameters and a defaulted extra one rejected at decoration
+    time, and the reproducibility test.
+  - [ ] Storage protocol and the memory storage (DEC-068, DEC-069, DEC-071): `tgforge.state` with `Storage` (sync)
+    and `AsyncStorage` protocols over opaque records (`get(key) -> bytes | None`, `set(key, value, ttl)`,
+    `delete(key)`), so a custom storage is three methods; tgforge owns the record format: a versioned `msgspec` struct
+    (`state: str | None`, `data: dict[str, Any]`, a reserved slot for the persisted dialog step of a later `ctx.ask`)
+    encoded as JSON; the `(chat_id, user_id)` key encoded as a string with a `tgforge:` prefix. `MemoryStorage(*,
+    ttl=None)` serves both bots (a `threading.Lock`, expiry checked on read against an injectable clock). A reusable
+    conformance suite (`tests/storage_contract.py`) that the later storages run too. New DEC entry. Verified by the
+    conformance suite on `MemoryStorage`: a missing key, set / get / delete, keys isolated, data round-tripped as JSON,
+    data that JSON cannot carry rejected with `TypeError` at write, a record with unknown fields (a newer tgforge) read
+    without losing them, an unknown future record version rejected with a hint, `ttl=None` never expiring, a `ttl`
+    expiring the key (patched clock, no real waiting), an invalid `ttl` (zero, negative, `bool`) rejected.
+  - [ ] `bot.state(...)` (DEC-068, DEC-070): `Bot(..., storage=…)` / `AsyncBot(..., storage=…)` keyword option,
+    `MemoryStorage()` by default (an `AsyncStorage` on `Bot` and a sync-only one on `AsyncBot` are a `TypeError` at
+    construction); `bot.state(obj, /)` with a payload that has an author, or `bot.state(*, user_id=…, chat_id=…)`
+    (`user_id` alone = the private chat), returning a handle with `get()`, `set(state, /)`, `clear()`, `get_data()`,
+    `set_data(data, /)`, `update_data(**values)` — plain on `Bot`, coroutines on `AsyncBot` (DEC-031); `state=""`
+    written is a clear (DEC-069); `state` joins `BOT_MEMBERS` and DEC-031's identical-API test. New DEC entry.
+    Verified by tests for both bots: the same key from a message, a callback query on that message and explicit ids;
+    a group message and a private message of one user keeping separate states; a payload without a user and
+    contradicting arguments rejected; values visible through a second handle; `clear()` removing state and data; a
+    `StrEnum` state stored as its value; the storage flavour checks.
+  - [ ] `ctx.state`, `ctx.data` and `bot.data` (DEC-070): the session — the record loaded lazily at most once per
+    update, `ctx.state = "step"` and `ctx.data[...] = …` written back once after the handler returns, nothing written
+    when it raises or when nothing changed; `ctx.state` on an update without a user is a `RuntimeError` naming the
+    kind; `bot.data` a plain in-process `dict` on both bots (`data` joins `BOT_MEMBERS`). New DEC entry. Verified by
+    tests for both bots: a two-step dialog over recorded messages, no storage access for a handler that never touches
+    state, one read and at most one write per update (a counting storage), nothing written after a raising handler,
+    a middleware setting `ctx.data` seen by the handler, `bot.data` shared between handlers and middleware and never
+    in the storage.
+  - [ ] `state=` filter (DEC-069, DEC-053 engine): generated into the decorators whose payload has a user (the
+    per-kind table, `KIND_FILTERS`); a `str` or a list (OR), `""` = no state, `"*"` = any set state; checked after the
+    cheap payload filters and before `admin_only=` / `func=`; the record read for the filter is the session's (one read
+    per update). New DEC entry. Verified by dispatch tests for both bots and a router: a dialog of three handlers
+    chosen by state, a handler without `state=` matching in any state, `state=""` and `state="*"`, an update without a
+    user not matching any `state=`, `on_poll` having no `state` parameter, an empty list and a non-string value
+    rejected at decoration time, and the reproducibility test.
+  - [ ] Concurrency safety under `workers=` (DEC-072, DEC-047, DEC-063): a per-key lock (`threading.Lock` /
+    `asyncio.Lock`, created on demand and dropped when free) held from an update's first state read to its write-back,
+    taken only by updates that use state; different keys stay concurrent; the docs say that across processes the last
+    write wins. New DEC entry. Verified by tests with barriers (no real sleeps), for both bots: two updates of one
+    author never inside the handler at once with `workers=2`, two authors concurrently, 50 increments of a counter in
+    `ctx.data` from one author with `workers=4` ending at 50, the lock table empty after the run, `bot.state(...)` used
+    from another thread while polling.
+  - [ ] SQLite storage (DEC-071, standard library `sqlite3`): `SqliteStorage(path, *, ttl=None)` in `tgforge.state`,
+    one table `(key TEXT PRIMARY KEY, value BLOB, expires REAL)` created on first use, expired rows ignored on read and
+    removed on write; safe across threads (one connection behind a lock), `AsyncBot` access through
+    `asyncio.to_thread`; `close()` and context manager. New DEC entry. Verified by the conformance suite (TTL cases
+    included) on a `tmp_path` database, a restart test (a second `SqliteStorage` on the same file sees the first one's
+    state), a dialog over both bots, concurrent writers from threads, and a test that `pyproject.toml` runtime
+    dependencies are unchanged.
+  - [ ] Redis storage (DEC-071, DEC-003): the `tgforge[redis]` optional extra (`redis`, redis-py) in
+    `pyproject.toml`; `RedisStorage(client, *, prefix="tgforge:", ttl=None)` in `tgforge.state.redis` taking a
+    `redis.Redis` for `Bot` and a `redis.asyncio.Redis` for `AsyncBot` (the wrong one a `TypeError` at bot
+    construction); expiry by the key's Redis TTL (`SET … EX`); importing it without the extra raises `ImportError`
+    with the `pip install "tgforge[redis]"` hint. New DEC entry. Verified offline: the conformance suite over a small
+    hand-written in-memory fake client (sync and async) implementing only the commands used (no Redis server, no
+    network, no `fakeredis`), the `EX` argument sent for a `ttl` and absent without one, the import hint with the
+    library hidden, the key prefix in the stored keys, and runtime dependencies unchanged.
+  - [ ] Stage closure: README sections for `ctx`, `bot.state(...)`, `ctx.state` / `ctx.data`, `state=`, `bot.data`
+    and the storages (sync and async), executed by `tests/test_readme.py` (DEC-066); the "Not there yet" note and the
+    `tgforge` docstring updated; public names exported per DEC-033; an end-to-end test with public imports only: a
+    two-step dialog on `Bot` and `AsyncBot` through `run_polling` over scripted `getUpdates` answers with
+    `SqliteStorage`, the bot stopped mid-dialog and a new bot on the same file finishing it. Verified by the tests and
+    `git status` clean after regenerating.
 - [ ] Stage 7 — conveniences.
   - [ ] Split stage 7 into items: read ROADMAP, DECISIONS and the code of the previous stages; replace this
     line with items (one focused change with tests each, ending in "Verified by …"), like stage 1 and 2.
