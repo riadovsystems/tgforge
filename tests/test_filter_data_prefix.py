@@ -112,7 +112,7 @@ def test_only_on_callback_query_payloads_before_func() -> None:
     for kind, names in KIND_FILTERS.items():
         for name in ("data", "prefix"):
             assert (name in names) == (UPDATE_KIND_TYPES[kind] is CallbackQuery), (kind, name)
-    assert KIND_FILTERS["callback_query"] == ("chat_type", "data", "prefix", "func")
+    assert KIND_FILTERS["callback_query"] == ("chat_type", "data", "prefix", "admin_only", "func")
 
 
 @pytest.mark.parametrize(

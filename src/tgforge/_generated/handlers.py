@@ -44,20 +44,20 @@ from tgforge._generated.updates import UpdateKind
 __all__ = ["Handlers", "AsyncHandlers"]
 
 KIND_FILTERS: Final[dict[UpdateKind, tuple[str, ...]]] = {
-    "message": ("chat_type", "content", "commands", "text", "regexp", "func"),
-    "edited_message": ("chat_type", "content", "commands", "text", "regexp", "func"),
-    "channel_post": ("chat_type", "content", "commands", "text", "regexp", "func"),
-    "edited_channel_post": ("chat_type", "content", "commands", "text", "regexp", "func"),
+    "message": ("chat_type", "content", "commands", "text", "regexp", "admin_only", "func"),
+    "edited_message": ("chat_type", "content", "commands", "text", "regexp", "admin_only", "func"),
+    "channel_post": ("chat_type", "content", "commands", "text", "regexp", "admin_only", "func"),
+    "edited_channel_post": ("chat_type", "content", "commands", "text", "regexp", "admin_only", "func"),
     "business_connection": ("func",),
-    "business_message": ("chat_type", "content", "commands", "text", "regexp", "func"),
-    "edited_business_message": ("chat_type", "content", "commands", "text", "regexp", "func"),
+    "business_message": ("chat_type", "content", "commands", "text", "regexp", "admin_only", "func"),
+    "edited_business_message": ("chat_type", "content", "commands", "text", "regexp", "admin_only", "func"),
     "deleted_business_messages": ("chat_type", "func"),
-    "guest_message": ("chat_type", "content", "commands", "text", "regexp", "func"),
+    "guest_message": ("chat_type", "content", "commands", "text", "regexp", "admin_only", "func"),
     "message_reaction": ("chat_type", "func"),
     "message_reaction_count": ("chat_type", "func"),
     "inline_query": ("chat_type", "func"),
     "chosen_inline_result": ("func",),
-    "callback_query": ("chat_type", "data", "prefix", "func"),
+    "callback_query": ("chat_type", "data", "prefix", "admin_only", "func"),
     "widget_query": ("chat_type", "func"),
     "shared_widget_query": ("func",),
     "shipping_query": ("func",),
@@ -233,6 +233,7 @@ class Handlers:
         commands: str | Sequence[str] | None = None,
         text: str | Sequence[str] | None = None,
         regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
+        admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
         """Register a handler of ``message`` updates: New incoming message of any kind - text, photo, sticker, etc.
@@ -253,6 +254,9 @@ class Handlers:
           is not matched.
         - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
           ``re.search`` finds in the message text; the caption of a media message is not matched.
+        - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
+          check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
+          matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
           plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
           filters.
@@ -260,7 +264,14 @@ class Handlers:
         https://core.telegram.org/bots/api#update
         """
         return self._register(
-            "message", chat_type=chat_type, content=content, commands=commands, text=text, regexp=regexp, func=func
+            "message",
+            chat_type=chat_type,
+            content=content,
+            commands=commands,
+            text=text,
+            regexp=regexp,
+            admin_only=admin_only,
+            func=func,
         )
 
     def on_edited_message(
@@ -271,6 +282,7 @@ class Handlers:
         commands: str | Sequence[str] | None = None,
         text: str | Sequence[str] | None = None,
         regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
+        admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
         """Register a handler of ``edited_message`` updates: New version of a message that is known to the bot and was
@@ -293,6 +305,9 @@ class Handlers:
           is not matched.
         - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
           ``re.search`` finds in the message text; the caption of a media message is not matched.
+        - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
+          check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
+          matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
           plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
           filters.
@@ -306,6 +321,7 @@ class Handlers:
             commands=commands,
             text=text,
             regexp=regexp,
+            admin_only=admin_only,
             func=func,
         )
 
@@ -317,6 +333,7 @@ class Handlers:
         commands: str | Sequence[str] | None = None,
         text: str | Sequence[str] | None = None,
         regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
+        admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
         """Register a handler of ``channel_post`` updates: New incoming channel post of any kind - text, photo, sticker,
@@ -338,6 +355,9 @@ class Handlers:
           is not matched.
         - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
           ``re.search`` finds in the message text; the caption of a media message is not matched.
+        - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
+          check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
+          matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
           plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
           filters.
@@ -345,7 +365,14 @@ class Handlers:
         https://core.telegram.org/bots/api#update
         """
         return self._register(
-            "channel_post", chat_type=chat_type, content=content, commands=commands, text=text, regexp=regexp, func=func
+            "channel_post",
+            chat_type=chat_type,
+            content=content,
+            commands=commands,
+            text=text,
+            regexp=regexp,
+            admin_only=admin_only,
+            func=func,
         )
 
     def on_edited_channel_post(
@@ -356,6 +383,7 @@ class Handlers:
         commands: str | Sequence[str] | None = None,
         text: str | Sequence[str] | None = None,
         regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
+        admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
         """Register a handler of ``edited_channel_post`` updates: New version of a channel post that is known to the bot
@@ -378,6 +406,9 @@ class Handlers:
           is not matched.
         - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
           ``re.search`` finds in the message text; the caption of a media message is not matched.
+        - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
+          check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
+          matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
           plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
           filters.
@@ -391,6 +422,7 @@ class Handlers:
             commands=commands,
             text=text,
             regexp=regexp,
+            admin_only=admin_only,
             func=func,
         )
 
@@ -422,6 +454,7 @@ class Handlers:
         commands: str | Sequence[str] | None = None,
         text: str | Sequence[str] | None = None,
         regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
+        admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
         """Register a handler of ``business_message`` updates: New message from a connected business account
@@ -442,6 +475,9 @@ class Handlers:
           is not matched.
         - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
           ``re.search`` finds in the message text; the caption of a media message is not matched.
+        - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
+          check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
+          matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
           plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
           filters.
@@ -455,6 +491,7 @@ class Handlers:
             commands=commands,
             text=text,
             regexp=regexp,
+            admin_only=admin_only,
             func=func,
         )
 
@@ -466,6 +503,7 @@ class Handlers:
         commands: str | Sequence[str] | None = None,
         text: str | Sequence[str] | None = None,
         regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
+        admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
         """Register a handler of ``edited_business_message`` updates: New version of a message from a connected business
@@ -487,6 +525,9 @@ class Handlers:
           is not matched.
         - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
           ``re.search`` finds in the message text; the caption of a media message is not matched.
+        - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
+          check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
+          matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
           plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
           filters.
@@ -500,6 +541,7 @@ class Handlers:
             commands=commands,
             text=text,
             regexp=regexp,
+            admin_only=admin_only,
             func=func,
         )
 
@@ -537,6 +579,7 @@ class Handlers:
         commands: str | Sequence[str] | None = None,
         text: str | Sequence[str] | None = None,
         regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
+        admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
         """Register a handler of ``guest_message`` updates: New guest message. The bot can use the field
@@ -558,6 +601,9 @@ class Handlers:
           is not matched.
         - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
           ``re.search`` finds in the message text; the caption of a media message is not matched.
+        - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
+          check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
+          matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
           plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
           filters.
@@ -571,6 +617,7 @@ class Handlers:
             commands=commands,
             text=text,
             regexp=regexp,
+            admin_only=admin_only,
             func=func,
         )
 
@@ -680,6 +727,7 @@ class Handlers:
         chat_type: ChatType | Sequence[ChatType] | None = None,
         data: str | Sequence[str] | None = None,
         prefix: str | Sequence[str] | None = None,
+        admin_only: bool | None = None,
         func: Callable[[CallbackQuery], object] | None = None,
     ) -> Callable[[_CallbackQueryHandler], _CallbackQueryHandler]:
         """Register a handler of ``callback_query`` updates: New incoming callback query
@@ -695,13 +743,18 @@ class Handlers:
         - data: Optional. The callback data of the button, matched exactly; a query without data (a game) never matches.
         - prefix: Optional. A string the callback data starts with (``"order:"`` matches ``"order:42:confirm"``); a
           query without data never matches.
+        - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
+          check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
+          matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
         - func: Optional. A callable taking the ``CallbackQuery``; the handler runs only if it returns a true value. It
           is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
           filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("callback_query", chat_type=chat_type, data=data, prefix=prefix, func=func)
+        return self._register(
+            "callback_query", chat_type=chat_type, data=data, prefix=prefix, admin_only=admin_only, func=func
+        )
 
     def on_widget_query(
         self,
@@ -1061,6 +1114,7 @@ class AsyncHandlers:
         commands: str | Sequence[str] | None = None,
         text: str | Sequence[str] | None = None,
         regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
+        admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_AsyncMessageHandler], _AsyncMessageHandler]:
         """Register a handler of ``message`` updates: New incoming message of any kind - text, photo, sticker, etc.
@@ -1081,13 +1135,23 @@ class AsyncHandlers:
           is not matched.
         - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
           ``re.search`` finds in the message text; the caption of a media message is not matched.
+        - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
+          check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
+          matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
           ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
         return self._register(
-            "message", chat_type=chat_type, content=content, commands=commands, text=text, regexp=regexp, func=func
+            "message",
+            chat_type=chat_type,
+            content=content,
+            commands=commands,
+            text=text,
+            regexp=regexp,
+            admin_only=admin_only,
+            func=func,
         )
 
     def on_edited_message(
@@ -1098,6 +1162,7 @@ class AsyncHandlers:
         commands: str | Sequence[str] | None = None,
         text: str | Sequence[str] | None = None,
         regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
+        admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_AsyncMessageHandler], _AsyncMessageHandler]:
         """Register a handler of ``edited_message`` updates: New version of a message that is known to the bot and was
@@ -1120,6 +1185,9 @@ class AsyncHandlers:
           is not matched.
         - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
           ``re.search`` finds in the message text; the caption of a media message is not matched.
+        - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
+          check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
+          matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
           ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
@@ -1132,6 +1200,7 @@ class AsyncHandlers:
             commands=commands,
             text=text,
             regexp=regexp,
+            admin_only=admin_only,
             func=func,
         )
 
@@ -1143,6 +1212,7 @@ class AsyncHandlers:
         commands: str | Sequence[str] | None = None,
         text: str | Sequence[str] | None = None,
         regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
+        admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_AsyncMessageHandler], _AsyncMessageHandler]:
         """Register a handler of ``channel_post`` updates: New incoming channel post of any kind - text, photo, sticker,
@@ -1164,13 +1234,23 @@ class AsyncHandlers:
           is not matched.
         - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
           ``re.search`` finds in the message text; the caption of a media message is not matched.
+        - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
+          check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
+          matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
           ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
         return self._register(
-            "channel_post", chat_type=chat_type, content=content, commands=commands, text=text, regexp=regexp, func=func
+            "channel_post",
+            chat_type=chat_type,
+            content=content,
+            commands=commands,
+            text=text,
+            regexp=regexp,
+            admin_only=admin_only,
+            func=func,
         )
 
     def on_edited_channel_post(
@@ -1181,6 +1261,7 @@ class AsyncHandlers:
         commands: str | Sequence[str] | None = None,
         text: str | Sequence[str] | None = None,
         regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
+        admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_AsyncMessageHandler], _AsyncMessageHandler]:
         """Register a handler of ``edited_channel_post`` updates: New version of a channel post that is known to the bot
@@ -1203,6 +1284,9 @@ class AsyncHandlers:
           is not matched.
         - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
           ``re.search`` finds in the message text; the caption of a media message is not matched.
+        - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
+          check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
+          matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
           ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
@@ -1215,6 +1299,7 @@ class AsyncHandlers:
             commands=commands,
             text=text,
             regexp=regexp,
+            admin_only=admin_only,
             func=func,
         )
 
@@ -1245,6 +1330,7 @@ class AsyncHandlers:
         commands: str | Sequence[str] | None = None,
         text: str | Sequence[str] | None = None,
         regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
+        admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_AsyncMessageHandler], _AsyncMessageHandler]:
         """Register a handler of ``business_message`` updates: New message from a connected business account
@@ -1265,6 +1351,9 @@ class AsyncHandlers:
           is not matched.
         - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
           ``re.search`` finds in the message text; the caption of a media message is not matched.
+        - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
+          check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
+          matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
           ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
@@ -1277,6 +1366,7 @@ class AsyncHandlers:
             commands=commands,
             text=text,
             regexp=regexp,
+            admin_only=admin_only,
             func=func,
         )
 
@@ -1288,6 +1378,7 @@ class AsyncHandlers:
         commands: str | Sequence[str] | None = None,
         text: str | Sequence[str] | None = None,
         regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
+        admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_AsyncMessageHandler], _AsyncMessageHandler]:
         """Register a handler of ``edited_business_message`` updates: New version of a message from a connected business
@@ -1309,6 +1400,9 @@ class AsyncHandlers:
           is not matched.
         - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
           ``re.search`` finds in the message text; the caption of a media message is not matched.
+        - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
+          check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
+          matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
           ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
@@ -1321,6 +1415,7 @@ class AsyncHandlers:
             commands=commands,
             text=text,
             regexp=regexp,
+            admin_only=admin_only,
             func=func,
         )
 
@@ -1357,6 +1452,7 @@ class AsyncHandlers:
         commands: str | Sequence[str] | None = None,
         text: str | Sequence[str] | None = None,
         regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
+        admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_AsyncMessageHandler], _AsyncMessageHandler]:
         """Register a handler of ``guest_message`` updates: New guest message. The bot can use the field
@@ -1378,6 +1474,9 @@ class AsyncHandlers:
           is not matched.
         - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
           ``re.search`` finds in the message text; the caption of a media message is not matched.
+        - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
+          check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
+          matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
           ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
@@ -1390,6 +1489,7 @@ class AsyncHandlers:
             commands=commands,
             text=text,
             regexp=regexp,
+            admin_only=admin_only,
             func=func,
         )
 
@@ -1495,6 +1595,7 @@ class AsyncHandlers:
         chat_type: ChatType | Sequence[ChatType] | None = None,
         data: str | Sequence[str] | None = None,
         prefix: str | Sequence[str] | None = None,
+        admin_only: bool | None = None,
         func: Callable[[CallbackQuery], object] | None = None,
     ) -> Callable[[_AsyncCallbackQueryHandler], _AsyncCallbackQueryHandler]:
         """Register a handler of ``callback_query`` updates: New incoming callback query
@@ -1510,12 +1611,17 @@ class AsyncHandlers:
         - data: Optional. The callback data of the button, matched exactly; a query without data (a game) never matches.
         - prefix: Optional. A string the callback data starts with (``"order:"`` matches ``"order:42:confirm"``); a
           query without data never matches.
+        - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
+          check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
+          matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
         - func: Optional. A callable taking the ``CallbackQuery``; the handler runs only if it returns a true value. It
           is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("callback_query", chat_type=chat_type, data=data, prefix=prefix, func=func)
+        return self._register(
+            "callback_query", chat_type=chat_type, data=data, prefix=prefix, admin_only=admin_only, func=func
+        )
 
     def on_widget_query(
         self,

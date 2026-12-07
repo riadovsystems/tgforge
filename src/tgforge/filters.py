@@ -1,13 +1,14 @@
-"""The filter engine behind the keyword arguments of the ``on_<kind>`` decorators (DEC-041, DEC-042, DEC-053 … DEC-056).
+"""The filter engine behind the keyword arguments of the ``on_<kind>`` decorators (DEC-041, DEC-042, DEC-053 … DEC-057).
 
 Each filter has a builder registered in :data:`_BUILDERS` under its argument name. When a decorator is called,
 :func:`build_checks` checks that the kind takes every given filter (``KIND_FILTERS`` of the generated
 ``handlers.py``), drops the ones left at ``None`` and builds one :class:`Check` per filter, in the order of
-:data:`_BUILDERS`: cheap payload filters first, ``func=`` last. A handler runs only if all its checks pass (AND); a list
-value of one filter means any of its values (OR). An empty list is a ``ValueError``, a value of the wrong type a
-``TypeError``, an unknown value (``chat_type="privat"``) a ``ValueError``, all when the decorator is called.
+:data:`_BUILDERS`: cheap payload filters first, then ``admin_only=`` (a request), ``func=`` last. A builder may return
+``None`` for a value that filters nothing (``admin_only=False``). A handler runs only if all its checks pass (AND); a
+list value of one filter means any of its values (OR). An empty list is a ``ValueError``, a value of the wrong type
+a ``TypeError``, an unknown value (``chat_type="privat"``) a ``ValueError``, all when the decorator is called.
 
-A check returns a truth value, or an awaitable of one (``func=`` and ``commands=`` on ``AsyncBot``, DEC-054);
+A check returns a truth value, or an awaitable of one (``func=``, ``commands=`` and ``admin_only=`` on ``AsyncBot``);
 the dispatcher awaits it on ``AsyncBot`` and rejects it on ``Bot``. This module is internal (DEC-033): users reach
 it only through the decorators.
 """
@@ -21,7 +22,8 @@ from typing import Any, Final, NamedTuple, Protocol, get_args
 
 from tgforge._generated.enums import MessageContent
 from tgforge._generated.handlers import CHAT_TYPE_PATHS, CHAT_TYPE_VALUES, KIND_FILTERS
-from tgforge._generated.updates import UpdateKind
+from tgforge._generated.types import CallbackQuery, Chat, Message
+from tgforge._generated.updates import UPDATE_KIND_TYPES, UpdateKind
 
 __all__: list[str] = []
 
@@ -46,9 +48,15 @@ class Owner(Protocol):
         """The bot's usernames, lowercased, from one cached ``get_me()`` (awaitable on ``AsyncBot``; DEC-054)."""
         ...
 
+    def _is_chat_admin(self, chat_id: int, user_id: int) -> bool | Awaitable[bool]:
+        """The user is the creator or an administrator of the chat, by ``get_chat_member()`` (awaitable on
+        ``AsyncBot``; DEC-057)."""
+        ...
 
-Builder = Callable[[Owner, UpdateKind, Any], Check]
-"""Builds the :class:`Check` of one filter from the bot, the kind and the argument (not ``None``)."""
+
+Builder = Callable[[Owner, UpdateKind, Any], "Check | None"]
+"""Builds the :class:`Check` of one filter from the bot, the kind and the argument (not ``None``); ``None`` when the
+value filters nothing."""
 
 _BUILDERS: Final[dict[str, Builder]] = {}
 """Filter name → builder, in check order."""
@@ -79,9 +87,8 @@ def build_checks(owner: Owner, kind: UpdateKind, filters: dict[str, Any]) -> tup
     accepted = KIND_FILTERS[kind]
     if unknown := sorted(name for name in filters if name not in accepted):
         raise TypeError(f"on_{kind} takes no filter {', '.join(f'{name}=' for name in unknown)}")
-    return tuple(
-        build(owner, kind, filters[name]) for name, build in _BUILDERS.items() if filters.get(name) is not None
-    )
+    built = (build(owner, kind, filters[name]) for name, build in _BUILDERS.items() if filters.get(name) is not None)
+    return tuple(check for check in built if check is not None)
 
 
 def _strings(name: str, value: object) -> tuple[str, ...]:
@@ -308,6 +315,44 @@ def _prefix(owner: Owner, kind: UpdateKind, value: Any) -> Check:
         return data is not None and data.startswith(prefixes)
 
     return Check("prefix=", test)
+
+
+def _admin_target(payload: Message | CallbackQuery) -> tuple[int, int] | bool:
+    """``(chat_id, user_id)`` whose membership decides ``admin_only=``, or the answer when no request is needed
+    (DEC-057): a private chat or no chat never matches; a message sent on behalf of a chat matches only if that chat is
+    the message's own chat (an anonymous group administrator, a channel post)."""
+    chat: Chat | None
+    if isinstance(payload, CallbackQuery):
+        chat = payload.message.chat if payload.message is not None else None
+        user = payload.from_user
+    else:
+        chat = payload.chat
+        if payload.sender_chat is not None:
+            return chat.type != "private" and payload.sender_chat.id == chat.id
+        user = payload.from_user
+    if chat is None or chat.type == "private" or user is None:
+        return False
+    return chat.id, user.id
+
+
+@_builder("admin_only")
+def _admin_only(owner: Owner, kind: UpdateKind, value: Any) -> Check | None:
+    """The author is the creator or an administrator of the chat, asked by ``getChatMember`` for every check that gets
+    this far (not cached); ``admin_only=False`` filters nothing (DEC-057)."""
+    if not isinstance(value, bool):
+        raise TypeError(f"admin_only= takes True or False, not {type(value).__name__}")
+    if not value:
+        return None
+    if UPDATE_KIND_TYPES[kind] not in (Message, CallbackQuery):  # pragma: no cover - KIND_FILTERS rejects it first
+        raise TypeError(f"on_{kind} takes no filter admin_only=")
+
+    def test(payload: Message | CallbackQuery) -> bool | Awaitable[bool]:
+        target = _admin_target(payload)
+        if isinstance(target, bool):
+            return target
+        return owner._is_chat_admin(*target)
+
+    return Check("admin_only=", test)
 
 
 @_builder("func")

@@ -1418,6 +1418,7 @@ every kind (a meaningless `data=` on `on_message` would be accepted silently).
 → `text=` and `regexp=` moved into v1 by DEC-050.
 → The filter engine, `chat_type=` and `content=` (per-kind tables, `MessageContent`) are in DEC-053.
 → `commands=` (matching, case rules, the cached `get_me()`) is in DEC-054.
+→ `admin_only=` (private chats, anonymous admins, no cache, errors) is in DEC-057.
 
 ## DEC-043. Middleware wraps every update: `@bot.middleware` with `call_next` — `active`
 
@@ -1749,6 +1750,7 @@ spec); the content list in `overrides.yaml` (a second schema for one closed list
 → `commands=` joins the `Message` decorators (after `content=`, before `func=`) in DEC-054.
 → `text=` and `regexp=` join them (after `commands=`, before `func=`) in DEC-055.
 → `data=` and `prefix=` join `on_callback_query` (after `chat_type=`, before `func=`) in DEC-056.
+→ `admin_only=` joins the `Message` decorators and `on_callback_query` (last before `func=`) in DEC-057.
 
 ## DEC-054. `commands=`: the text's leading command entity, case-insensitive, one lazy cached `get_me()` — `active`
 
@@ -1866,3 +1868,56 @@ decorators); `func=` covers them until then.
 callback-data helper can come later); stripping or case-folding; `prefix=""` meaning "has data" (a hidden special
 case); a separate `data_prefix=` name (ROADMAP fixes `prefix=`); parsing the data (`"order:42"` → fields), which is
 a callback-data factory, not a filter.
+
+## DEC-057. `admin_only=`: `getChatMember` per check, no cache, the chat itself counts, private never, errors propagate — `active`
+
+Implements `admin_only=` of DEC-042 (backlog item "`admin_only=`") on the engine of DEC-053.
+
+**Match.** `admin_only=True` passes when the author of the update is the creator or an administrator of the chat the
+update belongs to: `getChatMember(chat_id, user_id)` answers `ChatMemberOwner` (`"creator"`) or
+`ChatMemberAdministrator` (`"administrator"`). `member`, `restricted`, `left` and `kicked` do not match, so the next
+handler is tried (a "you are not an admin" fallback is an ordinary handler after it). The author is `Message.from_user`
+with `Message.chat`, and for a callback query the user who pressed the button (`CallbackQuery.from_user`) with the chat
+of its message (`message.chat`, also for an `InaccessibleMessage`).
+
+**Decided without a request:**
+- *Private chats* never match (also business messages, whose chat is private): a private chat has no administrators,
+  and `admin_only=` guards admin commands, so it fails closed rather than letting anyone in via a private chat.
+- *Sent on behalf of a chat* (`Message.sender_chat` set): it matches when `sender_chat` is the message's own chat — an
+  anonymous group administrator (`from` is `GroupAnonymousBot`) and a channel post, which only a chat's administrators
+  can send — and never otherwise (a linked channel's automatic forward, a user writing as one of their channels): asking
+  `getChatMember` about the placeholder `from` user would be meaningless.
+- *No chat* (a callback query from an inline message) or *no author* never matches.
+
+**No cache.** Every check that gets this far makes one `getChatMember` call. Admin rights are a security decision: a
+cached answer would keep a demoted administrator's powers (or deny a new one) until it expires, and Telegram sends no
+update about other users' rights unless the bot is an administrator receiving `chat_member` updates. The cost is kept
+small by order instead: `admin_only=` is checked after every cheap filter (`chat_type`, `content`, `commands`, `text`,
+`regexp`, `data`, `prefix`) and before `func=`, so `@bot.on_message(commands="ban", admin_only=True)` asks only for
+`/ban` messages. A cache (a TTL option on the bot) can be added later without changing this argument's meaning; two
+`admin_only=` handlers tried for one update make two calls.
+
+**Errors propagate.** A `getChatMember` error (the bot is not in the chat, has no right to see members, `chat not
+found`, a network failure) is raised from the filter like `get_me()` in `commands=` (DEC-054): no handler runs, later
+handlers included, and DEC-044's `on_error` receives it. Treating an error as "not an admin" would hide a misconfigured
+bot behind a fallback handler that answers as if the user were not an administrator.
+
+**Values.** `admin_only: bool | None = None`, keyword-only (DEC-051) like every filter parameter: `True` filters, and
+`False` is the same as leaving it out (no check is built; builders may return `None` for such a value). Any other type
+(`"yes"`, `1`) is a `TypeError` when the decorator is called. `False` does not mean "only non-administrators": that is
+a later handler, or `func=`.
+
+**Where.** On the decorators whose payload is `Message` (`on_message`, `on_edited_message`, `on_channel_post`,
+`on_edited_channel_post`, `on_business_message`, `on_edited_business_message`, `on_guest_message`) and on
+`on_callback_query`, last before `func=` (engine order: `chat_type`, `content`, `commands`, `text`, `regexp`, `data`,
+`prefix`, `admin_only`, `func`). The generator adds it by payload type (`ADMIN_ONLY_FIELDS`) and fails generation if
+`Message.chat` / `from` / `sender_chat` or `CallbackQuery.from` / `message` change type or disappear. Other payloads
+with an actor and a chat (`ChatMemberUpdated`, `MessageReactionUpdated`, …) do not take it: the item scopes it to
+messages and button presses, and adding it later is additive; `func=` covers them. The request goes through
+`Owner._is_chat_admin(chat_id, user_id)`, implemented by both dispatchers (awaited on `AsyncBot`).
+
+**Rejected.** Caching for a fixed time (above); `getChatAdministrators` per chat (one larger answer, the same
+staleness question, and it needs a cache to pay off); private chats always matching (fail open); errors as "not an
+admin" (above); calling `getChatMember` for the placeholder author of a message sent on behalf of a chat; `admin_only:
+bool = False` (every filter parameter defaults to `None`, DEC-051 / DEC-053); `False` meaning non-administrators only (a
+second filter under one name, with its own private-chat and error questions).

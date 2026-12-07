@@ -237,7 +237,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `Bot` and `AsyncBot` over `httpx.MockTransport`; a test that every shortcut of `overrides.yaml` exists on both
     bots with equal signatures apart from `async` and that no shortcut name is a spec method. Verified by the tests
     and `git status` clean after regenerating.
-- [ ] Stage 5 — dispatcher (DEC-041 … DEC-048, DEC-050, DEC-052 … DEC-056).
+- [ ] Stage 5 — dispatcher (DEC-041 … DEC-048, DEC-050, DEC-052 … DEC-057).
   - [x] Split stage 5 into items: maintainer decisions recorded in DEC-041 … DEC-048 and ROADMAP.
   - [x] `answer_widget` shortcut (`answerWidgetQuery`, approved 2026-12-07; DEC-039 naming): `overrides.yaml` entry
     with target `WidgetQuery`, `widget_query_id` ← `id`, `data` keyword-only as generated; fill checked against the
@@ -281,7 +281,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
   - [x] `data=` and `prefix=` for callback queries (DEC-056): exact match and string prefix of `callback_query.data` (a list
     value is OR; `None` data never matches). Only on decorators whose payload has callback data. Verified by dispatch
     tests over recorded callback queries for both bots, and a `TypeError` for `on_message(data=…)`.
-  - [ ] `admin_only=`: the author is `administrator` or `creator` in the chat, via `getChatMember`; behaviour in
+  - [x] `admin_only=` (DEC-057): the author is `administrator` or `creator` in the chat, via `getChatMember`; behaviour in
     private chats and for anonymous admins / channel posts, and whether results are cached (and for how long), are
     fixed in the DEC entry. Verified by tests over the fake HTTP layer with recorded `ChatMember` answers (creator,
     administrator, member, left), a private chat, a `getChatMember` error, for both bots.

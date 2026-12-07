@@ -14,6 +14,9 @@ them pass. Kinds of callables (DEC-052): ``Bot`` takes plain ``def`` handlers an
 ``commands=`` needs the bot's usernames: ``_bot_usernames`` calls ``get_me()`` once, lazily, the first time a command
 that names a bot (``/start@name``) has to be checked, and caches the answer for the life of the bot (DEC-054). A failed
 call is not cached; the error propagates from the filter and the next such command tries again.
+
+``admin_only=`` asks ``get_chat_member()`` through ``_is_chat_admin`` at every check that reaches it, with no cache, and
+lets its errors propagate (DEC-057).
 """
 
 from __future__ import annotations
@@ -25,7 +28,7 @@ import threading
 from collections.abc import Awaitable, Callable
 from typing import Any, ClassVar, Final, NamedTuple
 
-from tgforge._generated.types import BotFullInfo, Update
+from tgforge._generated.types import BotFullInfo, ChatMember, Update
 from tgforge._generated.updates import UPDATE_KIND_TYPES, UpdateKind, update_kind_payload
 from tgforge.filters import Check, build_checks, is_async, qualified_name
 
@@ -34,6 +37,13 @@ __all__: list[str] = []
 _logger: Final = logging.getLogger(__name__)
 
 _POSITIONAL: Final = (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD)
+
+_ADMIN_STATUSES: Final = frozenset({"creator", "administrator"})
+"""``ChatMember.status`` values that pass ``admin_only=`` (DEC-057)."""
+
+
+def _is_admin(member: ChatMember) -> bool:
+    return member.status in _ADMIN_STATUSES
 
 
 class _Handler(NamedTuple):
@@ -142,6 +152,10 @@ class _SyncDispatcher(_Dispatcher):
                     self._usernames = _usernames_of(self.get_me())  # type: ignore[attr-defined]  # Methods
         return self._usernames
 
+    def _is_chat_admin(self, chat_id: int, user_id: int) -> bool:
+        """The user is the creator or an administrator of the chat: one ``get_chat_member()`` (DEC-057)."""
+        return _is_admin(self.get_chat_member(chat_id, user_id))  # type: ignore[attr-defined]  # Methods
+
     def _dispatch(self, update: Update) -> bool:
         """Run the first matching handler of ``update`` with its payload; ``False`` if it was skipped (DEC-041)."""
         found = self._candidates(update)
@@ -188,6 +202,10 @@ class _AsyncDispatcher(_Dispatcher):
             if self._usernames is None:
                 self._usernames = _usernames_of(await self.get_me())  # type: ignore[attr-defined]  # AsyncMethods
         return self._usernames
+
+    async def _is_chat_admin(self, chat_id: int, user_id: int) -> bool:
+        """The user is the creator or an administrator of the chat: one ``get_chat_member()`` (DEC-057)."""
+        return _is_admin(await self.get_chat_member(chat_id, user_id))  # type: ignore[attr-defined]  # AsyncMethods
 
     async def _dispatch(self, update: Update) -> bool:
         """Run the first matching handler of ``update`` with its payload; ``False`` if it was skipped (DEC-041)."""

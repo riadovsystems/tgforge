@@ -150,7 +150,7 @@ def test_decorator_annotations(mixin: type) -> None:
     inline = inspect.signature(mixin.on_inline_query)  # type: ignore[attr-defined]
     assert inline.parameters["chat_type"].annotation == "InlineQueryChatType | Sequence[InlineQueryChatType] | None"
     callback = inspect.signature(mixin.on_callback_query)  # type: ignore[attr-defined]
-    assert list(callback.parameters) == ["self", "chat_type", "data", "prefix", "func"]
+    assert list(callback.parameters) == ["self", "chat_type", "data", "prefix", "admin_only", "func"]
 
 
 # --- matcher ------------------------------------------------------------------------------------------------------

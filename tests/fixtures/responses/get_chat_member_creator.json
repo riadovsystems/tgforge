@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "result": {
+    "user": {
+      "id": 384719265,
+      "is_bot": false,
+      "first_name": "Taras",
+      "last_name": "Melnyk",
+      "username": "taras_m",
+      "language_code": "uk",
+      "is_premium": true
+    },
+    "status": "creator",
+    "is_anonymous": false
+  }
+}

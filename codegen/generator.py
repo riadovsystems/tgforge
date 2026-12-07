@@ -1685,16 +1685,37 @@ def _check_callback_data(spec: Spec) -> None:
         )
 
 
+ADMIN_ONLY_FIELDS: dict[str, dict[str, str]] = {
+    MESSAGE_TYPE: {"chat": "Chat", "from": "User", "sender_chat": "Chat"},
+    CALLBACK_QUERY_TYPE: {"from": "User", "message": "MaybeInaccessibleMessage"},
+}
+"""Payload types that take ``admin_only=``, with the fields (wire name → type) its check reads (DEC-057)."""
+
+
+def _check_admin_only_fields(spec: Spec) -> None:
+    """Fail generation if a payload type of :data:`ADMIN_ONLY_FIELDS` exists but lost a field the check reads."""
+    for type_name, wanted in ADMIN_ONLY_FIELDS.items():
+        typedef = next((t for t in spec.types if t.name == type_name), None)
+        if typedef is None:
+            continue
+        fields = {f.name: f.type for f in typedef.fields}
+        for name, field_type in wanted.items():
+            if fields.get(name) != TypeName(name=field_type):
+                raise GenerationError(f"{type_name}.{name}: admin_only= expects a field of type {field_type}")
+
+
 def kind_filters(spec: Spec) -> dict[str, list[str]]:
     """Update kind → the filters its decorator takes, in signature order (DEC-042, DEC-053).
 
     ``chat_type`` where the payload carries its chat (:func:`chat_type_plans`), ``content``, ``commands``, ``text``
     and ``regexp`` where the payload is a ``Message`` (DEC-054, DEC-055), ``data`` and ``prefix`` where it is a
-    ``CallbackQuery`` (DEC-056), and ``func`` on every decorator, always last.
+    ``CallbackQuery`` (DEC-056), ``admin_only`` where it is either (DEC-057), and ``func`` on every decorator, always
+    last.
     """
     chat = chat_type_plans(spec)
     content = bool(message_content_fields(spec))
     _check_callback_data(spec)
+    _check_admin_only_fields(spec)
     table: dict[str, list[str]] = {}
     for kind in update_kinds(spec):
         names: list[str] = []
@@ -1706,6 +1727,8 @@ def kind_filters(spec: Spec) -> dict[str, list[str]]:
             names += ["commands", "text", "regexp"]
         if kind.payload == CALLBACK_QUERY_TYPE:
             names += ["data", "prefix"]
+        if kind.payload in ADMIN_ONLY_FIELDS:
+            names.append("admin_only")
         table[kind.name] = [*names, "func"]
     return table
 
@@ -1774,6 +1797,13 @@ def _decorator_doc(kind: UpdateKindPlan, description: str, filters: list[str], *
             '- prefix: Optional. A string the callback data starts with (``"order:"`` matches ``"order:42:confirm"``); '
             "a query without data never matches."
         )
+    if "admin_only" in filters:
+        lines.append(
+            "- admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call "
+            "per check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat "
+            "never matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out "
+            "(DEC-057)."
+        )
     lines += [
         f"- func: Optional. A callable taking the ``{kind.payload}``; the handler runs only if it returns a true "
         f"value. It is {func}, and runs after the other filters.",
@@ -1800,6 +1830,8 @@ def _filter_params(kind: UpdateKindPlan, filters: list[str], chat: dict[str, Cha
             params.append("regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None")
         elif name in ("data", "prefix"):
             params.append(f"{name}: str | Sequence[str] | None = None")
+        elif name == "admin_only":
+            params.append("admin_only: bool | None = None")
         elif name == "func":
             params.append(f"func: Callable[[{kind.payload}], object] | None = None")
         else:  # pragma: no cover - kind_filters and this function grow together
