@@ -291,9 +291,10 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     or a cycle raises. The DEC entry settles whether handlers added to a router after `include` count. Verified by
     tests: order across bot and router handlers, nested routers, a sync router included into `AsyncBot` (and the
     reverse) rejected at `include`, the same router included into two bots.
-  - [x] Middleware (DEC-043, DEC-059): `@bot.middleware` with `(update, call_next)`, first registered outermost, kind checked
-    like handlers. Verified by tests for both bots: order of two middlewares around a handler, a middleware that skips,
-    one that sees a kind-less and an unmatched update, timing around `call_next`, a wrong-kind middleware rejected.
+  - [x] Middleware (DEC-043, DEC-059): `@bot.middleware` with `(update, call_next)`, first registered outermost,
+    kind checked like handlers. Verified by tests for both bots: order of two middlewares around a handler,
+    a middleware that skips, one that sees a kind-less and an unmatched update, timing around `call_next`,
+    a wrong-kind middleware rejected.
   - [ ] Errors (DEC-044): `@bot.on_error` with `(error, update)` for exceptions from handlers, filters and middleware;
     default: log with traceback (token redacted) and continue; an error-handler exception is logged and contained;
     `UndecodableUpdate` (public, in `tgforge.errors`) replaces `_on_undecodable_update`: `_parse` collects the raw
