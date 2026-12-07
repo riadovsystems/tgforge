@@ -848,7 +848,7 @@ ASYNC_METHODS_CLASS = "AsyncMethods"
 """The generated async mixin, in the same module after ``Methods``; ``AsyncBot`` subclasses it (DEC-018, DEC-031)."""
 METHOD_LOCALS = frozenset({"self", "params"})
 """Names a generated method body uses; a parameter mapping to one of them fails generation."""
-_METHODS_RESERVED = frozenset({"Any", "Literal", "Sequence", METHODS_CLASS, ASYNC_METHODS_CLASS})
+_METHODS_RESERVED = frozenset({"Any", "Final", "Literal", "Sequence", METHODS_CLASS, ASYNC_METHODS_CLASS})
 
 
 def parameter_annotation(ref: TypeRef, alias: str | None = None) -> str:
@@ -1006,6 +1006,138 @@ def _methods_class(spec: Spec, plans: list[ShortcutPlan], *, sync: bool) -> str:
     return "".join(parts)
 
 
+# --- bot defaults (DEC-084) ---------------------------------------------------------------------------------------
+
+DEFAULT_PARAMETERS: dict[str, TypeRef] = {
+    "parse_mode": _STRING,
+    "link_preview_options": TypeName(name="LinkPreviewOptions"),
+    "protect_content": Primitive(name="Boolean"),
+    "disable_notification": Primitive(name="Boolean"),
+}
+"""The parameters a bot default fills (DEC-084), with the type each must have wherever it appears."""
+DEFAULTS_ANCHOR = "sendMessage"
+"""A method that must take every :data:`DEFAULT_PARAMETERS` entry: a renamed parameter fails generation."""
+PARSE_MODE = "parse_mode"
+_MESSAGE_ENTITIES = ArrayOf(item=TypeName(name="MessageEntity"))
+_ENTITIES = "entities"
+DEFAULTS_TABLES = ("DEFAULTABLE", "DEFAULTABLE_FIELDS", "PARSE_MODE_ENTITIES")
+"""The tables of bot defaults rendered into ``methods.py``."""
+
+
+class DefaultsPlan(NamedTuple):
+    """Where the bot defaults apply (DEC-084), each list in docs order."""
+
+    methods: list[tuple[str, tuple[str, ...]]]
+    """Method → its optional parameters that take a default."""
+    fields: list[tuple[str, tuple[str, ...]]]
+    """Type sent to Telegram → its optional fields that take a default."""
+    entities: list[tuple[str, str]]
+    """Method or type with a defaultable ``parse_mode`` → the entities field given instead of it."""
+
+
+def sent_types(spec: Spec) -> set[str]:
+    """Types sent to Telegram: reachable from method parameters through fields and union members."""
+    by_name = {t.name: t for t in spec.types}
+    stack = [name for method in spec.methods for item in method.parameters for name in _ref_names(item.type)]
+    seen: set[str] = set()
+    while stack:
+        name = stack.pop()
+        if name in seen or name not in by_name:
+            continue
+        seen.add(name)
+        typedef = by_name[name]
+        stack.extend(typedef.members)
+        for item in typedef.fields:
+            stack.extend(_ref_names(item.type))
+    return seen
+
+
+def _entities_fields(owner: str, fields: tuple[Field, ...]) -> list[str]:
+    """The ``MessageEntity`` arrays of ``owner`` that replace its plain ``parse_mode``: ``entities`` or
+    ``<x>_entities`` without its own ``<x>_parse_mode`` (``sendPoll``'s ``question_entities`` pairs with
+    ``question_parse_mode`` instead)."""
+    names = {f.name for f in fields}
+    found = []
+    for item in fields:
+        if item.type != _MESSAGE_ENTITIES:
+            continue
+        if item.name == _ENTITIES:
+            found.append(item.name)
+        elif item.name.endswith("_" + _ENTITIES):
+            prefix = item.name.removesuffix(_ENTITIES)
+            if prefix + PARSE_MODE not in names:
+                found.append(item.name)
+    return found
+
+
+def defaults_plan(spec: Spec) -> DefaultsPlan:
+    """Where each bot default applies: optional parameters and sent-type fields named as in
+    :data:`DEFAULT_PARAMETERS` (DEC-084).
+
+    Fails generation if :data:`DEFAULTS_ANCHOR` exists but lacks one of them (renamed), if such a name has another
+    type anywhere, or if an owner of a defaultable ``parse_mode`` has not exactly one entities field.
+    """
+    anchor = next((m for m in spec.methods if m.name == DEFAULTS_ANCHOR), None)
+    if anchor is not None:
+        params = {item.name: item.type for item in anchor.parameters}
+        for name, ref in DEFAULT_PARAMETERS.items():
+            if params.get(name) != ref:
+                raise GenerationError(f"{DEFAULTS_ANCHOR}.{name}: the bot default {name}= expects this parameter")
+    sent = sent_types(spec)
+    owners = [(m.name, m.parameters, True) for m in spec.methods]
+    owners += [(t.name, t.fields, False) for t in spec.types if t.name in sent]
+    plan = DefaultsPlan([], [], [])
+    for owner, fields, is_method in owners:
+        names: list[str] = []
+        for item in fields:
+            if item.name not in DEFAULT_PARAMETERS:
+                continue
+            if item.type != DEFAULT_PARAMETERS[item.name]:
+                raise GenerationError(f"{owner}.{item.name}: a bot default expects the type of {DEFAULTS_ANCHOR}")
+            if not item.required:
+                names.append(item.name)
+        if not names:
+            continue
+        (plan.methods if is_method else plan.fields).append((owner, tuple(names)))
+        if PARSE_MODE in names:
+            entities = _entities_fields(owner, fields)
+            if len(entities) != 1:
+                raise GenerationError(f"{owner}: parse_mode needs exactly one entities field, found {entities}")
+            plan.entities.append((owner, entities[0]))
+    return plan
+
+
+def _render_defaults(plan: DefaultsPlan) -> str:
+    """The three tables of :class:`DefaultsPlan` as module-level ``Final`` dicts."""
+
+    def table(name: str, annotation: str, doc: str, entries: list[tuple[str, str]]) -> str:
+        if not entries:
+            return f"{name}: Final[{annotation}] = {{}}\n" + docstring(doc)
+        return _table(name, annotation, doc, entries)
+
+    tables = [
+        table(
+            DEFAULTS_TABLES[0],
+            "dict[str, tuple[str, ...]]",
+            "Methods that take a bot default (DEC-084): method → its parameters a default fills, in docs order.",
+            [(name, _strings_literal(names)) for name, names in plan.methods],
+        ),
+        table(
+            DEFAULTS_TABLES[1],
+            "dict[str, tuple[str, ...]]",
+            "Types sent to Telegram whose fields take a bot default (DEC-084): type → those fields, in docs order.",
+            [(name, _strings_literal(names)) for name, names in plan.fields],
+        ),
+        table(
+            DEFAULTS_TABLES[2],
+            "dict[str, str]",
+            "Method or type → the entities field that replaces its ``parse_mode``: given, the default is not applied.",
+            [(name, string_literal(field)) for name, field in plan.entities],
+        ),
+    ]
+    return "\n\n".join(tables)
+
+
 def _render_methods(spec: Spec, plans: list[ShortcutPlan]) -> str:
     type_names = {t.name for t in spec.types}
     if clash := type_names & _METHODS_RESERVED:
@@ -1026,7 +1158,7 @@ def _render_methods(spec: Spec, plans: list[ShortcutPlan]) -> str:
     body = _methods_class(spec, plans, sync=True) + "\n\n" + _methods_class(spec, plans, sync=False)
     uses_upload = UPLOAD_CLASS in used_types
     used_types -= HAND_WRITTEN_TYPES
-    typing_names = ["Any"] + (["Literal"] if "Literal[" in body else [])
+    typing_names = ["Any", "Final"] + (["Literal"] if "Literal[" in body else [])
     parts = [
         HEADER,
         docstring(
@@ -1034,7 +1166,9 @@ def _render_methods(spec: Spec, plans: list[ShortcutPlan]) -> str:
             f"``{ASYNC_METHODS_CLASS}`` of ``async`` methods for ``AsyncBot`` (DEC-017, DEC-018, DEC-031).\n\n"
             "Each method takes the parameters of the docs, builds the request with wire names, leaves out ``None`` "
             "values and returns ``_call(method, params, return_type)`` (awaited in the async mixin), which the "
-            "transport implements. Both mixins have the same methods, signatures and docstrings."
+            "transport implements. Both mixins have the same methods, signatures and docstrings.\n\n"
+            "``DEFAULTABLE``, ``DEFAULTABLE_FIELDS`` and ``PARSE_MODE_ENTITIES`` say where the bot's defaults "
+            "(``Bot(parse_mode=…)`` and the like) fill a parameter that a call leaves out (DEC-084)."
         ),
         "\n",
         "from __future__ import annotations\n",
@@ -1056,6 +1190,8 @@ def _render_methods(spec: Spec, plans: list[ShortcutPlan]) -> str:
         "def _drop_none(params: dict[str, Any]) -> dict[str, Any]:\n",
         docstring("The request parameters without the ones left at ``None``.", indent=4),
         "    return {key: value for key, value in params.items() if value is not None}\n",
+        "\n\n",
+        _render_defaults(defaults_plan(spec)),
         "\n\n",
         body,
     ]

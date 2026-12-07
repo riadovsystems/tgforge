@@ -5,12 +5,15 @@
 Each method takes the parameters of the docs, builds the request with wire names, leaves out ``None`` values and returns
 ``_call(method, params, return_type)`` (awaited in the async mixin), which the transport implements. Both mixins have
 the same methods, signatures and docstrings.
+
+``DEFAULTABLE``, ``DEFAULTABLE_FIELDS`` and ``PARSE_MODE_ENTITIES`` say where the bot's defaults (``Bot(parse_mode=…)``
+and the like) fill a parameter that a call leaves out (DEC-084).
 """
 
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import Any, Literal
+from typing import Any, Final, Literal
 
 from tgforge._generated.enums import (
     AnswerChatJoinRequestQueryResult,
@@ -109,6 +112,128 @@ __all__ = ["Methods", "AsyncMethods"]
 def _drop_none(params: dict[str, Any]) -> dict[str, Any]:
     """The request parameters without the ones left at ``None``."""
     return {key: value for key, value in params.items() if value is not None}
+
+
+DEFAULTABLE: Final[dict[str, tuple[str, ...]]] = {
+    "sendMessage": ("parse_mode", "link_preview_options", "disable_notification", "protect_content"),
+    "forwardMessage": ("disable_notification", "protect_content"),
+    "forwardMessages": ("disable_notification", "protect_content"),
+    "copyMessage": ("parse_mode", "disable_notification", "protect_content"),
+    "copyMessages": ("disable_notification", "protect_content"),
+    "sendPhoto": ("parse_mode", "disable_notification", "protect_content"),
+    "sendLivePhoto": ("parse_mode", "disable_notification", "protect_content"),
+    "sendAudio": ("parse_mode", "disable_notification", "protect_content"),
+    "sendDocument": ("parse_mode", "disable_notification", "protect_content"),
+    "sendVideo": ("parse_mode", "disable_notification", "protect_content"),
+    "sendAnimation": ("parse_mode", "disable_notification", "protect_content"),
+    "sendVoice": ("parse_mode", "disable_notification", "protect_content"),
+    "sendVideoNote": ("disable_notification", "protect_content"),
+    "sendWidget": ("parse_mode", "disable_notification", "protect_content"),
+    "sendSharedWidget": ("parse_mode", "disable_notification", "protect_content"),
+    "sendPaidMedia": ("parse_mode", "disable_notification", "protect_content"),
+    "sendMediaGroup": ("disable_notification", "protect_content"),
+    "sendLocation": ("disable_notification", "protect_content"),
+    "sendVenue": ("disable_notification", "protect_content"),
+    "sendContact": ("disable_notification", "protect_content"),
+    "sendPoll": ("disable_notification", "protect_content"),
+    "sendChecklist": ("disable_notification", "protect_content"),
+    "sendDice": ("disable_notification", "protect_content"),
+    "sendMessageDraft": ("parse_mode",),
+    "pinChatMessage": ("disable_notification",),
+    "postStory": ("parse_mode", "protect_content"),
+    "repostStory": ("protect_content",),
+    "editStory": ("parse_mode",),
+    "editMessageText": ("parse_mode", "link_preview_options"),
+    "editMessageCaption": ("parse_mode",),
+    "editEphemeralMessageText": ("parse_mode", "link_preview_options"),
+    "editEphemeralMessageCaption": ("parse_mode",),
+    "sendSticker": ("disable_notification", "protect_content"),
+    "sendRichMessage": ("disable_notification", "protect_content"),
+    "sendInvoice": ("disable_notification", "protect_content"),
+    "sendGame": ("disable_notification", "protect_content"),
+}
+"""Methods that take a bot default (DEC-084): method → its parameters a default fills, in docs order."""
+
+
+DEFAULTABLE_FIELDS: Final[dict[str, tuple[str, ...]]] = {
+    "InputChecklistTask": ("parse_mode",),
+    "InputChecklist": ("parse_mode",),
+    "InputMediaAnimation": ("parse_mode",),
+    "InputMediaAudio": ("parse_mode",),
+    "InputMediaDocument": ("parse_mode",),
+    "InputMediaLivePhoto": ("parse_mode",),
+    "InputMediaPhoto": ("parse_mode",),
+    "InputMediaVideo": ("parse_mode",),
+    "InputMediaVoiceNote": ("parse_mode",),
+    "InlineQueryResultPhoto": ("parse_mode",),
+    "InlineQueryResultGif": ("parse_mode",),
+    "InlineQueryResultMpeg4Gif": ("parse_mode",),
+    "InlineQueryResultVideo": ("parse_mode",),
+    "InlineQueryResultAudio": ("parse_mode",),
+    "InlineQueryResultVoice": ("parse_mode",),
+    "InlineQueryResultDocument": ("parse_mode",),
+    "InlineQueryResultCachedPhoto": ("parse_mode",),
+    "InlineQueryResultCachedGif": ("parse_mode",),
+    "InlineQueryResultCachedMpeg4Gif": ("parse_mode",),
+    "InlineQueryResultCachedDocument": ("parse_mode",),
+    "InlineQueryResultCachedVideo": ("parse_mode",),
+    "InlineQueryResultCachedVoice": ("parse_mode",),
+    "InlineQueryResultCachedAudio": ("parse_mode",),
+    "InputTextMessageContent": ("parse_mode", "link_preview_options"),
+    "InputWidgetMessageContent": ("parse_mode",),
+    "InputSharedWidgetMessageContent": ("parse_mode",),
+}
+"""Types sent to Telegram whose fields take a bot default (DEC-084): type → those fields, in docs order."""
+
+
+PARSE_MODE_ENTITIES: Final[dict[str, str]] = {
+    "sendMessage": "entities",
+    "copyMessage": "caption_entities",
+    "sendPhoto": "caption_entities",
+    "sendLivePhoto": "caption_entities",
+    "sendAudio": "caption_entities",
+    "sendDocument": "caption_entities",
+    "sendVideo": "caption_entities",
+    "sendAnimation": "caption_entities",
+    "sendVoice": "caption_entities",
+    "sendWidget": "caption_entities",
+    "sendSharedWidget": "caption_entities",
+    "sendPaidMedia": "caption_entities",
+    "sendMessageDraft": "entities",
+    "postStory": "caption_entities",
+    "editStory": "caption_entities",
+    "editMessageText": "entities",
+    "editMessageCaption": "caption_entities",
+    "editEphemeralMessageText": "entities",
+    "editEphemeralMessageCaption": "caption_entities",
+    "InputChecklistTask": "text_entities",
+    "InputChecklist": "title_entities",
+    "InputMediaAnimation": "caption_entities",
+    "InputMediaAudio": "caption_entities",
+    "InputMediaDocument": "caption_entities",
+    "InputMediaLivePhoto": "caption_entities",
+    "InputMediaPhoto": "caption_entities",
+    "InputMediaVideo": "caption_entities",
+    "InputMediaVoiceNote": "caption_entities",
+    "InlineQueryResultPhoto": "caption_entities",
+    "InlineQueryResultGif": "caption_entities",
+    "InlineQueryResultMpeg4Gif": "caption_entities",
+    "InlineQueryResultVideo": "caption_entities",
+    "InlineQueryResultAudio": "caption_entities",
+    "InlineQueryResultVoice": "caption_entities",
+    "InlineQueryResultDocument": "caption_entities",
+    "InlineQueryResultCachedPhoto": "caption_entities",
+    "InlineQueryResultCachedGif": "caption_entities",
+    "InlineQueryResultCachedMpeg4Gif": "caption_entities",
+    "InlineQueryResultCachedDocument": "caption_entities",
+    "InlineQueryResultCachedVideo": "caption_entities",
+    "InlineQueryResultCachedVoice": "caption_entities",
+    "InlineQueryResultCachedAudio": "caption_entities",
+    "InputTextMessageContent": "entities",
+    "InputWidgetMessageContent": "caption_entities",
+    "InputSharedWidgetMessageContent": "caption_entities",
+}
+"""Method or type → the entities field that replaces its ``parse_mode``: given, the default is not applied."""
 
 
 class Methods:

@@ -3449,3 +3449,44 @@ at the first request anyway.
 **Rejected.** Checking lazily at the first state access (late, inside a handler); `int()` on the id part (accepts
 `" 12"`, `"+12"`, `"1_2"` and non-ASCII digits, so two spellings of one id could make two keys); a public `bot_id`
 property (an API addition not asked for).
+
+## DEC-099. Bot defaults: generated tables, filled in `_request`, nested structs sent as dicts — `active`
+
+Implements DEC-084 (backlog item "Bot defaults").
+
+**Tables.** The generator (`defaults_plan`) writes three `Final` dicts into `_generated/methods.py`, in docs order:
+`DEFAULTABLE` (method → its optional parameters among `parse_mode`, `link_preview_options`, `protect_content`,
+`disable_notification`), `DEFAULTABLE_FIELDS` (type → the same for the optional fields of types *sent* to Telegram:
+reachable from method parameters, so `Message.link_preview_options` is never touched) and `PARSE_MODE_ENTITIES` (owner of
+a defaultable `parse_mode` → the entities field given instead of it). That field is `entities` or `<x>_entities` of type
+`Array of MessageEntity` without its own `<x>_parse_mode` (`InputChecklist.title_entities`, while `sendPoll`'s
+`question_entities` pairs with `question_parse_mode`, which no default fills: only the exact Bot API names apply).
+Generation fails if `sendMessage` lacks one of the four parameters with its type (a rename), if one of the names has
+another type anywhere, or if an owner of `parse_mode` has not exactly one such entities field. In Bot API 10.5 the
+nested owners are `InputMedia*`, `InlineQueryResult*` with a caption, `InputTextMessageContent`, the widget message
+contents and `InputChecklist` / `InputChecklistTask`; `InputPaidMedia*` carry none of the fields, so nothing applies to
+them.
+
+**Where.** `_BotCore._request` (both bots; generated methods, shortcuts and `call()` all reach it through `_call`) fills
+the params before encoding: a top-level parameter of `DEFAULTABLE[method]` that the call left out gets the default
+(`parse_mode` not when the entities field is in the params); for `call()` with a method unknown to the spec nothing is
+filled. A struct of `DEFAULTABLE_FIELDS` found in a parameter (in lists, tuples and other structs, at any depth) with a
+defaultable field at `None` is replaced *in the request only* by a dict encoded exactly as `msgspec` encodes the struct
+(tag first, wire names, `None` fields left out) with the default in place; the caller's frozen struct is neither
+mutated nor rebuilt, and `InputFile` values stay the same objects, so `attach://` naming (DEC-027) is unchanged. Without
+defaults, or when nothing was filled, the params are the caller's objects and the body is byte-identical to before.
+
+**`parse_mode=""`.** Verified against the Bot API server (`tdlib/telegram-bot-api`, `Client::get_formatted_text`): the
+parse mode is lower-cased and parsing happens only when it is non-empty and not `"none"`; an absent parameter is read
+as an empty string. So `""` is exactly "no parse mode" and is sent as given. The same function ignores the entities
+whenever a parse mode is set, which is why a default `parse_mode` must stay out when entities are given.
+
+**Options.** `TypeError` for a value of the wrong type (`parse_mode` not a `str`, `link_preview` / `protect_content` /
+`disable_notification` not a `bool`, `link_preview_options` not a `LinkPreviewOptions`); `ValueError` for
+`link_preview=` with `link_preview_options=`. `link_preview=False` is stored as `LinkPreviewOptions(is_disabled=True)`,
+`True` as nothing.
+
+**Rejected.** `msgspec.structs.replace` copies of the caller's structs (DEC-084 rules out rebuilding them); an
+`enc_hook` (msgspec never calls it for structs); walking only a generated list of parameters that can hold such structs
+(a second table to keep right; the walk runs only when `parse_mode` or a link-preview default is set and is cheap);
+a hand-written list of methods (misses new ones after a Bot API upgrade).

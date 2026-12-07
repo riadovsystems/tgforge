@@ -14,6 +14,10 @@ object passed first and calls one generated method by keyword, under the same na
 
 :meth:`Bot.call` / :meth:`AsyncBot.call` send any method by its docs name through the same ``_call`` (DEC-028).
 
+The bot's defaults (``Bot(token, parse_mode="HTML", link_preview=False, …)``) fill the parameters a call leaves out,
+at the top level and in the structs inside it, while the request is built; the tables of where they apply are generated
+(``DEFAULTABLE``, ``DEFAULTABLE_FIELDS``, ``PARSE_MODE_ENTITIES``, DEC-084).
+
 Handlers are registered with the generated ``on_<kind>`` decorators (``@bot.on_message()``), plain methods on both bots:
 ``Bot`` takes plain ``def`` handlers, ``AsyncBot`` ``async def`` ones (DEC-041, DEC-052); :mod:`tgforge.dispatcher`
 keeps the registry and runs the first matching handler of an update. ``bot.include(router)`` adds the handlers of a
@@ -67,10 +71,18 @@ from typing import Any, Final, NamedTuple
 import httpx
 import msgspec
 
+from tgforge._generated import types as _types
 from tgforge._generated.errors import error_for
 from tgforge._generated.handlers import AsyncHandlers, Handlers
-from tgforge._generated.methods import AsyncMethods, Methods, _drop_none
-from tgforge._generated.types import ResponseParameters, Update, dec_hook
+from tgforge._generated.methods import (
+    DEFAULTABLE,
+    DEFAULTABLE_FIELDS,
+    PARSE_MODE_ENTITIES,
+    AsyncMethods,
+    Methods,
+    _drop_none,
+)
+from tgforge._generated.types import LinkPreviewOptions, ResponseParameters, Update, dec_hook
 from tgforge.dispatcher import (
     UndecodableUpdate,
     _AsyncDispatcher,
@@ -251,6 +263,64 @@ def _method_name(method: str) -> str:
     return method
 
 
+_PARSE_MODE: Final = "parse_mode"
+
+_FIELD_DEFAULTS: Final[dict[type, tuple[str, ...]]] = {
+    getattr(_types, name): fields for name, fields in DEFAULTABLE_FIELDS.items()
+}
+"""``DEFAULTABLE_FIELDS`` by class: the sent structs whose fields take a bot default (DEC-084)."""
+
+_NESTED_DEFAULTS: Final = frozenset(name for fields in DEFAULTABLE_FIELDS.values() for name in fields)
+"""The bot defaults that can fill a field of a nested struct (``parse_mode``, ``link_preview_options``)."""
+
+
+class _Layout(NamedTuple):
+    """How ``msgspec`` encodes a struct class: its tag, if any, and its fields."""
+
+    tag: tuple[str, Any] | None
+    fields: tuple[tuple[str, str, Any], ...]
+    """(attribute, wire name, default) of each field, in order."""
+
+
+@functools.cache
+def _layout(cls: type[msgspec.Struct]) -> _Layout:
+    config = cls.__struct_config__
+    tag = None if config.tag_field is None else (config.tag_field, config.tag)
+    return _Layout(tag, tuple((f.name, f.encode_name, f.default) for f in msgspec.structs.fields(cls)))
+
+
+def _bot_defaults(
+    parse_mode: object,
+    link_preview: object,
+    link_preview_options: object,
+    protect_content: object,
+    disable_notification: object,
+) -> dict[str, Any]:
+    """The bot defaults that are set, by wire name, checked (DEC-084); ``link_preview=False`` becomes
+    ``link_preview_options=LinkPreviewOptions(is_disabled=True)``, ``link_preview=True`` sets nothing."""
+    if link_preview is not None and link_preview_options is not None:
+        raise ValueError("pass either link_preview= or link_preview_options=, not both")
+    expected: tuple[tuple[str, object, type, str], ...] = (
+        ("parse_mode", parse_mode, str, "a str"),
+        ("link_preview", link_preview, bool, "a bool"),
+        ("link_preview_options", link_preview_options, LinkPreviewOptions, "a LinkPreviewOptions"),
+        ("protect_content", protect_content, bool, "a bool"),
+        ("disable_notification", disable_notification, bool, "a bool"),
+    )
+    for name, value, kind, shown in expected:
+        if value is not None and not isinstance(value, kind):
+            raise TypeError(f"{name}= must be {shown} or None, not {type(value).__name__}")
+    if link_preview is False:
+        link_preview_options = LinkPreviewOptions(is_disabled=True)
+    defaults = {
+        "parse_mode": parse_mode,
+        "link_preview_options": link_preview_options,
+        "protect_content": protect_content,
+        "disable_notification": disable_notification,
+    }
+    return {name: value for name, value in defaults.items() if value is not None}
+
+
 def _bot_id(token: object) -> int:
     """The bot's numeric id: the part of ``token`` before the first ``:`` (public; part of every state key, DEC-082).
 
@@ -283,6 +353,7 @@ class _BotCore:
         transport: object,
         connect_retries: int,
         connect_backoff: float,
+        defaults: dict[str, Any],
     ) -> None:
         if client is not None and transport is not None:
             raise ValueError("pass either client= or transport=, not both")
@@ -297,6 +368,8 @@ class _BotCore:
             raise ValueError(f"connect_backoff must be a number of seconds >= 0, not {connect_backoff!r}")
         self._connect_retries = connect_retries
         self._connect_backoff = float(connect_backoff)
+        self._defaults = defaults
+        self._nested_defaults = {name: value for name, value in defaults.items() if name in _NESTED_DEFAULTS}
         self._bot_id = _bot_id(token)
         self._token = token
         self._base_url = base_url.rstrip("/")
@@ -360,6 +433,7 @@ class _BotCore:
         form fields.
         """
         protect_token(self._token)  # again: logging may have been reconfigured since the bot was created (DEC-032)
+        params = self._with_defaults(method, params)
         url = f"{self._base_url}/bot{self._token}/{method}"
         timeout = _timeout(method, params, client_timeout)
         attachments = _Attachments(params)
@@ -373,6 +447,64 @@ class _BotCore:
             if not isinstance(value, InputFile)
         }
         return _Request(url, {}, timeout, data=data, files=attachments.parts())
+
+    def _with_defaults(self, method: str, params: dict[str, Any]) -> dict[str, Any]:
+        """``params`` with the bot defaults filled in where the call left the parameter out (DEC-084).
+
+        A top-level parameter of ``DEFAULTABLE`` that is not in ``params`` gets its default; ``parse_mode`` does not
+        when the entities field that replaces it (``PARSE_MODE_ENTITIES``) is given. A struct of ``DEFAULTABLE_FIELDS``
+        nested in a parameter (a media group's ``InputMediaPhoto``, an inline result's ``InputTextMessageContent``)
+        whose field is ``None`` is sent as a dict, encoded exactly like the struct, with the default in that field; the
+        caller's struct is not changed. ``params`` itself is not changed either: a new dict is returned when anything
+        was filled.
+        """
+        if not self._defaults:
+            return params
+        filled: dict[str, Any] | None = None
+        for name in DEFAULTABLE.get(method, ()):
+            if name in params or name not in self._defaults:
+                continue
+            if name == _PARSE_MODE and PARSE_MODE_ENTITIES[method] in params:
+                continue
+            if filled is None:
+                filled = dict(params)
+            filled[name] = self._defaults[name]
+        if self._nested_defaults:
+            for name, value in params.items():
+                new = self._fill_nested(value)
+                if new is not value:
+                    if filled is None:
+                        filled = dict(params)
+                    filled[name] = new
+        return params if filled is None else filled
+
+    def _fill_nested(self, value: Any) -> Any:
+        """``value``, or, if a default fills a field of a struct inside it, a copy as plain dicts and lists."""
+        if isinstance(value, (list, tuple)):
+            items = [self._fill_nested(item) for item in value]
+            changed = any(new is not old for new, old in zip(items, value, strict=True))
+            return items if changed else value
+        if not isinstance(value, msgspec.Struct):
+            return value
+        cls = type(value)
+        layout = _layout(cls)
+        defaultable = _FIELD_DEFAULTS.get(cls, ())
+        encoded: dict[str, Any] = {} if layout.tag is None else {layout.tag[0]: layout.tag[1]}
+        changed = False
+        for name, wire, default in layout.fields:
+            item = getattr(value, name)
+            if item is None and name in defaultable and name in self._nested_defaults:
+                if name != _PARSE_MODE or getattr(value, PARSE_MODE_ENTITIES[cls.__name__]) is None:
+                    item = self._nested_defaults[name]
+                    changed = True
+            else:
+                new = self._fill_nested(item)
+                changed = changed or new is not item
+                item = new
+            if item is None and default is None:  # omit_defaults, as msgspec encodes the struct
+                continue
+            encoded[wire] = item
+        return encoded if changed else value
 
     def _parse(self, method: str, response: httpx.Response, return_type: Any) -> Any:
         """``result`` of a Bot API answer; ``TelegramError`` for an error answer, ``BadResponse`` for anything else."""
@@ -518,6 +650,17 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
     ``storage=`` keeps the state of :meth:`state` (a new :class:`~tgforge.state.MemoryStorage` by default); it takes a
     sync :class:`~tgforge.state.Storage` only, an :class:`~tgforge.state.AsyncStorage` is for :class:`AsyncBot`.
 
+    Defaults for every call (DEC-084): ``parse_mode=`` (``"HTML"``, ``"MarkdownV2"``), ``link_preview=False`` (no link
+    previews; or ``link_preview_options=`` a :class:`~tgforge.types.LinkPreviewOptions`, not both),
+    ``protect_content=`` and ``disable_notification=``. Each fills its parameter wherever a call leaves it out: every
+    method that takes it, shortcuts and :meth:`call` included, and the structs inside a call that have the field (the
+    captions of a media group, inline query results, ``InputTextMessageContent``). A value passed to the call wins;
+    ``parse_mode=""`` sends one message as plain text, and ``entities=`` / ``caption_entities=`` given in a call or a
+    struct keep the default ``parse_mode`` out of it::
+
+        bot = Bot(token, parse_mode="HTML", link_preview=False)
+        bot.send_message(chat_id, "<b>bold</b>")  # sent with parse_mode="HTML"
+
     Use it as a context manager, or call :meth:`close_client` when done::
 
         with Bot(token) as bot:
@@ -534,6 +677,11 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
         connect_retries: int = DEFAULT_CONNECT_RETRIES,
         connect_backoff: float = DEFAULT_CONNECT_BACKOFF,
         storage: Storage | None = None,
+        parse_mode: str | None = None,
+        link_preview: bool | None = None,
+        link_preview_options: LinkPreviewOptions | None = None,
+        protect_content: bool | None = None,
+        disable_notification: bool | None = None,
     ) -> None:
         self._storage: Storage = MemoryStorage() if storage is None else _sync_storage(storage)
         super().__init__(
@@ -543,6 +691,9 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
             transport=transport,
             connect_retries=connect_retries,
             connect_backoff=connect_backoff,
+            defaults=_bot_defaults(
+                parse_mode, link_preview, link_preview_options, protect_content, disable_notification
+            ),
         )
         self._client = client if client is not None else httpx.Client(timeout=DEFAULT_TIMEOUT, transport=transport)
 
@@ -637,6 +788,9 @@ class AsyncBot(_BotCore, _AsyncDispatcher, AsyncMethods, AsyncHandlers):
     non-blocking (``nonblocking = True``, as the default :class:`~tgforge.state.MemoryStorage` does), then called
     directly (DEC-071).
 
+    ``parse_mode=``, ``link_preview=`` / ``link_preview_options=``, ``protect_content=`` and
+    ``disable_notification=`` are defaults for every call, exactly as on :class:`Bot` (DEC-084).
+
     Use it as an async context manager, or await :meth:`close_client` when done::
 
         async with AsyncBot(token) as bot:
@@ -653,6 +807,11 @@ class AsyncBot(_BotCore, _AsyncDispatcher, AsyncMethods, AsyncHandlers):
         connect_retries: int = DEFAULT_CONNECT_RETRIES,
         connect_backoff: float = DEFAULT_CONNECT_BACKOFF,
         storage: AsyncStorage | Storage | None = None,
+        parse_mode: str | None = None,
+        link_preview: bool | None = None,
+        link_preview_options: LinkPreviewOptions | None = None,
+        protect_content: bool | None = None,
+        disable_notification: bool | None = None,
     ) -> None:
         self._storage: AsyncStorage = _async_storage(MemoryStorage() if storage is None else storage)
         super().__init__(
@@ -662,6 +821,9 @@ class AsyncBot(_BotCore, _AsyncDispatcher, AsyncMethods, AsyncHandlers):
             transport=transport,
             connect_retries=connect_retries,
             connect_backoff=connect_backoff,
+            defaults=_bot_defaults(
+                parse_mode, link_preview, link_preview_options, protect_content, disable_notification
+            ),
         )
         self._client = client if client is not None else httpx.AsyncClient(timeout=DEFAULT_TIMEOUT, transport=transport)
 

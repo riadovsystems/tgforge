@@ -449,7 +449,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     the stored keys carrying the bot id (redis keys `tgforge:<bot_id>:…`), `bot.state(...)` and the session sharing one
     key, a token without an integer id rejected (the token not in the message), the existing state, session and lock
     tests green for both bots.
-  - [ ] Bot defaults (DEC-084): `Bot(..., parse_mode=None, link_preview=None, link_preview_options=None,
+  - [x] Bot defaults (DEC-084, DEC-099): `Bot(..., parse_mode=None, link_preview=None, link_preview_options=None,
     protect_content=None, disable_notification=None)` and the same on `AsyncBot`, keyword-only (DEC-051).
     `link_preview=False` means `LinkPreviewOptions(is_disabled=True)` (`True` the same as not given); `link_preview=`
     together with `link_preview_options=` is a `ValueError`. A default is used where the call leaves the parameter out
