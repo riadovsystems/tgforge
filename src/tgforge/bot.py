@@ -14,6 +14,10 @@ becomes a kind-less ``Update(update_id=…)``, is logged and is passed to ``_on_
 
 An error answer raises the ``TelegramError`` subclass from ``error_for`` (DEC-020); a network failure, a timeout or an
 answer that is not an envelope raises a :class:`tgforge.transport.TransportError` (DEC-023). Nothing is retried.
+
+The token is in every request URL, so it is kept out of what leaves the bot: exception messages and the ``request`` of
+chained ``httpx`` errors, and the ``httpx`` / ``httpcore`` log records (:func:`tgforge.transport.protect_token`). The
+library never returns or logs a URL that contains the token (DEC-032).
 """
 
 from __future__ import annotations
@@ -30,7 +34,7 @@ from tgforge._generated.errors import error_for
 from tgforge._generated.methods import AsyncMethods, Methods, _drop_none
 from tgforge._generated.types import ResponseParameters, Update, dec_hook
 from tgforge.input_file import InputFile
-from tgforge.transport import BadResponse, NetworkError, TimedOut, redact_exception, redact_token
+from tgforge.transport import BadResponse, NetworkError, TimedOut, protect_token, redact_exception, redact_token
 
 __all__ = ["DEFAULT_BASE_URL", "DEFAULT_TIMEOUT", "AsyncBot", "Bot"]
 
@@ -174,6 +178,7 @@ class _BotCore:
         self._token = token
         self._base_url = base_url.rstrip("/")
         self._owns_client = client is None
+        protect_token(token)
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}(base_url={self._base_url!r})"
@@ -187,6 +192,7 @@ class _BotCore:
         other parameter is a form field: a ``str`` as it is, anything else as JSON text, which is how the Bot API reads
         form fields.
         """
+        protect_token(self._token)  # again: logging may have been reconfigured since the bot was created (DEC-032)
         url = f"{self._base_url}/bot{self._token}/{method}"
         timeout = _timeout(method, params, client_timeout)
         attachments = _Attachments(params)
@@ -261,6 +267,10 @@ class _BotCore:
         text = redact_token(response.content.decode("utf-8", errors="replace"), self._token)
         return BadResponse.for_answer(method, response.status_code, text, redact_token(reason, self._token))
 
+    def _redact(self, exc: BaseException) -> None:
+        """Remove the token from an exception raised while sending (an event hook's, a transport's), in place."""
+        redact_exception(exc, self._token)
+
     def _network_error(self, method: str, exc: httpx.RequestError) -> NetworkError:
         """The ``NetworkError`` (``TimedOut`` for a timeout) for an ``httpx`` failure, with the token redacted."""
         redact_exception(exc, self._token)
@@ -321,6 +331,9 @@ class Bot(_BotCore, Methods):
             response = self._client.post(**request._asdict())
         except httpx.RequestError as exc:
             raise self._network_error(method, exc) from exc
+        except Exception as exc:  # e.g. raise_for_status() in a response hook of the user's client
+            self._redact(exc)
+            raise
         return self._parse(method, response, return_type)
 
     def call(self, method: str, /, **params: Any) -> Any:
@@ -387,6 +400,9 @@ class AsyncBot(_BotCore, AsyncMethods):
             response = await self._client.post(**request._asdict())
         except httpx.RequestError as exc:
             raise self._network_error(method, exc) from exc
+        except Exception as exc:  # e.g. raise_for_status() in a response hook of the user's client
+            self._redact(exc)
+            raise
         return self._parse(method, response, return_type)
 
     async def call(self, method: str, /, **params: Any) -> Any:

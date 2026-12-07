@@ -6,13 +6,21 @@ DNS, proxy, …), :class:`TimedOut` when a timeout expired, :class:`BadResponse`
 API envelope (an HTML page from a proxy, an empty body, a ``502`` without JSON). The ``httpx`` error, if any, is
 chained as ``__cause__``. The bot token never appears in these messages (:func:`redact_token`). Nothing is retried
 automatically.
+
+The token is also kept out of the log records of ``httpx`` / ``httpcore`` (they log the request URL, ``/bot<token>/…``)
+and out of the ``request`` of chained ``httpx`` errors: every bot registers its token with :func:`protect_token`, a
+filter on those loggers (DEC-032).
 """
 
 from __future__ import annotations
 
 import functools
+import logging
+import threading
 from typing import Any, ClassVar, Final
 from urllib.parse import quote
+
+import httpx
 
 __all__ = ["BadResponse", "NetworkError", "TimedOut", "TransportError"]
 
@@ -112,7 +120,11 @@ def redact_token(text: str, token: str) -> str:
 
 
 def redact_exception(exc: BaseException, token: str) -> None:
-    """Remove ``token`` from the arguments and notes of ``exc`` and of every exception chained to it, in place."""
+    """Remove ``token`` from ``exc`` and from every exception chained to it, in place.
+
+    Redacts the string arguments and notes (DEC-023) and, for ``httpx`` errors, the URL of the attached ``request``
+    (DEC-032).
+    """
     pending: list[BaseException] = [exc]
     seen: set[int] = set()
     while pending:
@@ -124,4 +136,90 @@ def redact_exception(exc: BaseException, token: str) -> None:
         notes = getattr(current, "__notes__", None)
         if isinstance(notes, list):
             current.__notes__ = [redact_token(n, token) if isinstance(n, str) else n for n in notes]
+        if isinstance(current, httpx.HTTPError):
+            _redact_request(current, token)
         pending.extend(linked for linked in (current.__cause__, current.__context__) if linked is not None)
+
+
+def _redact_request(exc: httpx.HTTPError, token: str) -> None:
+    """Replace the ``request`` of an ``httpx`` error (and of its ``response``) by a copy whose URL has no ``token``.
+
+    The copy keeps the method, the redacted URL (``bot%3Ctoken%3E``: ``httpx`` quotes ``<`` and ``>``) and the headers;
+    the body is dropped.
+    """
+    try:
+        request = exc.request
+    except RuntimeError:  # httpx raises it when no request is attached
+        return
+    url = str(request.url)
+    redacted = redact_token(url, token)
+    if redacted == url:
+        return
+    copy = httpx.Request(request.method, redacted, headers=request.headers)
+    exc.request = copy
+    if isinstance(exc, httpx.HTTPStatusError):
+        exc.response.request = copy
+
+
+_HTTP_LOGGERS: Final = (
+    "httpx",
+    "httpcore",
+    "httpcore.connection",
+    "httpcore.http11",
+    "httpcore.http2",
+    "httpcore.proxy",
+    "httpcore.socks",
+)
+"""The loggers of ``httpx`` and ``httpcore``. A logger's filter sees only the records of that very logger (not those of
+its children), so each name gets the filter (DEC-032)."""
+
+_tokens: tuple[str, ...] = ()
+"""Every token given to :func:`protect_token` in this process; replaced as a whole, so the filter reads it lock-free."""
+
+_tokens_lock: Final = threading.Lock()
+
+
+class _TokenLogFilter(logging.Filter):
+    """Replaces every registered bot token in a log record with ``<token>``; never drops a record (DEC-032).
+
+    A record whose message contains a token gets the redacted text as ``msg`` and no ``args``; an attached exception is
+    redacted in place like a raised one.
+    """
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        tokens = _tokens
+        if not tokens:
+            return True
+        try:
+            message = record.getMessage()
+        except Exception:  # a broken log call: leave it to the handler to report  # noqa: BLE001
+            return True
+        redacted = message
+        for token in tokens:
+            redacted = redact_token(redacted, token)
+        if redacted != message:
+            record.msg = redacted
+            record.args = ()
+        if record.exc_info and record.exc_info[1] is not None:
+            for token in tokens:
+                redact_exception(record.exc_info[1], token)
+            record.exc_text = None
+        return True
+
+
+_LOG_FILTER: Final = _TokenLogFilter()
+
+
+def protect_token(token: str) -> None:
+    """Redact ``token`` in the log records of ``httpx`` and ``httpcore`` from now on, in the whole process.
+
+    Adds one filter to each of their loggers (again, if something removed it); their levels, handlers and propagation
+    are left as they are, and no other logger is touched. Every bot calls it when created and before each request.
+    """
+    global _tokens  # noqa: PLW0603 (a process-wide registry, replaced as a whole)
+    if token and token not in _tokens:
+        with _tokens_lock:
+            if token not in _tokens:
+                _tokens = (*_tokens, token)
+    for name in _HTTP_LOGGERS:
+        logging.getLogger(name).addFilter(_LOG_FILTER)

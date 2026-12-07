@@ -662,6 +662,8 @@ own `client=` already covers it); decoding the whole answer with a per-type gene
 
 ## DEC-023. Error answers and transport failures: `TransportError` outside `TelegramError`, token redaction, no retry — `active`
 
+→ The `request` of chained `httpx` errors and the `httpx` / `httpcore` logs are now covered too (DEC-032).
+
 **Error answers.** The envelope struct of DEC-022 gains `parameters: ResponseParameters | None`, decoded with the
 envelope. `ok: false` raises `error_for(error_code, description, parameters)` (DEC-020), so `retry_after` and
 `migrate_to_chat_id` are set on the exception. An error envelope without `error_code` (not seen from Telegram, possible
@@ -963,3 +965,53 @@ one that works in a plain script, and `Async*` is the usual prefix for the async
 **Rejected.** Keeping async `Bot` + `SyncBot` (the maintainer chose sync-first); `aclose()` on `AsyncBot` next to
 `close_client()` on `Bot` (two names for one action); `close_client()` plus an `aclose()` alias (two names again);
 renaming only the bots and keeping `Methods` async (the mixin name would mean the opposite of the bot name).
+
+## DEC-032. The token never leaks: a filter on the `httpx` / `httpcore` loggers, redacted `request` on errors — `active`
+
+Maintainer request. Extends DEC-023 (which left the `request` of chained `httpx` errors out) to logs.
+
+**Where the token leaked.** Every request URL is `<base_url>/bot<token>/<method>`. `httpx` logs each request at `INFO`
+on the `httpx` logger (`HTTP Request: POST https://api.telegram.org/bot<token>/getMe "HTTP/1.1 200 OK"`), so a bot whose
+app sets `logging.basicConfig(level=logging.INFO)` printed its token on every call. `httpcore` logs at `DEBUG` on
+`httpcore.connection` / `http11` / `http2` / `proxy` / `socks` (today without the URL, but nothing promises that). And
+the `httpx` error chained to a `TransportError` (or raised by an event hook of the user's client, e.g.
+`raise_for_status()`) keeps `request.url`.
+
+**Logs: a filter on the HTTP loggers.** `tgforge.transport.protect_token(token)` adds a token to a process-wide
+registry (a tuple replaced under a lock, read lock-free) and one `logging.Filter` to each of the loggers `httpx`,
+`httpcore` and the `httpcore.*` names above (a logger's filter only sees records of that very logger, so each name is
+listed). The filter formats a record's message, and when it contains a registered token (as is or URL-quoted,
+`redact_token`) replaces `msg` with the redacted text and drops `args`; an attached `exc_info` exception is redacted in
+place. It never drops a record and does not touch levels, handlers, propagation, the root logger or the record
+factory. Every bot calls `protect_token` when created and before each request (`addFilter` ignores duplicates), so a
+filter removed by reconfiguring logging comes back with the next call. Tokens stay registered for the life of the
+process: a token is a secret after its bot is closed too.
+
+**Exceptions.** `redact_exception` also replaces the `request` of every `httpx.HTTPError` in the chain (and the
+`response.request` of an `HTTPStatusError`) with a copy whose URL is redacted (`bot%3Ctoken%3E`: `httpx` quotes `<` and
+`>`); method and headers are kept, the body is dropped. Besides `httpx.RequestError` (wrapped in `NetworkError`), any
+other exception raised while sending (an event hook, a custom transport) is redacted in place and re-raised unchanged.
+
+**User `client=` (DEC-022).** Covered: its `httpx` / `httpcore` log records (the filter works by token, not by client)
+and exceptions raised from it during a bot call. Not covered: what the user's own code sees — event hooks and custom
+transports receive the real request, and other libraries (a proxy layer, an APM agent, `requests` logs) log on their
+own loggers. Also not covered for any client: local variables of traceback frames (debuggers, error trackers that
+capture locals see the URL and the bot's private `_token`).
+
+**Rule for later stages.** The library never returns, stores in a public attribute, puts in an exception or logs a URL
+that contains the token. Stage 7 `bot.download()` returns bytes or a stream and does not expose
+`<base_url>/file/bot<token>/<file_path>`; anything that needs such a URL builds it inside the transport and lets it
+pass through `httpx` only. New logging in the library uses `redact_token` like DEC-029. Tests capture the `httpx` /
+`httpcore` loggers at `DEBUG` (`tests/test_token_safety.py`).
+
+**Reason.** The filter is the one option that covers every client the bot may use, the user's included, without
+changing how `httpx` sends requests. It is scoped to the HTTP libraries' own loggers and only rewrites text that
+contains a registered token, so the user's logging setup (levels, handlers, format) works as before.
+
+**Rejected.** A custom transport that sends a token-free URL through the client and inserts the token below it (the
+client then logs no token): it only wraps the transport the bot creates, not a user `client=`, and the proxy
+transports `httpx` mounts from `HTTPS_PROXY` would receive the placeholder URL; raising the `httpx` logger level to
+`WARNING` (changes the user's logging config and hides useful records); a filter on the root logger or its handlers
+(handlers are the user's, and records of child loggers would be rewritten everywhere); `logging.setLogRecordFactory`
+(process-global, replaces a factory the user may have set); dropping the `request` from `httpx` errors (`httpx` raises
+`RuntimeError` on access, breaking code that reads `exc.request.method`).

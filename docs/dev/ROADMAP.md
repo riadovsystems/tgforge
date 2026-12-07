@@ -61,7 +61,8 @@ tests/  examples/  docs/
   `@bot.on_error`; defaults (`parse_mode`, link previews) set once in `Bot(...)`.
 - **Everyday:** typed callback data (`data=("del", order_id)` → `prefix="del"`, `order_id: int`); keyboard builder
   (`columns=`), pagination; `@bot.on_album` (collects media groups); `msg.start_payload` / `bot.deep_link()`;
-  `bot.broadcast()` with a report; `bot.download()`; `html.bold()` with escaping; `@throttle(n)`.
+  `bot.broadcast()` with a report; `bot.download()` (bytes or a stream, never a URL with the token, DEC-032);
+  `html.bold()` with escaping; `@throttle(n)`.
 - **Later:** `await ctx.ask("…")` (dialog as code; the step is persisted in the state storage so it survives restarts —
   design the state layer for it from the start); `bot.run_webhook(url=…)`; Mini App `initData` and Login Widget
   validation; i18n.

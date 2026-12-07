@@ -145,7 +145,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     code and tests, and add a DEC that replaces the naming parts of DEC-003, DEC-022 and DEC-024 (old entries only
     gain a pointer line). Verified by the existing two-flavour tests running against `Bot` (sync) and `AsyncBot`,
     and a test that both classes expose identical public names and signatures apart from `async`.
-  - [ ] Token never leaks (maintainer request): `httpx` logs every request URL (with `/bot<token>/`) at INFO level,
+  - [x] Token never leaks (maintainer request): `httpx` logs every request URL (with `/bot<token>/`) at INFO level,
     and `httpx` exceptions keep `request.url`; file downloads use `https://api.telegram.org/file/bot<token>/<path>`.
     Redact the token in the `httpx` log records the bots cause (a logging filter or the client's own event hooks,
     without touching the user's global logging config), scrub `request.url` from chained exceptions or drop the
