@@ -52,10 +52,14 @@ AsyncRedisStorage = redis_storages.AsyncRedisStorage
 
 
 class FakeRedis:
-    """The few commands of a sync ``redis.Redis`` the storages use, in memory, expiring keys by its own ``clock``."""
+    """The few commands of a sync ``redis.Redis`` the storages use, in memory, expiring keys by its own ``clock``.
 
-    def __init__(self, *, clock: Callable[[], float] | None = None) -> None:
+    Like Redis, a key expires only once the time is strictly past its expiry (``clock() > expires``). ``read_delay``
+    (seconds) is how much later than ``clock()`` a ``GET`` reaches the server (see :data:`CONTRACT_READ_DELAY`)."""
+
+    def __init__(self, *, clock: Callable[[], float] | None = None, read_delay: float = 0.0) -> None:
         self.clock = clock if clock is not None else FakeClock()
+        self.read_delay = read_delay
         self.keys: dict[str, tuple[bytes, float | None]] = {}  # name -> (value, expiry time or None)
         self.calls: list[tuple[Any, ...]] = []
 
@@ -65,7 +69,7 @@ class FakeRedis:
         if entry is None:
             return None
         value, expires = entry
-        if expires is not None and self.clock() >= expires:
+        if expires is not None and self.clock() + self.read_delay > expires:
             del self.keys[name]
             return None
         return value
@@ -94,8 +98,8 @@ class FakeRedis:
 class AsyncFakeRedis:
     """The same commands, awaited, like ``redis.asyncio.Redis`` (over one :class:`FakeRedis`)."""
 
-    def __init__(self, *, clock: Callable[[], float] | None = None) -> None:
-        self.sync = FakeRedis(clock=clock)
+    def __init__(self, *, clock: Callable[[], float] | None = None, read_delay: float = 0.0) -> None:
+        self.sync = FakeRedis(clock=clock, read_delay=read_delay)
 
     @property
     def calls(self) -> list[tuple[Any, ...]]:
@@ -117,20 +121,33 @@ class AsyncFakeRedis:
 # --- the conformance suite ------------------------------------------------------------------------------------------
 
 
+CONTRACT_READ_DELAY = 0.001
+"""The suite's reads reach the fake server one millisecond (Redis's expiry resolution) after the suite's instant.
+
+The suite expects a key gone at exactly ``ttl`` after its write (``ttl_expires``), as the storages that measure time
+themselves do (``>=``); Redis expires a key only once the time is strictly past its expiry, so a real server drops it
+within the next millisecond. The fake stays faithful to Redis (``>``), and a read one tick later bridges the two."""
+
+
 @pytest.mark.parametrize("case", CASES.values(), ids=CASES.keys())
 def test_redis_storage_contract(case: Case) -> None:
-    run_sync_case(case, lambda *, ttl, clock: RedisStorage(FakeRedis(clock=clock), ttl=ttl))
+    run_sync_case(
+        case, lambda *, ttl, clock: RedisStorage(FakeRedis(clock=clock, read_delay=CONTRACT_READ_DELAY), ttl=ttl)
+    )
 
 
 @pytest.mark.parametrize("case", CASES.values(), ids=CASES.keys())
 def test_async_redis_storage_contract(case: Case) -> None:
-    run_async_case(case, lambda *, ttl, clock: AsyncRedisStorage(AsyncFakeRedis(clock=clock), ttl=ttl))
+    def make(*, ttl: Any, clock: Callable[[], float]) -> Any:
+        return AsyncRedisStorage(AsyncFakeRedis(clock=clock, read_delay=CONTRACT_READ_DELAY), ttl=ttl)
+
+    run_async_case(case, make)
 
 
 @pytest.mark.parametrize("case", CASES.values(), ids=CASES.keys())
 def test_redis_storage_contract_on_async_bot(case: Case) -> None:
     def make(*, ttl: Any, clock: Callable[[], float]) -> Any:
-        adapted = _async_storage(RedisStorage(FakeRedis(clock=clock), ttl=ttl))
+        adapted = _async_storage(RedisStorage(FakeRedis(clock=clock, read_delay=CONTRACT_READ_DELAY), ttl=ttl))
         assert isinstance(adapted, _ThreadedStorage)  # a blocking storage: called through asyncio.to_thread
         return adapted
 
@@ -171,8 +188,18 @@ def test_a_fractional_ttl_expires_on_time() -> None:
     storage.set(KEY, b"x")
     clock.advance(1.499)
     assert storage.get(KEY) == b"x"
-    clock.advance(0.001)
+    clock.advance(0.002)  # strictly past the expiry, as Redis requires
     assert storage.get(KEY) is None
+
+
+@pytest.mark.parametrize("storage_class", [RedisStorage, AsyncRedisStorage])
+def test_a_ttl_redis_cannot_take_is_rejected(storage_class: type[Any]) -> None:
+    client = AsyncFakeRedis() if storage_class is AsyncRedisStorage else FakeRedis()
+    largest = 2**62 / 1000
+    assert storage_class(client, ttl=largest).ttl == largest
+    for bad in (9.3e15, 1e300, 2**63):
+        with pytest.raises(ValueError, match="ttl is too large for Redis"):
+            storage_class(client, ttl=bad)
 
 
 @pytest.mark.parametrize(("prefix", "stored"), [(None, f"tgforge:{KEY}"), ("bot1:", f"bot1:{KEY}"), ("", KEY)])

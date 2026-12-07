@@ -3039,10 +3039,14 @@ reply that slips past (a client without that method) is a `TypeError` at read, n
 sent as `SET key value PX ms` with `ms = ceil(ttl * 1000)`, a separate keyword argument only when there is a `ttl`
 (`set(name, value)` otherwise), so Redis expires the key itself and a write restarts the countdown. Milliseconds keep a
 fractional `ttl` exact to the millisecond, and rounding up means a key never expires before its `ttl` (and `ttl=0.0001`
-is 1 ms, never the invalid `PX 0`).
+is 1 ms, never the invalid `PX 0`). A `ttl` over 2**62 ms (about 146 million years) is a `ValueError` at construction:
+Redis refuses an expiry that does not fit a signed 64-bit millisecond time, so every write would fail; the fixed cap
+leaves room for the current time added to it.
 
 **Tests.** Offline, as DEC-071 asks: the conformance suite over a hand-written fake client (sync, and async over the
-same core) implementing `get` / `set(ex=, px=)` / `delete` with its own injectable clock, plus `RedisStorage` as
+same core) implementing `get` / `set(ex=, px=)` / `delete` with its own injectable clock, expiring a key only when the
+time is strictly past its expiry as Redis does (the suite, which expects a key gone at exactly `ttl`, lets the fake's
+reads arrive 1 ms later: Redis's resolution), plus `RedisStorage` as
 `AsyncBot` adapts it; the `PX` value sent and absent; prefixes; client kinds; the import hint with `redis` hidden in
 `sys.modules`; `tgforge` and `tgforge.state` imported in a subprocess with `redis` blocked. redis-py is not a dev
 dependency: when it is missing, the test module imports `tgforge.state.redis` with an empty stand-in `redis` module;

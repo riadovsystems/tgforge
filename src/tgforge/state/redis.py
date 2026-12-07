@@ -183,9 +183,21 @@ def _check_prefix(prefix: object) -> str:
     return prefix
 
 
+_MAX_PX = 2**62
+"""The largest ``PX`` accepted at construction: Redis refuses an expiry past a signed 64-bit millisecond time (now plus
+``PX`` must fit), so a larger ``ttl`` would make every write fail; 2**62 ms is about 146 million years."""
+
+
 def _milliseconds(ttl: float | None) -> int | None:
-    """``ttl`` for ``SET … PX``: whole milliseconds, rounded up so a key never expires early (and never at 0)."""
-    return None if ttl is None else math.ceil(ttl * 1000)
+    """``ttl`` for ``SET … PX``: whole milliseconds, rounded up so a key never expires early (and never at 0).
+
+    ``ValueError`` for a ``ttl`` above :data:`_MAX_PX` milliseconds, which Redis would refuse on every write."""
+    if ttl is None:
+        return None
+    px = math.ceil(ttl * 1000)
+    if px > _MAX_PX:
+        raise ValueError(f"ttl is too large for Redis: at most {_MAX_PX // 1000} seconds, not {ttl!r}")
+    return px
 
 
 def _check_reply(reply: object) -> bytes | None:
