@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 from codegen.html_tree import Element, parse_html, text
-from codegen.spec import Field, Spec, TypeDef
+from codegen.spec import ArrayOf, Field, Method, OneOf, Spec, TypeDef, TypeName, TypeRef
 from codegen.type_expr import TypeParseError, parse_type
 
 __all__ = [
@@ -23,6 +23,9 @@ __all__ = [
     "classify",
     "parse_docs",
     "parse_header",
+    "parse_method_section",
+    "parse_methods",
+    "parse_returns",
     "parse_type_section",
     "parse_types",
     "sections",
@@ -54,6 +57,38 @@ _MONTHS = {
 }
 _OPTIONAL = re.compile(r"Optional\.\s*")
 _TYPE_TABLE_HEADER = ["Field", "Type", "Description"]
+_METHOD_TABLE_HEADER = ["Parameter", "Type", "Required", "Description"]
+_REQUIRED = {"Yes": True, "Optional": False}
+
+# Return-type sentences (DEC-010). A pattern must match a whole sentence; its ``type`` group (and ``other`` for the
+# "Message, otherwise True" form) is a type expression handed to ``parse_type``.
+_RETURN_TYPE = r"(?:Array of )*[A-Z][A-Za-z0-9]*"
+_T = rf"(?P<type>{_RETURN_TYPE})"
+_OBJ = r"(?: objects?)?"
+_RETURN_PATTERNS = tuple(
+    re.compile(pattern)
+    for pattern in (
+        # "Returns True on success." / "Returns an Array of Update objects." / "Returns a Gifts object."
+        rf"Returns (?:an? )?{_T}{_OBJ}(?: on success)?\.",
+        # "Returns the uploaded File on success." / "Returns the MessageId of the sent message on success."
+        rf"Returns the (?:[a-z]+ )?{_T}(?: of the sent message)? on success\.",
+        # "Returns the new invite link as a ChatInviteLink object." / "Returns the token as String on success." /
+        # "Returns information about the bot in the form of a BotFullInfo object."
+        rf"Returns (?:the|information about the) [a-z ]+? (?:as|in the form of) (?:an? )?{_T}{_OBJ}"
+        r"(?: on success)?\.",
+        # "On success, the sent Message is returned." / "On success, an Array of MessageId of the sent messages is
+        # returned." / "On success, an Array of Message objects that were sent is returned."
+        rf"On success, (?:an? |the (?:[a-z]+ )?)?{_T}{_OBJ}(?: of the sent messages| that were sent)? is returned\.",
+        # "On success, returns a WebhookInfo object."
+        rf"On success, returns (?:an? )?{_T}{_OBJ}\.",
+        # "On success, if the edited message is not an inline message, the edited Message is returned; otherwise,
+        # True is returned."
+        rf"On success, if the (?:edited )?message is not an inline message, the (?:edited )?{_T} is returned; "
+        rf"otherwise, (?P<other>{_RETURN_TYPE}) is returned\.",
+    )
+)
+_SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
+_MENTIONS_RETURN = re.compile(r"\breturn", re.IGNORECASE)
 
 
 class DocsParseError(ValueError):
@@ -230,8 +265,93 @@ def parse_types(all_sections: list[Section]) -> tuple[TypeDef, ...]:
     return types
 
 
+def parse_returns(description: str, method: str) -> TypeRef:
+    """The return type stated in a method description (DEC-010).
+
+    The description is split into sentences; exactly one must match one of the known return phrasings as a whole
+    sentence. Zero or several matches raise :class:`DocsParseError` naming the method and its "return" sentences.
+    """
+    found: list[tuple[str, TypeRef]] = []
+    for sentence in _SENTENCE_END.split(description):
+        for pattern in _RETURN_PATTERNS:
+            match = pattern.fullmatch(sentence)
+            if match is None:
+                continue
+            expression = match.group("type")
+            if (other := match.groupdict().get("other")) is not None:
+                expression = f"{expression} or {other}"
+            found.append((sentence, parse_type(expression)))  # the patterns only capture valid expressions
+            break
+    if len(found) == 1:
+        return found[0][1]
+    if not found:
+        candidates = [s for s in _SENTENCE_END.split(description) if _MENTIONS_RETURN.search(s)]
+        raise DocsParseError(f"no known return-type sentence in method {method!r}; sentences: {candidates}")
+    raise DocsParseError(f"several return-type sentences in method {method!r}: {[s for s, _ in found]}")
+
+
+def _parameter(cells: list[Element], section: Section) -> Field:
+    name, type_text, required_text, description = (text(cell) for cell in cells)
+    try:
+        type_ref = parse_type(type_text)
+    except TypeParseError as error:
+        raise DocsParseError(f"parameter {name!r} of {section.title!r}: {error}") from error
+    if required_text not in _REQUIRED:
+        raise DocsParseError(
+            f"parameter {name!r} of {section.title!r} has Required {required_text!r}, expected 'Yes' or 'Optional'"
+        )
+    return Field(name=name, type=type_ref, required=_REQUIRED[required_text], description=description)
+
+
+def parse_method_section(section: Section) -> Method:
+    """A :class:`Method` from a method section: parameters from its ``Parameter/Type/Required/Description`` table
+    (none when there is no table, e.g. ``getMe``) and the return type from the description prose.
+    """
+    tables = [block for block in section.blocks if block.tag == "table"]
+    if len(tables) > 1:
+        raise DocsParseError(f"method {section.title!r} has {len(tables)} tables")
+    parameters: tuple[Field, ...] = ()
+    if tables:
+        header, rows = _table_rows(tables[0], section)
+        if header != _METHOD_TABLE_HEADER:
+            raise DocsParseError(f"method {section.title!r} has table header {header}, expected {_METHOD_TABLE_HEADER}")
+        parameters = tuple(_parameter(row, section) for row in rows)
+    description = _description([block for block in section.blocks if block.tag != "table"])
+    returns = parse_returns(description, section.title)
+    return Method(name=section.title, description=description, parameters=parameters, returns=returns)
+
+
+def _type_names(ref: TypeRef) -> list[str]:
+    if isinstance(ref, TypeName):
+        return [ref.name]
+    if isinstance(ref, ArrayOf):
+        return _type_names(ref.item)
+    if isinstance(ref, OneOf):
+        return [name for option in ref.options for name in _type_names(option)]
+    return []
+
+
+def parse_methods(all_sections: list[Section], known_types: set[str] | None = None) -> tuple[Method, ...]:
+    """Every method section in docs order; raises if a name repeats or, when ``known_types`` is given, a return
+    type names an undocumented type (a sign the return sentence was misread).
+    """
+    methods = tuple(parse_method_section(s) for s in all_sections if classify(s) == "method")
+    names = [m.name for m in methods]
+    duplicates = sorted({name for name in names if names.count(name) > 1})
+    if duplicates:
+        raise DocsParseError(f"methods documented more than once: {duplicates}")
+    if known_types is not None:
+        for method in methods:
+            unknown = [name for name in _type_names(method.returns) if name not in known_types]
+            if unknown:
+                raise DocsParseError(f"method {method.name!r} returns undocumented types {unknown}")
+    return methods
+
+
 def parse_docs(html: str) -> Spec:
-    """Parse the whole docs page. Methods are not parsed yet, so ``methods`` is empty."""
+    """Parse the whole docs page: header, types and methods."""
     all_sections = sections(parse_html(html))
     version, release_date = parse_header(all_sections)
-    return Spec(version=version, release_date=release_date, types=parse_types(all_sections))
+    types = parse_types(all_sections)
+    methods = parse_methods(all_sections, {t.name for t in types})
+    return Spec(version=version, release_date=release_date, types=types, methods=methods)

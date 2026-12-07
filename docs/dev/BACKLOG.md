@@ -15,7 +15,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
   - [x] Parse header and types from the fixture: Bot API version, release date, every type with description and fields
     (name, type, optional flag, description), abstract types listed as unions of their subtypes. Verified by tests on
     the fixture (e.g. `Update`, `Message`, `ChatMember` union) and on small inline HTML snippets for edge cases.
-  - [ ] Parse methods from the fixture: parameters (name, type, required, description), return type extracted from the
+  - [x] Parse methods from the fixture: parameters (name, type, required, description), return type extracted from the
     description, methods without parameters. Verified by tests on the fixture (e.g. `getMe`, `sendMessage`,
     `sendMediaGroup`) and inline snippets.
   - [ ] Writer and CLI: `python -m codegen.parser --html <file> --out spec/bot_api.json`, deterministic output (stable

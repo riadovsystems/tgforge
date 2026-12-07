@@ -154,3 +154,35 @@ from its name.
 
 **Rejected.** Raw HTML (every consumer would have to convert it); light Markdown markup (backticks, `*em*`, link
 targets) — more surface to keep deterministic, little gain for docstrings now; it can be added later as a new field.
+
+## DEC-010. Methods: parameter table and return type from the description — `active`
+
+`codegen/parser.py` parses every `h4` classified as a method (DEC-008). A method has at most one table, with the
+header `Parameter / Type / Required / Description`; `Required` is `Yes` or `Optional` (anything else raises), and the
+parameter description is kept as is. A method without a table (`getMe`, `logOut`) has no parameters. The description
+is every block except the table, as plain text (DEC-009).
+
+The return type is extracted from the description prose (`parse_returns`): the text is split into sentences at
+`.`/`!`/`?` followed by whitespace, and **exactly one** sentence must fully match one of a closed list of phrasings
+(all forms in the recorded docs), where `T` is `(Array of )*Name` handed to `parse_type`:
+
+- `Returns [a|an] T [object(s)] [on success].` — `Returns True on success.`, `Returns an Array of Update objects.`
+- `Returns the [adjective] T [of the sent message] on success.` — `Returns the uploaded File on success.`
+- `Returns (the|information about the) <words> (as|in the form of) [a|an] T [object(s)] [on success].` —
+  `Returns the new invite link as String on success.`, `… in the form of a BotFullInfo object.`
+- `On success, [a|an|the [adjective]] T [object(s)] [of the sent messages|that were sent] is returned.`
+- `On success, returns [a|an] T [object(s)].`
+- `On success, if the [edited] message is not an inline message, the [edited] T is returned; otherwise, U is
+  returned.` → `OneOf(T, U)` (`editMessageText`, `setGameScore`).
+
+No matching sentence, or more than one, raises `DocsParseError` naming the method and listing its sentences that
+mention "return". Matching whole sentences makes prose like "Returns the gifts owned by a chat.", "will return error
+429" or "Returns an error if …" harmless. As a second guard, `parse_docs` checks every type named in a return type is
+a documented type.
+
+**Reason.** Return types exist only in prose; a closed list of anchored phrasings is exact for today's docs, and a
+new phrasing fails loudly in the daily update job instead of producing a wrong signature.
+
+**Rejected.** Taking the first capitalized word after "return(s)" (misreads "Returns the amount of Telegram Stars …"
+and drops `Array of` / the `Message or True` alternative); a fallback type such as `Any` for unknown phrasing; a
+hand-written name → return-type table (goes stale silently; it remains possible as an `overrides.yaml` escape hatch).
