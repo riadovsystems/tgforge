@@ -7,6 +7,8 @@ POSTs them to ``<base_url>/bot<token>/<method>``, reads the ``{"ok": …, "resul
 ``result`` into the method's return type with :func:`tgforge._generated.types.dec_hook` (DEC-016, DEC-022).
 Both bots share that code in ``_BotCore``; only the HTTP call differs (DEC-024).
 
+:meth:`Bot.call` / :meth:`SyncBot.call` send any method by its docs name through the same ``_call`` (DEC-028).
+
 An error answer raises the ``TelegramError`` subclass from ``error_for`` (DEC-020); a network failure, a timeout or an
 answer that is not an envelope raises a :class:`tgforge.transport.TransportError` (DEC-023). Nothing is retried.
 """
@@ -21,7 +23,7 @@ import httpx
 import msgspec
 
 from tgforge._generated.errors import error_for
-from tgforge._generated.methods import Methods, SyncMethods
+from tgforge._generated.methods import Methods, SyncMethods, _drop_none
 from tgforge._generated.types import ResponseParameters, dec_hook
 from tgforge.input_file import InputFile
 from tgforge.transport import BadResponse, NetworkError, TimedOut, redact_exception, redact_token
@@ -127,6 +129,16 @@ def _timeout(method: str, params: dict[str, Any], timeout: httpx.Timeout) -> htt
     if not polling or timeout.read is None:
         return timeout
     return httpx.Timeout(connect=timeout.connect, read=timeout.read + polling, write=timeout.write, pool=timeout.pool)
+
+
+def _method_name(method: str) -> str:
+    """``method`` if it can be a Bot API method name (an ASCII identifier such as ``sendMessage``), else ``ValueError``.
+
+    The name becomes the last segment of the request URL, so ``/``, ``?`` or spaces must not get through.
+    """
+    if not (isinstance(method, str) and method.isascii() and method.isidentifier()):
+        raise ValueError(f"not a Bot API method name: {method!r} (use the name from the docs, e.g. 'sendMessage')")
+    return method
 
 
 class _BotCore:
@@ -248,6 +260,19 @@ class Bot(_BotCore, Methods):
             raise self._network_error(method, exc) from exc
         return self._parse(method, response, return_type)
 
+    async def call(self, method: str, /, **params: Any) -> Any:
+        """Call any Bot API method by its name from the docs, e.g. one added to Telegram after this release.
+
+        ``method`` is the docs name (``"sendMessage"``, not ``send_message``); ``params`` are passed by their docs
+        names, and those left at ``None`` are dropped. Encoding, uploads (``InputFile`` at the top level or nested
+        in structs, DEC-025, DEC-027) and errors are the same as for the generated methods. The result is the plain
+        decoded JSON of ``result`` (``dict``, ``list``, ``str``, ``int``, ``bool``…), not a typed object::
+
+            result = await bot.call("sendMessage", chat_id=chat_id, text="Hi")
+            result["message_id"]
+        """
+        return await self._call(_method_name(method), _drop_none(params), Any)
+
 
 class SyncBot(_BotCore, SyncMethods):
     """A Telegram bot without ``asyncio``: every Bot API method as a plain method (``bot.send_message(chat_id, "Hi")``).
@@ -299,3 +324,13 @@ class SyncBot(_BotCore, SyncMethods):
         except httpx.RequestError as exc:
             raise self._network_error(method, exc) from exc
         return self._parse(method, response, return_type)
+
+    def call(self, method: str, /, **params: Any) -> Any:
+        """Call any Bot API method by its name from the docs, e.g. one added to Telegram after this release.
+
+        The same as :meth:`Bot.call` without ``await``: ``method`` by its docs name, ``params`` by their docs names
+        (``None`` dropped), the result as plain decoded JSON::
+
+            result = bot.call("sendMessage", chat_id=chat_id, text="Hi")
+        """
+        return self._call(_method_name(method), _drop_none(params), Any)

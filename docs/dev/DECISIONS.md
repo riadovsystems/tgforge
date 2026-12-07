@@ -851,3 +851,28 @@ random or UUID part names (non-deterministic bodies, harder tests, no benefit in
 the files' `filename` (not unique, may hold characters that need escaping); sending a repeated `InputFile` once per use
 (a stream would be empty the second time); one part for two top-level parameters with the
 same object (the second parameter would be missing).
+
+## DEC-028. Escape hatch `call(method, /, **params)`: shared `_call`, plain JSON result, checked name — `active`
+
+ROADMAP "API rules" 10. `Bot.call` (`async`) and `SyncBot.call` take the method name as in the docs (`"sendMessage"`)
+and the parameters by their wire names; parameters left at `None` are dropped by the generated `_drop_none`, exactly
+like a generated method. The call goes through the same `_call` → `_BotCore._request` / `_parse` (DEC-022, DEC-024), so
+the JSON or multipart body, top-level and `attach://` uploads (DEC-025, DEC-027), `getUpdates` timeouts, error classes
+and token redaction (DEC-020, DEC-023) are the generated methods' own: `call("sendMessage", …)` sends the same bytes as
+`send_message(…)`.
+
+**Result.** `result` is decoded with return type `Any`: plain JSON (`dict`, `list`, `str`, `int`, `float`, `bool`). The
+bot cannot know the type of a method it was not generated for, and guessing a type by name for known methods would make
+the result's shape depend on the release. Use the generated method for a typed result.
+
+**Signature.** `method` is positional-only, so a Bot API parameter named `method` can still be passed as a keyword.
+The name must be an ASCII identifier, else `ValueError` before anything is sent: it becomes the last URL segment, and
+`/`, `?` or spaces would reach another endpoint. No check against the spec: the point is calling methods it lacks.
+
+**Name.** `call` is not a Bot API method (a test checks the spec, `Methods` and `SyncMethods`), so it does not shadow
+one; the existing shadowing test of hand-written `Bot` attributes covers it as well.
+
+**Rejected.** `call(method, params: dict)` (differs from ROADMAP's `**params` and from the generated methods); a
+`return_type=` argument (a second way to get typed results, not needed while generated methods exist; can be added
+later without breaking callers); snake_case method names (`call("send_message")`) — the escape hatch is for names the
+library does not know, so it cannot map them.

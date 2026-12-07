@@ -122,7 +122,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     request and do not clash with parameter names; the same `InputFile` object used twice is sent once. Verified by
     multipart tests: `send_media_group` with two local photos and one `file_id`, `edit_message_media` with a local
     video and thumbnail, `create_new_sticker_set` with local stickers, for `Bot` and `SyncBot`.
-  - [ ] Escape hatch `call()`: `await bot.call("anyNewMethod", **params)` / `sync_bot.call(...)` (ROADMAP "API rules"
+  - [x] Escape hatch `call()`: `await bot.call("anyNewMethod", **params)` / `sync_bot.call(...)` (ROADMAP "API rules"
     10) — the method name as in the docs, params by wire name, `None` dropped like `_drop_none`, the same encoding,
     uploads (top-level and `attach://`) and errors as generated methods; the result is returned as plain decoded JSON
     (no target type). `call` must not clash with a Bot API method name (test). Verified by tests: a method not in the
