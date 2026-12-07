@@ -42,10 +42,12 @@ tests/  examples/  docs/
 3. **Docstrings** from the official docs + `overrides.yaml`: description, parameters, link to the docs section, example.
 4. **Types:** `msgspec.Struct(frozen=True, kw_only=True)`; discriminated unions (`status`, `type`) are generated.
 5. **Sync first:** `Bot` is the sync client, `AsyncBot` the async one with the same names (DEC-031).
-6. **One `bot`.** `@bot.on_message(...)`, `@bot.on_callback(...)` and one decorator per update type (generated from
-   `Update` fields). `Router` is optional, for modules reused across bots; same decorators.
-7. **Filters are decorator arguments:** `commands=`, `data=`, `prefix=`, `state=`, `chat_type=`, `content=`,
-   `admin_only=`, `func=lambda ...`. No filter objects (`F`, `Command`).
+6. **One `bot`.** `@bot.on_message(...)`, `@bot.on_callback_query(...)` — one decorator per update type, named after
+   the `Update` field and generated from it (DEC-041). `Bot` takes plain `def` handlers, `AsyncBot` `async def` ones.
+   `Router` is optional, for modules reused across bots; same decorators.
+7. **Filters are decorator arguments:** `commands=`, `data=`, `prefix=`, `chat_type=`, `content=`, `admin_only=`,
+   `func=lambda ...` (DEC-042), `state=` (stage 6). Arguments combine with AND, a list value means OR; the first
+   matching handler wins. No filter objects (`F`, `Command`).
 8. **Handler signature is `(update_obj)` or `(update_obj, ctx)`**: `ctx` is passed only if declared. No dependency
    injection by parameter names.
 9. **State:** `bot.state(msg | cb | user_id=…, chat_id=…)` works anywhere (admin tools, schedulers);
@@ -67,8 +69,8 @@ tests/  examples/  docs/
   `bot.broadcast()` with a report; `bot.download()` (bytes or a stream, never a URL with the token, DEC-032);
   `html.bold()` with escaping; `@throttle(n)`.
 - **Later:** `await ctx.ask("…")` (dialog as code; the step is persisted in the state storage so it survives restarts —
-  design the state layer for it from the start); `bot.run_webhook(url=…)`; Mini App `initData` and Login Widget
-  validation; i18n.
+  design the state layer for it from the start); Mini App `initData` and Login Widget validation; i18n.
+  (`bot.run_webhook(url=…)` moved to stage 5, DEC-048.)
 
 ## For AI agents
 
@@ -97,8 +99,10 @@ publishes to PyPI via Trusted Publishing (DEC-002 for version numbers).
    multipart, `attach://` for media groups, `call()`, `base_url` for a local Bot API server.
 4. **`overrides.yaml` → shortcuts on the bot** (`bot.reply_to(message, …)`, `bot.edit_text(message, …)`,
    `bot.delete(message)`, `bot.answer_callback(callback_query, …)`, …), generated for `Bot` and `AsyncBot` (DEC-034).
-5. **Dispatcher** — `on_*` for every update type, keyword filters, `Router` + `include`, middleware, `on_error`,
-   long polling, webhook (`secret_token`), graceful shutdown.
+5. **Dispatcher** — `on_<kind>` for every update type (DEC-041), keyword filters (DEC-042), `Router` + `include`,
+   middleware (DEC-043), `on_error` + `UndecodableUpdate` (DEC-044), retry of requests that were never sent (DEC-045),
+   `run_polling` / `stop_polling` (DEC-046), `workers=2` and graceful shutdown (DEC-047), `process_update` +
+   `secret_token` and a stdlib `run_webhook` (DEC-048); the `answer_widget` shortcut.
 6. **State and context** — `bot.state(...)`, `ctx` by signature, `bot.data`, memory/sqlite/redis storages.
 7. **Conveniences** — core and everyday lists above.
 8. **Agent experience** — `llms.txt`, `AGENTS.md` completed, CLI `doc`, `MockBot`, examples in CI.

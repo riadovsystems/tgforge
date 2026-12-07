@@ -676,6 +676,8 @@ own `client=` already covers it); decoding the whole answer with a per-type gene
 
 → The `request` of chained `httpx` errors and the `httpx` / `httpcore` logs are now covered too (DEC-032).
 
+→ "No automatic retry" is replaced for requests that failed before they were sent: those are retried (DEC-045).
+
 **Error answers.** The envelope struct of DEC-022 gains `parameters: ResponseParameters | None`, decoded with the
 envelope. `ok: false` raises `error_for(error_code, description, parameters)` (DEC-020), so `retry_after` and
 `migrate_to_chat_id` are set on the exception. An error envelope without `error_code` (not seen from Telegram, possible
@@ -904,6 +906,9 @@ library does not know, so it cannot map them.
 
 ## DEC-029. `getUpdates` decodes per update: an undecodable one is kind-less, logged and handed to a hook — `active`
 
+→ The private `_on_undecodable_update` hook is replaced: undecodable updates reach `@bot.on_error` as
+`UndecodableUpdate` (DEC-044). Per-update decoding stands.
+
 Replaces the strictness part of DEC-016 for `getUpdates` (the rest of DEC-016 stands). Under DEC-016 an unknown union
 tag (a `ChatMember.status` newer than the release) fails decoding, and since `getUpdates` returned `list[Update]`
 decoded in one go, one such update failed the whole batch: long polling could never confirm it with a higher `offset`
@@ -954,6 +959,9 @@ went unnoticed until CI.
 Maintainer decision (2026-12-07). Replaces the naming parts of DEC-003 ("async first, `SyncBot` next to `Bot`"),
 DEC-018 (mixin names and order), DEC-022 (`Bot` is async, `aclose`) and DEC-024 (`SyncBot`, "`Bot` keeps `aclose`");
 everything else in those entries stands.
+
+→ Dispatcher registration members (`on_<kind>`, `include`, `middleware`, `on_error`) and `stop_polling` are plain
+methods on both bots; the coroutine check exempts them (DEC-041, DEC-046).
 
 **Names.** `tgforge.bot.Bot` is the sync client (`httpx.Client`, `with Bot(token) as bot:`); `tgforge.bot.AsyncBot` is
 the async one (`httpx.AsyncClient`, `async with AsyncBot(token) as bot:`). The generated mixins follow: `Methods` holds
@@ -1285,6 +1293,8 @@ parameters of the four methods would mix).
 
 ## DEC-039. Query-answering shortcuts: `answer_callback`, `answer_inline`, `answer_shipping`, `answer_pre_checkout` — `active`
 
+→ `answer_widget` (`answerWidgetQuery`) was approved by the maintainer (2026-12-07) as a stage 5 item.
+
 **Names.** `bot.answer_callback(callback_query, *, text=…, show_alert=…, url=…, cache_time=…)`
 (`answerCallbackQuery`), `bot.answer_inline(inline_query, results, *, …)` (`answerInlineQuery`),
 `bot.answer_shipping(shipping_query, ok, *, shipping_options=…, error_message=…)` (`answerShippingQuery`) and
@@ -1338,3 +1348,190 @@ option outside the fill grammar and is not added.
 **Rejected.** `forward_to` / `copy_to` (the destination is already the first positional argument, and `reply_to` /
 `answer_to` read the chat from the message, so `_to` would suggest the wrong direction); a `Message`-only target (see
 DEC-038); filling the destination topic from the source message (it belongs to the source chat).
+
+## DEC-041. Dispatcher: one `on_<kind>` per `Update` field, handler kind checked at registration, first match wins — `active`
+
+Maintainer decision (2026-12-07), for stage 5.
+
+**Decorators.** `@bot.on_<kind>(...)` for every kind of DEC-019 (`on_message`, `on_edited_message`,
+`on_callback_query`, `on_widget_query`, …), with identical names on `Bot`, `AsyncBot` and `Router`. The name is the
+`Update` field name, never a shorter alias: `on_callback_query`, not `on_callback` (ROADMAP "API rules" 1; the old
+ROADMAP wording is corrected). The decorators are generated from the `Update` fields like `updates.py`, so a new kind
+gets its decorator by regenerating, and each is typed with its payload: `on_message` takes a handler of `Message`.
+Filters are keyword arguments of the decorator (DEC-042). Registration members are plain methods on both bots (they
+do no I/O); DEC-031's "every public member of `AsyncBot` is a coroutine function" check exempts them by an explicit list.
+
+**Handler.** The handler receives the update's payload (`def h(message)`), not the `Update`. `ctx` as an optional
+second argument is stage 6 (ROADMAP "API rules" 8); until then a handler that needs more than one positional argument
+is rejected at registration.
+
+**Handler kind.** `Bot` accepts only plain `def` handlers, `AsyncBot` only `async def` ones (likewise middleware and
+error handlers). The wrong kind raises `TypeError` when the decorator runs, naming the handler and the expected kind,
+not when an update arrives. A `Router` does not know its flavour; its handlers are checked when it is included into a
+bot, still before any update is dispatched.
+
+**Matching.** Handlers of a kind are tried in registration order; the first whose filters all pass handles the update
+and no other handler is tried. Different filter arguments of one decorator combine with AND; a list value of one filter
+means OR (`chat_type=["private", "group"]`). An update without a kind (DEC-019, DEC-029) or without a matching handler
+is skipped (logged at `DEBUG`); middleware still sees it (DEC-043).
+
+**Reason.** One decorator per Bot API field is what an agent can derive from the docs without guessing; the
+registration-time kind check turns the most common async mistake (a coroutine that is never awaited, or a blocking
+call in the event loop) into an immediate error; first-match keeps behaviour predictable (pyTelegramBotAPI's model).
+
+**Rejected.** `on_callback` / `on_inline` aliases (two names for one thing, not Bot API names); accepting both kinds on
+both bots (a sync handler would block `AsyncBot`'s loop, an async one on `Bot` needs a hidden event loop); checking the
+kind at dispatch (the error would appear only when the first such update arrives); running every matching handler
+(order-dependent side effects, and one update answered twice).
+
+## DEC-042. Filters v1: `commands`, `chat_type`, `content`, `func`, `data`, `prefix`, `admin_only` — `active`
+
+Maintainer decision (2026-12-07).
+
+**Set.** Stage 5 ships exactly these decorator arguments:
+- `commands=` — bot commands of a message (`"start"` or a list), `/start@<bot username>` included, other bots'
+  commands excluded;
+- `chat_type=` — the `Chat.type` values (`ChatType` of `enums.py`) of the chat the update belongs to;
+- `content=` — the content of a message (`"text"`, `"photo"`, …), names taken from `Message` fields;
+- `func=` — any callable taking the payload and returning a truth value (a plain `def` on `Bot`, `def` or
+  `async def` on `AsyncBot` is settled by its item);
+- `data=` and `prefix=` — the callback data of a callback query, exact match and string prefix;
+- `admin_only=` — the author of the update is an administrator or the creator of the chat (a `getChatMember` call).
+Each decorator accepts only the filters that make sense for its payload type; that per-kind list is generated, so a
+wrong filter is a `TypeError` from the signature and an IDE error. `state=` is stage 6 (ROADMAP "API rules" 7) and
+typed callback data (`data=("del", order_id)`) stage 7.
+
+**Deferred, not rejected.** `text=` and `regexp=` are not in v1: `func=lambda m: m.text == "hi"` covers them. They may
+be added later as additive arguments without breaking anything.
+
+**Reason.** A small, closed set keeps the generated signatures readable and every filter tested; `func=` is the escape
+hatch for the rest.
+
+**Rejected.** Filter objects (`F`, `Command`; ROADMAP "API rules" 7); one decorator signature with every filter for
+every kind (a meaningless `data=` on `on_message` would be accepted silently).
+
+## DEC-043. Middleware wraps every update: `@bot.middleware` with `call_next` — `active`
+
+Maintainer decision (2026-12-07).
+
+**Rule.** `@bot.middleware` registers a wrap-around function that receives the `Update` and a `call_next` that runs
+the rest of the chain (the next middleware, then handler matching and the handler). It sees every update, including
+kind-less ones and those no handler matches; it may skip an update (not calling `call_next`), time it, log it, or
+catch around it. Middleware runs in registration order, the first registered outermost. Its kind follows the bot
+(DEC-041): `def` on `Bot`, `async def` with `await call_next()` on `AsyncBot`. An exception escaping a middleware goes
+to the error handler like a handler's (DEC-044). Middleware is bot-level; routers carry handlers only in stage 5.
+
+**Reason.** One wrap-around form covers before, after and skip without separate pre/post hooks, and is the shape
+people know from web frameworks and aiogram's outer middleware.
+
+**Rejected.** Separate `before_update` / `after_update` hooks (no way to time or skip with one function); middleware
+that may replace the update object (decoded types are frozen; changing what a handler sees belongs to `ctx`, stage 6).
+
+## DEC-044. Errors: `@bot.on_error(error, update)`; default log and continue; `UndecodableUpdate` — `active`
+
+Maintainer decision (2026-12-07). Replaces the private hook of DEC-029 (`_on_undecodable_update`); per-update decoding
+of DEC-029 stands.
+
+**Rule.** `@bot.on_error` registers one handler called with `(error, update)` for an exception escaping a handler, a
+filter or a middleware. Without one, the error is logged with its traceback on the `tgforge` dispatcher logger (token
+redacted, DEC-032) and dispatching continues with the next update. An exception raised by the error handler itself is
+logged and contained. `BaseException` that is not an `Exception` (`KeyboardInterrupt`, `SystemExit`) is never caught.
+
+**`UndecodableUpdate`.** An update that cannot be decoded (DEC-029; also a webhook body) reaches the error handler as an
+`UndecodableUpdate` exception carrying the raw payload and chaining the `msgspec` error; `update` is the kind-less
+`Update(update_id=…)`, or `None` when the `update_id` could not be read. Without an error handler it is logged as in
+DEC-029, never silently dropped. The synchronous `_parse` collects these for the dispatcher, which reports them after
+the batch, so `AsyncBot` can await its error handler.
+
+**Reason.** One place for failures keeps the bot alive by default and still lets the author alert or reply; routing
+undecodable updates there makes them visible without a second public hook.
+
+**Rejected.** Stopping the bot on a handler error (one bad update would take the bot down); a separate
+`on_undecodable` decorator (a second error channel for a rare case); several error handlers with filters (not needed
+for v1; `isinstance` inside the one handler does it).
+
+## DEC-045. Requests that failed before they were sent are retried; nothing else is — `active`
+
+Maintainer decision (2026-12-07). Replaces the "No automatic retry" part of DEC-023 for this one case; retry on
+`retry_after`, backoff on 5xx and the rate-limit queue for ordinary calls stay stage 7.
+
+**Rule.** For every API call (generated methods, shortcuts, `call()`, `getUpdates`), a request that failed **before
+it reached the server** is retried with backoff, a bounded number of times: connection refused or reset while
+connecting, connect timeout, pool timeout (no connection became free), DNS resolution failure — in `httpx` terms
+`ConnectError`, `ConnectTimeout` and `PoolTimeout`. Such a request was never sent, so a retry cannot duplicate a
+message. Never retried: read and write timeouts, a connection dropped mid-request or mid-response, protocol errors,
+any answer from Telegram (`TelegramError`) and `BadResponse` — the request may have been processed. The retry reuses
+the already built request body (DEC-025: streams are read once). The number of attempts and the backoff are
+configured on the bot and can be switched off; after the last attempt the usual `NetworkError` / `TimedOut` is
+raised. The docs list exactly which errors are retried.
+
+**Reason.** Connection failures are the most common transient error and are safe to repeat; anything later is not,
+since Telegram may already have sent the message.
+
+**Rejected.** Retrying every `NetworkError` (a read timeout after a sent `sendMessage` would post it twice); leaving
+all retries to the caller (every bot would rewrite the same loop for a safe case); retrying in a custom `httpx`
+transport (`httpx`'s own `retries=` covers only connect errors of some backends and is not configurable per error).
+
+## DEC-046. Long polling: `run_polling()` / `stop_polling()`, computed `allowed_updates`, retry, stop on 401/409 — `active`
+
+Maintainer decision (2026-12-07).
+
+**API.** `bot.run_polling(...)` (awaited on `AsyncBot`) loops `getUpdates` with a long-poll `timeout` and the offset,
+dispatching each update; it returns after `bot.stop_polling()` (a plain method on both bots, callable from a handler,
+another thread or task) or `KeyboardInterrupt`, with a graceful shutdown (DEC-047).
+
+**`allowed_updates`.** Computed from the registered handlers' kinds (routers included) unless given explicitly. With
+no handler for a kind Telegram does not send it, which also makes opt-in kinds (`chat_member`, `message_reaction`, …)
+work as soon as a handler exists.
+
+**Failures.** Network errors (`NetworkError`, `TimedOut`, `BadResponse`), `ServerError` (5xx) and `TooManyRequests`
+are retried with capped exponential backoff, honouring `retry_after` exactly; the backoff resets after a successful
+call. `getUpdates` with the same offset is safe to repeat, so polling retries more than DEC-045 allows for other
+calls. `Unauthorized` (401, wrong or revoked token) and `Conflict` (409: another `getUpdates` instance or an active
+webhook) stop polling by raising that error from `run_polling`; its hint says what to do.
+
+**Reason.** Polling must survive network blips forever but must not loop on errors that only a human can fix.
+
+**Rejected.** Fixed `allowed_updates` defaults (opt-in kinds silently missing); deleting an active webhook
+automatically (it may belong to another deployment); retrying 401/409 (would spin forever, or fight another instance).
+
+## DEC-047. Concurrency: `workers=2` by default; graceful shutdown waits for in-flight handlers — `active`
+
+Maintainer decision (2026-12-07).
+
+**Rule.** Updates are handled concurrently, at most `workers` at a time (default 2, like pyTelegramBotAPI's
+`num_threads`; `workers=1` is strictly sequential), a parameter of `run_polling` and `run_webhook`. `Bot` runs handlers
+in a thread pool; `AsyncBot` runs them as tasks bounded by a semaphore. When all workers are busy, fetching waits
+(no unbounded queue). With `workers > 1` the order of handling updates of one chat is not guaranteed; the docs say so.
+`process_update` (DEC-048) handles one update in the caller's own thread or task.
+
+**Graceful shutdown.** On `stop_polling()` / `KeyboardInterrupt` / server stop, no new updates are taken, in-flight
+handlers run to completion, and for polling the offset of the handled updates is confirmed with a final `getUpdates`
+(`timeout=0`), so they are not delivered again.
+
+**Reason.** One slow handler must not stall the bot, but unbounded concurrency surprises people with rate limits and
+shared state; 2 is a safe default that still shows concurrency early.
+
+**Rejected.** Sequential by default (one slow API call blocks everyone); unbounded tasks (no backpressure); per-chat
+ordering queues in v1 (more machinery than the default needs; may come later).
+
+## DEC-048. Webhook: `process_update` + secret-token check, and a stdlib `run_webhook` — `active`
+
+Maintainer decision (2026-12-07). Moves `bot.run_webhook(url=…)` from the ROADMAP "Later" list into stage 5.
+
+**Building blocks.** `bot.process_update(data)` (awaited on `AsyncBot`) takes the raw body bytes, a decoded `dict` or an
+`Update` and dispatches it through middleware, handlers and the error handler; an undecodable body becomes
+`UndecodableUpdate` (DEC-044). A secret-token helper compares the `X-Telegram-Bot-Api-Secret-Token` header with the
+expected value in constant time. Together they plug the bot into any framework (FastAPI, Flask, aiohttp).
+
+**Built-in server.** `bot.run_webhook(url=…, …)` uses the standard library only, no new runtime dependency: `Bot` serves
+with `http.server.ThreadingHTTPServer`, `AsyncBot` with `asyncio` streams and a minimal HTTP/1.1 POST handler. It
+calls `setWebhook` with `secret_token` (generated when not given) and the computed `allowed_updates` (DEC-046), checks
+the secret on every request, accepts an optional `ssl.SSLContext`, and is meant to run behind a reverse proxy.
+Shutdown follows DEC-047.
+
+**Reason.** Most small bots want a one-line webhook; most production setups already have a web framework. Offering
+both covers them without making `aiohttp` or another server a dependency of every install.
+
+**Rejected.** Building blocks only (every user writes the same server); depending on `aiohttp` / `starlette`
+(DEC-003: the runtime dependencies are `httpx` and `msgspec`); a full HTTP server implementation (only one POST endpoint is needed).

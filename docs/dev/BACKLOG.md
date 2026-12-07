@@ -237,9 +237,98 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `Bot` and `AsyncBot` over `httpx.MockTransport`; a test that every shortcut of `overrides.yaml` exists on both
     bots with equal signatures apart from `async` and that no shortcut name is a spec method. Verified by the tests
     and `git status` clean after regenerating.
-- [ ] Stage 5 — dispatcher.
-  - [ ] Split stage 5 into items: read ROADMAP, DECISIONS and the code of the previous stages; replace this
-    line with items (one focused change with tests each, ending in "Verified by …"), like stage 1 and 2.
+- [ ] Stage 5 — dispatcher (DEC-041 … DEC-048).
+  - [x] Split stage 5 into items: maintainer decisions recorded in DEC-041 … DEC-048 and ROADMAP.
+  - [ ] `answer_widget` shortcut (`answerWidgetQuery`, approved 2026-12-07; DEC-039 naming): `overrides.yaml` entry
+    with target `WidgetQuery`, `widget_query_id` ← `id`, `data` keyword-only as generated; fill checked against the
+    10.5 docs text; DEC entry (or an addendum to DEC-039 via a pointer line). Regenerate `_generated/`. Verified by
+    request-body tests for `Bot` and `AsyncBot` on a recorded or hand-built `WidgetQuery` (with and without `data`),
+    the shortcut-signature test of stage 4 covering it, and the reproducibility test.
+  - [ ] Dispatch core: generated `on_<kind>` decorators (one per `Update` field, typed with the payload, only `func=`
+    for now) for `Bot` and `AsyncBot` from one code path in the generator (the DEC entry picks the file, e.g.
+    `_generated/handlers.py`, and updates the ROADMAP layout); a hand-written handler registry and a private
+    `_dispatch(update)` (awaited on `AsyncBot`) that runs the first matching handler in registration order with the
+    payload (DEC-041). Registration checks: `def` on `Bot` / `async def` on `AsyncBot` (`TypeError` naming the handler),
+    a handler taking exactly one positional argument, `func` callable. Kind-less and unmatched updates are skipped with
+    a `DEBUG` log. DEC-031's identical-API test learns the plain registration members. Verified by tests for both
+    bots: one handler per kind over the recorded update samples, first-match order with two handlers, `func=` true and
+    false, a kind-less `Update`, the wrong handler kind and arity rejected at decoration time, generated decorators for
+    every `UPDATE_KIND_TYPES` entry, and the reproducibility test.
+  - [ ] Filter engine and payload filters: AND across arguments, a list value = OR (DEC-041); `chat_type=` (the
+    `ChatType` values, read from where each payload carries its chat: `message.chat`, `callback_query.message.chat`,
+    `inline_query.chat_type`, …) and `content=` (a generated `Literal` of `Message` content fields, `"text"`,
+    `"photo"`, …). The generator adds each filter only to the decorators whose payload supports it (DEC-042); the
+    per-kind table is generated and listed in the DEC entry. Verified by unit tests of the matcher (AND, OR, empty
+    list rejected), dispatch tests over recorded samples (private vs group, photo vs text, a callback query from an
+    inaccessible message), `on_poll` having no `chat_type` parameter, for both bots.
+  - [ ] `commands=`: a message whose text (or caption, decided in the DEC entry) starts with a bot command entity
+    `/cmd` or `/cmd@<bot username>`; commands for another bot do not match; the bot's username comes from one cached
+    `get_me()` (fetched lazily or at run start; the DEC entry says which and what the case rules are). Verified by tests
+    over the fake HTTP layer: `/start`, `/start payload`, `/start@ThisBot`, `/start@OtherBot`, a command not at
+    offset 0, a list of commands, a value with a leading `/` rejected at registration, `get_me` called once, for both
+    bots.
+  - [ ] `data=` and `prefix=` for callback queries: exact match and string prefix of `callback_query.data` (a list
+    value is OR; `None` data never matches). Only on decorators whose payload has callback data. Verified by dispatch
+    tests over recorded callback queries for both bots, and a `TypeError` for `on_message(data=…)`.
+  - [ ] `admin_only=`: the author is `administrator` or `creator` in the chat, via `getChatMember`; behaviour in
+    private chats and for anonymous admins / channel posts, and whether results are cached (and for how long), are
+    fixed in the DEC entry. Verified by tests over the fake HTTP layer with recorded `ChatMember` answers (creator,
+    administrator, member, left), a private chat, a `getChatMember` error, for both bots.
+  - [ ] `Router` + `include` (`tgforge.router`, exported per DEC-033's rule): the same generated `on_<kind>`
+    decorators, flavour-neutral; `bot.include(router)` (and `router.include(router)`) places the router's handlers at
+    the point of the call in matching order; handler kinds are checked at `include` (DEC-041); including a router twice
+    or a cycle raises. The DEC entry settles whether handlers added to a router after `include` count. Verified by
+    tests: order across bot and router handlers, nested routers, a sync router included into `AsyncBot` (and the
+    reverse) rejected at `include`, the same router included into two bots.
+  - [ ] Middleware (DEC-043): `@bot.middleware` with `(update, call_next)`, first registered outermost, kind checked
+    like handlers. Verified by tests for both bots: order of two middlewares around a handler, a middleware that skips,
+    one that sees a kind-less and an unmatched update, timing around `call_next`, a wrong-kind middleware rejected.
+  - [ ] Errors (DEC-044): `@bot.on_error` with `(error, update)` for exceptions from handlers, filters and middleware;
+    default: log with traceback (token redacted) and continue; an error-handler exception is logged and contained;
+    `UndecodableUpdate` (public, in `tgforge.errors`) replaces `_on_undecodable_update`: `_parse` collects the raw
+    payload and error, the dispatcher reports them after the batch. Verified by tests for both bots: a raising handler
+    with and without `on_error`, a raising error handler, `KeyboardInterrupt` not caught, the recorded `getUpdates`
+    batch of DEC-029 reaching `on_error` with `UndecodableUpdate` (raw dict, chained `msgspec` error, kind-less
+    `Update` or `None`), no token in any captured log.
+  - [ ] Retry of requests that were never sent (DEC-045): `ConnectError`, `ConnectTimeout`, `PoolTimeout` retried with
+    bounded backoff for every call; read/write timeouts, mid-request failures, `BadResponse` and Telegram error answers
+    never; options on the bot constructor (attempts, backoff, off), the same on both bots; the built request is reused
+    (streams read once). Docstrings list exactly what is retried. Verified by tests with `httpx.MockTransport` raising
+    each `httpx` error class: connect errors retried then succeed, retries exhausted → `NetworkError` / `TimedOut`, a
+    read timeout and a `RemoteProtocolError` not retried (one request seen), a stream upload sent identically on the
+    retry, retries off, backoff sleeps patched (no real waiting), for both bots.
+  - [ ] Long polling (DEC-046): `run_polling(...)` / `stop_polling()` dispatching sequentially for now; offset handling,
+    long-poll `timeout`, `allowed_updates` computed from registered kinds (routers included) or given explicitly;
+    `NetworkError` / `TimedOut` / `BadResponse` / `ServerError` / `TooManyRequests` retried with capped backoff
+    (exact `retry_after`, reset after success); `Unauthorized` and `Conflict` raised from `run_polling`. Verified by
+    tests over a scripted fake HTTP layer (sequences of `getUpdates` answers, patched sleeps): offsets advance, the
+    computed `allowed_updates` in the request body, each retried failure then recovery, 401 and 409 stopping with the
+    error, `stop_polling()` from a handler, for both bots.
+  - [ ] Concurrency and graceful shutdown (DEC-047): `workers=2` default on `run_polling`, thread pool on `Bot`,
+    semaphore-bounded tasks on `AsyncBot`, fetching waits when all workers are busy; shutdown on `stop_polling()` /
+    `KeyboardInterrupt` waits for in-flight handlers and confirms the offset with a final `getUpdates(timeout=0)`.
+    Verified by tests with blocking handlers (events / barriers, no real sleeps): two handlers run at once with
+    `workers=2`, never more than `workers`, strictly sequential with `workers=1`, shutdown waits for an in-flight
+    handler, the confirming `getUpdates` sent with the right offset, for both bots.
+  - [ ] Webhook building blocks (DEC-048): `process_update(data)` (bytes / `dict` / `Update`, awaited on `AsyncBot`)
+    through middleware, handlers and `on_error`; an undecodable body → `UndecodableUpdate`; a constant-time
+    secret-token check helper (names fixed in the DEC entry). Verified by tests for both bots: the recorded update
+    samples as bytes, dict and `Update` reaching the same handler, a malformed body reaching `on_error`, the secret
+    check with a right, wrong and missing header, and a test calling both the way a framework view would (no
+    framework dependency).
+  - [ ] Built-in `run_webhook` (DEC-048), standard library only: `Bot` on `http.server.ThreadingHTTPServer`, `AsyncBot`
+    on `asyncio` streams with a minimal HTTP/1.1 POST handler; `setWebhook` with `secret_token` (generated if not
+    given) and computed `allowed_updates`; secret checked per request (403 on mismatch), wrong path 404, non-POST 405,
+    a body size limit; optional `ssl.SSLContext`; `workers` and graceful shutdown as DEC-047. Verified by tests that
+    feed raw HTTP requests to the handler in memory and one loopback smoke test per bot on `127.0.0.1` with an
+    ephemeral port (no external network; the Bot API side stays the fake HTTP layer): the `setWebhook` request body,
+    an update dispatched, wrong secret / path / method / oversized body rejected, clean shutdown; a test that
+    `pyproject.toml` runtime dependencies are unchanged.
+  - [ ] Stage closure: README sections for handlers, filters, routers, middleware, errors, polling and webhook (sync
+    and async) and the "Not there yet" note updated; `tgforge.bot` docstring; public names exported per DEC-033; an
+    end-to-end test with public imports only: `Bot` and `AsyncBot` with a router, middleware, filters and `on_error`
+    running `run_polling` over scripted `getUpdates` answers until `stop_polling()`, replies checked in the request
+    bodies. Verified by the tests and `git status` clean after regenerating.
 - [ ] Stage 6 — state and context.
   - [ ] Split stage 6 into items: read ROADMAP, DECISIONS and the code of the previous stages; replace this
     line with items (one focused change with tests each, ending in "Verified by …"), like stage 1 and 2.
