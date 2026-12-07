@@ -341,7 +341,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     end-to-end test with public imports only: `Bot` and `AsyncBot` with a router, middleware, filters and `on_error`
     running `run_polling` over scripted `getUpdates` answers until `stop_polling()`, replies checked in the request
     bodies. Verified by the tests and `git status` clean after regenerating.
-- [ ] Stage 6 — state and context (DEC-067 … DEC-072).
+- [x] Stage 6 — state and context (DEC-067 … DEC-072).
   - [x] Split stage 6 into items: maintainer decisions recorded in DEC-067 … DEC-072 and ROADMAP.
   - [x] `ctx` by signature and the `Context` object (DEC-067, DEC-073): `tgforge.context.Context` (public module,
     `__all__ = ["Context"]`, DEC-033), one per update, built only when something declared it; read-only `bot`,
@@ -428,7 +428,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     without one; stored keys carrying the prefix (default and custom); a wrong client type rejected; the import hint
     with the library hidden; runtime dependencies unchanged. Done with `SET … PX` (milliseconds, rounded up) instead
     of `EX`, so a fractional `ttl` stays exact (DEC-080).
-  - [ ] Stage closure: README sections for `ctx`, `bot.state(...)`, `ctx.state` / `ctx.data`, `state=`, `bot.data`
+  - [x] Stage closure: README sections for `ctx`, `bot.state(...)`, `ctx.state` / `ctx.data`, `state=`, `bot.data`
     and the storages (sync and async), executed by `tests/test_readme.py` (DEC-066); the "Not there yet" note and the
     `tgforge` docstring updated; public names exported per DEC-033; an end-to-end test with public imports only: a
     two-step dialog on `Bot` and `AsyncBot` through `run_polling` over scripted `getUpdates` answers with

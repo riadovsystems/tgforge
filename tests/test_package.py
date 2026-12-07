@@ -1,5 +1,8 @@
 import importlib
+import importlib.util
+import sys
 import tomllib
+import types
 from pathlib import Path
 
 import pytest
@@ -79,3 +82,20 @@ def test_internal_names_stay_out_of_the_public_surface() -> None:
     assert not internal & set(tgforge.__all__)
     for module_name in PUBLIC_SUBMODULES:
         assert not internal & set(importlib.import_module(module_name).__all__), module_name
+
+
+def test_redis_storages_module_exports_only_the_storages() -> None:
+    # tgforge.state.redis needs the extra (DEC-080), so it is checked apart from PUBLIC_SUBMODULES: imported with an
+    # empty stand-in for redis-py when redis-py is missing, as tests/test_state_redis.py does.
+    if "tgforge.state.redis" not in sys.modules and importlib.util.find_spec("redis") is None:
+        sys.modules["redis"] = types.ModuleType("redis")
+        try:
+            module = importlib.import_module("tgforge.state.redis")
+        finally:
+            del sys.modules["redis"]
+    else:
+        module = importlib.import_module("tgforge.state.redis")
+    assert sorted(module.__all__) == ["AsyncRedisStorage", "RedisStorage"]
+    assert not set(module.__all__) & set(tgforge.state.__all__)
+    assert tgforge.state.__doc__ is not None and "tgforge.state.redis" in tgforge.state.__doc__
+    assert tgforge.__doc__ is not None and 'pip install "tgforge[redis]"' in tgforge.__doc__

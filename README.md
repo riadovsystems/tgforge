@@ -4,8 +4,9 @@
 
 > ⚠️ Early development, not released yet (PyPI holds a placeholder). What works now: every Bot API method and type,
 > generated from the docs, on a sync `Bot` and an async `AsyncBot`, file uploads, typed errors, shortcuts such as
-> `bot.reply_to(message, …)`, and the dispatcher: handlers with filters, routers, middleware, error handling, long
-> polling and webhooks. Not there yet: state, `MockBot`, `llms.txt`, the `doc` CLI and the daily auto-update.
+> `bot.reply_to(message, …)`, the dispatcher (handlers with filters, routers, middleware, error handling, long polling
+> and webhooks), `ctx` and per-user state in memory, SQLite or Redis. Not there yet: the conveniences of stage 7
+> (auto-answered callbacks, keyboards, …), `MockBot`, `llms.txt`, the `doc` CLI and the daily auto-update.
 > Roadmap: [docs/dev/ROADMAP.md](https://github.com/riadovsystems/tgforge/blob/main/docs/dev/ROADMAP.md).
 
 ## Why
@@ -169,6 +170,115 @@ def on_error(error: Exception, update: Update | None) -> None:
     log.error("update failed: %s", update, exc_info=error)
 ```
 
+### Context
+
+A handler, a middleware or the error handler that declares one more positional parameter gets `ctx`, the context of
+the update: `ctx.bot`, `ctx.update` (the whole `Update`), and its author, `ctx.user` and `ctx.chat` (`None` where the
+update has none: a channel post has no user, an inline query no chat). Nothing is built for functions that do not
+declare it, and the middleware, the handler and the error handler of one update get the same object. Annotate it as
+`Context[Bot]` or `Context[AsyncBot]` to type `ctx.bot`.
+
+```python
+from tgforge.context import Context
+
+
+@bot.middleware
+def audit(update: Update, call_next, ctx: Context[Bot]) -> None:
+    if ctx.user is not None and ctx.chat is not None:
+        log.info("update %s from user %s in chat %s", update.update_id, ctx.user.id, ctx.chat.id)
+    call_next()
+```
+
+### State
+
+State belongs to a user in a chat: the same user keeps one dialog in private and another in a group. `ctx.state` is
+that user's state in that chat (a `str`, or `None` when none is set) and `ctx.data` a `dict` of their data; both are
+plain attribute and `dict` operations, the same on `Bot` and `AsyncBot`, saved once after the handler returns and not
+saved when it raises. The `state=` filter picks the handler for the step: a name, a list of names, `""` for no state
+or `"*"` for any state.
+
+```python
+@bot.on_message(commands="order")
+def new_order(message: Message, ctx: Context[Bot]) -> None:
+    ctx.state = "address"
+    ctx.data["items"] = bot.data["menu"][:1]
+    bot.reply_to(message, "Where should we deliver it?")
+
+
+@bot.on_message(state="address", content="text")
+def address(message: Message, ctx: Context[Bot]) -> None:
+    ctx.data["address"] = message.text
+    ctx.state = None  # the dialog is over; the data stays for the next order
+    discount = ctx.data.get("discount", 0)
+    bot.reply_to(message, f"{', '.join(ctx.data['items'])} to {message.text}, {discount}% off")
+
+
+@bot.on_message(commands="cancel", state="*")
+def cancel(message: Message, ctx: Context[Bot]) -> None:
+    ctx.state = None
+    bot.answer_to(message, "Cancelled")
+```
+
+`bot.state(...)` reaches a user's state where there is no update in hand: an admin tool, a scheduled job, another
+thread. Pass a received object (`bot.state(message)`, `bot.state(callback_query)`) or the ids (`user_id=` alone is the
+user's private chat, add `chat_id=` for a group). Its methods, `get()`, `set(state)`, `clear()`, `get_data()`,
+`set_data(data)` and `update_data(**values)`, read and write the storage there and then; on `AsyncBot` they are
+awaited.
+
+```python
+def give_discount(user_id: int, percent: int) -> None:
+    """Called by an admin command or a scheduler."""
+    bot.state(user_id=user_id).update_data(discount=percent)
+
+
+give_discount(USER_ID, 10)
+```
+
+`bot.data` is a plain `dict` shared by every handler and middleware of the bot, kept in memory and never stored: the
+place for configuration, database pools and other objects that are not per user.
+
+```python
+bot.data["menu"] = ["tea", "coffee"]
+```
+
+With `workers=` above 1, two updates of the same user in the same chat that use state never run at the same time:
+each holds an in-process lock for that key from its first state read to the save, while other users stay concurrent.
+`bot.state(...)` takes no lock (a handler may call it for its own user): its writes go straight to the storage, and if
+an update of that user is being handled and changes `ctx.state` / `ctx.data`, its save wins. Between processes sharing
+one storage the last write wins too.
+
+### Storages
+
+State lives in the bot's storage, `storage=` of `Bot(...)` / `AsyncBot(...)`. The default `MemoryStorage()` keeps it in
+the process, lost on restart. `SqliteStorage` keeps it in an SQLite database file (standard library, no server), so a
+restarted bot continues the dialogs; the file may hold your own tables too. Both work with both bots (`AsyncBot` runs
+SQLite in a worker thread). The bots never close a storage: whoever made it does (`close()`, or a `with` block).
+
+```python
+from tgforge.state import SqliteStorage
+
+storage = SqliteStorage("bot_state.sqlite3", ttl=30 * 24 * 3600)  # forget dialogs untouched for 30 days
+shop_bot = Bot(TOKEN, storage=storage)
+```
+
+Expiry is off by default: `ttl=` (seconds, on every built-in storage) makes a key's state and data expire that long after its
+last write. Redis needs the extra, `pip install "tgforge[redis]"`, and lives in its own module: `RedisStorage` takes a
+`redis.Redis` client (both bots; `AsyncBot` runs it in a worker thread), `AsyncRedisStorage` a `redis.asyncio.Redis`
+client (`AsyncBot` only). Their keys start with `prefix=` (`"tgforge:"` by default), and Redis itself expires them.
+
+```python
+import redis
+import redis.asyncio
+
+from tgforge.state.redis import AsyncRedisStorage, RedisStorage
+
+redis_bot = Bot(TOKEN, storage=RedisStorage(redis.Redis(host="localhost"), ttl=24 * 3600))
+async_redis_bot = AsyncBot(TOKEN, storage=AsyncRedisStorage(redis.asyncio.Redis(), prefix="shop:"))
+```
+
+A storage of your own is three methods over bytes, `get(key)`, `set(key, value)` and `delete(key)` (`async def` for
+`AsyncBot`): tgforge owns the record format and the key (`tgforge.state.Storage` / `AsyncStorage`).
+
 ### Long polling
 
 ```python
@@ -240,7 +350,9 @@ Set the webhook once with `bot.set_webhook(url, secret_token=SECRET)`.
 ## Package layout
 
 The top level holds only `Bot`, `AsyncBot`, `InputFile` and the version; everything else is in `tgforge.types`,
-`tgforge.errors`, `tgforge.enums`, `tgforge.updates`, `tgforge.router` and `tgforge.webhook`. A method that tgforge
+`tgforge.errors`, `tgforge.enums`, `tgforge.updates`, `tgforge.router`, `tgforge.webhook`, `tgforge.context`
+(`Context`), `tgforge.state` (the storages and the `bot.state(...)` handles) and `tgforge.state.redis` (with the
+`redis` extra). A method that tgforge
 does not know yet is one call away: `bot.call("newMethod", chat_id=CHAT_ID)` returns the plain decoded JSON.
 
 ## Versioning

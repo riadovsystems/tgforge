@@ -2465,6 +2465,12 @@ written. Placeholders are the three names above.
 **Rejected.** Compiling the blocks only (catches syntax, not a wrong keyword or a removed method); one self-contained
 script per block (repeats the setup in every example and makes the README longer).
 
+→ Stage 6 closure: `USER_ID` joins the placeholders (`bot.state(user_id=…)`). Workers give no ordering (DEC-047), so
+the fake answers a sync bot's second `getUpdates` with the second step of the README's dialog only after the bot sent
+the first step's reply; the state left in the README bot's storage is checked. `import redis` / `import redis.asyncio`
+give small in-memory stand-in clients while the README runs (redis-py is not a dev dependency, DEC-080), so the Redis
+example runs as written; the README's `SqliteStorage` is closed by the test, since the bots never close a storage.
+
 ## DEC-067. `ctx` by signature: an optional extra positional argument of handlers, middleware and `on_error` — `active`
 
 Maintainer decision (2026-12-07), for stage 6. Implements ROADMAP "API rules" 8.
