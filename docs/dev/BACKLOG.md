@@ -270,7 +270,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     over the fake HTTP layer: `/start`, `/start payload`, `/start@ThisBot`, `/start@OtherBot`, a command not at
     offset 0, a list of commands, a value with a leading `/` rejected at registration, `get_me` called once, for both
     bots.
-  [ ] `text=` and `regexp=` (DEC-050): `text=` exact match of the message text (a list value is OR), `regexp=`
+  - [ ] `text=` and `regexp=` (DEC-050): `text=` exact match of the message text (a list value is OR), `regexp=`
     `re.search` on the text with a `str` or a compiled `re.Pattern` (a list is OR); a message without text never
     matches. Whether captions are matched, regexp flags for a `str` pattern and the decorators that accept them are
     left to this item's own DEC entry. Verified by tests for both bots over recorded message samples: `text=` exact
