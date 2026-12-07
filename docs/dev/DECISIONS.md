@@ -1307,3 +1307,34 @@ under the same naming rule (`answer_widget`).
 methods' parameters differ); `answer_callback_query` and the like (the spec methods own those names, API rule 1);
 `text` positional on `answer_callback` (optional at 10.5, an exception to API rule 2 that DEC-034 leaves to the
 maintainer).
+
+## DEC-040. Message actions: `forward`, `copy`, `pin`, `unpin`, `react` — `active`
+
+**Names.** `bot.forward(message, chat_id, *, …)` (`forwardMessage`), `bot.copy(message, chat_id, *, …)`
+(`copyMessage`), `bot.pin(message, *, disable_notification=…)` (`pinChatMessage`), `bot.unpin(message)`
+(`unpinChatMessage`) and `bot.react(message, *, reaction=…, is_big=…)` (`setMessageReaction`). The verb alone, as
+`delete` (DEC-038): the object says it is a message. None is a spec method name at 10.5 (those are `forward_message`,
+`copy_message`, `pin_chat_message`, `unpin_chat_message`, `set_message_reaction`). The target is
+`[Message, InaccessibleMessage]` like the edits, so `callback_query.message` passes without narrowing; every method
+needs only the chat and the message id, which `InaccessibleMessage` has.
+
+**Fill** (checked against the 10.5 docs text). For `forward` and `copy` the message is the *source*:
+`from_chat_id` ← `chat.id` ("the chat where the original message was sent") and `message_id` ← `message_id`
+("Message identifier in the chat specified in from_chat_id"). The destination `chat_id` is the method's first required
+parameter and stays positional (`bot.forward(message, admin_chat_id)`); the destination's `message_thread_id` and
+`direct_messages_topic_id` stay keyword-only and are not read from the message, which describes the source, not where
+it goes. `pin` and `unpin` fill `chat_id` ← `chat.id`, `message_id` ← `message_id` and `business_connection_id` ←
+`business_connection_id` ("on behalf of which the message will be pinned / unpinned"; `None` for
+`InaccessibleMessage`). `unpinChatMessage.message_id` is optional ("If not specified, the most recent pinned message
+… will be unpinned"); the shortcut always sends it, so it unpins the given message; unpinning the latest pinned one
+stays `bot.unpin_chat_message(chat_id)`. `react` fills `chat_id` and `message_id`; `setMessageReaction` takes no
+business connection at 10.5.
+
+**`reaction` is keyword-only.** It is optional at 10.5 (an empty or missing list removes the bot's reaction), so
+`bot.react(message, reaction=[ReactionTypeEmoji(emoji="👍")])` per ROADMAP "API rules" 2; making it positional is an
+exception DEC-034 leaves to the maintainer. A one-emoji convenience (`react(message, "👍")`) would be a hand-written
+option outside the fill grammar and is not added.
+
+**Rejected.** `forward_to` / `copy_to` (the destination is already the first positional argument, and `reply_to` /
+`answer_to` read the chat from the message, so `_to` would suggest the wrong direction); a `Message`-only target (see
+DEC-038); filling the destination topic from the source message (it belongs to the source chat).

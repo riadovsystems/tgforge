@@ -245,3 +245,43 @@ shortcuts:
     fill:
       pre_checkout_query_id: id
     doc: Answer a pre-checkout query (confirm or reject the order before payment).
+  # --- Forwarding, copying, pinning and reacting to a message (DEC-040) ------------------------------------------
+  # The message is the source; forward / copy send it to the chat_id argument (topic and direct-messages topic of
+  # the destination stay keyword-only parameters). Targets include InaccessibleMessage as for the edits (DEC-038).
+  - name: forward
+    method: forwardMessage
+    target: [Message, InaccessibleMessage]
+    fill:
+      from_chat_id: chat.id
+      message_id: message_id
+    doc: Forward a message to another chat.
+  - name: copy
+    method: copyMessage
+    target: [Message, InaccessibleMessage]
+    fill:
+      from_chat_id: chat.id
+      message_id: message_id
+    doc: Copy a message to another chat, without a link to the original.
+  - name: pin
+    method: pinChatMessage
+    target: [Message, InaccessibleMessage]
+    fill:
+      business_connection_id: business_connection_id
+      chat_id: chat.id
+      message_id: message_id
+    doc: Pin a message in its chat.
+  - name: unpin
+    method: unpinChatMessage
+    target: [Message, InaccessibleMessage]
+    fill:
+      business_connection_id: business_connection_id
+      chat_id: chat.id
+      message_id: message_id
+    doc: Unpin a message in its chat.
+  - name: react
+    method: setMessageReaction
+    target: [Message, InaccessibleMessage]
+    fill:
+      chat_id: chat.id
+      message_id: message_id
+    doc: Set (or, with no reaction, remove) the bot's reaction on a message.

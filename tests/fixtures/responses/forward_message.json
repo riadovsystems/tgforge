@@ -1,0 +1,32 @@
+{
+  "ok": true,
+  "result": {
+    "message_id": 9152,
+    "message_thread_id": 9021,
+    "from": {
+      "id": 7301846529,
+      "is_bot": true,
+      "first_name": "Order Desk",
+      "username": "order_desk_bot"
+    },
+    "chat": {
+      "id": -1002387461920,
+      "type": "supergroup",
+      "title": "tgforge support",
+      "is_forum": true
+    },
+    "date": 1765112500,
+    "is_topic_message": true,
+    "forward_origin": {
+      "type": "user",
+      "date": 1764847000,
+      "sender_user": {
+        "id": 384719265,
+        "is_bot": false,
+        "first_name": "Taras",
+        "username": "taras_m"
+      }
+    },
+    "text": "Hi! What can you do?"
+  }
+}

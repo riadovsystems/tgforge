@@ -227,7 +227,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     keep only their generated form). Regenerate. Verified by request-body tests for both bots on recorded and hand-built
     queries: `answer_callback(cb)`, `answer_callback(cb, text="Done", show_alert=True)`, `answer_inline` with two
     results, `answer_pre_checkout(q, True)` / with `error_message`.
-  - [ ] More message actions: `forward` and `copy` (`forwardMessage` / `copyMessage` to a `chat_id` argument,
+  - [x] More message actions: `forward` and `copy` (`forwardMessage` / `copyMessage` to a `chat_id` argument,
     `from_chat_id` ← `chat.id`, `message_id` ← `message_id`), `pin` / `unpin` (`pinChatMessage` /
     `unpinChatMessage`, with `business_connection_id`), `react` (`setMessageReaction`). Names final in a DEC entry.
     Regenerate. Verified by request-body tests for both bots, including a business message for `pin`.

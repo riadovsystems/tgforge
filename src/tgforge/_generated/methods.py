@@ -6372,6 +6372,204 @@ class Methods:
             pre_checkout_query_id=pre_checkout_query.id, ok=ok, error_message=error_message
         )
 
+    def forward(
+        self,
+        message: Message | InaccessibleMessage,
+        /,
+        chat_id: int | str,
+        *,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        video_start_timestamp: int | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+    ) -> Message:
+        """Forward a message to another chat.
+
+        From ``message``:
+        - from_chat_id: ``message.chat.id``
+        - message_id: ``message.message_id``
+
+        Parameters:
+        - chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the
+          format @username
+        - message_thread_id: Optional. Unique identifier for the target message thread (topic) of a forum; for forum
+          supergroups and private chats of bots with forum topic mode enabled only
+        - direct_messages_topic_id: Optional. Identifier of the direct messages topic to which the message will be
+          forwarded; required if the message is forwarded to a direct messages chat
+        - video_start_timestamp: Optional. New start timestamp for the forwarded video in the message
+        - disable_notification: Optional. Sends the message silently. Users will receive a notification with no sound.
+        - protect_content: Optional. Protects the contents of the forwarded message from forwarding and saving
+        - message_effect_id: Optional. Unique identifier of the message effect to be added to the message; only
+          available when forwarding to private chats
+        - suggested_post_parameters: Optional. A JSON-serialized object containing the parameters of the suggested post
+          to send; for direct messages chats only
+
+        Calls :meth:`forward_message` (forwardMessage): https://core.telegram.org/bots/api#forwardmessage
+        """
+        return self.forward_message(
+            chat_id=chat_id,
+            from_chat_id=message.chat.id,
+            message_id=message.message_id,
+            message_thread_id=message_thread_id,
+            direct_messages_topic_id=direct_messages_topic_id,
+            video_start_timestamp=video_start_timestamp,
+            disable_notification=disable_notification,
+            protect_content=protect_content,
+            message_effect_id=message_effect_id,
+            suggested_post_parameters=suggested_post_parameters,
+        )
+
+    def copy(
+        self,
+        message: Message | InaccessibleMessage,
+        /,
+        chat_id: int | str,
+        *,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        video_start_timestamp: int | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+    ) -> MessageId:
+        """Copy a message to another chat, without a link to the original.
+
+        From ``message``:
+        - from_chat_id: ``message.chat.id``
+        - message_id: ``message.message_id``
+
+        Parameters:
+        - chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the
+          format @username
+        - message_thread_id: Optional. Unique identifier for the target message thread (topic) of a forum; for forum
+          supergroups and private chats of bots with forum topic mode enabled only
+        - direct_messages_topic_id: Optional. Identifier of the direct messages topic to which the message will be sent;
+          required if the message is sent to a direct messages chat
+        - video_start_timestamp: Optional. New start timestamp for the copied video in the message
+        - caption: Optional. New caption for media, 0-1024 characters after entities parsing. If not specified, the
+          original caption is kept.
+        - parse_mode: Optional. Mode for parsing entities in the new caption. See formatting options for more details.
+        - caption_entities: Optional. A JSON-serialized list of special entities that appear in the new caption, which
+          can be specified instead of parse_mode
+        - show_caption_above_media: Optional. Pass True if the caption must be shown above the message media. Ignored if
+          a new caption isn't specified.
+        - disable_notification: Optional. Sends the message silently. Users will receive a notification with no sound.
+        - protect_content: Optional. Protects the contents of the sent message from forwarding and saving
+        - allow_paid_broadcast: Optional. Pass True to allow up to 1000 messages per second, ignoring broadcasting
+          limits for a fee of 0.1 Telegram Stars per message. The relevant Stars will be withdrawn from the bot's
+          balance.
+        - message_effect_id: Optional. Unique identifier of the message effect to be added to the message; only
+          available when copying to private chats
+        - suggested_post_parameters: Optional. A JSON-serialized object containing the parameters of the suggested post
+          to send; for direct messages chats only. If the message is sent as a reply to another suggested post, then
+          that suggested post is automatically declined.
+        - reply_parameters: Optional. Description of the message to reply to
+        - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
+          reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
+
+        Calls :meth:`copy_message` (copyMessage): https://core.telegram.org/bots/api#copymessage
+        """
+        return self.copy_message(
+            chat_id=chat_id,
+            from_chat_id=message.chat.id,
+            message_id=message.message_id,
+            message_thread_id=message_thread_id,
+            direct_messages_topic_id=direct_messages_topic_id,
+            video_start_timestamp=video_start_timestamp,
+            caption=caption,
+            parse_mode=parse_mode,
+            caption_entities=caption_entities,
+            show_caption_above_media=show_caption_above_media,
+            disable_notification=disable_notification,
+            protect_content=protect_content,
+            allow_paid_broadcast=allow_paid_broadcast,
+            message_effect_id=message_effect_id,
+            suggested_post_parameters=suggested_post_parameters,
+            reply_parameters=reply_parameters,
+            reply_markup=reply_markup,
+        )
+
+    def pin(
+        self, message: Message | InaccessibleMessage, /, *, disable_notification: bool | None = None
+    ) -> Literal[True]:
+        """Pin a message in its chat.
+
+        From ``message``:
+        - business_connection_id: ``message.business_connection_id`` for Message; ``None`` for InaccessibleMessage
+        - chat_id: ``message.chat.id``
+        - message_id: ``message.message_id``
+
+        Parameters:
+        - disable_notification: Optional. Pass True if it is not necessary to send a notification to all chat members
+          about the new pinned message. Notifications are always disabled in channels and private chats.
+
+        Calls :meth:`pin_chat_message` (pinChatMessage): https://core.telegram.org/bots/api#pinchatmessage
+        """
+        business_connection_id = None
+        if isinstance(message, Message):
+            business_connection_id = message.business_connection_id
+        return self.pin_chat_message(
+            chat_id=message.chat.id,
+            message_id=message.message_id,
+            business_connection_id=business_connection_id,
+            disable_notification=disable_notification,
+        )
+
+    def unpin(self, message: Message | InaccessibleMessage, /) -> Literal[True]:
+        """Unpin a message in its chat.
+
+        From ``message``:
+        - business_connection_id: ``message.business_connection_id`` for Message; ``None`` for InaccessibleMessage
+        - chat_id: ``message.chat.id``
+        - message_id: ``message.message_id``
+
+        Calls :meth:`unpin_chat_message` (unpinChatMessage): https://core.telegram.org/bots/api#unpinchatmessage
+        """
+        business_connection_id = None
+        if isinstance(message, Message):
+            business_connection_id = message.business_connection_id
+        return self.unpin_chat_message(
+            chat_id=message.chat.id, business_connection_id=business_connection_id, message_id=message.message_id
+        )
+
+    def react(
+        self,
+        message: Message | InaccessibleMessage,
+        /,
+        *,
+        reaction: Sequence[ReactionType] | None = None,
+        is_big: bool | None = None,
+    ) -> Literal[True]:
+        """Set (or, with no reaction, remove) the bot's reaction on a message.
+
+        From ``message``:
+        - chat_id: ``message.chat.id``
+        - message_id: ``message.message_id``
+
+        Parameters:
+        - reaction: Optional. A JSON-serialized list of reaction types to set on the message. Currently, as non-premium
+          users, bots can set up to one reaction per message. A custom emoji reaction can be used if it is either
+          already present on the message or explicitly allowed by chat administrators. Paid reactions can't be used by
+          bots.
+        - is_big: Optional. Pass True to set the reaction with a big animation
+
+        Calls :meth:`set_message_reaction` (setMessageReaction): https://core.telegram.org/bots/api#setmessagereaction
+        """
+        return self.set_message_reaction(
+            chat_id=message.chat.id, message_id=message.message_id, reaction=reaction, is_big=is_big
+        )
+
 
 class AsyncMethods:
     """Every Bot API method as an ``async`` method: names and parameters as in the docs, in snake_case (DEC-017).
@@ -12648,4 +12846,202 @@ class AsyncMethods:
         """
         return await self.answer_pre_checkout_query(
             pre_checkout_query_id=pre_checkout_query.id, ok=ok, error_message=error_message
+        )
+
+    async def forward(
+        self,
+        message: Message | InaccessibleMessage,
+        /,
+        chat_id: int | str,
+        *,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        video_start_timestamp: int | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+    ) -> Message:
+        """Forward a message to another chat.
+
+        From ``message``:
+        - from_chat_id: ``message.chat.id``
+        - message_id: ``message.message_id``
+
+        Parameters:
+        - chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the
+          format @username
+        - message_thread_id: Optional. Unique identifier for the target message thread (topic) of a forum; for forum
+          supergroups and private chats of bots with forum topic mode enabled only
+        - direct_messages_topic_id: Optional. Identifier of the direct messages topic to which the message will be
+          forwarded; required if the message is forwarded to a direct messages chat
+        - video_start_timestamp: Optional. New start timestamp for the forwarded video in the message
+        - disable_notification: Optional. Sends the message silently. Users will receive a notification with no sound.
+        - protect_content: Optional. Protects the contents of the forwarded message from forwarding and saving
+        - message_effect_id: Optional. Unique identifier of the message effect to be added to the message; only
+          available when forwarding to private chats
+        - suggested_post_parameters: Optional. A JSON-serialized object containing the parameters of the suggested post
+          to send; for direct messages chats only
+
+        Calls :meth:`forward_message` (forwardMessage): https://core.telegram.org/bots/api#forwardmessage
+        """
+        return await self.forward_message(
+            chat_id=chat_id,
+            from_chat_id=message.chat.id,
+            message_id=message.message_id,
+            message_thread_id=message_thread_id,
+            direct_messages_topic_id=direct_messages_topic_id,
+            video_start_timestamp=video_start_timestamp,
+            disable_notification=disable_notification,
+            protect_content=protect_content,
+            message_effect_id=message_effect_id,
+            suggested_post_parameters=suggested_post_parameters,
+        )
+
+    async def copy(
+        self,
+        message: Message | InaccessibleMessage,
+        /,
+        chat_id: int | str,
+        *,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        video_start_timestamp: int | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+    ) -> MessageId:
+        """Copy a message to another chat, without a link to the original.
+
+        From ``message``:
+        - from_chat_id: ``message.chat.id``
+        - message_id: ``message.message_id``
+
+        Parameters:
+        - chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the
+          format @username
+        - message_thread_id: Optional. Unique identifier for the target message thread (topic) of a forum; for forum
+          supergroups and private chats of bots with forum topic mode enabled only
+        - direct_messages_topic_id: Optional. Identifier of the direct messages topic to which the message will be sent;
+          required if the message is sent to a direct messages chat
+        - video_start_timestamp: Optional. New start timestamp for the copied video in the message
+        - caption: Optional. New caption for media, 0-1024 characters after entities parsing. If not specified, the
+          original caption is kept.
+        - parse_mode: Optional. Mode for parsing entities in the new caption. See formatting options for more details.
+        - caption_entities: Optional. A JSON-serialized list of special entities that appear in the new caption, which
+          can be specified instead of parse_mode
+        - show_caption_above_media: Optional. Pass True if the caption must be shown above the message media. Ignored if
+          a new caption isn't specified.
+        - disable_notification: Optional. Sends the message silently. Users will receive a notification with no sound.
+        - protect_content: Optional. Protects the contents of the sent message from forwarding and saving
+        - allow_paid_broadcast: Optional. Pass True to allow up to 1000 messages per second, ignoring broadcasting
+          limits for a fee of 0.1 Telegram Stars per message. The relevant Stars will be withdrawn from the bot's
+          balance.
+        - message_effect_id: Optional. Unique identifier of the message effect to be added to the message; only
+          available when copying to private chats
+        - suggested_post_parameters: Optional. A JSON-serialized object containing the parameters of the suggested post
+          to send; for direct messages chats only. If the message is sent as a reply to another suggested post, then
+          that suggested post is automatically declined.
+        - reply_parameters: Optional. Description of the message to reply to
+        - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
+          reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
+
+        Calls :meth:`copy_message` (copyMessage): https://core.telegram.org/bots/api#copymessage
+        """
+        return await self.copy_message(
+            chat_id=chat_id,
+            from_chat_id=message.chat.id,
+            message_id=message.message_id,
+            message_thread_id=message_thread_id,
+            direct_messages_topic_id=direct_messages_topic_id,
+            video_start_timestamp=video_start_timestamp,
+            caption=caption,
+            parse_mode=parse_mode,
+            caption_entities=caption_entities,
+            show_caption_above_media=show_caption_above_media,
+            disable_notification=disable_notification,
+            protect_content=protect_content,
+            allow_paid_broadcast=allow_paid_broadcast,
+            message_effect_id=message_effect_id,
+            suggested_post_parameters=suggested_post_parameters,
+            reply_parameters=reply_parameters,
+            reply_markup=reply_markup,
+        )
+
+    async def pin(
+        self, message: Message | InaccessibleMessage, /, *, disable_notification: bool | None = None
+    ) -> Literal[True]:
+        """Pin a message in its chat.
+
+        From ``message``:
+        - business_connection_id: ``message.business_connection_id`` for Message; ``None`` for InaccessibleMessage
+        - chat_id: ``message.chat.id``
+        - message_id: ``message.message_id``
+
+        Parameters:
+        - disable_notification: Optional. Pass True if it is not necessary to send a notification to all chat members
+          about the new pinned message. Notifications are always disabled in channels and private chats.
+
+        Calls :meth:`pin_chat_message` (pinChatMessage): https://core.telegram.org/bots/api#pinchatmessage
+        """
+        business_connection_id = None
+        if isinstance(message, Message):
+            business_connection_id = message.business_connection_id
+        return await self.pin_chat_message(
+            chat_id=message.chat.id,
+            message_id=message.message_id,
+            business_connection_id=business_connection_id,
+            disable_notification=disable_notification,
+        )
+
+    async def unpin(self, message: Message | InaccessibleMessage, /) -> Literal[True]:
+        """Unpin a message in its chat.
+
+        From ``message``:
+        - business_connection_id: ``message.business_connection_id`` for Message; ``None`` for InaccessibleMessage
+        - chat_id: ``message.chat.id``
+        - message_id: ``message.message_id``
+
+        Calls :meth:`unpin_chat_message` (unpinChatMessage): https://core.telegram.org/bots/api#unpinchatmessage
+        """
+        business_connection_id = None
+        if isinstance(message, Message):
+            business_connection_id = message.business_connection_id
+        return await self.unpin_chat_message(
+            chat_id=message.chat.id, business_connection_id=business_connection_id, message_id=message.message_id
+        )
+
+    async def react(
+        self,
+        message: Message | InaccessibleMessage,
+        /,
+        *,
+        reaction: Sequence[ReactionType] | None = None,
+        is_big: bool | None = None,
+    ) -> Literal[True]:
+        """Set (or, with no reaction, remove) the bot's reaction on a message.
+
+        From ``message``:
+        - chat_id: ``message.chat.id``
+        - message_id: ``message.message_id``
+
+        Parameters:
+        - reaction: Optional. A JSON-serialized list of reaction types to set on the message. Currently, as non-premium
+          users, bots can set up to one reaction per message. A custom emoji reaction can be used if it is either
+          already present on the message or explicitly allowed by chat administrators. Paid reactions can't be used by
+          bots.
+        - is_big: Optional. Pass True to set the reaction with a big animation
+
+        Calls :meth:`set_message_reaction` (setMessageReaction): https://core.telegram.org/bots/api#setmessagereaction
+        """
+        return await self.set_message_reaction(
+            chat_id=message.chat.id, message_id=message.message_id, reaction=reaction, is_big=is_big
         )
