@@ -1607,6 +1607,16 @@ CHAT_TYPE_VALUES = "CHAT_TYPE_VALUES"
 """``handlers.py`` table: kind → the values ``chat_type=`` accepts on its decorator (DEC-053)."""
 KIND_FILTERS = "KIND_FILTERS"
 """``handlers.py`` table: kind → the filters its decorator takes, in signature order (DEC-042, DEC-053)."""
+USER_PATHS = "USER_PATHS"
+"""``handlers.py`` table: kind → attribute paths of the author (a ``User``) of its payload, tried in order (DEC-067)."""
+CHAT_PATHS = "CHAT_PATHS"
+"""``handlers.py`` table: kind → attribute paths of the chat (a ``Chat``) of its payload, tried in order (DEC-067)."""
+CONTEXT_CLASS = "Context"
+"""``tgforge.context.Context``: the optional extra positional argument of handlers (DEC-067)."""
+HANDLER_SHAPE = "_Handler"
+"""``handlers.py`` alias: a sync handler of a payload, ``(payload)`` or ``(payload, ctx)`` (DEC-067)."""
+ASYNC_HANDLER_SHAPE = "_AsyncHandler"
+"""``handlers.py`` alias: an async handler of a payload, ``(payload)`` or ``(payload, ctx)`` (DEC-067)."""
 _HANDLERS_RESERVED = frozenset(
     {
         "Any",
@@ -1614,7 +1624,9 @@ _HANDLERS_RESERVED = frozenset(
         "Callable",
         "Final",
         "Sequence",
+        "TypeAlias",
         "TypeVar",
+        CONTEXT_CLASS,
         "UpdateKind",
         "get_args",
         "re",
@@ -1624,10 +1636,17 @@ _HANDLERS_RESERVED = frozenset(
         CHAT_TYPE_PATHS,
         CHAT_TYPE_VALUES,
         KIND_FILTERS,
+        USER_PATHS,
+        CHAT_PATHS,
     }
 )
 CHAT_TYPE = "Chat"
 """The type whose ``type`` field is the chat type of ``chat_type=`` (DEC-053)."""
+USER_TYPE = "User"
+"""The type of the author of an update: ``ctx.user`` (DEC-067, DEC-068)."""
+AUTHOR_FIELDS = ("from", "user")
+"""Payload fields of type ``User`` that name the author of an update, by preference: ``from`` (a message, a query, a
+member update) over ``user`` (a reaction, a poll answer, a business connection) (DEC-067)."""
 
 
 class ChatTypePlan(NamedTuple):
@@ -1654,12 +1673,7 @@ def chat_type_plans(spec: Spec) -> dict[str, ChatTypePlan]:
     aliases = {(alias.owner, alias.field): alias for alias in enum_aliases(spec)}
 
     def has_chat(type_name: str) -> bool:
-        typedef = by_name.get(type_name)
-        if typedef is None:
-            return False
-        if typedef.members:
-            return all(has_chat(member) for member in typedef.members)
-        return any(f.name == "chat" and f.type == TypeName(name=CHAT_TYPE) for f in typedef.fields)
+        return _has_chat(by_name, type_name)
 
     plans: dict[str, ChatTypePlan] = {}
     for kind in update_kinds(spec):
@@ -1689,6 +1703,58 @@ def chat_type_plans(spec: Spec) -> dict[str, ChatTypePlan]:
             raise GenerationError(f"{where}: no alias covers the values of every chat type source")
         plans[kind.name] = ChatTypePlan(tuple(paths), widest.name)
     return plans
+
+
+def _has_chat(by_name: dict[str, TypeDef], type_name: str) -> bool:
+    """``type_name`` has a field ``chat`` of type ``Chat``; a union, when every member has one."""
+    typedef = by_name.get(type_name)
+    if typedef is None:
+        return False
+    if typedef.members:
+        return all(_has_chat(by_name, member) for member in typedef.members)
+    return any(f.name == "chat" and f.type == TypeName(name=CHAT_TYPE) for f in typedef.fields)
+
+
+def user_paths(spec: Spec) -> dict[str, tuple[tuple[str, ...], ...]]:
+    """Update kind → attribute paths from its payload to the author of the update, for ``ctx.user`` (DEC-067).
+
+    The first field of :data:`AUTHOR_FIELDS` the payload has with type ``User`` (``from_user`` of a ``Message`` or a
+    ``CallbackQuery``, ``user`` of a ``PollAnswer``). Kinds whose payload has neither (``poll``, ``chat_boost``) are
+    left out: their updates have no author. Other users of a payload (``via_bot``, ``new_chat_members``) are not the
+    author and play no part.
+    """
+    by_name = {t.name: t for t in spec.types}
+    paths: dict[str, tuple[tuple[str, ...], ...]] = {}
+    for kind in update_kinds(spec):
+        fields = {item.name: item for item in by_name[kind.payload].fields}
+        for name in AUTHOR_FIELDS:
+            item = fields.get(name)
+            if item is not None and item.type == TypeName(name=USER_TYPE):
+                paths[kind.name] = ((python_name(name),),)
+                break
+    return paths
+
+
+def chat_paths(spec: Spec) -> dict[str, tuple[tuple[str, ...], ...]]:
+    """Update kind → attribute paths from its payload to the chat the update belongs to, for ``ctx.chat`` (DEC-067).
+
+    The chat sources of :func:`chat_type_plans` without its ``chat_type`` string: a field ``chat`` of type ``Chat``,
+    then a field ``message`` whose type (every member of a union) has one (``CallbackQuery``). Kinds with neither
+    (``inline_query``, ``poll``) are left out.
+    """
+    by_name = {t.name: t for t in spec.types}
+    paths: dict[str, tuple[tuple[str, ...], ...]] = {}
+    for kind in update_kinds(spec):
+        fields = {item.name: item for item in by_name[kind.payload].fields}
+        found: list[tuple[str, ...]] = []
+        if _has_chat(by_name, kind.payload):
+            found.append(("chat",))
+        message = fields.get("message")
+        if message is not None and isinstance(message.type, TypeName) and _has_chat(by_name, message.type.name):
+            found.append(("message", "chat"))
+        if found:
+            paths[kind.name] = tuple(found)
+    return paths
 
 
 CALLBACK_QUERY_TYPE = "CallbackQuery"
@@ -1767,7 +1833,8 @@ def decorator_names(spec: Spec) -> list[str]:
 def _handler_var(payload: str, *, sync: bool) -> str:
     """The private ``TypeVar`` of a handler of ``payload``: ``_MessageHandler`` / ``_AsyncMessageHandler``.
 
-    ``Router`` uses the sync one: its bound ``Callable[[Payload], object]`` admits both kinds (DEC-058)."""
+    Bound to ``_Handler[Payload]`` / ``_AsyncHandler[Payload]``: ``(payload)`` or ``(payload, ctx)`` (DEC-067).
+    ``Router`` uses the sync one: its results are ``object``, which admits both kinds (DEC-058)."""
     return f"_{'' if sync else 'Async'}{payload}Handler"
 
 
@@ -1783,18 +1850,21 @@ def _decorator_doc(kind: UpdateKindPlan, description: str, filters: list[str], *
         "router": "a plain ``def``, or also an ``async def`` (awaited) when the router is included into ``AsyncBot``",
     }[flavour]
     errors = (
-        "a handler that does not take exactly one positional argument raises ``TypeError`` here; a handler or "
-        "``func=`` of the wrong kind raises it when the router is included (DEC-058), not when an update arrives."
+        "a handler that does not take one or two positional arguments (the second without a default) raises "
+        "``TypeError`` here; a handler or ``func=`` of the wrong kind raises it when the router is included "
+        "(DEC-058), not when an update arrives."
         if flavour == "router"
-        else "a handler of the wrong kind or one that does not take exactly one positional argument raises "
-        "``TypeError`` here, not when an update arrives."
+        else "a handler of the wrong kind or one that does not take one or two positional arguments (the second "
+        "without a default) raises ``TypeError`` here, not when an update arrives."
     )
     lines = [
         f"Register a handler of ``{kind.name}`` updates: {description.strip()}",
         "",
-        f"The handler is {handler} taking the ``{kind.payload}``, the value of ``Update.{kind.name}``. Handlers of a "
-        "kind are tried in registration order; the first whose filters all pass handles the update and no other "
-        f"handler is tried (DEC-041). The decorator returns the handler unchanged; {errors}",
+        f"The handler is {handler} taking the ``{kind.payload}``, the value of ``Update.{kind.name}``, and "
+        "optionally a second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed "
+        "only when declared (DEC-067). Handlers of a kind are tried in registration order; the first whose filters "
+        f"all pass handles the update and no other handler is tried (DEC-041). The decorator returns the handler "
+        f"unchanged; {errors}",
         "",
         "Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):",
     ]
@@ -1841,8 +1911,8 @@ def _decorator_doc(kind: UpdateKindPlan, description: str, filters: list[str], *
             "(DEC-057)."
         )
     lines += [
-        f"- func: Optional. A callable taking the ``{kind.payload}``; the handler runs only if it returns a true "
-        f"value. It is {func}, and runs after the other filters.",
+        f"- func: Optional. A callable taking the ``{kind.payload}`` (never ``ctx``); the handler runs only if it "
+        f"returns a true value. It is {func}, and runs after the other filters.",
         "",
         docs_url(UPDATE_TYPE),
     ]
@@ -1887,8 +1957,8 @@ def _handlers_class(
     if flavour == "router":
         about = (
             "``on_<kind>`` decorators, one per update kind (DEC-041), for a ``Router``: handlers take the payload of "
-            "the update and are plain ``def`` (for ``Bot``) or ``async def`` (for ``AsyncBot``) functions, checked "
-            "when included into a bot (DEC-058).\n\n"
+            "the update (and ``ctx`` when they declare it, DEC-067) and are plain ``def`` (for ``Bot``) or "
+            "``async def`` (for ``AsyncBot``) functions, checked when included into a bot (DEC-058).\n\n"
             "Each decorator passes its kind and filters to :meth:`_register`, which the router implements; the "
             "decorators are the same as the bots' (registration does no I/O)."
         )
@@ -1896,7 +1966,7 @@ def _handlers_class(
         handler = "plain ``def``" if flavour == "sync" else "``async def``"
         about = (
             f"``on_<kind>`` decorators, one per update kind (DEC-041): handlers are {handler} functions taking the "
-            "payload of the update.\n\n"
+            "payload of the update, and ``ctx`` when they declare it (DEC-067).\n\n"
             "Each decorator passes its kind and filters to :meth:`_register`, which the bot implements; the "
             "decorators themselves are plain methods on both bots (registration does no I/O)."
         )
@@ -1958,16 +2028,30 @@ def _render_handlers(spec: Spec) -> str:
     descriptions = {item.name: " ".join(item.description.split()) for item in update.fields}
     chat = chat_type_plans(spec)
     filters = kind_filters(spec)
+    authors = user_paths(spec)
+    chats = chat_paths(spec)
     enum_names = sorted(
         {plan.alias for plan in chat.values()} | ({CONTENT_ALIAS} if message_content_fields(spec) else set())
     )
     payloads = list(dict.fromkeys(kind.payload for kind in kinds))  # docs order of first use, no duplicates
+    shapes = [
+        _wrap_union(
+            f"{shape}: TypeAlias = ",
+            [f"Callable[[_Payload], {returns}]", f"Callable[[_Payload, {CONTEXT_CLASS}[Any]], {returns}]"],
+            0,
+        )
+        + docstring(f"{about}: ``(payload)`` or ``(payload, ctx)``, ``ctx`` passed only when declared (DEC-067).")
+        for shape, returns, about in (
+            (HANDLER_SHAPE, "object", "A handler of ``Bot`` or of a ``Router``"),
+            (ASYNC_HANDLER_SHAPE, "Awaitable[object]", "A handler of ``AsyncBot``"),
+        )
+    ]
     variables: list[str] = []
     for sync in (True, False):
-        returns = "object" if sync else "Awaitable[object]"
+        shape = HANDLER_SHAPE if sync else ASYNC_HANDLER_SHAPE
         for payload in payloads:
             var = _handler_var(payload, sync=sync)
-            bound = f"bound=Callable[[{payload}], {returns}]"
+            bound = f"bound={shape}[{payload}]"
             variables.append(_signature(f"{var} = TypeVar(", [string_literal(var), bound], ")", 0))
     tables = [
         _table(
@@ -1991,6 +2075,22 @@ def _render_handlers(spec: Spec) -> str:
             "The values ``chat_type=`` accepts on each decorator that has it: those of its annotation (DEC-053).",
             [(kind, f"get_args({plan.alias})") for kind, plan in chat.items()],
         ),
+        "\n",
+        _table(
+            USER_PATHS,
+            "dict[UpdateKind, tuple[tuple[str, ...], ...]]",
+            "Attribute paths from the payload to the author of the update (a ``User``), tried in order; the first "
+            "value that is not ``None`` is ``ctx.user``. Kinds without an author are absent (DEC-067).",
+            [(kind, _tuple_literal(_strings_literal(path) for path in found)) for kind, found in authors.items()],
+        ),
+        "\n",
+        _table(
+            CHAT_PATHS,
+            "dict[UpdateKind, tuple[tuple[str, ...], ...]]",
+            "Attribute paths from the payload to the chat of the update (a ``Chat``), tried in order; the first value "
+            "that is not ``None`` is ``ctx.chat``. Kinds without a chat are absent (DEC-067).",
+            [(kind, _tuple_literal(_strings_literal(path) for path in found)) for kind, found in chats.items()],
+        ),
     ]
     parts = [
         HEADER,
@@ -2001,23 +2101,30 @@ def _render_handlers(spec: Spec) -> str:
             "included) (DEC-041, DEC-052, DEC-058).\n\n"
             "Each decorator is typed with the payload of its kind (``on_message`` takes a handler of ``Message``), "
             "takes the filters its payload supports as keyword-only arguments and returns the handler unchanged. All "
-            "mixins have the same decorators and parameters. The tables below tell the dispatcher which filters each "
-            "kind takes and where its payload carries the chat type (DEC-053)."
+            "mixins have the same decorators and parameters; a handler may also take ``ctx`` as a second positional "
+            "argument (DEC-067). The tables below tell the dispatcher which filters each kind takes, where its "
+            "payload carries the chat type (DEC-053), and where its author and chat are (``ctx.user`` and "
+            "``ctx.chat``, DEC-067)."
         ),
         "\n",
         "from __future__ import annotations\n",
         "\n",
         "import re\n",
         "from collections.abc import Awaitable, Callable, Sequence\n",
-        "from typing import Any, Final, TypeVar, get_args\n",
+        "from typing import Any, Final, TypeAlias, TypeVar, get_args\n",
         "\n",
         _import_block("tgforge._generated.enums", enum_names),
         _import_block("tgforge._generated.types", payloads),
         "from tgforge._generated.updates import UpdateKind\n",
+        f"from tgforge.context import {CONTEXT_CLASS}\n",
         "\n",
         f'__all__ = ["{HANDLERS_CLASS}", "{ASYNC_HANDLERS_CLASS}", "{ROUTER_HANDLERS_CLASS}"]\n',
         "\n",
         *tables,
+        "\n",
+        '_Payload = TypeVar("_Payload")\n',
+        "\n",
+        "\n".join(shapes),
         "\n",
         *variables,
         "\n\n",

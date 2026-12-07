@@ -26,6 +26,7 @@ from tgforge._generated.handlers import KIND_FILTERS, AsyncHandlers, Handlers, R
 from tgforge._generated.types import Update, dec_hook
 from tgforge._generated.updates import UPDATE_KIND_TYPES, update_kind_payload
 from tgforge.bot import AsyncBot, Bot
+from tgforge.context import Context
 
 ROOT = Path(__file__).resolve().parents[1]
 UPDATES = ROOT / "tests" / "fixtures" / "updates"
@@ -112,8 +113,10 @@ def test_decorator_is_typed_with_the_payload(kind: str) -> None:
         hints = typing.get_type_hints(decorator)
         handler_var = typing.get_args(hints["return"])[0][0]
         assert isinstance(handler_var, typing.TypeVar)
-        arguments, returns = typing.get_args(handler_var.__bound__)
+        one, two = typing.get_args(handler_var.__bound__)  # (payload) or (payload, ctx) (DEC-067)
+        arguments, returns = typing.get_args(one)
         assert arguments == [UPDATE_KIND_TYPES[kind]], mixin.__name__  # type: ignore[index]
+        assert typing.get_args(two) == ([UPDATE_KIND_TYPES[kind], Context[Any]], returns), mixin.__name__  # type: ignore[index]
         if mixin is not AsyncHandlers:  # Router: either kind (DEC-058)
             assert returns is object
         else:
@@ -313,22 +316,30 @@ def test_callable_objects_and_partials_are_checked_by_kind(flavor: Flavor, bot: 
     "source",
     [
         "def h(): ...",
-        "def h(message, ctx): ...",
+        "def h(message, ctx, extra): ...",
         "def h(message, ctx=None): ...",
         "def h(*args): ...",
         "def h(message, *args): ...",
+        "def h(message, ctx, *args): ...",
         "def h(message, *, required): ...",
     ],
 )
 def test_handler_arity_is_checked_at_decoration(flavor: Flavor, bot: Bot | AsyncBot, source: str) -> None:
     namespace: dict[str, Any] = {}
     exec(("async " if flavor.is_async else "") + source, namespace)  # noqa: S102 - fixed test sources
-    with pytest.raises(TypeError, match=r"handler h must take exactly one positional argument, the Message"):
+    with pytest.raises(TypeError, match=r"handler h must take one positional argument, the Message, or two, the"):
         bot.on_message()(namespace["h"])
 
 
 @pytest.mark.parametrize(
-    "source", ["def h(message): ...", "def h(message, /): ...", "def h(message, *, option=1, **extra): ..."]
+    "source",
+    [
+        "def h(message): ...",
+        "def h(message, /): ...",
+        "def h(message, *, option=1, **extra): ...",
+        "def h(message, ctx): ...",
+        "def h(message, ctx, /, *, option=1): ...",
+    ],
 )
 def test_handler_with_one_positional_argument_is_accepted(flavor: Flavor, bot: Bot | AsyncBot, source: str) -> None:
     namespace: dict[str, Any] = {}

@@ -434,8 +434,14 @@ def test_an_error_handler_of_the_wrong_kind_is_rejected(flavor: Flavor, bot: Bot
 
 @pytest.mark.parametrize(
     "signature",
-    [lambda error: None, lambda error, update, extra: None, lambda *args: None, lambda error, update, *, k: None],
-    ids=["one", "three", "varargs", "required keyword"],
+    [
+        lambda error: None,
+        lambda error, update, ctx, extra: None,
+        lambda error, update, ctx=None: None,
+        lambda *args: None,
+        lambda error, update, *, k: None,
+    ],
+    ids=["one", "four", "defaulted ctx", "varargs", "required keyword"],
 )
 def test_an_error_handler_takes_error_and_update(flavor: Flavor, bot: Bot | AsyncBot, signature: Any) -> None:
     function: Any = signature
@@ -445,7 +451,7 @@ def test_an_error_handler_takes_error_and_update(flavor: Flavor, bot: Bot | Asyn
         async def function(*args: Any, **kwargs: Any) -> None: ...
 
         function.__signature__ = inspect.signature(source)  # type: ignore[attr-defined]
-    with pytest.raises(TypeError, match="must take exactly two positional arguments, error and update"):
+    with pytest.raises(TypeError, match="must take two positional arguments, error and update, or three"):
         bot.on_error(function)
 
 

@@ -11,6 +11,11 @@ them pass. Kinds of callables (DEC-052): ``Bot`` takes plain ``def`` handlers an
 ``async def`` handlers and ``func=`` filters of either kind (an awaitable result is awaited). The wrong kind raises
 ``TypeError`` when the decorator runs, naming the callable.
 
+A handler, a middleware or the error handler that declares one more positional parameter than it needs gets ``ctx``
+(DEC-067): the :class:`~tgforge.context.Context` of the update, built the first time one of them asks for it and the
+same object for all of them. Its ``user`` and ``chat`` come from the generated ``USER_PATHS`` and ``CHAT_PATHS``
+tables. Nobody declares it: nothing is built.
+
 ``commands=`` needs the bot's usernames: ``_bot_usernames`` calls ``get_me()`` once, lazily, the first time a command
 that names a bot (``/start@name``) has to be checked, and caches the answer for the life of the bot (DEC-054). A failed
 call is not cached; the error propagates from the filter and the next such command tries again.
@@ -81,8 +86,10 @@ from typing import TYPE_CHECKING, Any, ClassVar, Final, NamedTuple, TypeVar
 import msgspec
 
 from tgforge._generated.errors import ServerError, TooManyRequests
+from tgforge._generated.handlers import CHAT_PATHS, USER_PATHS
 from tgforge._generated.types import BotFullInfo, ChatMember, Update
 from tgforge._generated.updates import UPDATE_KIND_TYPES, UpdateKind, update_kind_payload
+from tgforge.context import Context
 from tgforge.filters import Check, build_checks, is_async, qualified_name
 from tgforge.transport import BadResponse, NetworkError, redact_exception, redact_token
 from tgforge.webhook import (
@@ -185,11 +192,20 @@ _ADMIN_STATUSES: Final = frozenset({"creator", "administrator"})
 """``ChatMember.status`` values that pass ``admin_only=`` (DEC-057)."""
 
 
-_Middleware = TypeVar("_Middleware", bound=Callable[[Update, Callable[[], Any]], object])
-"""A middleware: ``(update, call_next)``; ``call_next()`` returns ``None`` on ``Bot``, an awaitable on ``AsyncBot``."""
+_Middleware = TypeVar(
+    "_Middleware",
+    bound=Callable[[Update, Callable[[], Any]], object] | Callable[[Update, Callable[[], Any], Context[Any]], object],
+)
+"""A middleware: ``(update, call_next)`` or ``(update, call_next, ctx)`` (DEC-067); ``call_next()`` returns ``None``
+on ``Bot``, an awaitable on ``AsyncBot``."""
 
-_ErrorHandler = TypeVar("_ErrorHandler", bound=Callable[[Exception, "Update | None"], object])
-"""An error handler: ``(error, update)``; ``update`` is ``None`` only for an :class:`UndecodableUpdate` without id."""
+_ErrorHandler = TypeVar(
+    "_ErrorHandler",
+    bound=Callable[[Exception, "Update | None"], object]
+    | Callable[[Exception, "Update | None", "Context[Any] | None"], object],
+)
+"""An error handler: ``(error, update)`` or ``(error, update, ctx)`` (DEC-067); ``update`` and ``ctx`` are ``None``
+only for an :class:`UndecodableUpdate` without id."""
 
 
 def _is_admin(member: ChatMember) -> bool:
@@ -197,33 +213,104 @@ def _is_admin(member: ChatMember) -> bool:
 
 
 class _Handler(NamedTuple):
-    """One registered handler with the checks of its filters, in check order (DEC-053)."""
+    """One registered handler with the checks of its filters, in check order (DEC-053), and whether it takes ``ctx``
+    (DEC-067)."""
 
-    callback: Callable[[Any], Any]
+    callback: Callable[..., Any]
     checks: tuple[Check, ...]
+    takes_ctx: bool
 
 
-def _check_arity(handler: Callable[..., Any], payload: str) -> None:
-    """A handler takes exactly one positional argument, the payload; other parameters must be optional keywords."""
-    _check_positional(
-        handler, 1, f"handler {qualified_name(handler)} must take exactly one positional argument, the {payload}"
+class _Wrapper(NamedTuple):
+    """A registered middleware and whether it takes ``ctx`` (DEC-067)."""
+
+    callback: Callable[..., Any]
+    takes_ctx: bool
+
+
+def _check_arity(handler: Callable[..., Any], payload: str) -> bool:
+    """A handler takes the payload and, optionally, ``ctx`` (DEC-052, DEC-067); whether it takes ``ctx``."""
+    return _takes_ctx(
+        handler,
+        1,
+        f"handler {qualified_name(handler)} must take one positional argument, the {payload}, or two, the {payload} "
+        "and ctx",
     )
 
 
-def _check_positional(function: Callable[..., Any], count: int, message: str) -> None:
-    """``function`` takes exactly ``count`` positional arguments and no required keywords; ``TypeError`` otherwise."""
+def _takes_ctx(function: Callable[..., Any], count: int, message: str) -> bool:
+    """``function`` takes ``count`` positional arguments, or ``count + 1`` with ``ctx`` last (DEC-067), and no required
+    keywords; ``TypeError`` otherwise. ``True`` when it takes ``ctx``.
+
+    ``ctx`` is passed by position, so the extra parameter has no default (one with a default would make "is ``ctx``
+    passed?" a question the reader cannot answer); ``*args`` is refused as before. A callable without a readable
+    signature (some builtins) is accepted and gets no ``ctx``.
+    """
     try:
         signature = inspect.signature(function)
     except (TypeError, ValueError):  # no signature to read (some builtins): accepted as it is
-        return
+        return False
     parameters = list(signature.parameters.values())
     positional = [p for p in parameters if p.kind in _POSITIONAL]
     variadic = any(p.kind is inspect.Parameter.VAR_POSITIONAL for p in parameters)
     required_keywords = [
         p.name for p in parameters if p.kind is inspect.Parameter.KEYWORD_ONLY and p.default is inspect.Parameter.empty
     ]
-    if len(positional) != count or variadic or required_keywords:
+    if variadic or required_keywords or len(positional) not in (count, count + 1):
         raise TypeError(f"{message}; its signature is {signature}")
+    if len(positional) == count:
+        return False
+    if positional[-1].default is not inspect.Parameter.empty:
+        raise TypeError(
+            f"{message}; ctx is passed only when declared, so it takes no default; its signature is {signature}"
+        )
+    return True
+
+
+def _first(payload: object, paths: tuple[tuple[str, ...], ...]) -> Any:
+    """The first value that is not ``None`` at one of ``paths`` (attribute names) from ``payload``, or ``None``."""
+    for path in paths:
+        value: Any = payload
+        for name in path:
+            value = getattr(value, name, None)
+            if value is None:
+                break
+        if value is not None:
+            return value
+    return None
+
+
+def _build_context(bot: Any, update: Update) -> Context[Any]:
+    """The :class:`~tgforge.context.Context` of ``update``: its author and chat from the generated tables (DEC-067)."""
+    found = update_kind_payload(update)
+    if found is None:  # a kind this version does not know: nothing to read the author from
+        return Context(bot, update, None, None)
+    kind, payload = found
+    return Context(bot, update, _first(payload, USER_PATHS.get(kind, ())), _first(payload, CHAT_PATHS.get(kind, ())))
+
+
+class _ContextSlot:
+    """The ``Context`` of one update, built the first time a middleware, handler or error handler declares it and
+    shared by all of them (DEC-067)."""
+
+    __slots__ = ("_bot", "_context", "_update")
+
+    def __init__(self, bot: Any, update: Update) -> None:
+        self._bot = bot
+        self._update = update
+        self._context: Context[Any] | None = None
+
+    def get(self) -> Context[Any]:
+        if self._context is None:
+            self._context = _build_context(self._bot, self._update)
+        return self._context
+
+
+def _error_context(bot: Any, update: Update | None, slot: _ContextSlot | None) -> Context[Any] | None:
+    """The ``ctx`` of an error handler: the update's own (``slot``), a new one, or ``None`` without an update."""
+    if update is None:
+        return None
+    return slot.get() if slot is not None else _build_context(bot, update)
 
 
 class _Dispatcher:
@@ -235,8 +322,9 @@ class _Dispatcher:
         self._handlers: dict[str, list[_Handler]] = {}
         self._routers: set[Router] = set()  # every router included, nested ones too (DEC-058)
         self._usernames: frozenset[str] | None = None  # filled by the first _bot_usernames (DEC-054)
-        self._middlewares: list[Callable[..., Any]] = []  # registration order, the first outermost (DEC-043)
+        self._middlewares: list[_Wrapper] = []  # registration order, the first outermost (DEC-043)
         self._error_handler: Callable[..., Any] | None = None  # set once by on_error (DEC-044)
+        self._error_takes_ctx = False  # the error handler declared ctx (DEC-067)
         self._polling = False  # run_polling is running (DEC-046)
         self._webhook = False  # run_webhook is running (DEC-065)
         self._webhook_address: tuple[str, int] | None = None  # where run_webhook listens, once bound (tests read it)
@@ -260,19 +348,24 @@ class _Dispatcher:
         It is called with ``(update, call_next)`` for every update, those of a kind this version does not know and
         those no handler matches included. ``call_next()`` runs the next middleware or, after the last one, the first
         matching handler; it takes no arguments and returns ``None``, and calling it a second time for the same update
-        is a ``RuntimeError``. Not calling it skips the update. The first registered middleware is the outermost. On
-        ``Bot`` it is a plain ``def``; on ``AsyncBot`` an ``async def`` that does ``await call_next()``. The wrong kind,
-        or a function that does not take exactly two positional arguments, is a ``TypeError`` here. Returns the
+        is a ``RuntimeError``. Not calling it skips the update. The first registered middleware is the outermost. A
+        middleware that declares a third positional parameter gets ``ctx``, the :class:`~tgforge.context.Context` of
+        the update, the same object the handler and the error handler get (DEC-067). On ``Bot`` it is a plain ``def``;
+        on ``AsyncBot`` an ``async def`` that does ``await call_next()``. The wrong kind, or a function that does not
+        take two or three positional arguments (the third without a default), is a ``TypeError`` here. Returns the
         middleware unchanged.
         """
         if not callable(middleware):
             raise TypeError(f"middleware decorates a function, not {type(middleware).__name__}")
         self._check_kind(middleware, role="middleware")
         name = qualified_name(middleware)
-        _check_positional(
-            middleware, 2, f"middleware {name} must take exactly two positional arguments, update and call_next"
+        takes_ctx = _takes_ctx(
+            middleware,
+            2,
+            f"middleware {name} must take two positional arguments, update and call_next, or three, update, "
+            "call_next and ctx",
         )
-        self._middlewares.append(middleware)
+        self._middlewares.append(_Wrapper(middleware, takes_ctx))
         return middleware
 
     def on_error(self, handler: _ErrorHandler, /) -> _ErrorHandler:
@@ -286,16 +379,22 @@ class _Dispatcher:
         the ``tgforge.dispatcher`` logger. An exception the error handler raises is logged and contained.
         ``KeyboardInterrupt`` and other ``BaseException`` that are not an ``Exception`` are never caught.
 
+        A third positional parameter gets ``ctx``, the :class:`~tgforge.context.Context` of the update (the one its
+        middleware and handler got), or ``None`` when there is no update (DEC-067).
+
         On ``Bot`` it is a plain ``def``, on ``AsyncBot`` an ``async def``. The wrong kind, a function that does not
-        take exactly two positional arguments, or a second error handler on the same bot is an error here. Returns
-        the handler unchanged.
+        take two or three positional arguments (the third without a default), or a second error handler on the same
+        bot is an error here. Returns the handler unchanged.
         """
         if not callable(handler):
             raise TypeError(f"on_error decorates a function, not {type(handler).__name__}")
         self._check_kind(handler, role="error handler")
         name = qualified_name(handler)
-        _check_positional(
-            handler, 2, f"error handler {name} must take exactly two positional arguments, error and update"
+        takes_ctx = _takes_ctx(
+            handler,
+            2,
+            f"error handler {name} must take two positional arguments, error and update, or three, error, update "
+            "and ctx",
         )
         if self._error_handler is not None:
             raise ValueError(
@@ -303,6 +402,7 @@ class _Dispatcher:
                 f"handler, so {name} would replace it (use isinstance inside one handler to tell errors apart)"
             )
         self._error_handler = handler
+        self._error_takes_ctx = takes_ctx
         return handler
 
     def _log_error(self, error: Exception, update: Update | None) -> None:
@@ -352,8 +452,8 @@ class _Dispatcher:
             if not callable(handler):
                 raise TypeError(f"on_{kind} decorates a function, not {type(handler).__name__}")
             self._check_kind(handler)
-            _check_arity(handler, payload)
-            self._handlers.setdefault(kind, []).append(_Handler(handler, checks))
+            takes_ctx = _check_arity(handler, payload)
+            self._handlers.setdefault(kind, []).append(_Handler(handler, checks, takes_ctx))
             return handler
 
         return register
@@ -379,7 +479,8 @@ class _Dispatcher:
         for registration in router._registrations:
             self._check_kind(registration.handler, where)
             checks = build_checks(self, registration.kind, registration.filters)
-            added.append((registration.kind, _Handler(registration.handler, checks)))
+            takes_ctx = _check_arity(registration.handler, UPDATE_KIND_TYPES[registration.kind].__name__)
+            added.append((registration.kind, _Handler(registration.handler, checks, takes_ctx)))
         for kind, handler in added:
             self._handlers.setdefault(kind, []).append(handler)
         self._routers |= tree
@@ -461,7 +562,7 @@ class _Dispatcher:
         ``AsyncBot``.
         """
         dispatch: Callable[[Update], Any] = self._dispatch  # type: ignore[attr-defined]  # per flavour
-        report: Callable[[Exception, Update | None], Any] = self._report  # type: ignore[attr-defined]  # per flavour
+        report: Callable[..., Any] = self._report  # type: ignore[attr-defined]  # per flavour
         for update in updates:
             yield update.update_id, functools.partial(dispatch, update)
         for error in _undecodable(updates):
@@ -962,24 +1063,31 @@ class _SyncDispatcher(_Dispatcher):
 
         An ``Exception`` escaping the chain goes to the error handler, or is logged (DEC-044); ``False`` then.
         """
+        slot = _ContextSlot(self, update)
         try:
-            return self._run_chain(update)
+            return self._run_chain(update, slot)
         except Exception as error:
-            self._report(error, update)
+            self._report(error, update, slot)
             return False
 
-    def _report(self, error: Exception, update: Update | None) -> None:
-        """Hand ``error`` to the error handler, or log it; an error handler's own exception is logged (DEC-044)."""
+    def _report(self, error: Exception, update: Update | None, slot: _ContextSlot | None = None) -> None:
+        """Hand ``error`` to the error handler, or log it; an error handler's own exception is logged (DEC-044).
+
+        ``slot`` holds the ``ctx`` of the update whose dispatch failed; without it a ``ctx`` is built when declared."""
         handler = self._error_handler
         if handler is None:
             self._log_error(error, update)
             return
         try:
-            _sync_result(handler(error, update), f"error handler {qualified_name(handler)}")
+            if self._error_takes_ctx:
+                result = handler(error, update, _error_context(self, update, slot))
+            else:
+                result = handler(error, update)
+            _sync_result(result, f"error handler {qualified_name(handler)}")
         except Exception as failure:
             self._log_failed_error_handler(failure, error, update)
 
-    def _run_chain(self, update: Update) -> bool:
+    def _run_chain(self, update: Update, slot: _ContextSlot) -> bool:
         """The middleware chain around :meth:`_handle`; exceptions propagate."""
         middlewares = tuple(self._middlewares)
         handled = False
@@ -987,20 +1095,21 @@ class _SyncDispatcher(_Dispatcher):
         def run(index: int) -> None:
             nonlocal handled
             if index == len(middlewares):
-                handled = self._handle(update)
+                handled = self._handle(update, slot)
                 return
-            middleware, called = middlewares[index], []
+            (middleware, takes_ctx), called = middlewares[index], []
 
             def call_next() -> None:
                 _once(called, middleware)
                 run(index + 1)
 
-            _sync_result(middleware(update, call_next), f"middleware {qualified_name(middleware)}")
+            result = middleware(update, call_next, slot.get()) if takes_ctx else middleware(update, call_next)
+            _sync_result(result, f"middleware {qualified_name(middleware)}")
 
         run(0)
         return handled
 
-    def _handle(self, update: Update) -> bool:
+    def _handle(self, update: Update, slot: _ContextSlot) -> bool:
         """Run the first matching handler of ``update`` with its payload; ``False`` if it was skipped (DEC-041)."""
         found = self._candidates(update)
         if found is None:
@@ -1009,7 +1118,8 @@ class _SyncDispatcher(_Dispatcher):
         for handler in handlers:
             if not all(_sync_result(check.test(payload), check.name) for check in handler.checks):
                 continue
-            _sync_result(handler.callback(payload), f"handler {qualified_name(handler.callback)}")
+            result = handler.callback(payload, slot.get()) if handler.takes_ctx else handler.callback(payload)
+            _sync_result(result, f"handler {qualified_name(handler.callback)}")
             return True
         _unmatched(update, kind)
         return False
@@ -1333,24 +1443,30 @@ class _AsyncDispatcher(_Dispatcher):
 
         An ``Exception`` escaping the chain goes to the error handler, or is logged (DEC-044); ``False`` then.
         """
+        slot = _ContextSlot(self, update)
         try:
-            return await self._run_chain(update)
+            return await self._run_chain(update, slot)
         except Exception as error:
-            await self._report(error, update)
+            await self._report(error, update, slot)
             return False
 
-    async def _report(self, error: Exception, update: Update | None) -> None:
-        """Hand ``error`` to the error handler, or log it; an error handler's own exception is logged (DEC-044)."""
+    async def _report(self, error: Exception, update: Update | None, slot: _ContextSlot | None = None) -> None:
+        """Hand ``error`` to the error handler, or log it; an error handler's own exception is logged (DEC-044).
+
+        ``slot`` holds the ``ctx`` of the update whose dispatch failed; without it a ``ctx`` is built when declared."""
         handler = self._error_handler
         if handler is None:
             self._log_error(error, update)
             return
         try:
-            await handler(error, update)
+            if self._error_takes_ctx:
+                await handler(error, update, _error_context(self, update, slot))
+            else:
+                await handler(error, update)
         except Exception as failure:
             self._log_failed_error_handler(failure, error, update)
 
-    async def _run_chain(self, update: Update) -> bool:
+    async def _run_chain(self, update: Update, slot: _ContextSlot) -> bool:
         """The middleware chain around :meth:`_handle`; exceptions propagate."""
         middlewares = tuple(self._middlewares)
         handled = False
@@ -1358,20 +1474,23 @@ class _AsyncDispatcher(_Dispatcher):
         async def run(index: int) -> None:
             nonlocal handled
             if index == len(middlewares):
-                handled = await self._handle(update)
+                handled = await self._handle(update, slot)
                 return
-            middleware, called = middlewares[index], []
+            (middleware, takes_ctx), called = middlewares[index], []
 
             async def call_next() -> None:
                 _once(called, middleware)
                 await run(index + 1)
 
-            await middleware(update, call_next)
+            if takes_ctx:
+                await middleware(update, call_next, slot.get())
+            else:
+                await middleware(update, call_next)
 
         await run(0)
         return handled
 
-    async def _handle(self, update: Update) -> bool:
+    async def _handle(self, update: Update, slot: _ContextSlot) -> bool:
         """Run the first matching handler of ``update`` with its payload; ``False`` if it was skipped (DEC-041)."""
         found = self._candidates(update)
         if found is None:
@@ -1380,7 +1499,10 @@ class _AsyncDispatcher(_Dispatcher):
         for handler in handlers:
             if not await _passes(handler.checks, payload):
                 continue
-            await handler.callback(payload)
+            if handler.takes_ctx:
+                await handler.callback(payload, slot.get())
+            else:
+                await handler.callback(payload)
             return True
         _unmatched(update, kind)
         return False

@@ -1,0 +1,80 @@
+"""``Context``: what a handler, a middleware and the error handler know about the update in hand (DEC-067).
+
+``ctx`` is passed by signature, never by name: a function that declares one more positional parameter than it needs
+gets it, the others do not::
+
+    @bot.on_message(commands="start")
+    def start(message):  # no ctx
+        bot.reply_to(message, "Hi!")
+
+    @bot.on_callback_query(prefix="order:")
+    def order(query, ctx):  # ctx: the Context of this update
+        bot.answer_callback(query, text=f"Hi, {ctx.user.first_name}")
+
+    @bot.middleware
+    def log(update, call_next, ctx): ...
+
+    @bot.on_error
+    def report(error, update, ctx): ...  # ctx is None for an update that could not be read at all
+
+One ``Context`` is built per update, and only when something declared it; the middleware, the handler and the error
+handler of one update get the same object. It holds the bot, the update and the update's author: :attr:`Context.user`
+and :attr:`Context.chat`, ``None`` where the update has none (an inline query has no chat, a channel post no user).
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Generic, TypeVar
+
+if TYPE_CHECKING:
+    from tgforge._generated.types import Chat, Update, User
+    from tgforge.bot import AsyncBot, Bot
+
+__all__ = ["Context"]
+
+_BotT = TypeVar("_BotT", bound="Bot | AsyncBot")
+
+
+class Context(Generic[_BotT]):
+    """The context of one update, passed to handlers, middleware and the error handler that declare it (DEC-067).
+
+    Annotate it with the bot it comes from, ``ctx: Context[Bot]`` or ``ctx: Context[AsyncBot]``, to type
+    :attr:`bot`; an unannotated ``ctx`` works the same. Every attribute is read-only. Built by the bot for each update;
+    user code does not construct it.
+    """
+
+    __slots__ = ("_bot", "_chat", "_update", "_user")
+
+    def __init__(self, bot: _BotT, update: Update, user: User | None, chat: Chat | None, /) -> None:
+        self._bot = bot
+        self._update = update
+        self._user = user
+        self._chat = chat
+
+    @property
+    def bot(self) -> _BotT:
+        """The bot that received the update."""
+        return self._bot
+
+    @property
+    def update(self) -> Update:
+        """The whole update, as the middleware gets it (a handler gets its payload)."""
+        return self._update
+
+    @property
+    def user(self) -> User | None:
+        """The author of the update: ``from_user`` of a message, a callback or inline query and most other kinds,
+        ``user`` of a reaction or a poll answer; ``None`` when the update has none (a channel post, a poll, an update of
+        a kind this version does not know)."""
+        return self._user
+
+    @property
+    def chat(self) -> Chat | None:
+        """The chat the update belongs to: ``chat`` of the payload, or of the message a callback query came from;
+        ``None`` when it has none (an inline query, a callback query from an inline message, a poll answer)."""
+        return self._chat
+
+    def __repr__(self) -> str:
+        user = None if self._user is None else self._user.id
+        chat = None if self._chat is None else self._chat.id
+        return f"<Context of update {self._update.update_id}, user={user}, chat={chat}>"

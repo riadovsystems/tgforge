@@ -5,15 +5,16 @@ kind, checked when the router is included) (DEC-041, DEC-052, DEC-058).
 
 Each decorator is typed with the payload of its kind (``on_message`` takes a handler of ``Message``), takes the filters
 its payload supports as keyword-only arguments and returns the handler unchanged. All mixins have the same decorators
-and parameters. The tables below tell the dispatcher which filters each kind takes and where its payload carries the
-chat type (DEC-053).
+and parameters; a handler may also take ``ctx`` as a second positional argument (DEC-067). The tables below tell the
+dispatcher which filters each kind takes, where its payload carries the chat type (DEC-053), and where its author and
+chat are (``ctx.user`` and ``ctx.chat``, DEC-067).
 """
 
 from __future__ import annotations
 
 import re
 from collections.abc import Awaitable, Callable, Sequence
-from typing import Any, Final, TypeVar, get_args
+from typing import Any, Final, TypeAlias, TypeVar, get_args
 
 from tgforge._generated.enums import ChatType, InlineQueryChatType, MessageContent, WidgetQueryChatType
 from tgforge._generated.types import (
@@ -41,6 +42,7 @@ from tgforge._generated.types import (
     WidgetQuery,
 )
 from tgforge._generated.updates import UpdateKind
+from tgforge.context import Context
 
 __all__ = ["Handlers", "AsyncHandlers", "RouterHandlers"]
 
@@ -125,95 +127,132 @@ CHAT_TYPE_VALUES: Final[dict[UpdateKind, tuple[str, ...]]] = {
 }
 """The values ``chat_type=`` accepts on each decorator that has it: those of its annotation (DEC-053)."""
 
-_MessageHandler = TypeVar("_MessageHandler", bound=Callable[[Message], object])
-_BusinessConnectionHandler = TypeVar("_BusinessConnectionHandler", bound=Callable[[BusinessConnection], object])
-_BusinessMessagesDeletedHandler = TypeVar(
-    "_BusinessMessagesDeletedHandler", bound=Callable[[BusinessMessagesDeleted], object]
+USER_PATHS: Final[dict[UpdateKind, tuple[tuple[str, ...], ...]]] = {
+    "message": (("from_user",),),
+    "edited_message": (("from_user",),),
+    "channel_post": (("from_user",),),
+    "edited_channel_post": (("from_user",),),
+    "business_connection": (("user",),),
+    "business_message": (("from_user",),),
+    "edited_business_message": (("from_user",),),
+    "guest_message": (("from_user",),),
+    "message_reaction": (("user",),),
+    "inline_query": (("from_user",),),
+    "chosen_inline_result": (("from_user",),),
+    "callback_query": (("from_user",),),
+    "widget_query": (("from_user",),),
+    "shared_widget_query": (("from_user",),),
+    "shipping_query": (("from_user",),),
+    "pre_checkout_query": (("from_user",),),
+    "purchased_paid_media": (("from_user",),),
+    "poll_answer": (("user",),),
+    "my_chat_member": (("from_user",),),
+    "chat_member": (("from_user",),),
+    "chat_join_request": (("from_user",),),
+    "managed_bot": (("user",),),
+    "subscription": (("user",),),
+}
+"""Attribute paths from the payload to the author of the update (a ``User``), tried in order; the first value that is
+not ``None`` is ``ctx.user``. Kinds without an author are absent (DEC-067).
+"""
+
+CHAT_PATHS: Final[dict[UpdateKind, tuple[tuple[str, ...], ...]]] = {
+    "message": (("chat",),),
+    "edited_message": (("chat",),),
+    "channel_post": (("chat",),),
+    "edited_channel_post": (("chat",),),
+    "business_message": (("chat",),),
+    "edited_business_message": (("chat",),),
+    "deleted_business_messages": (("chat",),),
+    "guest_message": (("chat",),),
+    "message_reaction": (("chat",),),
+    "message_reaction_count": (("chat",),),
+    "callback_query": (("message", "chat"),),
+    "widget_query": (("chat",),),
+    "my_chat_member": (("chat",),),
+    "chat_member": (("chat",),),
+    "chat_join_request": (("chat",),),
+    "chat_boost": (("chat",),),
+    "removed_chat_boost": (("chat",),),
+    "stopped_message_generation": (("chat",),),
+}
+"""Attribute paths from the payload to the chat of the update (a ``Chat``), tried in order; the first value that is not
+``None`` is ``ctx.chat``. Kinds without a chat are absent (DEC-067).
+"""
+
+_Payload = TypeVar("_Payload")
+
+_Handler: TypeAlias = Callable[[_Payload], object] | Callable[[_Payload, Context[Any]], object]
+"""A handler of ``Bot`` or of a ``Router``: ``(payload)`` or ``(payload, ctx)``, ``ctx`` passed only when declared
+(DEC-067).
+"""
+
+_AsyncHandler: TypeAlias = (
+    Callable[[_Payload], Awaitable[object]] | Callable[[_Payload, Context[Any]], Awaitable[object]]
 )
-_MessageReactionUpdatedHandler = TypeVar(
-    "_MessageReactionUpdatedHandler", bound=Callable[[MessageReactionUpdated], object]
-)
+"""A handler of ``AsyncBot``: ``(payload)`` or ``(payload, ctx)``, ``ctx`` passed only when declared (DEC-067)."""
+
+_MessageHandler = TypeVar("_MessageHandler", bound=_Handler[Message])
+_BusinessConnectionHandler = TypeVar("_BusinessConnectionHandler", bound=_Handler[BusinessConnection])
+_BusinessMessagesDeletedHandler = TypeVar("_BusinessMessagesDeletedHandler", bound=_Handler[BusinessMessagesDeleted])
+_MessageReactionUpdatedHandler = TypeVar("_MessageReactionUpdatedHandler", bound=_Handler[MessageReactionUpdated])
 _MessageReactionCountUpdatedHandler = TypeVar(
-    "_MessageReactionCountUpdatedHandler", bound=Callable[[MessageReactionCountUpdated], object]
+    "_MessageReactionCountUpdatedHandler", bound=_Handler[MessageReactionCountUpdated]
 )
-_InlineQueryHandler = TypeVar("_InlineQueryHandler", bound=Callable[[InlineQuery], object])
-_ChosenInlineResultHandler = TypeVar("_ChosenInlineResultHandler", bound=Callable[[ChosenInlineResult], object])
-_CallbackQueryHandler = TypeVar("_CallbackQueryHandler", bound=Callable[[CallbackQuery], object])
-_WidgetQueryHandler = TypeVar("_WidgetQueryHandler", bound=Callable[[WidgetQuery], object])
-_SharedWidgetQueryHandler = TypeVar("_SharedWidgetQueryHandler", bound=Callable[[SharedWidgetQuery], object])
-_ShippingQueryHandler = TypeVar("_ShippingQueryHandler", bound=Callable[[ShippingQuery], object])
-_PreCheckoutQueryHandler = TypeVar("_PreCheckoutQueryHandler", bound=Callable[[PreCheckoutQuery], object])
-_PaidMediaPurchasedHandler = TypeVar("_PaidMediaPurchasedHandler", bound=Callable[[PaidMediaPurchased], object])
-_PollHandler = TypeVar("_PollHandler", bound=Callable[[Poll], object])
-_PollAnswerHandler = TypeVar("_PollAnswerHandler", bound=Callable[[PollAnswer], object])
-_ChatMemberUpdatedHandler = TypeVar("_ChatMemberUpdatedHandler", bound=Callable[[ChatMemberUpdated], object])
-_ChatJoinRequestHandler = TypeVar("_ChatJoinRequestHandler", bound=Callable[[ChatJoinRequest], object])
-_ChatBoostUpdatedHandler = TypeVar("_ChatBoostUpdatedHandler", bound=Callable[[ChatBoostUpdated], object])
-_ChatBoostRemovedHandler = TypeVar("_ChatBoostRemovedHandler", bound=Callable[[ChatBoostRemoved], object])
-_ManagedBotUpdatedHandler = TypeVar("_ManagedBotUpdatedHandler", bound=Callable[[ManagedBotUpdated], object])
-_BotSubscriptionUpdatedHandler = TypeVar(
-    "_BotSubscriptionUpdatedHandler", bound=Callable[[BotSubscriptionUpdated], object]
-)
-_MessageGenerationStoppedHandler = TypeVar(
-    "_MessageGenerationStoppedHandler", bound=Callable[[MessageGenerationStopped], object]
-)
-_AsyncMessageHandler = TypeVar("_AsyncMessageHandler", bound=Callable[[Message], Awaitable[object]])
-_AsyncBusinessConnectionHandler = TypeVar(
-    "_AsyncBusinessConnectionHandler", bound=Callable[[BusinessConnection], Awaitable[object]]
-)
+_InlineQueryHandler = TypeVar("_InlineQueryHandler", bound=_Handler[InlineQuery])
+_ChosenInlineResultHandler = TypeVar("_ChosenInlineResultHandler", bound=_Handler[ChosenInlineResult])
+_CallbackQueryHandler = TypeVar("_CallbackQueryHandler", bound=_Handler[CallbackQuery])
+_WidgetQueryHandler = TypeVar("_WidgetQueryHandler", bound=_Handler[WidgetQuery])
+_SharedWidgetQueryHandler = TypeVar("_SharedWidgetQueryHandler", bound=_Handler[SharedWidgetQuery])
+_ShippingQueryHandler = TypeVar("_ShippingQueryHandler", bound=_Handler[ShippingQuery])
+_PreCheckoutQueryHandler = TypeVar("_PreCheckoutQueryHandler", bound=_Handler[PreCheckoutQuery])
+_PaidMediaPurchasedHandler = TypeVar("_PaidMediaPurchasedHandler", bound=_Handler[PaidMediaPurchased])
+_PollHandler = TypeVar("_PollHandler", bound=_Handler[Poll])
+_PollAnswerHandler = TypeVar("_PollAnswerHandler", bound=_Handler[PollAnswer])
+_ChatMemberUpdatedHandler = TypeVar("_ChatMemberUpdatedHandler", bound=_Handler[ChatMemberUpdated])
+_ChatJoinRequestHandler = TypeVar("_ChatJoinRequestHandler", bound=_Handler[ChatJoinRequest])
+_ChatBoostUpdatedHandler = TypeVar("_ChatBoostUpdatedHandler", bound=_Handler[ChatBoostUpdated])
+_ChatBoostRemovedHandler = TypeVar("_ChatBoostRemovedHandler", bound=_Handler[ChatBoostRemoved])
+_ManagedBotUpdatedHandler = TypeVar("_ManagedBotUpdatedHandler", bound=_Handler[ManagedBotUpdated])
+_BotSubscriptionUpdatedHandler = TypeVar("_BotSubscriptionUpdatedHandler", bound=_Handler[BotSubscriptionUpdated])
+_MessageGenerationStoppedHandler = TypeVar("_MessageGenerationStoppedHandler", bound=_Handler[MessageGenerationStopped])
+_AsyncMessageHandler = TypeVar("_AsyncMessageHandler", bound=_AsyncHandler[Message])
+_AsyncBusinessConnectionHandler = TypeVar("_AsyncBusinessConnectionHandler", bound=_AsyncHandler[BusinessConnection])
 _AsyncBusinessMessagesDeletedHandler = TypeVar(
-    "_AsyncBusinessMessagesDeletedHandler", bound=Callable[[BusinessMessagesDeleted], Awaitable[object]]
+    "_AsyncBusinessMessagesDeletedHandler", bound=_AsyncHandler[BusinessMessagesDeleted]
 )
 _AsyncMessageReactionUpdatedHandler = TypeVar(
-    "_AsyncMessageReactionUpdatedHandler", bound=Callable[[MessageReactionUpdated], Awaitable[object]]
+    "_AsyncMessageReactionUpdatedHandler", bound=_AsyncHandler[MessageReactionUpdated]
 )
 _AsyncMessageReactionCountUpdatedHandler = TypeVar(
-    "_AsyncMessageReactionCountUpdatedHandler", bound=Callable[[MessageReactionCountUpdated], Awaitable[object]]
+    "_AsyncMessageReactionCountUpdatedHandler", bound=_AsyncHandler[MessageReactionCountUpdated]
 )
-_AsyncInlineQueryHandler = TypeVar("_AsyncInlineQueryHandler", bound=Callable[[InlineQuery], Awaitable[object]])
-_AsyncChosenInlineResultHandler = TypeVar(
-    "_AsyncChosenInlineResultHandler", bound=Callable[[ChosenInlineResult], Awaitable[object]]
-)
-_AsyncCallbackQueryHandler = TypeVar("_AsyncCallbackQueryHandler", bound=Callable[[CallbackQuery], Awaitable[object]])
-_AsyncWidgetQueryHandler = TypeVar("_AsyncWidgetQueryHandler", bound=Callable[[WidgetQuery], Awaitable[object]])
-_AsyncSharedWidgetQueryHandler = TypeVar(
-    "_AsyncSharedWidgetQueryHandler", bound=Callable[[SharedWidgetQuery], Awaitable[object]]
-)
-_AsyncShippingQueryHandler = TypeVar("_AsyncShippingQueryHandler", bound=Callable[[ShippingQuery], Awaitable[object]])
-_AsyncPreCheckoutQueryHandler = TypeVar(
-    "_AsyncPreCheckoutQueryHandler", bound=Callable[[PreCheckoutQuery], Awaitable[object]]
-)
-_AsyncPaidMediaPurchasedHandler = TypeVar(
-    "_AsyncPaidMediaPurchasedHandler", bound=Callable[[PaidMediaPurchased], Awaitable[object]]
-)
-_AsyncPollHandler = TypeVar("_AsyncPollHandler", bound=Callable[[Poll], Awaitable[object]])
-_AsyncPollAnswerHandler = TypeVar("_AsyncPollAnswerHandler", bound=Callable[[PollAnswer], Awaitable[object]])
-_AsyncChatMemberUpdatedHandler = TypeVar(
-    "_AsyncChatMemberUpdatedHandler", bound=Callable[[ChatMemberUpdated], Awaitable[object]]
-)
-_AsyncChatJoinRequestHandler = TypeVar(
-    "_AsyncChatJoinRequestHandler", bound=Callable[[ChatJoinRequest], Awaitable[object]]
-)
-_AsyncChatBoostUpdatedHandler = TypeVar(
-    "_AsyncChatBoostUpdatedHandler", bound=Callable[[ChatBoostUpdated], Awaitable[object]]
-)
-_AsyncChatBoostRemovedHandler = TypeVar(
-    "_AsyncChatBoostRemovedHandler", bound=Callable[[ChatBoostRemoved], Awaitable[object]]
-)
-_AsyncManagedBotUpdatedHandler = TypeVar(
-    "_AsyncManagedBotUpdatedHandler", bound=Callable[[ManagedBotUpdated], Awaitable[object]]
-)
+_AsyncInlineQueryHandler = TypeVar("_AsyncInlineQueryHandler", bound=_AsyncHandler[InlineQuery])
+_AsyncChosenInlineResultHandler = TypeVar("_AsyncChosenInlineResultHandler", bound=_AsyncHandler[ChosenInlineResult])
+_AsyncCallbackQueryHandler = TypeVar("_AsyncCallbackQueryHandler", bound=_AsyncHandler[CallbackQuery])
+_AsyncWidgetQueryHandler = TypeVar("_AsyncWidgetQueryHandler", bound=_AsyncHandler[WidgetQuery])
+_AsyncSharedWidgetQueryHandler = TypeVar("_AsyncSharedWidgetQueryHandler", bound=_AsyncHandler[SharedWidgetQuery])
+_AsyncShippingQueryHandler = TypeVar("_AsyncShippingQueryHandler", bound=_AsyncHandler[ShippingQuery])
+_AsyncPreCheckoutQueryHandler = TypeVar("_AsyncPreCheckoutQueryHandler", bound=_AsyncHandler[PreCheckoutQuery])
+_AsyncPaidMediaPurchasedHandler = TypeVar("_AsyncPaidMediaPurchasedHandler", bound=_AsyncHandler[PaidMediaPurchased])
+_AsyncPollHandler = TypeVar("_AsyncPollHandler", bound=_AsyncHandler[Poll])
+_AsyncPollAnswerHandler = TypeVar("_AsyncPollAnswerHandler", bound=_AsyncHandler[PollAnswer])
+_AsyncChatMemberUpdatedHandler = TypeVar("_AsyncChatMemberUpdatedHandler", bound=_AsyncHandler[ChatMemberUpdated])
+_AsyncChatJoinRequestHandler = TypeVar("_AsyncChatJoinRequestHandler", bound=_AsyncHandler[ChatJoinRequest])
+_AsyncChatBoostUpdatedHandler = TypeVar("_AsyncChatBoostUpdatedHandler", bound=_AsyncHandler[ChatBoostUpdated])
+_AsyncChatBoostRemovedHandler = TypeVar("_AsyncChatBoostRemovedHandler", bound=_AsyncHandler[ChatBoostRemoved])
+_AsyncManagedBotUpdatedHandler = TypeVar("_AsyncManagedBotUpdatedHandler", bound=_AsyncHandler[ManagedBotUpdated])
 _AsyncBotSubscriptionUpdatedHandler = TypeVar(
-    "_AsyncBotSubscriptionUpdatedHandler", bound=Callable[[BotSubscriptionUpdated], Awaitable[object]]
+    "_AsyncBotSubscriptionUpdatedHandler", bound=_AsyncHandler[BotSubscriptionUpdated]
 )
 _AsyncMessageGenerationStoppedHandler = TypeVar(
-    "_AsyncMessageGenerationStoppedHandler", bound=Callable[[MessageGenerationStopped], Awaitable[object]]
+    "_AsyncMessageGenerationStoppedHandler", bound=_AsyncHandler[MessageGenerationStopped]
 )
 
 
 class Handlers:
     """``on_<kind>`` decorators, one per update kind (DEC-041): handlers are plain ``def`` functions taking the payload
-    of the update.
+    of the update, and ``ctx`` when they declare it (DEC-067).
 
     Each decorator passes its kind and filters to :meth:`_register`, which the bot implements; the decorators themselves
     are plain methods on both bots (registration does no I/O).
@@ -239,10 +278,12 @@ class Handlers:
     ) -> Callable[[_MessageHandler], _MessageHandler]:
         """Register a handler of ``message`` updates: New incoming message of any kind - text, photo, sticker, etc.
 
-        The handler is a plain ``def`` taking the ``Message``, the value of ``Update.message``. Handlers of a kind are
-        tried in registration order; the first whose filters all pass handles the update and no other handler is tried
-        (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does not take
-        exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is a plain ``def`` taking the ``Message``, the value of ``Update.message``, and optionally a second
+        positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only when declared
+        (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass handles the
+        update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the
+        wrong kind or one that does not take one or two positional arguments (the second without a default) raises
+        ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
@@ -258,9 +299,9 @@ class Handlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
-          plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
-          filters.
+        - func: Optional. A callable taking the ``Message`` (never ``ctx``); the handler runs only if it returns a true
+          value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after
+          the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -290,10 +331,12 @@ class Handlers:
         edited. This update may at times be triggered by changes to message fields that are either unavailable or not
         actively used by your bot.
 
-        The handler is a plain ``def`` taking the ``Message``, the value of ``Update.edited_message``. Handlers of a
-        kind are tried in registration order; the first whose filters all pass handles the update and no other handler
-        is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does
-        not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is a plain ``def`` taking the ``Message``, the value of ``Update.edited_message``, and optionally a
+        second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only when declared
+        (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass handles the
+        update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the
+        wrong kind or one that does not take one or two positional arguments (the second without a default) raises
+        ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
@@ -309,9 +352,9 @@ class Handlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
-          plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
-          filters.
+        - func: Optional. A callable taking the ``Message`` (never ``ctx``); the handler runs only if it returns a true
+          value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after
+          the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -340,10 +383,12 @@ class Handlers:
         """Register a handler of ``channel_post`` updates: New incoming channel post of any kind - text, photo, sticker,
         etc.
 
-        The handler is a plain ``def`` taking the ``Message``, the value of ``Update.channel_post``. Handlers of a kind
-        are tried in registration order; the first whose filters all pass handles the update and no other handler is
-        tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does not
-        take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is a plain ``def`` taking the ``Message``, the value of ``Update.channel_post``, and optionally a
+        second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only when declared
+        (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass handles the
+        update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the
+        wrong kind or one that does not take one or two positional arguments (the second without a default) raises
+        ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
@@ -359,9 +404,9 @@ class Handlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
-          plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
-          filters.
+        - func: Optional. A callable taking the ``Message`` (never ``ctx``); the handler runs only if it returns a true
+          value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after
+          the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -391,10 +436,12 @@ class Handlers:
         and was edited. This update may at times be triggered by changes to message fields that are either unavailable
         or not actively used by your bot.
 
-        The handler is a plain ``def`` taking the ``Message``, the value of ``Update.edited_channel_post``. Handlers of
-        a kind are tried in registration order; the first whose filters all pass handles the update and no other handler
-        is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does
-        not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is a plain ``def`` taking the ``Message``, the value of ``Update.edited_channel_post``, and
+        optionally a second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only
+        when declared (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass
+        handles the update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a
+        handler of the wrong kind or one that does not take one or two positional arguments (the second without a
+        default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
@@ -410,9 +457,9 @@ class Handlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
-          plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
-          filters.
+        - func: Optional. A callable taking the ``Message`` (never ``ctx``); the handler runs only if it returns a true
+          value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after
+          the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -433,15 +480,17 @@ class Handlers:
         """Register a handler of ``business_connection`` updates: The bot was connected to or disconnected from a
         business account, or a user edited an existing connection with the bot
 
-        The handler is a plain ``def`` taking the ``BusinessConnection``, the value of ``Update.business_connection``.
-        Handlers of a kind are tried in registration order; the first whose filters all pass handles the update and no
-        other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or
-        one that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is a plain ``def`` taking the ``BusinessConnection``, the value of ``Update.business_connection``,
+        and optionally a second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed
+        only when declared (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all
+        pass handles the update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a
+        handler of the wrong kind or one that does not take one or two positional arguments (the second without a
+        default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
-        - func: Optional. A callable taking the ``BusinessConnection``; the handler runs only if it returns a true
-          value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after
-          the other filters.
+        - func: Optional. A callable taking the ``BusinessConnection`` (never ``ctx``); the handler runs only if it
+          returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
+          and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -460,10 +509,12 @@ class Handlers:
     ) -> Callable[[_MessageHandler], _MessageHandler]:
         """Register a handler of ``business_message`` updates: New message from a connected business account
 
-        The handler is a plain ``def`` taking the ``Message``, the value of ``Update.business_message``. Handlers of a
-        kind are tried in registration order; the first whose filters all pass handles the update and no other handler
-        is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does
-        not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is a plain ``def`` taking the ``Message``, the value of ``Update.business_message``, and optionally
+        a second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only when declared
+        (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass handles the
+        update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the
+        wrong kind or one that does not take one or two positional arguments (the second without a default) raises
+        ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
@@ -479,9 +530,9 @@ class Handlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
-          plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
-          filters.
+        - func: Optional. A callable taking the ``Message`` (never ``ctx``); the handler runs only if it returns a true
+          value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after
+          the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -510,10 +561,12 @@ class Handlers:
         """Register a handler of ``edited_business_message`` updates: New version of a message from a connected business
         account
 
-        The handler is a plain ``def`` taking the ``Message``, the value of ``Update.edited_business_message``. Handlers
-        of a kind are tried in registration order; the first whose filters all pass handles the update and no other
-        handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that
-        does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is a plain ``def`` taking the ``Message``, the value of ``Update.edited_business_message``, and
+        optionally a second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only
+        when declared (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass
+        handles the update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a
+        handler of the wrong kind or one that does not take one or two positional arguments (the second without a
+        default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
@@ -529,9 +582,9 @@ class Handlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
-          plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
-          filters.
+        - func: Optional. A callable taking the ``Message`` (never ``ctx``); the handler runs only if it returns a true
+          value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after
+          the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -556,17 +609,19 @@ class Handlers:
         account
 
         The handler is a plain ``def`` taking the ``BusinessMessagesDeleted``, the value of
-        ``Update.deleted_business_messages``. Handlers of a kind are tried in registration order; the first whose
-        filters all pass handles the update and no other handler is tried (DEC-041). The decorator returns the handler
-        unchanged; a handler of the wrong kind or one that does not take exactly one positional argument raises
-        ``TypeError`` here, not when an update arrives.
+        ``Update.deleted_business_messages``, and optionally a second positional argument, the
+        ``tgforge.context.Context`` of the update (``ctx``), passed only when declared (DEC-067). Handlers of a kind are
+        tried in registration order; the first whose filters all pass handles the update and no other handler is tried
+        (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does not take
+        one or two positional arguments (the second without a default) raises ``TypeError`` here, not when an update
+        arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``BusinessMessagesDeleted``; the handler runs only if it returns a true
-          value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after
-          the other filters.
+        - func: Optional. A callable taking the ``BusinessMessagesDeleted`` (never ``ctx``); the handler runs only if it
+          returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
+          and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -586,10 +641,12 @@ class Handlers:
         """Register a handler of ``guest_message`` updates: New guest message. The bot can use the field
         Message.guest_query_id and the method answerGuestQuery to send a message in response.
 
-        The handler is a plain ``def`` taking the ``Message``, the value of ``Update.guest_message``. Handlers of a kind
-        are tried in registration order; the first whose filters all pass handles the update and no other handler is
-        tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does not
-        take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is a plain ``def`` taking the ``Message``, the value of ``Update.guest_message``, and optionally a
+        second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only when declared
+        (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass handles the
+        update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the
+        wrong kind or one that does not take one or two positional arguments (the second without a default) raises
+        ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
@@ -605,9 +662,9 @@ class Handlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
-          plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
-          filters.
+        - func: Optional. A callable taking the ``Message`` (never ``ctx``); the handler runs only if it returns a true
+          value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after
+          the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -632,17 +689,19 @@ class Handlers:
         must be an administrator in the chat and must explicitly specify "message_reaction" in the list of
         allowed_updates to receive these updates. The update isn't received for reactions set by bots.
 
-        The handler is a plain ``def`` taking the ``MessageReactionUpdated``, the value of ``Update.message_reaction``.
-        Handlers of a kind are tried in registration order; the first whose filters all pass handles the update and no
-        other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or
-        one that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is a plain ``def`` taking the ``MessageReactionUpdated``, the value of ``Update.message_reaction``,
+        and optionally a second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed
+        only when declared (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all
+        pass handles the update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a
+        handler of the wrong kind or one that does not take one or two positional arguments (the second without a
+        default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``MessageReactionUpdated``; the handler runs only if it returns a true
-          value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after
-          the other filters.
+        - func: Optional. A callable taking the ``MessageReactionUpdated`` (never ``ctx``); the handler runs only if it
+          returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
+          and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -660,17 +719,18 @@ class Handlers:
         up to a few minutes.
 
         The handler is a plain ``def`` taking the ``MessageReactionCountUpdated``, the value of
-        ``Update.message_reaction_count``. Handlers of a kind are tried in registration order; the first whose filters
-        all pass handles the update and no other handler is tried (DEC-041). The decorator returns the handler
-        unchanged; a handler of the wrong kind or one that does not take exactly one positional argument raises
-        ``TypeError`` here, not when an update arrives.
+        ``Update.message_reaction_count``, and optionally a second positional argument, the ``tgforge.context.Context``
+        of the update (``ctx``), passed only when declared (DEC-067). Handlers of a kind are tried in registration
+        order; the first whose filters all pass handles the update and no other handler is tried (DEC-041). The
+        decorator returns the handler unchanged; a handler of the wrong kind or one that does not take one or two
+        positional arguments (the second without a default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``MessageReactionCountUpdated``; the handler runs only if it returns a
-          true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs
-          after the other filters.
+        - func: Optional. A callable taking the ``MessageReactionCountUpdated`` (never ``ctx``); the handler runs only
+          if it returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be
+          true), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -684,17 +744,19 @@ class Handlers:
     ) -> Callable[[_InlineQueryHandler], _InlineQueryHandler]:
         """Register a handler of ``inline_query`` updates: New incoming inline query
 
-        The handler is a plain ``def`` taking the ``InlineQuery``, the value of ``Update.inline_query``. Handlers of a
-        kind are tried in registration order; the first whose filters all pass handles the update and no other handler
-        is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does
-        not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is a plain ``def`` taking the ``InlineQuery``, the value of ``Update.inline_query``, and optionally
+        a second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only when declared
+        (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass handles the
+        update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the
+        wrong kind or one that does not take one or two positional arguments (the second without a default) raises
+        ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``InlineQuery``; the handler runs only if it returns a true value. It is
-          a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
-          filters.
+        - func: Optional. A callable taking the ``InlineQuery`` (never ``ctx``); the handler runs only if it returns a
+          true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs
+          after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -708,15 +770,17 @@ class Handlers:
         to enable these updates for your bot. The updates can also be enabled using the parameter
         inline_feedback_share_denominator of the method setMySettings.
 
-        The handler is a plain ``def`` taking the ``ChosenInlineResult``, the value of ``Update.chosen_inline_result``.
-        Handlers of a kind are tried in registration order; the first whose filters all pass handles the update and no
-        other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or
-        one that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is a plain ``def`` taking the ``ChosenInlineResult``, the value of ``Update.chosen_inline_result``,
+        and optionally a second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed
+        only when declared (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all
+        pass handles the update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a
+        handler of the wrong kind or one that does not take one or two positional arguments (the second without a
+        default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
-        - func: Optional. A callable taking the ``ChosenInlineResult``; the handler runs only if it returns a true
-          value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after
-          the other filters.
+        - func: Optional. A callable taking the ``ChosenInlineResult`` (never ``ctx``); the handler runs only if it
+          returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
+          and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -733,10 +797,12 @@ class Handlers:
     ) -> Callable[[_CallbackQueryHandler], _CallbackQueryHandler]:
         """Register a handler of ``callback_query`` updates: New incoming callback query
 
-        The handler is a plain ``def`` taking the ``CallbackQuery``, the value of ``Update.callback_query``. Handlers of
-        a kind are tried in registration order; the first whose filters all pass handles the update and no other handler
-        is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does
-        not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is a plain ``def`` taking the ``CallbackQuery``, the value of ``Update.callback_query``, and
+        optionally a second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only
+        when declared (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass
+        handles the update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a
+        handler of the wrong kind or one that does not take one or two positional arguments (the second without a
+        default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
@@ -747,9 +813,9 @@ class Handlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``CallbackQuery``; the handler runs only if it returns a true value. It
-          is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
-          filters.
+        - func: Optional. A callable taking the ``CallbackQuery`` (never ``ctx``); the handler runs only if it returns a
+          true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs
+          after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -766,17 +832,19 @@ class Handlers:
         """Register a handler of ``widget_query`` updates: New incoming query from a widget in a message sent by the bot
         or via the bot
 
-        The handler is a plain ``def`` taking the ``WidgetQuery``, the value of ``Update.widget_query``. Handlers of a
-        kind are tried in registration order; the first whose filters all pass handles the update and no other handler
-        is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does
-        not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is a plain ``def`` taking the ``WidgetQuery``, the value of ``Update.widget_query``, and optionally
+        a second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only when declared
+        (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass handles the
+        update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the
+        wrong kind or one that does not take one or two positional arguments (the second without a default) raises
+        ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``WidgetQuery``; the handler runs only if it returns a true value. It is
-          a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
-          filters.
+        - func: Optional. A callable taking the ``WidgetQuery`` (never ``ctx``); the handler runs only if it returns a
+          true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs
+          after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -788,15 +856,17 @@ class Handlers:
         """Register a handler of ``shared_widget_query`` updates: New incoming query from a forwarded message with a
         shared widget
 
-        The handler is a plain ``def`` taking the ``SharedWidgetQuery``, the value of ``Update.shared_widget_query``.
-        Handlers of a kind are tried in registration order; the first whose filters all pass handles the update and no
-        other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or
-        one that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is a plain ``def`` taking the ``SharedWidgetQuery``, the value of ``Update.shared_widget_query``,
+        and optionally a second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed
+        only when declared (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all
+        pass handles the update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a
+        handler of the wrong kind or one that does not take one or two positional arguments (the second without a
+        default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
-        - func: Optional. A callable taking the ``SharedWidgetQuery``; the handler runs only if it returns a true value.
-          It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the
-          other filters.
+        - func: Optional. A callable taking the ``SharedWidgetQuery`` (never ``ctx``); the handler runs only if it
+          returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
+          and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -808,15 +878,17 @@ class Handlers:
         """Register a handler of ``shipping_query`` updates: New incoming shipping query. Only for invoices with
         flexible price.
 
-        The handler is a plain ``def`` taking the ``ShippingQuery``, the value of ``Update.shipping_query``. Handlers of
-        a kind are tried in registration order; the first whose filters all pass handles the update and no other handler
-        is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does
-        not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is a plain ``def`` taking the ``ShippingQuery``, the value of ``Update.shipping_query``, and
+        optionally a second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only
+        when declared (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass
+        handles the update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a
+        handler of the wrong kind or one that does not take one or two positional arguments (the second without a
+        default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
-        - func: Optional. A callable taking the ``ShippingQuery``; the handler runs only if it returns a true value. It
-          is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
-          filters.
+        - func: Optional. A callable taking the ``ShippingQuery`` (never ``ctx``); the handler runs only if it returns a
+          true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs
+          after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -828,15 +900,17 @@ class Handlers:
         """Register a handler of ``pre_checkout_query`` updates: New incoming pre-checkout query. Contains full
         information about checkout.
 
-        The handler is a plain ``def`` taking the ``PreCheckoutQuery``, the value of ``Update.pre_checkout_query``.
-        Handlers of a kind are tried in registration order; the first whose filters all pass handles the update and no
-        other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or
-        one that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is a plain ``def`` taking the ``PreCheckoutQuery``, the value of ``Update.pre_checkout_query``, and
+        optionally a second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only
+        when declared (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass
+        handles the update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a
+        handler of the wrong kind or one that does not take one or two positional arguments (the second without a
+        default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
-        - func: Optional. A callable taking the ``PreCheckoutQuery``; the handler runs only if it returns a true value.
-          It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the
-          other filters.
+        - func: Optional. A callable taking the ``PreCheckoutQuery`` (never ``ctx``); the handler runs only if it
+          returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
+          and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -848,15 +922,17 @@ class Handlers:
         """Register a handler of ``purchased_paid_media`` updates: A user purchased paid media with a non-empty payload
         sent by the bot in a non-channel chat
 
-        The handler is a plain ``def`` taking the ``PaidMediaPurchased``, the value of ``Update.purchased_paid_media``.
-        Handlers of a kind are tried in registration order; the first whose filters all pass handles the update and no
-        other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or
-        one that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is a plain ``def`` taking the ``PaidMediaPurchased``, the value of ``Update.purchased_paid_media``,
+        and optionally a second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed
+        only when declared (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all
+        pass handles the update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a
+        handler of the wrong kind or one that does not take one or two positional arguments (the second without a
+        default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
-        - func: Optional. A callable taking the ``PaidMediaPurchased``; the handler runs only if it returns a true
-          value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after
-          the other filters.
+        - func: Optional. A callable taking the ``PaidMediaPurchased`` (never ``ctx``); the handler runs only if it
+          returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
+          and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -866,15 +942,17 @@ class Handlers:
         """Register a handler of ``poll`` updates: New poll state. Bots receive only updates about manually stopped
         polls and polls which are sent by the bot.
 
-        The handler is a plain ``def`` taking the ``Poll``, the value of ``Update.poll``. Handlers of a kind are tried
-        in registration order; the first whose filters all pass handles the update and no other handler is tried
-        (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does not take
-        exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is a plain ``def`` taking the ``Poll``, the value of ``Update.poll``, and optionally a second
+        positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only when declared
+        (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass handles the
+        update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the
+        wrong kind or one that does not take one or two positional arguments (the second without a default) raises
+        ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
-        - func: Optional. A callable taking the ``Poll``; the handler runs only if it returns a true value. It is a
-          plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
-          filters.
+        - func: Optional. A callable taking the ``Poll`` (never ``ctx``); the handler runs only if it returns a true
+          value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after
+          the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -886,15 +964,17 @@ class Handlers:
         """Register a handler of ``poll_answer`` updates: A user changed their answer in a non-anonymous poll. Bots
         receive new votes only in polls that were sent by the bot itself.
 
-        The handler is a plain ``def`` taking the ``PollAnswer``, the value of ``Update.poll_answer``. Handlers of a
-        kind are tried in registration order; the first whose filters all pass handles the update and no other handler
-        is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does
-        not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is a plain ``def`` taking the ``PollAnswer``, the value of ``Update.poll_answer``, and optionally a
+        second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only when declared
+        (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass handles the
+        update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the
+        wrong kind or one that does not take one or two positional arguments (the second without a default) raises
+        ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
-        - func: Optional. A callable taking the ``PollAnswer``; the handler runs only if it returns a true value. It is
-          a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
-          filters.
+        - func: Optional. A callable taking the ``PollAnswer`` (never ``ctx``); the handler runs only if it returns a
+          true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs
+          after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -909,17 +989,19 @@ class Handlers:
         """Register a handler of ``my_chat_member`` updates: The bot's chat member status was updated in a chat. For
         private chats, this update is received only when the bot is blocked or unblocked by the user.
 
-        The handler is a plain ``def`` taking the ``ChatMemberUpdated``, the value of ``Update.my_chat_member``.
-        Handlers of a kind are tried in registration order; the first whose filters all pass handles the update and no
-        other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or
-        one that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is a plain ``def`` taking the ``ChatMemberUpdated``, the value of ``Update.my_chat_member``, and
+        optionally a second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only
+        when declared (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass
+        handles the update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a
+        handler of the wrong kind or one that does not take one or two positional arguments (the second without a
+        default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``ChatMemberUpdated``; the handler runs only if it returns a true value.
-          It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the
-          other filters.
+        - func: Optional. A callable taking the ``ChatMemberUpdated`` (never ``ctx``); the handler runs only if it
+          returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
+          and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -935,17 +1017,19 @@ class Handlers:
         an administrator in the chat and must explicitly specify "chat_member" in the list of allowed_updates to receive
         these updates.
 
-        The handler is a plain ``def`` taking the ``ChatMemberUpdated``, the value of ``Update.chat_member``. Handlers
-        of a kind are tried in registration order; the first whose filters all pass handles the update and no other
-        handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that
-        does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is a plain ``def`` taking the ``ChatMemberUpdated``, the value of ``Update.chat_member``, and
+        optionally a second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only
+        when declared (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass
+        handles the update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a
+        handler of the wrong kind or one that does not take one or two positional arguments (the second without a
+        default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``ChatMemberUpdated``; the handler runs only if it returns a true value.
-          It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the
-          other filters.
+        - func: Optional. A callable taking the ``ChatMemberUpdated`` (never ``ctx``); the handler runs only if it
+          returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
+          and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -960,17 +1044,19 @@ class Handlers:
         """Register a handler of ``chat_join_request`` updates: A request to join the chat has been sent. The bot must
         have the can_invite_users administrator right in the chat to receive these updates.
 
-        The handler is a plain ``def`` taking the ``ChatJoinRequest``, the value of ``Update.chat_join_request``.
-        Handlers of a kind are tried in registration order; the first whose filters all pass handles the update and no
-        other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or
-        one that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is a plain ``def`` taking the ``ChatJoinRequest``, the value of ``Update.chat_join_request``, and
+        optionally a second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only
+        when declared (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass
+        handles the update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a
+        handler of the wrong kind or one that does not take one or two positional arguments (the second without a
+        default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``ChatJoinRequest``; the handler runs only if it returns a true value.
-          It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the
-          other filters.
+        - func: Optional. A callable taking the ``ChatJoinRequest`` (never ``ctx``); the handler runs only if it returns
+          a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs
+          after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -985,17 +1071,19 @@ class Handlers:
         """Register a handler of ``chat_boost`` updates: A chat boost was added or changed. The bot must be an
         administrator in the chat to receive these updates.
 
-        The handler is a plain ``def`` taking the ``ChatBoostUpdated``, the value of ``Update.chat_boost``. Handlers of
-        a kind are tried in registration order; the first whose filters all pass handles the update and no other handler
-        is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does
-        not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is a plain ``def`` taking the ``ChatBoostUpdated``, the value of ``Update.chat_boost``, and
+        optionally a second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only
+        when declared (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass
+        handles the update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a
+        handler of the wrong kind or one that does not take one or two positional arguments (the second without a
+        default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``ChatBoostUpdated``; the handler runs only if it returns a true value.
-          It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the
-          other filters.
+        - func: Optional. A callable taking the ``ChatBoostUpdated`` (never ``ctx``); the handler runs only if it
+          returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
+          and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1010,17 +1098,19 @@ class Handlers:
         """Register a handler of ``removed_chat_boost`` updates: A boost was removed from a chat. The bot must be an
         administrator in the chat to receive these updates.
 
-        The handler is a plain ``def`` taking the ``ChatBoostRemoved``, the value of ``Update.removed_chat_boost``.
-        Handlers of a kind are tried in registration order; the first whose filters all pass handles the update and no
-        other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or
-        one that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is a plain ``def`` taking the ``ChatBoostRemoved``, the value of ``Update.removed_chat_boost``, and
+        optionally a second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only
+        when declared (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass
+        handles the update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a
+        handler of the wrong kind or one that does not take one or two positional arguments (the second without a
+        default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``ChatBoostRemoved``; the handler runs only if it returns a true value.
-          It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the
-          other filters.
+        - func: Optional. A callable taking the ``ChatBoostRemoved`` (never ``ctx``); the handler runs only if it
+          returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
+          and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1032,15 +1122,17 @@ class Handlers:
         """Register a handler of ``managed_bot`` updates: A new bot was created to be managed by the bot, or the token
         or owner of a managed bot was changed
 
-        The handler is a plain ``def`` taking the ``ManagedBotUpdated``, the value of ``Update.managed_bot``. Handlers
-        of a kind are tried in registration order; the first whose filters all pass handles the update and no other
-        handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that
-        does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is a plain ``def`` taking the ``ManagedBotUpdated``, the value of ``Update.managed_bot``, and
+        optionally a second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only
+        when declared (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass
+        handles the update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a
+        handler of the wrong kind or one that does not take one or two positional arguments (the second without a
+        default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
-        - func: Optional. A callable taking the ``ManagedBotUpdated``; the handler runs only if it returns a true value.
-          It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the
-          other filters.
+        - func: Optional. A callable taking the ``ManagedBotUpdated`` (never ``ctx``); the handler runs only if it
+          returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
+          and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1051,15 +1143,17 @@ class Handlers:
     ) -> Callable[[_BotSubscriptionUpdatedHandler], _BotSubscriptionUpdatedHandler]:
         """Register a handler of ``subscription`` updates: User payment subscription has changed
 
-        The handler is a plain ``def`` taking the ``BotSubscriptionUpdated``, the value of ``Update.subscription``.
-        Handlers of a kind are tried in registration order; the first whose filters all pass handles the update and no
-        other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or
-        one that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is a plain ``def`` taking the ``BotSubscriptionUpdated``, the value of ``Update.subscription``, and
+        optionally a second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only
+        when declared (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass
+        handles the update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a
+        handler of the wrong kind or one that does not take one or two positional arguments (the second without a
+        default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
-        - func: Optional. A callable taking the ``BotSubscriptionUpdated``; the handler runs only if it returns a true
-          value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after
-          the other filters.
+        - func: Optional. A callable taking the ``BotSubscriptionUpdated`` (never ``ctx``); the handler runs only if it
+          returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
+          and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1075,17 +1169,19 @@ class Handlers:
         a message
 
         The handler is a plain ``def`` taking the ``MessageGenerationStopped``, the value of
-        ``Update.stopped_message_generation``. Handlers of a kind are tried in registration order; the first whose
-        filters all pass handles the update and no other handler is tried (DEC-041). The decorator returns the handler
-        unchanged; a handler of the wrong kind or one that does not take exactly one positional argument raises
-        ``TypeError`` here, not when an update arrives.
+        ``Update.stopped_message_generation``, and optionally a second positional argument, the
+        ``tgforge.context.Context`` of the update (``ctx``), passed only when declared (DEC-067). Handlers of a kind are
+        tried in registration order; the first whose filters all pass handles the update and no other handler is tried
+        (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does not take
+        one or two positional arguments (the second without a default) raises ``TypeError`` here, not when an update
+        arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``MessageGenerationStopped``; the handler runs only if it returns a true
-          value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after
-          the other filters.
+        - func: Optional. A callable taking the ``MessageGenerationStopped`` (never ``ctx``); the handler runs only if
+          it returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be
+          true), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1094,7 +1190,7 @@ class Handlers:
 
 class AsyncHandlers:
     """``on_<kind>`` decorators, one per update kind (DEC-041): handlers are ``async def`` functions taking the payload
-    of the update.
+    of the update, and ``ctx`` when they declare it (DEC-067).
 
     Each decorator passes its kind and filters to :meth:`_register`, which the bot implements; the decorators themselves
     are plain methods on both bots (registration does no I/O).
@@ -1120,10 +1216,12 @@ class AsyncHandlers:
     ) -> Callable[[_AsyncMessageHandler], _AsyncMessageHandler]:
         """Register a handler of ``message`` updates: New incoming message of any kind - text, photo, sticker, etc.
 
-        The handler is an ``async def`` taking the ``Message``, the value of ``Update.message``. Handlers of a kind are
-        tried in registration order; the first whose filters all pass handles the update and no other handler is tried
-        (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does not take
-        exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is an ``async def`` taking the ``Message``, the value of ``Update.message``, and optionally a second
+        positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only when declared
+        (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass handles the
+        update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the
+        wrong kind or one that does not take one or two positional arguments (the second without a default) raises
+        ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
@@ -1139,8 +1237,8 @@ class AsyncHandlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
-          ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the ``Message`` (never ``ctx``); the handler runs only if it returns a true
+          value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1170,10 +1268,12 @@ class AsyncHandlers:
         edited. This update may at times be triggered by changes to message fields that are either unavailable or not
         actively used by your bot.
 
-        The handler is an ``async def`` taking the ``Message``, the value of ``Update.edited_message``. Handlers of a
-        kind are tried in registration order; the first whose filters all pass handles the update and no other handler
-        is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does
-        not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is an ``async def`` taking the ``Message``, the value of ``Update.edited_message``, and optionally a
+        second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only when declared
+        (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass handles the
+        update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the
+        wrong kind or one that does not take one or two positional arguments (the second without a default) raises
+        ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
@@ -1189,8 +1289,8 @@ class AsyncHandlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
-          ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the ``Message`` (never ``ctx``); the handler runs only if it returns a true
+          value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1219,10 +1319,12 @@ class AsyncHandlers:
         """Register a handler of ``channel_post`` updates: New incoming channel post of any kind - text, photo, sticker,
         etc.
 
-        The handler is an ``async def`` taking the ``Message``, the value of ``Update.channel_post``. Handlers of a kind
-        are tried in registration order; the first whose filters all pass handles the update and no other handler is
-        tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does not
-        take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is an ``async def`` taking the ``Message``, the value of ``Update.channel_post``, and optionally a
+        second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only when declared
+        (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass handles the
+        update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the
+        wrong kind or one that does not take one or two positional arguments (the second without a default) raises
+        ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
@@ -1238,8 +1340,8 @@ class AsyncHandlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
-          ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the ``Message`` (never ``ctx``); the handler runs only if it returns a true
+          value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1269,10 +1371,12 @@ class AsyncHandlers:
         and was edited. This update may at times be triggered by changes to message fields that are either unavailable
         or not actively used by your bot.
 
-        The handler is an ``async def`` taking the ``Message``, the value of ``Update.edited_channel_post``. Handlers of
-        a kind are tried in registration order; the first whose filters all pass handles the update and no other handler
-        is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does
-        not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is an ``async def`` taking the ``Message``, the value of ``Update.edited_channel_post``, and
+        optionally a second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only
+        when declared (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass
+        handles the update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a
+        handler of the wrong kind or one that does not take one or two positional arguments (the second without a
+        default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
@@ -1288,8 +1392,8 @@ class AsyncHandlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
-          ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the ``Message`` (never ``ctx``); the handler runs only if it returns a true
+          value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1310,14 +1414,16 @@ class AsyncHandlers:
         """Register a handler of ``business_connection`` updates: The bot was connected to or disconnected from a
         business account, or a user edited an existing connection with the bot
 
-        The handler is an ``async def`` taking the ``BusinessConnection``, the value of ``Update.business_connection``.
-        Handlers of a kind are tried in registration order; the first whose filters all pass handles the update and no
-        other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or
-        one that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is an ``async def`` taking the ``BusinessConnection``, the value of ``Update.business_connection``,
+        and optionally a second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed
+        only when declared (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all
+        pass handles the update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a
+        handler of the wrong kind or one that does not take one or two positional arguments (the second without a
+        default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
-        - func: Optional. A callable taking the ``BusinessConnection``; the handler runs only if it returns a true
-          value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the ``BusinessConnection`` (never ``ctx``); the handler runs only if it
+          returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1336,10 +1442,12 @@ class AsyncHandlers:
     ) -> Callable[[_AsyncMessageHandler], _AsyncMessageHandler]:
         """Register a handler of ``business_message`` updates: New message from a connected business account
 
-        The handler is an ``async def`` taking the ``Message``, the value of ``Update.business_message``. Handlers of a
-        kind are tried in registration order; the first whose filters all pass handles the update and no other handler
-        is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does
-        not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is an ``async def`` taking the ``Message``, the value of ``Update.business_message``, and optionally
+        a second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only when declared
+        (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass handles the
+        update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the
+        wrong kind or one that does not take one or two positional arguments (the second without a default) raises
+        ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
@@ -1355,8 +1463,8 @@ class AsyncHandlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
-          ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the ``Message`` (never ``ctx``); the handler runs only if it returns a true
+          value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1385,10 +1493,12 @@ class AsyncHandlers:
         """Register a handler of ``edited_business_message`` updates: New version of a message from a connected business
         account
 
-        The handler is an ``async def`` taking the ``Message``, the value of ``Update.edited_business_message``.
-        Handlers of a kind are tried in registration order; the first whose filters all pass handles the update and no
-        other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or
-        one that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is an ``async def`` taking the ``Message``, the value of ``Update.edited_business_message``, and
+        optionally a second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only
+        when declared (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass
+        handles the update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a
+        handler of the wrong kind or one that does not take one or two positional arguments (the second without a
+        default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
@@ -1404,8 +1514,8 @@ class AsyncHandlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
-          ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the ``Message`` (never ``ctx``); the handler runs only if it returns a true
+          value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1430,16 +1540,18 @@ class AsyncHandlers:
         account
 
         The handler is an ``async def`` taking the ``BusinessMessagesDeleted``, the value of
-        ``Update.deleted_business_messages``. Handlers of a kind are tried in registration order; the first whose
-        filters all pass handles the update and no other handler is tried (DEC-041). The decorator returns the handler
-        unchanged; a handler of the wrong kind or one that does not take exactly one positional argument raises
-        ``TypeError`` here, not when an update arrives.
+        ``Update.deleted_business_messages``, and optionally a second positional argument, the
+        ``tgforge.context.Context`` of the update (``ctx``), passed only when declared (DEC-067). Handlers of a kind are
+        tried in registration order; the first whose filters all pass handles the update and no other handler is tried
+        (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does not take
+        one or two positional arguments (the second without a default) raises ``TypeError`` here, not when an update
+        arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``BusinessMessagesDeleted``; the handler runs only if it returns a true
-          value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the ``BusinessMessagesDeleted`` (never ``ctx``); the handler runs only if it
+          returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1459,10 +1571,12 @@ class AsyncHandlers:
         """Register a handler of ``guest_message`` updates: New guest message. The bot can use the field
         Message.guest_query_id and the method answerGuestQuery to send a message in response.
 
-        The handler is an ``async def`` taking the ``Message``, the value of ``Update.guest_message``. Handlers of a
-        kind are tried in registration order; the first whose filters all pass handles the update and no other handler
-        is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does
-        not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is an ``async def`` taking the ``Message``, the value of ``Update.guest_message``, and optionally a
+        second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only when declared
+        (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass handles the
+        update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the
+        wrong kind or one that does not take one or two positional arguments (the second without a default) raises
+        ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
@@ -1478,8 +1592,8 @@ class AsyncHandlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
-          ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the ``Message`` (never ``ctx``); the handler runs only if it returns a true
+          value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1504,16 +1618,18 @@ class AsyncHandlers:
         must be an administrator in the chat and must explicitly specify "message_reaction" in the list of
         allowed_updates to receive these updates. The update isn't received for reactions set by bots.
 
-        The handler is an ``async def`` taking the ``MessageReactionUpdated``, the value of ``Update.message_reaction``.
-        Handlers of a kind are tried in registration order; the first whose filters all pass handles the update and no
-        other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or
-        one that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is an ``async def`` taking the ``MessageReactionUpdated``, the value of ``Update.message_reaction``,
+        and optionally a second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed
+        only when declared (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all
+        pass handles the update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a
+        handler of the wrong kind or one that does not take one or two positional arguments (the second without a
+        default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``MessageReactionUpdated``; the handler runs only if it returns a true
-          value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the ``MessageReactionUpdated`` (never ``ctx``); the handler runs only if it
+          returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1531,16 +1647,17 @@ class AsyncHandlers:
         up to a few minutes.
 
         The handler is an ``async def`` taking the ``MessageReactionCountUpdated``, the value of
-        ``Update.message_reaction_count``. Handlers of a kind are tried in registration order; the first whose filters
-        all pass handles the update and no other handler is tried (DEC-041). The decorator returns the handler
-        unchanged; a handler of the wrong kind or one that does not take exactly one positional argument raises
-        ``TypeError`` here, not when an update arrives.
+        ``Update.message_reaction_count``, and optionally a second positional argument, the ``tgforge.context.Context``
+        of the update (``ctx``), passed only when declared (DEC-067). Handlers of a kind are tried in registration
+        order; the first whose filters all pass handles the update and no other handler is tried (DEC-041). The
+        decorator returns the handler unchanged; a handler of the wrong kind or one that does not take one or two
+        positional arguments (the second without a default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``MessageReactionCountUpdated``; the handler runs only if it returns a
-          true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the ``MessageReactionCountUpdated`` (never ``ctx``); the handler runs only
+          if it returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1554,16 +1671,18 @@ class AsyncHandlers:
     ) -> Callable[[_AsyncInlineQueryHandler], _AsyncInlineQueryHandler]:
         """Register a handler of ``inline_query`` updates: New incoming inline query
 
-        The handler is an ``async def`` taking the ``InlineQuery``, the value of ``Update.inline_query``. Handlers of a
-        kind are tried in registration order; the first whose filters all pass handles the update and no other handler
-        is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does
-        not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is an ``async def`` taking the ``InlineQuery``, the value of ``Update.inline_query``, and optionally
+        a second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only when declared
+        (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass handles the
+        update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the
+        wrong kind or one that does not take one or two positional arguments (the second without a default) raises
+        ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``InlineQuery``; the handler runs only if it returns a true value. It is
-          a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the ``InlineQuery`` (never ``ctx``); the handler runs only if it returns a
+          true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1577,14 +1696,16 @@ class AsyncHandlers:
         to enable these updates for your bot. The updates can also be enabled using the parameter
         inline_feedback_share_denominator of the method setMySettings.
 
-        The handler is an ``async def`` taking the ``ChosenInlineResult``, the value of ``Update.chosen_inline_result``.
-        Handlers of a kind are tried in registration order; the first whose filters all pass handles the update and no
-        other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or
-        one that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is an ``async def`` taking the ``ChosenInlineResult``, the value of ``Update.chosen_inline_result``,
+        and optionally a second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed
+        only when declared (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all
+        pass handles the update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a
+        handler of the wrong kind or one that does not take one or two positional arguments (the second without a
+        default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
-        - func: Optional. A callable taking the ``ChosenInlineResult``; the handler runs only if it returns a true
-          value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the ``ChosenInlineResult`` (never ``ctx``); the handler runs only if it
+          returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1601,10 +1722,12 @@ class AsyncHandlers:
     ) -> Callable[[_AsyncCallbackQueryHandler], _AsyncCallbackQueryHandler]:
         """Register a handler of ``callback_query`` updates: New incoming callback query
 
-        The handler is an ``async def`` taking the ``CallbackQuery``, the value of ``Update.callback_query``. Handlers
-        of a kind are tried in registration order; the first whose filters all pass handles the update and no other
-        handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that
-        does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is an ``async def`` taking the ``CallbackQuery``, the value of ``Update.callback_query``, and
+        optionally a second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only
+        when declared (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass
+        handles the update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a
+        handler of the wrong kind or one that does not take one or two positional arguments (the second without a
+        default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
@@ -1615,8 +1738,8 @@ class AsyncHandlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``CallbackQuery``; the handler runs only if it returns a true value. It
-          is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the ``CallbackQuery`` (never ``ctx``); the handler runs only if it returns a
+          true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1633,16 +1756,18 @@ class AsyncHandlers:
         """Register a handler of ``widget_query`` updates: New incoming query from a widget in a message sent by the bot
         or via the bot
 
-        The handler is an ``async def`` taking the ``WidgetQuery``, the value of ``Update.widget_query``. Handlers of a
-        kind are tried in registration order; the first whose filters all pass handles the update and no other handler
-        is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does
-        not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is an ``async def`` taking the ``WidgetQuery``, the value of ``Update.widget_query``, and optionally
+        a second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only when declared
+        (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass handles the
+        update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the
+        wrong kind or one that does not take one or two positional arguments (the second without a default) raises
+        ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``WidgetQuery``; the handler runs only if it returns a true value. It is
-          a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the ``WidgetQuery`` (never ``ctx``); the handler runs only if it returns a
+          true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1654,14 +1779,16 @@ class AsyncHandlers:
         """Register a handler of ``shared_widget_query`` updates: New incoming query from a forwarded message with a
         shared widget
 
-        The handler is an ``async def`` taking the ``SharedWidgetQuery``, the value of ``Update.shared_widget_query``.
-        Handlers of a kind are tried in registration order; the first whose filters all pass handles the update and no
-        other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or
-        one that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is an ``async def`` taking the ``SharedWidgetQuery``, the value of ``Update.shared_widget_query``,
+        and optionally a second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed
+        only when declared (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all
+        pass handles the update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a
+        handler of the wrong kind or one that does not take one or two positional arguments (the second without a
+        default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
-        - func: Optional. A callable taking the ``SharedWidgetQuery``; the handler runs only if it returns a true value.
-          It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the ``SharedWidgetQuery`` (never ``ctx``); the handler runs only if it
+          returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1673,14 +1800,16 @@ class AsyncHandlers:
         """Register a handler of ``shipping_query`` updates: New incoming shipping query. Only for invoices with
         flexible price.
 
-        The handler is an ``async def`` taking the ``ShippingQuery``, the value of ``Update.shipping_query``. Handlers
-        of a kind are tried in registration order; the first whose filters all pass handles the update and no other
-        handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that
-        does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is an ``async def`` taking the ``ShippingQuery``, the value of ``Update.shipping_query``, and
+        optionally a second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only
+        when declared (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass
+        handles the update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a
+        handler of the wrong kind or one that does not take one or two positional arguments (the second without a
+        default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
-        - func: Optional. A callable taking the ``ShippingQuery``; the handler runs only if it returns a true value. It
-          is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the ``ShippingQuery`` (never ``ctx``); the handler runs only if it returns a
+          true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1692,14 +1821,16 @@ class AsyncHandlers:
         """Register a handler of ``pre_checkout_query`` updates: New incoming pre-checkout query. Contains full
         information about checkout.
 
-        The handler is an ``async def`` taking the ``PreCheckoutQuery``, the value of ``Update.pre_checkout_query``.
-        Handlers of a kind are tried in registration order; the first whose filters all pass handles the update and no
-        other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or
-        one that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is an ``async def`` taking the ``PreCheckoutQuery``, the value of ``Update.pre_checkout_query``, and
+        optionally a second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only
+        when declared (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass
+        handles the update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a
+        handler of the wrong kind or one that does not take one or two positional arguments (the second without a
+        default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
-        - func: Optional. A callable taking the ``PreCheckoutQuery``; the handler runs only if it returns a true value.
-          It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the ``PreCheckoutQuery`` (never ``ctx``); the handler runs only if it
+          returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1711,14 +1842,16 @@ class AsyncHandlers:
         """Register a handler of ``purchased_paid_media`` updates: A user purchased paid media with a non-empty payload
         sent by the bot in a non-channel chat
 
-        The handler is an ``async def`` taking the ``PaidMediaPurchased``, the value of ``Update.purchased_paid_media``.
-        Handlers of a kind are tried in registration order; the first whose filters all pass handles the update and no
-        other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or
-        one that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is an ``async def`` taking the ``PaidMediaPurchased``, the value of ``Update.purchased_paid_media``,
+        and optionally a second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed
+        only when declared (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all
+        pass handles the update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a
+        handler of the wrong kind or one that does not take one or two positional arguments (the second without a
+        default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
-        - func: Optional. A callable taking the ``PaidMediaPurchased``; the handler runs only if it returns a true
-          value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the ``PaidMediaPurchased`` (never ``ctx``); the handler runs only if it
+          returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1730,14 +1863,16 @@ class AsyncHandlers:
         """Register a handler of ``poll`` updates: New poll state. Bots receive only updates about manually stopped
         polls and polls which are sent by the bot.
 
-        The handler is an ``async def`` taking the ``Poll``, the value of ``Update.poll``. Handlers of a kind are tried
-        in registration order; the first whose filters all pass handles the update and no other handler is tried
-        (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does not take
-        exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is an ``async def`` taking the ``Poll``, the value of ``Update.poll``, and optionally a second
+        positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only when declared
+        (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass handles the
+        update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the
+        wrong kind or one that does not take one or two positional arguments (the second without a default) raises
+        ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
-        - func: Optional. A callable taking the ``Poll``; the handler runs only if it returns a true value. It is a
-          ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the ``Poll`` (never ``ctx``); the handler runs only if it returns a true
+          value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1749,14 +1884,16 @@ class AsyncHandlers:
         """Register a handler of ``poll_answer`` updates: A user changed their answer in a non-anonymous poll. Bots
         receive new votes only in polls that were sent by the bot itself.
 
-        The handler is an ``async def`` taking the ``PollAnswer``, the value of ``Update.poll_answer``. Handlers of a
-        kind are tried in registration order; the first whose filters all pass handles the update and no other handler
-        is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does
-        not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is an ``async def`` taking the ``PollAnswer``, the value of ``Update.poll_answer``, and optionally a
+        second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only when declared
+        (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass handles the
+        update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the
+        wrong kind or one that does not take one or two positional arguments (the second without a default) raises
+        ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
-        - func: Optional. A callable taking the ``PollAnswer``; the handler runs only if it returns a true value. It is
-          a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the ``PollAnswer`` (never ``ctx``); the handler runs only if it returns a
+          true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1771,16 +1908,18 @@ class AsyncHandlers:
         """Register a handler of ``my_chat_member`` updates: The bot's chat member status was updated in a chat. For
         private chats, this update is received only when the bot is blocked or unblocked by the user.
 
-        The handler is an ``async def`` taking the ``ChatMemberUpdated``, the value of ``Update.my_chat_member``.
-        Handlers of a kind are tried in registration order; the first whose filters all pass handles the update and no
-        other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or
-        one that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is an ``async def`` taking the ``ChatMemberUpdated``, the value of ``Update.my_chat_member``, and
+        optionally a second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only
+        when declared (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass
+        handles the update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a
+        handler of the wrong kind or one that does not take one or two positional arguments (the second without a
+        default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``ChatMemberUpdated``; the handler runs only if it returns a true value.
-          It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the ``ChatMemberUpdated`` (never ``ctx``); the handler runs only if it
+          returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1796,16 +1935,18 @@ class AsyncHandlers:
         an administrator in the chat and must explicitly specify "chat_member" in the list of allowed_updates to receive
         these updates.
 
-        The handler is an ``async def`` taking the ``ChatMemberUpdated``, the value of ``Update.chat_member``. Handlers
-        of a kind are tried in registration order; the first whose filters all pass handles the update and no other
-        handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that
-        does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is an ``async def`` taking the ``ChatMemberUpdated``, the value of ``Update.chat_member``, and
+        optionally a second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only
+        when declared (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass
+        handles the update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a
+        handler of the wrong kind or one that does not take one or two positional arguments (the second without a
+        default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``ChatMemberUpdated``; the handler runs only if it returns a true value.
-          It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the ``ChatMemberUpdated`` (never ``ctx``); the handler runs only if it
+          returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1820,16 +1961,18 @@ class AsyncHandlers:
         """Register a handler of ``chat_join_request`` updates: A request to join the chat has been sent. The bot must
         have the can_invite_users administrator right in the chat to receive these updates.
 
-        The handler is an ``async def`` taking the ``ChatJoinRequest``, the value of ``Update.chat_join_request``.
-        Handlers of a kind are tried in registration order; the first whose filters all pass handles the update and no
-        other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or
-        one that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is an ``async def`` taking the ``ChatJoinRequest``, the value of ``Update.chat_join_request``, and
+        optionally a second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only
+        when declared (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass
+        handles the update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a
+        handler of the wrong kind or one that does not take one or two positional arguments (the second without a
+        default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``ChatJoinRequest``; the handler runs only if it returns a true value.
-          It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the ``ChatJoinRequest`` (never ``ctx``); the handler runs only if it returns
+          a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1844,16 +1987,18 @@ class AsyncHandlers:
         """Register a handler of ``chat_boost`` updates: A chat boost was added or changed. The bot must be an
         administrator in the chat to receive these updates.
 
-        The handler is an ``async def`` taking the ``ChatBoostUpdated``, the value of ``Update.chat_boost``. Handlers of
-        a kind are tried in registration order; the first whose filters all pass handles the update and no other handler
-        is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does
-        not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is an ``async def`` taking the ``ChatBoostUpdated``, the value of ``Update.chat_boost``, and
+        optionally a second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only
+        when declared (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass
+        handles the update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a
+        handler of the wrong kind or one that does not take one or two positional arguments (the second without a
+        default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``ChatBoostUpdated``; the handler runs only if it returns a true value.
-          It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the ``ChatBoostUpdated`` (never ``ctx``); the handler runs only if it
+          returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1868,16 +2013,18 @@ class AsyncHandlers:
         """Register a handler of ``removed_chat_boost`` updates: A boost was removed from a chat. The bot must be an
         administrator in the chat to receive these updates.
 
-        The handler is an ``async def`` taking the ``ChatBoostRemoved``, the value of ``Update.removed_chat_boost``.
-        Handlers of a kind are tried in registration order; the first whose filters all pass handles the update and no
-        other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or
-        one that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is an ``async def`` taking the ``ChatBoostRemoved``, the value of ``Update.removed_chat_boost``, and
+        optionally a second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only
+        when declared (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass
+        handles the update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a
+        handler of the wrong kind or one that does not take one or two positional arguments (the second without a
+        default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``ChatBoostRemoved``; the handler runs only if it returns a true value.
-          It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the ``ChatBoostRemoved`` (never ``ctx``); the handler runs only if it
+          returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1889,14 +2036,16 @@ class AsyncHandlers:
         """Register a handler of ``managed_bot`` updates: A new bot was created to be managed by the bot, or the token
         or owner of a managed bot was changed
 
-        The handler is an ``async def`` taking the ``ManagedBotUpdated``, the value of ``Update.managed_bot``. Handlers
-        of a kind are tried in registration order; the first whose filters all pass handles the update and no other
-        handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that
-        does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is an ``async def`` taking the ``ManagedBotUpdated``, the value of ``Update.managed_bot``, and
+        optionally a second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only
+        when declared (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass
+        handles the update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a
+        handler of the wrong kind or one that does not take one or two positional arguments (the second without a
+        default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
-        - func: Optional. A callable taking the ``ManagedBotUpdated``; the handler runs only if it returns a true value.
-          It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the ``ManagedBotUpdated`` (never ``ctx``); the handler runs only if it
+          returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1907,14 +2056,16 @@ class AsyncHandlers:
     ) -> Callable[[_AsyncBotSubscriptionUpdatedHandler], _AsyncBotSubscriptionUpdatedHandler]:
         """Register a handler of ``subscription`` updates: User payment subscription has changed
 
-        The handler is an ``async def`` taking the ``BotSubscriptionUpdated``, the value of ``Update.subscription``.
-        Handlers of a kind are tried in registration order; the first whose filters all pass handles the update and no
-        other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or
-        one that does not take exactly one positional argument raises ``TypeError`` here, not when an update arrives.
+        The handler is an ``async def`` taking the ``BotSubscriptionUpdated``, the value of ``Update.subscription``, and
+        optionally a second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only
+        when declared (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass
+        handles the update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a
+        handler of the wrong kind or one that does not take one or two positional arguments (the second without a
+        default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
-        - func: Optional. A callable taking the ``BotSubscriptionUpdated``; the handler runs only if it returns a true
-          value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the ``BotSubscriptionUpdated`` (never ``ctx``); the handler runs only if it
+          returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1930,16 +2081,18 @@ class AsyncHandlers:
         a message
 
         The handler is an ``async def`` taking the ``MessageGenerationStopped``, the value of
-        ``Update.stopped_message_generation``. Handlers of a kind are tried in registration order; the first whose
-        filters all pass handles the update and no other handler is tried (DEC-041). The decorator returns the handler
-        unchanged; a handler of the wrong kind or one that does not take exactly one positional argument raises
-        ``TypeError`` here, not when an update arrives.
+        ``Update.stopped_message_generation``, and optionally a second positional argument, the
+        ``tgforge.context.Context`` of the update (``ctx``), passed only when declared (DEC-067). Handlers of a kind are
+        tried in registration order; the first whose filters all pass handles the update and no other handler is tried
+        (DEC-041). The decorator returns the handler unchanged; a handler of the wrong kind or one that does not take
+        one or two positional arguments (the second without a default) raises ``TypeError`` here, not when an update
+        arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``MessageGenerationStopped``; the handler runs only if it returns a true
-          value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the ``MessageGenerationStopped`` (never ``ctx``); the handler runs only if
+          it returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1948,8 +2101,8 @@ class AsyncHandlers:
 
 class RouterHandlers:
     """``on_<kind>`` decorators, one per update kind (DEC-041), for a ``Router``: handlers take the payload of the
-    update and are plain ``def`` (for ``Bot``) or ``async def`` (for ``AsyncBot``) functions, checked when included into
-    a bot (DEC-058).
+    update (and ``ctx`` when they declare it, DEC-067) and are plain ``def`` (for ``Bot``) or ``async def`` (for
+    ``AsyncBot``) functions, checked when included into a bot (DEC-058).
 
     Each decorator passes its kind and filters to :meth:`_register`, which the router implements; the decorators are the
     same as the bots' (registration does no I/O).
@@ -1976,10 +2129,12 @@ class RouterHandlers:
         """Register a handler of ``message`` updates: New incoming message of any kind - text, photo, sticker, etc.
 
         The handler is a plain ``def`` (for ``Bot``) or an ``async def`` (for ``AsyncBot``) taking the ``Message``, the
-        value of ``Update.message``. Handlers of a kind are tried in registration order; the first whose filters all
-        pass handles the update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a
-        handler that does not take exactly one positional argument raises ``TypeError`` here; a handler or ``func=`` of
-        the wrong kind raises it when the router is included (DEC-058), not when an update arrives.
+        value of ``Update.message``, and optionally a second positional argument, the ``tgforge.context.Context`` of the
+        update (``ctx``), passed only when declared (DEC-067). Handlers of a kind are tried in registration order; the
+        first whose filters all pass handles the update and no other handler is tried (DEC-041). The decorator returns
+        the handler unchanged; a handler that does not take one or two positional arguments (the second without a
+        default) raises ``TypeError`` here; a handler or ``func=`` of the wrong kind raises it when the router is
+        included (DEC-058), not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
@@ -1995,9 +2150,9 @@ class RouterHandlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
-          plain ``def``, or also an ``async def`` (awaited) when the router is included into ``AsyncBot``, and runs
-          after the other filters.
+        - func: Optional. A callable taking the ``Message`` (never ``ctx``); the handler runs only if it returns a true
+          value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
+          ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -2028,10 +2183,12 @@ class RouterHandlers:
         actively used by your bot.
 
         The handler is a plain ``def`` (for ``Bot``) or an ``async def`` (for ``AsyncBot``) taking the ``Message``, the
-        value of ``Update.edited_message``. Handlers of a kind are tried in registration order; the first whose filters
-        all pass handles the update and no other handler is tried (DEC-041). The decorator returns the handler
-        unchanged; a handler that does not take exactly one positional argument raises ``TypeError`` here; a handler or
-        ``func=`` of the wrong kind raises it when the router is included (DEC-058), not when an update arrives.
+        value of ``Update.edited_message``, and optionally a second positional argument, the ``tgforge.context.Context``
+        of the update (``ctx``), passed only when declared (DEC-067). Handlers of a kind are tried in registration
+        order; the first whose filters all pass handles the update and no other handler is tried (DEC-041). The
+        decorator returns the handler unchanged; a handler that does not take one or two positional arguments (the
+        second without a default) raises ``TypeError`` here; a handler or ``func=`` of the wrong kind raises it when the
+        router is included (DEC-058), not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
@@ -2047,9 +2204,9 @@ class RouterHandlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
-          plain ``def``, or also an ``async def`` (awaited) when the router is included into ``AsyncBot``, and runs
-          after the other filters.
+        - func: Optional. A callable taking the ``Message`` (never ``ctx``); the handler runs only if it returns a true
+          value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
+          ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -2079,10 +2236,12 @@ class RouterHandlers:
         etc.
 
         The handler is a plain ``def`` (for ``Bot``) or an ``async def`` (for ``AsyncBot``) taking the ``Message``, the
-        value of ``Update.channel_post``. Handlers of a kind are tried in registration order; the first whose filters
-        all pass handles the update and no other handler is tried (DEC-041). The decorator returns the handler
-        unchanged; a handler that does not take exactly one positional argument raises ``TypeError`` here; a handler or
-        ``func=`` of the wrong kind raises it when the router is included (DEC-058), not when an update arrives.
+        value of ``Update.channel_post``, and optionally a second positional argument, the ``tgforge.context.Context``
+        of the update (``ctx``), passed only when declared (DEC-067). Handlers of a kind are tried in registration
+        order; the first whose filters all pass handles the update and no other handler is tried (DEC-041). The
+        decorator returns the handler unchanged; a handler that does not take one or two positional arguments (the
+        second without a default) raises ``TypeError`` here; a handler or ``func=`` of the wrong kind raises it when the
+        router is included (DEC-058), not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
@@ -2098,9 +2257,9 @@ class RouterHandlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
-          plain ``def``, or also an ``async def`` (awaited) when the router is included into ``AsyncBot``, and runs
-          after the other filters.
+        - func: Optional. A callable taking the ``Message`` (never ``ctx``); the handler runs only if it returns a true
+          value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
+          ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -2131,10 +2290,12 @@ class RouterHandlers:
         or not actively used by your bot.
 
         The handler is a plain ``def`` (for ``Bot``) or an ``async def`` (for ``AsyncBot``) taking the ``Message``, the
-        value of ``Update.edited_channel_post``. Handlers of a kind are tried in registration order; the first whose
-        filters all pass handles the update and no other handler is tried (DEC-041). The decorator returns the handler
-        unchanged; a handler that does not take exactly one positional argument raises ``TypeError`` here; a handler or
-        ``func=`` of the wrong kind raises it when the router is included (DEC-058), not when an update arrives.
+        value of ``Update.edited_channel_post``, and optionally a second positional argument, the
+        ``tgforge.context.Context`` of the update (``ctx``), passed only when declared (DEC-067). Handlers of a kind are
+        tried in registration order; the first whose filters all pass handles the update and no other handler is tried
+        (DEC-041). The decorator returns the handler unchanged; a handler that does not take one or two positional
+        arguments (the second without a default) raises ``TypeError`` here; a handler or ``func=`` of the wrong kind
+        raises it when the router is included (DEC-058), not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
@@ -2150,9 +2311,9 @@ class RouterHandlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
-          plain ``def``, or also an ``async def`` (awaited) when the router is included into ``AsyncBot``, and runs
-          after the other filters.
+        - func: Optional. A callable taking the ``Message`` (never ``ctx``); the handler runs only if it returns a true
+          value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
+          ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -2174,16 +2335,17 @@ class RouterHandlers:
         business account, or a user edited an existing connection with the bot
 
         The handler is a plain ``def`` (for ``Bot``) or an ``async def`` (for ``AsyncBot``) taking the
-        ``BusinessConnection``, the value of ``Update.business_connection``. Handlers of a kind are tried in
-        registration order; the first whose filters all pass handles the update and no other handler is tried (DEC-041).
-        The decorator returns the handler unchanged; a handler that does not take exactly one positional argument raises
-        ``TypeError`` here; a handler or ``func=`` of the wrong kind raises it when the router is included (DEC-058),
-        not when an update arrives.
+        ``BusinessConnection``, the value of ``Update.business_connection``, and optionally a second positional
+        argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only when declared (DEC-067). Handlers
+        of a kind are tried in registration order; the first whose filters all pass handles the update and no other
+        handler is tried (DEC-041). The decorator returns the handler unchanged; a handler that does not take one or two
+        positional arguments (the second without a default) raises ``TypeError`` here; a handler or ``func=`` of the
+        wrong kind raises it when the router is included (DEC-058), not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
-        - func: Optional. A callable taking the ``BusinessConnection``; the handler runs only if it returns a true
-          value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
-          ``AsyncBot``, and runs after the other filters.
+        - func: Optional. A callable taking the ``BusinessConnection`` (never ``ctx``); the handler runs only if it
+          returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
+          into ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -2203,10 +2365,12 @@ class RouterHandlers:
         """Register a handler of ``business_message`` updates: New message from a connected business account
 
         The handler is a plain ``def`` (for ``Bot``) or an ``async def`` (for ``AsyncBot``) taking the ``Message``, the
-        value of ``Update.business_message``. Handlers of a kind are tried in registration order; the first whose
-        filters all pass handles the update and no other handler is tried (DEC-041). The decorator returns the handler
-        unchanged; a handler that does not take exactly one positional argument raises ``TypeError`` here; a handler or
-        ``func=`` of the wrong kind raises it when the router is included (DEC-058), not when an update arrives.
+        value of ``Update.business_message``, and optionally a second positional argument, the
+        ``tgforge.context.Context`` of the update (``ctx``), passed only when declared (DEC-067). Handlers of a kind are
+        tried in registration order; the first whose filters all pass handles the update and no other handler is tried
+        (DEC-041). The decorator returns the handler unchanged; a handler that does not take one or two positional
+        arguments (the second without a default) raises ``TypeError`` here; a handler or ``func=`` of the wrong kind
+        raises it when the router is included (DEC-058), not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
@@ -2222,9 +2386,9 @@ class RouterHandlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
-          plain ``def``, or also an ``async def`` (awaited) when the router is included into ``AsyncBot``, and runs
-          after the other filters.
+        - func: Optional. A callable taking the ``Message`` (never ``ctx``); the handler runs only if it returns a true
+          value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
+          ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -2254,10 +2418,12 @@ class RouterHandlers:
         account
 
         The handler is a plain ``def`` (for ``Bot``) or an ``async def`` (for ``AsyncBot``) taking the ``Message``, the
-        value of ``Update.edited_business_message``. Handlers of a kind are tried in registration order; the first whose
-        filters all pass handles the update and no other handler is tried (DEC-041). The decorator returns the handler
-        unchanged; a handler that does not take exactly one positional argument raises ``TypeError`` here; a handler or
-        ``func=`` of the wrong kind raises it when the router is included (DEC-058), not when an update arrives.
+        value of ``Update.edited_business_message``, and optionally a second positional argument, the
+        ``tgforge.context.Context`` of the update (``ctx``), passed only when declared (DEC-067). Handlers of a kind are
+        tried in registration order; the first whose filters all pass handles the update and no other handler is tried
+        (DEC-041). The decorator returns the handler unchanged; a handler that does not take one or two positional
+        arguments (the second without a default) raises ``TypeError`` here; a handler or ``func=`` of the wrong kind
+        raises it when the router is included (DEC-058), not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
@@ -2273,9 +2439,9 @@ class RouterHandlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
-          plain ``def``, or also an ``async def`` (awaited) when the router is included into ``AsyncBot``, and runs
-          after the other filters.
+        - func: Optional. A callable taking the ``Message`` (never ``ctx``); the handler runs only if it returns a true
+          value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
+          ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -2300,18 +2466,19 @@ class RouterHandlers:
         account
 
         The handler is a plain ``def`` (for ``Bot``) or an ``async def`` (for ``AsyncBot``) taking the
-        ``BusinessMessagesDeleted``, the value of ``Update.deleted_business_messages``. Handlers of a kind are tried in
-        registration order; the first whose filters all pass handles the update and no other handler is tried (DEC-041).
-        The decorator returns the handler unchanged; a handler that does not take exactly one positional argument raises
-        ``TypeError`` here; a handler or ``func=`` of the wrong kind raises it when the router is included (DEC-058),
-        not when an update arrives.
+        ``BusinessMessagesDeleted``, the value of ``Update.deleted_business_messages``, and optionally a second
+        positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only when declared
+        (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass handles the
+        update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler that does
+        not take one or two positional arguments (the second without a default) raises ``TypeError`` here; a handler or
+        ``func=`` of the wrong kind raises it when the router is included (DEC-058), not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``BusinessMessagesDeleted``; the handler runs only if it returns a true
-          value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
-          ``AsyncBot``, and runs after the other filters.
+        - func: Optional. A callable taking the ``BusinessMessagesDeleted`` (never ``ctx``); the handler runs only if it
+          returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
+          into ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -2332,10 +2499,12 @@ class RouterHandlers:
         Message.guest_query_id and the method answerGuestQuery to send a message in response.
 
         The handler is a plain ``def`` (for ``Bot``) or an ``async def`` (for ``AsyncBot``) taking the ``Message``, the
-        value of ``Update.guest_message``. Handlers of a kind are tried in registration order; the first whose filters
-        all pass handles the update and no other handler is tried (DEC-041). The decorator returns the handler
-        unchanged; a handler that does not take exactly one positional argument raises ``TypeError`` here; a handler or
-        ``func=`` of the wrong kind raises it when the router is included (DEC-058), not when an update arrives.
+        value of ``Update.guest_message``, and optionally a second positional argument, the ``tgforge.context.Context``
+        of the update (``ctx``), passed only when declared (DEC-067). Handlers of a kind are tried in registration
+        order; the first whose filters all pass handles the update and no other handler is tried (DEC-041). The
+        decorator returns the handler unchanged; a handler that does not take one or two positional arguments (the
+        second without a default) raises ``TypeError`` here; a handler or ``func=`` of the wrong kind raises it when the
+        router is included (DEC-058), not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
@@ -2351,9 +2520,9 @@ class RouterHandlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
-          plain ``def``, or also an ``async def`` (awaited) when the router is included into ``AsyncBot``, and runs
-          after the other filters.
+        - func: Optional. A callable taking the ``Message`` (never ``ctx``); the handler runs only if it returns a true
+          value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
+          ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -2379,18 +2548,19 @@ class RouterHandlers:
         allowed_updates to receive these updates. The update isn't received for reactions set by bots.
 
         The handler is a plain ``def`` (for ``Bot``) or an ``async def`` (for ``AsyncBot``) taking the
-        ``MessageReactionUpdated``, the value of ``Update.message_reaction``. Handlers of a kind are tried in
-        registration order; the first whose filters all pass handles the update and no other handler is tried (DEC-041).
-        The decorator returns the handler unchanged; a handler that does not take exactly one positional argument raises
-        ``TypeError`` here; a handler or ``func=`` of the wrong kind raises it when the router is included (DEC-058),
-        not when an update arrives.
+        ``MessageReactionUpdated``, the value of ``Update.message_reaction``, and optionally a second positional
+        argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only when declared (DEC-067). Handlers
+        of a kind are tried in registration order; the first whose filters all pass handles the update and no other
+        handler is tried (DEC-041). The decorator returns the handler unchanged; a handler that does not take one or two
+        positional arguments (the second without a default) raises ``TypeError`` here; a handler or ``func=`` of the
+        wrong kind raises it when the router is included (DEC-058), not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``MessageReactionUpdated``; the handler runs only if it returns a true
-          value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
-          ``AsyncBot``, and runs after the other filters.
+        - func: Optional. A callable taking the ``MessageReactionUpdated`` (never ``ctx``); the handler runs only if it
+          returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
+          into ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -2408,18 +2578,19 @@ class RouterHandlers:
         up to a few minutes.
 
         The handler is a plain ``def`` (for ``Bot``) or an ``async def`` (for ``AsyncBot``) taking the
-        ``MessageReactionCountUpdated``, the value of ``Update.message_reaction_count``. Handlers of a kind are tried in
-        registration order; the first whose filters all pass handles the update and no other handler is tried (DEC-041).
-        The decorator returns the handler unchanged; a handler that does not take exactly one positional argument raises
-        ``TypeError`` here; a handler or ``func=`` of the wrong kind raises it when the router is included (DEC-058),
-        not when an update arrives.
+        ``MessageReactionCountUpdated``, the value of ``Update.message_reaction_count``, and optionally a second
+        positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only when declared
+        (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass handles the
+        update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler that does
+        not take one or two positional arguments (the second without a default) raises ``TypeError`` here; a handler or
+        ``func=`` of the wrong kind raises it when the router is included (DEC-058), not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``MessageReactionCountUpdated``; the handler runs only if it returns a
-          true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
-          ``AsyncBot``, and runs after the other filters.
+        - func: Optional. A callable taking the ``MessageReactionCountUpdated`` (never ``ctx``); the handler runs only
+          if it returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is
+          included into ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -2434,17 +2605,19 @@ class RouterHandlers:
         """Register a handler of ``inline_query`` updates: New incoming inline query
 
         The handler is a plain ``def`` (for ``Bot``) or an ``async def`` (for ``AsyncBot``) taking the ``InlineQuery``,
-        the value of ``Update.inline_query``. Handlers of a kind are tried in registration order; the first whose
-        filters all pass handles the update and no other handler is tried (DEC-041). The decorator returns the handler
-        unchanged; a handler that does not take exactly one positional argument raises ``TypeError`` here; a handler or
-        ``func=`` of the wrong kind raises it when the router is included (DEC-058), not when an update arrives.
+        the value of ``Update.inline_query``, and optionally a second positional argument, the
+        ``tgforge.context.Context`` of the update (``ctx``), passed only when declared (DEC-067). Handlers of a kind are
+        tried in registration order; the first whose filters all pass handles the update and no other handler is tried
+        (DEC-041). The decorator returns the handler unchanged; a handler that does not take one or two positional
+        arguments (the second without a default) raises ``TypeError`` here; a handler or ``func=`` of the wrong kind
+        raises it when the router is included (DEC-058), not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``InlineQuery``; the handler runs only if it returns a true value. It is
-          a plain ``def``, or also an ``async def`` (awaited) when the router is included into ``AsyncBot``, and runs
-          after the other filters.
+        - func: Optional. A callable taking the ``InlineQuery`` (never ``ctx``); the handler runs only if it returns a
+          true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
+          ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -2459,16 +2632,17 @@ class RouterHandlers:
         inline_feedback_share_denominator of the method setMySettings.
 
         The handler is a plain ``def`` (for ``Bot``) or an ``async def`` (for ``AsyncBot``) taking the
-        ``ChosenInlineResult``, the value of ``Update.chosen_inline_result``. Handlers of a kind are tried in
-        registration order; the first whose filters all pass handles the update and no other handler is tried (DEC-041).
-        The decorator returns the handler unchanged; a handler that does not take exactly one positional argument raises
-        ``TypeError`` here; a handler or ``func=`` of the wrong kind raises it when the router is included (DEC-058),
-        not when an update arrives.
+        ``ChosenInlineResult``, the value of ``Update.chosen_inline_result``, and optionally a second positional
+        argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only when declared (DEC-067). Handlers
+        of a kind are tried in registration order; the first whose filters all pass handles the update and no other
+        handler is tried (DEC-041). The decorator returns the handler unchanged; a handler that does not take one or two
+        positional arguments (the second without a default) raises ``TypeError`` here; a handler or ``func=`` of the
+        wrong kind raises it when the router is included (DEC-058), not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
-        - func: Optional. A callable taking the ``ChosenInlineResult``; the handler runs only if it returns a true
-          value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
-          ``AsyncBot``, and runs after the other filters.
+        - func: Optional. A callable taking the ``ChosenInlineResult`` (never ``ctx``); the handler runs only if it
+          returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
+          into ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -2486,11 +2660,12 @@ class RouterHandlers:
         """Register a handler of ``callback_query`` updates: New incoming callback query
 
         The handler is a plain ``def`` (for ``Bot``) or an ``async def`` (for ``AsyncBot``) taking the
-        ``CallbackQuery``, the value of ``Update.callback_query``. Handlers of a kind are tried in registration order;
-        the first whose filters all pass handles the update and no other handler is tried (DEC-041). The decorator
-        returns the handler unchanged; a handler that does not take exactly one positional argument raises ``TypeError``
-        here; a handler or ``func=`` of the wrong kind raises it when the router is included (DEC-058), not when an
-        update arrives.
+        ``CallbackQuery``, the value of ``Update.callback_query``, and optionally a second positional argument, the
+        ``tgforge.context.Context`` of the update (``ctx``), passed only when declared (DEC-067). Handlers of a kind are
+        tried in registration order; the first whose filters all pass handles the update and no other handler is tried
+        (DEC-041). The decorator returns the handler unchanged; a handler that does not take one or two positional
+        arguments (the second without a default) raises ``TypeError`` here; a handler or ``func=`` of the wrong kind
+        raises it when the router is included (DEC-058), not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
@@ -2501,9 +2676,9 @@ class RouterHandlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``CallbackQuery``; the handler runs only if it returns a true value. It
-          is a plain ``def``, or also an ``async def`` (awaited) when the router is included into ``AsyncBot``, and runs
-          after the other filters.
+        - func: Optional. A callable taking the ``CallbackQuery`` (never ``ctx``); the handler runs only if it returns a
+          true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
+          ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -2521,17 +2696,19 @@ class RouterHandlers:
         or via the bot
 
         The handler is a plain ``def`` (for ``Bot``) or an ``async def`` (for ``AsyncBot``) taking the ``WidgetQuery``,
-        the value of ``Update.widget_query``. Handlers of a kind are tried in registration order; the first whose
-        filters all pass handles the update and no other handler is tried (DEC-041). The decorator returns the handler
-        unchanged; a handler that does not take exactly one positional argument raises ``TypeError`` here; a handler or
-        ``func=`` of the wrong kind raises it when the router is included (DEC-058), not when an update arrives.
+        the value of ``Update.widget_query``, and optionally a second positional argument, the
+        ``tgforge.context.Context`` of the update (``ctx``), passed only when declared (DEC-067). Handlers of a kind are
+        tried in registration order; the first whose filters all pass handles the update and no other handler is tried
+        (DEC-041). The decorator returns the handler unchanged; a handler that does not take one or two positional
+        arguments (the second without a default) raises ``TypeError`` here; a handler or ``func=`` of the wrong kind
+        raises it when the router is included (DEC-058), not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``WidgetQuery``; the handler runs only if it returns a true value. It is
-          a plain ``def``, or also an ``async def`` (awaited) when the router is included into ``AsyncBot``, and runs
-          after the other filters.
+        - func: Optional. A callable taking the ``WidgetQuery`` (never ``ctx``); the handler runs only if it returns a
+          true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
+          ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -2544,16 +2721,17 @@ class RouterHandlers:
         shared widget
 
         The handler is a plain ``def`` (for ``Bot``) or an ``async def`` (for ``AsyncBot``) taking the
-        ``SharedWidgetQuery``, the value of ``Update.shared_widget_query``. Handlers of a kind are tried in registration
-        order; the first whose filters all pass handles the update and no other handler is tried (DEC-041). The
-        decorator returns the handler unchanged; a handler that does not take exactly one positional argument raises
-        ``TypeError`` here; a handler or ``func=`` of the wrong kind raises it when the router is included (DEC-058),
-        not when an update arrives.
+        ``SharedWidgetQuery``, the value of ``Update.shared_widget_query``, and optionally a second positional argument,
+        the ``tgforge.context.Context`` of the update (``ctx``), passed only when declared (DEC-067). Handlers of a kind
+        are tried in registration order; the first whose filters all pass handles the update and no other handler is
+        tried (DEC-041). The decorator returns the handler unchanged; a handler that does not take one or two positional
+        arguments (the second without a default) raises ``TypeError`` here; a handler or ``func=`` of the wrong kind
+        raises it when the router is included (DEC-058), not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
-        - func: Optional. A callable taking the ``SharedWidgetQuery``; the handler runs only if it returns a true value.
-          It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into ``AsyncBot``, and
-          runs after the other filters.
+        - func: Optional. A callable taking the ``SharedWidgetQuery`` (never ``ctx``); the handler runs only if it
+          returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
+          into ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -2566,16 +2744,17 @@ class RouterHandlers:
         flexible price.
 
         The handler is a plain ``def`` (for ``Bot``) or an ``async def`` (for ``AsyncBot``) taking the
-        ``ShippingQuery``, the value of ``Update.shipping_query``. Handlers of a kind are tried in registration order;
-        the first whose filters all pass handles the update and no other handler is tried (DEC-041). The decorator
-        returns the handler unchanged; a handler that does not take exactly one positional argument raises ``TypeError``
-        here; a handler or ``func=`` of the wrong kind raises it when the router is included (DEC-058), not when an
-        update arrives.
+        ``ShippingQuery``, the value of ``Update.shipping_query``, and optionally a second positional argument, the
+        ``tgforge.context.Context`` of the update (``ctx``), passed only when declared (DEC-067). Handlers of a kind are
+        tried in registration order; the first whose filters all pass handles the update and no other handler is tried
+        (DEC-041). The decorator returns the handler unchanged; a handler that does not take one or two positional
+        arguments (the second without a default) raises ``TypeError`` here; a handler or ``func=`` of the wrong kind
+        raises it when the router is included (DEC-058), not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
-        - func: Optional. A callable taking the ``ShippingQuery``; the handler runs only if it returns a true value. It
-          is a plain ``def``, or also an ``async def`` (awaited) when the router is included into ``AsyncBot``, and runs
-          after the other filters.
+        - func: Optional. A callable taking the ``ShippingQuery`` (never ``ctx``); the handler runs only if it returns a
+          true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
+          ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -2588,16 +2767,17 @@ class RouterHandlers:
         information about checkout.
 
         The handler is a plain ``def`` (for ``Bot``) or an ``async def`` (for ``AsyncBot``) taking the
-        ``PreCheckoutQuery``, the value of ``Update.pre_checkout_query``. Handlers of a kind are tried in registration
-        order; the first whose filters all pass handles the update and no other handler is tried (DEC-041). The
-        decorator returns the handler unchanged; a handler that does not take exactly one positional argument raises
-        ``TypeError`` here; a handler or ``func=`` of the wrong kind raises it when the router is included (DEC-058),
-        not when an update arrives.
+        ``PreCheckoutQuery``, the value of ``Update.pre_checkout_query``, and optionally a second positional argument,
+        the ``tgforge.context.Context`` of the update (``ctx``), passed only when declared (DEC-067). Handlers of a kind
+        are tried in registration order; the first whose filters all pass handles the update and no other handler is
+        tried (DEC-041). The decorator returns the handler unchanged; a handler that does not take one or two positional
+        arguments (the second without a default) raises ``TypeError`` here; a handler or ``func=`` of the wrong kind
+        raises it when the router is included (DEC-058), not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
-        - func: Optional. A callable taking the ``PreCheckoutQuery``; the handler runs only if it returns a true value.
-          It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into ``AsyncBot``, and
-          runs after the other filters.
+        - func: Optional. A callable taking the ``PreCheckoutQuery`` (never ``ctx``); the handler runs only if it
+          returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
+          into ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -2610,16 +2790,17 @@ class RouterHandlers:
         sent by the bot in a non-channel chat
 
         The handler is a plain ``def`` (for ``Bot``) or an ``async def`` (for ``AsyncBot``) taking the
-        ``PaidMediaPurchased``, the value of ``Update.purchased_paid_media``. Handlers of a kind are tried in
-        registration order; the first whose filters all pass handles the update and no other handler is tried (DEC-041).
-        The decorator returns the handler unchanged; a handler that does not take exactly one positional argument raises
-        ``TypeError`` here; a handler or ``func=`` of the wrong kind raises it when the router is included (DEC-058),
-        not when an update arrives.
+        ``PaidMediaPurchased``, the value of ``Update.purchased_paid_media``, and optionally a second positional
+        argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only when declared (DEC-067). Handlers
+        of a kind are tried in registration order; the first whose filters all pass handles the update and no other
+        handler is tried (DEC-041). The decorator returns the handler unchanged; a handler that does not take one or two
+        positional arguments (the second without a default) raises ``TypeError`` here; a handler or ``func=`` of the
+        wrong kind raises it when the router is included (DEC-058), not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
-        - func: Optional. A callable taking the ``PaidMediaPurchased``; the handler runs only if it returns a true
-          value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
-          ``AsyncBot``, and runs after the other filters.
+        - func: Optional. A callable taking the ``PaidMediaPurchased`` (never ``ctx``); the handler runs only if it
+          returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
+          into ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -2630,15 +2811,17 @@ class RouterHandlers:
         polls and polls which are sent by the bot.
 
         The handler is a plain ``def`` (for ``Bot``) or an ``async def`` (for ``AsyncBot``) taking the ``Poll``, the
-        value of ``Update.poll``. Handlers of a kind are tried in registration order; the first whose filters all pass
-        handles the update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a
-        handler that does not take exactly one positional argument raises ``TypeError`` here; a handler or ``func=`` of
-        the wrong kind raises it when the router is included (DEC-058), not when an update arrives.
+        value of ``Update.poll``, and optionally a second positional argument, the ``tgforge.context.Context`` of the
+        update (``ctx``), passed only when declared (DEC-067). Handlers of a kind are tried in registration order; the
+        first whose filters all pass handles the update and no other handler is tried (DEC-041). The decorator returns
+        the handler unchanged; a handler that does not take one or two positional arguments (the second without a
+        default) raises ``TypeError`` here; a handler or ``func=`` of the wrong kind raises it when the router is
+        included (DEC-058), not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
-        - func: Optional. A callable taking the ``Poll``; the handler runs only if it returns a true value. It is a
-          plain ``def``, or also an ``async def`` (awaited) when the router is included into ``AsyncBot``, and runs
-          after the other filters.
+        - func: Optional. A callable taking the ``Poll`` (never ``ctx``); the handler runs only if it returns a true
+          value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
+          ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -2651,15 +2834,17 @@ class RouterHandlers:
         receive new votes only in polls that were sent by the bot itself.
 
         The handler is a plain ``def`` (for ``Bot``) or an ``async def`` (for ``AsyncBot``) taking the ``PollAnswer``,
-        the value of ``Update.poll_answer``. Handlers of a kind are tried in registration order; the first whose filters
-        all pass handles the update and no other handler is tried (DEC-041). The decorator returns the handler
-        unchanged; a handler that does not take exactly one positional argument raises ``TypeError`` here; a handler or
-        ``func=`` of the wrong kind raises it when the router is included (DEC-058), not when an update arrives.
+        the value of ``Update.poll_answer``, and optionally a second positional argument, the
+        ``tgforge.context.Context`` of the update (``ctx``), passed only when declared (DEC-067). Handlers of a kind are
+        tried in registration order; the first whose filters all pass handles the update and no other handler is tried
+        (DEC-041). The decorator returns the handler unchanged; a handler that does not take one or two positional
+        arguments (the second without a default) raises ``TypeError`` here; a handler or ``func=`` of the wrong kind
+        raises it when the router is included (DEC-058), not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
-        - func: Optional. A callable taking the ``PollAnswer``; the handler runs only if it returns a true value. It is
-          a plain ``def``, or also an ``async def`` (awaited) when the router is included into ``AsyncBot``, and runs
-          after the other filters.
+        - func: Optional. A callable taking the ``PollAnswer`` (never ``ctx``); the handler runs only if it returns a
+          true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
+          ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -2675,18 +2860,19 @@ class RouterHandlers:
         private chats, this update is received only when the bot is blocked or unblocked by the user.
 
         The handler is a plain ``def`` (for ``Bot``) or an ``async def`` (for ``AsyncBot``) taking the
-        ``ChatMemberUpdated``, the value of ``Update.my_chat_member``. Handlers of a kind are tried in registration
-        order; the first whose filters all pass handles the update and no other handler is tried (DEC-041). The
-        decorator returns the handler unchanged; a handler that does not take exactly one positional argument raises
-        ``TypeError`` here; a handler or ``func=`` of the wrong kind raises it when the router is included (DEC-058),
-        not when an update arrives.
+        ``ChatMemberUpdated``, the value of ``Update.my_chat_member``, and optionally a second positional argument, the
+        ``tgforge.context.Context`` of the update (``ctx``), passed only when declared (DEC-067). Handlers of a kind are
+        tried in registration order; the first whose filters all pass handles the update and no other handler is tried
+        (DEC-041). The decorator returns the handler unchanged; a handler that does not take one or two positional
+        arguments (the second without a default) raises ``TypeError`` here; a handler or ``func=`` of the wrong kind
+        raises it when the router is included (DEC-058), not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``ChatMemberUpdated``; the handler runs only if it returns a true value.
-          It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into ``AsyncBot``, and
-          runs after the other filters.
+        - func: Optional. A callable taking the ``ChatMemberUpdated`` (never ``ctx``); the handler runs only if it
+          returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
+          into ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -2703,18 +2889,19 @@ class RouterHandlers:
         these updates.
 
         The handler is a plain ``def`` (for ``Bot``) or an ``async def`` (for ``AsyncBot``) taking the
-        ``ChatMemberUpdated``, the value of ``Update.chat_member``. Handlers of a kind are tried in registration order;
-        the first whose filters all pass handles the update and no other handler is tried (DEC-041). The decorator
-        returns the handler unchanged; a handler that does not take exactly one positional argument raises ``TypeError``
-        here; a handler or ``func=`` of the wrong kind raises it when the router is included (DEC-058), not when an
-        update arrives.
+        ``ChatMemberUpdated``, the value of ``Update.chat_member``, and optionally a second positional argument, the
+        ``tgforge.context.Context`` of the update (``ctx``), passed only when declared (DEC-067). Handlers of a kind are
+        tried in registration order; the first whose filters all pass handles the update and no other handler is tried
+        (DEC-041). The decorator returns the handler unchanged; a handler that does not take one or two positional
+        arguments (the second without a default) raises ``TypeError`` here; a handler or ``func=`` of the wrong kind
+        raises it when the router is included (DEC-058), not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``ChatMemberUpdated``; the handler runs only if it returns a true value.
-          It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into ``AsyncBot``, and
-          runs after the other filters.
+        - func: Optional. A callable taking the ``ChatMemberUpdated`` (never ``ctx``); the handler runs only if it
+          returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
+          into ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -2730,18 +2917,19 @@ class RouterHandlers:
         have the can_invite_users administrator right in the chat to receive these updates.
 
         The handler is a plain ``def`` (for ``Bot``) or an ``async def`` (for ``AsyncBot``) taking the
-        ``ChatJoinRequest``, the value of ``Update.chat_join_request``. Handlers of a kind are tried in registration
-        order; the first whose filters all pass handles the update and no other handler is tried (DEC-041). The
-        decorator returns the handler unchanged; a handler that does not take exactly one positional argument raises
-        ``TypeError`` here; a handler or ``func=`` of the wrong kind raises it when the router is included (DEC-058),
-        not when an update arrives.
+        ``ChatJoinRequest``, the value of ``Update.chat_join_request``, and optionally a second positional argument, the
+        ``tgforge.context.Context`` of the update (``ctx``), passed only when declared (DEC-067). Handlers of a kind are
+        tried in registration order; the first whose filters all pass handles the update and no other handler is tried
+        (DEC-041). The decorator returns the handler unchanged; a handler that does not take one or two positional
+        arguments (the second without a default) raises ``TypeError`` here; a handler or ``func=`` of the wrong kind
+        raises it when the router is included (DEC-058), not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``ChatJoinRequest``; the handler runs only if it returns a true value.
-          It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into ``AsyncBot``, and
-          runs after the other filters.
+        - func: Optional. A callable taking the ``ChatJoinRequest`` (never ``ctx``); the handler runs only if it returns
+          a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
+          ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -2757,18 +2945,19 @@ class RouterHandlers:
         administrator in the chat to receive these updates.
 
         The handler is a plain ``def`` (for ``Bot``) or an ``async def`` (for ``AsyncBot``) taking the
-        ``ChatBoostUpdated``, the value of ``Update.chat_boost``. Handlers of a kind are tried in registration order;
-        the first whose filters all pass handles the update and no other handler is tried (DEC-041). The decorator
-        returns the handler unchanged; a handler that does not take exactly one positional argument raises ``TypeError``
-        here; a handler or ``func=`` of the wrong kind raises it when the router is included (DEC-058), not when an
-        update arrives.
+        ``ChatBoostUpdated``, the value of ``Update.chat_boost``, and optionally a second positional argument, the
+        ``tgforge.context.Context`` of the update (``ctx``), passed only when declared (DEC-067). Handlers of a kind are
+        tried in registration order; the first whose filters all pass handles the update and no other handler is tried
+        (DEC-041). The decorator returns the handler unchanged; a handler that does not take one or two positional
+        arguments (the second without a default) raises ``TypeError`` here; a handler or ``func=`` of the wrong kind
+        raises it when the router is included (DEC-058), not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``ChatBoostUpdated``; the handler runs only if it returns a true value.
-          It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into ``AsyncBot``, and
-          runs after the other filters.
+        - func: Optional. A callable taking the ``ChatBoostUpdated`` (never ``ctx``); the handler runs only if it
+          returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
+          into ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -2784,18 +2973,19 @@ class RouterHandlers:
         administrator in the chat to receive these updates.
 
         The handler is a plain ``def`` (for ``Bot``) or an ``async def`` (for ``AsyncBot``) taking the
-        ``ChatBoostRemoved``, the value of ``Update.removed_chat_boost``. Handlers of a kind are tried in registration
-        order; the first whose filters all pass handles the update and no other handler is tried (DEC-041). The
-        decorator returns the handler unchanged; a handler that does not take exactly one positional argument raises
-        ``TypeError`` here; a handler or ``func=`` of the wrong kind raises it when the router is included (DEC-058),
-        not when an update arrives.
+        ``ChatBoostRemoved``, the value of ``Update.removed_chat_boost``, and optionally a second positional argument,
+        the ``tgforge.context.Context`` of the update (``ctx``), passed only when declared (DEC-067). Handlers of a kind
+        are tried in registration order; the first whose filters all pass handles the update and no other handler is
+        tried (DEC-041). The decorator returns the handler unchanged; a handler that does not take one or two positional
+        arguments (the second without a default) raises ``TypeError`` here; a handler or ``func=`` of the wrong kind
+        raises it when the router is included (DEC-058), not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``ChatBoostRemoved``; the handler runs only if it returns a true value.
-          It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into ``AsyncBot``, and
-          runs after the other filters.
+        - func: Optional. A callable taking the ``ChatBoostRemoved`` (never ``ctx``); the handler runs only if it
+          returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
+          into ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -2808,16 +2998,17 @@ class RouterHandlers:
         or owner of a managed bot was changed
 
         The handler is a plain ``def`` (for ``Bot``) or an ``async def`` (for ``AsyncBot``) taking the
-        ``ManagedBotUpdated``, the value of ``Update.managed_bot``. Handlers of a kind are tried in registration order;
-        the first whose filters all pass handles the update and no other handler is tried (DEC-041). The decorator
-        returns the handler unchanged; a handler that does not take exactly one positional argument raises ``TypeError``
-        here; a handler or ``func=`` of the wrong kind raises it when the router is included (DEC-058), not when an
-        update arrives.
+        ``ManagedBotUpdated``, the value of ``Update.managed_bot``, and optionally a second positional argument, the
+        ``tgforge.context.Context`` of the update (``ctx``), passed only when declared (DEC-067). Handlers of a kind are
+        tried in registration order; the first whose filters all pass handles the update and no other handler is tried
+        (DEC-041). The decorator returns the handler unchanged; a handler that does not take one or two positional
+        arguments (the second without a default) raises ``TypeError`` here; a handler or ``func=`` of the wrong kind
+        raises it when the router is included (DEC-058), not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
-        - func: Optional. A callable taking the ``ManagedBotUpdated``; the handler runs only if it returns a true value.
-          It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into ``AsyncBot``, and
-          runs after the other filters.
+        - func: Optional. A callable taking the ``ManagedBotUpdated`` (never ``ctx``); the handler runs only if it
+          returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
+          into ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -2829,16 +3020,17 @@ class RouterHandlers:
         """Register a handler of ``subscription`` updates: User payment subscription has changed
 
         The handler is a plain ``def`` (for ``Bot``) or an ``async def`` (for ``AsyncBot``) taking the
-        ``BotSubscriptionUpdated``, the value of ``Update.subscription``. Handlers of a kind are tried in registration
-        order; the first whose filters all pass handles the update and no other handler is tried (DEC-041). The
-        decorator returns the handler unchanged; a handler that does not take exactly one positional argument raises
-        ``TypeError`` here; a handler or ``func=`` of the wrong kind raises it when the router is included (DEC-058),
-        not when an update arrives.
+        ``BotSubscriptionUpdated``, the value of ``Update.subscription``, and optionally a second positional argument,
+        the ``tgforge.context.Context`` of the update (``ctx``), passed only when declared (DEC-067). Handlers of a kind
+        are tried in registration order; the first whose filters all pass handles the update and no other handler is
+        tried (DEC-041). The decorator returns the handler unchanged; a handler that does not take one or two positional
+        arguments (the second without a default) raises ``TypeError`` here; a handler or ``func=`` of the wrong kind
+        raises it when the router is included (DEC-058), not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
-        - func: Optional. A callable taking the ``BotSubscriptionUpdated``; the handler runs only if it returns a true
-          value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
-          ``AsyncBot``, and runs after the other filters.
+        - func: Optional. A callable taking the ``BotSubscriptionUpdated`` (never ``ctx``); the handler runs only if it
+          returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
+          into ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -2854,18 +3046,19 @@ class RouterHandlers:
         a message
 
         The handler is a plain ``def`` (for ``Bot``) or an ``async def`` (for ``AsyncBot``) taking the
-        ``MessageGenerationStopped``, the value of ``Update.stopped_message_generation``. Handlers of a kind are tried
-        in registration order; the first whose filters all pass handles the update and no other handler is tried
-        (DEC-041). The decorator returns the handler unchanged; a handler that does not take exactly one positional
-        argument raises ``TypeError`` here; a handler or ``func=`` of the wrong kind raises it when the router is
-        included (DEC-058), not when an update arrives.
+        ``MessageGenerationStopped``, the value of ``Update.stopped_message_generation``, and optionally a second
+        positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed only when declared
+        (DEC-067). Handlers of a kind are tried in registration order; the first whose filters all pass handles the
+        update and no other handler is tried (DEC-041). The decorator returns the handler unchanged; a handler that does
+        not take one or two positional arguments (the second without a default) raises ``TypeError`` here; a handler or
+        ``func=`` of the wrong kind raises it when the router is included (DEC-058), not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``MessageGenerationStopped``; the handler runs only if it returns a true
-          value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
-          ``AsyncBot``, and runs after the other filters.
+        - func: Optional. A callable taking the ``MessageGenerationStopped`` (never ``ctx``); the handler runs only if
+          it returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
+          into ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """

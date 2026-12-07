@@ -343,7 +343,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     bodies. Verified by the tests and `git status` clean after regenerating.
 - [ ] Stage 6 — state and context (DEC-067 … DEC-072).
   - [x] Split stage 6 into items: maintainer decisions recorded in DEC-067 … DEC-072 and ROADMAP.
-  - [ ] `ctx` by signature and the `Context` object (DEC-067): `tgforge.context.Context` (public module,
+  - [x] `ctx` by signature and the `Context` object (DEC-067, DEC-073): `tgforge.context.Context` (public module,
     `__all__ = ["Context"]`, DEC-033), one per update, built only when something declared it; read-only `bot`,
     `update` and the author of the update (`user`, `chat` by DEC-068; `None` where the payload has none) from a
     generated per-kind table of author and chat paths. A handler takes `(payload)` or `(payload, ctx)`, a middleware

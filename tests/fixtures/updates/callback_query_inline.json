@@ -1,0 +1,16 @@
+{
+  "update_id": 918273661,
+  "callback_query": {
+    "id": "1652148720394880417",
+    "from": {
+      "id": 384719265,
+      "is_bot": false,
+      "first_name": "Taras",
+      "username": "taras_m",
+      "language_code": "uk"
+    },
+    "inline_message_id": "AgAAAJsXAgBhEOwWkh3pTn0mQ8o",
+    "chat_instance": "-6287153049187236521",
+    "data": "vote:yes"
+  }
+}

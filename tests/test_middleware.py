@@ -304,12 +304,18 @@ def test_a_middleware_of_the_wrong_kind_is_rejected(flavor: Flavor, bot: Bot | A
 
 @pytest.mark.parametrize(
     "signature",
-    ["(update)", "(update, call_next, extra)", "(*args)", "(update, call_next, *, required)"],
+    [
+        "(update)",
+        "(update, call_next, ctx, extra)",
+        "(update, call_next, ctx=None)",
+        "(*args)",
+        "(update, call_next, *, required)",
+    ],
 )
 def test_a_middleware_of_the_wrong_arity_is_rejected(flavor: Flavor, bot: Bot | AsyncBot, signature: str) -> None:
     namespace: dict[str, Any] = {}
     exec(f"{'async ' if flavor.is_async else ''}def m{signature}: pass", namespace)  # noqa: S102 (test-only source)
-    with pytest.raises(TypeError, match=r"middleware m must take exactly two positional arguments, update and"):
+    with pytest.raises(TypeError, match=r"middleware m must take two positional arguments, update and call_next, or"):
         bot.middleware(namespace["m"])
 
 
@@ -318,7 +324,7 @@ def test_optional_keywords_are_accepted(flavor: Flavor, bot: Bot | AsyncBot) -> 
     prefix = "async " if flavor.is_async else ""
     exec(f"{prefix}def m(update, call_next, /, *, option=None): pass", namespace)  # noqa: S102 (test-only source)
     bot.middleware(namespace["m"])
-    assert bot._middlewares == [namespace["m"]]
+    assert [wrapper.callback for wrapper in bot._middlewares] == [namespace["m"]]
 
 
 def test_a_middleware_must_be_callable(bot: Bot | AsyncBot) -> None:

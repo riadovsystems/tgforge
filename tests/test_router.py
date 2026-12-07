@@ -122,8 +122,8 @@ def test_router_checks_filter_values_and_arity_at_decoration() -> None:
         router._register("message", data="x")
     with pytest.raises(TypeError, match="func= must be a callable"):
         router.on_message(func="yes")  # type: ignore[arg-type]
-    with pytest.raises(TypeError, match="exactly one positional argument"):
-        router.on_message()(lambda message, extra: None)  # type: ignore[arg-type,misc]
+    with pytest.raises(TypeError, match="must take one positional argument, the Message, or two"):
+        router.on_message()(lambda message, ctx, extra: None)  # type: ignore[arg-type,misc]
     with pytest.raises(TypeError, match="decorates a function"):
         router.on_message()(42)  # type: ignore[arg-type,type-var]
     assert router._registrations == []

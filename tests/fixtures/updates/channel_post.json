@@ -1,0 +1,20 @@
+{
+  "update_id": 918273660,
+  "channel_post": {
+    "message_id": 318,
+    "sender_chat": {
+      "id": -1001987654321,
+      "type": "channel",
+      "title": "tgforge news",
+      "username": "tgforge_news"
+    },
+    "chat": {
+      "id": -1001987654321,
+      "type": "channel",
+      "title": "tgforge news",
+      "username": "tgforge_news"
+    },
+    "date": 1764848100,
+    "text": "tgforge 0.0.1 is out"
+  }
+}

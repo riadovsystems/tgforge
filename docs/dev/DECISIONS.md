@@ -2486,6 +2486,8 @@ handler.
 pass anything on); a `ctx` argument for `func=` (two filter signatures; `state=` covers the common need); an implicit
 current update in contextvars (ROADMAP "API rules" 9).
 
+→ Implemented by DEC-073.
+
 ## DEC-068. State belongs to a user in a chat — `active`
 
 Maintainer decision (2026-12-07), for stage 6.
@@ -2604,3 +2606,59 @@ bug that appears only under load.
 **Rejected.** Last write wins in one process (the bug above); per-chat ordering queues for every update (DEC-047);
 compare-and-set versions in the storages (every storage gets harder to write; a cross-process need is not in v1);
 `bot.state(...)` taking the lock (the deadlock above; a re-entrant lock would not help across threads).
+
+## DEC-073. `Context`: a generic read-only holder in `tgforge.context`, built lazily per update from generated author tables — `active`
+
+Implements DEC-067 (backlog item "`ctx` by signature and the `Context` object").
+
+**Public name.** `Context` lives in `tgforge.context` (`__all__ = ["Context"]`), imported by the package as an
+attribute like `router` (DEC-033); the top level does not grow. It is `Generic` in the bot it comes from:
+`ctx: Context[Bot]` / `ctx: Context[AsyncBot]` types `ctx.bot`; an unannotated `ctx` works the same. Attributes are
+read-only properties over `__slots__`: `bot`, `update` (the whole `Update`, also in a handler that got the payload),
+`user` (`User | None`) and `chat` (`Chat | None`). The constructor is `Context(bot, update, user, chat, /)`: the bot
+builds it, user code does not; later items add the session to it.
+
+**Author and chat: generated tables.** `_generated/handlers.py` gets two tables beside `CHAT_TYPE_PATHS` (DEC-053):
+`USER_PATHS` (kind → attribute paths to a `User`) and `CHAT_PATHS` (kind → paths to a `Chat`), tried in order, the
+first value that is not `None` winning; a kind without a source is absent and gives `None`. Generator rules: the
+author is the payload field `from` (Python `from_user`) of type `User`, else `user` of type `User` (a reaction, a poll
+answer, a business connection, a managed bot, a subscription); other users of a payload (`via_bot`,
+`new_chat_members`, `sender_business_bot`) are not the author. The chat is the payload's `chat` of type `Chat`, then
+`message.chat` when every member of the `message` type has one (`CallbackQuery`) — the sources of `chat_type=`
+without `InlineQuery.chat_type`, which is a string, not a chat (one helper `_has_chat` serves both). So a channel
+post has `user=None` (no `from`), an inline query and a callback query from an inline message `chat=None`, a
+`chat_boost` / `poll` no user. The dispatcher reads the tables (`_build_context`); an update of a kind this version
+does not know gets `user=None`, `chat=None`. The tables are not in `__all__`.
+
+**Built only when declared, one per update.** Registration records whether the function declared `ctx`
+(`_Handler.takes_ctx`, `_Wrapper` for middleware, `_error_takes_ctx`), so dispatch never inspects signatures.
+`_dispatch` creates a `_ContextSlot` per update that builds the `Context` the first time a middleware, the matched
+handler or the error handler asks for it, and returns the same object afterwards; nobody asking means nothing is
+built. The error handler of an error escaping the chain gets the update's slot (the very object its middleware and
+handler had); an `UndecodableUpdate` reported after a batch or by `process_update` is a separate event and gets a
+`Context` of its kind-less update (built when declared), or `None` when there is no update.
+
+**Signature rule** (`_takes_ctx`, replaces DEC-052's / DEC-059's / DEC-060's exact count): `n` positional parameters
+(the payload; `update, call_next`; `error, update`) or `n + 1`, where the extra last one has no default; no `*args`,
+no required keyword-only parameter. A defaulted extra parameter is a `TypeError` that says why ("ctx is passed only
+when declared, so it takes no default"): with a default, whether `ctx` arrives would be invisible at the call site.
+A callable without a readable signature is accepted as before and gets no `ctx`. `Router` checks the same at
+decoration and the bot computes `takes_ctx` again at include.
+
+**Typing.** The handler `TypeVar`s of the three generated mixins are bound to two generic aliases in
+`handlers.py`: `_Handler[Payload] = Callable[[Payload], object] | Callable[[Payload, Context[Any]], object]` (`Bot`,
+`Router`) and `_AsyncHandler[Payload]` with `Awaitable[object]` results (`AsyncBot`); `Context[Any]` because the
+generated module cannot import the bots (they import it), and any `Context[...]` annotation is accepted. `handlers.py`
+imports `tgforge.context` at runtime, so `context.py` imports nothing from the package outside `TYPE_CHECKING`. The
+bounds of `middleware` and `on_error` are unions of both shapes the same way. `func=` keeps one argument (DEC-067).
+
+**Reason.** A per-update slot gives "same object everywhere" and "nothing built unless declared" with one attribute
+check per call; generating the author tables keeps `ctx.user` / `ctx.chat` right for new kinds with no hand edits,
+like `chat_type=`, and gives the state items (DEC-068) their key source.
+
+**Rejected.** `Context` computing its author itself (it would import the generated tables, which import it: a
+cycle); a non-generic `Context` with `bot: Bot | AsyncBot` (every `ctx.bot.send_message` would type as a union of a
+result and a coroutine); reading `ctx`'s need from the signature at every update (slow, and the checks belong at
+registration); a defaulted `ctx` meaning "pass it" (above); the author as the first `User` field of any name (a
+message's `via_bot` or `new_chat_members` would win for some kinds); `ctx.chat` falling back to `InlineQuery.chat_type`
+(a string, not a `Chat`); the tables in `updates.py` (they serve the dispatcher, like `CHAT_TYPE_PATHS`).

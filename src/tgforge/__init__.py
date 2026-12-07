@@ -18,10 +18,12 @@ The top level holds only the clients and the version (DEC-033): :class:`Bot` (sy
 methods, awaited), :class:`InputFile` for uploads. Everything else lives in a public submodule: ``tgforge.types``,
 ``tgforge.errors``, ``tgforge.enums``, ``tgforge.updates``, ``tgforge.router`` (:class:`~tgforge.router.Router`,
 reusable handler sets for ``bot.include(router)``, DEC-058), ``tgforge.webhook`` (the secret-token check for a webhook
-served by a web framework, DEC-064).
+served by a web framework, DEC-064), ``tgforge.context`` (:class:`~tgforge.context.Context`, the ``ctx`` a handler
+gets when it declares a second positional parameter, DEC-067).
 See https://github.com/riadovsystems/tgforge for the roadmap.
 """
 
+from tgforge import context as context
 from tgforge import enums as enums
 from tgforge import errors as errors
 from tgforge import router as router
