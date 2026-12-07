@@ -17,7 +17,7 @@ import msgspec
 import pytest
 from codegen.generator import GenerationError, kind_filters
 from codegen.spec import decode
-from conftest import Flavor
+from conftest import Flavor, record_errors
 
 from tgforge._generated.handlers import KIND_FILTERS, AsyncHandlers, Handlers, RouterHandlers
 from tgforge._generated.types import CallbackQuery, InaccessibleMessage, Message, Update, dec_hook
@@ -218,11 +218,15 @@ def test_not_cached(flavor: Flavor, bot: Bot | AsyncBot, api: FakeApi) -> None:
 
 def test_error_propagates(flavor: Flavor, bot: Bot | AsyncBot, api: FakeApi) -> None:
     calls: Calls = []
+    errors = record_errors(bot)
     bot.on_message(admin_only=True)(handler(flavor, calls, "admin"))
     bot.on_message()(handler(flavor, calls, "everyone"))
     api.answers = [CHAT_NOT_FOUND]
-    with pytest.raises(ChatNotFound):
-        dispatch(bot, group_message())
+    update = group_message()
+    assert dispatch(bot, update) is False
+    ((error, reported),) = errors
+    assert isinstance(error, ChatNotFound)  # reaches on_error (DEC-044)
+    assert reported is update
     assert calls == []  # no handler ran, the fallback included
     assert [method for method, _ in api.requests] == ["getChatMember"]
 

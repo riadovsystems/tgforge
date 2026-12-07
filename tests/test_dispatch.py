@@ -10,6 +10,7 @@ import asyncio
 import functools
 import inspect
 import logging
+import re
 import typing
 from collections.abc import Awaitable, Callable, Iterator
 from pathlib import Path
@@ -220,16 +221,20 @@ def test_async_func_on_bot_is_rejected_at_registration() -> None:
     flavor.close(bot)
 
 
-def test_func_returning_a_coroutine_on_bot_raises_at_dispatch() -> None:
+def test_func_returning_a_coroutine_on_bot_fails_at_dispatch() -> None:
     flavor = Flavor(Bot)
     bot = flavor.make()
+    errors: list[Exception] = []
+    bot.on_error(lambda error, update: errors.append(error))
 
     async def is_private(message: Any) -> bool:
         return True
 
     bot.on_message(func=lambda message: is_private(message))(handler(flavor, [], "never"))
-    with pytest.raises(TypeError, match="returned an awaitable, but Bot never awaits"):
-        dispatch(bot, _sample("message_private.json"))
+    assert dispatch(bot, _sample("message_private.json")) is False
+    (error,) = errors
+    assert isinstance(error, TypeError)
+    assert "returned an awaitable, but Bot never awaits" in str(error)
     flavor.close(bot)
 
 
@@ -352,13 +357,17 @@ def test_handlers_are_per_bot(flavor: Flavor) -> None:
     flavor.close(second)
 
 
-def test_handler_returning_a_coroutine_on_bot_raises_at_dispatch() -> None:
+def test_handler_returning_a_coroutine_on_bot_fails_at_dispatch() -> None:
     flavor = Flavor(Bot)
     bot = flavor.make()
+    errors: list[Exception] = []
+    bot.on_error(lambda error, update: errors.append(error))
 
     async def reply(message: Any) -> None: ...
 
     bot.on_message()(lambda message: reply(message))
-    with pytest.raises(TypeError, match=r"handler .*<lambda> returned an awaitable, but Bot never awaits"):
-        dispatch(bot, _sample("message_private.json"))
+    dispatch(bot, _sample("message_private.json"))
+    (error,) = errors
+    assert isinstance(error, TypeError)
+    assert re.search(r"handler .*<lambda> returned an awaitable, but Bot never awaits", str(error))
     flavor.close(bot)

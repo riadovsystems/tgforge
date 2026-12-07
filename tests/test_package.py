@@ -29,7 +29,7 @@ PUBLIC_SUBMODULES = {
     "tgforge.types": ["tgforge._generated.types"],
     "tgforge.enums": ["tgforge._generated.enums"],
     "tgforge.updates": ["tgforge._generated.updates"],
-    "tgforge.errors": ["tgforge._generated.errors", "tgforge.transport"],
+    "tgforge.errors": ["tgforge._generated.errors", "tgforge.transport", "tgforge.dispatcher"],
     "tgforge.router": ["tgforge.router"],
 }
 

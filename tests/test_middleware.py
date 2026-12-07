@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -16,7 +17,7 @@ from typing import Any
 
 import msgspec
 import pytest
-from conftest import TOKEN, Flavor
+from conftest import TOKEN, Flavor, record_errors
 
 from tgforge._generated.types import Update, dec_hook
 from tgforge.bot import AsyncBot, Bot
@@ -262,10 +263,13 @@ def test_call_next_twice_raises(flavor: Flavor, bot: Bot | AsyncBot) -> None:
             call_next()
             call_next()
 
+    errors = record_errors(bot)
     bot.middleware(twice)
     bot.on_message()(handler(flavor.is_async, calls, "handler"))
-    with pytest.raises(RuntimeError, match=r"call_next of middleware .*twice was called twice for one update"):
-        dispatch(bot, MESSAGE)
+    dispatch(bot, MESSAGE)
+    ((error, _),) = errors
+    assert isinstance(error, RuntimeError)
+    assert re.search(r"call_next of middleware .*twice was called twice for one update", str(error))
     assert calls == ["handler"]
 
 
@@ -276,9 +280,12 @@ def test_sync_middleware_returning_a_coroutine_raises() -> None:
         call_next()
 
     with Bot(TOKEN) as bot:
+        errors = record_errors(bot)
         bot.middleware(lambda update, call_next: later(update, call_next))
-        with pytest.raises(TypeError, match=r"middleware .*<lambda> returned an awaitable"):
-            bot._dispatch(MESSAGE)
+        bot._dispatch(MESSAGE)
+    ((error, _),) = errors
+    assert isinstance(error, TypeError)
+    assert re.search(r"middleware .*<lambda> returned an awaitable", str(error))
 
 
 # --- registration checks --------------------------------------------------------------------------------------------

@@ -20,7 +20,9 @@ keeps the registry and runs the first matching handler of an update. ``bot.inclu
 :class:`tgforge.router.Router` at that point, checking their kind (DEC-058).
 
 ``getUpdates`` results are decoded one update at a time: an update that fails to decode does not fail the batch, it
-becomes a kind-less ``Update(update_id=…)``, is logged and is passed to ``_on_undecodable_update`` (DEC-029).
+becomes a kind-less ``Update(update_id=…)`` and is logged (DEC-029), and the dispatcher reports it to the error
+handler (``@bot.on_error``) as an :class:`~tgforge.errors.UndecodableUpdate` after the batch (DEC-044). Exceptions
+from handlers, filters and middleware go to the same error handler, or are logged; dispatching continues.
 
 An error answer raises the ``TelegramError`` subclass from ``error_for`` (DEC-020); a network failure, a timeout or an
 answer that is not an envelope raises a :class:`tgforge.transport.TransportError` (DEC-023). Nothing is retried.
@@ -44,7 +46,7 @@ from tgforge._generated.errors import error_for
 from tgforge._generated.handlers import AsyncHandlers, Handlers
 from tgforge._generated.methods import AsyncMethods, Methods, _drop_none
 from tgforge._generated.types import ResponseParameters, Update, dec_hook
-from tgforge.dispatcher import _AsyncDispatcher, _SyncDispatcher
+from tgforge.dispatcher import UndecodableUpdate, _AsyncDispatcher, _SyncDispatcher
 from tgforge.input_file import InputFile
 from tgforge.transport import BadResponse, NetworkError, TimedOut, protect_token, redact_exception, redact_token
 
@@ -84,6 +86,20 @@ _UPDATES: Final = list[Update]
 _RAW_LIST_DECODER: Final = msgspec.json.Decoder(list[msgspec.Raw])
 _UPDATE_DECODER: Final = msgspec.json.Decoder(Update, dec_hook=dec_hook)
 _UPDATE_ID_DECODER: Final = msgspec.json.Decoder(_UpdateId)
+
+
+class _UpdateBatch(list[Update]):
+    """A ``getUpdates`` result: the updates, plus ``undecodable``, the entries that failed to decode (DEC-044).
+
+    Still a ``list[Update]`` to the caller; the dispatcher reads ``undecodable`` and reports each entry to the error
+    handler after dispatching the batch. Nothing is kept on the bot, so a batch nobody dispatches costs nothing.
+    """
+
+    __slots__ = ("undecodable",)
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.undecodable: list[UndecodableUpdate] = []
 
 
 @functools.cache
@@ -242,10 +258,11 @@ class _BotCore:
 
         An update that fails to decode (e.g. a ``ChatMember.status`` newer than this release, DEC-016) becomes
         ``Update(update_id=…)`` without a kind, like an unknown kind (DEC-019); one whose ``update_id`` cannot be read
-        is left out. Either way a warning is logged and the raw JSON and the error go to
-        :meth:`_on_undecodable_update` (DEC-029). A result that is not a JSON array still raises.
+        is left out. Either way a warning is logged (DEC-029) and an :class:`~tgforge.errors.UndecodableUpdate` with the
+        raw JSON, chaining the decoding error, is collected in the result's ``undecodable`` for the dispatcher to report
+        after the batch (DEC-044). A result that is not a JSON array still raises.
         """
-        updates: list[Update] = []
+        updates = _UpdateBatch()
         for raw in _RAW_LIST_DECODER.decode(result):
             try:
                 updates.append(_UPDATE_DECODER.decode(raw))
@@ -253,6 +270,7 @@ class _BotCore:
             except msgspec.DecodeError as exc:  # a ValidationError: raw is valid JSON
                 error = exc
             reason = redact_token(str(error), self._token)
+            update: Update | None = None
             try:
                 update_id = _UPDATE_ID_DECODER.decode(raw).update_id
             except msgspec.DecodeError:
@@ -261,20 +279,12 @@ class _BotCore:
                 _logger.warning(
                     "getUpdates: update %d is returned without a kind, it failed to decode: %s", update_id, reason
                 )
-                updates.append(Update(update_id=update_id))
-            try:
-                self._on_undecodable_update(msgspec.json.decode(raw), error)
-            except Exception:  # the batch must still be returned, or the offset could never advance (DEC-029)
-                _logger.exception("getUpdates: _on_undecodable_update failed")
+                update = Update(update_id=update_id)
+                updates.append(update)
+            undecodable = UndecodableUpdate(msgspec.json.decode(raw), update, reason)
+            undecodable.__cause__ = error
+            updates.undecodable.append(undecodable)
         return updates
-
-    def _on_undecodable_update(self, raw: Any, error: msgspec.DecodeError) -> None:
-        """Called for every ``getUpdates`` entry that failed to decode, with its raw JSON and the decoding error.
-
-        Does nothing here; the stage 5 dispatcher overrides it to report the update (DEC-029). ``raw`` is the entry as
-        plain JSON (normally a ``dict``); the entry has already been logged, and returned without a kind unless its
-        ``update_id`` could not be read.
-        """
 
     def _bad_response(self, method: str, response: httpx.Response, reason: str) -> BadResponse:
         text = redact_token(response.content.decode("utf-8", errors="replace"), self._token)

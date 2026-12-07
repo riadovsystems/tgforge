@@ -14,7 +14,7 @@ from typing import Any
 import httpx
 import msgspec
 import pytest
-from conftest import Flavor
+from conftest import Flavor, record_errors
 
 from tgforge._generated.handlers import KIND_FILTERS, AsyncHandlers, Handlers
 from tgforge._generated.types import Message, Update, dec_hook
@@ -212,9 +212,10 @@ def test_active_usernames_are_this_bot(flavor: Flavor) -> None:
 def test_failed_get_me_is_not_cached(flavor: Flavor) -> None:
     api = FakeApi((401, UNAUTHORIZED))
     bot = flavor.make(transport=httpx.MockTransport(api))
+    errors = record_errors(bot)
     bot.on_message(commands="start")(handler(flavor, [], "h"))
-    with pytest.raises(Unauthorized):
-        dispatch(bot, command_update("/start@order_desk_bot"))
+    assert dispatch(bot, command_update("/start@order_desk_bot")) is False
+    assert [type(error) for error, _ in errors] == [Unauthorized]  # reaches on_error (DEC-044)
     assert dispatch(bot, command_update("/start@order_desk_bot")) is True
     assert api.methods == ["getMe", "getMe"]
     flavor.close(bot)

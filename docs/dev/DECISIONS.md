@@ -907,7 +907,7 @@ library does not know, so it cannot map them.
 ## DEC-029. `getUpdates` decodes per update: an undecodable one is kind-less, logged and handed to a hook — `active`
 
 → The private `_on_undecodable_update` hook is replaced: undecodable updates reach `@bot.on_error` as
-`UndecodableUpdate` (DEC-044). Per-update decoding stands.
+`UndecodableUpdate` (DEC-044, DEC-060). Per-update decoding and the `WARNING` stand.
 
 Replaces the strictness part of DEC-016 for `getUpdates` (the rest of DEC-016 stands). Under DEC-016 an unknown union
 tag (a `ChatMember.status` newer than the release) fails decoding, and since `getUpdates` returned `list[Update]`
@@ -1467,6 +1467,8 @@ undecodable updates there makes them visible without a second public hook.
 `on_undecodable` decorator (a second error channel for a rare case); several error handlers with filters (not needed
 for v1; `isinstance` inside the one handler does it).
 
+→ Registration, where errors are caught, logging and how `UndecodableUpdate` reaches the dispatcher are in DEC-060.
+
 ## DEC-045. Requests that failed before they were sent are retried; nothing else is — `active`
 
 Maintainer decision (2026-12-07). Replaces the "No automatic retry" part of DEC-023 for this one case; retry on
@@ -2024,3 +2026,66 @@ handler (which would repeat its side effects) into a loud error.
 **Rejected.** `@bot.middleware()` with parentheses (nothing to pass; two forms would need overloads); `call_next(update)`
 (DEC-043 rejects replacing the update); a `call_next` returning whether a handler ran (a public contract nobody asked
 for; can be added later without breaking); allowing repeated `call_next` (above); middleware on routers (DEC-043).
+
+→ What escapes the middleware now goes to `on_error` (DEC-060).
+
+## DEC-060. `on_error`: one handler, `_dispatch` routes errors, `UndecodableUpdate` travels with the batch — `active`
+
+Implements DEC-044 (backlog item "Errors"); replaces the `_on_undecodable_update` hook of DEC-029.
+
+**Registration.** `on_error` is a plain method of both bots, hand-written in `tgforge.dispatcher` like `middleware`
+(DEC-059): a bare decorator `@bot.on_error` taking the function positionally (DEC-051: one required parameter, nothing
+optional) and returning it unchanged. Its parameter is a private `TypeVar` bound to
+`Callable[[Exception, Update | None], object]` on both bots (identical parameters, DEC-031). It is listed in DEC-031's
+identical-API test and in the generator's `BOT_MEMBERS`; the generator now also fails if a decorator name is in
+`BOT_MEMBERS` (a future kind `error` would generate `on_error`). `Router` has no `on_error` (DEC-058). Checks
+(`TypeError` naming the function): callable; kind as handlers (DEC-041); exactly two positional parameters
+(`error`, `update`) by DEC-059's rule. **A second `on_error` on the same bot is a `ValueError`** naming both functions:
+DEC-044 says "one handler", and silently replacing the first would hide a wiring mistake (the same reasoning as
+DEC-058's second include).
+
+**Where errors are caught.** `_dispatch(update)` runs the middleware chain (`_run_chain`, the former body) inside
+`try` / `except Exception`; what escapes the outermost middleware — from a middleware, `call_next`, a filter (the
+`get_me()` of `commands=`, the `get_chat_member()` of `admin_only=`, `func=`, an awaitable from a sync callable) or a
+handler — goes to `_report(error, update)` and `_dispatch` returns `False`. A middleware catching around `call_next`
+sees the error first, as DEC-059 allows; `on_error` gets only what it lets through. `BaseException` that is not an
+`Exception` (`KeyboardInterrupt`, `SystemExit`, `asyncio.CancelledError`) is never caught.
+
+**`_report`.** With an error handler: it is called with `(error, update)` (awaited on `AsyncBot`; on `Bot` an awaitable
+result is DEC-052's `TypeError`, closed). An exception it raises is logged at `ERROR` with its traceback on
+`tgforge.dispatcher` (`error handler <name> raised <Type> while handling <Type> of update <id>; dispatching
+continues`) and contained. Without one: the error is logged at `ERROR` with its traceback (`update <id> raised <Type>;
+dispatching continues`). Before logging, `redact_exception` removes the token from the exception and its chain in
+place (DEC-032; user exceptions can carry a URL with the token); the record's own text never contains it. The error
+handler receives the exception unredacted, as the user's code raised it.
+
+**`UndecodableUpdate`.** Defined in `tgforge.dispatcher` (`__all__ = ["UndecodableUpdate"]`) and re-exported by
+`tgforge.errors` with the transport names, so DEC-033's "defining module" check covers it; a plain `Exception` (not a
+`TelegramError` or `TransportError`: Telegram answered fine). Attributes `raw` (plain decoded JSON), `update` (the
+kind-less `Update(update_id=…)` placed in the batch, the same object, or `None`) and `reason` (the redacted `msgspec`
+message); `__cause__` is the `msgspec.ValidationError`; the message names the update and the reason and ends with a hint
+(upgrade tgforge), never the payload; it pickles. It is constructed, never raised.
+
+**How it reaches the dispatcher: with the batch, not on the bot.** `_decode_updates` returns `_UpdateBatch`, a private
+`list[Update]` subclass whose `undecodable` list holds the `UndecodableUpdate` of every entry that failed (skipped
+entries included). `_dispatch_updates(updates)` (awaited on `AsyncBot`; private until DEC-046's `run_polling` calls it)
+dispatches the batch's updates in order and then reports each `undecodable` entry (`getattr`, so a plain list has none)
+to `_report(error, error.update)`; the kind-less update itself went through middleware like any update. A pending list
+on the bot was rejected: a user calling `bot.get_updates()` by hand would grow it forever, and concurrent fetches would
+mix batches. The return type stays `list[Update]` for callers.
+
+**Logging without an error handler.** The `WARNING` that `_decode_updates` writes on `tgforge.bot` (DEC-029, unchanged:
+`bot.get_updates()` called by hand still reports bad entries) is the default report of an `UndecodableUpdate`; the
+dispatcher does not log it again, so a bad update gives one record, not two. Any later decoding step (the webhook's
+`process_update`, DEC-048) writes the same kind of `WARNING` when it builds the exception.
+
+**Reason.** Catching in `_dispatch` gives `run_polling`, `process_update` and `run_webhook` one entry point that
+already honours DEC-044; carrying undecodable updates on the result keeps `_parse` I/O-free and stateless (DEC-024)
+while letting `AsyncBot` await its error handler.
+
+**Rejected.** Replacing the first error handler silently (above); several error handlers (DEC-044); catching inside
+`_handle` only (middleware errors would escape, and a middleware could no longer observe handler errors); redacting the
+exception before passing it to the error handler (the user's own exception, and the library's are already redacted,
+DEC-023 / DEC-032); a pending list or callback on the bot for undecodable updates (above); logging an
+`UndecodableUpdate` a second time from the dispatcher (duplicate records); making `UndecodableUpdate` a `TransportError`
+(the answer was a valid envelope).

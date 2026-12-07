@@ -1064,8 +1064,8 @@ def _render_methods(spec: Spec, plans: list[ShortcutPlan]) -> str:
 
 # --- shortcuts (DEC-034, DEC-035) ---------------------------------------------------------------------------------
 
-BOT_MEMBERS = frozenset({"call", "close_client", "include", "middleware"})
-"""Public members ``Bot`` and ``AsyncBot`` define by hand (``tgforge.bot``); a shortcut may not take these names.
+BOT_MEMBERS = frozenset({"call", "close_client", "include", "middleware", "on_error"})
+"""Public members ``Bot`` and ``AsyncBot`` define by hand (``tgforge.bot``); no shortcut or decorator may take them.
 
 Dunders and private names need no entry: a shortcut name is snake_case without a leading underscore. A test keeps
 this set equal to the hand-written public members of both bots."""
@@ -1939,6 +1939,8 @@ def _render_handlers(spec: Spec) -> str:
     for name in decorator_names(spec):
         if name in method_names:
             raise GenerationError(f"decorator {name} clashes with Bot API method {method_names[name]}")
+        if name in BOT_MEMBERS:
+            raise GenerationError(f"decorator {name} clashes with a hand-written member of Bot / AsyncBot")
     update = next(t for t in spec.types if t.name == UPDATE_TYPE)
     descriptions = {item.name: " ".join(item.description.split()) for item in update.fields}
     chat = chat_type_plans(spec)

@@ -1,11 +1,11 @@
-"""``getUpdates`` survives undecodable updates (DEC-029): one bad update never fails the batch.
+"""``getUpdates`` survives undecodable updates (DEC-029): one bad update never fails the batch; the batch carries an
+``UndecodableUpdate`` for each, which the dispatcher reports (DEC-044, tested in ``test_errors_dispatch.py``).
 
 Every test runs against both ``Bot`` and ``AsyncBot`` through the ``flavor`` fixture (``conftest.py``).
 """
 
 from __future__ import annotations
 
-import asyncio
 import json
 import logging
 from pathlib import Path
@@ -18,6 +18,7 @@ from conftest import TOKEN, Flavor
 
 from tgforge._generated.types import CallbackQuery, Message, Update
 from tgforge._generated.updates import update_kind_payload
+from tgforge.errors import UndecodableUpdate
 
 RESPONSES = Path(__file__).parent / "fixtures" / "responses"
 
@@ -37,16 +38,9 @@ def answer_with(result: Any) -> Any:
     return lambda request: httpx.Response(200, content=body)
 
 
-@pytest.fixture
-def hook_calls(flavor: Flavor, monkeypatch: pytest.MonkeyPatch) -> list[tuple[Any, Exception]]:
-    """Records the calls of the bot class's ``_on_undecodable_update`` hook."""
-    calls: list[tuple[Any, Exception]] = []
-
-    def record(self: object, raw: Any, error: Exception) -> None:
-        calls.append((raw, error))
-
-    monkeypatch.setattr(flavor.bot_class, "_on_undecodable_update", record)
-    return calls
+def collected(updates: list[Update]) -> list[tuple[Any, BaseException | None]]:
+    """``(raw, chained msgspec error)`` of the ``UndecodableUpdate`` entries a batch carries for the dispatcher."""
+    return [(error.raw, error.__cause__) for error in getattr(updates, "undecodable", [])]
 
 
 def recorded_result(name: str) -> list[Any]:
@@ -55,9 +49,7 @@ def recorded_result(name: str) -> list[Any]:
     return result
 
 
-def test_unknown_member_status_fails_one_update_not_the_batch(
-    flavor: Flavor, hook_calls: list[tuple[Any, Exception]], caplog: pytest.LogCaptureFixture
-) -> None:
+def test_unknown_member_status_fails_one_update_not_the_batch(flavor: Flavor, caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.WARNING, logger="tgforge.bot")
     updates = flavor.run_one(answer("get_updates_unknown_member_status.json"), lambda bot: bot.get_updates())
 
@@ -77,21 +69,21 @@ def test_unknown_member_status_fails_one_update_not_the_batch(
     assert "status" in record.getMessage()
     assert TOKEN not in caplog.text
 
-    assert len(hook_calls) == 1
-    raw, error = hook_calls[0]
-    assert raw == recorded_result("get_updates_unknown_member_status.json")[1]
-    assert isinstance(error, msgspec.ValidationError)
-    assert "status" in str(error)
+    (undecodable,) = updates.undecodable
+    assert isinstance(undecodable, UndecodableUpdate)
+    assert undecodable.raw == recorded_result("get_updates_unknown_member_status.json")[1]
+    assert undecodable.update is middle
+    assert isinstance(undecodable.__cause__, msgspec.ValidationError)
+    assert "status" in str(undecodable.__cause__)
+    assert str(undecodable).startswith("update 918273651 could not be decoded: Invalid value 'observer'")
 
 
-def test_offset_advances_past_an_undecodable_update(flavor: Flavor, hook_calls: list[tuple[Any, Exception]]) -> None:
+def test_offset_advances_past_an_undecodable_update(flavor: Flavor) -> None:
     updates = flavor.run_one(answer("get_updates_unknown_member_status.json"), lambda bot: bot.get_updates())
     assert max(update.update_id for update in updates) + 1 == 918273653
 
 
-def test_update_without_readable_update_id_is_skipped(
-    flavor: Flavor, hook_calls: list[tuple[Any, Exception]], caplog: pytest.LogCaptureFixture
-) -> None:
+def test_update_without_readable_update_id_is_skipped(flavor: Flavor, caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.WARNING, logger="tgforge.bot")
     updates = flavor.run_one(answer("get_updates_without_update_id.json"), lambda bot: bot.get_updates())
 
@@ -104,23 +96,22 @@ def test_update_without_readable_update_id_is_skipped(
     assert TOKEN not in caplog.text
 
     entries = recorded_result("get_updates_without_update_id.json")
-    assert [raw for raw, _ in hook_calls] == [entries[1], entries[2]]
-    assert all(isinstance(error, msgspec.ValidationError) for _, error in hook_calls)
+    assert [raw for raw, _ in collected(updates)] == [entries[1], entries[2]]
+    assert all(isinstance(error, msgspec.ValidationError) for _, error in collected(updates))
+    assert all(error.update is None for error in updates.undecodable)
 
 
-def test_entry_that_is_not_an_object_is_skipped(flavor: Flavor, hook_calls: list[tuple[Any, Exception]]) -> None:
+def test_entry_that_is_not_an_object_is_skipped(flavor: Flavor) -> None:
     updates = flavor.run_one(answer_with([{"update_id": 1}, 17, None, {"update_id": 4}]), lambda bot: bot.get_updates())
     assert updates == [Update(update_id=1), Update(update_id=4)]
-    assert [raw for raw, _ in hook_calls] == [17, None]
+    assert [raw for raw, _ in collected(updates)] == [17, None]
 
 
-def test_decodable_batch_does_not_call_the_hook(
-    flavor: Flavor, hook_calls: list[tuple[Any, Exception]], caplog: pytest.LogCaptureFixture
-) -> None:
+def test_decodable_batch_collects_nothing(flavor: Flavor, caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.WARNING, logger="tgforge.bot")
     updates = flavor.run_one(answer("get_updates_inaccessible_message.json"), lambda bot: bot.get_updates())
     assert len(updates) == 2
-    assert hook_calls == []
+    assert collected(updates) == []
     assert caplog.records == []
 
 
@@ -129,40 +120,13 @@ def test_result_that_is_not_an_array_still_raises(flavor: Flavor) -> None:
         flavor.run_one(answer_with({"update_id": 1}), lambda bot: bot.get_updates())
 
 
-def test_default_hook_does_nothing(flavor: Flavor) -> None:
+def test_the_batch_is_still_a_list_of_updates(flavor: Flavor) -> None:
     updates = flavor.run_one(answer("get_updates_unknown_member_status.json"), lambda bot: bot.get_updates())
-    assert len(updates) == 3
+    assert isinstance(updates, list)
+    assert updates == [updates[0], Update(update_id=918273651), updates[2]]
 
 
-def test_call_get_updates_returns_plain_json(flavor: Flavor, hook_calls: list[tuple[Any, Exception]]) -> None:
+def test_call_get_updates_returns_plain_json(flavor: Flavor) -> None:
     result = flavor.run_one(answer("get_updates_unknown_member_status.json"), lambda bot: bot.call("getUpdates"))
     assert result == recorded_result("get_updates_unknown_member_status.json")
-    assert hook_calls == []
-
-
-def test_hook_exception_is_logged_and_the_batch_returned(flavor: Flavor, caplog: pytest.LogCaptureFixture) -> None:
-    def failing_hook(self: object, raw: Any, error: Exception) -> None:
-        raise RuntimeError("hook failed")
-
-    bot_class = type("FailingHookBot", (flavor.bot_class,), {"_on_undecodable_update": failing_hook})
-    transport_class = httpx.MockTransport
-    bot = bot_class(TOKEN, transport=transport_class(answer("get_updates_unknown_member_status.json")))
-    caplog.set_level(logging.WARNING, logger="tgforge.bot")
-    if flavor.is_async:
-
-        async def main() -> list[Update]:
-            async with bot:
-                return await bot.get_updates()
-
-        updates = asyncio.run(main())
-    else:
-        with bot:
-            updates = bot.get_updates()
-
-    assert [update.update_id for update in updates] == [918273650, 918273651, 918273652]
-    assert updates[1] == Update(update_id=918273651)
-    errors = [record for record in caplog.records if record.levelno == logging.ERROR]
-    assert len(errors) == 1
-    assert "_on_undecodable_update failed" in errors[0].getMessage()
-    assert errors[0].exc_info is not None
-    assert isinstance(errors[0].exc_info[1], RuntimeError)
+    assert collected(result) == []

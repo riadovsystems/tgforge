@@ -159,3 +159,9 @@ def test_type_named_like_a_module_name_fails() -> None:
     clash = TypeDef(name="UpdateKind", description="", fields=(_field("id", INTEGER, True),))
     with pytest.raises(GenerationError, match="clash with names used by updates.py"):
         render(_spec(_field("thing", TypeName(name="Thing")), extra=(clash,)))
+
+
+def test_kind_named_like_a_hand_written_bot_member_fails() -> None:
+    """A kind ``error`` would generate ``on_error``, the error handler's name (DEC-044)."""
+    with pytest.raises(GenerationError, match="decorator on_error clashes with a hand-written member of Bot"):
+        render(_spec(_field("error", TypeName(name="Thing"))))

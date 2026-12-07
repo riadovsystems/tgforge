@@ -29,6 +29,17 @@ update, kind-less and unmatched ones included; the first registered is outermost
 ``AsyncBot``) runs the next middleware or, after the last one, handler matching; it takes no arguments, returns
 ``None`` and may be called at most once per update (a second call is a ``RuntimeError``). A middleware that does not
 call it skips the update. Its kind and arity are checked when it is registered, like a handler's.
+
+``@bot.on_error`` (DEC-044, DEC-060) registers the one error handler, called with ``(error, update)`` for an
+``Exception`` escaping the middleware chain: from a middleware, a filter (``commands=``'s ``get_me()``,
+``admin_only=``'s ``get_chat_member()``, ``func=``) or a handler. Without one the error is logged with its traceback on
+this module's logger, token redacted (DEC-032). Either way ``_dispatch`` returns and the next update is dispatched; an
+exception raised by the error handler is logged and contained. ``BaseException`` that is not an ``Exception``
+(``KeyboardInterrupt``, ``SystemExit``, ``asyncio.CancelledError``) is never caught.
+
+:class:`UndecodableUpdate` is defined here (re-exported by :mod:`tgforge.errors`): ``getUpdates`` returns the updates
+that failed to decode with the batch (DEC-029), and ``_dispatch_updates`` reports them to the error handler after the
+batch's updates are dispatched.
 """
 
 from __future__ import annotations
@@ -43,13 +54,47 @@ from typing import TYPE_CHECKING, Any, ClassVar, Final, NamedTuple, TypeVar
 from tgforge._generated.types import BotFullInfo, ChatMember, Update
 from tgforge._generated.updates import UPDATE_KIND_TYPES, UpdateKind, update_kind_payload
 from tgforge.filters import Check, build_checks, is_async, qualified_name
+from tgforge.transport import redact_exception
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
     from tgforge.router import Router
 
-__all__: list[str] = []
+__all__ = ["UndecodableUpdate"]
 
 _logger: Final = logging.getLogger(__name__)
+
+
+class UndecodableUpdate(Exception):  # noqa: N818 (the name says what the update is, DEC-044)
+    """An update from Telegram that failed to decode, reported to the error handler (DEC-029, DEC-044).
+
+    Usually a Bot API addition newer than this release (a new ``ChatMember.status``, say). The update is not lost:
+    :attr:`raw` holds it as plain JSON and the ``msgspec`` error is ``__cause__``. The error handler receives it with
+    :attr:`update` as its second argument: the ``Update(update_id=…)`` without a kind that took its place in the batch,
+    or ``None`` when even the ``update_id`` could not be read. The message names the update and the decoding error,
+    never the payload (user data). Reported, not raised: ``bot.get_updates()`` still returns the batch.
+    """
+
+    hint: ClassVar[str] = "This release may be older than the Bot API; upgrading tgforge usually fixes it."
+    """What to do about this error; the exception message ends with it."""
+
+    raw: Any
+    """The update as plain decoded JSON (normally a ``dict``)."""
+    update: Update | None
+    """The kind-less ``Update(update_id=…)`` dispatched in its place, or ``None`` without a readable ``update_id``."""
+    reason: str
+    """Why decoding failed: the ``msgspec`` error message, token redacted."""
+
+    def __init__(self, raw: Any, update: Update | None, reason: str) -> None:
+        self.raw = raw
+        self.update = update
+        self.reason = reason
+        super().__init__(f"{_which(update)} could not be decoded: {reason}. {self.hint}")
+
+    def __reduce__(self) -> tuple[type[UndecodableUpdate], tuple[Any, Update | None, str]]:
+        return type(self), (self.raw, self.update, self.reason)
+
 
 _POSITIONAL: Final = (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD)
 
@@ -59,6 +104,9 @@ _ADMIN_STATUSES: Final = frozenset({"creator", "administrator"})
 
 _Middleware = TypeVar("_Middleware", bound=Callable[[Update, Callable[[], Any]], object])
 """A middleware: ``(update, call_next)``; ``call_next()`` returns ``None`` on ``Bot``, an awaitable on ``AsyncBot``."""
+
+_ErrorHandler = TypeVar("_ErrorHandler", bound=Callable[[Exception, "Update | None"], object])
+"""An error handler: ``(error, update)``; ``update`` is ``None`` only for an :class:`UndecodableUpdate` without id."""
 
 
 def _is_admin(member: ChatMember) -> bool:
@@ -105,6 +153,7 @@ class _Dispatcher:
         self._routers: set[Router] = set()  # every router included, nested ones too (DEC-058)
         self._usernames: frozenset[str] | None = None  # filled by the first _bot_usernames (DEC-054)
         self._middlewares: list[Callable[..., Any]] = []  # registration order, the first outermost (DEC-043)
+        self._error_handler: Callable[..., Any] | None = None  # set once by on_error (DEC-044)
 
     def _check_kind(self, handler: Callable[..., Any], where: str = "", role: str = "handler") -> None:
         """``handler`` is of the kind this bot takes (DEC-041); ``where`` names its router in the error."""
@@ -139,6 +188,59 @@ class _Dispatcher:
         )
         self._middlewares.append(middleware)
         return middleware
+
+    def on_error(self, handler: _ErrorHandler, /) -> _ErrorHandler:
+        """Register the error handler (DEC-044); use as ``@bot.on_error``.
+
+        It is called with ``(error, update)`` for an ``Exception`` escaping a middleware, a filter (such as the
+        ``get_me()`` of ``commands=`` or the ``get_chat_member()`` of ``admin_only=``) or a handler, and with an
+        :class:`~tgforge.errors.UndecodableUpdate` for an update that could not be decoded (``update`` is then the
+        kind-less ``Update(update_id=…)``, or ``None`` when its ``update_id`` could not be read either). Dispatching
+        continues with the next update afterwards. Without an error handler, the error is logged with its traceback on
+        the ``tgforge.dispatcher`` logger. An exception the error handler raises is logged and contained.
+        ``KeyboardInterrupt`` and other ``BaseException`` that are not an ``Exception`` are never caught.
+
+        On ``Bot`` it is a plain ``def``, on ``AsyncBot`` an ``async def``. The wrong kind, a function that does not
+        take exactly two positional arguments, or a second error handler on the same bot is an error here. Returns
+        the handler unchanged.
+        """
+        if not callable(handler):
+            raise TypeError(f"on_error decorates a function, not {type(handler).__name__}")
+        self._check_kind(handler, role="error handler")
+        name = qualified_name(handler)
+        _check_positional(
+            handler, 2, f"error handler {name} must take exactly two positional arguments, error and update"
+        )
+        if self._error_handler is not None:
+            raise ValueError(
+                f"error handler {qualified_name(self._error_handler)} is already registered; a bot has one error "
+                f"handler, so {name} would replace it (use isinstance inside one handler to tell errors apart)"
+            )
+        self._error_handler = handler
+        return handler
+
+    def _log_error(self, error: Exception, update: Update | None) -> None:
+        """The default report of an error (DEC-044): its traceback at ``ERROR``, token redacted (DEC-032).
+
+        An :class:`UndecodableUpdate` is not logged again: its decoding step already wrote the ``WARNING`` of DEC-029.
+        """
+        if isinstance(error, UndecodableUpdate):
+            return
+        redact_exception(error, self._token)  # type: ignore[attr-defined]  # _BotCore
+        _logger.error("%s raised %s; dispatching continues", _which(update), type(error).__name__, exc_info=error)
+
+    def _log_failed_error_handler(self, failure: Exception, error: Exception, update: Update | None) -> None:
+        """An exception raised by the error handler itself: logged with its traceback and contained (DEC-044)."""
+        redact_exception(failure, self._token)  # type: ignore[attr-defined]  # _BotCore
+        redact_exception(error, self._token)  # type: ignore[attr-defined]  # _BotCore
+        _logger.error(
+            "error handler %s raised %s while handling %s of %s; dispatching continues",
+            qualified_name(self._error_handler),
+            type(failure).__name__,
+            type(error).__name__,
+            _which(update),
+            exc_info=failure,
+        )
 
     def _register(self, kind: UpdateKind, /, **filters: Any) -> Callable[[Any], Any]:
         """Build the filters of ``kind`` now; return the decorator that checks and registers a handler (DEC-041)."""
@@ -198,6 +300,16 @@ def _usernames_of(me: BotFullInfo) -> frozenset[str]:
     return frozenset(name.lower() for name in names if name)
 
 
+def _which(update: Update | None) -> str:
+    """How log records name an update: ``update 7``, or a placeholder for an undecodable one without an id."""
+    return f"update {update.update_id}" if update is not None else "an update without a readable update_id"
+
+
+def _undecodable(updates: Iterable[Update]) -> tuple[UndecodableUpdate, ...]:
+    """The updates of a ``getUpdates`` batch that failed to decode (DEC-044); a plain list has none."""
+    return tuple(getattr(updates, "undecodable", ()))
+
+
 def _unmatched(update: Update, kind: str) -> None:
     _logger.debug("update %d (%s) matched no handler, skipped", update.update_id, kind)
 
@@ -240,8 +352,37 @@ class _SyncDispatcher(_Dispatcher):
         """The user is the creator or an administrator of the chat: one ``get_chat_member()`` (DEC-057)."""
         return _is_admin(self.get_chat_member(chat_id, user_id))  # type: ignore[attr-defined]  # Methods
 
+    def _dispatch_updates(self, updates: list[Update]) -> None:
+        """Dispatch a ``getUpdates`` batch in order, then report its undecodable updates to the error handler."""
+        for update in updates:
+            self._dispatch(update)
+        for error in _undecodable(updates):
+            self._report(error, error.update)
+
     def _dispatch(self, update: Update) -> bool:
-        """Pass ``update`` through the middleware to its first matching handler; ``True`` if a handler ran (DEC-043)."""
+        """Pass ``update`` through the middleware to its first matching handler; ``True`` if a handler ran (DEC-043).
+
+        An ``Exception`` escaping the chain goes to the error handler, or is logged (DEC-044); ``False`` then.
+        """
+        try:
+            return self._run_chain(update)
+        except Exception as error:
+            self._report(error, update)
+            return False
+
+    def _report(self, error: Exception, update: Update | None) -> None:
+        """Hand ``error`` to the error handler, or log it; an error handler's own exception is logged (DEC-044)."""
+        handler = self._error_handler
+        if handler is None:
+            self._log_error(error, update)
+            return
+        try:
+            _sync_result(handler(error, update), f"error handler {qualified_name(handler)}")
+        except Exception as failure:
+            self._log_failed_error_handler(failure, error, update)
+
+    def _run_chain(self, update: Update) -> bool:
+        """The middleware chain around :meth:`_handle`; exceptions propagate."""
         middlewares = tuple(self._middlewares)
         handled = False
 
@@ -312,8 +453,37 @@ class _AsyncDispatcher(_Dispatcher):
         """The user is the creator or an administrator of the chat: one ``get_chat_member()`` (DEC-057)."""
         return _is_admin(await self.get_chat_member(chat_id, user_id))  # type: ignore[attr-defined]  # AsyncMethods
 
+    async def _dispatch_updates(self, updates: list[Update]) -> None:
+        """Dispatch a ``getUpdates`` batch in order, then report its undecodable updates to the error handler."""
+        for update in updates:
+            await self._dispatch(update)
+        for error in _undecodable(updates):
+            await self._report(error, error.update)
+
     async def _dispatch(self, update: Update) -> bool:
-        """Pass ``update`` through the middleware to its first matching handler; ``True`` if a handler ran (DEC-043)."""
+        """Pass ``update`` through the middleware to its first matching handler; ``True`` if a handler ran (DEC-043).
+
+        An ``Exception`` escaping the chain goes to the error handler, or is logged (DEC-044); ``False`` then.
+        """
+        try:
+            return await self._run_chain(update)
+        except Exception as error:
+            await self._report(error, update)
+            return False
+
+    async def _report(self, error: Exception, update: Update | None) -> None:
+        """Hand ``error`` to the error handler, or log it; an error handler's own exception is logged (DEC-044)."""
+        handler = self._error_handler
+        if handler is None:
+            self._log_error(error, update)
+            return
+        try:
+            await handler(error, update)
+        except Exception as failure:
+            self._log_failed_error_handler(failure, error, update)
+
+    async def _run_chain(self, update: Update) -> bool:
+        """The middleware chain around :meth:`_handle`; exceptions propagate."""
         middlewares = tuple(self._middlewares)
         handled = False
 

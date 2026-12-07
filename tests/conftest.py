@@ -76,6 +76,24 @@ class Flavor:
             client.close()
 
 
+def record_errors(bot: Bot | AsyncBot) -> list[tuple[Exception, Any]]:
+    """Registers an error handler of the bot's kind (DEC-044) and returns the list of ``(error, update)`` it gets."""
+    reported: list[tuple[Exception, Any]] = []
+    if isinstance(bot, AsyncBot):
+
+        async def async_record(error: Exception, update: Any) -> None:
+            reported.append((error, update))
+
+        bot.on_error(async_record)
+    else:
+
+        def record(error: Exception, update: Any) -> None:
+            reported.append((error, update))
+
+        bot.on_error(record)
+    return reported
+
+
 @pytest.fixture(params=[Bot, AsyncBot], ids=["Bot", "AsyncBot"])
 def flavor(request: pytest.FixtureRequest) -> Flavor:
     return Flavor(request.param)

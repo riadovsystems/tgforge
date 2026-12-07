@@ -237,7 +237,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `Bot` and `AsyncBot` over `httpx.MockTransport`; a test that every shortcut of `overrides.yaml` exists on both
     bots with equal signatures apart from `async` and that no shortcut name is a spec method. Verified by the tests
     and `git status` clean after regenerating.
-- [ ] Stage 5 — dispatcher (DEC-041 … DEC-048, DEC-050, DEC-052 … DEC-059).
+- [ ] Stage 5 — dispatcher (DEC-041 … DEC-048, DEC-050, DEC-052 … DEC-060).
   - [x] Split stage 5 into items: maintainer decisions recorded in DEC-041 … DEC-048 and ROADMAP.
   - [x] `answer_widget` shortcut (`answerWidgetQuery`, approved 2026-12-07; DEC-039 naming): `overrides.yaml` entry
     with target `WidgetQuery`, `widget_query_id` ← `id`, `data` keyword-only as generated; fill checked against the
@@ -295,13 +295,13 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     kind checked like handlers. Verified by tests for both bots: order of two middlewares around a handler,
     a middleware that skips, one that sees a kind-less and an unmatched update, timing around `call_next`,
     a wrong-kind middleware rejected.
-  - [ ] Errors (DEC-044): `@bot.on_error` with `(error, update)` for exceptions from handlers, filters and middleware;
-    default: log with traceback (token redacted) and continue; an error-handler exception is logged and contained;
-    `UndecodableUpdate` (public, in `tgforge.errors`) replaces `_on_undecodable_update`: `_parse` collects the raw
-    payload and error, the dispatcher reports them after the batch. Verified by tests for both bots: a raising handler
-    with and without `on_error`, a raising error handler, `KeyboardInterrupt` not caught, the recorded `getUpdates`
-    batch of DEC-029 reaching `on_error` with `UndecodableUpdate` (raw dict, chained `msgspec` error, kind-less
-    `Update` or `None`), no token in any captured log.
+  - [x] Errors (DEC-044, DEC-060): `@bot.on_error` with `(error, update)` for exceptions from handlers, filters and
+    middleware; default: log with traceback (token redacted) and continue; an error-handler exception is logged and
+    contained; `UndecodableUpdate` (public, in `tgforge.errors`) replaces `_on_undecodable_update`: `_parse` collects
+    the raw payload and error, the dispatcher reports them after the batch. Verified by tests for both bots: a raising
+    handler with and without `on_error`, a raising error handler, `KeyboardInterrupt` not caught, the recorded
+    `getUpdates` batch of DEC-029 reaching `on_error` with `UndecodableUpdate` (raw dict, chained `msgspec` error,
+    kind-less `Update` or `None`), no token in any captured log.
   - [ ] Retry of requests that were never sent (DEC-045): `ConnectError`, `ConnectTimeout`, `PoolTimeout` retried with
     bounded backoff for every call; read/write timeouts, mid-request failures, `BadResponse` and Telegram error answers
     never; options on the bot constructor (attempts, backoff, off), the same on both bots; the built request is reused
