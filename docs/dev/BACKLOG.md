@@ -48,7 +48,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     hand-written `InputFile` placeholder for annotations (full upload support in stage 3). Verified by decoding
     recorded JSON samples (`tests/fixtures/updates/`: message with `from`, callback query, chat member update,
     inaccessible message) and encode → decode round-trips.
-  - [ ] `methods.py` (async): a generated mixin with one `async def` per method — snake_case name, required
+  - [x] `methods.py` (async): a generated mixin with one `async def` per method — snake_case name, required
     parameters first, the rest keyword-only, enum parameters as aliases, `X | None = None`, return annotation from
     the spec, docstring with description, parameters and docs link. Each method builds the wire-named params (drops
     `None`) and awaits an abstract `_call(method, params, return_type)` that stage 3 implements. Verified with a

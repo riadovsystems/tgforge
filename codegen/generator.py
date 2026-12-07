@@ -19,7 +19,7 @@ from typing import NamedTuple
 
 import msgspec
 
-from codegen.spec import ArrayOf, Field, OneOf, Primitive, Spec, TypeDef, TypeName, TypeRef, decode
+from codegen.spec import ArrayOf, Field, Method, OneOf, Primitive, Spec, TypeDef, TypeName, TypeRef, decode
 
 __all__ = [
     "DOCS_URL",
@@ -27,6 +27,8 @@ __all__ = [
     "HEADER",
     "INPUT_FILE_MODULE",
     "LINE_LENGTH",
+    "METHODS_CLASS",
+    "METHOD_LOCALS",
     "RENAMES",
     "UNION_STRATEGIES",
     "UPLOAD_CLASS",
@@ -41,6 +43,7 @@ __all__ = [
     "enum_aliases",
     "main",
     "member_tags",
+    "parameter_annotation",
     "python_name",
     "python_names",
     "received_types",
@@ -697,6 +700,191 @@ def _render_dec_hook(hooked: list[UnionPlan]) -> str:
     return "".join(lines)
 
 
+# --- methods.py (DEC-017) -----------------------------------------------------------------------------------------
+
+METHODS_CLASS = "Methods"
+"""The generated async mixin of every Bot API method; ``Bot`` (stage 3) subclasses it and implements ``_call``."""
+METHOD_LOCALS = frozenset({"self", "params"})
+"""Names a generated method body uses; a parameter mapping to one of them fails generation."""
+_METHODS_RESERVED = frozenset({"Any", "Literal", "Sequence", METHODS_CLASS})
+_STRING = Primitive(name="String")
+
+
+def parameter_annotation(ref: TypeRef, alias: str | None = None) -> str:
+    """The annotation of a method parameter (DEC-017), without ``| None``.
+
+    As :func:`annotation`, except arrays: ``Array of X`` → ``Sequence[X]`` (covariant, accepts lists and tuples),
+    but ``Array of String`` → ``list[str]``, because a ``str`` is itself a ``Sequence[str]``. A parameter with
+    ``values`` is its enum ``alias`` (``list[alias]`` for an array of strings).
+    """
+    if alias is not None:
+        if ref == _STRING:
+            return alias
+        if ref == ArrayOf(item=_STRING):
+            return f"list[{alias}]"
+        raise GenerationError(f"values on a parameter typed {annotation(ref)}")
+    if isinstance(ref, ArrayOf):
+        inner = parameter_annotation(ref.item)
+        return f"list[{inner}]" if ref.item == _STRING else f"Sequence[{inner}]"
+    if isinstance(ref, OneOf):
+        options: list[str] = []
+        for option in ref.options:
+            text = parameter_annotation(option)
+            if text not in options:
+                options.append(text)
+        return " | ".join(options)
+    return annotation(ref)
+
+
+def _signature(head: str, params: list[str], tail: str, indent: int) -> str:
+    """``def`` line(s) as ruff formats them: one line, else the parameters on one line, else one per line."""
+    pad = " " * indent
+    one_line = f"{pad}{head}{', '.join(params)}{tail}"
+    if len(one_line) <= LINE_LENGTH:
+        return one_line + "\n"
+    inner = f"{pad}    {', '.join(params)}"
+    if len(inner) <= LINE_LENGTH:
+        return f"{pad}{head}\n{inner}\n{pad}{tail}\n"
+    return f"{pad}{head}\n" + "".join(f"{pad}    {param},\n" for param in params) + f"{pad}{tail}\n"
+
+
+def _method_doc(method: Method, ordered: list[tuple[str, Field]]) -> str:
+    lines = [method.description.strip()]
+    if ordered:
+        lines += ["", "Parameters:"]
+        for name, item in ordered:
+            text = " ".join(item.description.split()) or item.name
+            lines.append(f"- {name}: {text}" if item.required else f"- {name}: Optional. {text}")
+    lines += ["", docs_url(method.name)]
+    return "\n".join(lines).strip()
+
+
+def _render_method(method: Method, aliases: dict[tuple[str, str], str], *, sync: bool) -> str:
+    """One method of the mixin; ``sync`` only drops ``async`` / ``await``, so both mixins share this code."""
+    name = python_name(method.name)
+    pairs = python_names(method.parameters, method.name)
+    for py_name, wire in pairs:
+        if py_name in METHOD_LOCALS:
+            raise GenerationError(f"{method.name}.{wire}: parameter name {py_name!r} is used by the method body")
+    ordered = [(py, item) for (py, _), item in zip(pairs, method.parameters, strict=True) if item.required]
+    ordered += [(py, item) for (py, _), item in zip(pairs, method.parameters, strict=True) if not item.required]
+    params = ["self"]
+    for py_name, item in ordered:
+        try:
+            ann = parameter_annotation(item.type, aliases.get((method.name, item.name)))
+        except GenerationError as error:
+            raise GenerationError(f"{method.name}.{item.name}: {error}") from None
+        if not item.required and "*" not in params:
+            params.append("*")
+        params.append(f"{py_name}: {ann}" if item.required else f"{py_name}: {ann} | None = None")
+    returns = annotation(method.returns)
+    code = [_signature(f"{'' if sync else 'async '}def {name}(", params, f") -> {returns}:", 4)]
+    call = "self._call" if sync else "await self._call"
+    if pairs:
+        entries = [f"{string_literal(wire)}: {py_name}" for py_name, wire in pairs]
+        one_line = f"        params = {{{', '.join(entries)}}}\n"
+        if len(one_line) - 1 <= LINE_LENGTH:
+            code.append(one_line)
+        else:
+            code += ["        params = {\n", *(f"            {entry},\n" for entry in entries), "        }\n"]
+        code.append(f"        return {call}({string_literal(method.name)}, _drop_none(params), {returns})\n")
+    else:
+        code.append(f"        return {call}({string_literal(method.name)}, {{}}, {returns})\n")
+    if max(len(line) for part in code for line in part.splitlines()) > LINE_LENGTH:
+        raise GenerationError(f"{method.name}: generated line too long")
+    return code[0] + docstring(_method_doc(method, ordered), indent=8) + "".join(code[1:])
+
+
+def _import_block(module: str, names: Iterable[str]) -> str:
+    """``from module import a, b`` sorted as ruff's isort does, wrapped one name per line when too long."""
+    ordered = sorted(set(names), key=str.lower)
+    if not ordered:
+        return ""
+    line = f"from {module} import {', '.join(ordered)}\n"
+    if len(line) - 1 <= LINE_LENGTH:
+        return line
+    return f"from {module} import (\n" + "".join(f"    {name},\n" for name in ordered) + ")\n"
+
+
+def _methods_class(spec: Spec, *, sync: bool) -> str:
+    """The mixin class with ``_call`` and one method per spec method, in docs order."""
+    aliases = {(a.owner, a.field): a.name for a in enum_aliases(spec)}
+    call_doc = (
+        "Send ``method`` (the docs name) with ``params`` (wire names, ``None`` values already dropped) and decode "
+        "the result as ``return_type``.\n\n"
+        "Abstract: the transport (stage 3) implements it; this mixin only builds the requests."
+    )
+    prefix = "" if sync else "async "
+    parts = [
+        f"class {METHODS_CLASS}:\n",
+        docstring(
+            "Every Bot API method as "
+            + ("a plain" if sync else "an ``async``")
+            + " method: names and parameters as in the docs, in snake_case (DEC-017).\n\n"
+            "Required parameters come first, the rest are keyword-only and default to ``None`` (left out of the "
+            "request). Subclasses implement :meth:`_call`.",
+            indent=4,
+        ),
+        "\n",
+        f"    {prefix}def _call(self, method: str, params: dict[str, Any], return_type: Any) -> Any:\n",
+        docstring(call_doc, indent=8),
+        "        raise NotImplementedError\n",
+    ]
+    for method in spec.methods:
+        parts += ["\n", _render_method(method, aliases, sync=sync)]
+    return "".join(parts)
+
+
+def _render_methods(spec: Spec) -> str:
+    type_names = {t.name for t in spec.types}
+    if clash := type_names & _METHODS_RESERVED:
+        raise GenerationError(f"spec types clash with names used by methods.py: {sorted(clash)}")
+    aliases = {(a.owner, a.field): a.name for a in enum_aliases(spec)}
+    used_types: set[str] = set()
+    used_aliases: set[str] = set()
+    for method in spec.methods:
+        used_types.update(_ref_names(method.returns))
+        for item in method.parameters:
+            used_types.update(_ref_names(item.type))
+            if (method.name, item.name) in aliases:
+                used_aliases.add(aliases[method.name, item.name])
+    body = _methods_class(spec, sync=False)
+    uses_upload = UPLOAD_CLASS in used_types
+    used_types -= HAND_WRITTEN_TYPES
+    typing_names = ["Any"] + (["Literal"] if "Literal[" in body else [])
+    parts = [
+        HEADER,
+        docstring(
+            "Bot API methods as a mixin of ``async`` methods (DEC-017).\n\n"
+            "Each method takes the parameters of the docs, builds the request with wire names, leaves out ``None`` "
+            "values and awaits ``_call(method, params, return_type)``, which the transport implements."
+        ),
+        "\n",
+        "from __future__ import annotations\n",
+        "\n",
+    ]
+    if "Sequence[" in body:
+        parts.append("from collections.abc import Sequence\n")
+    parts.append(f"from typing import {', '.join(typing_names)}\n")
+    first_party = _import_block("tgforge._generated.enums", used_aliases)
+    first_party += _import_block("tgforge._generated.types", used_types)
+    if uses_upload:
+        first_party += f"from {INPUT_FILE_MODULE} import {UPLOAD_CLASS}\n"
+    if first_party:
+        parts += ["\n", first_party]
+    parts += [
+        "\n",
+        f'__all__ = ["{METHODS_CLASS}"]\n',
+        "\n\n",
+        "def _drop_none(params: dict[str, Any]) -> dict[str, Any]:\n",
+        docstring("The request parameters without the ones left at ``None``.", indent=4),
+        "    return {key: value for key, value in params.items() if value is not None}\n",
+        "\n\n",
+        body,
+    ]
+    return "".join(parts)
+
+
 def _render_init(spec: Spec) -> str:
     return (
         HEADER
@@ -713,6 +901,7 @@ def render(spec: Spec) -> dict[str, bytes]:
     modules = {
         "__init__.py": _render_init(spec),
         "enums.py": _render_enums(spec),
+        "methods.py": _render_methods(spec),
         "types.py": _render_types(spec),
     }
     return {path: modules[path].encode("utf-8") for path in sorted(modules)}

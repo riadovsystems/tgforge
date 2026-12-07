@@ -438,3 +438,48 @@ fallback "unknown member" struct per union (new public names for a case the same
 `typing_extensions.TypeAliasType` for recursive `RichText` (a new runtime dependency for one alias); guessing
 `InputMessageContent` / `InlineQueryResult` members by field shape (heuristics for data Telegram never sends);
 `InputFile` inside `_generated/` (generated-only) or in `bot.py` (circular imports once methods use it).
+
+## DEC-017. `methods.py`: one mixin, wire-named params, abstract `_call`, `Sequence` for array parameters — `active`
+
+**Shape.** `methods.py` defines one class, `Methods`, with one `async def` per spec method in docs order, named
+`python_name(method)` (DEC-014). Required parameters come first in docs order (positional or keyword), then `*` and
+the optional ones in docs order, each `X | None = None` (ROADMAP "API rules" 2). The return annotation is
+`annotation(returns)` (`Message | Literal[True]` for `editMessageText`). The docstring is the description, a
+`Parameters:` list in signature order (optional ones prefixed `Optional.`, as type fields in DEC-016) and the docs
+link. Types, enum aliases and `InputFile` are imported by name, so hovers read `-> Message`, not `types.Message`.
+
+**Body.** Every method builds `params = {"wire_name": python_name, …}` in docs order and returns
+`await self._call("sendMessage", _drop_none(params), Message)`; methods without parameters pass `{}`. `_drop_none` is
+a module-level helper (only `None` is dropped; `False`, `0` and `""` are sent). `return_type` is the same expression
+as the return annotation, evaluated at runtime, so the transport can build (and cache) a `msgspec` decoder with
+`dec_hook=types.dec_hook` from it. `_call(method, params, return_type)` is defined on the mixin and raises
+`NotImplementedError` (no `ABCMeta`, so `Bot` keeps a free choice of metaclass); stage 3 implements it, and `MockBot`
+can override it to record calls. A parameter named `self` or `params` (`METHOD_LOCALS`) fails generation; so does a
+spec type named like an imported helper (`Any`, `Literal`, `Sequence`, `Methods`).
+
+**Array parameters: `Sequence[X]`, except arrays of strings (settles the open point of DEC-014).** Method
+parameters are input only, so they take the widest type the request can carry: `Sequence` is covariant, so
+`results: list[InlineQueryResultArticle]` passes as `Sequence[InlineQueryResult]` and
+`media: list[InputMediaPhoto]` as the media-group union, which `list[...]` (invariant) rejects under pyright strict
+(the ROADMAP's typing bar for users and agents); tuples are accepted too. `Array of String` stays `list[str]`
+(`list[Alias]` with values): a `str` is itself a `Sequence[str]`, so `allowed_updates="message"` would type-check and
+fail at Telegram. Nested arrays apply the rule at each level (`Sequence[Sequence[X]]`). The value is passed through
+as given; `msgspec` encodes lists and tuples (other sequence types are the transport's concern). Type fields keep
+`list[X]` (DEC-014): they are what `msgspec` decodes.
+
+**Sync.** The renderer takes `sync=`: the sync mixin (next item) differs only in `def` instead of `async def` and
+`return self._call(...)` instead of `return await self._call(...)`; imports, signatures, docstrings and bodies come
+from the same functions.
+
+**Formatting.** Signatures are laid out as `ruff format` does: one line; else all parameters on one indented line;
+else one per line with a trailing comma. The params dict is one line or one entry per line. Any other line over 120
+characters fails generation rather than being emitted unformatted.
+
+**Reason.** Wire names in a dict keep keyword renames (`from` → `from_user`) explicit and need no runtime
+introspection; dropping `None` makes "not passed" and "left at default" the same request, which is what Telegram
+expects. Passing the return type from the generated code keeps the transport generic.
+
+**Rejected.** `**kwargs`-based bodies or `locals()` (hide the wire mapping, slower); module-qualified annotations
+(`types.Message`, noisier hovers and docs); `abc.ABC` for the mixin (forces a metaclass on `Bot`); `Sequence[str]`
+for string arrays (accepts a bare string); `list[X]` everywhere (invariance rejects correctly typed lists of union
+members); `Iterable[X]` (generators are consumed once and are not encodable by `msgspec`).
