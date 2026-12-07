@@ -88,8 +88,11 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
   - [ ] Error answers and transport failures: `ok: false` → `raise error_for(error_code, description, parameters)`
     (DEC-020) with `parameters` decoded as `ResponseParameters`, so `TooManyRequests.retry_after` and
     `ChatMigrated.migrate_to_chat_id` are set; answers that are not a Bot API envelope (HTML from a proxy, empty
-    body, 502 without JSON) and network failures / timeouts map to documented exceptions (DEC entry: tgforge classes
-    vs raw `httpx` errors); the token is redacted from every exception message and chained error. No automatic
+    body, 502 without JSON) and network failures / timeouts raise a hand-written class outside the generated
+    `TelegramError` hierarchy (e.g. `TransportError(Exception)` chaining the `httpx` error), because DEC-020 ties
+    `TelegramError` to Bot API error answers by HTTP code; putting them under `TelegramError` would need a DEC that
+    replaces DEC-020. DEC entry for the transport exception classes. The token is redacted from every exception
+    message and chained error. No automatic
     retry: retry on `retry_after` and the rate-limit queue are stage 7 conveniences (ROADMAP). Verified by tests with
     recorded error answers: 400 chat not found → `ChatNotFound`, 403 blocked → `BotBlocked`, 429 with `retry_after`,
     400 with `migrate_to_chat_id`, 401, 5xx, non-JSON body, `httpx` timeout; no exception text contains the token.
@@ -127,14 +130,20 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
   - [ ] `getUpdates` survives an undecodable update: an unknown union tag fails decoding of one update (DEC-016), and
     a batch must not fail as a whole, or long polling could never advance its offset past it. The transport decodes
     `list[Update]` results per update; one that fails becomes `Update(update_id=…)` without a kind (handled like an
-    unknown kind, DEC-019) and is logged with the decoding error (no token). DEC entry (refines the DEC-016
-    consequence; the stage 5 dispatcher decides how such updates are reported and whether the raw payload is kept).
-    Verified by a recorded `getUpdates` answer of three updates where the middle one has an unknown
-    `ChatMember.status`: three updates returned, the middle one kind-less, the others intact, a log record emitted;
-    same for `SyncBot`.
-  - [ ] Package surface: `tgforge` exports `Bot`, `SyncBot`, `InputFile` and the error classes (DEC-021 left this to
-    stage 3); `BOT_API_VERSION` stays `None` until the first generated release (DEC-002); module docstring and
-    the README early-development note updated to what works now. DEC entry for the top-level names. Verified by a test of
+    unknown kind, DEC-019), is logged with the decoding error (no token), and its raw payload is not lost: the raw
+    dict and the decode error are passed to a private no-op hook on the bot (e.g. `_on_undecodable_update(raw, exc)`)
+    that the stage 5 dispatcher overrides to report it. If `update_id` itself cannot be read, the entry is skipped
+    and logged; the offset still advances past it when the other `update_id`s of the batch allow. New DEC entry that
+    replaces the strictness part of DEC-016 (an unknown tag no longer fails a whole `getUpdates` batch). Verified by
+    a recorded `getUpdates` answer of three updates where the middle one has an unknown `ChatMember.status`: three
+    updates returned, the middle one kind-less, the others intact, a log record emitted, the hook called once with
+    the raw dict and the error; an entry without a readable `update_id` is skipped and logged; same for `SyncBot`.
+  - [ ] Package surface. Maintainer confirms the namespace rule before implementation (DEC-021 deferred it without
+    settling it). Options: (a) flat `tgforge` exporting every name of `_generated.__all__` plus `Bot`, `SyncBot`,
+    `InputFile`; (b) public submodules (`tgforge.types`, `tgforge.errors`, …) with only `Bot`, `SyncBot`, `InputFile`
+    at the top level; (c) only `Bot`, `SyncBot`, `InputFile` at the top level for now, the rest decided later. Then:
+    `BOT_API_VERSION` stays `None` until the first generated release (DEC-002); module docstring and the README
+    early-development note updated to what works now. DEC entry for the chosen rule. Verified by a test of
     `tgforge.__all__` (every name importable, each the same object as its defining module's) and an offline
     end-to-end test: `async with Bot(...)` sending a message with an inline keyboard and a photo upload over the
     fake HTTP layer.
