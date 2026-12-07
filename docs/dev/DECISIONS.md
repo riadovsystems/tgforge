@@ -1577,7 +1577,8 @@ Maintainer decision (2026-12-07). Reverses the deferral of `text=` and `regexp=`
 **Set.** Two more decorator arguments in stage 5, on the decorators whose payload has a text:
 - `text=` — exact match of the message text; a `str`, or a list of them meaning OR (DEC-041);
 - `regexp=` — `re.search` on the message text with a `str` pattern or a compiled `re.Pattern`; a list means OR.
-A message without text (a photo, a sticker) never matches either filter. They combine with the other filters by AND.
+A message with neither text nor caption (a sticker) never matches either filter.
+They combine with the other filters by AND.
 
 **Left to the item's own DEC entry.** Whether the caption of a media message is matched too, regexp flags for a `str`
 pattern, and which decorators accept the filters. Stage 5 backlog: item "`text=` and `regexp=`".
