@@ -86,7 +86,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Final, NamedTuple, TypeVar
 import msgspec
 
 from tgforge._generated.errors import ServerError, TooManyRequests
-from tgforge._generated.handlers import CHAT_PATHS, USER_PATHS
+from tgforge._generated.handlers import CHAT_PATHS, SENDER_CHAT_PATHS, USER_PATHS
 from tgforge._generated.types import BotFullInfo, ChatMember, Update
 from tgforge._generated.updates import UPDATE_KIND_TYPES, UpdateKind, update_kind_payload
 from tgforge.context import Context
@@ -287,6 +287,27 @@ def _build_context(bot: Any, update: Update) -> Context[Any]:
         return Context(bot, update, None, None)
     kind, payload = found
     return Context(bot, update, _first(payload, USER_PATHS.get(kind, ())), _first(payload, CHAT_PATHS.get(kind, ())))
+
+
+def _state_key_parts(update: Update) -> tuple[int, int] | None:
+    """``(chat_id, user_id)`` of the state key of ``update`` (DEC-068, DEC-073), or ``None`` when it has no state.
+
+    The author is the one of ``ctx.user`` (``USER_PATHS``); none, or a message sent on behalf of a chat
+    (``SENDER_CHAT_PATHS`` set: an anonymous group admin, a channel, an automatic forward, whose ``from`` is
+    Telegram's placeholder user), means no state. The chat is the one of ``ctx.chat`` (``CHAT_PATHS``), or the user's
+    private chat (``chat_id = user_id``) when the update has none (an inline query, a callback from an inline message).
+    """
+    found = update_kind_payload(update)
+    if found is None:
+        return None
+    kind, payload = found
+    if _first(payload, SENDER_CHAT_PATHS.get(kind, ())) is not None:
+        return None
+    user = _first(payload, USER_PATHS.get(kind, ()))
+    if user is None:
+        return None
+    chat = _first(payload, CHAT_PATHS.get(kind, ()))
+    return (user.id if chat is None else chat.id), user.id
 
 
 class _ContextSlot:

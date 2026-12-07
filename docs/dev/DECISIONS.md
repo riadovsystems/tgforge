@@ -2509,6 +2509,9 @@ describes.
 other's step); a key strategy chosen on the bot (one more option to explain for no common need; can be added later);
 topics and business connections in the key (rare; additive later).
 
+→ The key is computed by `tgforge.dispatcher._state_key_parts`; a message sent on behalf of a chat (`sender_chat`
+set: an anonymous group admin, a channel, an automatic forward) has no key (DEC-073).
+
 ## DEC-069. State is `str | None`, data a JSON dict; `state=` matches by name, `""` no state, `"*"` any state — `active`
 
 Maintainer decision (2026-12-07), for stage 6.
@@ -2629,6 +2632,16 @@ without `InlineQuery.chat_type`, which is a string, not a chat (one helper `_has
 post has `user=None` (no `from`), an inline query and a callback query from an inline message `chat=None`, a
 `chat_boost` / `poll` no user. The dispatcher reads the tables (`_build_context`); an update of a kind this version
 does not know gets `user=None`, `chat=None`. The tables are not in `__all__`.
+
+**Placeholder authors and the state author.** A message sent on behalf of a chat (an anonymous group admin, a channel,
+an automatic forward from a linked channel) has `sender_chat` set and a placeholder `from` (`GroupAnonymousBot`,
+`777000` "Telegram"). `ctx.user` stays a plain mirror of the author field, so it may be that placeholder; check
+`ctx.update` / the payload's `sender_chat` when it matters. State needs a real author (DEC-068), so a third generated
+table, `SENDER_CHAT_PATHS` (kind → the payload's own `sender_chat` of type `Chat`: the `Message` kinds; a callback
+query on such a message is pressed by a real user and is not affected), marks those updates, and the private helper
+`tgforge.dispatcher._state_key_parts(update) -> (chat_id, user_id) | None` is the one source of the state key for the
+state items: `None` without an author or with a sender chat set; otherwise the chat of `ctx.chat`, or the user's
+private chat (`chat_id = user_id`) when the update has none.
 
 **Built only when declared, one per update.** Registration records whether the function declared `ctx`
 (`_Handler.takes_ctx`, `_Wrapper` for middleware, `_error_takes_ctx`), so dispatch never inspects signatures.

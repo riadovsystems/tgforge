@@ -1,0 +1,27 @@
+{
+  "update_id": 918273662,
+  "message": {
+    "message_id": 5840,
+    "from": {
+      "id": 1087968824,
+      "is_bot": true,
+      "first_name": "Group",
+      "username": "GroupAnonymousBot"
+    },
+    "sender_chat": {
+      "id": -1002143658709,
+      "type": "supergroup",
+      "title": "tgforge testers",
+      "username": "tgforge_testers"
+    },
+    "chat": {
+      "id": -1002143658709,
+      "type": "supergroup",
+      "title": "tgforge testers",
+      "username": "tgforge_testers"
+    },
+    "date": 1764848200,
+    "author_signature": "Admin",
+    "text": "Pinned rules updated"
+  }
+}

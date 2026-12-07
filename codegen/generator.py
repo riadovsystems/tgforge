@@ -1611,6 +1611,9 @@ USER_PATHS = "USER_PATHS"
 """``handlers.py`` table: kind → attribute paths of the author (a ``User``) of its payload, tried in order (DEC-067)."""
 CHAT_PATHS = "CHAT_PATHS"
 """``handlers.py`` table: kind → attribute paths of the chat (a ``Chat``) of its payload, tried in order (DEC-067)."""
+SENDER_CHAT_PATHS = "SENDER_CHAT_PATHS"
+"""``handlers.py`` table: kind → attribute paths of the chat a message was sent on behalf of; set, the update has no
+state author (DEC-068, DEC-073)."""
 CONTEXT_CLASS = "Context"
 """``tgforge.context.Context``: the optional extra positional argument of handlers (DEC-067)."""
 HANDLER_SHAPE = "_Handler"
@@ -1638,12 +1641,16 @@ _HANDLERS_RESERVED = frozenset(
         KIND_FILTERS,
         USER_PATHS,
         CHAT_PATHS,
+        SENDER_CHAT_PATHS,
     }
 )
 CHAT_TYPE = "Chat"
 """The type whose ``type`` field is the chat type of ``chat_type=`` (DEC-053)."""
 USER_TYPE = "User"
 """The type of the author of an update: ``ctx.user`` (DEC-067, DEC-068)."""
+SENDER_CHAT_FIELD = "sender_chat"
+"""The payload field of type ``Chat`` set when a message is sent on behalf of a chat (an anonymous group admin, a
+channel, an automatic forward from a linked channel); ``from`` is then Telegram's placeholder user (DEC-073)."""
 AUTHOR_FIELDS = ("from", "user")
 """Payload fields of type ``User`` that name the author of an update, by preference: ``from`` (a message, a query, a
 member update) over ``user`` (a reaction, a poll answer, a business connection) (DEC-067)."""
@@ -1732,6 +1739,23 @@ def user_paths(spec: Spec) -> dict[str, tuple[tuple[str, ...], ...]]:
             if item is not None and item.type == TypeName(name=USER_TYPE):
                 paths[kind.name] = ((python_name(name),),)
                 break
+    return paths
+
+
+def sender_chat_paths(spec: Spec) -> dict[str, tuple[tuple[str, ...], ...]]:
+    """Update kind → attribute paths from its payload to the chat it was sent on behalf of (DEC-073).
+
+    The payload's own :data:`SENDER_CHAT_FIELD` of type ``Chat`` (the ``Message`` kinds). When it is set the author
+    field holds a placeholder user, so the update has no state key (DEC-068); ``ctx.user`` still mirrors the field.
+    Only the payload's own field counts: a callback query on such a message is pressed by a real user.
+    """
+    by_name = {t.name: t for t in spec.types}
+    paths: dict[str, tuple[tuple[str, ...], ...]] = {}
+    for kind in update_kinds(spec):
+        fields = {item.name: item for item in by_name[kind.payload].fields}
+        item = fields.get(SENDER_CHAT_FIELD)
+        if item is not None and item.type == TypeName(name=CHAT_TYPE):
+            paths[kind.name] = ((python_name(SENDER_CHAT_FIELD),),)
     return paths
 
 
@@ -2030,6 +2054,7 @@ def _render_handlers(spec: Spec) -> str:
     filters = kind_filters(spec)
     authors = user_paths(spec)
     chats = chat_paths(spec)
+    senders = sender_chat_paths(spec)
     enum_names = sorted(
         {plan.alias for plan in chat.values()} | ({CONTENT_ALIAS} if message_content_fields(spec) else set())
     )
@@ -2090,6 +2115,14 @@ def _render_handlers(spec: Spec) -> str:
             "Attribute paths from the payload to the chat of the update (a ``Chat``), tried in order; the first value "
             "that is not ``None`` is ``ctx.chat``. Kinds without a chat are absent (DEC-067).",
             [(kind, _tuple_literal(_strings_literal(path) for path in found)) for kind, found in chats.items()],
+        ),
+        "\n",
+        _table(
+            SENDER_CHAT_PATHS,
+            "dict[UpdateKind, tuple[tuple[str, ...], ...]]",
+            "Attribute paths from the payload to the chat it was sent on behalf of (a ``Chat``); when one is set, the "
+            "author is Telegram's placeholder user and the update has no state key (DEC-068, DEC-073).",
+            [(kind, _tuple_literal(_strings_literal(path) for path in found)) for kind, found in senders.items()],
         ),
     ]
     parts = [

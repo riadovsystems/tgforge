@@ -14,16 +14,17 @@ from typing import Any
 
 import msgspec
 import pytest
-from codegen.generator import chat_paths, user_paths
+from codegen.generator import chat_paths, sender_chat_paths, user_paths
 from codegen.spec import decode
 from conftest import Flavor
 
 import tgforge.dispatcher
-from tgforge._generated.handlers import CHAT_PATHS, USER_PATHS
+from tgforge._generated.handlers import CHAT_PATHS, SENDER_CHAT_PATHS, USER_PATHS
 from tgforge._generated.types import Update, dec_hook
 from tgforge._generated.updates import UPDATE_KIND_TYPES, update_kind_payload
 from tgforge.bot import AsyncBot, Bot
 from tgforge.context import Context
+from tgforge.dispatcher import _state_key_parts
 from tgforge.errors import UndecodableUpdate
 from tgforge.router import Router
 
@@ -81,6 +82,9 @@ def register(bot: Bot | AsyncBot | Router, kind: str, handler: Callable[..., Any
 def test_generated_author_tables_match_the_generator() -> None:
     assert user_paths(SPEC) == USER_PATHS
     assert chat_paths(SPEC) == CHAT_PATHS
+    assert sender_chat_paths(SPEC) == SENDER_CHAT_PATHS
+    assert SENDER_CHAT_PATHS["message"] == (("sender_chat",),)
+    assert "callback_query" not in SENDER_CHAT_PATHS  # a button is pressed by a real user
     assert set(USER_PATHS) <= set(UPDATE_KIND_TYPES)
     assert set(CHAT_PATHS) <= set(UPDATE_KIND_TYPES)
 
@@ -167,6 +171,41 @@ def test_a_router_handler_gets_ctx(flavor: Flavor, bot: Bot | AsyncBot) -> None:
     ((label, message, ctx),) = seen
     assert label == "two" and message is update.message
     assert ctx.bot is bot and ctx.update is update
+
+
+# --- state author (DEC-068, DEC-073) -------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("name", "placeholder"),
+    [("message_anonymous_admin.json", 1087968824), ("message_automatic_forward.json", 777000)],
+)
+def test_a_message_on_behalf_of_a_chat_has_a_placeholder_user_and_no_state_key(
+    flavor: Flavor, bot: Bot | AsyncBot, name: str, placeholder: int
+) -> None:
+    seen: list[Context[Any]] = []
+    bot.on_message()(of_kind(flavor, lambda message, ctx: seen.append(ctx)))
+    update = _sample(name)
+    dispatch(bot, update)
+    (ctx,) = seen
+    assert ctx.user is not None and ctx.user.id == placeholder  # ctx.user mirrors from_user as it is
+    assert _state_key_parts(ctx.update) is None
+
+
+@pytest.mark.parametrize(
+    ("name", "key"),
+    [
+        ("message_private.json", (384719265, 384719265)),
+        ("message_with_from.json", (-1002143658709, 384719265)),
+        ("callback_query.json", (384719265, 384719265)),
+        ("inline_query.json", (384719265, 384719265)),  # no chat: the user's private chat
+        ("callback_query_inline.json", (384719265, 384719265)),
+        ("channel_post.json", None),  # no user
+    ],
+)
+def test_state_key_parts(name: str, key: tuple[int, int] | None) -> None:
+    assert _state_key_parts(_sample(name)) == key
+    assert _state_key_parts(Update(update_id=1)) is None
 
 
 # --- one object per update ----------------------------------------------------------------------------------------

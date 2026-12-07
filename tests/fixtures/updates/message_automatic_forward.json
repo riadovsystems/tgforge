@@ -1,0 +1,37 @@
+{
+  "update_id": 918273663,
+  "message": {
+    "message_id": 5841,
+    "from": {
+      "id": 777000,
+      "is_bot": false,
+      "first_name": "Telegram"
+    },
+    "sender_chat": {
+      "id": -1001987654321,
+      "type": "channel",
+      "title": "tgforge news",
+      "username": "tgforge_news"
+    },
+    "chat": {
+      "id": -1002143658709,
+      "type": "supergroup",
+      "title": "tgforge testers",
+      "username": "tgforge_testers"
+    },
+    "date": 1764848210,
+    "is_automatic_forward": true,
+    "forward_origin": {
+      "type": "channel",
+      "chat": {
+        "id": -1001987654321,
+        "type": "channel",
+        "title": "tgforge news",
+        "username": "tgforge_news"
+      },
+      "message_id": 318,
+      "date": 1764848100
+    },
+    "text": "tgforge 0.0.1 is out"
+  }
+}

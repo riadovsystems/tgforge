@@ -180,6 +180,19 @@ CHAT_PATHS: Final[dict[UpdateKind, tuple[tuple[str, ...], ...]]] = {
 ``None`` is ``ctx.chat``. Kinds without a chat are absent (DEC-067).
 """
 
+SENDER_CHAT_PATHS: Final[dict[UpdateKind, tuple[tuple[str, ...], ...]]] = {
+    "message": (("sender_chat",),),
+    "edited_message": (("sender_chat",),),
+    "channel_post": (("sender_chat",),),
+    "edited_channel_post": (("sender_chat",),),
+    "business_message": (("sender_chat",),),
+    "edited_business_message": (("sender_chat",),),
+    "guest_message": (("sender_chat",),),
+}
+"""Attribute paths from the payload to the chat it was sent on behalf of (a ``Chat``); when one is set, the author is
+Telegram's placeholder user and the update has no state key (DEC-068, DEC-073).
+"""
+
 _Payload = TypeVar("_Payload")
 
 _Handler: TypeAlias = Callable[[_Payload], object] | Callable[[_Payload, Context[Any]], object]

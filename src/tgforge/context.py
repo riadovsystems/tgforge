@@ -65,7 +65,8 @@ class Context(Generic[_BotT]):
     def user(self) -> User | None:
         """The author of the update: ``from_user`` of a message, a callback or inline query and most other kinds,
         ``user`` of a reaction or a poll answer; ``None`` when the update has none (a channel post, a poll, an update of
-        a kind this version does not know)."""
+        a kind this version does not know). It mirrors the field as it is: for a message sent on behalf of a chat
+        (``sender_chat`` set: an anonymous group admin, an automatic forward) it is Telegram's placeholder user."""
         return self._user
 
     @property

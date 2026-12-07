@@ -376,15 +376,17 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `asyncio.to_thread` unless it declares itself non-blocking (`MemoryStorage`), then called directly; `bot.state(obj, /)` with a payload that has an author, or `bot.state(*, user_id=…, chat_id=…)`
     (`user_id` alone = the private chat), returning a handle with `get()`, `set(state, /)`, `clear()`, `get_data()`,
     `set_data(data, /)`, `update_data(**values)` — plain on `Bot`, coroutines on `AsyncBot` (DEC-031); `state=""`
-    written is a clear (DEC-069); `state` joins `BOT_MEMBERS` and DEC-031's identical-API test. New DEC entry.
-    Verified by tests for both bots: the same key from a message, a callback query on that message and explicit ids;
+    written is a clear (DEC-069); `state` joins `BOT_MEMBERS` and DEC-031's identical-API test. The key of a payload
+    comes from `tgforge.dispatcher._state_key_parts` (DEC-073: no key for a message sent on behalf of a chat). New DEC
+    entry. Verified by tests for both bots: the same key from a message, a callback query on that message and explicit ids;
     a group message and a private message of one user keeping separate states; a payload without a user and
     contradicting arguments rejected; values visible through a second handle; `clear()` removing state and data; a
     `StrEnum` state stored as its value; an `AsyncStorage` on `Bot` rejected; on `AsyncBot` a blocking sync storage
     called in a worker thread, `MemoryStorage` and an `AsyncStorage` called in the event loop's thread.
   - [ ] `ctx.state`, `ctx.data` and `bot.data` (DEC-070): the session — the record loaded lazily at most once per
     update, `ctx.state = "step"` and `ctx.data[...] = …` written back once after the handler returns, nothing written
-    when it raises or when nothing changed; `ctx.state` on an update without a user is a `RuntimeError` naming the
+    when it raises or when nothing changed; the key comes from `tgforge.dispatcher._state_key_parts` (DEC-073);
+    `ctx.state` on an update without a key (no user, or sent on behalf of a chat) is a `RuntimeError` naming the
     kind; `bot.data` a plain in-process `dict` on both bots (`data` joins `BOT_MEMBERS`). New DEC entry. Verified by
     tests for both bots: a two-step dialog over recorded messages, no storage access for a handler that never touches
     state, one read and at most one write per update (a counting storage), nothing written after a raising handler,
