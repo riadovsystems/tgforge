@@ -23,6 +23,12 @@ included) at the point of the call, as if they were registered there, after chec
 kind against the bot and building its filters with the bot as their owner. All or nothing: one wrong handler leaves
 the bot unchanged. A router (or one of its routers) already in the bot is a ``ValueError``; the router is closed to
 new handlers from then on.
+
+``@bot.middleware`` (DEC-043, DEC-059) registers a wrap-around function called with ``(update, call_next)`` for every
+update, kind-less and unmatched ones included; the first registered is outermost. ``call_next()`` (awaited on
+``AsyncBot``) runs the next middleware or, after the last one, handler matching; it takes no arguments, returns
+``None`` and may be called at most once per update (a second call is a ``RuntimeError``). A middleware that does not
+call it skips the update. Its kind and arity are checked when it is registered, like a handler's.
 """
 
 from __future__ import annotations
@@ -32,7 +38,7 @@ import inspect
 import logging
 import threading
 from collections.abc import Awaitable, Callable
-from typing import TYPE_CHECKING, Any, ClassVar, Final, NamedTuple
+from typing import TYPE_CHECKING, Any, ClassVar, Final, NamedTuple, TypeVar
 
 from tgforge._generated.types import BotFullInfo, ChatMember, Update
 from tgforge._generated.updates import UPDATE_KIND_TYPES, UpdateKind, update_kind_payload
@@ -51,6 +57,10 @@ _ADMIN_STATUSES: Final = frozenset({"creator", "administrator"})
 """``ChatMember.status`` values that pass ``admin_only=`` (DEC-057)."""
 
 
+_Middleware = TypeVar("_Middleware", bound=Callable[[Update, Callable[[], Any]], object])
+"""A middleware: ``(update, call_next)``; ``call_next()`` returns ``None`` on ``Bot``, an awaitable on ``AsyncBot``."""
+
+
 def _is_admin(member: ChatMember) -> bool:
     return member.status in _ADMIN_STATUSES
 
@@ -64,8 +74,15 @@ class _Handler(NamedTuple):
 
 def _check_arity(handler: Callable[..., Any], payload: str) -> None:
     """A handler takes exactly one positional argument, the payload; other parameters must be optional keywords."""
+    _check_positional(
+        handler, 1, f"handler {qualified_name(handler)} must take exactly one positional argument, the {payload}"
+    )
+
+
+def _check_positional(function: Callable[..., Any], count: int, message: str) -> None:
+    """``function`` takes exactly ``count`` positional arguments and no required keywords; ``TypeError`` otherwise."""
     try:
-        signature = inspect.signature(handler)
+        signature = inspect.signature(function)
     except (TypeError, ValueError):  # no signature to read (some builtins): accepted as it is
         return
     parameters = list(signature.parameters.values())
@@ -74,11 +91,8 @@ def _check_arity(handler: Callable[..., Any], payload: str) -> None:
     required_keywords = [
         p.name for p in parameters if p.kind is inspect.Parameter.KEYWORD_ONLY and p.default is inspect.Parameter.empty
     ]
-    if len(positional) != 1 or variadic or required_keywords:
-        raise TypeError(
-            f"handler {qualified_name(handler)} must take exactly one positional argument, the {payload}; "
-            f"its signature is {signature}"
-        )
+    if len(positional) != count or variadic or required_keywords:
+        raise TypeError(f"{message}; its signature is {signature}")
 
 
 class _Dispatcher:
@@ -90,19 +104,41 @@ class _Dispatcher:
         self._handlers: dict[str, list[_Handler]] = {}
         self._routers: set[Router] = set()  # every router included, nested ones too (DEC-058)
         self._usernames: frozenset[str] | None = None  # filled by the first _bot_usernames (DEC-054)
+        self._middlewares: list[Callable[..., Any]] = []  # registration order, the first outermost (DEC-043)
 
-    def _check_kind(self, handler: Callable[..., Any], where: str = "") -> None:
+    def _check_kind(self, handler: Callable[..., Any], where: str = "", role: str = "handler") -> None:
         """``handler`` is of the kind this bot takes (DEC-041); ``where`` names its router in the error."""
         if self._is_async and not is_async(handler):
             raise TypeError(
-                f"handler {qualified_name(handler)}{where} is a plain def, but AsyncBot takes async def handlers; "
+                f"{role} {qualified_name(handler)}{where} is a plain def, but AsyncBot takes async def {role}s; "
                 "make it an async def or use Bot"
             )
         if not self._is_async and is_async(handler):
             raise TypeError(
-                f"handler {qualified_name(handler)}{where} is an async def, but Bot takes plain def handlers; "
+                f"{role} {qualified_name(handler)}{where} is an async def, but Bot takes plain def {role}s; "
                 "make it a plain def or use AsyncBot"
             )
+
+    def middleware(self, middleware: _Middleware, /) -> _Middleware:
+        """Register a middleware that wraps the handling of every update (DEC-043); use as ``@bot.middleware``.
+
+        It is called with ``(update, call_next)`` for every update, those of a kind this version does not know and
+        those no handler matches included. ``call_next()`` runs the next middleware or, after the last one, the first
+        matching handler; it takes no arguments and returns ``None``, and calling it a second time for the same update
+        is a ``RuntimeError``. Not calling it skips the update. The first registered middleware is the outermost. On
+        ``Bot`` it is a plain ``def``; on ``AsyncBot`` an ``async def`` that does ``await call_next()``. The wrong kind,
+        or a function that does not take exactly two positional arguments, is a ``TypeError`` here. Returns the
+        middleware unchanged.
+        """
+        if not callable(middleware):
+            raise TypeError(f"middleware decorates a function, not {type(middleware).__name__}")
+        self._check_kind(middleware, role="middleware")
+        name = qualified_name(middleware)
+        _check_positional(
+            middleware, 2, f"middleware {name} must take exactly two positional arguments, update and call_next"
+        )
+        self._middlewares.append(middleware)
+        return middleware
 
     def _register(self, kind: UpdateKind, /, **filters: Any) -> Callable[[Any], Any]:
         """Build the filters of ``kind`` now; return the decorator that checks and registers a handler (DEC-041)."""
@@ -166,6 +202,13 @@ def _unmatched(update: Update, kind: str) -> None:
     _logger.debug("update %d (%s) matched no handler, skipped", update.update_id, kind)
 
 
+def _once(called: list[bool], middleware: Callable[..., Any]) -> None:
+    """Mark a ``call_next`` as called; a second call is a ``RuntimeError`` naming the middleware it was given to."""
+    if called:
+        raise RuntimeError(f"call_next of middleware {qualified_name(middleware)} was called twice for one update")
+    called.append(True)
+
+
 def _sync_result(result: Any, what: str) -> Any:
     """``result`` of a call made by ``Bot``; an awaitable (a lambda returning a coroutine) is a ``TypeError``."""
     if inspect.isawaitable(result):
@@ -198,6 +241,27 @@ class _SyncDispatcher(_Dispatcher):
         return _is_admin(self.get_chat_member(chat_id, user_id))  # type: ignore[attr-defined]  # Methods
 
     def _dispatch(self, update: Update) -> bool:
+        """Pass ``update`` through the middleware to its first matching handler; ``True`` if a handler ran (DEC-043)."""
+        middlewares = tuple(self._middlewares)
+        handled = False
+
+        def run(index: int) -> None:
+            nonlocal handled
+            if index == len(middlewares):
+                handled = self._handle(update)
+                return
+            middleware, called = middlewares[index], []
+
+            def call_next() -> None:
+                _once(called, middleware)
+                run(index + 1)
+
+            _sync_result(middleware(update, call_next), f"middleware {qualified_name(middleware)}")
+
+        run(0)
+        return handled
+
+    def _handle(self, update: Update) -> bool:
         """Run the first matching handler of ``update`` with its payload; ``False`` if it was skipped (DEC-041)."""
         found = self._candidates(update)
         if found is None:
@@ -249,6 +313,27 @@ class _AsyncDispatcher(_Dispatcher):
         return _is_admin(await self.get_chat_member(chat_id, user_id))  # type: ignore[attr-defined]  # AsyncMethods
 
     async def _dispatch(self, update: Update) -> bool:
+        """Pass ``update`` through the middleware to its first matching handler; ``True`` if a handler ran (DEC-043)."""
+        middlewares = tuple(self._middlewares)
+        handled = False
+
+        async def run(index: int) -> None:
+            nonlocal handled
+            if index == len(middlewares):
+                handled = await self._handle(update)
+                return
+            middleware, called = middlewares[index], []
+
+            async def call_next() -> None:
+                _once(called, middleware)
+                await run(index + 1)
+
+            await middleware(update, call_next)
+
+        await run(0)
+        return handled
+
+    async def _handle(self, update: Update) -> bool:
         """Run the first matching handler of ``update`` with its payload; ``False`` if it was skipped (DEC-041)."""
         found = self._candidates(update)
         if found is None:

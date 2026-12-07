@@ -1442,6 +1442,8 @@ people know from web frameworks and aiogram's outer middleware.
 **Rejected.** Separate `before_update` / `after_update` hooks (no way to time or skip with one function); middleware
 that may replace the update object (decoded types are frozen; changing what a handler sees belongs to `ctx`, stage 6).
 
+→ Registration, `call_next` and the checks are in DEC-059.
+
 ## DEC-044. Errors: `@bot.on_error(error, update)`; default log and continue; `UndecodableUpdate` — `active`
 
 Maintainer decision (2026-12-07). Replaces the private hook of DEC-029 (`_on_undecodable_update`); per-update decoding
@@ -1984,3 +1986,41 @@ kinds at dispatch (DEC-041); a live router (above); silently ignoring handlers a
 include of the same router being a no-op (hides a wiring mistake); router-level middleware or error handlers (DEC-043:
 routers carry handlers only in stage 5); `Router` at the top level (DEC-033: the top level grows only by maintainer
 decision); a `name=` for routers (error messages name the handler, which is enough to find it).
+
+## DEC-059. Middleware: `bot.middleware(fn)`, a no-argument `call_next` called at most once, checked at registration — `active`
+
+Implements DEC-043 (backlog item "Middleware").
+
+**Registration.** `middleware` is a plain method of both bots, hand-written in `tgforge.dispatcher` (`_Dispatcher`),
+used as a bare decorator `@bot.middleware` (it takes the function positionally, DEC-051, and returns it unchanged).
+There are no options, so no parentheses form. It is a registration member like `on_<kind>` and `include`: listed in
+DEC-031's identical-API test and in the generator's `BOT_MEMBERS`. Its parameter is one private `TypeVar` bound to
+`Callable[[Update, Callable[[], Any]], object]` on both bots, so the parameters are identical (DEC-031) and the
+decorated function keeps its type. `Router` has no `middleware` (DEC-043).
+
+**Checks at registration** (`TypeError`, naming the function): callable; kind as handlers (DEC-041: plain `def` on
+`Bot`, `async def` on `AsyncBot`); exactly two positional parameters (`update`, `call_next`), no `*args`, no required
+keyword-only parameter (the same rule as DEC-052's handler arity, with two instead of one).
+
+**Chain.** `_dispatch(update)` takes a snapshot of the middleware list and calls the first with `(update, call_next)`;
+the `call_next` of the last runs handler matching (`_handle`, the former `_dispatch`). Middleware therefore sees
+kind-less and unmatched updates; their `DEBUG` records are written inside the innermost `call_next`. `_dispatch` still
+returns whether a handler ran (`False` when a middleware skipped). Middleware registered after handlers still wraps them:
+the order of middleware is its own, independent of handler registration.
+
+**`call_next`.** It takes no arguments (DEC-043: the update is not replaced) and returns `None` on `Bot`, a coroutine
+resolving to `None` on `AsyncBot` (`await call_next()`). Calling it a second time for the same update is a
+`RuntimeError` naming the middleware: a second call would run the rest of the chain, the handler included, twice, which
+DEC-041's "one update, one handler" excludes. A middleware's return value is ignored; on `Bot` an awaitable result (a
+plain callable that returns a coroutine) is a `TypeError` at dispatch, as for handlers (DEC-052).
+
+**Errors.** Exceptions from middleware, `call_next` and below propagate from `_dispatch` for now; a middleware may catch
+around `call_next`. DEC-044's item routes what escapes to `on_error`.
+
+**Reason.** A bare decorator matches DEC-043's `@bot.middleware` and has nothing to configure; checking at registration
+keeps DEC-041's "before any update" guarantee for middleware too; a once-only `call_next` turns a retry loop around a
+handler (which would repeat its side effects) into a loud error.
+
+**Rejected.** `@bot.middleware()` with parentheses (nothing to pass; two forms would need overloads); `call_next(update)`
+(DEC-043 rejects replacing the update); a `call_next` returning whether a handler ran (a public contract nobody asked
+for; can be added later without breaking); allowing repeated `call_next` (above); middleware on routers (DEC-043).
