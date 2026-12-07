@@ -13,7 +13,7 @@ import pytest
 from conftest import TOKEN, Flavor, Handler
 
 from tgforge._generated.errors import ChatNotFound
-from tgforge.transport import _HTTP_LOGGERS, _LOG_FILTER, NetworkError, TimedOut, protect_token
+from tgforge.transport import _HTTP_LOGGERS, _LOG_FILTER, NetworkError, TimedOut, _redact_registered, protect_token
 
 RESPONSES = Path(__file__).parent / "fixtures" / "responses"
 SECRET = TOKEN.split(":")[1]
@@ -165,3 +165,52 @@ def test_filter_comes_back_after_reconfiguration(flavor: Flavor, http_logs: pyte
     flavor.run(recorded("get_me.json"), remove_filters_then_get_me)
     assert any(r.name == "httpx" for r in http_logs.records)
     assert_clean(logged(http_logs))
+
+
+def test_hpack_bytes_records_are_redacted(http_logs: pytest.LogCaptureFixture) -> None:
+    """HTTP/2 (``h2`` → ``hpack``) logs header bytes, ``:path`` included, at DEBUG."""
+    protect_token(TOKEN)
+    path = f"/bot{TOKEN}/getMe".encode()
+    logging.getLogger("hpack.hpack").debug("Adding %s to the header table", (b":path", path))
+    logging.getLogger("hpack.table").debug("Evicting %s: %s", b":path", path)
+    assert [r.getMessage() for r in http_logs.records] == [
+        "Adding (b':path', b'/bot<token>/getMe') to the header table",
+        "Evicting b':path': b'/bot<token>/getMe'",
+    ]
+
+
+def test_many_registered_tokens_are_each_redacted(http_logs: pytest.LogCaptureFixture) -> None:
+    tokens = [f"{900000 + i}:many-tokens-{i}_x" for i in range(1000)]
+    for token in tokens:
+        protect_token(token)
+    protect_token(TOKEN)
+    logger = logging.getLogger("httpx")
+    for token in (*tokens[::97], tokens[-1], TOKEN):
+        logger.info("POST https://api.telegram.org/bot%s/getMe and %s", token, token.replace(":", "%3A"))
+    messages = [r.getMessage() for r in http_logs.records]
+    assert len(messages) == 13
+    assert set(messages) == {"POST https://api.telegram.org/bot<token>/getMe and <token>"}
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (f"/bot{TOKEN}/getMe", "/bot<token>/getMe"),
+        (f"/bot{TOKEN.replace(':', '%3A')}/x {TOKEN.replace(':', '%3a')}", "/bot<token>/x <token>"),
+        (f"7{TOKEN}", "7<token>"),
+        (f"{TOKEN}tail", "<token>tail"),
+        (f"12:{TOKEN} 5:{TOKEN}", "12:<token> 5:<token>"),
+        ("123456789:other-secret 1:2", "123456789:other-secret 1:2"),
+    ],
+)
+def test_registered_tokens_are_found_anywhere(text: str, expected: str) -> None:
+    protect_token(TOKEN)
+    assert _redact_registered(text) == expected
+
+
+def test_tokens_of_another_shape_are_redacted_too() -> None:
+    protect_token("local-test-token")
+    assert (
+        _redact_registered("POST http://localhost/botlocal-test-token/getMe")
+        == "POST http://localhost/bot<token>/getMe"
+    )

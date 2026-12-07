@@ -16,7 +16,9 @@ from __future__ import annotations
 
 import functools
 import logging
+import re
 import threading
+from collections.abc import Callable
 from typing import Any, ClassVar, Final
 from urllib.parse import quote
 
@@ -110,11 +112,16 @@ class BadResponse(TransportError):
         )
 
 
+def _token_forms(token: str) -> set[str]:
+    """``token`` as is and URL-quoted, the ways it can appear in a URL or a message."""
+    return {token, quote(token, safe=""), quote(token)}
+
+
 def redact_token(text: str, token: str) -> str:
     """``text`` with ``token`` (as is and URL-quoted) replaced by ``<token>``."""
     if not token:
         return text
-    for form in {token, quote(token, safe=""), quote(token)}:
+    for form in _token_forms(token):
         text = text.replace(form, REDACTED)
     return text
 
@@ -125,6 +132,11 @@ def redact_exception(exc: BaseException, token: str) -> None:
     Redacts the string arguments and notes (DEC-023) and, for ``httpx`` errors, the URL of the attached ``request``
     (DEC-032).
     """
+    _redact_exception(exc, functools.partial(redact_token, token=token))
+
+
+def _redact_exception(exc: BaseException, redact: Callable[[str], str]) -> None:
+    """:func:`redact_exception` with any text substitution ``redact``."""
     pending: list[BaseException] = [exc]
     seen: set[int] = set()
     while pending:
@@ -132,17 +144,17 @@ def redact_exception(exc: BaseException, token: str) -> None:
         if id(current) in seen:
             continue
         seen.add(id(current))
-        current.args = tuple(redact_token(a, token) if isinstance(a, str) else a for a in current.args)
+        current.args = tuple(redact(a) if isinstance(a, str) else a for a in current.args)
         notes = getattr(current, "__notes__", None)
         if isinstance(notes, list):
-            current.__notes__ = [redact_token(n, token) if isinstance(n, str) else n for n in notes]
+            current.__notes__ = [redact(n) if isinstance(n, str) else n for n in notes]
         if isinstance(current, httpx.HTTPError):
-            _redact_request(current, token)
+            _redact_request(current, redact)
         pending.extend(linked for linked in (current.__cause__, current.__context__) if linked is not None)
 
 
-def _redact_request(exc: httpx.HTTPError, token: str) -> None:
-    """Replace the ``request`` of an ``httpx`` error (and of its ``response``) by a copy whose URL has no ``token``.
+def _redact_request(exc: httpx.HTTPError, redact: Callable[[str], str]) -> None:
+    """Replace the ``request`` of an ``httpx`` error (and of its ``response``) by a copy with a redacted URL.
 
     The copy keeps the method, the redacted URL (``bot%3Ctoken%3E``: ``httpx`` quotes ``<`` and ``>``) and the headers;
     the body is dropped.
@@ -152,7 +164,7 @@ def _redact_request(exc: httpx.HTTPError, token: str) -> None:
     except RuntimeError:  # httpx raises it when no request is attached
         return
     url = str(request.url)
-    redacted = redact_token(url, token)
+    redacted = redact(url)
     if redacted == url:
         return
     copy = httpx.Request(request.method, redacted, headers=request.headers)
@@ -169,40 +181,80 @@ _HTTP_LOGGERS: Final = (
     "httpcore.http2",
     "httpcore.proxy",
     "httpcore.socks",
+    "hpack",
+    "hpack.hpack",
+    "hpack.table",
 )
-"""The loggers of ``httpx`` and ``httpcore``. A logger's filter sees only the records of that very logger (not those of
-its children), so each name gets the filter (DEC-032)."""
+"""The loggers of ``httpx``, ``httpcore`` and ``hpack`` (HTTP/2 header compression, used by ``h2``; it logs the
+``:path`` header with the token at ``DEBUG``). A logger's filter sees only the records of that very logger (not those
+of its children), so each name gets the filter (DEC-032)."""
 
-_tokens: tuple[str, ...] = ()
-"""Every token given to :func:`protect_token` in this process; replaced as a whole, so the filter reads it lock-free."""
+
+_TOKEN_SHAPE: Final = re.compile(r"(\d+):([A-Za-z0-9_-]+)")
+"""A Bot API token: the bot id, ``:`` and the secret."""
+
+_TOKEN_START: Final = re.compile(r"(\d+)(?::|%3[Aa])(?=([A-Za-z0-9_-]+))")
+"""Where a token may start in a text (``:`` also URL-quoted); the secret is looked at, not consumed, so a near miss
+(``12:345:secret``) cannot hide a token that starts inside it."""
+
+_tokens: set[str] = set()
+"""Every token given to :func:`protect_token` in this process (DEC-032)."""
+
+_secrets: dict[str, tuple[str, ...]] = {}
+"""Secrets of the registered tokens by bot id; read without a lock (a lookup), changed only under ``_tokens_lock``."""
+
+_odd_tokens: tuple[str, ...] = ()
+"""Registered tokens not shaped like ``<id>:<secret>`` (a test, a custom server); replaced one by one, normally none."""
 
 _tokens_lock: Final = threading.Lock()
+
+
+def _redact_registered(text: str) -> str:
+    """``text`` with every registered token (as is and URL-quoted) replaced by ``<token>``.
+
+    One scan for token-shaped text with a dictionary lookup per candidate, so the cost does not grow with the number
+    of registered tokens.
+    """
+    if _secrets and (":" in text or "%3" in text):
+        parts: list[str] = []
+        end = 0
+        for match in _TOKEN_START.finditer(text):
+            if match.start() < end:
+                continue
+            digits, secret = match.group(1), match.group(2)
+            for offset in range(len(digits)):
+                known = next((s for s in _secrets.get(digits[offset:], ()) if secret.startswith(s)), None)
+                if known is not None:
+                    parts += (text[end : match.start() + offset], REDACTED)
+                    end = match.end() + len(known)
+                    break
+        if parts:
+            text = "".join(parts) + text[end:]
+    for token in _odd_tokens:
+        text = redact_token(text, token)
+    return text
 
 
 class _TokenLogFilter(logging.Filter):
     """Replaces every registered bot token in a log record with ``<token>``; never drops a record (DEC-032).
 
-    A record whose message contains a token gets the redacted text as ``msg`` and no ``args``; an attached exception is
-    redacted in place like a raised one.
+    A record whose message contains a token (also inside ``bytes`` arguments, rendered as ``b'…'``) gets the redacted
+    text as ``msg`` and no ``args``; an attached exception is redacted in place like a raised one.
     """
 
     def filter(self, record: logging.LogRecord) -> bool:
-        tokens = _tokens
-        if not tokens:
+        if not _tokens:
             return True
         try:
             message = record.getMessage()
         except Exception:  # a broken log call: leave it to the handler to report  # noqa: BLE001
             return True
-        redacted = message
-        for token in tokens:
-            redacted = redact_token(redacted, token)
+        redacted = _redact_registered(message)
         if redacted != message:
             record.msg = redacted
             record.args = ()
         if record.exc_info and record.exc_info[1] is not None:
-            for token in tokens:
-                redact_exception(record.exc_info[1], token)
+            _redact_exception(record.exc_info[1], _redact_registered)
             record.exc_text = None
         return True
 
@@ -211,15 +263,21 @@ _LOG_FILTER: Final = _TokenLogFilter()
 
 
 def protect_token(token: str) -> None:
-    """Redact ``token`` in the log records of ``httpx`` and ``httpcore`` from now on, in the whole process.
+    """Redact ``token`` in the log records of ``httpx``, ``httpcore`` and ``hpack`` from now on, in the whole process.
 
     Adds one filter to each of their loggers (again, if something removed it); their levels, handlers and propagation
     are left as they are, and no other logger is touched. Every bot calls it when created and before each request.
     """
-    global _tokens  # noqa: PLW0603 (a process-wide registry, replaced as a whole)
+    global _odd_tokens  # noqa: PLW0603 (a process-wide registry, replaced as a whole)
     if token and token not in _tokens:
         with _tokens_lock:
             if token not in _tokens:
-                _tokens = (*_tokens, token)
+                shaped = _TOKEN_SHAPE.fullmatch(token)
+                if shaped:
+                    bot_id, secret = shaped.groups()
+                    _secrets[bot_id] = tuple(sorted((*_secrets.get(bot_id, ()), secret), key=len, reverse=True))
+                else:
+                    _odd_tokens = (*_odd_tokens, token)
+                _tokens.add(token)
     for name in _HTTP_LOGGERS:
         logging.getLogger(name).addFilter(_LOG_FILTER)
