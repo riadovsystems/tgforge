@@ -416,7 +416,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     by the conformance suite (TTL cases with a patched `clock=`) on a `tmp_path` database, the same on `AsyncBot`, a restart test (a second `SqliteStorage` on the same file sees the first one's
     state), a dialog over both bots, concurrent writers from threads, and a test that `pyproject.toml` runtime
     dependencies are unchanged.
-  - [ ] Redis storage (DEC-071, DEC-003): the `tgforge[redis]` optional extra (`redis`, redis-py) in
+  - [x] Redis storage (DEC-071, DEC-003, DEC-080): the `tgforge[redis]` optional extra (`redis`, redis-py) in
     `pyproject.toml`; in `tgforge.state.redis`, `RedisStorage(client, *, prefix="tgforge:", ttl=None)` taking a sync
     `redis.Redis` (a blocking `Storage`: on `Bot`, and on `AsyncBot` through `asyncio.to_thread`) and
     `AsyncRedisStorage(client, *, prefix="tgforge:", ttl=None)` taking a `redis.asyncio.Redis` (an `AsyncStorage`,
@@ -426,7 +426,8 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     hand-written in-memory fake client (sync and async) implementing only the commands used, with its own injectable
     clock for expiry (no Redis server, no network, no `fakeredis`); the `EX` argument sent for a `ttl` and absent
     without one; stored keys carrying the prefix (default and custom); a wrong client type rejected; the import hint
-    with the library hidden; runtime dependencies unchanged.
+    with the library hidden; runtime dependencies unchanged. Done with `SET … PX` (milliseconds, rounded up) instead
+    of `EX`, so a fractional `ttl` stays exact (DEC-080).
   - [ ] Stage closure: README sections for `ctx`, `bot.state(...)`, `ctx.state` / `ctx.data`, `state=`, `bot.data`
     and the storages (sync and async), executed by `tests/test_readme.py` (DEC-066); the "Not there yet" note and the
     `tgforge` docstring updated; public names exported per DEC-033; an end-to-end test with public imports only: a

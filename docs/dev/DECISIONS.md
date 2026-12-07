@@ -3011,3 +3011,45 @@ storage was never opened. The bots never close a storage: the application that m
 bookkeeping); deleting expired rows on read (a read would write, and take the write lock); a sweep only every N writes
 (the index makes each sweep proportional to what it removes); `user_version` for the schema version (shared with the
 application); WAL mode by default.
+
+## DEC-080. Redis storages: duck-typed redis-py clients told apart by `execute_command`, expiry by `SET … PX` rounded up — `active`
+
+Implements DEC-071 (backlog item "Redis storage").
+
+**Shape.** `RedisStorage(client, *, prefix="tgforge:", ttl=None)` and `AsyncRedisStorage(client, *, prefix="tgforge:",
+ttl=None)` in `tgforge.state.redis`, a public module of its own that `tgforge` and `tgforge.state` never import (so
+neither needs redis-py); the module imports `redis` only to fail early: without the extra it raises `ImportError` with
+the `pip install "tgforge[redis]"` hint, chained to the original error. The extra is `redis = ["redis>=5"]` in
+`[project.optional-dependencies]` (redis-py 5 has `redis.asyncio` built in); runtime dependencies are unchanged.
+`RedisStorage` is a sync `Storage` that counts as blocking (`nonblocking = False`): `Bot` calls it in its workers,
+`AsyncBot` through `asyncio.to_thread` (DEC-075). `AsyncRedisStorage` is an `AsyncStorage`, so `Bot` rejects it.
+Neither takes `clock=`: Redis keeps the time. Neither closes the client: the application that made it does.
+
+**Client check.** The client is duck-typed, not checked with `isinstance`: it needs callable `get`, `set`, `delete` and
+`execute_command`; it is async when `execute_command` is a coroutine function (true of `redis.asyncio.Redis` and
+`redis.asyncio.RedisCluster`, false of `redis.Redis` and `redis.cluster.RedisCluster`; the command methods themselves
+are plain functions in both). The wrong kind, or an object without those methods, is a `TypeError` at construction
+naming the client's class with its module (`redis.client.Redis` vs `redis.asyncio.client.Redis`). A client that
+reports `decode_responses=True` through `get_connection_kwargs()` is a `TypeError` too (records are bytes); a `str`
+reply that slips past (a client without that method) is a `TypeError` at read, never a corrupt record.
+
+**Keys.** `prefix + key`, the prefix a `str` (`""` allowed: no prefix); only these storages add one (DEC-071).
+
+**Expiry.** `ttl` is validated like the other storages' (`_check_ttl`: a positive finite number, fractions allowed) and
+sent as `SET key value PX ms` with `ms = ceil(ttl * 1000)`, a separate keyword argument only when there is a `ttl`
+(`set(name, value)` otherwise), so Redis expires the key itself and a write restarts the countdown. Milliseconds keep a
+fractional `ttl` exact to the millisecond, and rounding up means a key never expires before its `ttl` (and `ttl=0.0001`
+is 1 ms, never the invalid `PX 0`).
+
+**Tests.** Offline, as DEC-071 asks: the conformance suite over a hand-written fake client (sync, and async over the
+same core) implementing `get` / `set(ex=, px=)` / `delete` with its own injectable clock, plus `RedisStorage` as
+`AsyncBot` adapts it; the `PX` value sent and absent; prefixes; client kinds; the import hint with `redis` hidden in
+`sys.modules`; `tgforge` and `tgforge.state` imported in a subprocess with `redis` blocked. redis-py is not a dev
+dependency: when it is missing, the test module imports `tgforge.state.redis` with an empty stand-in `redis` module;
+one test runs only when redis-py is installed and checks that real `redis.Redis` / `redis.asyncio.Redis` clients (made,
+never connected) are told apart.
+
+**Rejected.** `SET … EX` with whole seconds (a fractional `ttl` would be rounded to a different lifetime, and `ttl=0.5`
+would need a special case to avoid `EX 0`); `isinstance` checks against redis-py's classes (they would reject cluster
+clients, wrappers and the test fakes, and tie the check to class names); `fakeredis` or redis-py as dev dependencies
+(DEC-071); re-exporting the storages from `tgforge.state` (importing it would need redis-py).

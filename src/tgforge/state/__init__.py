@@ -10,7 +10,8 @@ A storage keeps opaque records under bare string keys, so a custom one is three 
 :class:`AsyncStorage` is the same with ``async def`` methods (``AsyncBot`` only). tgforge owns what is inside a
 record (versioned JSON) and the key; expiry is a storage's constructor option (``ttl=``), never a ``set()`` argument.
 :class:`MemoryStorage` keeps records in this process, :class:`SqliteStorage` in an SQLite database file that survives a
-restart; both work with both bots.
+restart; both work with both bots. The Redis storages (``RedisStorage``, ``AsyncRedisStorage``) live in
+:mod:`tgforge.state.redis`, which needs the optional extra ``tgforge[redis]`` and is not imported from here.
 
 ``bot.state(message)`` / ``bot.state(user_id=…, chat_id=…)`` returns a :class:`StateHandle` (``Bot``) or an
 :class:`AsyncStateHandle` (``AsyncBot``) that reads and writes one key's state and data.

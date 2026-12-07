@@ -1,0 +1,406 @@
+"""``RedisStorage`` / ``AsyncRedisStorage``: the conformance suite over a hand-written in-memory fake client (sync and
+async, with its own clock), as ``AsyncBot`` calls them, a dialog over both bots and their own guarantees (DEC-071,
+DEC-080). No Redis server, no network, no ``fakeredis``; redis-py itself is not needed either (an empty stand-in
+module is imported in its place when it is missing)."""
+
+from __future__ import annotations
+
+import asyncio
+import importlib
+import importlib.util
+import subprocess
+import sys
+import tomllib
+import types
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+import msgspec
+import pytest
+from conftest import Flavor
+from storage_contract import CASES, Case, FakeClock, run_async_case, run_sync_case
+
+from tgforge._generated.types import Update, dec_hook
+from tgforge.bot import AsyncBot, Bot
+from tgforge.context import Context
+from tgforge.state._handle import _async_storage, _ThreadedStorage
+
+ROOT = Path(__file__).resolve().parent.parent
+UPDATES = Path(__file__).resolve().parent / "fixtures" / "updates"
+TARAS = 384719265
+KEY = f"{TARAS}:{TARAS}"
+
+
+def _import_redis_storages() -> types.ModuleType:
+    """``tgforge.state.redis``, with an empty stand-in for redis-py while it is imported when redis-py is missing."""
+    if importlib.util.find_spec("redis") is not None:
+        return importlib.import_module("tgforge.state.redis")
+    sys.modules["redis"] = types.ModuleType("redis")
+    try:
+        return importlib.import_module("tgforge.state.redis")
+    finally:
+        del sys.modules["redis"]
+
+
+redis_storages = _import_redis_storages()
+RedisStorage = redis_storages.RedisStorage
+AsyncRedisStorage = redis_storages.AsyncRedisStorage
+
+
+# --- the fake clients -----------------------------------------------------------------------------------------------
+
+
+class FakeRedis:
+    """The few commands of a sync ``redis.Redis`` the storages use, in memory, expiring keys by its own ``clock``."""
+
+    def __init__(self, *, clock: Callable[[], float] | None = None) -> None:
+        self.clock = clock if clock is not None else FakeClock()
+        self.keys: dict[str, tuple[bytes, float | None]] = {}  # name -> (value, expiry time or None)
+        self.calls: list[tuple[Any, ...]] = []
+
+    def get(self, name: str) -> bytes | None:
+        self.calls.append(("get", name))
+        entry = self.keys.get(name)
+        if entry is None:
+            return None
+        value, expires = entry
+        if expires is not None and self.clock() >= expires:
+            del self.keys[name]
+            return None
+        return value
+
+    def set(self, name: str, value: bytes, ex: int | None = None, px: int | None = None) -> bool:
+        self.calls.append(("set", name, value, {"ex": ex, "px": px}))
+        assert isinstance(value, bytes)
+        assert ex is None or px is None
+        expires = None
+        if ex is not None:
+            expires = self.clock() + ex
+        elif px is not None:
+            assert isinstance(px, int) and px > 0
+            expires = self.clock() + px / 1000
+        self.keys[name] = (value, expires)
+        return True
+
+    def delete(self, *names: str) -> int:
+        self.calls.append(("delete", *names))
+        return sum(self.keys.pop(name, None) is not None for name in names)
+
+    def execute_command(self, *args: Any, **options: Any) -> Any:
+        raise NotImplementedError("the storages call get / set / delete only")
+
+
+class AsyncFakeRedis:
+    """The same commands, awaited, like ``redis.asyncio.Redis`` (over one :class:`FakeRedis`)."""
+
+    def __init__(self, *, clock: Callable[[], float] | None = None) -> None:
+        self.sync = FakeRedis(clock=clock)
+
+    @property
+    def calls(self) -> list[tuple[Any, ...]]:
+        return self.sync.calls
+
+    async def get(self, name: str) -> bytes | None:
+        return self.sync.get(name)
+
+    async def set(self, name: str, value: bytes, ex: int | None = None, px: int | None = None) -> bool:
+        return self.sync.set(name, value, ex=ex, px=px)
+
+    async def delete(self, *names: str) -> int:
+        return self.sync.delete(*names)
+
+    async def execute_command(self, *args: Any, **options: Any) -> Any:
+        raise NotImplementedError("the storages call get / set / delete only")
+
+
+# --- the conformance suite ------------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("case", CASES.values(), ids=CASES.keys())
+def test_redis_storage_contract(case: Case) -> None:
+    run_sync_case(case, lambda *, ttl, clock: RedisStorage(FakeRedis(clock=clock), ttl=ttl))
+
+
+@pytest.mark.parametrize("case", CASES.values(), ids=CASES.keys())
+def test_async_redis_storage_contract(case: Case) -> None:
+    run_async_case(case, lambda *, ttl, clock: AsyncRedisStorage(AsyncFakeRedis(clock=clock), ttl=ttl))
+
+
+@pytest.mark.parametrize("case", CASES.values(), ids=CASES.keys())
+def test_redis_storage_contract_on_async_bot(case: Case) -> None:
+    def make(*, ttl: Any, clock: Callable[[], float]) -> Any:
+        adapted = _async_storage(RedisStorage(FakeRedis(clock=clock), ttl=ttl))
+        assert isinstance(adapted, _ThreadedStorage)  # a blocking storage: called through asyncio.to_thread
+        return adapted
+
+    run_async_case(case, make)
+
+
+# --- expiry and prefix ----------------------------------------------------------------------------------------------
+
+
+def _sets(client: FakeRedis | AsyncFakeRedis) -> list[tuple[Any, ...]]:
+    return [call for call in client.calls if call[0] == "set"]
+
+
+@pytest.mark.parametrize(
+    ("ttl", "px"), [(60, 60_000), (0.5, 500), (1.0005, 1001), (0.0001, 1), (7 * 24 * 3600, 604_800_000)]
+)
+def test_px_is_sent_for_a_ttl_rounded_up(ttl: float, px: int) -> None:
+    sync_client = FakeRedis()
+    RedisStorage(sync_client, ttl=ttl).set(KEY, b"x")
+    async_client = AsyncFakeRedis()
+    asyncio.run(AsyncRedisStorage(async_client, ttl=ttl).set(KEY, b"x"))
+    for client in (sync_client, async_client):
+        assert _sets(client) == [("set", f"tgforge:{KEY}", b"x", {"ex": None, "px": px})]
+
+
+def test_no_expiry_argument_without_a_ttl() -> None:
+    sync_client = FakeRedis()
+    RedisStorage(sync_client).set(KEY, b"x")
+    async_client = AsyncFakeRedis()
+    asyncio.run(AsyncRedisStorage(async_client).set(KEY, b"x"))
+    for client in (sync_client, async_client):
+        assert _sets(client) == [("set", f"tgforge:{KEY}", b"x", {"ex": None, "px": None})]
+
+
+def test_a_fractional_ttl_expires_on_time() -> None:
+    clock = FakeClock()
+    storage = RedisStorage(FakeRedis(clock=clock), ttl=1.5)
+    storage.set(KEY, b"x")
+    clock.advance(1.499)
+    assert storage.get(KEY) == b"x"
+    clock.advance(0.001)
+    assert storage.get(KEY) is None
+
+
+@pytest.mark.parametrize(("prefix", "stored"), [(None, f"tgforge:{KEY}"), ("bot1:", f"bot1:{KEY}"), ("", KEY)])
+def test_stored_keys_carry_the_prefix(prefix: str | None, stored: str) -> None:
+    options = {} if prefix is None else {"prefix": prefix}
+    sync_client = FakeRedis()
+    storage = RedisStorage(sync_client, **options)
+    storage.set(KEY, b"x")
+    assert list(sync_client.keys) == [stored]
+    assert storage.get(KEY) == b"x"
+    storage.delete(KEY)
+    assert sync_client.keys == {}
+    assert [call[1] for call in sync_client.calls] == [stored, stored, stored]
+
+    async_client = AsyncFakeRedis()
+    async_storage = AsyncRedisStorage(async_client, **options)
+
+    async def main() -> None:
+        await async_storage.set(KEY, b"x")
+        assert list(async_client.sync.keys) == [stored]
+        assert await async_storage.get(KEY) == b"x"
+        await async_storage.delete(KEY)
+        assert async_client.sync.keys == {}
+
+    asyncio.run(main())
+    assert [call[1] for call in async_client.calls] == [stored, stored, stored]
+
+
+def test_two_prefixes_on_one_client_are_isolated() -> None:
+    client = FakeRedis()
+    one, two = RedisStorage(client, prefix="one:"), RedisStorage(client, prefix="two:")
+    one.set(KEY, b"1")
+    two.set(KEY, b"2")
+    assert (one.get(KEY), two.get(KEY)) == (b"1", b"2")
+    one.delete(KEY)
+    assert (one.get(KEY), two.get(KEY)) == (None, b"2")
+
+
+@pytest.mark.parametrize("prefix", [None, b"tgforge:", 1])
+@pytest.mark.parametrize("storage_class", [RedisStorage, AsyncRedisStorage])
+def test_a_prefix_that_is_not_a_str_is_rejected(storage_class: type[Any], prefix: Any) -> None:
+    client = AsyncFakeRedis() if storage_class is AsyncRedisStorage else FakeRedis()
+    with pytest.raises(TypeError, match="prefix must be str"):
+        storage_class(client, prefix=prefix)
+
+
+# --- client types ---------------------------------------------------------------------------------------------------
+
+
+def test_the_wrong_client_type_is_rejected() -> None:
+    with pytest.raises(TypeError, match=r"RedisStorage takes a sync redis client .*AsyncFakeRedis is an async one"):
+        RedisStorage(AsyncFakeRedis())
+    with pytest.raises(TypeError, match=r"AsyncRedisStorage takes an async redis client .*FakeRedis is a sync one"):
+        AsyncRedisStorage(FakeRedis())
+
+
+@pytest.mark.parametrize("storage_class", [RedisStorage, AsyncRedisStorage])
+@pytest.mark.parametrize("client", [object(), {}, MemoryError(), "redis://localhost"], ids=repr)
+def test_an_object_that_is_not_a_client_is_rejected(storage_class: type[Any], client: Any) -> None:
+    with pytest.raises(TypeError, match="takes a redis-py client, and .* has no (get, )?set, delete, execute_command"):
+        storage_class(client)
+
+
+class DecodingFakeRedis(FakeRedis):
+    """A client made with ``decode_responses=True``: it answers ``str``."""
+
+    def get_connection_kwargs(self) -> dict[str, Any]:
+        return {"decode_responses": True}
+
+    def get(self, name: str) -> Any:
+        value = super().get(name)
+        return None if value is None else value.decode()
+
+
+class PlainFakeRedis(FakeRedis):
+    def get_connection_kwargs(self) -> dict[str, Any]:
+        return {"decode_responses": False}
+
+
+def test_a_decoding_client_is_rejected() -> None:
+    with pytest.raises(TypeError, match="returns bytes: create it without decode_responses=True"):
+        RedisStorage(DecodingFakeRedis())
+    assert RedisStorage(PlainFakeRedis()) is not None
+
+
+def test_a_text_reply_is_rejected_at_read() -> None:
+    client = FakeRedis()
+    storage = RedisStorage(client)
+    client.keys[f"tgforge:{KEY}"] = ("text", None)  # type: ignore[assignment]
+    with pytest.raises(TypeError, match="returned str, not bytes"):
+        storage.get(KEY)
+
+
+def test_real_redis_py_clients_are_told_apart() -> None:
+    redis = pytest.importorskip("redis")
+    redis_asyncio = importlib.import_module("redis.asyncio")
+    sync_client, async_client = redis.Redis(), redis_asyncio.Redis()  # nothing is connected at construction
+    assert RedisStorage(sync_client).ttl is None
+    assert AsyncRedisStorage(async_client).ttl is None
+    with pytest.raises(TypeError, match="redis.asyncio.client.Redis is an async one"):
+        RedisStorage(async_client)
+    with pytest.raises(TypeError, match="redis.client.Redis is a sync one"):
+        AsyncRedisStorage(sync_client)
+    with pytest.raises(TypeError, match="decode_responses"):
+        RedisStorage(redis.Redis(decode_responses=True))
+
+
+# --- the bots -------------------------------------------------------------------------------------------------------
+
+
+def test_redis_storage_is_a_blocking_sync_storage() -> None:
+    assert RedisStorage.nonblocking is False
+    assert isinstance(_async_storage(RedisStorage(FakeRedis())), _ThreadedStorage)
+
+
+def test_bot_rejects_the_async_redis_storage() -> None:
+    with pytest.raises(TypeError, match="Bot takes a sync storage, and AsyncRedisStorage is an AsyncStorage"):
+        Bot("1:x", storage=AsyncRedisStorage(AsyncFakeRedis()))
+
+
+def test_async_bot_calls_the_async_redis_storage_directly() -> None:
+    storage = AsyncRedisStorage(AsyncFakeRedis())
+    assert _async_storage(storage) is storage
+
+
+def sample(text: str) -> Update:
+    update = msgspec.json.decode((UPDATES / "message_private.json").read_bytes(), type=Update, dec_hook=dec_hook)
+    assert update.message is not None
+    return msgspec.structs.replace(update, message=msgspec.structs.replace(update.message, text=text))
+
+
+def dialog(message: Any, ctx: Context[Any]) -> None:
+    if ctx.state is None:
+        ctx.state = "ask_name"
+    elif ctx.state == "ask_name":
+        ctx.data["name"] = message.text
+        ctx.state = "done"
+
+
+async def async_dialog(message: Any, ctx: Context[Any]) -> None:
+    dialog(message, ctx)
+
+
+def run_dialog(bot: Bot | AsyncBot) -> None:
+    if isinstance(bot, AsyncBot):
+        bot.on_message()(async_dialog)
+        for text in ("/start", "Taras"):
+            asyncio.run(bot._dispatch(sample(text)))
+        asyncio.run(bot.close_client())
+    else:
+        bot.on_message()(dialog)
+        for text in ("/start", "Taras"):
+            bot._dispatch(sample(text))
+        bot.close_client()
+
+
+def test_a_dialog_over_the_redis_storage(flavor: Flavor) -> None:
+    client = FakeRedis()
+    run_dialog(flavor.make(storage=RedisStorage(client, prefix="dialog:")))
+    assert list(client.keys) == [f"dialog:{KEY}"]
+    raw, expires = client.keys[f"dialog:{KEY}"]
+    assert expires is None
+    assert msgspec.json.decode(raw) == {"v": 1, "state": "done", "data": {"name": "Taras"}}
+
+
+def test_a_dialog_over_the_async_redis_storage() -> None:
+    client = AsyncFakeRedis()
+    run_dialog(AsyncBot("1:x", storage=AsyncRedisStorage(client, ttl=3600)))
+    raw, expires = client.sync.keys[f"tgforge:{KEY}"]
+    assert expires is not None
+    assert msgspec.json.decode(raw) == {"v": 1, "state": "done", "data": {"name": "Taras"}}
+
+
+# --- options, import, packaging -------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("storage_class", [RedisStorage, AsyncRedisStorage])
+def test_options_are_keyword_only_and_shown(storage_class: type[Any]) -> None:
+    client = AsyncFakeRedis() if storage_class is AsyncRedisStorage else FakeRedis()
+    name = storage_class.__name__
+    with pytest.raises(TypeError):
+        storage_class(client, "p:")
+    with pytest.raises(TypeError):
+        storage_class(client, prefix="p:", ttl=None, clock=FakeClock())  # the client keeps the time, not the storage
+    storage = storage_class(client)
+    assert (storage.prefix, storage.ttl) == ("tgforge:", None)
+    storage = storage_class(client, prefix="p:", ttl=30)
+    assert (storage.prefix, storage.ttl) == ("p:", 30.0)
+    client_name = f"{type(client).__module__}.{type(client).__qualname__}"
+    assert repr(storage) == f"{name}(<{client_name}>, prefix='p:', ttl=30.0)"
+
+
+def test_key_and_value_types_checked() -> None:
+    storage = RedisStorage(FakeRedis())
+    with pytest.raises(TypeError, match="key must be str"):
+        storage.get(1)
+    with pytest.raises(TypeError, match="record must be bytes"):
+        storage.set(KEY, "text")
+    async_storage = AsyncRedisStorage(AsyncFakeRedis())
+    with pytest.raises(TypeError, match="key must be str"):
+        asyncio.run(async_storage.delete(b"1:1"))
+    with pytest.raises(TypeError, match="record must be bytes"):
+        asyncio.run(async_storage.set(KEY, bytearray(b"x")))
+
+
+def test_the_import_hint_with_the_library_hidden(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setitem(sys.modules, "redis", None)  # import redis -> ImportError
+    monkeypatch.delitem(sys.modules, "tgforge.state.redis")
+    with pytest.raises(ImportError, match=r'pip install "tgforge\[redis\]"') as error:
+        importlib.import_module("tgforge.state.redis")
+    assert isinstance(error.value.__cause__, ImportError)
+
+
+def test_tgforge_and_tgforge_state_import_without_redis() -> None:
+    code = (
+        "import sys; sys.modules['redis'] = None; "
+        "import tgforge, tgforge.state, tgforge.bot; "
+        "assert 'tgforge.state.redis' not in sys.modules; "
+        "tgforge.Bot('1:x').close_client(); print('ok')"
+    )
+    result = subprocess.run(  # noqa: S603 (a fixed command)
+        [sys.executable, "-c", code], capture_output=True, text=True, check=False, cwd=ROOT, timeout=60
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "ok"
+
+
+def test_runtime_dependencies_unchanged_and_redis_is_an_extra() -> None:
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    assert project["dependencies"] == ["httpx>=0.27", "msgspec>=0.19"]
+    assert project["optional-dependencies"] == {"redis": ["redis>=5"]}

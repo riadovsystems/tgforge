@@ -28,6 +28,9 @@ dependencies = [
     "msgspec>=0.19",
 ]
 
+[project.optional-dependencies]
+redis = ["redis>=5"]
+
 [project.urls]
 Homepage = "https://github.com/riadovsystems/tgforge"
 Source = "https://github.com/riadovsystems/tgforge"
