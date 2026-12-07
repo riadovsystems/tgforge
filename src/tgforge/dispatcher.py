@@ -22,6 +22,11 @@ bot's storage at most once per update (the first time ``ctx.state`` / ``ctx.data
 await) and written back once after the
 middleware chain and the handler returned, only when it changed; nothing is written when they raise.
 
+``state=`` (DEC-069, DEC-077) reads the same session: a handler's ``state=`` check makes it (without a ``Context``
+when nobody declared ``ctx``) and reads the record there, once per update whatever the number of handlers tried, and
+the ``ctx.state`` of the handler that runs is that record. An update without a state key never matches ``state=`` and
+reads nothing.
+
 ``commands=`` needs the bot's usernames: ``_bot_usernames`` calls ``get_me()`` once, lazily, the first time a command
 that names a bot (``/start@name``) has to be checked, and caches the answer for the life of the bot (DEC-054). A failed
 call is not cached; the error propagates from the filter and the next such command tries again.
@@ -337,7 +342,10 @@ def _payload_state_key_parts(kind: UpdateKind, payload: object) -> tuple[int, in
 
 class _ContextSlot:
     """The ``Context`` of one update, built the first time a middleware, handler or error handler declares it and
-    shared by all of them (DEC-067), with the session of its ``ctx.state`` / ``ctx.data`` (DEC-076)."""
+    shared by all of them (DEC-067), with the session of its ``ctx.state`` / ``ctx.data`` (DEC-076).
+
+    The session is made on its own when a ``state=`` filter needs it before any ``ctx`` (DEC-077); a ``Context`` built
+    later gets that same session, so the record is read once per update."""
 
     __slots__ = ("_bot", "_context", "_session_class", "_update", "session")
 
@@ -348,15 +356,26 @@ class _ContextSlot:
         self._context: Context[Any] | None = None
         self.session: Any = None  # a SyncSession on Bot, an AsyncSession on AsyncBot, once the Context is built
 
-    def get(self) -> Context[Any]:
-        if self._context is None:
-            context = _build_context(self._bot, self._update)
+    def get_session(self) -> Any:
+        """The update's session, made on first use (no storage access yet)."""
+        if self.session is None:
             found = update_kind_payload(self._update)
             parts = None if found is None else _payload_state_key_parts(*found)
             self.session = self._session_class(
                 self._bot._storage, None if found is None else found[0], None if parts is None else state_key(*parts)
             )
-            context._session = self.session
+        return self.session
+
+    async def aget_session(self) -> AsyncSession:
+        """:meth:`get_session` on ``AsyncBot``, its record read when the storage cannot be read lazily (DEC-076)."""
+        session: AsyncSession = self.get_session()
+        await session.load()
+        return session
+
+    def get(self) -> Context[Any]:
+        if self._context is None:
+            context = _build_context(self._bot, self._update)
+            context._session = self.get_session()
             self._context = context
         return self._context
 
@@ -1195,7 +1214,10 @@ class _SyncDispatcher(_Dispatcher):
             return False
         kind, payload, handlers = found
         for handler in handlers:
-            if not all(_sync_result(check.test(payload), check.name) for check in handler.checks):
+            if not all(
+                _sync_result(check.test(slot.get_session() if check.takes_state else payload), check.name)
+                for check in handler.checks
+            ):
                 continue
             result = handler.callback(payload, slot.get()) if handler.takes_ctx else handler.callback(payload)
             _sync_result(result, f"handler {qualified_name(handler.callback)}")
@@ -1210,10 +1232,11 @@ async def _in_own_task(awaitable: Coroutine[Any, Any, None]) -> None:
     await asyncio.ensure_future(awaitable)
 
 
-async def _passes(checks: tuple[Check, ...], payload: Any) -> bool:
-    """All ``checks`` pass (``AsyncBot``): tried in order up to the first that fails, awaitable results awaited."""
+async def _passes(checks: tuple[Check, ...], payload: Any, slot: _ContextSlot) -> bool:
+    """All ``checks`` pass (``AsyncBot``): tried in order up to the first that fails, awaitable results awaited; a
+    ``state=`` check gets the update's session, read first when it cannot be read lazily (DEC-077)."""
     for check in checks:
-        passed = check.test(payload)
+        passed = check.test(await slot.aget_session() if check.takes_state else payload)
         if inspect.isawaitable(passed):
             passed = await passed
         if not passed:
@@ -1579,7 +1602,7 @@ class _AsyncDispatcher(_Dispatcher):
             return False
         kind, payload, handlers = found
         for handler in handlers:
-            if not await _passes(handler.checks, payload):
+            if not await _passes(handler.checks, payload, slot):
                 continue
             if handler.takes_ctx:
                 await handler.callback(payload, await slot.aget())

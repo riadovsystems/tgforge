@@ -2532,6 +2532,8 @@ every other filter parameter (DEC-051, DEC-053).
 **Rejected.** State-group classes (aiogram's `StatesGroup`: an import and a class per dialog); `state=None` meaning "no
 state" (it would break DEC-053's meaning of `None`); arbitrary picklable data (unsafe and not portable between storages).
 
+→ The `state=` filter: DEC-077.
+
 ## DEC-070. `ctx.state` / `ctx.data` are a session saved after the handler; `bot.state(...)` the explicit handle; `bot.data` a plain dict — `active`
 
 Maintainer decision (2026-12-07), for stage 6. Implements ROADMAP "API rules" 9.
@@ -2836,3 +2838,62 @@ saving right after the handler, inside the chain (a middleware's changes after `
 even when the middleware then raises); a dirty flag set by `ctx.state` assignment and a wrapped `dict` (nested
 changes such as `ctx.data["cart"].append(...)` would be missed); a `ctx.data` setter (a dict changed in place is
 enough; additive later).
+
+## DEC-077. `state=`: a filter on every kind with an author, reading the update's session, after the cheap filters — `active`
+
+Implements the `state=` filter of DEC-069 (backlog item "`state=` filter") on the engine of DEC-053 and the session of
+DEC-076.
+
+**Where.** On every decorator whose payload has an author: the kinds of the generated `USER_PATHS` (DEC-073), so the
+generator adds it with no list of its own (`kind_filters`). At 10.5 that is the `Message` kinds, `business_connection`,
+`message_reaction`, `inline_query`, `chosen_inline_result`, `callback_query`, `widget_query`, `shared_widget_query`,
+`shipping_query`, `pre_checkout_query`, `purchased_paid_media`, `poll_answer`, `my_chat_member`, `chat_member`,
+`chat_join_request`, `managed_bot` and `subscription`; not `poll`, `message_reaction_count`, `chat_boost`,
+`removed_chat_boost`, `deleted_business_messages` or `stopped_message_generation` (DEC-068: no state where the payload
+never has a user). The table is by payload type, not by kind name, so `on_channel_post` takes it too although a
+channel post has no `from` and never matches: special-casing kind names would be a hand list beside the generated
+ones, and the rule below already gives the right answer. Annotated `str | Sequence[str] | None`, keyword-only
+(DEC-051); a `StrEnum` member is a `str` and is kept as its plain value, as the storage keeps it (DEC-074).
+
+**Match** (DEC-069). A name matches that state; `""` only when no state is set; `"*"` any state that is set; a list
+is any of its values (`["", "*"]` matches every update that has a key). An update without a state key — no author, a
+message sent on behalf of a chat, the same rule as `ctx.state` (`_payload_state_key_parts`, DEC-073) — matches no
+`state=`, not even `""`, and reads nothing: "no state" would otherwise hide that the update cannot have one. Values
+are checked with DEC-053's string-filter rule when the decorator is called: an empty list is a `ValueError`, a
+non-`str` (`bytes`, a set, a number, `bool`) a `TypeError`. `"*"` and `""` are reserved by the filter only; storing them
+as a state is not this item's concern (`""` already clears, DEC-069).
+
+**Check order.** `chat_type`, `content`, `commands`, `text`, `regexp`, `data`, `prefix`, `state`, `admin_only`, `func`:
+after every payload filter (no I/O), before `admin_only=` (one request per check) and `func=` (the user's callable). A
+storage read is cheaper than a Bot API request and a dialog handler usually narrows by state first, so `admin_only=`
+runs only for updates in the right step; a `commands=` or `content=` miss never reads the storage.
+
+**One read per update, shared with `ctx.state`.** A `Check` gets a `takes_state` flag; the dispatcher calls such a
+check with the update's session instead of the payload. The session is made by the update's `_ContextSlot` on first
+use, on its own when no `ctx` is declared (no `Context` is built for a filter) and given to a `Context` built later, so
+however many `state=` handlers are tried, and whatever `ctx.state` reads afterwards, the record is read at most once
+and is the same record the handler changes. On `Bot`, and on `AsyncBot` over a non-blocking storage (`MemoryStorage`),
+the check reads it lazily through the session; on `AsyncBot` over an `AsyncStorage` or a blocking sync storage the
+dispatcher awaits the session's `load()` before the first `state=` check (DEC-076's eager awaited read, moved to the
+first point it is needed). A session read only by the filter is unchanged and so not written (DEC-076's encoding
+comparison); a middleware assigning `ctx.state` before `call_next()` steers which `state=` handler matches, since both
+read one session.
+
+**Errors.** A failed read is raised from the filter like `admin_only=`'s request (DEC-057): no handler runs, later
+handlers included, and the error handler gets it; on `AsyncBot` over an awaited storage the read is not retried for the
+error handler's `ctx` (DEC-076). Treating a failed read as "no state" would run the first step of a dialog over a user
+who is in the middle of one.
+
+**No storage, no registration error.** Every bot has a storage (`MemoryStorage()` by default, DEC-075), so `state=` is
+never without one and registration checks nothing about it; a `Router` does not know its bot and checks only the values.
+The per-key lock of DEC-072 (its own item) will be taken at the session's first read, which this filter shares.
+
+**Reason.** Reading the state through the session keeps one read per update and one source of truth between the filter
+and `ctx.state`, and the flag keeps every other check a plain function of the payload (`func=` still never gets `ctx`,
+DEC-067).
+
+**Rejected.** A `state=` check calling `bot.state(...)` (a second read, and a record that can differ from `ctx.state`'s
+within one update); building a `Context` for the filter (nothing unless declared, DEC-067); `state=` before the
+payload filters (a storage read for updates a `commands=` would drop) or after `admin_only=` (a request for updates in
+the wrong step); `state=""` matching updates without a key; a registration error when the storage is missing (there is
+always one); the kinds of `state=` as a hand list in the generator (drifts from `USER_PATHS`).

@@ -47,34 +47,34 @@ from tgforge.context import Context
 __all__ = ["Handlers", "AsyncHandlers", "RouterHandlers"]
 
 KIND_FILTERS: Final[dict[UpdateKind, tuple[str, ...]]] = {
-    "message": ("chat_type", "content", "commands", "text", "regexp", "admin_only", "func"),
-    "edited_message": ("chat_type", "content", "commands", "text", "regexp", "admin_only", "func"),
-    "channel_post": ("chat_type", "content", "commands", "text", "regexp", "admin_only", "func"),
-    "edited_channel_post": ("chat_type", "content", "commands", "text", "regexp", "admin_only", "func"),
-    "business_connection": ("func",),
-    "business_message": ("chat_type", "content", "commands", "text", "regexp", "admin_only", "func"),
-    "edited_business_message": ("chat_type", "content", "commands", "text", "regexp", "admin_only", "func"),
+    "message": ("chat_type", "content", "commands", "text", "regexp", "state", "admin_only", "func"),
+    "edited_message": ("chat_type", "content", "commands", "text", "regexp", "state", "admin_only", "func"),
+    "channel_post": ("chat_type", "content", "commands", "text", "regexp", "state", "admin_only", "func"),
+    "edited_channel_post": ("chat_type", "content", "commands", "text", "regexp", "state", "admin_only", "func"),
+    "business_connection": ("state", "func"),
+    "business_message": ("chat_type", "content", "commands", "text", "regexp", "state", "admin_only", "func"),
+    "edited_business_message": ("chat_type", "content", "commands", "text", "regexp", "state", "admin_only", "func"),
     "deleted_business_messages": ("chat_type", "func"),
-    "guest_message": ("chat_type", "content", "commands", "text", "regexp", "admin_only", "func"),
-    "message_reaction": ("chat_type", "func"),
+    "guest_message": ("chat_type", "content", "commands", "text", "regexp", "state", "admin_only", "func"),
+    "message_reaction": ("chat_type", "state", "func"),
     "message_reaction_count": ("chat_type", "func"),
-    "inline_query": ("chat_type", "func"),
-    "chosen_inline_result": ("func",),
-    "callback_query": ("chat_type", "data", "prefix", "admin_only", "func"),
-    "widget_query": ("chat_type", "func"),
-    "shared_widget_query": ("func",),
-    "shipping_query": ("func",),
-    "pre_checkout_query": ("func",),
-    "purchased_paid_media": ("func",),
+    "inline_query": ("chat_type", "state", "func"),
+    "chosen_inline_result": ("state", "func"),
+    "callback_query": ("chat_type", "data", "prefix", "state", "admin_only", "func"),
+    "widget_query": ("chat_type", "state", "func"),
+    "shared_widget_query": ("state", "func"),
+    "shipping_query": ("state", "func"),
+    "pre_checkout_query": ("state", "func"),
+    "purchased_paid_media": ("state", "func"),
     "poll": ("func",),
-    "poll_answer": ("func",),
-    "my_chat_member": ("chat_type", "func"),
-    "chat_member": ("chat_type", "func"),
-    "chat_join_request": ("chat_type", "func"),
+    "poll_answer": ("state", "func"),
+    "my_chat_member": ("chat_type", "state", "func"),
+    "chat_member": ("chat_type", "state", "func"),
+    "chat_join_request": ("chat_type", "state", "func"),
     "chat_boost": ("chat_type", "func"),
     "removed_chat_boost": ("chat_type", "func"),
-    "managed_bot": ("func",),
-    "subscription": ("func",),
+    "managed_bot": ("state", "func"),
+    "subscription": ("state", "func"),
     "stopped_message_generation": ("chat_type", "func"),
 }
 """The filters each decorator takes, in signature order (DEC-042, DEC-053)."""
@@ -286,6 +286,7 @@ class Handlers:
         commands: str | Sequence[str] | None = None,
         text: str | Sequence[str] | None = None,
         regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
+        state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
@@ -309,6 +310,10 @@ class Handlers:
           is not matched.
         - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
           ``re.search`` finds in the message text; the caption of a media message is not matched.
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
@@ -325,6 +330,7 @@ class Handlers:
             commands=commands,
             text=text,
             regexp=regexp,
+            state=state,
             admin_only=admin_only,
             func=func,
         )
@@ -337,6 +343,7 @@ class Handlers:
         commands: str | Sequence[str] | None = None,
         text: str | Sequence[str] | None = None,
         regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
+        state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
@@ -362,6 +369,10 @@ class Handlers:
           is not matched.
         - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
           ``re.search`` finds in the message text; the caption of a media message is not matched.
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
@@ -378,6 +389,7 @@ class Handlers:
             commands=commands,
             text=text,
             regexp=regexp,
+            state=state,
             admin_only=admin_only,
             func=func,
         )
@@ -390,6 +402,7 @@ class Handlers:
         commands: str | Sequence[str] | None = None,
         text: str | Sequence[str] | None = None,
         regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
+        state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
@@ -414,6 +427,10 @@ class Handlers:
           is not matched.
         - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
           ``re.search`` finds in the message text; the caption of a media message is not matched.
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
@@ -430,6 +447,7 @@ class Handlers:
             commands=commands,
             text=text,
             regexp=regexp,
+            state=state,
             admin_only=admin_only,
             func=func,
         )
@@ -442,6 +460,7 @@ class Handlers:
         commands: str | Sequence[str] | None = None,
         text: str | Sequence[str] | None = None,
         regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
+        state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
@@ -467,6 +486,10 @@ class Handlers:
           is not matched.
         - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
           ``re.search`` finds in the message text; the caption of a media message is not matched.
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
@@ -483,12 +506,13 @@ class Handlers:
             commands=commands,
             text=text,
             regexp=regexp,
+            state=state,
             admin_only=admin_only,
             func=func,
         )
 
     def on_business_connection(
-        self, *, func: Callable[[BusinessConnection], object] | None = None
+        self, *, state: str | Sequence[str] | None = None, func: Callable[[BusinessConnection], object] | None = None
     ) -> Callable[[_BusinessConnectionHandler], _BusinessConnectionHandler]:
         """Register a handler of ``business_connection`` updates: The bot was connected to or disconnected from a
         business account, or a user edited an existing connection with the bot
@@ -501,13 +525,17 @@ class Handlers:
         default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``BusinessConnection`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
           and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("business_connection", func=func)
+        return self._register("business_connection", state=state, func=func)
 
     def on_business_message(
         self,
@@ -517,6 +545,7 @@ class Handlers:
         commands: str | Sequence[str] | None = None,
         text: str | Sequence[str] | None = None,
         regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
+        state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
@@ -540,6 +569,10 @@ class Handlers:
           is not matched.
         - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
           ``re.search`` finds in the message text; the caption of a media message is not matched.
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
@@ -556,6 +589,7 @@ class Handlers:
             commands=commands,
             text=text,
             regexp=regexp,
+            state=state,
             admin_only=admin_only,
             func=func,
         )
@@ -568,6 +602,7 @@ class Handlers:
         commands: str | Sequence[str] | None = None,
         text: str | Sequence[str] | None = None,
         regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
+        state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
@@ -592,6 +627,10 @@ class Handlers:
           is not matched.
         - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
           ``re.search`` finds in the message text; the caption of a media message is not matched.
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
@@ -608,6 +647,7 @@ class Handlers:
             commands=commands,
             text=text,
             regexp=regexp,
+            state=state,
             admin_only=admin_only,
             func=func,
         )
@@ -648,6 +688,7 @@ class Handlers:
         commands: str | Sequence[str] | None = None,
         text: str | Sequence[str] | None = None,
         regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
+        state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
@@ -672,6 +713,10 @@ class Handlers:
           is not matched.
         - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
           ``re.search`` finds in the message text; the caption of a media message is not matched.
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
@@ -688,6 +733,7 @@ class Handlers:
             commands=commands,
             text=text,
             regexp=regexp,
+            state=state,
             admin_only=admin_only,
             func=func,
         )
@@ -696,6 +742,7 @@ class Handlers:
         self,
         *,
         chat_type: ChatType | Sequence[ChatType] | None = None,
+        state: str | Sequence[str] | None = None,
         func: Callable[[MessageReactionUpdated], object] | None = None,
     ) -> Callable[[_MessageReactionUpdatedHandler], _MessageReactionUpdatedHandler]:
         """Register a handler of ``message_reaction`` updates: A reaction to a message was changed by a user. The bot
@@ -712,13 +759,17 @@ class Handlers:
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``MessageReactionUpdated`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
           and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("message_reaction", chat_type=chat_type, func=func)
+        return self._register("message_reaction", chat_type=chat_type, state=state, func=func)
 
     def on_message_reaction_count(
         self,
@@ -753,6 +804,7 @@ class Handlers:
         self,
         *,
         chat_type: InlineQueryChatType | Sequence[InlineQueryChatType] | None = None,
+        state: str | Sequence[str] | None = None,
         func: Callable[[InlineQuery], object] | None = None,
     ) -> Callable[[_InlineQueryHandler], _InlineQueryHandler]:
         """Register a handler of ``inline_query`` updates: New incoming inline query
@@ -767,16 +819,20 @@ class Handlers:
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``InlineQuery`` (never ``ctx``); the handler runs only if it returns a
           true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs
           after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("inline_query", chat_type=chat_type, func=func)
+        return self._register("inline_query", chat_type=chat_type, state=state, func=func)
 
     def on_chosen_inline_result(
-        self, *, func: Callable[[ChosenInlineResult], object] | None = None
+        self, *, state: str | Sequence[str] | None = None, func: Callable[[ChosenInlineResult], object] | None = None
     ) -> Callable[[_ChosenInlineResultHandler], _ChosenInlineResultHandler]:
         """Register a handler of ``chosen_inline_result`` updates: The result of an inline query that was chosen by a
         user and sent to their chat partner. Please see our documentation on the feedback collecting for details on how
@@ -791,13 +847,17 @@ class Handlers:
         default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``ChosenInlineResult`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
           and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("chosen_inline_result", func=func)
+        return self._register("chosen_inline_result", state=state, func=func)
 
     def on_callback_query(
         self,
@@ -805,6 +865,7 @@ class Handlers:
         chat_type: ChatType | Sequence[ChatType] | None = None,
         data: str | Sequence[str] | None = None,
         prefix: str | Sequence[str] | None = None,
+        state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[CallbackQuery], object] | None = None,
     ) -> Callable[[_CallbackQueryHandler], _CallbackQueryHandler]:
@@ -823,6 +884,10 @@ class Handlers:
         - data: Optional. The callback data of the button, matched exactly; a query without data (a game) never matches.
         - prefix: Optional. A string the callback data starts with (``"order:"`` matches ``"order:42:confirm"``); a
           query without data never matches.
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
@@ -833,13 +898,20 @@ class Handlers:
         https://core.telegram.org/bots/api#update
         """
         return self._register(
-            "callback_query", chat_type=chat_type, data=data, prefix=prefix, admin_only=admin_only, func=func
+            "callback_query",
+            chat_type=chat_type,
+            data=data,
+            prefix=prefix,
+            state=state,
+            admin_only=admin_only,
+            func=func,
         )
 
     def on_widget_query(
         self,
         *,
         chat_type: WidgetQueryChatType | Sequence[WidgetQueryChatType] | None = None,
+        state: str | Sequence[str] | None = None,
         func: Callable[[WidgetQuery], object] | None = None,
     ) -> Callable[[_WidgetQueryHandler], _WidgetQueryHandler]:
         """Register a handler of ``widget_query`` updates: New incoming query from a widget in a message sent by the bot
@@ -855,16 +927,20 @@ class Handlers:
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``WidgetQuery`` (never ``ctx``); the handler runs only if it returns a
           true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs
           after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("widget_query", chat_type=chat_type, func=func)
+        return self._register("widget_query", chat_type=chat_type, state=state, func=func)
 
     def on_shared_widget_query(
-        self, *, func: Callable[[SharedWidgetQuery], object] | None = None
+        self, *, state: str | Sequence[str] | None = None, func: Callable[[SharedWidgetQuery], object] | None = None
     ) -> Callable[[_SharedWidgetQueryHandler], _SharedWidgetQueryHandler]:
         """Register a handler of ``shared_widget_query`` updates: New incoming query from a forwarded message with a
         shared widget
@@ -877,16 +953,20 @@ class Handlers:
         default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``SharedWidgetQuery`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
           and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("shared_widget_query", func=func)
+        return self._register("shared_widget_query", state=state, func=func)
 
     def on_shipping_query(
-        self, *, func: Callable[[ShippingQuery], object] | None = None
+        self, *, state: str | Sequence[str] | None = None, func: Callable[[ShippingQuery], object] | None = None
     ) -> Callable[[_ShippingQueryHandler], _ShippingQueryHandler]:
         """Register a handler of ``shipping_query`` updates: New incoming shipping query. Only for invoices with
         flexible price.
@@ -899,16 +979,20 @@ class Handlers:
         default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``ShippingQuery`` (never ``ctx``); the handler runs only if it returns a
           true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs
           after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("shipping_query", func=func)
+        return self._register("shipping_query", state=state, func=func)
 
     def on_pre_checkout_query(
-        self, *, func: Callable[[PreCheckoutQuery], object] | None = None
+        self, *, state: str | Sequence[str] | None = None, func: Callable[[PreCheckoutQuery], object] | None = None
     ) -> Callable[[_PreCheckoutQueryHandler], _PreCheckoutQueryHandler]:
         """Register a handler of ``pre_checkout_query`` updates: New incoming pre-checkout query. Contains full
         information about checkout.
@@ -921,16 +1005,20 @@ class Handlers:
         default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``PreCheckoutQuery`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
           and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("pre_checkout_query", func=func)
+        return self._register("pre_checkout_query", state=state, func=func)
 
     def on_purchased_paid_media(
-        self, *, func: Callable[[PaidMediaPurchased], object] | None = None
+        self, *, state: str | Sequence[str] | None = None, func: Callable[[PaidMediaPurchased], object] | None = None
     ) -> Callable[[_PaidMediaPurchasedHandler], _PaidMediaPurchasedHandler]:
         """Register a handler of ``purchased_paid_media`` updates: A user purchased paid media with a non-empty payload
         sent by the bot in a non-channel chat
@@ -943,13 +1031,17 @@ class Handlers:
         default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``PaidMediaPurchased`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
           and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("purchased_paid_media", func=func)
+        return self._register("purchased_paid_media", state=state, func=func)
 
     def on_poll(self, *, func: Callable[[Poll], object] | None = None) -> Callable[[_PollHandler], _PollHandler]:
         """Register a handler of ``poll`` updates: New poll state. Bots receive only updates about manually stopped
@@ -972,7 +1064,7 @@ class Handlers:
         return self._register("poll", func=func)
 
     def on_poll_answer(
-        self, *, func: Callable[[PollAnswer], object] | None = None
+        self, *, state: str | Sequence[str] | None = None, func: Callable[[PollAnswer], object] | None = None
     ) -> Callable[[_PollAnswerHandler], _PollAnswerHandler]:
         """Register a handler of ``poll_answer`` updates: A user changed their answer in a non-anonymous poll. Bots
         receive new votes only in polls that were sent by the bot itself.
@@ -985,18 +1077,23 @@ class Handlers:
         ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``PollAnswer`` (never ``ctx``); the handler runs only if it returns a
           true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs
           after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("poll_answer", func=func)
+        return self._register("poll_answer", state=state, func=func)
 
     def on_my_chat_member(
         self,
         *,
         chat_type: ChatType | Sequence[ChatType] | None = None,
+        state: str | Sequence[str] | None = None,
         func: Callable[[ChatMemberUpdated], object] | None = None,
     ) -> Callable[[_ChatMemberUpdatedHandler], _ChatMemberUpdatedHandler]:
         """Register a handler of ``my_chat_member`` updates: The bot's chat member status was updated in a chat. For
@@ -1012,18 +1109,23 @@ class Handlers:
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``ChatMemberUpdated`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
           and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("my_chat_member", chat_type=chat_type, func=func)
+        return self._register("my_chat_member", chat_type=chat_type, state=state, func=func)
 
     def on_chat_member(
         self,
         *,
         chat_type: ChatType | Sequence[ChatType] | None = None,
+        state: str | Sequence[str] | None = None,
         func: Callable[[ChatMemberUpdated], object] | None = None,
     ) -> Callable[[_ChatMemberUpdatedHandler], _ChatMemberUpdatedHandler]:
         """Register a handler of ``chat_member`` updates: A chat member's status was updated in a chat. The bot must be
@@ -1040,18 +1142,23 @@ class Handlers:
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``ChatMemberUpdated`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
           and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("chat_member", chat_type=chat_type, func=func)
+        return self._register("chat_member", chat_type=chat_type, state=state, func=func)
 
     def on_chat_join_request(
         self,
         *,
         chat_type: ChatType | Sequence[ChatType] | None = None,
+        state: str | Sequence[str] | None = None,
         func: Callable[[ChatJoinRequest], object] | None = None,
     ) -> Callable[[_ChatJoinRequestHandler], _ChatJoinRequestHandler]:
         """Register a handler of ``chat_join_request`` updates: A request to join the chat has been sent. The bot must
@@ -1067,13 +1174,17 @@ class Handlers:
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``ChatJoinRequest`` (never ``ctx``); the handler runs only if it returns
           a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs
           after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("chat_join_request", chat_type=chat_type, func=func)
+        return self._register("chat_join_request", chat_type=chat_type, state=state, func=func)
 
     def on_chat_boost(
         self,
@@ -1130,7 +1241,7 @@ class Handlers:
         return self._register("removed_chat_boost", chat_type=chat_type, func=func)
 
     def on_managed_bot(
-        self, *, func: Callable[[ManagedBotUpdated], object] | None = None
+        self, *, state: str | Sequence[str] | None = None, func: Callable[[ManagedBotUpdated], object] | None = None
     ) -> Callable[[_ManagedBotUpdatedHandler], _ManagedBotUpdatedHandler]:
         """Register a handler of ``managed_bot`` updates: A new bot was created to be managed by the bot, or the token
         or owner of a managed bot was changed
@@ -1143,16 +1254,23 @@ class Handlers:
         default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``ManagedBotUpdated`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
           and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("managed_bot", func=func)
+        return self._register("managed_bot", state=state, func=func)
 
     def on_subscription(
-        self, *, func: Callable[[BotSubscriptionUpdated], object] | None = None
+        self,
+        *,
+        state: str | Sequence[str] | None = None,
+        func: Callable[[BotSubscriptionUpdated], object] | None = None,
     ) -> Callable[[_BotSubscriptionUpdatedHandler], _BotSubscriptionUpdatedHandler]:
         """Register a handler of ``subscription`` updates: User payment subscription has changed
 
@@ -1164,13 +1282,17 @@ class Handlers:
         default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``BotSubscriptionUpdated`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
           and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("subscription", func=func)
+        return self._register("subscription", state=state, func=func)
 
     def on_stopped_message_generation(
         self,
@@ -1224,6 +1346,7 @@ class AsyncHandlers:
         commands: str | Sequence[str] | None = None,
         text: str | Sequence[str] | None = None,
         regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
+        state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_AsyncMessageHandler], _AsyncMessageHandler]:
@@ -1247,6 +1370,10 @@ class AsyncHandlers:
           is not matched.
         - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
           ``re.search`` finds in the message text; the caption of a media message is not matched.
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
@@ -1262,6 +1389,7 @@ class AsyncHandlers:
             commands=commands,
             text=text,
             regexp=regexp,
+            state=state,
             admin_only=admin_only,
             func=func,
         )
@@ -1274,6 +1402,7 @@ class AsyncHandlers:
         commands: str | Sequence[str] | None = None,
         text: str | Sequence[str] | None = None,
         regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
+        state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_AsyncMessageHandler], _AsyncMessageHandler]:
@@ -1299,6 +1428,10 @@ class AsyncHandlers:
           is not matched.
         - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
           ``re.search`` finds in the message text; the caption of a media message is not matched.
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
@@ -1314,6 +1447,7 @@ class AsyncHandlers:
             commands=commands,
             text=text,
             regexp=regexp,
+            state=state,
             admin_only=admin_only,
             func=func,
         )
@@ -1326,6 +1460,7 @@ class AsyncHandlers:
         commands: str | Sequence[str] | None = None,
         text: str | Sequence[str] | None = None,
         regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
+        state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_AsyncMessageHandler], _AsyncMessageHandler]:
@@ -1350,6 +1485,10 @@ class AsyncHandlers:
           is not matched.
         - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
           ``re.search`` finds in the message text; the caption of a media message is not matched.
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
@@ -1365,6 +1504,7 @@ class AsyncHandlers:
             commands=commands,
             text=text,
             regexp=regexp,
+            state=state,
             admin_only=admin_only,
             func=func,
         )
@@ -1377,6 +1517,7 @@ class AsyncHandlers:
         commands: str | Sequence[str] | None = None,
         text: str | Sequence[str] | None = None,
         regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
+        state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_AsyncMessageHandler], _AsyncMessageHandler]:
@@ -1402,6 +1543,10 @@ class AsyncHandlers:
           is not matched.
         - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
           ``re.search`` finds in the message text; the caption of a media message is not matched.
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
@@ -1417,12 +1562,13 @@ class AsyncHandlers:
             commands=commands,
             text=text,
             regexp=regexp,
+            state=state,
             admin_only=admin_only,
             func=func,
         )
 
     def on_business_connection(
-        self, *, func: Callable[[BusinessConnection], object] | None = None
+        self, *, state: str | Sequence[str] | None = None, func: Callable[[BusinessConnection], object] | None = None
     ) -> Callable[[_AsyncBusinessConnectionHandler], _AsyncBusinessConnectionHandler]:
         """Register a handler of ``business_connection`` updates: The bot was connected to or disconnected from a
         business account, or a user edited an existing connection with the bot
@@ -1435,12 +1581,16 @@ class AsyncHandlers:
         default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``BusinessConnection`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("business_connection", func=func)
+        return self._register("business_connection", state=state, func=func)
 
     def on_business_message(
         self,
@@ -1450,6 +1600,7 @@ class AsyncHandlers:
         commands: str | Sequence[str] | None = None,
         text: str | Sequence[str] | None = None,
         regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
+        state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_AsyncMessageHandler], _AsyncMessageHandler]:
@@ -1473,6 +1624,10 @@ class AsyncHandlers:
           is not matched.
         - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
           ``re.search`` finds in the message text; the caption of a media message is not matched.
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
@@ -1488,6 +1643,7 @@ class AsyncHandlers:
             commands=commands,
             text=text,
             regexp=regexp,
+            state=state,
             admin_only=admin_only,
             func=func,
         )
@@ -1500,6 +1656,7 @@ class AsyncHandlers:
         commands: str | Sequence[str] | None = None,
         text: str | Sequence[str] | None = None,
         regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
+        state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_AsyncMessageHandler], _AsyncMessageHandler]:
@@ -1524,6 +1681,10 @@ class AsyncHandlers:
           is not matched.
         - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
           ``re.search`` finds in the message text; the caption of a media message is not matched.
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
@@ -1539,6 +1700,7 @@ class AsyncHandlers:
             commands=commands,
             text=text,
             regexp=regexp,
+            state=state,
             admin_only=admin_only,
             func=func,
         )
@@ -1578,6 +1740,7 @@ class AsyncHandlers:
         commands: str | Sequence[str] | None = None,
         text: str | Sequence[str] | None = None,
         regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
+        state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_AsyncMessageHandler], _AsyncMessageHandler]:
@@ -1602,6 +1765,10 @@ class AsyncHandlers:
           is not matched.
         - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
           ``re.search`` finds in the message text; the caption of a media message is not matched.
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
@@ -1617,6 +1784,7 @@ class AsyncHandlers:
             commands=commands,
             text=text,
             regexp=regexp,
+            state=state,
             admin_only=admin_only,
             func=func,
         )
@@ -1625,6 +1793,7 @@ class AsyncHandlers:
         self,
         *,
         chat_type: ChatType | Sequence[ChatType] | None = None,
+        state: str | Sequence[str] | None = None,
         func: Callable[[MessageReactionUpdated], object] | None = None,
     ) -> Callable[[_AsyncMessageReactionUpdatedHandler], _AsyncMessageReactionUpdatedHandler]:
         """Register a handler of ``message_reaction`` updates: A reaction to a message was changed by a user. The bot
@@ -1641,12 +1810,16 @@ class AsyncHandlers:
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``MessageReactionUpdated`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("message_reaction", chat_type=chat_type, func=func)
+        return self._register("message_reaction", chat_type=chat_type, state=state, func=func)
 
     def on_message_reaction_count(
         self,
@@ -1680,6 +1853,7 @@ class AsyncHandlers:
         self,
         *,
         chat_type: InlineQueryChatType | Sequence[InlineQueryChatType] | None = None,
+        state: str | Sequence[str] | None = None,
         func: Callable[[InlineQuery], object] | None = None,
     ) -> Callable[[_AsyncInlineQueryHandler], _AsyncInlineQueryHandler]:
         """Register a handler of ``inline_query`` updates: New incoming inline query
@@ -1694,15 +1868,19 @@ class AsyncHandlers:
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``InlineQuery`` (never ``ctx``); the handler runs only if it returns a
           true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("inline_query", chat_type=chat_type, func=func)
+        return self._register("inline_query", chat_type=chat_type, state=state, func=func)
 
     def on_chosen_inline_result(
-        self, *, func: Callable[[ChosenInlineResult], object] | None = None
+        self, *, state: str | Sequence[str] | None = None, func: Callable[[ChosenInlineResult], object] | None = None
     ) -> Callable[[_AsyncChosenInlineResultHandler], _AsyncChosenInlineResultHandler]:
         """Register a handler of ``chosen_inline_result`` updates: The result of an inline query that was chosen by a
         user and sent to their chat partner. Please see our documentation on the feedback collecting for details on how
@@ -1717,12 +1895,16 @@ class AsyncHandlers:
         default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``ChosenInlineResult`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("chosen_inline_result", func=func)
+        return self._register("chosen_inline_result", state=state, func=func)
 
     def on_callback_query(
         self,
@@ -1730,6 +1912,7 @@ class AsyncHandlers:
         chat_type: ChatType | Sequence[ChatType] | None = None,
         data: str | Sequence[str] | None = None,
         prefix: str | Sequence[str] | None = None,
+        state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[CallbackQuery], object] | None = None,
     ) -> Callable[[_AsyncCallbackQueryHandler], _AsyncCallbackQueryHandler]:
@@ -1748,6 +1931,10 @@ class AsyncHandlers:
         - data: Optional. The callback data of the button, matched exactly; a query without data (a game) never matches.
         - prefix: Optional. A string the callback data starts with (``"order:"`` matches ``"order:42:confirm"``); a
           query without data never matches.
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
@@ -1757,13 +1944,20 @@ class AsyncHandlers:
         https://core.telegram.org/bots/api#update
         """
         return self._register(
-            "callback_query", chat_type=chat_type, data=data, prefix=prefix, admin_only=admin_only, func=func
+            "callback_query",
+            chat_type=chat_type,
+            data=data,
+            prefix=prefix,
+            state=state,
+            admin_only=admin_only,
+            func=func,
         )
 
     def on_widget_query(
         self,
         *,
         chat_type: WidgetQueryChatType | Sequence[WidgetQueryChatType] | None = None,
+        state: str | Sequence[str] | None = None,
         func: Callable[[WidgetQuery], object] | None = None,
     ) -> Callable[[_AsyncWidgetQueryHandler], _AsyncWidgetQueryHandler]:
         """Register a handler of ``widget_query`` updates: New incoming query from a widget in a message sent by the bot
@@ -1779,15 +1973,19 @@ class AsyncHandlers:
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``WidgetQuery`` (never ``ctx``); the handler runs only if it returns a
           true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("widget_query", chat_type=chat_type, func=func)
+        return self._register("widget_query", chat_type=chat_type, state=state, func=func)
 
     def on_shared_widget_query(
-        self, *, func: Callable[[SharedWidgetQuery], object] | None = None
+        self, *, state: str | Sequence[str] | None = None, func: Callable[[SharedWidgetQuery], object] | None = None
     ) -> Callable[[_AsyncSharedWidgetQueryHandler], _AsyncSharedWidgetQueryHandler]:
         """Register a handler of ``shared_widget_query`` updates: New incoming query from a forwarded message with a
         shared widget
@@ -1800,15 +1998,19 @@ class AsyncHandlers:
         default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``SharedWidgetQuery`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("shared_widget_query", func=func)
+        return self._register("shared_widget_query", state=state, func=func)
 
     def on_shipping_query(
-        self, *, func: Callable[[ShippingQuery], object] | None = None
+        self, *, state: str | Sequence[str] | None = None, func: Callable[[ShippingQuery], object] | None = None
     ) -> Callable[[_AsyncShippingQueryHandler], _AsyncShippingQueryHandler]:
         """Register a handler of ``shipping_query`` updates: New incoming shipping query. Only for invoices with
         flexible price.
@@ -1821,15 +2023,19 @@ class AsyncHandlers:
         default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``ShippingQuery`` (never ``ctx``); the handler runs only if it returns a
           true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("shipping_query", func=func)
+        return self._register("shipping_query", state=state, func=func)
 
     def on_pre_checkout_query(
-        self, *, func: Callable[[PreCheckoutQuery], object] | None = None
+        self, *, state: str | Sequence[str] | None = None, func: Callable[[PreCheckoutQuery], object] | None = None
     ) -> Callable[[_AsyncPreCheckoutQueryHandler], _AsyncPreCheckoutQueryHandler]:
         """Register a handler of ``pre_checkout_query`` updates: New incoming pre-checkout query. Contains full
         information about checkout.
@@ -1842,15 +2048,19 @@ class AsyncHandlers:
         default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``PreCheckoutQuery`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("pre_checkout_query", func=func)
+        return self._register("pre_checkout_query", state=state, func=func)
 
     def on_purchased_paid_media(
-        self, *, func: Callable[[PaidMediaPurchased], object] | None = None
+        self, *, state: str | Sequence[str] | None = None, func: Callable[[PaidMediaPurchased], object] | None = None
     ) -> Callable[[_AsyncPaidMediaPurchasedHandler], _AsyncPaidMediaPurchasedHandler]:
         """Register a handler of ``purchased_paid_media`` updates: A user purchased paid media with a non-empty payload
         sent by the bot in a non-channel chat
@@ -1863,12 +2073,16 @@ class AsyncHandlers:
         default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``PaidMediaPurchased`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("purchased_paid_media", func=func)
+        return self._register("purchased_paid_media", state=state, func=func)
 
     def on_poll(
         self, *, func: Callable[[Poll], object] | None = None
@@ -1892,7 +2106,7 @@ class AsyncHandlers:
         return self._register("poll", func=func)
 
     def on_poll_answer(
-        self, *, func: Callable[[PollAnswer], object] | None = None
+        self, *, state: str | Sequence[str] | None = None, func: Callable[[PollAnswer], object] | None = None
     ) -> Callable[[_AsyncPollAnswerHandler], _AsyncPollAnswerHandler]:
         """Register a handler of ``poll_answer`` updates: A user changed their answer in a non-anonymous poll. Bots
         receive new votes only in polls that were sent by the bot itself.
@@ -1905,17 +2119,22 @@ class AsyncHandlers:
         ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``PollAnswer`` (never ``ctx``); the handler runs only if it returns a
           true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("poll_answer", func=func)
+        return self._register("poll_answer", state=state, func=func)
 
     def on_my_chat_member(
         self,
         *,
         chat_type: ChatType | Sequence[ChatType] | None = None,
+        state: str | Sequence[str] | None = None,
         func: Callable[[ChatMemberUpdated], object] | None = None,
     ) -> Callable[[_AsyncChatMemberUpdatedHandler], _AsyncChatMemberUpdatedHandler]:
         """Register a handler of ``my_chat_member`` updates: The bot's chat member status was updated in a chat. For
@@ -1931,17 +2150,22 @@ class AsyncHandlers:
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``ChatMemberUpdated`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("my_chat_member", chat_type=chat_type, func=func)
+        return self._register("my_chat_member", chat_type=chat_type, state=state, func=func)
 
     def on_chat_member(
         self,
         *,
         chat_type: ChatType | Sequence[ChatType] | None = None,
+        state: str | Sequence[str] | None = None,
         func: Callable[[ChatMemberUpdated], object] | None = None,
     ) -> Callable[[_AsyncChatMemberUpdatedHandler], _AsyncChatMemberUpdatedHandler]:
         """Register a handler of ``chat_member`` updates: A chat member's status was updated in a chat. The bot must be
@@ -1958,17 +2182,22 @@ class AsyncHandlers:
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``ChatMemberUpdated`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("chat_member", chat_type=chat_type, func=func)
+        return self._register("chat_member", chat_type=chat_type, state=state, func=func)
 
     def on_chat_join_request(
         self,
         *,
         chat_type: ChatType | Sequence[ChatType] | None = None,
+        state: str | Sequence[str] | None = None,
         func: Callable[[ChatJoinRequest], object] | None = None,
     ) -> Callable[[_AsyncChatJoinRequestHandler], _AsyncChatJoinRequestHandler]:
         """Register a handler of ``chat_join_request`` updates: A request to join the chat has been sent. The bot must
@@ -1984,12 +2213,16 @@ class AsyncHandlers:
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``ChatJoinRequest`` (never ``ctx``); the handler runs only if it returns
           a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("chat_join_request", chat_type=chat_type, func=func)
+        return self._register("chat_join_request", chat_type=chat_type, state=state, func=func)
 
     def on_chat_boost(
         self,
@@ -2044,7 +2277,7 @@ class AsyncHandlers:
         return self._register("removed_chat_boost", chat_type=chat_type, func=func)
 
     def on_managed_bot(
-        self, *, func: Callable[[ManagedBotUpdated], object] | None = None
+        self, *, state: str | Sequence[str] | None = None, func: Callable[[ManagedBotUpdated], object] | None = None
     ) -> Callable[[_AsyncManagedBotUpdatedHandler], _AsyncManagedBotUpdatedHandler]:
         """Register a handler of ``managed_bot`` updates: A new bot was created to be managed by the bot, or the token
         or owner of a managed bot was changed
@@ -2057,15 +2290,22 @@ class AsyncHandlers:
         default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``ManagedBotUpdated`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("managed_bot", func=func)
+        return self._register("managed_bot", state=state, func=func)
 
     def on_subscription(
-        self, *, func: Callable[[BotSubscriptionUpdated], object] | None = None
+        self,
+        *,
+        state: str | Sequence[str] | None = None,
+        func: Callable[[BotSubscriptionUpdated], object] | None = None,
     ) -> Callable[[_AsyncBotSubscriptionUpdatedHandler], _AsyncBotSubscriptionUpdatedHandler]:
         """Register a handler of ``subscription`` updates: User payment subscription has changed
 
@@ -2077,12 +2317,16 @@ class AsyncHandlers:
         default) raises ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``BotSubscriptionUpdated`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("subscription", func=func)
+        return self._register("subscription", state=state, func=func)
 
     def on_stopped_message_generation(
         self,
@@ -2136,6 +2380,7 @@ class RouterHandlers:
         commands: str | Sequence[str] | None = None,
         text: str | Sequence[str] | None = None,
         regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
+        state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
@@ -2160,6 +2405,10 @@ class RouterHandlers:
           is not matched.
         - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
           ``re.search`` finds in the message text; the caption of a media message is not matched.
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
@@ -2176,6 +2425,7 @@ class RouterHandlers:
             commands=commands,
             text=text,
             regexp=regexp,
+            state=state,
             admin_only=admin_only,
             func=func,
         )
@@ -2188,6 +2438,7 @@ class RouterHandlers:
         commands: str | Sequence[str] | None = None,
         text: str | Sequence[str] | None = None,
         regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
+        state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
@@ -2214,6 +2465,10 @@ class RouterHandlers:
           is not matched.
         - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
           ``re.search`` finds in the message text; the caption of a media message is not matched.
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
@@ -2230,6 +2485,7 @@ class RouterHandlers:
             commands=commands,
             text=text,
             regexp=regexp,
+            state=state,
             admin_only=admin_only,
             func=func,
         )
@@ -2242,6 +2498,7 @@ class RouterHandlers:
         commands: str | Sequence[str] | None = None,
         text: str | Sequence[str] | None = None,
         regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
+        state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
@@ -2267,6 +2524,10 @@ class RouterHandlers:
           is not matched.
         - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
           ``re.search`` finds in the message text; the caption of a media message is not matched.
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
@@ -2283,6 +2544,7 @@ class RouterHandlers:
             commands=commands,
             text=text,
             regexp=regexp,
+            state=state,
             admin_only=admin_only,
             func=func,
         )
@@ -2295,6 +2557,7 @@ class RouterHandlers:
         commands: str | Sequence[str] | None = None,
         text: str | Sequence[str] | None = None,
         regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
+        state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
@@ -2321,6 +2584,10 @@ class RouterHandlers:
           is not matched.
         - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
           ``re.search`` finds in the message text; the caption of a media message is not matched.
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
@@ -2337,12 +2604,13 @@ class RouterHandlers:
             commands=commands,
             text=text,
             regexp=regexp,
+            state=state,
             admin_only=admin_only,
             func=func,
         )
 
     def on_business_connection(
-        self, *, func: Callable[[BusinessConnection], object] | None = None
+        self, *, state: str | Sequence[str] | None = None, func: Callable[[BusinessConnection], object] | None = None
     ) -> Callable[[_BusinessConnectionHandler], _BusinessConnectionHandler]:
         """Register a handler of ``business_connection`` updates: The bot was connected to or disconnected from a
         business account, or a user edited an existing connection with the bot
@@ -2356,13 +2624,17 @@ class RouterHandlers:
         wrong kind raises it when the router is included (DEC-058), not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``BusinessConnection`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
           into ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("business_connection", func=func)
+        return self._register("business_connection", state=state, func=func)
 
     def on_business_message(
         self,
@@ -2372,6 +2644,7 @@ class RouterHandlers:
         commands: str | Sequence[str] | None = None,
         text: str | Sequence[str] | None = None,
         regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
+        state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
@@ -2396,6 +2669,10 @@ class RouterHandlers:
           is not matched.
         - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
           ``re.search`` finds in the message text; the caption of a media message is not matched.
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
@@ -2412,6 +2689,7 @@ class RouterHandlers:
             commands=commands,
             text=text,
             regexp=regexp,
+            state=state,
             admin_only=admin_only,
             func=func,
         )
@@ -2424,6 +2702,7 @@ class RouterHandlers:
         commands: str | Sequence[str] | None = None,
         text: str | Sequence[str] | None = None,
         regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
+        state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
@@ -2449,6 +2728,10 @@ class RouterHandlers:
           is not matched.
         - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
           ``re.search`` finds in the message text; the caption of a media message is not matched.
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
@@ -2465,6 +2748,7 @@ class RouterHandlers:
             commands=commands,
             text=text,
             regexp=regexp,
+            state=state,
             admin_only=admin_only,
             func=func,
         )
@@ -2505,6 +2789,7 @@ class RouterHandlers:
         commands: str | Sequence[str] | None = None,
         text: str | Sequence[str] | None = None,
         regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
+        state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
@@ -2530,6 +2815,10 @@ class RouterHandlers:
           is not matched.
         - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
           ``re.search`` finds in the message text; the caption of a media message is not matched.
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
@@ -2546,6 +2835,7 @@ class RouterHandlers:
             commands=commands,
             text=text,
             regexp=regexp,
+            state=state,
             admin_only=admin_only,
             func=func,
         )
@@ -2554,6 +2844,7 @@ class RouterHandlers:
         self,
         *,
         chat_type: ChatType | Sequence[ChatType] | None = None,
+        state: str | Sequence[str] | None = None,
         func: Callable[[MessageReactionUpdated], object] | None = None,
     ) -> Callable[[_MessageReactionUpdatedHandler], _MessageReactionUpdatedHandler]:
         """Register a handler of ``message_reaction`` updates: A reaction to a message was changed by a user. The bot
@@ -2571,13 +2862,17 @@ class RouterHandlers:
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``MessageReactionUpdated`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
           into ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("message_reaction", chat_type=chat_type, func=func)
+        return self._register("message_reaction", chat_type=chat_type, state=state, func=func)
 
     def on_message_reaction_count(
         self,
@@ -2613,6 +2908,7 @@ class RouterHandlers:
         self,
         *,
         chat_type: InlineQueryChatType | Sequence[InlineQueryChatType] | None = None,
+        state: str | Sequence[str] | None = None,
         func: Callable[[InlineQuery], object] | None = None,
     ) -> Callable[[_InlineQueryHandler], _InlineQueryHandler]:
         """Register a handler of ``inline_query`` updates: New incoming inline query
@@ -2628,16 +2924,20 @@ class RouterHandlers:
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``InlineQuery`` (never ``ctx``); the handler runs only if it returns a
           true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
           ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("inline_query", chat_type=chat_type, func=func)
+        return self._register("inline_query", chat_type=chat_type, state=state, func=func)
 
     def on_chosen_inline_result(
-        self, *, func: Callable[[ChosenInlineResult], object] | None = None
+        self, *, state: str | Sequence[str] | None = None, func: Callable[[ChosenInlineResult], object] | None = None
     ) -> Callable[[_ChosenInlineResultHandler], _ChosenInlineResultHandler]:
         """Register a handler of ``chosen_inline_result`` updates: The result of an inline query that was chosen by a
         user and sent to their chat partner. Please see our documentation on the feedback collecting for details on how
@@ -2653,13 +2953,17 @@ class RouterHandlers:
         wrong kind raises it when the router is included (DEC-058), not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``ChosenInlineResult`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
           into ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("chosen_inline_result", func=func)
+        return self._register("chosen_inline_result", state=state, func=func)
 
     def on_callback_query(
         self,
@@ -2667,6 +2971,7 @@ class RouterHandlers:
         chat_type: ChatType | Sequence[ChatType] | None = None,
         data: str | Sequence[str] | None = None,
         prefix: str | Sequence[str] | None = None,
+        state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[CallbackQuery], object] | None = None,
     ) -> Callable[[_CallbackQueryHandler], _CallbackQueryHandler]:
@@ -2686,6 +2991,10 @@ class RouterHandlers:
         - data: Optional. The callback data of the button, matched exactly; a query without data (a game) never matches.
         - prefix: Optional. A string the callback data starts with (``"order:"`` matches ``"order:42:confirm"``); a
           query without data never matches.
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
@@ -2696,13 +3005,20 @@ class RouterHandlers:
         https://core.telegram.org/bots/api#update
         """
         return self._register(
-            "callback_query", chat_type=chat_type, data=data, prefix=prefix, admin_only=admin_only, func=func
+            "callback_query",
+            chat_type=chat_type,
+            data=data,
+            prefix=prefix,
+            state=state,
+            admin_only=admin_only,
+            func=func,
         )
 
     def on_widget_query(
         self,
         *,
         chat_type: WidgetQueryChatType | Sequence[WidgetQueryChatType] | None = None,
+        state: str | Sequence[str] | None = None,
         func: Callable[[WidgetQuery], object] | None = None,
     ) -> Callable[[_WidgetQueryHandler], _WidgetQueryHandler]:
         """Register a handler of ``widget_query`` updates: New incoming query from a widget in a message sent by the bot
@@ -2719,16 +3035,20 @@ class RouterHandlers:
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``WidgetQuery`` (never ``ctx``); the handler runs only if it returns a
           true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
           ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("widget_query", chat_type=chat_type, func=func)
+        return self._register("widget_query", chat_type=chat_type, state=state, func=func)
 
     def on_shared_widget_query(
-        self, *, func: Callable[[SharedWidgetQuery], object] | None = None
+        self, *, state: str | Sequence[str] | None = None, func: Callable[[SharedWidgetQuery], object] | None = None
     ) -> Callable[[_SharedWidgetQueryHandler], _SharedWidgetQueryHandler]:
         """Register a handler of ``shared_widget_query`` updates: New incoming query from a forwarded message with a
         shared widget
@@ -2742,16 +3062,20 @@ class RouterHandlers:
         raises it when the router is included (DEC-058), not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``SharedWidgetQuery`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
           into ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("shared_widget_query", func=func)
+        return self._register("shared_widget_query", state=state, func=func)
 
     def on_shipping_query(
-        self, *, func: Callable[[ShippingQuery], object] | None = None
+        self, *, state: str | Sequence[str] | None = None, func: Callable[[ShippingQuery], object] | None = None
     ) -> Callable[[_ShippingQueryHandler], _ShippingQueryHandler]:
         """Register a handler of ``shipping_query`` updates: New incoming shipping query. Only for invoices with
         flexible price.
@@ -2765,16 +3089,20 @@ class RouterHandlers:
         raises it when the router is included (DEC-058), not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``ShippingQuery`` (never ``ctx``); the handler runs only if it returns a
           true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
           ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("shipping_query", func=func)
+        return self._register("shipping_query", state=state, func=func)
 
     def on_pre_checkout_query(
-        self, *, func: Callable[[PreCheckoutQuery], object] | None = None
+        self, *, state: str | Sequence[str] | None = None, func: Callable[[PreCheckoutQuery], object] | None = None
     ) -> Callable[[_PreCheckoutQueryHandler], _PreCheckoutQueryHandler]:
         """Register a handler of ``pre_checkout_query`` updates: New incoming pre-checkout query. Contains full
         information about checkout.
@@ -2788,16 +3116,20 @@ class RouterHandlers:
         raises it when the router is included (DEC-058), not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``PreCheckoutQuery`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
           into ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("pre_checkout_query", func=func)
+        return self._register("pre_checkout_query", state=state, func=func)
 
     def on_purchased_paid_media(
-        self, *, func: Callable[[PaidMediaPurchased], object] | None = None
+        self, *, state: str | Sequence[str] | None = None, func: Callable[[PaidMediaPurchased], object] | None = None
     ) -> Callable[[_PaidMediaPurchasedHandler], _PaidMediaPurchasedHandler]:
         """Register a handler of ``purchased_paid_media`` updates: A user purchased paid media with a non-empty payload
         sent by the bot in a non-channel chat
@@ -2811,13 +3143,17 @@ class RouterHandlers:
         wrong kind raises it when the router is included (DEC-058), not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``PaidMediaPurchased`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
           into ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("purchased_paid_media", func=func)
+        return self._register("purchased_paid_media", state=state, func=func)
 
     def on_poll(self, *, func: Callable[[Poll], object] | None = None) -> Callable[[_PollHandler], _PollHandler]:
         """Register a handler of ``poll`` updates: New poll state. Bots receive only updates about manually stopped
@@ -2841,7 +3177,7 @@ class RouterHandlers:
         return self._register("poll", func=func)
 
     def on_poll_answer(
-        self, *, func: Callable[[PollAnswer], object] | None = None
+        self, *, state: str | Sequence[str] | None = None, func: Callable[[PollAnswer], object] | None = None
     ) -> Callable[[_PollAnswerHandler], _PollAnswerHandler]:
         """Register a handler of ``poll_answer`` updates: A user changed their answer in a non-anonymous poll. Bots
         receive new votes only in polls that were sent by the bot itself.
@@ -2855,18 +3191,23 @@ class RouterHandlers:
         raises it when the router is included (DEC-058), not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``PollAnswer`` (never ``ctx``); the handler runs only if it returns a
           true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
           ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("poll_answer", func=func)
+        return self._register("poll_answer", state=state, func=func)
 
     def on_my_chat_member(
         self,
         *,
         chat_type: ChatType | Sequence[ChatType] | None = None,
+        state: str | Sequence[str] | None = None,
         func: Callable[[ChatMemberUpdated], object] | None = None,
     ) -> Callable[[_ChatMemberUpdatedHandler], _ChatMemberUpdatedHandler]:
         """Register a handler of ``my_chat_member`` updates: The bot's chat member status was updated in a chat. For
@@ -2883,18 +3224,23 @@ class RouterHandlers:
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``ChatMemberUpdated`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
           into ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("my_chat_member", chat_type=chat_type, func=func)
+        return self._register("my_chat_member", chat_type=chat_type, state=state, func=func)
 
     def on_chat_member(
         self,
         *,
         chat_type: ChatType | Sequence[ChatType] | None = None,
+        state: str | Sequence[str] | None = None,
         func: Callable[[ChatMemberUpdated], object] | None = None,
     ) -> Callable[[_ChatMemberUpdatedHandler], _ChatMemberUpdatedHandler]:
         """Register a handler of ``chat_member`` updates: A chat member's status was updated in a chat. The bot must be
@@ -2912,18 +3258,23 @@ class RouterHandlers:
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``ChatMemberUpdated`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
           into ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("chat_member", chat_type=chat_type, func=func)
+        return self._register("chat_member", chat_type=chat_type, state=state, func=func)
 
     def on_chat_join_request(
         self,
         *,
         chat_type: ChatType | Sequence[ChatType] | None = None,
+        state: str | Sequence[str] | None = None,
         func: Callable[[ChatJoinRequest], object] | None = None,
     ) -> Callable[[_ChatJoinRequestHandler], _ChatJoinRequestHandler]:
         """Register a handler of ``chat_join_request`` updates: A request to join the chat has been sent. The bot must
@@ -2940,13 +3291,17 @@ class RouterHandlers:
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``ChatJoinRequest`` (never ``ctx``); the handler runs only if it returns
           a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
           ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("chat_join_request", chat_type=chat_type, func=func)
+        return self._register("chat_join_request", chat_type=chat_type, state=state, func=func)
 
     def on_chat_boost(
         self,
@@ -3005,7 +3360,7 @@ class RouterHandlers:
         return self._register("removed_chat_boost", chat_type=chat_type, func=func)
 
     def on_managed_bot(
-        self, *, func: Callable[[ManagedBotUpdated], object] | None = None
+        self, *, state: str | Sequence[str] | None = None, func: Callable[[ManagedBotUpdated], object] | None = None
     ) -> Callable[[_ManagedBotUpdatedHandler], _ManagedBotUpdatedHandler]:
         """Register a handler of ``managed_bot`` updates: A new bot was created to be managed by the bot, or the token
         or owner of a managed bot was changed
@@ -3019,16 +3374,23 @@ class RouterHandlers:
         raises it when the router is included (DEC-058), not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``ManagedBotUpdated`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
           into ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("managed_bot", func=func)
+        return self._register("managed_bot", state=state, func=func)
 
     def on_subscription(
-        self, *, func: Callable[[BotSubscriptionUpdated], object] | None = None
+        self,
+        *,
+        state: str | Sequence[str] | None = None,
+        func: Callable[[BotSubscriptionUpdated], object] | None = None,
     ) -> Callable[[_BotSubscriptionUpdatedHandler], _BotSubscriptionUpdatedHandler]:
         """Register a handler of ``subscription`` updates: User payment subscription has changed
 
@@ -3041,13 +3403,17 @@ class RouterHandlers:
         raises it when the router is included (DEC-058), not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
+        - state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that state,
+          ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
+          of a chat) never matches. Read from the bot's storage at most once per update and shared with ``ctx.state``
+          (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``BotSubscriptionUpdated`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
           into ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("subscription", func=func)
+        return self._register("subscription", state=state, func=func)
 
     def on_stopped_message_generation(
         self,

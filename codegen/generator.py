@@ -1825,10 +1825,12 @@ def kind_filters(spec: Spec) -> dict[str, list[str]]:
 
     ``chat_type`` where the payload carries its chat (:func:`chat_type_plans`), ``content``, ``commands``, ``text``
     and ``regexp`` where the payload is a ``Message`` (DEC-054, DEC-055), ``data`` and ``prefix`` where it is a
-    ``CallbackQuery`` (DEC-056), ``admin_only`` where it is either (DEC-057), and ``func`` on every decorator, always
+    ``CallbackQuery`` (DEC-056), ``state`` where the payload has an author (:func:`user_paths`; DEC-069, DEC-077),
+    ``admin_only`` where it is a ``Message`` or a ``CallbackQuery`` (DEC-057), and ``func`` on every decorator, always
     last.
     """
     chat = chat_type_plans(spec)
+    authors = user_paths(spec)
     content = bool(message_content_fields(spec))
     _check_callback_data(spec)
     _check_admin_only_fields(spec)
@@ -1843,6 +1845,8 @@ def kind_filters(spec: Spec) -> dict[str, list[str]]:
             names += ["commands", "text", "regexp"]
         if kind.payload == CALLBACK_QUERY_TYPE:
             names += ["data", "prefix"]
+        if kind.name in authors:
+            names.append("state")
         if kind.payload in ADMIN_ONLY_FIELDS:
             names.append("admin_only")
         table[kind.name] = [*names, "func"]
@@ -1929,6 +1933,13 @@ def _decorator_doc(kind: UpdateKindPlan, description: str, filters: list[str], *
             '- prefix: Optional. A string the callback data starts with (``"order:"`` matches ``"order:42:confirm"``); '
             "a query without data never matches."
         )
+    if "state" in filters:
+        lines.append(
+            "- state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that "
+            'state, ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or '
+            "sent on behalf of a chat) never matches. Read from the bot's storage at most once per update and shared "
+            "with ``ctx.state`` (DEC-069, DEC-077)."
+        )
     if "admin_only" in filters:
         lines.append(
             "- admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call "
@@ -1962,6 +1973,8 @@ def _filter_params(kind: UpdateKindPlan, filters: list[str], chat: dict[str, Cha
             params.append("regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None")
         elif name in ("data", "prefix"):
             params.append(f"{name}: str | Sequence[str] | None = None")
+        elif name == "state":
+            params.append("state: str | Sequence[str] | None = None")
         elif name == "admin_only":
             params.append("admin_only: bool | None = None")
         elif name == "func":

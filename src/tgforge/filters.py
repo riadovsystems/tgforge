@@ -1,16 +1,19 @@
-"""The filter engine behind the keyword arguments of the ``on_<kind>`` decorators (DEC-041, DEC-042, DEC-053 … DEC-057).
+"""The filter engine behind the keyword arguments of the ``on_<kind>`` decorators (DEC-041, DEC-042, DEC-053 … DEC-057,
+DEC-077).
 
 Each filter has a builder registered in :data:`_BUILDERS` under its argument name. When a decorator is called,
 :func:`build_checks` checks that the kind takes every given filter (``KIND_FILTERS`` of the generated
 ``handlers.py``), drops the ones left at ``None`` and builds one :class:`Check` per filter, in the order of
-:data:`_BUILDERS`: cheap payload filters first, then ``admin_only=`` (a request), ``func=`` last. A builder may return
+:data:`_BUILDERS`: cheap payload filters first, then ``state=`` (one storage read per update, shared with
+``ctx.state``), ``admin_only=`` (a request), ``func=`` last. A builder may return
 ``None`` for a value that filters nothing (``admin_only=False``). A handler runs only if all its checks pass (AND); a
 list value of one filter means any of its values (OR). An empty list is a ``ValueError``, a value of the wrong type
 a ``TypeError``, an unknown value (``chat_type="privat"``) a ``ValueError``, all when the decorator is called.
 
 A check returns a truth value, or an awaitable of one (``func=``, ``commands=`` and ``admin_only=`` on ``AsyncBot``);
-the dispatcher awaits it on ``AsyncBot`` and rejects it on ``Bot``. This module is internal (DEC-033): users reach
-it only through the decorators.
+the dispatcher awaits it on ``AsyncBot`` and rejects it on ``Bot``. A check with ``takes_state`` (``state=``) is called
+with the update's state session instead of the payload, its record already readable (DEC-077). This module is internal
+(DEC-033): users reach it only through the decorators.
 """
 
 from __future__ import annotations
@@ -36,6 +39,9 @@ class Check(NamedTuple):
     name: str
     """How errors name the filter: ``chat_type=``, ``func=<qualified name>``."""
     test: Callable[[Any], object]
+    takes_state: bool = False
+    """``test`` takes the update's state session (``key`` and ``state``, DEC-076) instead of the payload: the dispatcher
+    makes the session and, on ``AsyncBot`` over a storage it cannot read lazily, awaits its read first (DEC-077)."""
 
 
 class Owner(Protocol):
@@ -315,6 +321,41 @@ def _prefix(owner: Owner, kind: UpdateKind, value: Any) -> Check:
         return data is not None and data.startswith(prefixes)
 
     return Check("prefix=", test)
+
+
+class _StateSession(Protocol):
+    """What a ``state=`` check reads of the update's session (``tgforge.state._session``, DEC-076)."""
+
+    @property
+    def key(self) -> str | None: ...
+
+    @property
+    def state(self) -> str | None: ...
+
+
+_NO_STATE: Final = ""
+"""``state=""``: matches only when no state is set (DEC-069)."""
+_ANY_STATE: Final = "*"
+"""``state="*"``: matches any state that is set (DEC-069)."""
+
+
+@_builder("state")
+def _state(owner: Owner, kind: UpdateKind, value: Any) -> Check:
+    """The state of the update's author in its chat is one of the values: a name, ``""`` (no state) or ``"*"`` (any set
+    state); an update without a state key never matches and reads nothing (DEC-069, DEC-077)."""
+    # A StrEnum member is a str: kept as its plain value, as the storage keeps it (DEC-074).
+    wanted = frozenset(str.__str__(item) for item in _strings("state", value))
+    no_state, any_state = _NO_STATE in wanted, _ANY_STATE in wanted
+
+    def test(session: _StateSession) -> bool:
+        if session.key is None:
+            return False
+        state = session.state
+        if state is None:
+            return no_state
+        return any_state or state in wanted
+
+    return Check("state=", test, takes_state=True)
 
 
 def _admin_target(payload: Message | CallbackQuery) -> tuple[int, int] | bool:

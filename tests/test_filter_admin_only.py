@@ -137,7 +137,7 @@ def test_admin_only_on_message_and_callback_query_payloads() -> None:
         assert ("admin_only" in names) == (UPDATE_KIND_TYPES[kind] in (Message, CallbackQuery)), kind
         if "admin_only" in names:
             assert names[-2:] == ("admin_only", "func")  # the one request: after every cheap filter, before func=
-    assert KIND_FILTERS["callback_query"] == ("chat_type", "data", "prefix", "admin_only", "func")
+    assert KIND_FILTERS["callback_query"] == ("chat_type", "data", "prefix", "state", "admin_only", "func")
 
 
 @pytest.mark.parametrize("mixin", [Handlers, AsyncHandlers, RouterHandlers], ids=lambda cls: cls.__name__)

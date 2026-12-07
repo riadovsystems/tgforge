@@ -392,7 +392,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     state, one read and at most one write per update (a counting storage), nothing written after a raising handler,
     a middleware setting `ctx.data` seen by the handler, `bot.data` shared between handlers and middleware and never
     in the storage.
-  - [ ] `state=` filter (DEC-069, DEC-053 engine): generated into the decorators whose payload has a user (the
+  - [x] `state=` filter (DEC-069, DEC-053 engine, DEC-077): generated into the decorators whose payload has a user (the
     per-kind table, `KIND_FILTERS`); a `str` or a list (OR), `""` = no state, `"*"` = any set state; checked after the
     cheap payload filters and before `admin_only=` / `func=`; the record read for the filter is the session's (one read
     per update). New DEC entry. Verified by dispatch tests for both bots and a router: a dialog of three handlers
