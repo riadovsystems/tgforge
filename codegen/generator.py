@@ -1095,14 +1095,18 @@ def error_parent(code: int) -> str:
     raise GenerationError(f"error_code {code} has no base class in errors.py")
 
 
-def named_errors(overrides: Overrides) -> list[tuple[int, str, str]]:
+def named_errors(overrides: Overrides, spec: Spec) -> list[tuple[int, str, str]]:
     """The lookup table ``(error_code, description pattern, class)`` in lookup order (DEC-020).
 
     Per code, longer patterns come first, so a more specific pattern wins over one it contains; ties are ordered by
-    pattern text, so the order never depends on the order of ``overrides.yaml``.
+    pattern text, so the order never depends on the order of ``overrides.yaml``. A name used by ``errors.py`` itself
+    or by a Bot API type of the spec fails generation.
     """
     taken = {base.name for base in BASE_ERRORS} | _ERRORS_RESERVED
+    spec_types = {t.name for t in spec.types}
     for error in overrides.errors:
+        if error.name in spec_types:
+            raise GenerationError(f"error {error.name}: clashes with Bot API type {error.name}")
         if error.name in taken:
             raise GenerationError(f"error {error.name}: the name is used by errors.py itself")
         error_parent(error.error_code)
@@ -1199,7 +1203,7 @@ def _render_errors(spec: Spec, overrides: Overrides) -> str:
     fields = {item.name for item in by_name[RESPONSE_PARAMETERS].fields}
     if missing := [name for name in ERROR_PARAMETERS if name not in fields]:
         raise GenerationError(f"{RESPONSE_PARAMETERS} has no field(s) {missing} used by errors.py")
-    table = named_errors(overrides)
+    table = named_errors(overrides, spec)
     names = [base.name for base in BASE_ERRORS] + [error.name for error in overrides.errors]
     exported = sorted([*names, "ERROR_CLASSES", "NAMED_ERRORS", "error_class", "error_for"])
     parts = [

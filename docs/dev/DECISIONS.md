@@ -554,7 +554,8 @@ library itself never parses YAML, so it is not a runtime dependency.
 `Unauthorized` (401), `Forbidden` (403), `NotFound` (404), `Conflict` (409), `TooManyRequests` (429), `ServerError`
 (500–599). `Unauthorized` is added to the stage 2 list: a revoked token answers 401, the most common start-up error.
 A named error from `overrides.yaml` subclasses the class for its code (`ChatNotFound(BadRequest)`); a code without
-one (`418`), or a name used by the module itself, fails generation. At 10.5: 23 named errors (`ChatNotFound`,
+one (`418`), a name used by the module itself, or a name of a Bot API type of the spec (`ChatMember`; it would
+clash in re-exports) fails generation. At 10.5: 23 named errors (`ChatNotFound`,
 `MessageNotModified`, `BotBlocked`, `ChatMigrated`, `TerminatedByOtherGetUpdates`, …), each a well-known
 description with a hint.
 

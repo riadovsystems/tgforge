@@ -77,7 +77,7 @@ def test_named_errors_follow_overrides(error: ErrorDef) -> None:
 
 def test_lookup_table_order() -> None:
     table = [(code, pattern, cls.__name__) for code, pattern, cls in e.NAMED_ERRORS]
-    assert table == named_errors(OVERRIDES)
+    assert table == named_errors(OVERRIDES, SPEC)
     assert table == sorted(table, key=lambda row: (row[0], -len(row[1]), row[1]))
     assert len(table) == len(OVERRIDES.errors)
 
@@ -223,6 +223,12 @@ def test_no_named_errors() -> None:
 def test_bad_named_error_raises(error: ErrorDef, message: str) -> None:
     with pytest.raises(GenerationError, match=message):
         render(_small_spec(), Overrides(errors=(error,)))
+
+
+@pytest.mark.parametrize("name", ["ChatMember", "Message"])
+def test_named_error_clashing_with_a_spec_type_raises(name: str) -> None:
+    with pytest.raises(GenerationError, match=f"error {name}: clashes with Bot API type {name}"):
+        render(SPEC, Overrides(errors=(_error(name, 400, "x"),)))
 
 
 def test_spec_without_response_parameters() -> None:
