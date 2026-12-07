@@ -1594,6 +1594,8 @@ nothing later and nothing now beyond one tested matcher each.
 
 **Rejected.** Keeping them deferred (DEC-042): every bot would repeat the same lambdas.
 
+→ Captions, `str` pattern flags and the decorators that take them are settled in DEC-055.
+
 ## DEC-051. Optional parameters are keyword-only everywhere, shortcuts included — `active`
 
 Maintainer decision (2026-12-07). Confirms ROADMAP "API rules" 2 and DEC-034, and closes the exception DEC-034 left
@@ -1745,6 +1747,7 @@ DEC-050's item); an empty list meaning "match nothing" silently; a hand-written 
 spec); the content list in `overrides.yaml` (a second schema for one closed list the generator already checks).
 
 → `commands=` joins the `Message` decorators (after `content=`, before `func=`) in DEC-054.
+→ `text=` and `regexp=` join them (after `commands=`, before `func=`) in DEC-055.
 
 ## DEC-054. `commands=`: the text's leading command entity, case-insensitive, one lazy cached `get_me()` — `active`
 
@@ -1788,3 +1791,46 @@ import time) or at run start only (`_dispatch` / `process_update` used without p
 case-sensitive matching of the text (`/Start` typed by a user would silently miss); accepting `"/start"` and stripping
 the `/` (two spellings for one value); prefix matching that accepts `/starter` for `start`; a `Command` filter object
 with options (DEC-042: filters are decorator arguments; `func=` covers the rest).
+
+→ `text=` / `regexp=` also match the text only, for their own reasons: DEC-055.
+
+## DEC-055. `text=` and `regexp=`: the message text only, a `str` pattern with no flags, the `Message` decorators — `active`
+
+Implements DEC-050 (backlog item "`text=` and `regexp=`") on the engine of DEC-053 and settles what DEC-050 left open.
+
+**Match.** `text=` passes when `Message.text` equals one of the values exactly: case, whitespace and Unicode form count,
+nothing is stripped or folded (`text="Yes"` does not match `"yes"` or `"Yes "`; `regexp="(?i)^yes$"` does). `regexp=`
+passes when `re.search` of one of the patterns finds a match anywhere in the text (anchors such as `^` and `$`
+belong in the pattern). A message without `text` never matches either filter, whatever the pattern (`regexp=".*"` and
+`regexp=""` do not match a sticker). Neither filter reads entities or calls the API.
+
+**Text only, not captions** — the same choice as `commands=` (DEC-054), for its own reasons: a filter named `text=`
+reading `caption` would make `text="Yes"` fire on a photo captioned "Yes", which the handler (written for text) does not
+expect; python-telegram-bot (`filters.Regex` vs `filters.CaptionRegex`) and aiogram (`F.text` vs `F.caption`) keep them
+apart too. A caption is filtered with `content="photo", func=lambda m: ...` reading `m.caption`; a `caption=` /
+`caption_regexp=` pair can be added later without changing these two (additive arguments).
+
+**`str` patterns: compiled once with no flags**, when the decorator is called. Flags go inline (`"(?i)hello"`) or on a
+compiled pattern (`re.compile("hello", re.IGNORECASE)`), which is used as given. No `flags=` argument and no default
+flag (`IGNORECASE` by default would silently differ from `re.search` and from `text=`'s exact match). An invalid pattern
+is a `ValueError` naming it, chained from the `re.error`; a `bytes` pattern (as a value or a compiled `re.Pattern[bytes]`)
+is a `TypeError` (the text is a `str`).
+
+**Values.** `text=` takes one `str` or a non-empty list / tuple of them, like the other string filters (DEC-053); an
+empty string is a `ValueError` (Telegram never sends an empty text, so it could never match). `regexp=` takes one `str`
+or `re.Pattern[str]`, or a non-empty list / tuple mixing them; a list is OR, an empty list a `ValueError`. Annotations:
+`text: str | Sequence[str] | None`, `regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None`
+(`_generated/handlers.py` imports `re`), keyword-only (DEC-051).
+
+**Where.** On the decorators whose payload is `Message` — the same as `content=` and `commands=`: `on_message`,
+`on_edited_message`, `on_channel_post`, `on_edited_channel_post`, `on_business_message`, `on_edited_business_message`,
+`on_guest_message`. Checked after `commands=` and before `func=` (order: `chat_type`, `content`, `commands`, `text`,
+`regexp`, `func`): both are cheap, and `func=` stays last. Other payloads with a free-text field (`InlineQuery.query`,
+`ChosenInlineResult.query`) are not a message text and do not take them; `func=` filters those.
+
+**Rejected.** Matching the caption when there is no text (above); stripping or case-folding for `text=` (a second,
+hidden rule; `regexp=` says it explicitly); a default `IGNORECASE` or a `flags=` argument (inline flags and compiled
+patterns cover it without a new parameter); `re.match` or `re.fullmatch` (DEC-050 says `re.search`; anchors are in the
+pattern); compiling patterns at each update (an invalid pattern would fail on the first message instead of at import);
+`text=` / `regexp=` on `on_inline_query` reading `query` (a different field under the same name; it can be its own
+argument later if wanted).

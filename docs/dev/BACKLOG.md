@@ -237,7 +237,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `Bot` and `AsyncBot` over `httpx.MockTransport`; a test that every shortcut of `overrides.yaml` exists on both
     bots with equal signatures apart from `async` and that no shortcut name is a spec method. Verified by the tests
     and `git status` clean after regenerating.
-- [ ] Stage 5 — dispatcher (DEC-041 … DEC-048, DEC-050, DEC-052 … DEC-054).
+- [ ] Stage 5 — dispatcher (DEC-041 … DEC-048, DEC-050, DEC-052 … DEC-055).
   - [x] Split stage 5 into items: maintainer decisions recorded in DEC-041 … DEC-048 and ROADMAP.
   - [x] `answer_widget` shortcut (`answerWidgetQuery`, approved 2026-12-07; DEC-039 naming): `overrides.yaml` entry
     with target `WidgetQuery`, `widget_query_id` ← `id`, `data` keyword-only as generated; fill checked against the
@@ -271,9 +271,9 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     over the fake HTTP layer: `/start`, `/start payload`, `/start@ThisBot`, `/start@OtherBot`, a command not at
     offset 0, a list of commands, a value with a leading `/` rejected at registration, `get_me` called once, for both
     bots.
-  - [ ] `text=` and `regexp=` (DEC-050): `text=` exact match of the message text (a list value is OR), `regexp=`
-    `re.search` on the text with a `str` or a compiled `re.Pattern` (a list is OR); a message without text never
-    matches. Whether captions are matched, regexp flags for a `str` pattern and the decorators that accept them are
+  - [x] `text=` and `regexp=` (DEC-050, DEC-055): `text=` exact match of the message text (a list value is OR),
+    `regexp=` `re.search` on the text with a `str` or a compiled `re.Pattern` (a list is OR); a message without text
+    never matches. Whether captions are matched, regexp flags for a `str` pattern and the decorators that accept them are
     left to this item's own DEC entry. Verified by tests for both bots over recorded message samples: `text=` exact
     (case and whitespace differences do not match) and as a list, `regexp=` with a `str` and with a compiled pattern,
     a sticker matching neither, and a captioned photo matching or not as the item's DEC decides, combination with

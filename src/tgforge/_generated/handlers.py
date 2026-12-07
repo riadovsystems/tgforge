@@ -10,6 +10,7 @@ chat type (DEC-053).
 
 from __future__ import annotations
 
+import re
 from collections.abc import Awaitable, Callable, Sequence
 from typing import Any, Final, TypeVar, get_args
 
@@ -43,15 +44,15 @@ from tgforge._generated.updates import UpdateKind
 __all__ = ["Handlers", "AsyncHandlers"]
 
 KIND_FILTERS: Final[dict[UpdateKind, tuple[str, ...]]] = {
-    "message": ("chat_type", "content", "commands", "func"),
-    "edited_message": ("chat_type", "content", "commands", "func"),
-    "channel_post": ("chat_type", "content", "commands", "func"),
-    "edited_channel_post": ("chat_type", "content", "commands", "func"),
+    "message": ("chat_type", "content", "commands", "text", "regexp", "func"),
+    "edited_message": ("chat_type", "content", "commands", "text", "regexp", "func"),
+    "channel_post": ("chat_type", "content", "commands", "text", "regexp", "func"),
+    "edited_channel_post": ("chat_type", "content", "commands", "text", "regexp", "func"),
     "business_connection": ("func",),
-    "business_message": ("chat_type", "content", "commands", "func"),
-    "edited_business_message": ("chat_type", "content", "commands", "func"),
+    "business_message": ("chat_type", "content", "commands", "text", "regexp", "func"),
+    "edited_business_message": ("chat_type", "content", "commands", "text", "regexp", "func"),
     "deleted_business_messages": ("chat_type", "func"),
-    "guest_message": ("chat_type", "content", "commands", "func"),
+    "guest_message": ("chat_type", "content", "commands", "text", "regexp", "func"),
     "message_reaction": ("chat_type", "func"),
     "message_reaction_count": ("chat_type", "func"),
     "inline_query": ("chat_type", "func"),
@@ -230,6 +231,8 @@ class Handlers:
         chat_type: ChatType | Sequence[ChatType] | None = None,
         content: MessageContent | Sequence[MessageContent] | None = None,
         commands: str | Sequence[str] | None = None,
+        text: str | Sequence[str] | None = None,
+        regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
         """Register a handler of ``message`` updates: New incoming message of any kind - text, photo, sticker, etc.
@@ -246,13 +249,19 @@ class Handlers:
           ``"photo"``, ...).
         - commands: Optional. The bot command the message text starts with, without the ``/`` (``"start"`` matches
           ``/start``, ``/start payload`` and ``/start@<this bot>``, not ``/start@<another bot>``).
+        - text: Optional. The message text, matched exactly (case and whitespace count); the caption of a media message
+          is not matched.
+        - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
+          ``re.search`` finds in the message text; the caption of a media message is not matched.
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
           plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
           filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("message", chat_type=chat_type, content=content, commands=commands, func=func)
+        return self._register(
+            "message", chat_type=chat_type, content=content, commands=commands, text=text, regexp=regexp, func=func
+        )
 
     def on_edited_message(
         self,
@@ -260,6 +269,8 @@ class Handlers:
         chat_type: ChatType | Sequence[ChatType] | None = None,
         content: MessageContent | Sequence[MessageContent] | None = None,
         commands: str | Sequence[str] | None = None,
+        text: str | Sequence[str] | None = None,
+        regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
         """Register a handler of ``edited_message`` updates: New version of a message that is known to the bot and was
@@ -278,13 +289,25 @@ class Handlers:
           ``"photo"``, ...).
         - commands: Optional. The bot command the message text starts with, without the ``/`` (``"start"`` matches
           ``/start``, ``/start payload`` and ``/start@<this bot>``, not ``/start@<another bot>``).
+        - text: Optional. The message text, matched exactly (case and whitespace count); the caption of a media message
+          is not matched.
+        - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
+          ``re.search`` finds in the message text; the caption of a media message is not matched.
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
           plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
           filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("edited_message", chat_type=chat_type, content=content, commands=commands, func=func)
+        return self._register(
+            "edited_message",
+            chat_type=chat_type,
+            content=content,
+            commands=commands,
+            text=text,
+            regexp=regexp,
+            func=func,
+        )
 
     def on_channel_post(
         self,
@@ -292,6 +315,8 @@ class Handlers:
         chat_type: ChatType | Sequence[ChatType] | None = None,
         content: MessageContent | Sequence[MessageContent] | None = None,
         commands: str | Sequence[str] | None = None,
+        text: str | Sequence[str] | None = None,
+        regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
         """Register a handler of ``channel_post`` updates: New incoming channel post of any kind - text, photo, sticker,
@@ -309,13 +334,19 @@ class Handlers:
           ``"photo"``, ...).
         - commands: Optional. The bot command the message text starts with, without the ``/`` (``"start"`` matches
           ``/start``, ``/start payload`` and ``/start@<this bot>``, not ``/start@<another bot>``).
+        - text: Optional. The message text, matched exactly (case and whitespace count); the caption of a media message
+          is not matched.
+        - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
+          ``re.search`` finds in the message text; the caption of a media message is not matched.
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
           plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
           filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("channel_post", chat_type=chat_type, content=content, commands=commands, func=func)
+        return self._register(
+            "channel_post", chat_type=chat_type, content=content, commands=commands, text=text, regexp=regexp, func=func
+        )
 
     def on_edited_channel_post(
         self,
@@ -323,6 +354,8 @@ class Handlers:
         chat_type: ChatType | Sequence[ChatType] | None = None,
         content: MessageContent | Sequence[MessageContent] | None = None,
         commands: str | Sequence[str] | None = None,
+        text: str | Sequence[str] | None = None,
+        regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
         """Register a handler of ``edited_channel_post`` updates: New version of a channel post that is known to the bot
@@ -341,13 +374,25 @@ class Handlers:
           ``"photo"``, ...).
         - commands: Optional. The bot command the message text starts with, without the ``/`` (``"start"`` matches
           ``/start``, ``/start payload`` and ``/start@<this bot>``, not ``/start@<another bot>``).
+        - text: Optional. The message text, matched exactly (case and whitespace count); the caption of a media message
+          is not matched.
+        - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
+          ``re.search`` finds in the message text; the caption of a media message is not matched.
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
           plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
           filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("edited_channel_post", chat_type=chat_type, content=content, commands=commands, func=func)
+        return self._register(
+            "edited_channel_post",
+            chat_type=chat_type,
+            content=content,
+            commands=commands,
+            text=text,
+            regexp=regexp,
+            func=func,
+        )
 
     def on_business_connection(
         self, *, func: Callable[[BusinessConnection], object] | None = None
@@ -375,6 +420,8 @@ class Handlers:
         chat_type: ChatType | Sequence[ChatType] | None = None,
         content: MessageContent | Sequence[MessageContent] | None = None,
         commands: str | Sequence[str] | None = None,
+        text: str | Sequence[str] | None = None,
+        regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
         """Register a handler of ``business_message`` updates: New message from a connected business account
@@ -391,13 +438,25 @@ class Handlers:
           ``"photo"``, ...).
         - commands: Optional. The bot command the message text starts with, without the ``/`` (``"start"`` matches
           ``/start``, ``/start payload`` and ``/start@<this bot>``, not ``/start@<another bot>``).
+        - text: Optional. The message text, matched exactly (case and whitespace count); the caption of a media message
+          is not matched.
+        - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
+          ``re.search`` finds in the message text; the caption of a media message is not matched.
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
           plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
           filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("business_message", chat_type=chat_type, content=content, commands=commands, func=func)
+        return self._register(
+            "business_message",
+            chat_type=chat_type,
+            content=content,
+            commands=commands,
+            text=text,
+            regexp=regexp,
+            func=func,
+        )
 
     def on_edited_business_message(
         self,
@@ -405,6 +464,8 @@ class Handlers:
         chat_type: ChatType | Sequence[ChatType] | None = None,
         content: MessageContent | Sequence[MessageContent] | None = None,
         commands: str | Sequence[str] | None = None,
+        text: str | Sequence[str] | None = None,
+        regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
         """Register a handler of ``edited_business_message`` updates: New version of a message from a connected business
@@ -422,6 +483,10 @@ class Handlers:
           ``"photo"``, ...).
         - commands: Optional. The bot command the message text starts with, without the ``/`` (``"start"`` matches
           ``/start``, ``/start payload`` and ``/start@<this bot>``, not ``/start@<another bot>``).
+        - text: Optional. The message text, matched exactly (case and whitespace count); the caption of a media message
+          is not matched.
+        - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
+          ``re.search`` finds in the message text; the caption of a media message is not matched.
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
           plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
           filters.
@@ -429,7 +494,13 @@ class Handlers:
         https://core.telegram.org/bots/api#update
         """
         return self._register(
-            "edited_business_message", chat_type=chat_type, content=content, commands=commands, func=func
+            "edited_business_message",
+            chat_type=chat_type,
+            content=content,
+            commands=commands,
+            text=text,
+            regexp=regexp,
+            func=func,
         )
 
     def on_deleted_business_messages(
@@ -464,6 +535,8 @@ class Handlers:
         chat_type: ChatType | Sequence[ChatType] | None = None,
         content: MessageContent | Sequence[MessageContent] | None = None,
         commands: str | Sequence[str] | None = None,
+        text: str | Sequence[str] | None = None,
+        regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
         """Register a handler of ``guest_message`` updates: New guest message. The bot can use the field
@@ -481,13 +554,25 @@ class Handlers:
           ``"photo"``, ...).
         - commands: Optional. The bot command the message text starts with, without the ``/`` (``"start"`` matches
           ``/start``, ``/start payload`` and ``/start@<this bot>``, not ``/start@<another bot>``).
+        - text: Optional. The message text, matched exactly (case and whitespace count); the caption of a media message
+          is not matched.
+        - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
+          ``re.search`` finds in the message text; the caption of a media message is not matched.
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
           plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
           filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("guest_message", chat_type=chat_type, content=content, commands=commands, func=func)
+        return self._register(
+            "guest_message",
+            chat_type=chat_type,
+            content=content,
+            commands=commands,
+            text=text,
+            regexp=regexp,
+            func=func,
+        )
 
     def on_message_reaction(
         self,
@@ -969,6 +1054,8 @@ class AsyncHandlers:
         chat_type: ChatType | Sequence[ChatType] | None = None,
         content: MessageContent | Sequence[MessageContent] | None = None,
         commands: str | Sequence[str] | None = None,
+        text: str | Sequence[str] | None = None,
+        regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_AsyncMessageHandler], _AsyncMessageHandler]:
         """Register a handler of ``message`` updates: New incoming message of any kind - text, photo, sticker, etc.
@@ -985,12 +1072,18 @@ class AsyncHandlers:
           ``"photo"``, ...).
         - commands: Optional. The bot command the message text starts with, without the ``/`` (``"start"`` matches
           ``/start``, ``/start payload`` and ``/start@<this bot>``, not ``/start@<another bot>``).
+        - text: Optional. The message text, matched exactly (case and whitespace count); the caption of a media message
+          is not matched.
+        - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
+          ``re.search`` finds in the message text; the caption of a media message is not matched.
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
           ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("message", chat_type=chat_type, content=content, commands=commands, func=func)
+        return self._register(
+            "message", chat_type=chat_type, content=content, commands=commands, text=text, regexp=regexp, func=func
+        )
 
     def on_edited_message(
         self,
@@ -998,6 +1091,8 @@ class AsyncHandlers:
         chat_type: ChatType | Sequence[ChatType] | None = None,
         content: MessageContent | Sequence[MessageContent] | None = None,
         commands: str | Sequence[str] | None = None,
+        text: str | Sequence[str] | None = None,
+        regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_AsyncMessageHandler], _AsyncMessageHandler]:
         """Register a handler of ``edited_message`` updates: New version of a message that is known to the bot and was
@@ -1016,12 +1111,24 @@ class AsyncHandlers:
           ``"photo"``, ...).
         - commands: Optional. The bot command the message text starts with, without the ``/`` (``"start"`` matches
           ``/start``, ``/start payload`` and ``/start@<this bot>``, not ``/start@<another bot>``).
+        - text: Optional. The message text, matched exactly (case and whitespace count); the caption of a media message
+          is not matched.
+        - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
+          ``re.search`` finds in the message text; the caption of a media message is not matched.
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
           ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("edited_message", chat_type=chat_type, content=content, commands=commands, func=func)
+        return self._register(
+            "edited_message",
+            chat_type=chat_type,
+            content=content,
+            commands=commands,
+            text=text,
+            regexp=regexp,
+            func=func,
+        )
 
     def on_channel_post(
         self,
@@ -1029,6 +1136,8 @@ class AsyncHandlers:
         chat_type: ChatType | Sequence[ChatType] | None = None,
         content: MessageContent | Sequence[MessageContent] | None = None,
         commands: str | Sequence[str] | None = None,
+        text: str | Sequence[str] | None = None,
+        regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_AsyncMessageHandler], _AsyncMessageHandler]:
         """Register a handler of ``channel_post`` updates: New incoming channel post of any kind - text, photo, sticker,
@@ -1046,12 +1155,18 @@ class AsyncHandlers:
           ``"photo"``, ...).
         - commands: Optional. The bot command the message text starts with, without the ``/`` (``"start"`` matches
           ``/start``, ``/start payload`` and ``/start@<this bot>``, not ``/start@<another bot>``).
+        - text: Optional. The message text, matched exactly (case and whitespace count); the caption of a media message
+          is not matched.
+        - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
+          ``re.search`` finds in the message text; the caption of a media message is not matched.
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
           ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("channel_post", chat_type=chat_type, content=content, commands=commands, func=func)
+        return self._register(
+            "channel_post", chat_type=chat_type, content=content, commands=commands, text=text, regexp=regexp, func=func
+        )
 
     def on_edited_channel_post(
         self,
@@ -1059,6 +1174,8 @@ class AsyncHandlers:
         chat_type: ChatType | Sequence[ChatType] | None = None,
         content: MessageContent | Sequence[MessageContent] | None = None,
         commands: str | Sequence[str] | None = None,
+        text: str | Sequence[str] | None = None,
+        regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_AsyncMessageHandler], _AsyncMessageHandler]:
         """Register a handler of ``edited_channel_post`` updates: New version of a channel post that is known to the bot
@@ -1077,12 +1194,24 @@ class AsyncHandlers:
           ``"photo"``, ...).
         - commands: Optional. The bot command the message text starts with, without the ``/`` (``"start"`` matches
           ``/start``, ``/start payload`` and ``/start@<this bot>``, not ``/start@<another bot>``).
+        - text: Optional. The message text, matched exactly (case and whitespace count); the caption of a media message
+          is not matched.
+        - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
+          ``re.search`` finds in the message text; the caption of a media message is not matched.
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
           ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("edited_channel_post", chat_type=chat_type, content=content, commands=commands, func=func)
+        return self._register(
+            "edited_channel_post",
+            chat_type=chat_type,
+            content=content,
+            commands=commands,
+            text=text,
+            regexp=regexp,
+            func=func,
+        )
 
     def on_business_connection(
         self, *, func: Callable[[BusinessConnection], object] | None = None
@@ -1109,6 +1238,8 @@ class AsyncHandlers:
         chat_type: ChatType | Sequence[ChatType] | None = None,
         content: MessageContent | Sequence[MessageContent] | None = None,
         commands: str | Sequence[str] | None = None,
+        text: str | Sequence[str] | None = None,
+        regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_AsyncMessageHandler], _AsyncMessageHandler]:
         """Register a handler of ``business_message`` updates: New message from a connected business account
@@ -1125,12 +1256,24 @@ class AsyncHandlers:
           ``"photo"``, ...).
         - commands: Optional. The bot command the message text starts with, without the ``/`` (``"start"`` matches
           ``/start``, ``/start payload`` and ``/start@<this bot>``, not ``/start@<another bot>``).
+        - text: Optional. The message text, matched exactly (case and whitespace count); the caption of a media message
+          is not matched.
+        - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
+          ``re.search`` finds in the message text; the caption of a media message is not matched.
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
           ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("business_message", chat_type=chat_type, content=content, commands=commands, func=func)
+        return self._register(
+            "business_message",
+            chat_type=chat_type,
+            content=content,
+            commands=commands,
+            text=text,
+            regexp=regexp,
+            func=func,
+        )
 
     def on_edited_business_message(
         self,
@@ -1138,6 +1281,8 @@ class AsyncHandlers:
         chat_type: ChatType | Sequence[ChatType] | None = None,
         content: MessageContent | Sequence[MessageContent] | None = None,
         commands: str | Sequence[str] | None = None,
+        text: str | Sequence[str] | None = None,
+        regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_AsyncMessageHandler], _AsyncMessageHandler]:
         """Register a handler of ``edited_business_message`` updates: New version of a message from a connected business
@@ -1155,13 +1300,23 @@ class AsyncHandlers:
           ``"photo"``, ...).
         - commands: Optional. The bot command the message text starts with, without the ``/`` (``"start"`` matches
           ``/start``, ``/start payload`` and ``/start@<this bot>``, not ``/start@<another bot>``).
+        - text: Optional. The message text, matched exactly (case and whitespace count); the caption of a media message
+          is not matched.
+        - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
+          ``re.search`` finds in the message text; the caption of a media message is not matched.
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
           ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
         return self._register(
-            "edited_business_message", chat_type=chat_type, content=content, commands=commands, func=func
+            "edited_business_message",
+            chat_type=chat_type,
+            content=content,
+            commands=commands,
+            text=text,
+            regexp=regexp,
+            func=func,
         )
 
     def on_deleted_business_messages(
@@ -1195,6 +1350,8 @@ class AsyncHandlers:
         chat_type: ChatType | Sequence[ChatType] | None = None,
         content: MessageContent | Sequence[MessageContent] | None = None,
         commands: str | Sequence[str] | None = None,
+        text: str | Sequence[str] | None = None,
+        regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_AsyncMessageHandler], _AsyncMessageHandler]:
         """Register a handler of ``guest_message`` updates: New guest message. The bot can use the field
@@ -1212,12 +1369,24 @@ class AsyncHandlers:
           ``"photo"``, ...).
         - commands: Optional. The bot command the message text starts with, without the ``/`` (``"start"`` matches
           ``/start``, ``/start payload`` and ``/start@<this bot>``, not ``/start@<another bot>``).
+        - text: Optional. The message text, matched exactly (case and whitespace count); the caption of a media message
+          is not matched.
+        - regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that
+          ``re.search`` finds in the message text; the caption of a media message is not matched.
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
           ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("guest_message", chat_type=chat_type, content=content, commands=commands, func=func)
+        return self._register(
+            "guest_message",
+            chat_type=chat_type,
+            content=content,
+            commands=commands,
+            text=text,
+            regexp=regexp,
+            func=func,
+        )
 
     def on_message_reaction(
         self,

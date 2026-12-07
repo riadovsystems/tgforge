@@ -110,7 +110,7 @@ def test_commands_only_on_message_payloads() -> None:
     for kind, names in KIND_FILTERS.items():
         assert ("commands" in names) == (UPDATE_KIND_TYPES[kind] is Message), kind
         if "commands" in names:
-            assert names[names.index("commands") + 1] == "func"  # checked before the user's callable
+            assert names.index("commands") < names.index("func")  # checked before the user's callable
 
 
 @pytest.mark.parametrize("mixin", [Handlers, AsyncHandlers], ids=lambda cls: cls.__name__)

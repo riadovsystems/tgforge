@@ -1,4 +1,4 @@
-"""The filter engine behind the keyword arguments of the ``on_<kind>`` decorators (DEC-041, DEC-042, DEC-053).
+"""The filter engine behind the keyword arguments of the ``on_<kind>`` decorators (DEC-041, DEC-042, DEC-053 … DEC-055).
 
 Each filter has a builder registered in :data:`_BUILDERS` under its argument name. When a decorator is called,
 :func:`build_checks` checks that the kind takes every given filter (``KIND_FILTERS`` of the generated
@@ -209,6 +209,61 @@ def _commands(owner: Owner, kind: UpdateKind, value: Any) -> Check:
         return addressed()
 
     return Check("commands=", test)
+
+
+@_builder("text")
+def _text(owner: Owner, kind: UpdateKind, value: Any) -> Check:
+    """The message text equals one of the values exactly (case and whitespace count); captions are not matched
+    (DEC-055)."""
+    wanted = frozenset(_strings("text", value))
+    if "" in wanted:
+        raise ValueError("text='' never matches: a message text is never empty; leave text= out to match all")
+
+    def test(payload: object) -> bool:
+        return getattr(payload, "text", None) in wanted
+
+    return Check("text=", test)
+
+
+def _patterns(value: object) -> tuple[re.Pattern[str], ...]:
+    """One ``str`` or compiled ``re.Pattern[str]``, or a non-empty sequence of them, compiled (a ``str`` with no
+    flags: inline flags such as ``(?i)`` or a compiled pattern carry them; DEC-055)."""
+    if isinstance(value, str | re.Pattern):
+        items: tuple[object, ...] = (value,)
+    elif isinstance(value, Sequence) and not isinstance(value, bytes | bytearray):
+        items = tuple(value)
+        if not items:
+            raise ValueError("regexp= is an empty list, which matches nothing; leave regexp= out to match all")
+    else:
+        raise TypeError(
+            f"regexp= takes a pattern (a str or a compiled re.Pattern) or a list of them, not {type(value).__name__}"
+        )
+    patterns: list[re.Pattern[str]] = []
+    for item in items:
+        if isinstance(item, re.Pattern):
+            if not isinstance(item.pattern, str):
+                raise TypeError(f"regexp={item!r} is a bytes pattern; the message text is a str")
+            patterns.append(item)
+        elif isinstance(item, str):
+            try:
+                patterns.append(re.compile(item))
+            except re.error as error:
+                raise ValueError(f"regexp={item!r} is not a valid regular expression: {error}") from error
+        else:
+            raise TypeError(f"regexp= takes a pattern or a list of patterns, not a list with {type(item).__name__}")
+    return tuple(patterns)
+
+
+@_builder("regexp")
+def _regexp(owner: Owner, kind: UpdateKind, value: Any) -> Check:
+    """``re.search`` of one of the patterns finds a match in the message text; captions are not matched (DEC-055)."""
+    patterns = _patterns(value)
+
+    def test(payload: object) -> bool:
+        text = getattr(payload, "text", None)
+        return text is not None and any(pattern.search(text) for pattern in patterns)
+
+    return Check("regexp=", test)
 
 
 @_builder("func")

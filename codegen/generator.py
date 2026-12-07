@@ -1594,6 +1594,7 @@ _HANDLERS_RESERVED = frozenset(
         "TypeVar",
         "UpdateKind",
         "get_args",
+        "re",
         HANDLERS_CLASS,
         ASYNC_HANDLERS_CLASS,
         CHAT_TYPE_PATHS,
@@ -1669,8 +1670,8 @@ def chat_type_plans(spec: Spec) -> dict[str, ChatTypePlan]:
 def kind_filters(spec: Spec) -> dict[str, list[str]]:
     """Update kind → the filters its decorator takes, in signature order (DEC-042, DEC-053).
 
-    ``chat_type`` where the payload carries its chat (:func:`chat_type_plans`), ``content`` and ``commands`` where
-    the payload is a ``Message`` (DEC-054), and ``func`` on every decorator, always last.
+    ``chat_type`` where the payload carries its chat (:func:`chat_type_plans`), ``content``, ``commands``, ``text``
+    and ``regexp`` where the payload is a ``Message`` (DEC-054, DEC-055), and ``func`` on every decorator, always last.
     """
     chat = chat_type_plans(spec)
     content = bool(message_content_fields(spec))
@@ -1682,7 +1683,7 @@ def kind_filters(spec: Spec) -> dict[str, list[str]]:
         if content and kind.payload == MESSAGE_TYPE:
             names.append("content")
         if kind.payload == MESSAGE_TYPE:
-            names.append("commands")
+            names += ["commands", "text", "regexp"]
         table[kind.name] = [*names, "func"]
     return table
 
@@ -1731,6 +1732,16 @@ def _decorator_doc(kind: UpdateKindPlan, description: str, filters: list[str], *
             '- commands: Optional. The bot command the message text starts with, without the ``/`` (``"start"`` '
             "matches ``/start``, ``/start payload`` and ``/start@<this bot>``, not ``/start@<another bot>``)."
         )
+    if "text" in filters:
+        lines.append(
+            "- text: Optional. The message text, matched exactly (case and whitespace count); the caption of a media "
+            "message is not matched."
+        )
+    if "regexp" in filters:
+        lines.append(
+            "- regexp: Optional. A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that "
+            "``re.search`` finds in the message text; the caption of a media message is not matched."
+        )
     lines += [
         f"- func: Optional. A callable taking the ``{kind.payload}``; the handler runs only if it returns a true "
         f"value. It is {func}, and runs after the other filters.",
@@ -1751,6 +1762,10 @@ def _filter_params(kind: UpdateKindPlan, filters: list[str], chat: dict[str, Cha
             params.append(f"content: {CONTENT_ALIAS} | Sequence[{CONTENT_ALIAS}] | None = None")
         elif name == "commands":
             params.append("commands: str | Sequence[str] | None = None")
+        elif name == "text":
+            params.append("text: str | Sequence[str] | None = None")
+        elif name == "regexp":
+            params.append("regexp: str | re.Pattern[str] | Sequence[str | re.Pattern[str]] | None = None")
         elif name == "func":
             params.append(f"func: Callable[[{kind.payload}], object] | None = None")
         else:  # pragma: no cover - kind_filters and this function grow together
@@ -1877,6 +1892,7 @@ def _render_handlers(spec: Spec) -> str:
         "\n",
         "from __future__ import annotations\n",
         "\n",
+        "import re\n",
         "from collections.abc import Awaitable, Callable, Sequence\n",
         "from typing import Any, Final, TypeVar, get_args\n",
         "\n",
