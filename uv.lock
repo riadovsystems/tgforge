@@ -171,19 +171,21 @@ wheels = [
 name = "tgforge"
 version = "0.0.1"
 source = { editable = "." }
+dependencies = [
+    { name = "msgspec" },
+]
 
 [package.dev-dependencies]
 dev = [
-    { name = "msgspec" },
     { name = "pytest" },
     { name = "ruff" },
 ]
 
 [package.metadata]
+requires-dist = [{ name = "msgspec", specifier = ">=0.19" }]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "msgspec", specifier = ">=0.19" },
     { name = "pytest", specifier = ">=8" },
     { name = "ruff", specifier = ">=0.15" },
 ]

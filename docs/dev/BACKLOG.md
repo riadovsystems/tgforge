@@ -31,7 +31,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     (`can be either “private”, “group”, …`, `one of …`). Phrasings are a closed list as in DEC-010; an unknown form
     on a union member raises. DEC entry; regenerate `spec/bot_api.json`; cross-check stays green. Verified by tests
     on the fixture (`ChatMember` → `status`, `BotCommandScope` → `type`, `Chat.type` values) and inline snippets.
-  - [ ] Generator skeleton: `msgspec` becomes a runtime dependency (DEC-003); `codegen/generator.py` with CLI
+  - [x] Generator skeleton: `msgspec` becomes a runtime dependency (DEC-003); `codegen/generator.py` with CLI
     `python -m codegen.generator --spec spec/bot_api.json --out src/tgforge/_generated`, writing files as bytes (LF,
     DEC-011) in a ruff-format-clean style; naming helpers (lowerCamel → snake_case, Python keyword clashes
     `from` → `from_user` with the wire name kept), type-ref → annotation mapping (`Integer` → `int`, `True` →
