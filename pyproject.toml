@@ -41,7 +41,7 @@ dev = [
 packages = ["src/tgforge"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src/tgforge", "codegen", "tests", "README.md", "LICENSE"]
+include = ["src/tgforge", "codegen", "spec", "tests", "README.md", "LICENSE"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -8,13 +8,16 @@ naming the section, so a docs change fails loudly instead of being guessed.
 
 from __future__ import annotations
 
+import argparse
 import datetime
 import re
+import sys
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Literal
 
 from codegen.html_tree import Element, parse_html, text
-from codegen.spec import ArrayOf, Field, Method, OneOf, Spec, TypeDef, TypeName, TypeRef
+from codegen.spec import ArrayOf, Field, Method, OneOf, Spec, TypeDef, TypeName, TypeRef, encode
 from codegen.type_expr import TypeParseError, parse_type
 
 __all__ = [
@@ -355,3 +358,28 @@ def parse_docs(html: str) -> Spec:
     types = parse_types(all_sections)
     methods = parse_methods(all_sections, {t.name for t in types})
     return Spec(version=version, release_date=release_date, types=types, methods=methods)
+
+
+def render_spec(html: bytes) -> bytes:
+    """The canonical ``bot_api.json`` bytes for a recorded docs page (UTF-8, LF, trailing newline)."""
+    return encode(parse_docs(html.decode("utf-8")))
+
+
+def main(argv: list[str] | None = None) -> int:
+    """CLI: ``python -m codegen.parser --html <file> --out <file>``; bytes are written as is, so no CRLF on Windows."""
+    cli = argparse.ArgumentParser(prog="codegen.parser", description="Parse the Bot API docs into bot_api.json.")
+    cli.add_argument("--html", type=Path, required=True, help="recorded docs page")
+    cli.add_argument("--out", type=Path, required=True, help="spec file to write")
+    args = cli.parse_args(argv)
+    try:
+        data = render_spec(args.html.read_bytes())
+    except (OSError, UnicodeDecodeError, DocsParseError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_bytes(data)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -18,7 +18,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
   - [x] Parse methods from the fixture: parameters (name, type, required, description), return type extracted from the
     description, methods without parameters. Verified by tests on the fixture (e.g. `getMe`, `sendMessage`,
     `sendMediaGroup`) and inline snippets.
-  - [ ] Writer and CLI: `python -m codegen.parser --html <file> --out spec/bot_api.json`, deterministic output (stable
+  - [x] Writer and CLI: `python -m codegen.parser --html <file> --out spec/bot_api.json`, deterministic output (stable
     order and formatting, trailing newline); commit `spec/bot_api.json` generated from the fixture. Verified by a test
     that parses the fixture twice to identical bytes equal to the committed spec.
   - [ ] Cross-check: recorded fixture of a public machine-readable Bot API spec for the same version

@@ -186,3 +186,16 @@ new phrasing fails loudly in the daily update job instead of producing a wrong s
 **Rejected.** Taking the first capitalized word after "return(s)" (misreads "Returns the amount of Telegram Stars …"
 and drops `Array of` / the `Message or True` alternative); a fallback type such as `Any` for unknown phrasing; a
 hand-written name → return-type table (goes stale silently; it remains possible as an `overrides.yaml` escape hatch).
+
+## DEC-011. Spec writer: bytes in, bytes out — `active`
+
+`python -m codegen.parser --html <file> --out <file>` reads the page as bytes, decodes it as UTF-8, parses it and
+writes `spec.encode(...)` bytes with `Path.write_bytes`. No text-mode I/O on either side, so Windows never rewrites
+line endings: the committed `spec/bot_api.json` is LF with one trailing newline. Parse errors print to stderr and
+exit 1 without touching the output. `spec/` is part of the sdist so the staleness test runs from it.
+
+**Reason.** A test compares fresh output to the committed file byte for byte; a stale spec (parser or fixture changed,
+file not regenerated) fails CI.
+
+**Rejected.** Writing with `write_text` (platform newline translation); sorting keys (lists already follow the docs
+order, DEC-006).
