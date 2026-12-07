@@ -10,7 +10,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
   - [x] Spec schema: `codegen/spec.py` with `msgspec` structs (spec version + release date, types with fields, methods
     with parameters and return type, union members) and a DEC entry describing the `bot_api.json` format. Verified by
     encode → decode round-trip tests.
-  - [ ] Type-expression parser: docs strings like `Integer or String`, `Array of Array of PhotoSize`,
+  - [x] Type-expression parser: docs strings like `Integer or String`, `Array of Array of PhotoSize`,
     `InputFile or String` → structured type refs. Verified by table-driven unit tests (no HTML involved).
   - [ ] Parse header and types from the fixture: Bot API version, release date, every type with description and fields
     (name, type, optional flag, description), abstract types listed as unions of their subtypes. Verified by tests on

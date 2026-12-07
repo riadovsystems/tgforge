@@ -97,3 +97,17 @@ third-party spec format (DEC-001); a separate `Parameter` struct — identical s
 for codegen; `codegen/` is importable in tests via `pythonpath = ["."]`. Later additions (e.g. discriminator values
 for unions, constraints) must be new fields with defaults so older files still decode; a removal or rename is a new
 DEC entry.
+
+## DEC-007. Type-expression grammar — `active`
+
+`codegen/type_expr.py` (`parse_type`) turns the docs "Type" column into DEC-006 type refs. Forms (all those in the
+recorded docs): scalar (`Integer`, `Float`, `String`, `Boolean`, `True`; legacy `Float number` = `Float`), type name
+(`[A-Z][A-Za-z0-9]*`), `Array of <expr>`, alternatives `A or B or C`, and the list form `A, B and C`. Any alternative
+list is one flat `OneOf`. `Array of` binds the whole remainder: `Array of A, B and C` is `ArrayOf(OneOf(A, B, C))`
+(the docs use this for `sendMediaGroup.media`), and `Integer or Array of String` is `OneOf(Integer, ArrayOf(String))`.
+
+**Reason.** A single right-recursive rule matches how the docs read and needs no parentheses. Anything else — empty
+text, lowercase words, `or`/`and` misplaced, stray punctuation — raises `TypeParseError` naming the expression, so a
+docs change that adds a new form fails loudly instead of being guessed.
+
+**Rejected.** Fuzzy matching or defaulting unknown words to a type name; a regex-per-form table (does not compose).
