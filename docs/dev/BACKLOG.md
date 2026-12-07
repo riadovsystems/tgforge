@@ -85,7 +85,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     tests: `get_me`, `send_message` with `reply_markup` (URL, body bytes), `edit_message_text` decoding both
     `Message` and `True`, a `MaybeInaccessibleMessage` result through `dec_hook`, `base_url`, timeout for
     `get_updates`.
-  - [ ] Error answers and transport failures: `ok: false` → `raise error_for(error_code, description, parameters)`
+  - [x] Error answers and transport failures: `ok: false` → `raise error_for(error_code, description, parameters)`
     (DEC-020) with `parameters` decoded as `ResponseParameters`, so `TooManyRequests.retry_after` and
     `ChatMigrated.migrate_to_chat_id` are set; answers that are not a Bot API envelope (HTML from a proxy, empty
     body, 502 without JSON) and network failures / timeouts raise a hand-written class outside the generated

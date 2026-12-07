@@ -651,3 +651,49 @@ result second keeps one generic `_call` for every method without a struct per re
 a stage 5 concern); always closing an injected client (breaks shared clients); a `timeout=` constructor argument (an
 own `client=` already covers it); decoding the whole answer with a per-type generic envelope
 (`Envelope[Message]`, one more generated-looking type per return type, same speed); a decoder built per call.
+
+## DEC-023. Error answers and transport failures: `TransportError` outside `TelegramError`, token redaction, no retry — `active`
+
+**Error answers.** The envelope struct of DEC-022 gains `parameters: ResponseParameters | None`, decoded with the
+envelope. `ok: false` raises `error_for(error_code, description, parameters)` (DEC-020), so `retry_after` and
+`migrate_to_chat_id` are set on the exception. An error envelope without `error_code` (not seen from Telegram, possible
+from a proxy imitating it) uses the HTTP status instead of `0`, so it still gets a class by code.
+
+**Transport failures: `tgforge/transport.py`, hand-written.** `TransportError(Exception)` with `method` (the Bot API
+method name) and `detail`, a class-level `hint` appended to the message like DEC-020 errors, and `__reduce__` for
+pickling. Subclasses:
+- `NetworkError` — `httpx.RequestError` (connect, read, write, proxy, protocol errors); the `httpx` error is chained
+  as `__cause__`. The hint warns that the request may or may not have reached Telegram (no answer ≠ not sent).
+- `TimedOut(NetworkError)` — `httpx.TimeoutException`; a timeout is a network failure, so `except NetworkError`
+  covers both.
+- `BadResponse` — an answer arrived but is not a Bot API envelope: not JSON (an HTML page from a proxy, a 502 without
+  JSON), an empty body, JSON of another shape, or `ok: true` without `result`. Keeps `status_code` and `body`, the
+  first 200 characters of the body (with `…` when cut); the `msgspec` decode reason is in the message and the decode
+  error is not chained (`from None`: it adds nothing to the reason).
+A 5xx answer **with** an envelope is still a `ServerError` (a Bot API answer); only answers that are not envelopes are
+`BadResponse`. Decoding `result` into the return type keeps raising `msgspec` errors (a wrong `return_type` or an
+unknown union tag is a library/spec problem, not transport; the `getUpdates` item handles the latter).
+
+**Token redaction.** The request URL contains the token, and `httpx` errors, custom transports or proxies can repeat
+it. Before raising, `redact_token` replaces the token (as is and URL-quoted) with `<token>` in: the `description` of
+error answers, the body excerpt and reason of `BadResponse`, the message of `NetworkError`, and — in place — the
+string `args` and `__notes__` of the chained `httpx` error and of every exception reachable from it through
+`__cause__` / `__context__` (`redact_exception`, cycle-safe). A traceback therefore never prints the token. Not
+covered: the `request` object attached to the `httpx` error (its URL keeps the token, as the `httpx` client does
+itself); it is not part of any message.
+
+**No automatic retry.** Every failure is raised after one request. Retrying on `retry_after`, backoff on 5xx and the
+rate-limit queue are stage 7 conveniences (ROADMAP); a hidden retry could also send a message twice after a
+`NetworkError`.
+
+**Reason.** DEC-020 ties `TelegramError` and its subclasses to Bot API error answers by HTTP code; a network failure
+has no `error_code` or `description`, and putting it under `TelegramError` would make `except TelegramError` mean two
+things. A separate root lets code catch "Telegram said no" and "Telegram could not be reached" apart, or both with
+`except (TelegramError, TransportError)`. The module lives outside `_generated/` because nothing in it comes from the
+spec; the package surface item decides how these names are exported.
+
+**Rejected.** Subclassing `TelegramError` or `ServerError` for transport failures (replaces DEC-020; a 502 HTML page
+would pretend to be a Bot API answer); letting `httpx` exceptions escape (users would depend on the HTTP library, and
+their messages may carry the token); wrapping by building new copies of the chained `httpx` errors (loses the
+original types and attributes; redacting in place keeps them); one `TransportError` class without subclasses
+(timeouts and non-envelope answers need different handling: wait vs. check the proxy).

@@ -3,6 +3,9 @@
 Every generated method builds its wire-named parameters and awaits :meth:`Bot._call`, which encodes them as a JSON body
 with ``msgspec``, POSTs them to ``<base_url>/bot<token>/<method>``, reads the ``{"ok": …, "result": …}`` envelope and
 decodes ``result`` into the method's return type with :func:`tgforge._generated.types.dec_hook` (DEC-016).
+
+An error answer raises the ``TelegramError`` subclass from ``error_for`` (DEC-020); a network failure, a timeout or an
+answer that is not an envelope raises a :class:`tgforge.transport.TransportError` (DEC-023). Nothing is retried.
 """
 
 from __future__ import annotations
@@ -16,7 +19,8 @@ import msgspec
 
 from tgforge._generated.errors import error_for
 from tgforge._generated.methods import Methods
-from tgforge._generated.types import dec_hook
+from tgforge._generated.types import ResponseParameters, dec_hook
+from tgforge.transport import BadResponse, NetworkError, TimedOut, redact_exception, redact_token
 
 __all__ = ["DEFAULT_BASE_URL", "DEFAULT_TIMEOUT", "Bot"]
 
@@ -36,6 +40,7 @@ class _Envelope(msgspec.Struct):
     result: msgspec.Raw = msgspec.field(default_factory=msgspec.Raw)
     error_code: int = 0
     description: str = ""
+    parameters: ResponseParameters | None = None
 
 
 _ENVELOPE_DECODER: Final = msgspec.json.Decoder(_Envelope)
@@ -99,17 +104,42 @@ class Bot(Methods):
             await self._client.aclose()
 
     async def _call(self, method: str, params: dict[str, Any], return_type: Any) -> Any:
-        response = await self._client.post(
-            f"{self._base_url}/bot{self._token}/{method}",
-            content=_ENCODER.encode(params),
-            headers={"Content-Type": "application/json"},
-            timeout=self._timeout(method, params),
-        )
-        envelope = _ENVELOPE_DECODER.decode(response.content)
+        try:
+            response = await self._client.post(
+                f"{self._base_url}/bot{self._token}/{method}",
+                content=_ENCODER.encode(params),
+                headers={"Content-Type": "application/json"},
+                timeout=self._timeout(method, params),
+            )
+        except httpx.RequestError as exc:
+            raise self._network_error(method, exc) from exc
+        return self._parse(method, response, return_type)
+
+    def _parse(self, method: str, response: httpx.Response, return_type: Any) -> Any:
+        """``result`` of a Bot API answer; ``TelegramError`` for an error answer, ``BadResponse`` for anything else."""
+        try:
+            envelope = _ENVELOPE_DECODER.decode(response.content)
+        except msgspec.DecodeError as exc:  # also ValidationError: JSON, but not an envelope
+            raise self._bad_response(method, response, str(exc)) from None
         if not envelope.ok:
-            # Minimal for now: error parameters and non-envelope answers come with the next stage 3 item.
-            raise error_for(envelope.error_code, envelope.description)
+            # An envelope without error_code (not seen from Telegram) still gets a class by its HTTP status.
+            error_code = envelope.error_code or response.status_code
+            description = redact_token(envelope.description, self._token)
+            raise error_for(error_code, description, envelope.parameters)
+        if not envelope.result:
+            raise self._bad_response(method, response, "ok without a result")
         return _result_decoder(return_type).decode(envelope.result)
+
+    def _bad_response(self, method: str, response: httpx.Response, reason: str) -> BadResponse:
+        text = redact_token(response.content.decode("utf-8", errors="replace"), self._token)
+        return BadResponse.for_answer(method, response.status_code, text, redact_token(reason, self._token))
+
+    def _network_error(self, method: str, exc: httpx.RequestError) -> NetworkError:
+        """The ``NetworkError`` (``TimedOut`` for a timeout) for an ``httpx`` failure, with the token redacted."""
+        redact_exception(exc, self._token)
+        error_class = TimedOut if isinstance(exc, httpx.TimeoutException) else NetworkError
+        reason = str(exc) or "no details"
+        return error_class(method, f"{type(exc).__name__}: {reason}")
 
     def _timeout(self, method: str, params: dict[str, Any]) -> httpx.Timeout:
         """The client's timeouts, with ``read`` extended by the long-polling ``timeout`` of ``getUpdates``."""
