@@ -73,6 +73,10 @@ class Field(_Base, frozen=True, kw_only=True):
     type: TypeRef
     required: bool
     description: str
+    values: tuple[str, ...] = ()
+    """The closed list of values of a ``String`` field or parameter, as stated in its description (DEC-013):
+    ``("private", "group", "supergroup", "channel")`` for ``Chat.type``; one value for a tag (``("creator",)`` for
+    ``ChatMemberOwner.status``). Empty when the description states no closed list."""
 
 
 class TypeDef(_Base, frozen=True, kw_only=True):
@@ -86,6 +90,10 @@ class TypeDef(_Base, frozen=True, kw_only=True):
     description: str
     fields: tuple[Field, ...] = ()
     members: tuple[str, ...] = ()
+    discriminator: str | None = None
+    """For an abstract type, the field that tells its members apart (``status`` for ``ChatMember``): every member
+    has a ``String`` field of that name with exactly one value, its tag (DEC-013). ``None`` for regular types and
+    for unions without a tag field (``MaybeInaccessibleMessage``, ``InputMessageContent``)."""
 
 
 class Method(_Base, frozen=True, kw_only=True):

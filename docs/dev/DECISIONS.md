@@ -96,7 +96,7 @@ third-party spec format (DEC-001); a separate `Parameter` struct — identical s
 **Consequence.** Until `msgspec` becomes a runtime dependency (DEC-003, needed from stage 2), it is in the `dev` group
 for codegen; `codegen/` is importable in tests via `pythonpath = ["."]`. Later additions (e.g. discriminator values
 for unions, constraints) must be new fields with defaults so older files still decode; a removal or rename is a new
-DEC entry.
+DEC entry. Added so far: `Field.values` and `TypeDef.discriminator` (DEC-013).
 
 ## DEC-007. Type-expression grammar — `active`
 
@@ -230,3 +230,55 @@ tests (network).
 **Consequence.** When the docs fixture moves to a new Bot API version, the reference fixture is refreshed to the
 commit for that version in the same change; a new difference is either a parser fix or a new, explained entry in the
 test.
+
+## DEC-013. Spec: union discriminators and closed value lists — `active`
+
+Two fields with defaults extend the DEC-006 format, so older files still decode:
+
+- `Field.values` (default `[]`) — the closed list of values a `String` field or parameter takes, in docs order, as
+  stated in its description: `Chat.type` → `["private", "group", "supergroup", "channel"]`. Only `String` fields
+  get values; integer lists (`createForumTopic.icon_color`) are left to `overrides.yaml`.
+- `TypeDef.discriminator` (default `null`) — for an abstract type, the name of the field that tells its members
+  apart (`ChatMember` → `status`). Each member's tag is the single entry of that field's `values`
+  (`ChatMemberOwner.status` → `["creator"]`); the tag is not repeated on the member.
+
+**Tags.** A field is a tag when its whole description is `<what>, always “x”` or `<what>, must be x` (`x` is
+`[a-z][a-z0-9_]*`, `<what>` has no commas or quotes). A union is tagged when its members share exactly one tag field;
+then every member must have it, otherwise `DocsParseError` names the member and how its field reads (a new phrasing
+fails the daily update instead of producing an untagged union). A union where no member has a tag field is
+untagged (`MaybeInaccessibleMessage`, `InputMessageContent`, discriminator `null`), unless a member has a field named
+`type`, `status` or `source`, which then raises as an unknown tag phrasing. A type that is a member of several
+tagged unions must have the same discriminator in all of them (one `msgspec` tag per class). A tag-form description
+outside a union (`InputMediaVoiceNote.type`, "must be voice_note") still yields its one value.
+
+**Value lists.** Otherwise the description is split into sentences (as in DEC-010) and one sentence must fully match
+a closed list of phrasings, where a list is quoted values (`“x”` or `"x"`), each optionally followed by an
+explanation in parentheses or `for …` / `if …` / `to …`, joined by `,`, `or`, `and`:
+
+- `[<what>, |<what>; ][Currently, ][it ](can|must) be [either |one of ]LIST` — `Type of the chat, can be either …`,
+  `Currently, it can be one of …`, `Must be one of “danger” (red), …`, `Must be either “approve” to allow …`;
+- `[<what>, |<what>; ][Currently, ](one of|either) LIST` — `One of “forehead”, …`, `…, currently one of …`;
+- `<what>, pass LIST` — `createNewStickerSet.sticker_type`;
+- `<what without commas>, LIST[, defaults to “x”]` — `MIME type of the content of the video URL, “text/html” or
+  “video/mp4”`, `Poll type, “quiz” or “regular”, defaults to “regular”`;
+- `[<what>, ][Currently, ]always “x”` — `RefundedPayment.currency` → `["XTR"]`.
+
+A list needs at least two values (only `always` gives one), so `Pass “XTR” for payments in Telegram Stars.` is not a
+list. Sentences with `for example` / `e.g.` never count. Two matching sentences in one description raise. A string
+whose description matches nothing simply has no values: free prose mentions quoted words too often for a miss to be
+an error. At 10.5 this finds 27 tagged unions and 2 untagged ones, and 51 value lists on non-tag fields and
+parameters.
+
+**Reason.** The generator needs tags for `msgspec` tagged unions and value lists for `Literal[...]` aliases (ROADMAP,
+"API rules" 2 and 4); both exist only in prose. Anchored phrasings, like DEC-010, are exact for today's docs and a
+changed tag phrasing fails loudly. Keeping the tag inside `Field.values` avoids a second place for the same fact.
+
+**Rejected.** Collecting every quoted word of a description (catches examples and "available only for …" prose); a
+hand-written enum table (goes stale silently; `overrides.yaml` stays the escape hatch); a separate per-member
+`tag {field, value}` struct (duplicates `values`).
+
+**Consequence.** The spec records what the docs state; it does not decide strictness. Many lists are "currently"
+lists on received objects (`MessageEntity.type`, `ReactionTypeEmoji.emoji`) and will grow, and tags are not unique
+in every union (`InlineQueryResultAudio` and `InlineQueryResultCachedAudio` are both `audio`; the docs tell them
+apart by other fields). How the generated types decode unknown values and such unions is decided in the `types.py`
+item of stage 2.

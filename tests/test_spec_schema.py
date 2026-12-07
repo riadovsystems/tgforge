@@ -128,3 +128,33 @@ def test_rejects_unknown_primitive() -> None:
 def test_structs_are_frozen() -> None:
     with pytest.raises(AttributeError):
         _sample().version = "0"  # type: ignore[misc]
+
+
+def test_values_and_discriminator_default_when_absent() -> None:
+    raw = json.loads(encode(_sample()))
+    for type_def in raw["types"]:
+        del type_def["discriminator"]
+        for field in type_def["fields"]:
+            del field["values"]
+    spec = decode(json.dumps(raw))
+    assert all(t.discriminator is None for t in spec.types)
+    assert all(f.values == () for t in spec.types for f in t.fields)
+
+
+def test_values_and_discriminator_round_trip() -> None:
+    tagged = TypeDef(
+        name="ChatMember",
+        description="",
+        members=("ChatMemberOwner",),
+        discriminator="status",
+    )
+    owner = TypeDef(
+        name="ChatMemberOwner",
+        description="",
+        fields=(Field(name="status", type=STRING, required=True, description="", values=("creator",)),),
+    )
+    spec = Spec(version="1.0", release_date=datetime.date(2020, 1, 1), types=(tagged, owner))
+    assert decode(encode(spec)) == spec
+    raw = json.loads(encode(spec))
+    assert raw["types"][0]["discriminator"] == "status"
+    assert raw["types"][1]["fields"][0]["values"] == ["creator"]

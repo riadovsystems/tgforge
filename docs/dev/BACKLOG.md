@@ -25,7 +25,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     (`tests/fixtures/`, test-only, per DEC-001); compare method and type sets, fields/parameters, required flags and
     types. Verified by the cross-check test passing, with any intentional differences listed explicitly in the test.
 - [ ] Stage 2 — generator.
-  - [ ] Spec: discriminators and enum values. Parser extension adding new fields with defaults (DEC-006):
+  - [x] Spec: discriminators and enum values. Parser extension adding new fields with defaults (DEC-006):
     for every union member, the tag field and its value (`type`/`status`/`source` described as `always “x”` or
     `must be x`); for string fields and parameters, the closed list of values stated in the description
     (`can be either “private”, “group”, …`, `one of …`). Phrasings are a closed list as in DEC-010; an unknown form

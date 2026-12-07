@@ -16,8 +16,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 
+import msgspec
+
 from codegen.html_tree import Element, parse_html, text
-from codegen.spec import ArrayOf, Field, Method, OneOf, Spec, TypeDef, TypeName, TypeRef, encode
+from codegen.spec import ArrayOf, Field, Method, OneOf, Primitive, Spec, TypeDef, TypeName, TypeRef, encode
 from codegen.type_expr import TypeParseError, parse_type
 
 __all__ = [
@@ -31,6 +33,7 @@ __all__ = [
     "parse_returns",
     "parse_type_section",
     "parse_types",
+    "parse_values",
     "sections",
 ]
 
@@ -92,6 +95,36 @@ _RETURN_PATTERNS = tuple(
 )
 _SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
 _MENTIONS_RETURN = re.compile(r"\breturn", re.IGNORECASE)
+
+# Value lists of String fields and parameters (DEC-013). A list is quoted values (“x” or "x"), each optionally
+# followed by an explanation — `(…)` or `for …` / `if …` / `to …` up to the next value — joined by `, `, `or`, `and`.
+_QUOTED = re.compile(r"“([^“”]+)”|\"([^\"]+)\"")
+_ITEM = r"(?:“[^“”]+”|\"[^\"]+\")(?: \([^()“”\"]*\)| (?:for|if|to) [^“”\"]+?)?"
+_LIST = rf"(?P<list>{_ITEM}(?:(?:, or |, and | or | and |, ){_ITEM})*)"
+_DEFAULTS = r"(?:, defaults to “[^“”]+”)?"
+_VALUE_PATTERNS = tuple(
+    re.compile(pattern)
+    for pattern in (
+        # "Type of the chat, can be either “private”, “group”, “supergroup” or “channel”" / "Currently, can be …" /
+        # "Currently, it can be one of …" / "Must be one of “danger” (red), …" / "Poll type, currently can be …" /
+        # "Must be either “approve” to allow …, or “queue” to leave …"
+        rf"(?:[^“”\"]+?[,;] )?(?:[Cc]urrently,? )?(?:it )?(?:[Cc]an|[Mm]ust) be (?:either |one of )?{_LIST}\.?",
+        # "One of “forehead”, …" / "…, one of “passport”, …" / "Currently, one of “XTR” for …" /
+        # "Type of the sticker, currently one of …" / "Currently, either “upgrade” for …" / "…, either “a” or “b”"
+        rf"(?:[^“”\"]+?[,;] )?(?:[Cc]urrently,? )?(?:[Oo]ne of|either) {_LIST}\.?",
+        # "Type of stickers in the set, pass “regular”, “mask”, or “custom_emoji”."
+        rf"[^“”\"]+?, pass {_LIST}\.?",
+        # "MIME type of the content of the video URL, “text/html” or “video/mp4”" / "Poll type, “quiz” or “regular”,
+        # defaults to “regular”" — a bare list after a prefix without commas.
+        rf"[^“”\",;.]+, {_LIST}{_DEFAULTS}\.?",
+        # "Currently, always “XTR”." / "Type of the chat member status, always “creator”" — exactly one value.
+        r"(?:[^“”\"]+?, )?(?:[Cc]urrently, )?always (?P<always>“[^“”]+”)\.?",
+    )
+)
+# A union member's tag: the whole description is "<what>, always “x”" or "<what>, must be x" (DEC-013).
+_TAG = re.compile(r"[^“”\",;.]+, (?:always “(?P<quoted>[a-z][a-z0-9_]*)”|must be (?P<bare>[a-z][a-z0-9_]*))")
+_EXAMPLE = re.compile(r"\b(?:for example|e\.g\.)", re.IGNORECASE)
+_TAG_NAMES = ("type", "status", "source")
 
 
 class DocsParseError(ValueError):
@@ -190,6 +223,42 @@ def _table_rows(table: Element, section: Section) -> tuple[list[str], list[list[
     return header, rows
 
 
+def parse_values(description: str, owner: str) -> tuple[str, ...]:
+    """The closed list of values stated in a ``String`` field or parameter description (DEC-013), or ``()``.
+
+    A description that is exactly a tag (``Scope type, must be default``) gives that one value. Otherwise the text is
+    split into sentences and a sentence must fully match one of the known list phrasings; sentences giving examples
+    (``for example``, ``e.g.``) never count. A list needs at least two values, except after ``always``. Several
+    matching sentences raise :class:`DocsParseError` naming ``owner`` (``Chat.type``).
+    """
+    tag = _TAG.fullmatch(description)
+    if tag is not None:
+        return (tag.group("quoted") or tag.group("bare"),)
+    found: list[tuple[str, tuple[str, ...]]] = []
+    for sentence in _SENTENCE_END.split(description):
+        if _EXAMPLE.search(sentence):
+            continue
+        for pattern in _VALUE_PATTERNS:
+            match = pattern.fullmatch(sentence)
+            if match is None:
+                continue
+            groups = match.groupdict()
+            listed = groups.get("list") or groups["always"]
+            values = tuple(a or b for a, b in _QUOTED.findall(listed))
+            if len(values) >= 2 or groups.get("always"):
+                found.append((sentence, values))
+                break
+    if len(found) > 1:
+        raise DocsParseError(f"several value-list sentences in {owner!r}: {[s for s, _ in found]}")
+    return found[0][1] if found else ()
+
+
+def _values(name: str, type_ref: TypeRef, description: str, section: Section) -> tuple[str, ...]:
+    if type_ref != Primitive(name="String"):
+        return ()
+    return parse_values(description, f"{section.title}.{name}")
+
+
 def _field(cells: list[Element], section: Section) -> Field:
     name, type_text, description = (text(cell) for cell in cells)
     try:
@@ -199,7 +268,13 @@ def _field(cells: list[Element], section: Section) -> Field:
     optional = _OPTIONAL.match(description)
     if optional:
         description = description[optional.end() :]
-    return Field(name=name, type=type_ref, required=optional is None, description=description)
+    return Field(
+        name=name,
+        type=type_ref,
+        required=optional is None,
+        description=description,
+        values=_values(name, type_ref, description, section),
+    )
 
 
 def _members(block: Element) -> tuple[str, ...] | None:
@@ -265,7 +340,54 @@ def parse_types(all_sections: list[Section]) -> tuple[TypeDef, ...]:
         unknown = [member for member in type_def.members if member not in known]
         if unknown:
             raise DocsParseError(f"abstract type {type_def.name!r} lists undocumented subtypes {unknown}")
+    by_name = {t.name: t for t in types}
+    types = tuple(
+        msgspec.structs.replace(t, discriminator=_discriminator(t, by_name)) if t.members else t for t in types
+    )
+    tags: dict[str, tuple[str, str]] = {}
+    for union in types:
+        for member in union.members if union.discriminator is not None else ():
+            seen = tags.setdefault(member, (union.name, union.discriminator))
+            if seen[1] != union.discriminator:
+                raise DocsParseError(
+                    f"type {member!r} is tagged by {seen[1]!r} in {seen[0]!r} but by {union.discriminator!r} "
+                    f"in {union.name!r}"
+                )
     return types
+
+
+def _tag_fields(type_def: TypeDef) -> list[str]:
+    """Names of the fields of ``type_def`` whose whole description is a tag (``<what>, always “x”``)."""
+    return [f.name for f in type_def.fields if f.type == Primitive(name="String") and _TAG.fullmatch(f.description)]
+
+
+def _discriminator(union: TypeDef, by_name: dict[str, TypeDef]) -> str | None:
+    """The tag field shared by every member of ``union`` (DEC-013), or ``None`` if no member has a tag field.
+
+    Raises if only some members have one, if they disagree on it, or if a member of an untagged union has a field
+    named like a tag (``type``/``status``/``source``) in a phrasing this parser does not know.
+    """
+    candidates = {member: _tag_fields(by_name[member]) for member in union.members}
+    if not any(candidates.values()):
+        for member in union.members:
+            for f in by_name[member].fields:
+                if f.name in _TAG_NAMES:
+                    raise DocsParseError(
+                        f"member {member!r} of {union.name!r}: unknown tag phrasing in field {f.name!r}: "
+                        f"{f.description!r}"
+                    )
+        return None
+    common = set.intersection(*(set(names) for names in candidates.values()))
+    if len(common) > 1:
+        raise DocsParseError(f"members of {union.name!r} share several tag fields {sorted(common)}")
+    if common:
+        return common.pop()
+    # The first tagged member (docs order) sets the expected field; name the first member without it.
+    expected = next(names for names in candidates.values() if names)[0]
+    member = next(member for member, names in candidates.items() if expected not in names)
+    field_def = next((f for f in by_name[member].fields if f.name == expected), None)
+    detail = f"{expected!r} reads {field_def.description!r}" if field_def else f"no {expected!r} field"
+    raise DocsParseError(f"member {member!r} of {union.name!r}: unknown tag phrasing, {detail}")
 
 
 def parse_returns(description: str, method: str) -> TypeRef:
@@ -303,7 +425,13 @@ def _parameter(cells: list[Element], section: Section) -> Field:
         raise DocsParseError(
             f"parameter {name!r} of {section.title!r} has Required {required_text!r}, expected 'Yes' or 'Optional'"
         )
-    return Field(name=name, type=type_ref, required=_REQUIRED[required_text], description=description)
+    return Field(
+        name=name,
+        type=type_ref,
+        required=_REQUIRED[required_text],
+        description=description,
+        values=_values(name, type_ref, description, section),
+    )
 
 
 def parse_method_section(section: Section) -> Method:
