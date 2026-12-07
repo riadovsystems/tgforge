@@ -138,15 +138,30 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     a recorded `getUpdates` answer of three updates where the middle one has an unknown `ChatMember.status`: three
     updates returned, the middle one kind-less, the others intact, a log record emitted, the hook called once with
     the raw dict and the error; an entry without a readable `update_id` is skipped and logged; same for `SyncBot`.
-  - [ ] Package surface. Maintainer confirms the namespace rule before implementation (DEC-021 deferred it without
-    settling it). Options: (a) flat `tgforge` exporting every name of `_generated.__all__` plus `Bot`, `SyncBot`,
-    `InputFile`; (b) public submodules (`tgforge.types`, `tgforge.errors`, …) with only `Bot`, `SyncBot`, `InputFile`
-    at the top level; (c) only `Bot`, `SyncBot`, `InputFile` at the top level for now, the rest decided later. Then:
-    `BOT_API_VERSION` stays `None` until the first generated release (DEC-002); module docstring and the README
-    early-development note updated to what works now. DEC entry for the chosen rule. Verified by a test of
-    `tgforge.__all__` (every name importable, each the same object as its defining module's) and an offline
-    end-to-end test: `async with Bot(...)` sending a message with an inline keyboard and a photo upload over the
-    fake HTTP layer.
+  - [ ] Sync-first naming (maintainer decision, 2026-12-07): `Bot` is the sync client, `AsyncBot` the async one;
+    every Bot API method has the same name and signature on both (only `await` differs), and so do the hand-written
+    members (`call()`, the context manager, the client-closing method: one shared name, e.g. `close_client()` on
+    both, awaited on `AsyncBot`). Rename the generated mixins to match in the generator (no hand edits), move the
+    code and tests, and add a DEC that replaces the naming parts of DEC-003, DEC-022 and DEC-024 (old entries only
+    gain a pointer line). Verified by the existing two-flavour tests running against `Bot` (sync) and `AsyncBot`,
+    and a test that both classes expose identical public names and signatures apart from `async`.
+  - [ ] Token never leaks (maintainer request): `httpx` logs every request URL (with `/bot<token>/`) at INFO level,
+    and `httpx` exceptions keep `request.url`; file downloads use `https://api.telegram.org/file/bot<token>/<path>`.
+    Redact the token in the `httpx` log records the bots cause (a logging filter or the client's own event hooks,
+    without touching the user's global logging config), scrub `request.url` from chained exceptions or drop the
+    request object, and record a DEC rule for later stages: the library never returns or logs a URL containing the
+    token (stage 7 `bot.download()` streams bytes and exposes no file URL). Verified by tests that capture
+    `logging` at DEBUG for `httpx`/`httpcore` during calls, errors and timeouts and find no token anywhere, for both
+    bots.
+  - [ ] Package surface, rule (b) chosen by the maintainer (2026-12-07): top-level `tgforge` exports only `Bot`,
+    `AsyncBot`, `InputFile` and the version names; public submodules `tgforge.types`, `tgforge.errors` (generated
+    errors plus the transport errors), `tgforge.enums`, `tgforge.updates` re-export from `_generated` / hand-written
+    modules so IDEs show where a name lives. `BOT_API_VERSION` stays `None` until the first generated release
+    (DEC-002); module docstring and the README early-development note updated to what works now. DEC entry for the
+    rule (replaces the deferral in DEC-021). Verified by tests that every submodule's `__all__` is importable and each
+    name is the same object as in its defining module, that the top level exports exactly the agreed names, and an
+    offline end-to-end test: `with Bot(...)` and `async with AsyncBot(...)` sending a message with an inline
+    keyboard and a photo upload over the fake HTTP layer.
 - [ ] Stage 4 — shortcuts from `overrides.yaml`.
   - [ ] Split stage 4 into items: read ROADMAP, DECISIONS and the code of the previous stages; replace this
     line with items (one focused change with tests each, ending in "Verified by …"), like stage 1 and 2.
