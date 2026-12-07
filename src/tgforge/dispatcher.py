@@ -354,7 +354,9 @@ class _ContextSlot:
         self._update = update
         self._session_class = session_class
         self._context: Context[Any] | None = None
-        self.session: Any = None  # a SyncSession on Bot, an AsyncSession on AsyncBot, once the Context is built
+        # a SyncSession on Bot, an AsyncSession on AsyncBot: made by get_session(), for a state= check (DEC-077)
+        # or with the Context
+        self.session: Any = None
 
     def get_session(self) -> Any:
         """The update's session, made on first use (no storage access yet)."""

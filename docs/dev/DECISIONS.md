@@ -2839,6 +2839,8 @@ even when the middleware then raises); a dirty flag set by `ctx.state` assignmen
 changes such as `ctx.data["cart"].append(...)` would be missed); a `ctx.data` setter (a dict changed in place is
 enough; additive later).
 
+→ The state= filter makes the session without a Context and may read the storage: DEC-077.
+
 ## DEC-077. `state=`: a filter on every kind with an author, reading the update's session, after the cheap filters — `active`
 
 Implements the `state=` filter of DEC-069 (backlog item "`state=` filter") on the engine of DEC-053 and the session of
