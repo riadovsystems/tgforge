@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from enum import StrEnum
+from enum import IntEnum, StrEnum
 
 import msgspec
 import pytest
@@ -73,7 +73,7 @@ def test_rejection_names_the_path() -> None:
 def test_container_that_contains_itself_rejected() -> None:
     data: dict[str, object] = {}
     data["self"] = data
-    with pytest.raises(ValueError, match="contains itself"):
+    with pytest.raises(TypeError, match=r"data\['self'\] contains itself"):
         dump_record(Record(data=data))
     shared = [1]
     assert load_record(dump_record(Record(data={"a": shared, "b": shared}))).data == {"a": [1], "b": [1]}
@@ -95,3 +95,37 @@ def test_container_that_contains_itself_rejected() -> None:
 def test_bytes_that_are_not_a_record_rejected(raw: bytes, message: str) -> None:
     with pytest.raises(ValueError, match=message):
         load_record(raw)
+
+
+class Size(IntEnum):
+    BIG = 2
+
+
+class Name(str):
+    pass
+
+
+class Count(int):
+    pass
+
+
+class Price(float):
+    pass
+
+
+def test_non_finite_float_rejected_with_its_path() -> None:
+    with pytest.raises(TypeError, match=r"data\['p'\]\[0\] is nan, which JSON cannot carry"):
+        dump_record(Record(data={"p": [float("nan")]}))
+
+
+@pytest.mark.parametrize("value", [Name("x"), Count(1), Price(1.5)])
+def test_non_enum_subclasses_of_scalars_rejected_with_their_path(value: object) -> None:
+    with pytest.raises(TypeError, match=rf"data\['a'\]\['b'\] is a {type(value).__name__}, which JSON cannot"):
+        dump_record(Record(data={"a": {"b": value}}))
+    with pytest.raises(TypeError, match=r"data has a Name key"):
+        dump_record(Record(data={Name("k"): 1}))
+
+
+def test_enum_members_written_as_plain_values() -> None:
+    raw = dump_record(Record(data={Step.NAME: Size.BIG, "s": Step.NAME}))
+    assert raw == b'{"v":1,"state":null,"data":{"ask_name":2,"s":"ask_name"}}'

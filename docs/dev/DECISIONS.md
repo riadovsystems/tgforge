@@ -2708,12 +2708,14 @@ record was written by a newer tgforge and to upgrade; bytes that are not a recor
 of a later `ctx.ask` (ROADMAP "Later"): `None` today, JSON-checked like `data`. `state=""` and a `StrEnum` state are
 written as `null` and as the plain string value (DEC-069).
 
-**What JSON can carry.** Checked at write, recursively, before encoding: `dict` with `str` keys, `list`, `str`, `int`,
-`float`, `bool`, `None` (subclasses included, so `StrEnum` / `IntEnum` values pass and come back as plain values).
-Anything else — `tuple`, `set`, `bytes`, `datetime`, a non-`str` key — is a `TypeError` naming the path
-(`data['cart'][1] is a tuple`), even where `msgspec` would encode it, because it would come back as something else
-(a `list`, a base64 `str`, an ISO `str`, a `str` key). A non-finite float and a container that contains itself are a
-`ValueError`. A rejected write leaves the stored record unchanged.
+**What JSON can carry.** Checked at write, recursively, before encoding: `dict` (subclasses too) with `str` keys,
+`list`, and exactly `str`, `int`, `float`, `bool`, `None`; an enum member that is a `str` / `int` / `float`
+(`StrEnum`, `IntEnum`) passes, as a value or a key, and is written as its plain value. Everything else is a `TypeError`
+naming the path (`data['cart'][1] is a tuple`), as DEC-069 says: a `tuple`, `set`, `bytes`, `datetime`, a non-`str`
+key, a non-enum subclass of `str` / `int` / `float` (it would come back as the base type, and `msgspec`'s own error
+would not say where it is), a non-finite float (`nan`, `inf`) and a container that contains itself — even where
+`msgspec` would encode it, because it would come back as something else (a `list`, a base64 `str`, an ISO `str`, a
+`str` key). A rejected write leaves the stored record unchanged.
 
 **`ttl=`.** One shared check, `_check_ttl`: `None`, or a positive finite `int` / `float` (`ValueError` for zero,
 negative, `nan`, `inf` — "no expiry" is `None`; `TypeError` for a `bool` or a non-number). A key expires `ttl`

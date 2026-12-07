@@ -180,8 +180,9 @@ async def data_json_cannot_carry_rejected_at_write(h: Harness) -> None:
     for bad in ({"when": object()}, {"ids": {1, 2}}, {"pair": (1, 2)}, {1: "int key"}, {"raw": b"x"}):
         with pytest.raises(TypeError):
             await s.save(KEY, Record(state="lost", data=bad))
-    with pytest.raises(ValueError, match="JSON cannot carry"):
-        await s.save(KEY, Record(state="lost", data={"x": math.nan}))
+    for bad in ({"x": math.nan}, {"x": [math.inf]}):
+        with pytest.raises(TypeError, match="JSON cannot carry"):
+            await s.save(KEY, Record(state="lost", data=bad))
     assert await s.load(KEY) == Record(state="kept", data={"a": 1})  # nothing was written
 
 

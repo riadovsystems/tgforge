@@ -16,6 +16,7 @@ written only when set.
 from __future__ import annotations
 
 import math
+from enum import Enum
 from typing import Any
 
 import msgspec
@@ -49,8 +50,9 @@ def dump_record(record: Record) -> bytes:
     """Encode ``record`` for a storage.
 
     Raises ``TypeError`` when the state is not a ``str`` / ``None`` or the data holds something JSON cannot carry
-    back unchanged (a ``tuple``, a ``set``, ``bytes``, a ``datetime``, a non-``str`` key, …), and ``ValueError`` for a
-    float JSON has no spelling for (``nan``, ``inf``) or a container that contains itself — at write, never at read.
+    back unchanged (a ``tuple``, a ``set``, ``bytes``, a ``datetime``, a non-``str`` key, a subclass of ``str`` /
+    ``int`` / ``float`` other than an enum, ``nan`` / ``inf``, a container that contains itself, …) — at write, never
+    at read (DEC-069).
     """
     state = record.state
     if state is not None and not isinstance(state, str):
@@ -99,19 +101,24 @@ def load_record(raw: bytes) -> Record:
 
 def _check_json(value: object, path: str, seen: set[int]) -> None:
     """Raise unless ``value`` is made only of what JSON reads back as the same value."""
-    if value is None or isinstance(value, str | bool | int):
+    kind = type(value)
+    if value is None or kind is str or kind is bool or kind is int:
         return
-    if isinstance(value, float):
-        if not math.isfinite(value):
-            raise ValueError(f"state {path} is {value!r}, which JSON cannot carry")
+    if kind is float:
+        if not math.isfinite(value):  # type: ignore[arg-type]
+            raise TypeError(f"state {path} is {value!r}, which JSON cannot carry")
+        return
+    if isinstance(value, Enum) and isinstance(value, str | int | float):
+        # StrEnum / IntEnum members are written as their plain values.
+        _check_json(value.value, path, seen)
         return
     if isinstance(value, dict | list):
         if id(value) in seen:
-            raise ValueError(f"state {path} contains itself")
+            raise TypeError(f"state {path} contains itself, which JSON cannot carry")
         seen.add(id(value))
         if isinstance(value, dict):
             for key, item in value.items():
-                if not isinstance(key, str):
+                if type(key) is not str and not (isinstance(key, Enum) and isinstance(key, str)):
                     raise TypeError(f"state {path} has a {type(key).__name__} key {key!r}; JSON keys are str")
                 _check_json(item, f"{path}[{key!r}]", seen)
         else:
