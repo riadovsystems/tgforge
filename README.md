@@ -15,7 +15,7 @@
 - **Same-day updates.** A daily job detects a new Bot API release, regenerates the code and opens a pull request.
 - **Names you already know.** `sendMessage` → `bot.send_message`, parameters exactly as in the
   [official docs](https://core.telegram.org/bots/api). Conveniences live on top and never rename the base API.
-- **Simple.** One `bot` object, sync or async with the same names, no magic.
+- **Simple.** One `bot` object, sync or async with the same names, filters as decorator arguments, no magic.
 - **Built for humans and AI agents.** Full type hints, docstrings from the official docs, `py.typed`, `llms.txt`,
   an offline `python -m tgforge doc <method>` reference and a `MockBot` for tests.
 
