@@ -71,8 +71,73 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     --check` pass on it; a CI step that fails on a stale `_generated/`. Verified by the tests and a clean
     `git status` after regeneration.
 - [ ] Stage 3 — transport.
-  - [ ] Split stage 3 into items: read ROADMAP, DECISIONS and the code of the previous stages; replace this
-    line with items (one focused change with tests each, ending in "Verified by …"), like stage 1 and 2.
+  - [ ] `Bot` core (async): `httpx` becomes a runtime dependency (DEC-003); `src/tgforge/bot.py` with
+    `Bot(token, *, base_url=…)` subclassing `Methods` and implementing `_call(method, params, return_type)`
+    (DEC-017): params encoded as a JSON body with `msgspec` (structs with `omit_defaults`, tag class variables,
+    lists and tuples), POST to `<base_url>/bot<token>/<method>` (`base_url` for a local Bot API server), the
+    `{ok, result, …}` envelope decoded and `result` decoded into `return_type` with `dec_hook=types.dec_hook`
+    (DEC-016) by a decoder cached per return type. HTTP client injectable (an `httpx.AsyncClient` or transport) for
+    tests and proxies; the read timeout grows by `getUpdates`' `timeout` so long polling is not cut off; lifecycle
+    as an async context manager plus a close method that does not shadow the Bot API `close` / `log_out` (a test
+    checks no hand-written `Bot` attribute shadows a `Methods` name); the token never appears in `repr`. Offline fake
+    HTTP layer for all transport tests: `httpx.MockTransport` with recorded JSON answers in
+    `tests/fixtures/responses/`. DEC entry (constructor, client injection, close name, decoder cache). Verified by
+    tests: `get_me`, `send_message` with `reply_markup` (URL, body bytes), `edit_message_text` decoding both
+    `Message` and `True`, a `MaybeInaccessibleMessage` result through `dec_hook`, `base_url`, timeout for
+    `get_updates`.
+  - [ ] Error answers and transport failures: `ok: false` → `raise error_for(error_code, description, parameters)`
+    (DEC-020) with `parameters` decoded as `ResponseParameters`, so `TooManyRequests.retry_after` and
+    `ChatMigrated.migrate_to_chat_id` are set; answers that are not a Bot API envelope (HTML from a proxy, empty
+    body, 502 without JSON) and network failures / timeouts map to documented exceptions (DEC entry: tgforge classes
+    vs raw `httpx` errors); the token is redacted from every exception message and chained error. No automatic
+    retry: retry on `retry_after` and the rate-limit queue are stage 7 conveniences (ROADMAP). Verified by tests with
+    recorded error answers: 400 chat not found → `ChatNotFound`, 403 blocked → `BotBlocked`, 429 with `retry_after`,
+    400 with `migrate_to_chat_id`, 401, 5xx, non-JSON body, `httpx` timeout; no exception text contains the token.
+  - [ ] `SyncBot`: subclasses `SyncMethods` (DEC-018) over `httpx.Client` with the same constructor, lifecycle (sync
+    context manager) and errors; request building and answer parsing are shared with `Bot` (only the I/O call
+    differs, no duplicated encoding or decoding code). Verified by running the `Bot` core and error tests against
+    both classes (parametrized) with the same fake HTTP layer.
+  - [ ] `InputFile` and multipart for top-level file parameters: `tgforge.input_file.InputFile` (same import path,
+    DEC-016) built from a path, bytes or a binary file-like object, with optional `filename` (default: the path name
+    or a generic name) and content type; streams are read when the request is sent. `_call` of both bots switches to
+    `multipart/form-data` when a parameter value is an `InputFile` (20 parameters at 10.5: `send_photo.photo`,
+    `send_document.thumbnail`, `set_webhook.certificate`, …): files as parts, scalars as strings, structs and lists
+    as JSON strings; JSON body otherwise. DEC entry (constructor shape, filename/content-type rules, when streams are
+    read and closed). Verified by unit tests of `InputFile` and by parsing the multipart body seen by the fake HTTP
+    layer for `send_photo` (path, bytes, stream) and `send_document` with a `thumbnail`, for `Bot` and `SyncBot`.
+  - [ ] Generator: `InputFile | str` for fields that take `attach://`. The String fields whose description offers
+    `attach://<file_attach_name>` (25 at 10.5: `InputMedia*.media` / `thumbnail` / `cover`, `InputPaidMedia*`,
+    `InputSticker.sticker`, `InputProfilePhoto*`, `InputStoryContent*`) are annotated `InputFile | str` in
+    `types.py`, so a local file can be put straight into a media group. The phrasing is a closed list checked as in
+    DEC-013 (an unknown wording near `attach://` fails generation), and such a field on a received type (DEC-016)
+    fails generation. DEC entry (generator rule vs spec flag vs `overrides.yaml`); regenerate `_generated/`.
+    Verified by generator unit tests, the list of affected fields at 10.5 and the completeness/reproducibility test.
+  - [ ] `attach://` uploads: an `InputFile` nested anywhere in the params (inside `InputMedia*` of
+    `send_media_group` / `edit_message_media`, `InputPaidMedia`, `InputSticker` of `create_new_sticker_set` /
+    `add_sticker_to_set`, `InputProfilePhoto`, `InputStoryContent`) is encoded as `"attach://<name>"` with the file
+    sent as its own part (e.g. an `enc_hook` collecting files while the params are JSON-encoded); names are unique per
+    request and do not clash with parameter names; the same `InputFile` object used twice is sent once. Verified by
+    multipart tests: `send_media_group` with two local photos and one `file_id`, `edit_message_media` with a local
+    video and thumbnail, `create_new_sticker_set` with local stickers, for `Bot` and `SyncBot`.
+  - [ ] Escape hatch `call()`: `await bot.call("anyNewMethod", **params)` / `sync_bot.call(...)` (ROADMAP "API rules"
+    10) — the method name as in the docs, params by wire name, `None` dropped like `_drop_none`, the same encoding,
+    uploads (top-level and `attach://`) and errors as generated methods; the result is returned as plain decoded JSON
+    (no target type). `call` must not clash with a Bot API method name (test). Verified by tests: a method not in the
+    spec, a known method compared with its generated twin (same request bytes), an upload, an error answer.
+  - [ ] `getUpdates` survives an undecodable update: an unknown union tag fails decoding of one update (DEC-016), and
+    a batch must not fail as a whole, or long polling could never advance its offset past it. The transport decodes
+    `list[Update]` results per update; one that fails becomes `Update(update_id=…)` without a kind (handled like an
+    unknown kind, DEC-019) and is logged with the decoding error (no token). DEC entry (refines the DEC-016
+    consequence; the stage 5 dispatcher decides how such updates are reported and whether the raw payload is kept).
+    Verified by a recorded `getUpdates` answer of three updates where the middle one has an unknown
+    `ChatMember.status`: three updates returned, the middle one kind-less, the others intact, a log record emitted;
+    same for `SyncBot`.
+  - [ ] Package surface: `tgforge` exports `Bot`, `SyncBot`, `InputFile` and the error classes (DEC-021 left this to
+    stage 3); `BOT_API_VERSION` stays `None` until the first generated release (DEC-002); module docstring and
+    the README early-development note updated to what works now. DEC entry for the top-level names. Verified by a test of
+    `tgforge.__all__` (every name importable, each the same object as its defining module's) and an offline
+    end-to-end test: `async with Bot(...)` sending a message with an inline keyboard and a photo upload over the
+    fake HTTP layer.
 - [ ] Stage 4 — shortcuts from `overrides.yaml`.
   - [ ] Split stage 4 into items: read ROADMAP, DECISIONS and the code of the previous stages; replace this
     line with items (one focused change with tests each, ending in "Verified by …"), like stage 1 and 2.
