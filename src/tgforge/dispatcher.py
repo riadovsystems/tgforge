@@ -17,8 +17,9 @@ same object for all of them. Its ``user`` and ``chat`` come from the generated `
 tables. Nobody declares it: nothing is built.
 
 ``ctx.state`` / ``ctx.data`` (DEC-070, DEC-076) are a session made with the ``Context``: its record is read from the
-bot's storage at most once per update (on ``Bot`` the first time ``ctx.state`` / ``ctx.data`` is used; on ``AsyncBot``
-before the ``ctx`` is first handed to a function, since an attribute cannot await) and written back once after the
+bot's storage at most once per update (the first time ``ctx.state`` / ``ctx.data`` is used; on ``AsyncBot`` over an
+``AsyncStorage`` or a blocking sync storage before the ``ctx`` is first handed to a function, since an attribute cannot
+await) and written back once after the
 middleware chain and the handler returned, only when it changed; nothing is written when they raise.
 
 ``commands=`` needs the bot's usernames: ``_bot_usernames`` calls ``get_me()`` once, lazily, the first time a command
@@ -374,10 +375,18 @@ def _error_context(bot: Any, update: Update | None, slot: _ContextSlot | None) -
 
 
 async def _async_error_context(bot: Any, update: Update | None, slot: _ContextSlot | None) -> Context[Any] | None:
-    """:func:`_error_context` on ``AsyncBot``, its session read."""
+    """:func:`_error_context` on ``AsyncBot``, its session read when it can be.
+
+    A failed read (often the very error being reported) does not keep the error handler from running: it gets the
+    ``ctx`` anyway, and ``ctx.state`` / ``ctx.data`` on it raise ``RuntimeError``.
+    """
     if update is None:
         return None
-    return await (slot if slot is not None else _ContextSlot(bot, update, AsyncSession)).aget()
+    slot = slot if slot is not None else _ContextSlot(bot, update, AsyncSession)
+    context = slot.get()
+    with contextlib.suppress(Exception):
+        await slot.session.load()
+    return context
 
 
 class _Dispatcher:

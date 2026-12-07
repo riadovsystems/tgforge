@@ -92,6 +92,11 @@ class Context(Generic[_BotT]):
         Assign it to move the dialog on (``ctx.state = "ask_name"``; ``None`` or ``""`` clears it, a ``StrEnum``
         member is kept as its value). The change is saved once, after the handler returns, and not saved when the
         handler (or a middleware) raises. ``RuntimeError`` for an update without a user, or sent on behalf of a chat.
+
+        The record is read from the bot's storage at most once per update, the first time ``ctx.state`` or
+        :attr:`data` is used. On ``AsyncBot`` with an ``AsyncStorage`` or a blocking sync storage (run in a worker
+        thread) an attribute cannot await, so there it is read before ``ctx`` is handed to the middleware, handler or
+        error handler that declared it (DEC-076).
         """
         return self._require_session().state
 

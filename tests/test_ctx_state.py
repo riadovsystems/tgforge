@@ -192,12 +192,63 @@ def test_a_handler_without_ctx_never_touches_the_storage(bot: Bot | AsyncBot, st
 
 
 def test_a_ctx_not_used_for_state(bot: Bot | AsyncBot, storage: CountingStorage) -> None:
-    """``Bot`` reads on the first use; ``AsyncBot`` reads before handing ``ctx`` over (DEC-076). Neither writes."""
+    """A non-blocking storage is read lazily on both bots (DEC-076): a ``ctx`` not used for state reads nothing."""
     seen: list[Any] = []
     on_message(bot, lambda message, ctx: seen.append(ctx.user.id))
     dispatch(bot, sample("message_private.json"))
     assert seen == [TARAS]
-    assert storage.calls == (["get"] if isinstance(bot, AsyncBot) else [])
+    assert storage.calls == []
+
+
+@pytest.mark.parametrize("make_storage", [CountingAsyncStorage, BlockingStorage])
+def test_a_ctx_not_used_for_state_on_async_bot_over_an_awaited_storage(make_storage: type[Any]) -> None:
+    """An ``AsyncStorage`` or a threaded one cannot be read in a property: read once before ``ctx`` is handed over."""
+    storage = make_storage()
+    bot = AsyncBot("1:A", storage=storage)
+    on_message(bot, lambda message, ctx: None)
+    dispatch(bot, sample("message_private.json"))
+    assert storage.inner.calls == ["get"]
+    asyncio.run(bot.close_client())
+
+
+class FailingStorage(CountingStorage):
+    """A storage whose ``get`` fails, as a storage that lost its connection would."""
+
+    def get(self, key: str, /) -> bytes | None:
+        super().get(key)
+        raise ConnectionError("storage down")
+
+
+class FailingAsyncStorage(CountingAsyncStorage):
+    def __init__(self) -> None:
+        self.inner = FailingStorage()
+
+
+@pytest.mark.parametrize(
+    ("bot_class", "make_storage"),
+    [(Bot, FailingStorage), (AsyncBot, FailingStorage), (AsyncBot, FailingAsyncStorage)],
+)
+def test_a_failed_read_reaches_the_error_handler_with_ctx(bot_class: type[Any], make_storage: type[Any]) -> None:
+    storage = make_storage()
+    bot = bot_class("1:A", storage=storage)
+    reported: list[Any] = []
+
+    def report(error: Exception, update: Any, ctx: Context[Any]) -> None:
+        with pytest.raises((RuntimeError, ConnectionError)):
+            _ = ctx.state
+        reported.append((error, ctx.user.id))
+
+    on_message(bot, lambda message, ctx: ctx.state)
+    bot.on_error(of_kind(bot, report))
+    dispatch(bot, sample("message_private.json"))
+    ((error, user),) = reported
+    assert isinstance(error, ConnectionError) and user == TARAS
+    if bot_class is AsyncBot and make_storage is FailingAsyncStorage:
+        assert storage.inner.calls == ["get"]  # not read again for the error handler
+    if bot_class is AsyncBot:
+        asyncio.run(bot.close_client())
+    else:
+        bot.close_client()
 
 
 def test_one_read_and_one_write_per_update(bot: Bot | AsyncBot, storage: CountingStorage) -> None:
@@ -394,7 +445,7 @@ def test_bot_data_is_shared_and_never_stored(bot: Bot | AsyncBot, storage: Count
     dispatch(bot, sample("message_private.json"))
     dispatch(bot, sample("message_private.json"))
     assert seen == [(pool, 1), (pool, 2)]
-    assert storage.calls == (["get", "get"] if isinstance(bot, AsyncBot) else [])
+    assert storage.calls == []
     assert storage.peek() is None
 
 

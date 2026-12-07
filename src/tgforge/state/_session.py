@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from tgforge.state._handle import _check_state, _is_empty
+from tgforge.state._handle import _check_state, _DirectStorage, _is_empty
 from tgforge.state._record import Record, dump_record, load_record
 from tgforge.state._storage import AsyncStorage, Storage
 
@@ -101,24 +101,41 @@ class SyncSession(_Session):
 
 
 class AsyncSession(_Session):
-    """The session of an ``AsyncBot`` update: :meth:`load` is awaited before a ``ctx`` is handed to a function, since
-    reading ``ctx.state`` cannot await (DEC-076)."""
+    """The session of an ``AsyncBot`` update (DEC-076).
 
-    __slots__ = ("_storage",)
+    Over a non-blocking sync storage (``MemoryStorage``, ``nonblocking = True``) it is read lazily, like on ``Bot``, the
+    first time ``ctx.state`` / ``ctx.data`` is used. Over an ``AsyncStorage`` or a blocking sync storage (run in a
+    worker thread) reading ``ctx.state`` cannot await, so :meth:`load` is awaited before a ``ctx`` is handed to a
+    function.
+    """
+
+    __slots__ = ("_direct", "_read", "_storage")
 
     def __init__(self, storage: AsyncStorage, kind: str | None, key: str | None) -> None:
         super().__init__(kind, key)
         self._storage = storage
+        self._direct = storage._storage if isinstance(storage, _DirectStorage) else None
+        self._read = False  # load() was tried: a failed read is not repeated for the error handler
 
     async def load(self) -> None:
-        if self._record is None and self.key is not None:
-            self._loaded(await self._storage.get(self.key))
+        """Read the record before ``ctx`` is handed over, unless the storage can be read lazily."""
+        if self._read or self.key is None or self._direct is not None:
+            return
+        self._read = True
+        self._loaded(await self._storage.get(self.key))
 
     def _get(self, name: str) -> Record:
-        if self._record is None:
-            self._require_key(name)
-            raise RuntimeError(f"ctx.{name} is read outside the handling of its update")
-        return self._record
+        record = self._record
+        if record is None:
+            key = self._require_key(name)
+            if self._direct is None:
+                raise RuntimeError(
+                    f"ctx.{name} is not available: the state of this update could not be read from the storage "
+                    "(or ctx is used outside the handling of its update)"
+                )
+            self._loaded(self._direct.get(key))
+            record = self._record
+        return record  # type: ignore[return-value]
 
     async def save(self) -> None:
         write = self._write()

@@ -2799,10 +2799,15 @@ adapted `_storage` (DEC-075), so the session, `bot.state(...)` and the storages 
 No `Context` built (nobody declared `ctx`) means no session and no storage access. A `Context` built by hand has no
 session: `ctx.state` is a `RuntimeError`.
 
-**When it is read.** At most once per update. On `Bot` the first time `ctx.state` or `ctx.data` is used, so a `ctx`
-used only for `ctx.user` reads nothing. On `AsyncBot` a property cannot await, so the record is read (awaited) when
-the `ctx` is first handed to a middleware, the handler or the error handler, for an update that has a key; the same
-"plain attribute on both bots" API of DEC-070 costs one read per update whose `ctx` is declared. An update without a
+**When it is read.** At most once per update, lazily: the first time `ctx.state` or `ctx.data` is used, so a `ctx`
+used only for `ctx.user` reads nothing. That holds on `Bot` and on `AsyncBot` over a non-blocking sync storage
+(`MemoryStorage`, `nonblocking = True`: the session calls the sync storage directly, unwrapping the bot's
+`_DirectStorage`). On `AsyncBot` over an `AsyncStorage` or a blocking sync storage (run in a worker thread) a property
+cannot await, so there, as a technical consequence only, the record is read (awaited) when the `ctx` is first handed
+to a middleware, the handler or the error handler, for an update that has a key: one read per such update whose
+`ctx` is declared. If that read fails for the error handler's `ctx` (often the error being reported), the error
+handler still runs with the `ctx`, whose `ctx.state` / `ctx.data` then raise `RuntimeError`; the read is not
+retried before it. An update without a
 key (no user, `sender_chat` set, a kind this version does not know) is never read; `ctx.state` / `ctx.data` on it is
 a `RuntimeError` naming the kind.
 
@@ -2824,7 +2829,9 @@ property shared by both bots.
 `state=` filter and per-key lock (DEC-072) one place to read and hold the record; comparing encodings is exact for
 nested changes without wrapping the dict; saving after the chain lets a middleware own part of the data.
 
-**Rejected.** Reading on `AsyncBot` lazily in the property (it cannot await an `AsyncStorage` or a threaded one);
+**Rejected.** Reading on `AsyncBot` early for every storage (a handler not using state would read a `MemoryStorage`
+for nothing; the maintainer chose lazy plain attributes); reading lazily in the property from an `AsyncStorage` or a
+threaded one (it cannot await);
 saving right after the handler, inside the chain (a middleware's changes after `call_next()` would be lost, or saved
 even when the middleware then raises); a dirty flag set by `ctx.state` assignment and a wrapped `dict` (nested
 changes such as `ctx.data["cart"].append(...)` would be missed); a `ctx.data` setter (a dict changed in place is
