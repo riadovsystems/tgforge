@@ -16,6 +16,7 @@ import httpx
 import pytest
 
 import tgforge.bot
+import tgforge.dispatcher
 from tgforge.bot import AsyncBot, Bot
 
 TOKEN = "123456789:AAH-secret-token-value_xyz"  # noqa: S105 (a fake token)
@@ -102,7 +103,10 @@ def flavor(request: pytest.FixtureRequest) -> Flavor:
 
 @pytest.fixture(autouse=True)
 def retry_sleeps(monkeypatch: pytest.MonkeyPatch) -> list[float]:
-    """Replaces the pauses before retries of unsent requests (DEC-045): nothing waits, the delays are kept."""
+    """Replaces the pauses before retries (DEC-045) and polling retries (DEC-046): nothing waits, the delays are kept.
+
+    Both kinds of pause land in one list, in the order they were taken.
+    """
     delays: list[float] = []
 
     def sleep(delay: float) -> None:
@@ -111,8 +115,16 @@ def retry_sleeps(monkeypatch: pytest.MonkeyPatch) -> list[float]:
     async def async_sleep(delay: float) -> None:
         delays.append(delay)
 
+    def polling_wait(stop: Any, delay: float) -> None:
+        delays.append(delay)
+
+    async def async_polling_wait(stop: Any, delay: float) -> None:
+        delays.append(delay)
+
     monkeypatch.setattr(tgforge.bot, "_sleep", sleep)
     monkeypatch.setattr(tgforge.bot, "_async_sleep", async_sleep)
+    monkeypatch.setattr(tgforge.dispatcher, "_polling_wait", polling_wait)
+    monkeypatch.setattr(tgforge.dispatcher, "_async_polling_wait", async_polling_wait)
     return delays
 
 

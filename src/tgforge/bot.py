@@ -24,6 +24,10 @@ becomes a kind-less ``Update(update_id=…)`` and is logged (DEC-029), and the d
 handler (``@bot.on_error``) as an :class:`~tgforge.errors.UndecodableUpdate` after the batch (DEC-044). Exceptions
 from handlers, filters and middleware go to the same error handler, or are logged; dispatching continues.
 
+``bot.run_polling()`` (awaited on ``AsyncBot``) receives updates with long polling and dispatches them until
+``bot.stop_polling()``; ``allowed_updates`` follows the registered handlers, failures that time heals are retried with
+backoff, ``Unauthorized`` and ``Conflict`` end it (DEC-046, DEC-062).
+
 An error answer raises the ``TelegramError`` subclass from ``error_for`` (DEC-020); a network failure, a timeout or an
 answer that is not an envelope raises a :class:`tgforge.transport.TransportError` (DEC-023). Only a request that never
 left the bot is retried (``connect_retries=``, DEC-045): ``httpx.ConnectError`` (connection refused or reset while

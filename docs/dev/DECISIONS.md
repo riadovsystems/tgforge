@@ -1514,6 +1514,8 @@ webhook) stop polling by raising that error from `run_polling`; its hint says wh
 **Rejected.** Fixed `allowed_updates` defaults (opt-in kinds silently missing); deleting an active webhook
 automatically (it may belong to another deployment); retrying 401/409 (would spin forever, or fight another instance).
 
+→ Defaults, the backoff numbers, what else stops polling and how `stop_polling()` lands are in DEC-062.
+
 ## DEC-047. Concurrency: `workers=2` by default; graceful shutdown waits for in-flight handlers — `active`
 
 Maintainer decision (2026-12-07).
@@ -2136,3 +2138,58 @@ deterministic); an options object or a callback policy (two numbers cover DEC-04
 will need their own options anyway); counting attempts instead of retries (`connect_retries=0` reads naturally as
 "off"); re-encoding the parameters per attempt (would read streams again); a pause without an upper bound (with large
 `connect_retries` the doubling would reach minutes).
+
+## DEC-062. Long polling: `timeout=10`, 1-30 s backoff, every other error raised, a stop between batches — `active`
+
+Implements DEC-046 (backlog item "Long polling"). Concurrency and the graceful shutdown of DEC-047 are the next item;
+here batches are dispatched one update after another.
+
+**Signature.** `run_polling(*, timeout: int = 10, allowed_updates: Sequence[str] | None = None)` on both bots (awaited
+on `AsyncBot`), everything keyword-only (DEC-051); `stop_polling()` is a plain method on both, listed with the other
+plain members in DEC-031's test and in the generator's `BOT_MEMBERS`. Both live in `tgforge.dispatcher` next to
+`_dispatch_updates`, which they call per batch (DEC-060), so undecodable updates reach `on_error`. `timeout` is the
+long-poll `timeout` of `getUpdates` in seconds (an `int >= 0`, otherwise `ValueError`); 10 like aiogram and
+python-telegram-bot: short enough that a sync `stop_polling()` from another thread lands soon, long enough that an
+idle bot sends six requests a minute. The request's read timeout already adds it (DEC-022). Other `getUpdates`
+options (`limit`, dropping pending updates) are not offered yet; they can be added as keywords later.
+
+**`allowed_updates`.** `None` (the default) computes the kinds that have at least one handler, routers included (they
+are in the registry after `include`, DEC-058), in the order of the `Update` fields, once when `run_polling` starts. No
+handler at all gives `[]`, which Telegram reads as its default set: a bot with only middleware still receives the usual
+kinds. A given value is sent as a list; a `str` / `bytes` (the `allowed_updates="message"` slip) or a non-`str` item is
+a `TypeError`. Names are not checked against `UPDATE_KIND_TYPES`: a kind newer than the release must still be
+requestable. It is sent with every `getUpdates`, not just the first.
+
+**Offset.** Starts unset (Telegram's earliest unconfirmed update) and becomes the highest `update_id` of each non-empty
+batch plus one, set before the batch is dispatched; kind-less updates (DEC-029) count. The next `getUpdates` confirms
+the batch.
+
+**Failures.** Retried: `NetworkError` (so `TimedOut`), `BadResponse`, `ServerError`, `TooManyRequests` — the private
+`_RETRIED_POLLING_ERRORS`. The pause is `retry_after` exactly when a `TooManyRequests` carries it (not capped: Telegram
+asked for it), otherwise 1 s doubled per failure in a row, at most 30 s (the same cap as DEC-061), reset by a successful
+`getUpdates`. Each retry is a `WARNING` on `tgforge.dispatcher` (`getUpdates failed (ServerError: …); polling again in
+2.0 s`, token redacted). Retries are endless: polling must outlive an outage. DEC-061's connect retries still happen
+inside each `getUpdates` call before this backoff. **Every other exception is raised from `run_polling`**, not only
+`Unauthorized` and `Conflict` (DEC-046): any other error answer of `getUpdates` (`BadRequest` for a bad
+`allowed_updates`, `NotFound` for a wrong `base_url`, `Forbidden`) will not heal by waiting either, and an exception
+that is not a Bot API or transport error (a user client's event hook) is a bug to show, not to loop on. Exceptions of
+handlers never get here: `_dispatch` reports them (DEC-060).
+
+**Stopping.** `stop_polling()` makes `run_polling` return before its next `getUpdates`: the batch being dispatched is
+finished (the updates were already taken, and leaving some unhandled while the next start would deliver them again
+mixes up order for nothing), a backoff pause ends at once (`threading.Event.wait` on `Bot`; on `AsyncBot` an
+`asyncio.Event`, set in the loop directly or with `call_soon_threadsafe` from another thread, next to a plain flag the
+loop reads so a stop from another thread is seen even if the loop never yields). A `getUpdates` in progress is waited
+for (at most `timeout` seconds); interrupting it, `KeyboardInterrupt` and confirming the offset belong to DEC-047's
+graceful shutdown, the next item. `stop_polling()` when the bot is not polling does nothing, so a stop cannot leak into
+a later run. A second `run_polling` while one runs on the same bot is a `RuntimeError`; after `run_polling` returned or
+raised it can be called again (the offset starts over, so unconfirmed updates come again).
+
+**Tests.** The pauses go through the module globals `tgforge.dispatcher._polling_wait` and `_async_polling_wait`, which
+the autouse `retry_sleeps` fixture replaces like DEC-061's, recording the delays in the same list.
+
+**Rejected.** Raising only on 401/409 and retrying other error answers (a `BadRequest` would spin forever, logging a
+warning a second); capping `retry_after` (Telegram would answer 429 again); a jittered backoff (one bot does not
+stampede, and fixed delays keep tests deterministic); options for the backoff numbers (none asked for; easy to add as
+keywords); stopping in the middle of a batch (above); recomputing `allowed_updates` per request (handlers are not
+expected to be registered while polling, and `include` after start would make the requests drift).

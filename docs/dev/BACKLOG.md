@@ -237,7 +237,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `Bot` and `AsyncBot` over `httpx.MockTransport`; a test that every shortcut of `overrides.yaml` exists on both
     bots with equal signatures apart from `async` and that no shortcut name is a spec method. Verified by the tests
     and `git status` clean after regenerating.
-- [ ] Stage 5 — dispatcher (DEC-041 … DEC-048, DEC-050, DEC-052 … DEC-061).
+- [ ] Stage 5 — dispatcher (DEC-041 … DEC-048, DEC-050, DEC-052 … DEC-062).
   - [x] Split stage 5 into items: maintainer decisions recorded in DEC-041 … DEC-048 and ROADMAP.
   - [x] `answer_widget` shortcut (`answerWidgetQuery`, approved 2026-12-07; DEC-039 naming): `overrides.yaml` entry
     with target `WidgetQuery`, `widget_query_id` ← `id`, `data` keyword-only as generated; fill checked against the
@@ -309,7 +309,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `httpx.MockTransport` raising each `httpx` error class: connect errors retried then succeed, retries exhausted →
     `NetworkError` / `TimedOut`, a read timeout and a `RemoteProtocolError` not retried (one request seen), a stream
     upload sent identically on the retry, retries off, backoff sleeps patched (no real waiting), for both bots.
-  - [ ] Long polling (DEC-046): `run_polling(...)` / `stop_polling()` dispatching sequentially for now; offset handling,
+  - [x] Long polling (DEC-046, DEC-062): `run_polling(...)` / `stop_polling()` dispatching sequentially for now; offset handling,
     long-poll `timeout`, `allowed_updates` computed from registered kinds (routers included) or given explicitly;
     `NetworkError` / `TimedOut` / `BadResponse` / `ServerError` / `TooManyRequests` retried with capped backoff
     (exact `retry_after`, reset after success); `Unauthorized` and `Conflict` raised from `run_polling`. Verified by
