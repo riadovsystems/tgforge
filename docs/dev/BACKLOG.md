@@ -182,7 +182,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     decode / validation tests naming the failing path, and `shortcut_plans` tests on the committed spec with inline
     YAML: a name clash (`send_message`), an unknown field (`chat.idd`), a type mismatch, a path missing on every union
     member, a doubly filled parameter.
-  - [ ] Generator: render shortcuts into the bots' method mixins. Each shortcut becomes a method of `Methods` and
+  - [x] Generator: render shortcuts into the bots' method mixins. Each shortcut becomes a method of `Methods` and
     `AsyncMethods` (or of a `shortcuts.py` mixin pair the bots also subclass; the DEC entry picks one, with the
     reason, and the ROADMAP layout follows), from the same code path for both flavours (DEC-018). Signature: `self`,
     the object positional-only (named after the target type in snake_case, `message`, `callback_query`; a clash

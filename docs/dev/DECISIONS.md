@@ -289,6 +289,8 @@ item of stage 2.
 
 → Shortcuts are bot methods (DEC-034); whether they get their own `shortcuts.py` is settled by the stage 4 items.
 
+→ They do not: shortcuts are rendered into `Methods` / `AsyncMethods` of `methods.py`, no `shortcuts.py` (DEC-036).
+
 `python -m codegen.generator --spec spec/bot_api.json --out src/tgforge/_generated` decodes the spec (DEC-006),
 renders every file in memory (`render(spec)` → relative path → bytes) and writes them with `Path.write_bytes`: UTF-8,
 LF, one trailing newline, no text-mode I/O (as DEC-011). A bad spec prints to stderr and exits 1 without writing.
@@ -600,6 +602,8 @@ ROADMAP layout names `overrides.yaml`); `ruamel.yaml` (heavier, `msgspec.yaml` a
 → What the top-level `tgforge` package exposes (left open here) is settled in DEC-033.
 
 → Shortcuts are bot methods (DEC-034); a `shortcuts` module is re-exported only if stage 4 creates one.
+
+→ Stage 4 creates none: shortcuts live in the `methods.py` mixins (DEC-036).
 
 **Re-exports.** `__init__.py` imports every public name (the `__all__` of each rendered module: `enums`, `errors`,
 `methods`, `types`, `updates`, later `shortcuts`) with one explicit `from tgforge._generated.<module> import …` per
@@ -1163,3 +1167,47 @@ generation instead of producing a shortcut that sends wrong requests. Checking p
 `positional:` for optional parameters (DEC-034); spec checks in `overrides.py` (it would need the spec, and the
 errors section already keeps spec-dependent checks in the generator, DEC-020); a fill list of `{param, from}`
 items (wordier than a mapping; duplicate keys are rejected anyway).
+
+## DEC-036. Shortcuts are rendered into `Methods` / `AsyncMethods`; signature, body and docstring rules — `active`
+
+Settles the rendering left open by DEC-034 and DEC-035.
+
+**Where.** Each shortcut of `overrides.yaml` becomes a method of the existing mixins in `methods.py`: `Methods` (plain)
+and `AsyncMethods` (`async`), after the API methods, in file order, rendered by one function with `sync=` (DEC-018).
+No `shortcuts.py`: the ROADMAP layout drops it. The bots need no change; with an empty `shortcuts` section `methods.py`
+is byte-identical to before (the mixin docstring gains a sentence about shortcuts only when there are some). The target
+types and the structs a shortcut builds join the module's type imports.
+
+**Signature.** `self`, the object positional-only, then the method's parameters that are not in `fill`, with the
+method's own annotations, defaults and order (required ones positional-or-keyword, `*`, the rest keyword-only — ROADMAP
+"API rules" 2, DEC-017), so a new Bot API parameter reaches the shortcut by regenerating. The object is named after the
+first target type in snake_case (`message`, `callback_query`; `[Message, InaccessibleMessage]` → `message`) and
+annotated with the targets joined by `|`; a name equal to a parameter of the method (after renames) fails generation.
+The return annotation is the method's.
+
+**Body.** A plain value (one expression for every target, no `None` check) is passed inline: `chat_id=message.chat.id`,
+`reply_parameters=ReplyParameters(message_id=message.message_id)`. Anything conditional — an optional field on the way,
+a guard, a source missing on some union member — becomes a local named like the parameter, set to `None` and then
+assigned under `if` (`if message.is_topic_message:`, `if message.direct_messages_topic is not None:`,
+`if isinstance(message, Message):`). DEC-035 lets only optional parameters have such sources, so the `None` start is
+always valid for the parameter's type. One fill path serves every target, so targets differ only in which conditions
+apply; an `isinstance` check is added only when a branch covers some of the targets. An optional struct field read
+through an optional field is an inline conditional expression. The body ends with one call of the generated method,
+every parameter by keyword in signature order (`return self.send_message(text=text, …)`, `return await …` in
+`AsyncMethods`), so request building, `_drop_none`, uploads and errors stay in the API method. Lines are laid out as
+`ruff format` does (as DEC-017); a line that cannot fit fails generation.
+
+**Docstring.** The `doc` line; ``From ``message``:`` with one line per filled parameter naming its source
+(`message.chat.id`, `… if message.is_topic_message`, `… for Message; None for InaccessibleMessage`); `Parameters:` with
+the method's descriptions of the remaining parameters; a last line naming the called method and its docs link.
+
+**Reason.** Shortcuts call `self.<method>`; inside the same class a type checker knows that method's signature with no
+protocol or extra base class, and the import block and `_drop_none` already exist there. A separate mixin pair would
+have to subclass `Methods` / `AsyncMethods` (or declare them as protocols), change the bots' bases and add a module and
+a re-export entry, with no gain for the user, who sees only `bot.reply_to`. Locals assigned under `if` instead of long
+conditional expressions keep lines short and narrow cleanly under pyright strict (checked on a rendered sample).
+
+**Rejected.** A `shortcuts.py` mixin pair (above); reading the object's fields through `**kwargs` or `getattr` at
+runtime (no static signature, unchecked); one call per `isinstance` branch (repeats the long argument list); naming a
+union-target object after the union (`maybe_inaccessible_message`) or a fixed `obj` (less readable than the first
+target's name).

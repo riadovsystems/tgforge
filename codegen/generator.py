@@ -70,6 +70,7 @@ __all__ = [
     "python_names",
     "received_types",
     "render",
+    "shortcut_object_name",
     "shortcut_plans",
     "snake_case",
     "string_literal",
@@ -838,16 +839,22 @@ def _method_doc(method: Method, ordered: list[tuple[str, Field]]) -> str:
     return "\n".join(lines).strip()
 
 
-def _render_method(method: Method, aliases: dict[tuple[str, str], str], *, sync: bool) -> str:
-    """One method of the mixin; ``sync`` only drops ``async`` / ``await``, so both mixins share this code."""
-    name = python_name(method.name)
+def _ordered_parameters(method: Method) -> list[tuple[str, Field]]:
+    """``(Python name, parameter)`` in signature order: required ones first, then the optional ones (docs order)."""
     pairs = python_names(method.parameters, method.name)
     for py_name, wire in pairs:
         if py_name in METHOD_LOCALS:
             raise GenerationError(f"{method.name}.{wire}: parameter name {py_name!r} is used by the method body")
     ordered = [(py, item) for (py, _), item in zip(pairs, method.parameters, strict=True) if item.required]
     ordered += [(py, item) for (py, _), item in zip(pairs, method.parameters, strict=True) if not item.required]
-    params = ["self"]
+    return ordered
+
+
+def _parameter_entries(
+    method: Method, ordered: list[tuple[str, Field]], aliases: dict[tuple[str, str], str]
+) -> list[str]:
+    """Signature entries of ``ordered`` (DEC-017): required ones as is, then ``*`` and the optional ones."""
+    params: list[str] = []
     for py_name, item in ordered:
         try:
             ann = parameter_annotation(item.type, aliases.get((method.name, item.name)))
@@ -856,6 +863,15 @@ def _render_method(method: Method, aliases: dict[tuple[str, str], str], *, sync:
         if not item.required and "*" not in params:
             params.append("*")
         params.append(f"{py_name}: {ann}" if item.required else f"{py_name}: {ann} | None = None")
+    return params
+
+
+def _render_method(method: Method, aliases: dict[tuple[str, str], str], *, sync: bool) -> str:
+    """One method of the mixin; ``sync`` only drops ``async`` / ``await``, so both mixins share this code."""
+    name = python_name(method.name)
+    pairs = python_names(method.parameters, method.name)
+    ordered = _ordered_parameters(method)
+    params = ["self", *_parameter_entries(method, ordered, aliases)]
     returns = annotation(method.returns)
     code = [_signature(f"{'' if sync else 'async '}def {name}(", params, f") -> {returns}:", 4)]
     call = "self._call" if sync else "await self._call"
@@ -892,8 +908,8 @@ def _import_block(module: str, names: Iterable[str]) -> str:
     return f"from {module} import (\n" + "".join(f"    {name},\n" for name in ordered) + ")\n"
 
 
-def _methods_class(spec: Spec, *, sync: bool) -> str:
-    """The mixin class with ``_call`` and one method per spec method, in docs order."""
+def _methods_class(spec: Spec, plans: list[ShortcutPlan], *, sync: bool) -> str:
+    """The mixin class with ``_call``, one method per spec method in docs order, then the shortcuts (DEC-036)."""
     aliases = {(a.owner, a.field): a.name for a in enum_aliases(spec)}
     call_doc = (
         "Send ``method`` (the docs name) with ``params`` (wire names, ``None`` values already dropped) and decode "
@@ -908,7 +924,13 @@ def _methods_class(spec: Spec, *, sync: bool) -> str:
             + ("a plain" if sync else "an ``async``")
             + " method: names and parameters as in the docs, in snake_case (DEC-017).\n\n"
             "Required parameters come first, the rest are keyword-only and default to ``None`` (left out of the "
-            "request). Subclasses implement :meth:`_call`.",
+            "request). Subclasses implement :meth:`_call`."
+            + (
+                "\n\nAfter them come the shortcuts of ``overrides.yaml``: methods that take a decoded object and call "
+                "one of the methods above with parameters read from it (DEC-034, DEC-036)."
+                if plans
+                else ""
+            ),
             indent=4,
         ),
         "\n",
@@ -918,10 +940,12 @@ def _methods_class(spec: Spec, *, sync: bool) -> str:
     ]
     for method in spec.methods:
         parts += ["\n", _render_method(method, aliases, sync=sync)]
+    for plan in plans:
+        parts += ["\n", _render_shortcut(plan, aliases, sync=sync)]
     return "".join(parts)
 
 
-def _render_methods(spec: Spec) -> str:
+def _render_methods(spec: Spec, plans: list[ShortcutPlan]) -> str:
     type_names = {t.name for t in spec.types}
     if clash := type_names & _METHODS_RESERVED:
         raise GenerationError(f"spec types clash with names used by methods.py: {sorted(clash)}")
@@ -934,7 +958,11 @@ def _render_methods(spec: Spec) -> str:
             used_types.update(_ref_names(item.type))
             if (method.name, item.name) in aliases:
                 used_aliases.add(aliases[method.name, item.name])
-    body = _methods_class(spec, sync=True) + "\n\n" + _methods_class(spec, sync=False)
+    for plan in plans:  # the object's types and the structs built in the body
+        used_types.update(plan.targets)
+        for param in plan.params:
+            used_types.update(source.struct for source in param.sources if isinstance(source, StructPlan))
+    body = _methods_class(spec, plans, sync=True) + "\n\n" + _methods_class(spec, plans, sync=False)
     uses_upload = UPLOAD_CLASS in used_types
     used_types -= HAND_WRITTEN_TYPES
     typing_names = ["Any"] + (["Literal"] if "Literal[" in body else [])
@@ -1215,6 +1243,132 @@ def shortcut_plans(spec: Spec, overrides: Overrides) -> list[ShortcutPlan]:
         _check_shortcut_name(shortcut, method_names)
         plans.append(_shortcut_plan(shortcut, methods, by_name))
     return plans
+
+
+class _Value(NamedTuple):
+    """A Python expression for one parameter on one target type, sent only when every condition holds."""
+
+    conditions: tuple[str, ...]
+    expression: str
+    text: str
+    """How the docstring describes it."""
+
+
+def _path_value(obj: str, path: ResolvedPath) -> tuple[tuple[str, ...], str]:
+    """``obj.a.b`` and the ``is not None`` checks of the optional fields on the way (the last one needs none)."""
+    names = [name for name, _ in path.steps]
+    checks = tuple(
+        f"{obj}.{'.'.join(names[: index + 1])} is not None"
+        for index, (_, optional) in enumerate(path.steps[:-1])
+        if optional
+    )
+    return checks, f"{obj}.{'.'.join(names)}"
+
+
+def _source_value(obj: str, source: PathPlan | StructPlan) -> _Value:
+    if isinstance(source, PathPlan):
+        conditions, expression = _path_value(obj, source.path)
+        text = f"``{expression}``"
+        if source.guard is not None:
+            guard_checks, guard = _path_value(obj, source.guard)
+            conditions += (*guard_checks, guard)
+            text += f" if ``{guard}``"
+        return _Value(conditions, expression, text)
+    fields: list[str] = []
+    for name, path in source.fields:
+        checks, expression = _path_value(obj, path)
+        fields.append(f"{name}={expression} if {' and '.join(checks)} else None" if checks else f"{name}={expression}")
+    expression = f"{source.struct}({', '.join(fields)})"
+    return _Value((), expression, f"``{expression}``")
+
+
+def shortcut_object_name(plan: ShortcutPlan) -> str:
+    """The name of the shortcut's object parameter: its (first) target type in snake_case (``message``)."""
+    return snake_case(plan.targets[0])
+
+
+def _isinstance(obj: str, types: list[str]) -> str:
+    return f"isinstance({obj}, {types[0]})" if len(types) == 1 else f"isinstance({obj}, ({', '.join(types)}))"
+
+
+def _shortcut_value(obj: str, plan: ShortcutPlan, param: ParamPlan) -> tuple[str, list[str], str]:
+    """The argument for ``param``, the statements computing it (none when it is a plain expression) and its
+    docstring text. Field reads, ``None`` checks, guards and ``isinstance`` branches are generated here (DEC-036)."""
+    groups: dict[_Value, list[str]] = {}
+    missing: list[str] = []
+    for target, source in zip(plan.targets, param.sources, strict=True):
+        if source is None:
+            missing.append(target)
+        else:
+            groups.setdefault(_source_value(obj, source), []).append(target)
+    values = list(groups)
+    if not missing and len(values) == 1:
+        text = values[0].text
+    else:
+        text = "; ".join(f"{value.text} for {', '.join(types)}" for value, types in groups.items())
+        if missing:
+            text += f"; ``None`` for {', '.join(missing)}"
+    if not missing and len(values) == 1 and not values[0].conditions:
+        return values[0].expression, [], text
+    # One path serves every target, so the targets differ only in where the value may be missing or None: start at
+    # None (only optional parameters get here, DEC-035) and set it where the type and the conditions allow.
+    local = param.python_name
+    lines = [f"        {local} = None\n"]
+    for value, types in groups.items():
+        conditions = list(value.conditions)
+        if len(types) < len(plan.targets):
+            conditions.insert(0, _isinstance(obj, types))
+        # Never empty: a group short of some targets gets an isinstance check, a lone group has conditions.
+        lines.append(f"        if {' and '.join(conditions)}:\n")
+        lines.append(f"            {local} = {value.expression}\n")
+    return local, lines, text
+
+
+def _shortcut_doc(
+    plan: ShortcutPlan, obj: str, filled: list[tuple[str, str]], unfilled: list[tuple[str, Field]]
+) -> str:
+    method = plan.method
+    lines = [plan.doc, "", f"From ``{obj}``:"]
+    lines += [f"- {name}: {text}" for name, text in filled]
+    if unfilled:
+        lines += ["", "Parameters:"]
+        for name, item in unfilled:
+            text = " ".join(item.description.split()) or item.name
+            lines.append(f"- {name}: {text}" if item.required else f"- {name}: Optional. {text}")
+    lines += ["", f"Calls :meth:`{python_name(method.name)}` ({method.name}): {docs_url(method.name)}"]
+    return "\n".join(lines)
+
+
+def _render_shortcut(plan: ShortcutPlan, aliases: dict[tuple[str, str], str], *, sync: bool) -> str:
+    """One shortcut of a mixin (DEC-036): the object positional-only, then the method's parameters that are not
+    filled (API rule 2, the method's annotations and defaults); the body calls the generated method by keyword."""
+    method = plan.method
+    obj = shortcut_object_name(plan)
+    ordered = _ordered_parameters(method)
+    filled = {param.python_name: param for param in plan.params}
+    if any(py_name == obj for py_name, _ in ordered):
+        raise GenerationError(f"shortcut {plan.name}: object name {obj!r} clashes with a parameter of {method.name}")
+    unfilled = [(py_name, item) for py_name, item in ordered if py_name not in filled]
+    params = ["self", f"{obj}: {' | '.join(plan.targets)}", "/", *_parameter_entries(method, unfilled, aliases)]
+    returns = annotation(method.returns)
+    statements: list[str] = []
+    arguments: dict[str, str] = {}
+    texts: list[tuple[str, str]] = []
+    for param in plan.params:
+        argument, lines, text = _shortcut_value(obj, plan, param)
+        arguments[param.python_name] = argument
+        statements += lines
+        texts.append((param.python_name, text))
+    call_args = [f"{py_name}={arguments.get(py_name, py_name)}" for py_name, _ in ordered]
+    call = f"return {'' if sync else 'await '}self.{python_name(method.name)}("
+    code = [
+        _signature(f"{'' if sync else 'async '}def {plan.name}(", params, f") -> {returns}:", 4),
+        *statements,
+        _signature(call, call_args, ")", 8),
+    ]
+    if max(len(line) for part in code for line in part.splitlines()) > LINE_LENGTH:
+        raise GenerationError(f"shortcut {plan.name}: generated line too long")
+    return code[0] + docstring(_shortcut_doc(plan, obj, texts, unfilled), indent=8) + "".join(code[1:])
 
 
 # --- updates.py (DEC-019) -----------------------------------------------------------------------------------------
@@ -1632,7 +1786,7 @@ def render(spec: Spec, overrides: Overrides | None = None) -> dict[str, bytes]:
     overrides = Overrides() if overrides is None else overrides
     modules = {
         "enums.py": _render_enums(spec),
-        "methods.py": _render_methods(spec),
+        "methods.py": _render_methods(spec, shortcut_plans(spec, overrides)),
         "types.py": _render_types(spec),
     }
     if any(t.name == UPDATE_TYPE for t in spec.types):  # small test specs may have no Update; the real one has
@@ -1641,7 +1795,6 @@ def render(spec: Spec, overrides: Overrides | None = None) -> dict[str, bytes]:
         modules["errors.py"] = _render_errors(spec, overrides)
     elif overrides.errors:
         raise GenerationError(f"overrides.yaml names errors, but the spec has no {RESPONSE_PARAMETERS} type")
-    shortcut_plans(spec, overrides)  # checked now; rendered into the bots' mixins by the next stage 4 item
     modules["__init__.py"] = _render_init(spec, modules)
     return {path: modules[path].encode("utf-8") for path in sorted(modules)}
 
