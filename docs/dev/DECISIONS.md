@@ -501,3 +501,37 @@ docstrings), not as text, because the wrapping may differ.
 **Rejected.** A separate `sync_methods.py` (a second copy of the import block and helper, and a module not in the
 ROADMAP layout); deriving the sync class at runtime by wrapping the async methods (loses static signatures for type
 checkers and editors, needs an event loop per call); `MethodsSync` (reads worse next to `SyncBot`).
+
+## DEC-019. `updates.py`: kinds are the optional `Update` fields; unknown kind → `None` — `active`
+
+**Shape.** `updates.py` defines, from the optional fields of `Update` in docs order (`update_id`, the only required
+field, is not a kind):
+
+- `UpdateKind: TypeAlias = Literal["message", "edited_message", …]` — kind names are the wire field names, unchanged
+  (ROADMAP "API rules" 1); the stage 5 `on_*` decorators derive from the same list.
+- `UPDATE_KIND_TYPES: Final[Mapping[UpdateKind, type[Any]]]` — kind → payload struct (`"callback_query"` →
+  `CallbackQuery`), for runtime use (`isinstance`, docs, building `allowed_updates`).
+- `UpdateKindPayload: TypeAlias = tuple[Literal["message"], Message] | …` — one tuple per kind.
+- `update_kind_payload(update) -> UpdateKindPayload | None` — an `if update.<kind> is not None: return "<kind>",
+  update.<kind>` chain in docs order. Telegram sets at most one field; if several were set, the first in docs order
+  wins (no validation).
+
+**Unknown kind → `None`.** A kind Telegram adds after the generated version decodes as an `Update` with only
+`update_id` (unknown fields are ignored, DEC-016), and `update_kind_payload` returns `None` instead of raising: the
+dispatcher (stage 5) can skip it, log it or pass the raw `Update` to a catch-all handler, and long polling must still
+advance the offset past it. Raising would turn a routine API addition into an exception on the hot path of every
+bot running an older release.
+
+**Typing.** Kind and payload are correlated through the tuple union: `match item: case ("message", message):` and
+`item[0] == "message"` narrow the payload to `Message` in pyright and mypy; unpacking first (`kind, payload = item`)
+loses the correlation (payload is the union of all payload types). Overloads cannot help, the kind is a runtime value.
+
+**Generator rules.** Every kind must carry a single struct type (not a union, an array, a primitive or `InputFile`),
+so `UPDATE_KIND_TYPES` holds classes; a kind whose Python name differs from its wire name, an `Update` without
+optional fields, or a spec type named like a name of the module (`UpdateKind`, `UpdateKindPayload`, the `typing`
+imports) fails generation. `updates.py` is rendered only when the spec has an `Update` type, so small test specs
+without one keep working; the real spec always has it.
+
+**Rejected.** Raising on an unknown kind (above); a sentinel kind such as `"unknown"` (not a Bot API name, and it
+would widen `UpdateKind` with a value no decorator can use); a kind enum class (`Literal` matches DEC-015);
+`getattr` over `UPDATE_KIND_TYPES` at runtime (untyped; the generated chain is as fast and type-checks).

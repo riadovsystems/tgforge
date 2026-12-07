@@ -56,7 +56,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
   - [x] Sync methods: a second mixin generated from the same code path with plain `def` and a sync `_call`, for
     `SyncBot` (DEC-003). Verified by tests that both mixins expose the same names and signatures (except `async`)
     and by a recording subclass.
-  - [ ] `updates.py`: update kinds from the `Update` fields — a `Literal` of kind names, kind → payload type
+  - [x] `updates.py`: update kinds from the `Update` fields — a `Literal` of kind names, kind → payload type
     mapping, and a function returning `(kind, payload)` for an `Update` (input for the stage 5 dispatcher).
     Verified by tests over every `Update` field and the recorded update samples.
   - [ ] `errors.py` and `spec/overrides.yaml`: overrides schema in `codegen/overrides.py` (`msgspec`,

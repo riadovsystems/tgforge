@@ -337,7 +337,11 @@ def test_member_tags_must_agree_across_unions() -> None:
 
 def test_small_spec_renders() -> None:
     spec = _spec(
-        _update(_field("from", ref=TypeName(name="User"), required=False, description="Sender")),
+        TypeDef(
+            name="Envelope",
+            description="",
+            fields=(_field("from", ref=TypeName(name="User"), required=False, description="Sender"),),
+        ),
         TypeDef(name="User", description="A user.", fields=(_field("id", ref=INTEGER), _field("kind", "a", "b"))),
         _union("Shape", ("Circle", "Square"), description="A shape. It can be one of"),
         _member("Circle", "circle", _field("radius", ref=INTEGER)),

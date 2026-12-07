@@ -32,10 +32,12 @@ __all__ = [
     "RENAMES",
     "SYNC_METHODS_CLASS",
     "UNION_STRATEGIES",
+    "UPDATE_TYPE",
     "UPLOAD_CLASS",
     "EnumAlias",
     "GenerationError",
     "UnionPlan",
+    "UpdateKindPlan",
     "alias_name",
     "annotation",
     "docs_url",
@@ -53,6 +55,7 @@ __all__ = [
     "string_literal",
     "tag_fields",
     "union_plans",
+    "update_kinds",
     "write_package",
 ]
 
@@ -890,6 +893,105 @@ def _render_methods(spec: Spec) -> str:
     return "".join(parts)
 
 
+# --- updates.py (DEC-019) -----------------------------------------------------------------------------------------
+
+UPDATE_TYPE = "Update"
+"""The spec type whose optional fields are the update kinds."""
+_UPDATES_RESERVED = frozenset({"Any", "Final", "Literal", "Mapping", "TypeAlias", "UpdateKind", "UpdateKindPayload"})
+
+
+class UpdateKindPlan(NamedTuple):
+    """One kind of update: an optional field of ``Update`` (wire name = kind name) and the struct it carries."""
+
+    name: str
+    payload: str
+
+
+def update_kinds(spec: Spec) -> list[UpdateKindPlan]:
+    """The update kinds in docs order: every optional field of ``Update`` (DEC-019).
+
+    Each must be a single struct type (not a union, an array or a primitive), so the payload type of a kind is a
+    class; a kind whose Python name differs from its wire name, or no kinds at all, fail generation.
+    """
+    by_name = {t.name: t for t in spec.types}
+    if UPDATE_TYPE not in by_name:
+        raise GenerationError(f"the spec has no {UPDATE_TYPE} type")
+    kinds: list[UpdateKindPlan] = []
+    for item in by_name[UPDATE_TYPE].fields:
+        if item.required:
+            continue
+        where = f"{UPDATE_TYPE}.{item.name}"
+        if python_name(item.name) != item.name:
+            raise GenerationError(f"{where}: an update kind must be a valid snake_case Python name")
+        ref = item.type
+        if not isinstance(ref, TypeName) or ref.name not in by_name:
+            raise GenerationError(f"{where}: an update kind must carry a single documented type")
+        payload = by_name[ref.name]
+        if payload.members or payload.name in HAND_WRITTEN_TYPES:
+            raise GenerationError(f"{where}: an update kind must carry a struct, not {ref.name}")
+        kinds.append(UpdateKindPlan(item.name, ref.name))
+    if not kinds:
+        raise GenerationError(f"{UPDATE_TYPE} has no optional fields (update kinds)")
+    return kinds
+
+
+def _render_updates(spec: Spec) -> str:
+    kinds = update_kinds(spec)
+    if clash := {t.name for t in spec.types} & _UPDATES_RESERVED:
+        raise GenerationError(f"spec types clash with names used by updates.py: {sorted(clash)}")
+    payloads = {kind.payload for kind in kinds} | {UPDATE_TYPE}
+    pairs = [f"tuple[Literal[{string_literal(kind.name)}], {kind.payload}]" for kind in kinds]
+    parts = [
+        HEADER,
+        docstring(
+            "Update kinds: the optional fields of ``Update``, of which Telegram sets exactly one (DEC-019).\n\n"
+            "``UpdateKind`` names them as the docs do (``message``, ``callback_query``, …), ``UPDATE_KIND_TYPES`` "
+            "maps each to its payload type, and :func:`update_kind_payload` returns ``(kind, payload)`` for an "
+            "update, or ``None`` for an update of a kind this version does not know yet."
+        ),
+        "\n",
+        "from __future__ import annotations\n",
+        "\n",
+        "from collections.abc import Mapping\n",
+        "from typing import Any, Final, Literal, TypeAlias\n",
+        "\n",
+        _import_block("tgforge._generated.types", payloads),
+        "\n",
+        '__all__ = ["UPDATE_KIND_TYPES", "UpdateKind", "UpdateKindPayload", "update_kind_payload"]\n',
+        "\n",
+        _literal("UpdateKind", tuple(kind.name for kind in kinds)),
+        docstring(f"Kinds of update in docs order: the optional fields of ``{UPDATE_TYPE}``."),
+        "\n",
+        "UPDATE_KIND_TYPES: Final[Mapping[UpdateKind, type[Any]]] = {\n",
+        *(f"    {string_literal(kind.name)}: {kind.payload},\n" for kind in kinds),
+        "}\n",
+        docstring("Update kind → the type of its payload (the value of that ``Update`` field)."),
+        "\n",
+        _wrap_union("UpdateKindPayload: TypeAlias = ", pairs, 0),
+        docstring(
+            "``(kind, payload)`` of one update; the kind tells the payload type apart. A type checker narrows the "
+            'payload by the kind in ``match`` (``case ("message", message):``) or on ``item[0] == "message"``, but '
+            "not after unpacking into two variables."
+        ),
+        "\n\n",
+        f"def update_kind_payload(update: {UPDATE_TYPE}) -> UpdateKindPayload | None:\n",
+        docstring(
+            "The kind of ``update`` and its payload: the first field set, in docs order.\n\n"
+            "``None`` if no known field is set: an update of a kind added to the Bot API after this version decodes "
+            "with only ``update_id``, and the caller decides what to do with it (DEC-019).",
+            indent=4,
+        ),
+    ]
+    for kind in kinds:
+        parts.append(f"    if update.{kind.name} is not None:\n")
+        parts.append(f"        return {string_literal(kind.name)}, update.{kind.name}\n")
+    parts.append("    return None\n")
+    source = "".join(parts)
+    if max(display_width(line) for line in source.splitlines()) > LINE_LENGTH:
+        raise GenerationError("updates.py: generated line too long")
+    return source
+
+
 def _render_init(spec: Spec) -> str:
     return (
         HEADER
@@ -909,6 +1011,8 @@ def render(spec: Spec) -> dict[str, bytes]:
         "methods.py": _render_methods(spec),
         "types.py": _render_types(spec),
     }
+    if any(t.name == UPDATE_TYPE for t in spec.types):  # small test specs may have no Update; the real one has
+        modules["updates.py"] = _render_updates(spec)
     return {path: modules[path].encode("utf-8") for path in sorted(modules)}
 
 
