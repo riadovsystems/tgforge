@@ -1293,7 +1293,7 @@ parameters of the four methods would mix).
 
 ## DEC-039. Query-answering shortcuts: `answer_callback`, `answer_inline`, `answer_shipping`, `answer_pre_checkout` — `active`
 
-→ `answer_widget` (`answerWidgetQuery`) was approved by the maintainer (2026-12-07) as a stage 5 item.
+→ `answer_widget` (`answerWidgetQuery`) was approved by the maintainer (2026-12-07) as a stage 5 item; added in DEC-049.
 
 **Names.** `bot.answer_callback(callback_query, *, text=…, show_alert=…, url=…, cache_time=…)`
 (`answerCallbackQuery`), `bot.answer_inline(inline_query, results, *, …)` (`answerInlineQuery`),
@@ -1535,3 +1535,30 @@ both covers them without making `aiohttp` or another server a dependency of ever
 
 **Rejected.** Building blocks only (every user writes the same server); depending on `aiohttp` / `starlette`
 (DEC-003: the runtime dependencies are `httpx` and `msgspec`); a full HTTP server implementation (only one POST endpoint is needed).
+
+## DEC-049. `answer_widget`: `answerWidgetQuery` on a `WidgetQuery` — `active`
+
+Maintainer approval (2026-12-07), naming per DEC-039.
+
+**Name and signature.** `bot.answer_widget(widget_query, *, data=…)` (`answerWidgetQuery`): the method name without
+the `Query` suffix, like the other query answers; it is not a spec method name at 10.5 (that is
+`answer_widget_query`). `data` is optional at 10.5 ("Data to be returned to the widget, 0-1024 bytes"), so it stays
+keyword-only as generated (ROADMAP "API rules" 2, DEC-034); nothing else is offered or omitted.
+
+**Fill** (checked against the 10.5 docs text).
+
+| Parameter | Source | Docs |
+| --- | --- | --- |
+| `widget_query_id` | `id` | parameter: "Unique identifier for the query to be answered"; field: "Unique identifier for this query" |
+
+**Why the target is `WidgetQuery`.** It is the object the bot receives (`Update.widget_query`), and its description
+says "Use answerWidgetQuery to answer the query"; `id` is required, so it can fill the required parameter (DEC-035).
+No other type carries a widget query id. The query is answered the same way whether the widget sits in a chat
+message or in an inline message, so `chat`, `message_id` and `inline_message_id` play no part.
+
+**`data` is not filled.** `WidgetQuery.data` ("Data of the query, 1-64 bytes") is what the widget sent to the bot;
+the method's `data` is the bot's answer to the widget. Same name, opposite directions: filling one from the other
+would echo the query back, so the answer's `data` stays the caller's argument.
+
+**Rejected.** `answer_widget_query` (the spec method owns the name, API rule 1); `data` positional (optional at 10.5,
+an exception DEC-034 leaves to the maintainer).

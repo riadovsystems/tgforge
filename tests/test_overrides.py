@@ -119,6 +119,7 @@ def test_committed_file_shortcuts() -> None:
         "answer_inline",
         "answer_shipping",
         "answer_pre_checkout",
+        "answer_widget",
         "forward",
         "copy",
         "pin",

@@ -245,6 +245,14 @@ shortcuts:
     fill:
       pre_checkout_query_id: id
     doc: Answer a pre-checkout query (confirm or reject the order before payment).
+  # The query's own data field is what the widget sent; the method's data is the answer, so it is not filled
+  # (DEC-049).
+  - name: answer_widget
+    method: answerWidgetQuery
+    target: WidgetQuery
+    fill:
+      widget_query_id: id
+    doc: Answer a query from a widget in a message (optionally with data for the widget).
   # --- Forwarding, copying, pinning and reacting to a message (DEC-040) ------------------------------------------
   # The message is the source; forward / copy send it to the chat_id argument (topic and direct-messages topic of
   # the destination stay keyword-only parameters). Targets include InaccessibleMessage as for the edits (DEC-038).

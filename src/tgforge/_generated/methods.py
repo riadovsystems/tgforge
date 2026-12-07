@@ -98,6 +98,7 @@ from tgforge._generated.types import (
     UserProfileAudios,
     UserProfilePhotos,
     WebhookInfo,
+    WidgetQuery,
 )
 from tgforge.input_file import InputFile
 
@@ -6371,6 +6372,19 @@ class Methods:
         return self.answer_pre_checkout_query(
             pre_checkout_query_id=pre_checkout_query.id, ok=ok, error_message=error_message
         )
+
+    def answer_widget(self, widget_query: WidgetQuery, /, *, data: str | None = None) -> Literal[True]:
+        """Answer a query from a widget in a message (optionally with data for the widget).
+
+        From ``widget_query``:
+        - widget_query_id: ``widget_query.id``
+
+        Parameters:
+        - data: Optional. Data to be returned to the widget, 0-1024 bytes
+
+        Calls :meth:`answer_widget_query` (answerWidgetQuery): https://core.telegram.org/bots/api#answerwidgetquery
+        """
+        return self.answer_widget_query(widget_query_id=widget_query.id, data=data)
 
     def forward(
         self,
@@ -12847,6 +12861,19 @@ class AsyncMethods:
         return await self.answer_pre_checkout_query(
             pre_checkout_query_id=pre_checkout_query.id, ok=ok, error_message=error_message
         )
+
+    async def answer_widget(self, widget_query: WidgetQuery, /, *, data: str | None = None) -> Literal[True]:
+        """Answer a query from a widget in a message (optionally with data for the widget).
+
+        From ``widget_query``:
+        - widget_query_id: ``widget_query.id``
+
+        Parameters:
+        - data: Optional. Data to be returned to the widget, 0-1024 bytes
+
+        Calls :meth:`answer_widget_query` (answerWidgetQuery): https://core.telegram.org/bots/api#answerwidgetquery
+        """
+        return await self.answer_widget_query(widget_query_id=widget_query.id, data=data)
 
     async def forward(
         self,

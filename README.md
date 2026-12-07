@@ -72,8 +72,8 @@ def on_callback(bot: Bot, callback_query: CallbackQuery) -> None:
 ```
 
 Also there: `answer_to` (same chat, no quote), `edit_caption`, `edit_media`, `edit_reply_markup`, `delete`,
-`forward`, `copy`, `pin`, `unpin`, `react`, `answer_inline`, `answer_shipping` and `answer_pre_checkout`. Until the
-dispatcher lands, the objects come from your own loop over `bot.get_updates()`.
+`forward`, `copy`, `pin`, `unpin`, `react`, `answer_inline`, `answer_shipping`, `answer_pre_checkout` and
+`answer_widget`. Until the dispatcher lands, the objects come from your own loop over `bot.get_updates()`.
 
 The top level holds only `Bot`, `AsyncBot`, `InputFile` and the version; everything else is in `tgforge.types`,
 `tgforge.errors`, `tgforge.enums` and `tgforge.updates`. A method that tgforge does not know yet is one call away:

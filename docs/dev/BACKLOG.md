@@ -239,7 +239,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     and `git status` clean after regenerating.
 - [ ] Stage 5 — dispatcher (DEC-041 … DEC-048).
   - [x] Split stage 5 into items: maintainer decisions recorded in DEC-041 … DEC-048 and ROADMAP.
-  - [ ] `answer_widget` shortcut (`answerWidgetQuery`, approved 2026-12-07; DEC-039 naming): `overrides.yaml` entry
+  - [x] `answer_widget` shortcut (`answerWidgetQuery`, approved 2026-12-07; DEC-039 naming): `overrides.yaml` entry
     with target `WidgetQuery`, `widget_query_id` ← `id`, `data` keyword-only as generated; fill checked against the
     10.5 docs text; a new DEC entry (fill table, why the target is `WidgetQuery`); append its number to DEC-039's
     existing `answer_widget` pointer line. Regenerate `_generated/`. Verified by

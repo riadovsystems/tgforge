@@ -1,4 +1,4 @@
-"""Request bodies of the query-answering shortcuts (DEC-039) over the fake HTTP layer, both bots."""
+"""Request bodies of the query-answering shortcuts (DEC-039, DEC-049) over the fake HTTP layer, both bots."""
 
 from __future__ import annotations
 
@@ -170,6 +170,52 @@ def test_answer_pre_checkout_with_error_message(flavor: Flavor) -> None:
     }
 
 
+def _widget_query() -> t.WidgetQuery:
+    """A query from a widget in an inline message, decoded from Bot API JSON (no recorded sample exists yet)."""
+    raw = {
+        "id": "1652148720394879004",
+        "from": {"id": 384719265, "is_bot": False, "first_name": "Taras"},
+        "inline_message_id": "AAAB",
+        "chat_instance": "-4519283746512",
+        "chat_type": "sender",
+        "type": {"type": "data"},
+        "data": "refresh",
+    }
+    return msgspec.json.decode(json.dumps(raw).encode(), type=t.WidgetQuery, dec_hook=t.dec_hook)
+
+
+def test_answer_widget(flavor: Flavor) -> None:
+    query = _widget_query()
+    result, fake = _call(flavor, lambda bot: bot.answer_widget(query))
+    assert fake.body("answerWidgetQuery") == {"widget_query_id": "1652148720394879004"}
+    assert result is True
+
+
+def test_answer_widget_with_data(flavor: Flavor) -> None:
+    query = _widget_query()
+    _, fake = _call(flavor, lambda bot: bot.answer_widget(query, data='{"balance": 1850}'))
+    assert fake.body("answerWidgetQuery") == {
+        "widget_query_id": "1652148720394879004",
+        "data": '{"balance": 1850}',
+    }
+
+
+def test_answer_widget_on_a_hand_built_query(flavor: Flavor) -> None:
+    """The query's own ``data`` (what the widget sent) is never sent back as the answer's ``data``."""
+    chat = t.Chat(id=384719265, type="private")
+    query = t.WidgetQuery(
+        id="8",
+        from_user=USER,
+        chat=chat,
+        message_id=17,
+        chat_instance="-1",
+        type=t.WidgetQueryTypeData(),
+        data="refresh",
+    )
+    _, fake = _call(flavor, lambda bot: bot.answer_widget(query))
+    assert fake.body("answerWidgetQuery") == {"widget_query_id": "8"}
+
+
 def test_same_request_as_the_method(flavor: Flavor) -> None:
     query = _callback_query()
     via_shortcut = FakeTelegram()
@@ -185,6 +231,7 @@ SIGNATURES = {
     "answer_inline": ("inline_query", "InlineQuery", ["results"]),
     "answer_shipping": ("shipping_query", "ShippingQuery", ["ok"]),
     "answer_pre_checkout": ("pre_checkout_query", "PreCheckoutQuery", ["ok"]),
+    "answer_widget": ("widget_query", "WidgetQuery", []),
 }
 
 

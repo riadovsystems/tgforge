@@ -74,6 +74,7 @@ def test_committed_overrides_plan(spec: Spec) -> None:
         ("answer_inline", "answerInlineQuery"),
         ("answer_shipping", "answerShippingQuery"),
         ("answer_pre_checkout", "answerPreCheckoutQuery"),
+        ("answer_widget", "answerWidgetQuery"),
         ("forward", "forwardMessage"),
         ("copy", "copyMessage"),
         ("pin", "pinChatMessage"),
