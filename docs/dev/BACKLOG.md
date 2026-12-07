@@ -7,7 +7,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
   - [x] Recorded docs fixture: `codegen/fetch_docs.py` (CLI, the only code that touches the network) saves
     `core.telegram.org/bots/api` to `tests/fixtures/bot_api.html`; commit the recorded page. Verified by a test that
     loads the fixture offline and finds the "Recent changes" and "Available methods" sections.
-  - [ ] Spec schema: `codegen/spec.py` with `msgspec` structs (spec version + release date, types with fields, methods
+  - [x] Spec schema: `codegen/spec.py` with `msgspec` structs (spec version + release date, types with fields, methods
     with parameters and return type, union members) and a DEC entry describing the `bot_api.json` format. Verified by
     encode → decode round-trip tests.
   - [ ] Type-expression parser: docs strings like `Integer or String`, `Array of Array of PhotoSize`,

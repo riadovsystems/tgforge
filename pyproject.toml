@@ -31,7 +31,11 @@ Source = "https://github.com/riadovsystems/tgforge"
 Issues = "https://github.com/riadovsystems/tgforge/issues"
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.15"]
+dev = [
+    "msgspec>=0.19",
+    "pytest>=8",
+    "ruff>=0.15",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/tgforge"]
@@ -41,6 +45,7 @@ include = ["src/tgforge", "tests", "README.md", "LICENSE"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 
 [tool.ruff]
 target-version = "py311"

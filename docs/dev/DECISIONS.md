@@ -66,3 +66,34 @@ runtime dependency of the library, not of build tooling, and is not installed ye
 against. Refreshing it is an explicit, reviewable diff.
 
 **Rejected.** Fetching in tests (flaky, network in CI); `httpx` in codegen (adds a dependency before stage 3).
+
+## DEC-006. `spec/bot_api.json` format — `active`
+
+The schema is `codegen/spec.py` (`msgspec` structs, `frozen=True, kw_only=True, forbid_unknown_fields=True`);
+`encode()` / `decode()` are the only way the file is written and read. Top level:
+
+- `version` — Bot API version string as published (`"9.2"`); `release_date` — ISO date (`"2025-08-15"`).
+- `types` — `TypeDef {name, description, fields, members}`. A regular type has `fields` (possibly empty); an abstract
+  type (`ChatMember`, `BotCommandScope`, …) has no fields and lists its concrete subtypes in `members`.
+- `methods` — `Method {name, description, parameters, returns}`; `parameters` (possibly empty) use the same `Field`
+  struct as type fields: `{name, type, required, description}`. Names are exactly as in the docs (`sendMessage`,
+  `from`); renaming for Python is the generator's job.
+- Type expressions are structured, never strings: objects tagged by `kind` — `primitive` (`name` is one of `Integer`,
+  `Float`, `String`, `Boolean`, `True`), `type` (`name` of a documented type), `array` (`item`), `one_of` (`options`,
+  flat, docs order). `InputFile` is a `type` reference, not a primitive: it is a documented type, and the generator
+  maps it to the upload class.
+- Lists keep the order of the official docs; formatting is `msgspec.json.format(indent=2)` plus a trailing newline,
+  so the same spec always yields the same bytes.
+
+**Reason.** A structured, validated schema lets the generator consume the spec without re-parsing docs text, and
+`forbid_unknown_fields` catches parser/generator drift immediately. `True` stays distinct from `Boolean` because
+methods returning `True` map to `Literal[True]`. One `Field` struct for fields and parameters keeps the generator's
+type mapping and docstring code shared.
+
+**Rejected.** Type expressions as raw strings (`"Array of PhotoSize"`) — every consumer would re-parse them; reusing a
+third-party spec format (DEC-001); a separate `Parameter` struct — identical shape, no benefit.
+
+**Consequence.** Until `msgspec` becomes a runtime dependency (DEC-003, needed from stage 2), it is in the `dev` group
+for codegen; `codegen/` is importable in tests via `pythonpath = ["."]`. Later additions (e.g. discriminator values
+for unions, constraints) must be new fields with defaults so older files still decode; a removal or rename is a new
+DEC entry.
