@@ -270,6 +270,13 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     over the fake HTTP layer: `/start`, `/start payload`, `/start@ThisBot`, `/start@OtherBot`, a command not at
     offset 0, a list of commands, a value with a leading `/` rejected at registration, `get_me` called once, for both
     bots.
+  - [ ] `text=` and `regexp=` (DEC-050): `text=` exact match of the message text (a list value is OR), `regexp=`
+    `re.search` on the text with a `str` or a compiled `re.Pattern` (a list is OR); a message without text never
+    matches. Whether captions are matched, regexp flags for a `str` pattern and the decorators that accept them are
+    left to this item's own DEC entry. Verified by tests for both bots over recorded message samples: `text=` exact
+    (case and whitespace differences do not match) and as a list, `regexp=` with a `str` and with a compiled pattern,
+    a photo / sticker message matching neither, combination with `commands=` / `chat_type=` by AND, and the filters
+    absent from decorators whose payload has no text.
   - [ ] `data=` and `prefix=` for callback queries: exact match and string prefix of `callback_query.data` (a list
     value is OR; `None` data never matches). Only on decorators whose payload has callback data. Verified by dispatch
     tests over recorded callback queries for both bots, and a `TypeError` for `on_message(data=…)`.

@@ -45,8 +45,8 @@ tests/  examples/  docs/
 6. **One `bot`.** `@bot.on_message(...)`, `@bot.on_callback_query(...)` — one decorator per update type, named after
    the `Update` field and generated from it (DEC-041). `Bot` takes plain `def` handlers, `AsyncBot` `async def` ones.
    `Router` is optional, for modules reused across bots; same decorators.
-7. **Filters are decorator arguments:** `commands=`, `data=`, `prefix=`, `chat_type=`, `content=`, `admin_only=`,
-   `func=lambda ...` (DEC-042), `state=` (stage 6). Arguments combine with AND, a list value means OR; the first
+7. **Filters are decorator arguments:** `commands=`, `text=`, `regexp=`, `data=`, `prefix=`, `chat_type=`, `content=`, `admin_only=`,
+   `func=lambda ...` (DEC-042, DEC-050), `state=` (stage 6). Arguments combine with AND, a list value means OR; the first
    matching handler wins. No filter objects (`F`, `Command`).
 8. **Handler signature is `(update_obj)` or `(update_obj, ctx)`**: `ctx` is passed only if declared. No dependency
    injection by parameter names.

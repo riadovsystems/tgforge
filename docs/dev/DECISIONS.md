@@ -1121,6 +1121,8 @@ received it (set by the dispatcher, missing on hand-built objects), and the retu
 `AsyncBot`, so the types would need a generic parameter or two copies; a bound helper object
 (`bot.on(msg).reply(...)`): a second way to spell the same call, nothing gained over a plain method.
 
+→ Optional parameters stay keyword-only everywhere, shortcuts included: DEC-051.
+
 ## DEC-035. `shortcuts` in `overrides.yaml`: schema, fill grammar, spec checks, name rule — `active`
 
 **Schema** (`codegen/overrides.py`). `shortcuts` is a list of `{name, method, target, fill, doc}`: `name` the bot
@@ -1410,6 +1412,8 @@ hatch for the rest.
 **Rejected.** Filter objects (`F`, `Command`; ROADMAP "API rules" 7); one decorator signature with every filter for
 every kind (a meaningless `data=` on `on_message` would be accepted silently).
 
+→ `text=` and `regexp=` moved into v1 by DEC-050.
+
 ## DEC-043. Middleware wraps every update: `@bot.middleware` with `call_next` — `active`
 
 Maintainer decision (2026-12-07).
@@ -1565,3 +1569,38 @@ would echo the query back, so the answer's `data` stays the caller's argument.
 **Rejected.** `answer_widget_query` (the spec method owns the name, API rule 1); a separate `answer_shared_widget`
 (same method, same fill); `data` positional (optional at 10.5,
 an exception DEC-034 leaves to the maintainer).
+
+## DEC-050. `text=` and `regexp=` filters are in v1 — `active`
+
+Maintainer decision (2026-12-07). Reverses the deferral of `text=` and `regexp=` in DEC-042; the rest of DEC-042 stands.
+
+**Set.** Two more decorator arguments in stage 5, on the decorators whose payload has a text:
+- `text=` — exact match of the message text; a `str`, or a list of them meaning OR (DEC-041);
+- `regexp=` — `re.search` on the message text with a `str` pattern or a compiled `re.Pattern`; a list means OR.
+A message without text (a photo, a sticker) never matches either filter. They combine with the other filters by AND.
+
+**Left to the item's own DEC entry.** Whether the caption of a media message is matched too, regexp flags for a `str`
+pattern, and which decorators accept the filters. Stage 5 backlog: item "`text=` and `regexp=`".
+
+**Reason.** Matching a literal or a pattern is the most common handler filter; `func=lambda m: m.text == "hi"` works
+but hides the intent from readers and from agents (ROADMAP goals 3 and 4). Both are additive arguments, so they cost
+nothing later and nothing now beyond one tested matcher each.
+
+**Rejected.** Keeping them deferred (DEC-042): every bot would repeat the same lambdas.
+
+## DEC-051. Optional parameters are keyword-only everywhere, shortcuts included — `active`
+
+Maintainer decision (2026-12-07). Confirms ROADMAP "API rules" 2 and DEC-034, and closes the exception DEC-034 left
+open.
+
+**Rule.** Required parameters are positional, every optional parameter is keyword-only, in generated methods and in
+shortcuts alike, including the main optional argument of a shortcut (`bot.answer_callback(callback_query, text="Done")`,
+`bot.react(message, reaction=...)`). There is no option to make an optional parameter positional.
+
+**Reason.** Telegram inserts new optional parameters in the middle of a method's list, and tgforge keeps the order of
+the spec. A positional optional argument would silently change meaning after a Bot API upgrade; keyword-only ones
+cannot.
+
+**Rejected.** All optional parameters positional (shifts on upgrade); the main argument of a shortcut positional
+(the same risk for one argument, and two spellings of the rule); a fixed order of our own, to make positional calls
+safe (it would mean appending new parameters forever and diverging from the docs).
