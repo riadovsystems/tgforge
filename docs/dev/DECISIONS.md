@@ -199,3 +199,34 @@ file not regenerated) fails CI.
 
 **Rejected.** Writing with `write_text` (platform newline translation); sorting keys (lists already follow the docs
 order, DEC-006).
+
+## DEC-012. Cross-check against a third-party spec: PaulSonOfLars/telegram-bot-api-spec — `active`
+
+`tests/test_cross_check.py` compares `spec/bot_api.json` with `tests/fixtures/telegram-bot-api-spec/api.json`, an
+unmodified copy of `api.json` from https://github.com/PaulSonOfLars/telegram-bot-api-spec at commit
+`dec1bc21faace4d2b34469f0a1d72fe730c8bb8a` (Bot API 10.5, November 22, 2026 — the same version as our docs
+fixture). That repository is MIT-licensed (Copyright (c) 2020 Paul Larsen); its `LICENSE` is committed next to the
+fixture with a README recording the source, commit and SHA-256. The file is test data only (DEC-001): it was
+downloaded once by hand, nothing in `codegen/` or the library reads it, and tests never touch the network.
+
+Compared: version and release date, the sets of type and method names, field/parameter names in order, required
+flags, types (our refs flattened to the reference's `"Array of X"` alternative lists), union members and
+`subtype_of`, and method return types. Descriptions are not compared (the reference keeps the `Optional.` prefix and
+its own text cleanup). Intentional differences are listed in the test; nothing else is ignored:
+
+- the reference spells the docs type `True` as `Boolean`; we keep `True` (DEC-006), so ours is compared as `Boolean`,
+  and a guard test fails if the reference ever starts using `True`;
+- `RichText`: the reference lists the prose alternatives `String` and `Array of RichText` as subtypes; we keep only
+  the documented member types (DEC-008).
+
+**Reason.** An independent scraper of the same page catches parser mistakes (missed fields, wrong optional flags,
+misread type expressions or return phrasings) that tests written against our own reading of the page cannot. At
+10.5 the two specs agree on everything except the two differences above; no parser bug was found.
+
+**Rejected.** Using the reference at build time or as a source of truth (DEC-001); a reference without a
+redistribution-friendly license or for a different Bot API version (differences would be noise); fetching it in
+tests (network).
+
+**Consequence.** When the docs fixture moves to a new Bot API version, the reference fixture is refreshed to the
+commit for that version in the same change; a new difference is either a parser fix or a new, explained entry in the
+test.

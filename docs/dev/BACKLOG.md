@@ -3,7 +3,7 @@
 Next work, top first. One item = one focused change with tests. Stages: [ROADMAP.md](ROADMAP.md).
 
 - [x] Stage 0 — scaffold: package, CI, release workflow, placeholder `0.0.1`.
-- [ ] Stage 1 — docs parser → `spec/bot_api.json`.
+- [x] Stage 1 — docs parser → `spec/bot_api.json`.
   - [x] Recorded docs fixture: `codegen/fetch_docs.py` (CLI, the only code that touches the network) saves
     `core.telegram.org/bots/api` to `tests/fixtures/bot_api.html`; commit the recorded page. Verified by a test that
     loads the fixture offline and finds the "Recent changes" and "Available methods" sections.
@@ -21,7 +21,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
   - [x] Writer and CLI: `python -m codegen.parser --html <file> --out spec/bot_api.json`, deterministic output (stable
     order and formatting, trailing newline); commit `spec/bot_api.json` generated from the fixture. Verified by a test
     that parses the fixture twice to identical bytes equal to the committed spec.
-  - [ ] Cross-check: recorded fixture of a public machine-readable Bot API spec for the same version
+  - [x] Cross-check: recorded fixture of a public machine-readable Bot API spec for the same version
     (`tests/fixtures/`, test-only, per DEC-001); compare method and type sets, fields/parameters, required flags and
     types. Verified by the cross-check test passing, with any intentional differences listed explicitly in the test.
 - [ ] Stage 2 — generator.
