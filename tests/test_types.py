@@ -361,3 +361,12 @@ def test_display_width_counts_wide_characters() -> None:
     lines = docstring(text, indent=4).splitlines()
     assert len(lines) > 2
     assert all(display_width(line) <= LINE_LENGTH for line in lines)
+
+
+def test_hook_errors_keep_the_outer_path() -> None:
+    raw = json.loads((UPDATES / "inaccessible_message.json").read_bytes())
+    raw["callback_query"]["message"]["date"] = "x"
+    with pytest.raises(msgspec.ValidationError, match=r"\$\.date.*\$\.callback_query\.message"):
+        _decode(json.dumps(raw))
+    with pytest.raises(msgspec.ValidationError, match=r"got `int` - at `\$\.text` - at `\$\[1\]` - at `\$\.text`"):
+        _decode(b'{"text": ["a", {"type": "bold", "text": 5}]}', t.RichTextUnderline)

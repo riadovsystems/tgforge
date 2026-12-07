@@ -671,17 +671,29 @@ def _render_dec_hook(hooked: list[UnionPlan]) -> str:
             indent=4,
         ),
     ]
-    for plan in hooked:
-        lines.append(f"    if type_ is {plan.name}:\n")
+    unknown = 'raise NotImplementedError(f"tgforge types cannot decode {type_!r}")\n'
+    if not hooked:
+        return "".join([*lines, f"    {unknown}"])
+    for number, plan in enumerate(hooked):
+        lines.append(f"    {'elif' if number else 'if'} type_ is {plan.name}:\n")
+        declare = "target: Any" if number == 0 else "target"
         if plan.strategy == "inaccessible_date":
             (other,) = [member for member in plan.members if member != plan.special]
             lines.append(
-                f'        target = {plan.special} if isinstance(obj, dict) and obj.get("date") == 0 else {other}\n'
+                f'        {declare} = {plan.special} if isinstance(obj, dict) and obj.get("date") == 0 else {other}\n'
             )
-            lines.append("        return msgspec.convert(obj, target, dec_hook=dec_hook)\n")
         else:
-            lines.append(f"        return msgspec.convert(obj, {_runtime_union(plan.name)}, dec_hook=dec_hook)\n")
-    lines.append('    raise NotImplementedError(f"tgforge types cannot decode {type_!r}")\n')
+            lines.append(f"        {declare} = {_runtime_union(plan.name)}\n")
+    # A ValidationError raised inside the hook would carry only the inner path; re-raised as ValueError, msgspec
+    # adds the outer path (``$.callback_query.message``) to the message.
+    lines += [
+        "    else:\n",
+        f"        {unknown}",
+        "    try:\n",
+        "        return msgspec.convert(obj, target, dec_hook=dec_hook)\n",
+        "    except msgspec.ValidationError as error:\n",
+        "        raise ValueError(str(error)) from None\n",
+    ]
     return "".join(lines)
 
 
