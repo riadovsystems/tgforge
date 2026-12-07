@@ -535,3 +535,51 @@ without one keep working; the real spec always has it.
 **Rejected.** Raising on an unknown kind (above); a sentinel kind such as `"unknown"` (not a Bot API name, and it
 would widen `UpdateKind` with a value no decorator can use); a kind enum class (`Literal` matches DEC-015);
 `getattr` over `UPDATE_KIND_TYPES` at runtime (untyped; the generated chain is as fast and type-checks).
+
+## DEC-020. `overrides.yaml` schema and `errors.py`: fixed hierarchy, named errors by substring, `error_for` — `active`
+
+**`spec/overrides.yaml`.** Schema in `codegen/overrides.py`: `msgspec` structs (`frozen`, `kw_only`,
+`forbid_unknown_fields`), decoded with `msgspec.yaml`. Every section is a field with a default, so later stages
+(shortcuts, constraints, examples) add sections without breaking older files; today there is `errors`, a list of
+`{name, error_code, description, hint}`. Problems raise `OverridesError` naming the place: YAML syntax, unknown keys
+and wrong types come from `msgspec` (with the path, `$.errors[0].error_code`), the rest from `_check_errors`:
+`name` is `CamelCase` and unique, `error_code` is 100–599, `description` is non-empty lower-case text with single
+spaces and unique per code, `hint` is one non-empty line. The generator CLI reads `--overrides`, by default
+`overrides.yaml` next to `--spec`; `render(spec, overrides=None)` treats `None` as an empty file.
+
+**YAML dependency: PyYAML in the `dev` group**, because `msgspec.yaml` needs it and only codegen reads the file; the
+library itself never parses YAML, so it is not a runtime dependency.
+
+**Hierarchy (fixed in the generator, `BASE_ERRORS`).** `TelegramError(Exception)` → `BadRequest` (400),
+`Unauthorized` (401), `Forbidden` (403), `NotFound` (404), `Conflict` (409), `TooManyRequests` (429), `ServerError`
+(500–599). `Unauthorized` is added to the stage 2 list: a revoked token answers 401, the most common start-up error.
+A named error from `overrides.yaml` subclasses the class for its code (`ChatNotFound(BadRequest)`); a code without
+one (`418`), or a name used by the module itself, fails generation. At 10.5: 23 named errors (`ChatNotFound`,
+`MessageNotModified`, `BotBlocked`, `ChatMigrated`, `TerminatedByOtherGetUpdates`, …), each a well-known
+description with a hint.
+
+**Instances.** `TelegramError(error_code, description, parameters=None)` keeps all three as attributes and copies
+`retry_after` and `migrate_to_chat_id` from `ResponseParameters` (the generator checks the spec still has both
+fields); `str(error)` is `"<description> (error_code <code>). <hint>"`, so a traceback says what to do. `hint` is a
+class variable, also in the class docstring. `__reduce__` keeps errors picklable.
+
+**Lookup.** `error_class(error_code, description)` walks `NAMED_ERRORS`, a generated tuple of `(code, pattern,
+class)`: a row matches when the code is equal and the pattern is a **substring of the lower-cased description**
+(Telegram's descriptions carry a `Bad Request: ` prefix and sometimes a `: details` suffix, and casing varies:
+`BUTTON_DATA_INVALID`). Rows are sorted by code, then **longer pattern first**, then pattern text, so a specific
+pattern beats one it contains and the order never depends on the file. No match → the class for the code, 500–599 →
+`ServerError`, anything else → `TelegramError`. `error_for(error_code, description, parameters=None)` returns the
+instance to raise; stage 3 passes the answer's `ResponseParameters` decoded with the generated types. `errors.py`
+imports `ResponseParameters` only under `TYPE_CHECKING`, so it has no runtime import of `types.py`. Like `updates.py`
+(DEC-019), it is rendered only when the spec has `ResponseParameters`.
+
+**Reason.** Catching by meaning (`except BotBlocked`) and by class of failure (`except Forbidden`) both work; the
+hint in the message serves people and agents reading a traceback (ROADMAP "For AI agents"). Taking `parameters` now
+fixes the signature stage 3 needs, so the transport adds no API. Substring matching on fixed text is simple to read
+and review in YAML.
+
+**Rejected.** Regex patterns (harder to review, easy to over-match; nothing needs them yet); exact description match
+(suffixes and prefixes vary); matching across codes (the same words under another code mean something else); file
+order as lookup order (silent shadowing); base classes in `overrides.yaml` (the hierarchy mirrors HTTP codes and is not
+a human edit); `tomllib` / JSON for overrides (no comments or long text as readable as YAML for hints, and the
+ROADMAP layout names `overrides.yaml`); `ruamel.yaml` (heavier, `msgspec.yaml` already targets PyYAML).

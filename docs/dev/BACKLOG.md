@@ -59,7 +59,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
   - [x] `updates.py`: update kinds from the `Update` fields — a `Literal` of kind names, kind → payload type
     mapping, and a function returning `(kind, payload)` for an `Update` (input for the stage 5 dispatcher).
     Verified by tests over every `Update` field and the recorded update samples.
-  - [ ] `errors.py` and `spec/overrides.yaml`: overrides schema in `codegen/overrides.py` (`msgspec`,
+  - [x] `errors.py` and `spec/overrides.yaml`: overrides schema in `codegen/overrides.py` (`msgspec`,
     `forbid_unknown_fields`) with an `errors` section (class name, `error_code`, description pattern, hint text);
     generated hierarchy `TelegramError` → `BadRequest` / `Forbidden` / `NotFound` / `Conflict` / `TooManyRequests`
     / `ServerError` and named errors (`ChatNotFound`, `MessageNotModified`, `BotBlocked`, …) whose message says what

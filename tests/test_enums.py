@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 from codegen.generator import GenerationError, alias_name, enum_aliases, render, tag_fields
+from codegen.overrides import load as load_overrides
 from codegen.spec import Field, Method, Primitive, Spec, TypeDef, decode
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -132,7 +133,7 @@ def test_tag_fields_have_no_alias() -> None:
 
 
 def test_committed_package_is_up_to_date() -> None:
-    files = render(decode(SPEC.read_bytes()))
+    files = render(decode(SPEC.read_bytes()), load_overrides(SPEC.with_name("overrides.yaml")))
     for path, data in files.items():
         assert (GENERATED / path).read_bytes() == data, f"{path} is stale: rerun python -m codegen.generator"
     tree = ast.parse(files["enums.py"])

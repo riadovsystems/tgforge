@@ -19,10 +19,14 @@ from typing import NamedTuple
 
 import msgspec
 
+from codegen.overrides import Overrides, OverridesError
+from codegen.overrides import load as overrides_load
 from codegen.spec import ArrayOf, Field, Method, OneOf, Primitive, Spec, TypeDef, TypeName, TypeRef, decode
 
 __all__ = [
+    "BASE_ERRORS",
     "DOCS_URL",
+    "ERROR_PARAMETERS",
     "HAND_WRITTEN_TYPES",
     "HEADER",
     "INPUT_FILE_MODULE",
@@ -30,10 +34,12 @@ __all__ = [
     "METHODS_CLASS",
     "METHOD_LOCALS",
     "RENAMES",
+    "RESPONSE_PARAMETERS",
     "SYNC_METHODS_CLASS",
     "UNION_STRATEGIES",
     "UPDATE_TYPE",
     "UPLOAD_CLASS",
+    "BaseError",
     "EnumAlias",
     "GenerationError",
     "UnionPlan",
@@ -44,8 +50,10 @@ __all__ = [
     "display_width",
     "docstring",
     "enum_aliases",
+    "error_parent",
     "main",
     "member_tags",
+    "named_errors",
     "parameter_annotation",
     "python_name",
     "python_names",
@@ -992,6 +1000,267 @@ def _render_updates(spec: Spec) -> str:
     return source
 
 
+# --- errors.py (DEC-020) ------------------------------------------------------------------------------------------
+
+RESPONSE_PARAMETERS = "ResponseParameters"
+"""The spec type carried by an error answer; ``errors.py`` is rendered only when the spec has it."""
+ERROR_PARAMETERS = ("migrate_to_chat_id", "retry_after")
+"""Fields of :data:`RESPONSE_PARAMETERS` copied onto every error as attributes."""
+
+
+class BaseError(NamedTuple):
+    """A fixed class of the error hierarchy: ``code`` is ``None`` for ``TelegramError`` and ``ServerError``."""
+
+    name: str
+    parent: str | None
+    code: int | None
+    doc: str
+    hint: str
+
+
+BASE_ERRORS: tuple[BaseError, ...] = (
+    BaseError(
+        "TelegramError",
+        None,
+        None,
+        "An error answer of the Bot API (``ok`` is false), and the base of every tgforge API error.\n\n"
+        "Catch a subclass for one case (``ChatNotFound``) or a class per ``error_code`` (``BadRequest``); an answer "
+        "with a code that has no class of its own is a plain ``TelegramError``.",
+        "See the description and the docs of the method that was called.",
+    ),
+    BaseError(
+        "BadRequest",
+        "TelegramError",
+        400,
+        "``error_code`` 400: Telegram rejected the request (a parameter, a missing right, a deleted message, …).",
+        "Check the parameters and the bot's rights against the docs of the method.",
+    ),
+    BaseError(
+        "Unauthorized",
+        "TelegramError",
+        401,
+        "``error_code`` 401: the bot token is not accepted.",
+        "The token is wrong or was revoked: copy the current token from @BotFather.",
+    ),
+    BaseError(
+        "Forbidden",
+        "TelegramError",
+        403,
+        "``error_code`` 403: the bot may not act in this chat or towards this user.",
+        "The bot was blocked, removed or never allowed here: stop sending to this chat until that changes.",
+    ),
+    BaseError(
+        "NotFound",
+        "TelegramError",
+        404,
+        "``error_code`` 404: the method or the token in the request URL does not exist.",
+        "Check the method name and the token; a local Bot API server needs the right base_url.",
+    ),
+    BaseError(
+        "Conflict",
+        "TelegramError",
+        409,
+        "``error_code`` 409: another way of receiving updates is active for this bot.",
+        "Run one bot instance, and use either long polling or a webhook, not both.",
+    ),
+    BaseError(
+        "TooManyRequests",
+        "TelegramError",
+        429,
+        "``error_code`` 429: flood control; ``retry_after`` says how many seconds to wait.",
+        "Wait retry_after seconds before repeating the request and send less often to this chat.",
+    ),
+    BaseError(
+        "ServerError",
+        "TelegramError",
+        None,
+        "``error_code`` 500–599: a failure on Telegram's side.",
+        "Retry later with a backoff; the request itself may be fine.",
+    ),
+)
+"""The fixed hierarchy, parents first. A named error of ``overrides.yaml`` subclasses the class for its code."""
+_SERVER_ERROR = "ServerError"
+_ERRORS_RESERVED = frozenset(
+    {"ClassVar", "Final", "Mapping", "TYPE_CHECKING", "ERROR_CLASSES", "NAMED_ERRORS", RESPONSE_PARAMETERS}
+)
+
+
+def error_parent(code: int) -> str:
+    """The base class a named error with ``error_code`` ``code`` subclasses; codes without one fail generation."""
+    for base in BASE_ERRORS:
+        if base.code == code:
+            return base.name
+    if 500 <= code <= 599:
+        return _SERVER_ERROR
+    raise GenerationError(f"error_code {code} has no base class in errors.py")
+
+
+def named_errors(overrides: Overrides) -> list[tuple[int, str, str]]:
+    """The lookup table ``(error_code, description pattern, class)`` in lookup order (DEC-020).
+
+    Per code, longer patterns come first, so a more specific pattern wins over one it contains; ties are ordered by
+    pattern text, so the order never depends on the order of ``overrides.yaml``.
+    """
+    taken = {base.name for base in BASE_ERRORS} | _ERRORS_RESERVED
+    for error in overrides.errors:
+        if error.name in taken:
+            raise GenerationError(f"error {error.name}: the name is used by errors.py itself")
+        error_parent(error.error_code)
+    table = [(error.error_code, error.description, error.name) for error in overrides.errors]
+    return sorted(table, key=lambda row: (row[0], -len(row[1]), row[1]))
+
+
+def _string_assignment(head: str, value: str, indent: int) -> str:
+    """``head + "value"`` as ruff formats it: one line, else a parenthesized literal, split at spaces if needed."""
+    pad = " " * indent
+    literal = string_literal(value)
+    if display_width(f"{pad}{head}{literal}") <= LINE_LENGTH:
+        return f"{pad}{head}{literal}\n"
+    inner = pad + "    "
+    if display_width(inner + literal) <= LINE_LENGTH:
+        return f"{pad}{head}(\n{inner}{literal}\n{pad})\n"
+    chunks: list[str] = []
+    current = ""
+    for word in value.split(" "):
+        candidate = f"{current} {word}" if current else word
+        if current and display_width(inner + string_literal(candidate + " ")) > LINE_LENGTH:
+            chunks.append(current + " ")
+            current = word
+        else:
+            current = candidate
+    chunks.append(current)
+    return f"{pad}{head}(\n" + "".join(f"{inner}{string_literal(chunk)}\n" for chunk in chunks) + f"{pad})\n"
+
+
+def _error_class(name: str, parent: str, doc: str, hint: str) -> str:
+    return (
+        f"class {name}({parent}):\n"
+        + docstring(f"{doc}\n\nHint: {hint}", indent=4)
+        + "\n"
+        + _string_assignment("hint: ClassVar[str] = ", hint, 4)
+    )
+
+
+_TELEGRAM_ERROR_BODY = '''
+    hint: ClassVar[str] = {hint}
+    """What to do about this error; the exception message ends with it."""
+
+    error_code: int
+    """``error_code`` of the answer (the HTTP status)."""
+    description: str
+    """``description`` of the answer, as Telegram sent it."""
+    parameters: ResponseParameters | None
+    """``parameters`` of the answer, if Telegram sent any."""
+    retry_after: int | None
+    """Seconds to wait before repeating the request (flood control), from ``parameters``."""
+    migrate_to_chat_id: int | None
+    """The new supergroup id of a group that was migrated, from ``parameters``."""
+
+    def __init__(self, error_code: int, description: str, parameters: ResponseParameters | None = None) -> None:
+        self.error_code = error_code
+        self.description = description
+        self.parameters = parameters
+        self.retry_after = None if parameters is None else parameters.retry_after
+        self.migrate_to_chat_id = None if parameters is None else parameters.migrate_to_chat_id
+        super().__init__(f"{{description}} (error_code {{error_code}}). {{self.hint}}")
+
+    def __reduce__(self) -> tuple[type[TelegramError], tuple[int, str, ResponseParameters | None]]:
+        return type(self), (self.error_code, self.description, self.parameters)
+'''
+
+_LOOKUP_FUNCTIONS = '''
+
+def error_class(error_code: int, description: str) -> type[TelegramError]:
+    """The class for an error answer: the first row of ``NAMED_ERRORS`` with this ``error_code`` whose pattern the
+    description contains (case-insensitive), else the class for the code (``ServerError`` for 500–599), else
+    ``TelegramError``.
+    """
+    text = description.lower()
+    for code, pattern, cls in NAMED_ERRORS:
+        if code == error_code and pattern in text:
+            return cls
+    if 500 <= error_code <= 599:
+        return ServerError
+    return ERROR_CLASSES.get(error_code, TelegramError)
+
+
+def error_for(error_code: int, description: str, parameters: ResponseParameters | None = None) -> TelegramError:
+    """The exception to raise for an error answer ``{"ok": false, "error_code": …, "description": …}``.
+
+    ``parameters`` is the answer's ``ResponseParameters``, if any: it fills ``retry_after`` and
+    ``migrate_to_chat_id``. The class is chosen by :func:`error_class`.
+    """
+    return error_class(error_code, description)(error_code, description, parameters)
+'''
+
+
+def _render_errors(spec: Spec, overrides: Overrides) -> str:
+    by_name = {t.name: t for t in spec.types}
+    fields = {item.name for item in by_name[RESPONSE_PARAMETERS].fields}
+    if missing := [name for name in ERROR_PARAMETERS if name not in fields]:
+        raise GenerationError(f"{RESPONSE_PARAMETERS} has no field(s) {missing} used by errors.py")
+    table = named_errors(overrides)
+    names = [base.name for base in BASE_ERRORS] + [error.name for error in overrides.errors]
+    exported = sorted([*names, "ERROR_CLASSES", "NAMED_ERRORS", "error_class", "error_for"])
+    parts = [
+        HEADER,
+        docstring(
+            "Bot API errors as exceptions (DEC-020).\n\n"
+            "``TelegramError`` has one subclass per common ``error_code`` (``BadRequest``, ``Forbidden``, …) and "
+            "named subclasses for well-known descriptions (``ChatNotFound``, ``BotBlocked``, …) from "
+            "``spec/overrides.yaml``; each message ends with a hint on what to do. :func:`error_for` builds the "
+            "exception for an error answer."
+        ),
+        "\n",
+        "from __future__ import annotations\n",
+        "\n",
+        "from collections.abc import Mapping\n",
+        "from typing import TYPE_CHECKING, ClassVar, Final\n",
+        "\n",
+        "if TYPE_CHECKING:\n",
+        f"    from tgforge._generated.types import {RESPONSE_PARAMETERS}\n",
+        "\n",
+        "__all__ = [\n",
+        *(f"    {string_literal(name)},\n" for name in exported),
+        "]\n",
+    ]
+    root, *bases = BASE_ERRORS
+    parts.append("\n\n")
+    parts.append(f"class {root.name}(Exception):\n")
+    parts.append(docstring(root.doc, indent=4))
+    parts.append(_TELEGRAM_ERROR_BODY.format(hint=string_literal(root.hint)))
+    for base in bases:
+        parts.append("\n\n")
+        parts.append(_error_class(base.name, base.parent or root.name, base.doc, base.hint))
+    for error in overrides.errors:
+        doc = f"``error_code`` {error.error_code} with a description containing “{error.description}”."
+        parts.append("\n\n")
+        parts.append(_error_class(error.name, error_parent(error.error_code), doc, error.hint))
+    parts.append("\n\n")
+    parts.append("ERROR_CLASSES: Final[Mapping[int, type[TelegramError]]] = {\n")
+    parts.extend(f"    {base.code}: {base.name},\n" for base in bases if base.code is not None)
+    parts.append("}\n")
+    parts.append(docstring(f"``error_code`` → its class; 500–599 map to ``{_SERVER_ERROR}`` in :func:`error_class`."))
+    parts.append("\n")
+    if table:
+        parts.append("NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (\n")
+        parts.extend(f"    ({code}, {string_literal(pattern)}, {name}),\n" for code, pattern, name in table)
+        parts.append(")\n")
+    else:
+        parts.append("NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = ()\n")
+    parts.append(
+        docstring(
+            "``(error_code, description pattern, class)`` in lookup order: per code, longer patterns first, so the "
+            "most specific one wins."
+        )
+    )
+    parts.append(_LOOKUP_FUNCTIONS)
+    source = "".join(parts)
+    if max(display_width(line) for line in source.splitlines()) > LINE_LENGTH:
+        raise GenerationError("errors.py: generated line too long")
+    return source
+
+
 def _render_init(spec: Spec) -> str:
     return (
         HEADER
@@ -1003,8 +1272,12 @@ def _render_init(spec: Spec) -> str:
     )
 
 
-def render(spec: Spec) -> dict[str, bytes]:
-    """Every file of the generated package: path relative to the package directory → UTF-8 bytes with LF."""
+def render(spec: Spec, overrides: Overrides | None = None) -> dict[str, bytes]:
+    """Every file of the generated package: path relative to the package directory → UTF-8 bytes with LF.
+
+    ``overrides`` is ``spec/overrides.yaml`` (DEC-020); ``None`` means an empty one.
+    """
+    overrides = Overrides() if overrides is None else overrides
     modules = {
         "__init__.py": _render_init(spec),
         "enums.py": _render_enums(spec),
@@ -1013,6 +1286,10 @@ def render(spec: Spec) -> dict[str, bytes]:
     }
     if any(t.name == UPDATE_TYPE for t in spec.types):  # small test specs may have no Update; the real one has
         modules["updates.py"] = _render_updates(spec)
+    if any(t.name == RESPONSE_PARAMETERS for t in spec.types):  # likewise for ResponseParameters and errors.py
+        modules["errors.py"] = _render_errors(spec, overrides)
+    elif overrides.errors:
+        raise GenerationError(f"overrides.yaml names errors, but the spec has no {RESPONSE_PARAMETERS} type")
     return {path: modules[path].encode("utf-8") for path in sorted(modules)}
 
 
@@ -1031,14 +1308,16 @@ def write_package(files: dict[str, bytes], out: Path) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """CLI: ``python -m codegen.generator --spec spec/bot_api.json --out src/tgforge/_generated``."""
+    """CLI: ``python -m codegen.generator --spec spec/bot_api.json --out src/tgforge/_generated [--overrides F]``."""
     cli = argparse.ArgumentParser(prog="codegen.generator", description="Generate tgforge code from bot_api.json.")
     cli.add_argument("--spec", type=Path, required=True, help="spec file produced by codegen.parser")
     cli.add_argument("--out", type=Path, required=True, help="package directory to write")
+    cli.add_argument("--overrides", type=Path, help="overrides file (default: overrides.yaml next to the spec)")
     args = cli.parse_args(argv)
     try:
-        files = render(decode(args.spec.read_bytes()))
-    except (OSError, msgspec.DecodeError, GenerationError) as error:
+        spec = decode(args.spec.read_bytes())
+        files = render(spec, overrides_load(args.overrides or args.spec.with_name("overrides.yaml")))
+    except (OSError, msgspec.DecodeError, GenerationError, OverridesError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
     write_package(files, args.out)

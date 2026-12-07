@@ -1,0 +1,146 @@
+# Human edits applied by codegen.generator on top of spec/bot_api.json (DEC-001).
+# Schema: codegen/overrides.py. Unknown keys fail generation.
+
+# Named errors for src/tgforge/_generated/errors.py (DEC-020).
+# - name: class name; its base is the class for error_code (400 -> BadRequest, 403 -> Forbidden, ...).
+# - description: lower-case text the description Telegram sends must contain (case-insensitive);
+#   for one error_code the longest matching description wins.
+# - hint: one line telling the developer what to do; it is part of the exception message.
+errors:
+  # --- 400 Bad Request -------------------------------------------------------------------------------------------
+  - name: ChatNotFound
+    error_code: 400
+    description: "chat not found"
+    hint: >-
+      The chat_id is wrong, or the bot is not in that chat (never added or removed); a user must start the bot
+      before it can write to them.
+  - name: UserNotFound
+    error_code: 400
+    description: "user not found"
+    hint: >-
+      The user_id is wrong or unknown to the bot: take ids from updates the bot received, not from other bots or
+      clients.
+  - name: ChatMigrated
+    error_code: 400
+    description: "group chat was upgraded to a supergroup chat"
+    hint: >-
+      The group became a supergroup: use error.migrate_to_chat_id as the new chat_id and store it instead of the old
+      one.
+  - name: MessageNotModified
+    error_code: 400
+    description: "message is not modified"
+    hint: >-
+      The new text, entities and reply markup equal the current ones: skip the edit when nothing changed, or ignore
+      this error.
+  - name: MessageToEditNotFound
+    error_code: 400
+    description: "message to edit not found"
+    hint: >-
+      The message was deleted or the chat_id / message_id pair is wrong: send a new message instead of editing.
+  - name: MessageCantBeEdited
+    error_code: 400
+    description: "message can't be edited"
+    hint: >-
+      Bots can edit only their own messages (and inline messages sent via them), within the limits of editMessage*:
+      send a new message instead.
+  - name: MessageToDeleteNotFound
+    error_code: 400
+    description: "message to delete not found"
+    hint: >-
+      The message is already deleted or the chat_id / message_id pair is wrong; usually safe to ignore when cleaning
+      up.
+  - name: MessageCantBeDeleted
+    error_code: 400
+    description: "message can't be deleted"
+    hint: >-
+      The message is too old to delete (48 hours for most messages) or the bot lacks the can_delete_messages
+      administrator right in this chat; see deleteMessage.
+  - name: ReplyMessageNotFound
+    error_code: 400
+    description: "message to be replied not found"
+    hint: >-
+      The message to reply to was deleted or is in another chat: check reply_parameters, or set
+      allow_sending_without_reply=True to send anyway.
+  - name: MessageTextIsEmpty
+    error_code: 400
+    description: "message text is empty"
+    hint: >-
+      Pass non-empty text: after parse_mode is applied, the text must still contain at least one visible character.
+  - name: MessageIsTooLong
+    error_code: 400
+    description: "message is too long"
+    hint: >-
+      Message text is limited to 4096 characters (captions to 1024) after entity parsing: split it into several
+      messages.
+  - name: CantParseEntities
+    error_code: 400
+    description: "can't parse entities"
+    hint: >-
+      The text is not valid for parse_mode: escape <, > and & in HTML (special characters in MarkdownV2) and close
+      every tag; the description names the byte offset.
+  - name: QueryIsTooOld
+    error_code: 400
+    description: "query is too old"
+    hint: >-
+      The callback or inline query was answered too late or more than once: answer it right away, before any slow
+      work, and only once.
+  - name: WrongFileIdentifier
+    error_code: 400
+    description: "wrong file identifier/http url specified"
+    hint: >-
+      The file_id is malformed or belongs to another bot, or Telegram could not download the URL: upload the file
+      itself with InputFile.
+  - name: ButtonDataInvalid
+    error_code: 400
+    description: "button_data_invalid"
+    hint: >-
+      callback_data must be 1-64 bytes in UTF-8: shorten it, or keep the payload elsewhere and put only a key into
+      the button.
+  - name: NotEnoughRights
+    error_code: 400
+    description: "not enough rights"
+    hint: >-
+      The bot lacks a right this call needs: make it an administrator with that right, or relax the chat's member
+      permissions.
+  # --- 403 Forbidden ---------------------------------------------------------------------------------------------
+  - name: BotBlocked
+    error_code: 403
+    description: "bot was blocked by the user"
+    hint: >-
+      The user blocked the bot: stop sending to them (mark them inactive) until they unblock it, which a
+      my_chat_member update reports.
+  - name: BotKicked
+    error_code: 403
+    description: "bot was kicked from"
+    hint: >-
+      The bot was removed from this chat: stop sending there until it is added back, which a my_chat_member update
+      reports.
+  - name: BotNotMember
+    error_code: 403
+    description: "bot is not a member of"
+    hint: >-
+      Add the bot to the chat first (as an administrator to post in a channel), then retry.
+  - name: CantInitiateConversation
+    error_code: 403
+    description: "bot can't initiate conversation with a user"
+    hint: >-
+      Bots cannot write first: the user must open the bot and press Start (send /start) before the bot can message
+      them.
+  - name: UserDeactivated
+    error_code: 403
+    description: "user is deactivated"
+    hint: >-
+      The user's account was deleted: remove them from your recipients.
+  # --- 409 Conflict ----------------------------------------------------------------------------------------------
+  - name: TerminatedByOtherGetUpdates
+    error_code: 409
+    description: "terminated by other getupdates request"
+    hint: >-
+      Another process is polling with the same token: run exactly one instance of the bot, or revoke the token in
+      @BotFather if you do not know where the other one runs.
+  - name: WebhookActive
+    error_code: 409
+    description: "can't use getupdates method while webhook is active"
+    hint: >-
+      A webhook is set for this bot: call delete_webhook before long polling, or keep receiving updates through the
+      webhook.

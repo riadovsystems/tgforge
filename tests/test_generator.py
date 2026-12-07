@@ -22,6 +22,7 @@ from codegen.generator import (
     snake_case,
     string_literal,
 )
+from codegen.overrides import load as load_overrides
 from codegen.spec import ArrayOf, Field, OneOf, Primitive, TypeName, TypeRef, decode
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -278,7 +279,8 @@ def test_cli_writes_package(tmp_path: Path) -> None:
     keep = out / "hand_written.py"
     keep.write_bytes(b"Y = 2\n")
     assert main(["--spec", str(SPEC), "--out", str(out)]) == 0
-    files = render(decode(SPEC.read_bytes()))
+    files = render(decode(SPEC.read_bytes()), load_overrides(SPEC.with_name("overrides.yaml")))
+    assert "errors.py" in files
     for path, data in files.items():
         assert (out / path).read_bytes() == data
     assert not stale.exists()
