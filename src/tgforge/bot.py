@@ -243,7 +243,10 @@ class _BotCore:
                     "getUpdates: update %d is returned without a kind, it failed to decode: %s", update_id, reason
                 )
                 updates.append(Update(update_id=update_id))
-            self._on_undecodable_update(msgspec.json.decode(raw), error)
+            try:
+                self._on_undecodable_update(msgspec.json.decode(raw), error)
+            except Exception:  # the batch must still be returned, or the offset could never advance (DEC-029)
+                _logger.exception("getUpdates: _on_undecodable_update failed")
         return updates
 
     def _on_undecodable_update(self, raw: Any, error: msgspec.DecodeError) -> None:

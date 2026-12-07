@@ -898,7 +898,8 @@ each entry with the `Update` decoder (`dec_hook` as usual). For an entry that fa
   token redacted; the payload itself is not logged (user data);
 - the raw entry (decoded as plain JSON, normally a `dict`) and the `msgspec.ValidationError` go to
   `_BotCore._on_undecodable_update(raw, error)`, a private no-op that the stage 5 dispatcher overrides to report it.
-  It is called for skipped entries too, so no payload is lost.
+  It is called for skipped entries too, so no payload is lost. Exceptions from the hook are logged and contained; the
+  batch is still returned (`BaseException` such as `KeyboardInterrupt` still propagates).
 
 A result that is not a JSON array still raises, as for any method. `call("getUpdates")` returns plain JSON (DEC-028)
 and is not affected. The hook is synchronous for both bots: it runs inside the shared, I/O-free `_parse` (DEC-024).

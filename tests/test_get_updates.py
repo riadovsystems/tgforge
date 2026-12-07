@@ -5,6 +5,7 @@ Every test runs against both ``Bot`` and ``SyncBot`` through the ``flavor`` fixt
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 from pathlib import Path
@@ -137,3 +138,31 @@ def test_call_get_updates_returns_plain_json(flavor: Flavor, hook_calls: list[tu
     result = flavor.run_one(answer("get_updates_unknown_member_status.json"), lambda bot: bot.call("getUpdates"))
     assert result == recorded_result("get_updates_unknown_member_status.json")
     assert hook_calls == []
+
+
+def test_hook_exception_is_logged_and_the_batch_returned(flavor: Flavor, caplog: pytest.LogCaptureFixture) -> None:
+    def failing_hook(self: object, raw: Any, error: Exception) -> None:
+        raise RuntimeError("hook failed")
+
+    bot_class = type("FailingHookBot", (flavor.bot_class,), {"_on_undecodable_update": failing_hook})
+    transport_class = httpx.MockTransport
+    bot = bot_class(TOKEN, transport=transport_class(answer("get_updates_unknown_member_status.json")))
+    caplog.set_level(logging.WARNING, logger="tgforge.bot")
+    if flavor.is_async:
+
+        async def main() -> list[Update]:
+            async with bot:
+                return await bot.get_updates()
+
+        updates = asyncio.run(main())
+    else:
+        with bot:
+            updates = bot.get_updates()
+
+    assert [update.update_id for update in updates] == [918273650, 918273651, 918273652]
+    assert updates[1] == Update(update_id=918273651)
+    errors = [record for record in caplog.records if record.levelno == logging.ERROR]
+    assert len(errors) == 1
+    assert "_on_undecodable_update failed" in errors[0].getMessage()
+    assert errors[0].exc_info is not None
+    assert isinstance(errors[0].exc_info[1], RuntimeError)
