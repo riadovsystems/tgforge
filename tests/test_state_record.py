@@ -14,9 +14,9 @@ class Step(StrEnum):
     NAME = "ask_name"
 
 
-def test_key_is_bare_chat_and_user() -> None:
-    assert state_key(-1001234, 42) == "-1001234:42"
-    assert state_key(42, 42) == "42:42"
+def test_key_is_bare_bot_chat_and_user() -> None:
+    assert state_key(777, -1001234, 42) == "777:-1001234:42"
+    assert state_key(777, 42, 42) == "777:42:42"
 
 
 def test_encoded_record_is_compact_versioned_json() -> None:

@@ -121,8 +121,8 @@ publishes to PyPI via Trusted Publishing (DEC-002 for version numbers).
    `secret_token` and a stdlib `run_webhook` (DEC-048); the `answer_widget` shortcut.
 6. **State and context** — `bot.state(...)`, `ctx` by signature, `bot.data`, memory/sqlite/redis storages
    (DEC-067 … DEC-072).
-7. **Conveniences** — state fixes (bot id in the key, lazy `AsyncBot` lock; DEC-082, DEC-083), then the core and
-   everyday lists above (DEC-084 … DEC-096).
+7. **Conveniences** — state fixes (bot id in the key; the lazy `AsyncBot` lock withdrawn; DEC-082, DEC-097), then
+   the core and everyday lists above (DEC-084 … DEC-096).
 8. **Agent experience** — `llms.txt`, `AGENTS.md` completed, CLI `doc`, `MockBot`, examples in CI.
 9. **Docs site** — MkDocs Material from docstrings + `llms.txt`.
 10. **Auto-update** — daily parser → PR; first generated release `X.Y.0`.

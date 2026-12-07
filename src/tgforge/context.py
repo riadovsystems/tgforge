@@ -50,6 +50,12 @@ class Context(Generic[_BotT]):
     Annotate it with the bot it comes from, ``ctx: Context[Bot]`` or ``ctx: Context[AsyncBot]``, to type
     :attr:`bot`; an unannotated ``ctx`` works the same. Every attribute is read-only. Built by the bot for each update;
     user code does not construct it.
+
+    On ``AsyncBot`` declaring ``ctx`` serializes the updates of one author in one chat: the per-key state lock is
+    awaited when the ``ctx`` is handed over, since :attr:`state` and :attr:`data` are attributes and cannot await a
+    lock another task holds (DEC-078, DEC-097). Long work belongs in ``bot.run_in_background()`` (stage 7, DEC-094),
+    which holds no lock; a handler that needs only the user reads ``message.from_user`` (``query.from_user``, …) and
+    does not declare ``ctx``. On ``Bot`` the lock is taken only at the first state access.
     """
 
     __slots__ = ("_bot", "_chat", "_session", "_update", "_user")
@@ -100,7 +106,8 @@ class Context(Generic[_BotT]):
         error handler that declared it (DEC-076).
 
         From that first read to the save, another update of the same user in the same chat that uses state waits
-        (DEC-072); on ``AsyncBot`` the wait starts when ``ctx`` is handed over, whatever the storage (DEC-078).
+        (DEC-072); on ``AsyncBot`` the wait starts when ``ctx`` is handed over, whatever the storage (DEC-078,
+        DEC-097).
         ``bot.state(...)`` never waits, and what it writes meanwhile is overwritten if this session changes anything.
         """
         return self._require_session().state

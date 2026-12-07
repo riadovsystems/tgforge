@@ -2994,7 +2994,7 @@ take the lock at a read (the maintainer chose lazy reads for `MemoryStorage`, DE
 handler (a second update could read the stored record while the error handler still looks at the unsaved one, and on
 `Bot` the error handler's own lazy read would take the lock again).
 
-→ On `AsyncBot` the lock is taken lazily at a real state access, like on `Bot` (DEC-083).
+→ DEC-083 (a lazy lock on `AsyncBot`) was withdrawn; the handover-time lock above stands (DEC-097).
 
 ## DEC-079. `SqliteStorage`: one lazily opened connection behind a lock, one table checked by its columns, expiry stored per row — `active`
 
@@ -3123,7 +3123,7 @@ would otherwise read and overwrite each other's dialogs for the same user in the
 the whole token in the key (a secret in the database); the bot's username (changes; needs `get_me()` before the first
 state access).
 
-## DEC-083. `AsyncBot` takes the per-key state lock lazily, like `Bot` — `active`
+## DEC-083. `AsyncBot` takes the per-key state lock lazily, like `Bot` — `replaced by DEC-097`
 
 Maintainer decision (2026-12-08), first item of stage 7. Replaces the `AsyncBot` part of DEC-078's "When it is taken";
 everything else in DEC-070, DEC-072, DEC-076 and DEC-078 stands.
@@ -3141,6 +3141,8 @@ the optional argument into a hidden performance switch.
 
 **Rejected.** Keeping DEC-078's handover-time lock on `AsyncBot` (above); dropping the lock or the rollback (DEC-072,
 DEC-070).
+
+→ Withdrawn: no sound lazy lock exists on `AsyncBot` without a new dependency; DEC-078 stands (DEC-097).
 
 ## DEC-084. Bot defaults: `parse_mode`, `link_preview`, `link_preview_options`, `protect_content`, `disable_notification` — `active`
 
@@ -3404,3 +3406,46 @@ only `button()` checks the 64-byte limit (DEC-095). `@bot.on_album` is replaced 
 payload, a random sample, stats), opt-in, after the pilot bot (stage 11). Not part of `broadcast()`.
 
 **Reason.** Fewer, sharper conveniences; the dropped ones are covered by existing parts.
+
+## DEC-097. DEC-083 withdrawn: `AsyncBot` keeps the handover-time state lock of DEC-078 — `active`
+
+Maintainer decision (2026-12-08), first item of stage 7. Replaces DEC-083; DEC-078 stands as written.
+
+**Rule.** On `AsyncBot` the per-key state lock is still awaited when the update's `ctx` is handed to a middleware, the
+handler or the error handler, or its session to a `state=` check (DEC-078): declaring `ctx` serializes the updates of
+one author in one chat. This is documented where users meet it (the README lock paragraph and the `Context`
+docstring), with the ways out: long work goes to `bot.run_in_background()` (DEC-094), which holds no lock, and a handler
+that needs only the user reads `message.from_user` (`query.from_user`, …) instead of declaring `ctx`.
+
+**Reason.** `ctx.state` / `ctx.data` are attributes, so they cannot `await`. On `AsyncBot` the property runs on the
+event loop; when another task holds the key's lock it can only block the loop (a deadlock: the holder needs the loop),
+fail, or go on without the lock. At handover it is unknown whether the handler will touch state. Over an `AsyncStorage`
+or a blocking storage the record is also read at handover (DEC-076); a lazy lock would need a lazy read, which an
+attribute cannot do either, and a read at handover without the lock may be stale. So every lazy design either weakens
+DEC-072 (two state-using updates of one key never interleave) or needs a new dependency.
+
+**Rejected.** A `greenlet` bridge (the chain runs in a greenlet and an attribute switches to the loop to await the lock
+and the read: sound and transparent, but a required C-extension dependency and a harder dispatch); failing the update
+when the lock is contended (no interleaving, but the update is lost; DEC-078 rejected it); restarting the update after
+waiting (whatever the handler did before touching state, such as a sent message, happens twice); an opt-in declaration
+such as `uses_state=True` on the handler (a public API change, and an undeclared access would still have to fail);
+guessing from the handler's code whether it uses state (`ctx` passed to helpers escapes it).
+
+## DEC-098. The bot id is read from the token when the bot is created — `active`
+
+Implements DEC-082 (backlog item "State fixes").
+
+**Rule.** `Bot(...)` and `AsyncBot(...)` read the bot id when they are constructed, whether or not state is ever used:
+the part of the token before the first `:`, ASCII digits only (no sign, no spaces), kept as an `int` in the private
+`_bot_id`. A token without a `:` or without such an id is a `ValueError`, a token that is not a `str` a `TypeError`;
+neither message contains the token (DEC-032). The secret part after `:` is not checked (it may even be empty).
+`tgforge.state._record.state_key(bot_id, chat_id, user_id)` builds every key: the session's, `state=`'s, the per-key
+lock's and `bot.state(...)`'s. No public `bot_id` attribute is added (`get_me().id` is the API's own).
+
+**Reason.** Checking only at the first state access would let a mistyped token pass until a user reaches a dialog,
+then fail inside a handler; every real token has the id, so the early check costs nothing. A malformed token would fail
+at the first request anyway.
+
+**Rejected.** Checking lazily at the first state access (late, inside a handler); `int()` on the id part (accepts
+`" 12"`, `"+12"`, `"1_2"` and non-ASCII digits, so two spellings of one id could make two keys); a public `bot_id`
+property (an API addition not asked for).

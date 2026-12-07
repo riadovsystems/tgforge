@@ -15,7 +15,7 @@ from typing import Any
 
 import msgspec
 import pytest
-from conftest import Flavor
+from conftest import BOT_ID, TOKEN, Flavor
 
 from tgforge._generated.types import Update, dec_hook
 from tgforge.bot import AsyncBot, Bot
@@ -25,7 +25,7 @@ from tgforge.state import MemoryStorage
 UPDATES = Path(__file__).resolve().parent / "fixtures" / "updates"
 
 TARAS = 384719265
-KEY = f"{TARAS}:{TARAS}"
+KEY = f"{BOT_ID}:{TARAS}:{TARAS}"
 """The storage key of the private message sample: Taras in his private chat."""
 
 
@@ -174,7 +174,7 @@ def run_state(bot: Bot | AsyncBot) -> Any:
 @pytest.mark.parametrize("make_storage", [CountingAsyncStorage, BlockingStorage])
 def test_a_dialog_on_async_bot_over_an_async_and_a_blocking_storage(make_storage: type[Any]) -> None:
     storage = make_storage()
-    bot = AsyncBot("1:A", storage=storage)
+    bot = AsyncBot(TOKEN, storage=storage)
     on_message(bot, dialog)
     dispatch(bot, sample("message_private.json", "/start"))
     dispatch(bot, sample("message_private.json", "Taras"))
@@ -204,7 +204,7 @@ def test_a_ctx_not_used_for_state(bot: Bot | AsyncBot, storage: CountingStorage)
 def test_a_ctx_not_used_for_state_on_async_bot_over_an_awaited_storage(make_storage: type[Any]) -> None:
     """An ``AsyncStorage`` or a threaded one cannot be read in a property: read once before ``ctx`` is handed over."""
     storage = make_storage()
-    bot = AsyncBot("1:A", storage=storage)
+    bot = AsyncBot(TOKEN, storage=storage)
     on_message(bot, lambda message, ctx: None)
     dispatch(bot, sample("message_private.json"))
     assert storage.inner.calls == ["get"]

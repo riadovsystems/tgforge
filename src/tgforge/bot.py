@@ -251,6 +251,22 @@ def _method_name(method: str) -> str:
     return method
 
 
+def _bot_id(token: object) -> int:
+    """The bot's numeric id: the part of ``token`` before the first ``:`` (public; part of every state key, DEC-082).
+
+    Raises ``TypeError`` for a token that is not a ``str`` and ``ValueError`` for one without an integer id; the
+    message never contains the token.
+    """
+    if not isinstance(token, str):
+        raise TypeError(f"token must be a str, not {type(token).__name__}")
+    bot_id, colon, _ = token.partition(":")
+    if not colon or not bot_id.isascii() or not bot_id.isdigit():
+        raise ValueError(
+            "token must be the bot token from @BotFather, '<bot id>:<secret>' with an integer bot id before the ':'"
+        )
+    return int(bot_id)
+
+
 class _BotCore:
     """Request building and answer parsing shared by :class:`Bot` and :class:`AsyncBot`; no I/O here (DEC-024).
 
@@ -281,6 +297,7 @@ class _BotCore:
             raise ValueError(f"connect_backoff must be a number of seconds >= 0, not {connect_backoff!r}")
         self._connect_retries = connect_retries
         self._connect_backoff = float(connect_backoff)
+        self._bot_id = _bot_id(token)
         self._token = token
         self._base_url = base_url.rstrip("/")
         self._owns_client = client is None
@@ -323,7 +340,7 @@ class _BotCore:
                     f"this {type(obj).__name__} has no state: it has no user, or it was sent on behalf of a chat "
                     "(sender_chat is set); state belongs to a user in a chat"
                 )
-            return state_key(*parts)
+            return state_key(self._bot_id, *parts)
         if user_id is None:
             if chat_id is not None:
                 raise TypeError("bot.state(chat_id=…) needs user_id= too: state belongs to a user in a chat")
@@ -331,7 +348,7 @@ class _BotCore:
         for name, value in (("user_id", user_id), ("chat_id", chat_id)):
             if value is not None and (isinstance(value, bool) or not isinstance(value, int)):
                 raise TypeError(f"bot.state() {name}= must be an int, not {type(value).__name__}")
-        return state_key(user_id if chat_id is None else chat_id, user_id)
+        return state_key(self._bot_id, user_id if chat_id is None else chat_id, user_id)
 
     def _request(self, method: str, params: dict[str, Any], client_timeout: httpx.Timeout) -> _Request:
         """URL, body, headers and timeouts of a call of ``method`` with wire-named ``params``.
@@ -481,7 +498,8 @@ class _BotCore:
 class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
     """A Telegram bot: every Bot API method as a plain method (``bot.send_message(chat_id, "Hi")``).
 
-    ``token`` is the token from @BotFather. ``base_url`` points to a local Bot API server if you run one.
+    ``token`` is the token from @BotFather (``ValueError`` without an integer bot id before its ``:``, DEC-098).
+    ``base_url`` points to a local Bot API server if you run one.
     By default the bot creates its own ``httpx.Client`` and closes it in :meth:`close_client`; pass ``client=`` to use
     your own ``httpx.Client`` (proxies, limits, timeouts; you close it) or ``transport=`` to give the bot's client a
     custom ``httpx.BaseTransport`` (e.g. ``httpx.MockTransport`` in tests). With ``asyncio``, use :class:`AsyncBot`:

@@ -1,7 +1,7 @@
 """The state record format tgforge writes into storages: versioned JSON (DEC-069, DEC-071, DEC-074).
 
-A storage sees only the key (``"<chat_id>:<user_id>"``, no prefix) and the encoded bytes; everything about the record
-lives here, so a custom storage stays three methods and a format change never touches a storage.
+A storage sees only the key (``"<bot_id>:<chat_id>:<user_id>"``, no prefix, DEC-082) and the encoded bytes; everything
+about the record lives here, so a custom storage stays three methods and a format change never touches a storage.
 
 Encoded record (compact JSON object)::
 
@@ -41,9 +41,10 @@ class Record(msgspec.Struct, kw_only=True):
     """Fields of the stored record this tgforge does not know (written by a newer one), written back unchanged."""
 
 
-def state_key(chat_id: int, user_id: int) -> str:
-    """The storage key of ``(chat_id, user_id)`` (DEC-068): ``"<chat_id>:<user_id>"``, with no prefix."""
-    return f"{chat_id}:{user_id}"
+def state_key(bot_id: int, chat_id: int, user_id: int) -> str:
+    """The storage key of ``(chat_id, user_id)`` of the bot ``bot_id`` (DEC-068, DEC-082):
+    ``"<bot_id>:<chat_id>:<user_id>"``, with no prefix."""
+    return f"{bot_id}:{chat_id}:{user_id}"
 
 
 def dump_record(record: Record) -> bytes:

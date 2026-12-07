@@ -23,6 +23,9 @@ from tgforge.bot import AsyncBot, Bot
 pytest.register_assert_rewrite("storage_contract")
 
 TOKEN = "123456789:AAH-secret-token-value_xyz"  # noqa: S105 (a fake token)
+BOT_ID = 123456789  # the part of TOKEN before ":", in every state key (DEC-082)
+OTHER_TOKEN = "987654321:AAH-another-bot-secret"  # noqa: S105 (a second fake bot sharing a storage, DEC-082)
+OTHER_BOT_ID = 987654321
 
 RESPONSES = Path(__file__).parent / "fixtures" / "responses"
 

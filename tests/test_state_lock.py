@@ -15,7 +15,7 @@ from typing import Any
 
 import msgspec
 import pytest
-from conftest import TOKEN, Flavor
+from conftest import BOT_ID, TOKEN, Flavor
 from test_polling import Script, batch, message, poll
 from test_workers import WAIT, Active, Meeting
 
@@ -26,7 +26,7 @@ from tgforge.state._lock import AsyncKeyLocks, SyncKeyLocks
 
 TARAS = 384719265
 OLENA = 502231877
-KEY = f"{TARAS}:{TARAS}"
+KEY = f"{BOT_ID}:{TARAS}:{TARAS}"
 
 
 def by(update_id: int, user_id: int, text: str = "hi") -> dict[str, Any]:

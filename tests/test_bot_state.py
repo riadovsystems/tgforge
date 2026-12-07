@@ -16,7 +16,7 @@ from typing import Any
 
 import msgspec
 import pytest
-from conftest import Flavor
+from conftest import BOT_ID, OTHER_BOT_ID, OTHER_TOKEN, TOKEN, Flavor
 
 from tgforge._generated.handlers import CHAT_PATHS, SENDER_CHAT_PATHS, USER_PATHS
 from tgforge._generated.types import Update, dec_hook
@@ -92,9 +92,62 @@ def test_a_group_and_a_private_chat_of_one_user_keep_separate_states(bot: Bot | 
     assert run(bot.state(private).get()) == "in_private"
 
 
-def test_the_storage_key_is_chat_then_user(bot: Bot | AsyncBot, storage: MemoryStorage) -> None:
+def test_the_storage_key_is_bot_then_chat_then_user(bot: Bot | AsyncBot, storage: MemoryStorage) -> None:
     run(bot.state(payload("message_with_from.json")).set("x"))
-    assert storage.get(f"{GROUP}:{TARAS}") is not None
+    assert storage.get(f"{BOT_ID}:{GROUP}:{TARAS}") is not None
+
+
+def test_bot_state_and_the_session_share_one_key(bot: Bot | AsyncBot, storage: MemoryStorage) -> None:
+    def handle(message: Any, ctx: Any) -> None:
+        ctx.state = "from_session"
+
+    async def async_handle(message: Any, ctx: Any) -> None:
+        handle(message, ctx)
+
+    bot.on_message()(async_handle if isinstance(bot, AsyncBot) else handle)
+    update = msgspec.json.decode((UPDATES / "message_with_from.json").read_bytes(), type=Update, dec_hook=dec_hook)
+    run(bot._dispatch(update))
+    assert list(storage._records) == [f"{BOT_ID}:{GROUP}:{TARAS}"]
+    assert run(bot.state(payload("message_with_from.json")).get()) == "from_session"
+    assert run(bot.state(user_id=TARAS, chat_id=GROUP).get()) == "from_session"
+
+
+def test_two_bots_on_one_memory_storage_never_see_each_others_state(flavor: Flavor, storage: MemoryStorage) -> None:
+    first = flavor.make(storage=storage)
+    second = flavor.bot_class(OTHER_TOKEN, storage=storage)
+    run(first.state(user_id=TARAS).set("first"))
+    run(first.state(user_id=TARAS).update_data(owner="first"))
+    assert run(second.state(user_id=TARAS).get()) is None
+    assert run(second.state(user_id=TARAS).get_data()) == {}
+    run(second.state(user_id=TARAS).set("second"))
+    run(second.state(user_id=TARAS).clear())
+    assert run(first.state(user_id=TARAS).get()) == "first"
+    assert run(first.state(user_id=TARAS).get_data()) == {"owner": "first"}
+    run(second.state(user_id=TARAS).set("second"))
+    assert sorted(storage._records) == [f"{BOT_ID}:{TARAS}:{TARAS}", f"{OTHER_BOT_ID}:{TARAS}:{TARAS}"]
+    flavor.close(first)
+    flavor.close(second)
+
+
+@pytest.mark.parametrize(
+    "token", ["", "AAH-x", ":AAH-x", "12a:AAH-x", "-12:AAH-x", "+12:AAH-x", " 12:AAH-x", "1.5:AAH-x", "١٢:AAH-x"]
+)
+def test_a_token_without_an_integer_bot_id_is_rejected(flavor: Flavor, token: str) -> None:
+    with pytest.raises(ValueError, match="integer bot id before the ':'") as info:
+        flavor.bot_class(token)
+    if token:
+        assert token not in str(info.value)  # the token never appears in an error (DEC-032)
+
+
+def test_a_token_that_is_not_a_str_is_rejected(flavor: Flavor) -> None:
+    with pytest.raises(TypeError, match="token must be a str, not bytes"):
+        flavor.bot_class(TOKEN.encode())  # type: ignore[arg-type]
+
+
+def test_a_token_without_a_secret_part_still_has_its_id(flavor: Flavor) -> None:
+    bot = flavor.bot_class("42:")
+    assert run(bot.state(user_id=TARAS).get()) is None  # constructed; the key is "42:…"
+    flavor.close(bot)
 
 
 @pytest.mark.parametrize(
@@ -143,14 +196,14 @@ def test_kinds_sharing_a_payload_type_share_the_key_paths() -> None:
 def test_the_handle_type_and_repr(flavor: Flavor, bot: Bot | AsyncBot) -> None:
     handle = bot.state(user_id=TARAS, chat_id=GROUP)
     assert type(handle) is (AsyncStateHandle if flavor.is_async else StateHandle)
-    assert repr(handle) == f"{type(handle).__name__}(key='{GROUP}:{TARAS}')"
+    assert repr(handle) == f"{type(handle).__name__}(key='{BOT_ID}:{GROUP}:{TARAS}')"
 
 
 def test_a_missing_key_has_no_state_and_empty_data(bot: Bot | AsyncBot, storage: MemoryStorage) -> None:
     handle = bot.state(user_id=TARAS)
     assert run(handle.get()) is None
     assert run(handle.get_data()) == {}
-    assert storage.get(f"{TARAS}:{TARAS}") is None  # reading writes nothing
+    assert storage.get(f"{BOT_ID}:{TARAS}:{TARAS}") is None  # reading writes nothing
 
 
 def test_values_are_visible_through_a_second_handle(bot: Bot | AsyncBot) -> None:
@@ -182,7 +235,7 @@ def test_clear_removes_state_and_data(bot: Bot | AsyncBot, storage: MemoryStorag
     run(handle.clear())
     assert run(handle.get()) is None
     assert run(handle.get_data()) == {}
-    assert storage.get(f"{TARAS}:{TARAS}") is None
+    assert storage.get(f"{BOT_ID}:{TARAS}:{TARAS}") is None
     run(handle.clear())  # clearing a missing key is fine
 
 
@@ -197,7 +250,7 @@ def test_an_empty_state_clears_the_state_and_keeps_the_data(
     assert run(handle.get()) is None
     assert run(handle.get_data()) == {"a": 1}
     run(handle.set_data({}))
-    assert storage.get(f"{TARAS}:{TARAS}") is None  # nothing left: the key is deleted, not written empty
+    assert storage.get(f"{BOT_ID}:{TARAS}:{TARAS}") is None  # nothing left: the key is deleted, not written empty
 
 
 def test_a_str_enum_state_is_stored_as_its_value(bot: Bot | AsyncBot, storage: MemoryStorage) -> None:
@@ -205,7 +258,7 @@ def test_a_str_enum_state_is_stored_as_its_value(bot: Bot | AsyncBot, storage: M
     run(handle.set(Step.ASK_NAME))
     state = run(handle.get())
     assert state == "ask_name" and type(state) is str
-    assert b'"state":"ask_name"' in (storage.get(f"{TARAS}:{TARAS}") or b"")
+    assert b'"state":"ask_name"' in (storage.get(f"{BOT_ID}:{TARAS}:{TARAS}") or b"")
 
 
 def test_get_data_returns_a_copy(bot: Bot | AsyncBot) -> None:

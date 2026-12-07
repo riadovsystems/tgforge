@@ -245,7 +245,10 @@ With `workers=` above 1, two updates of the same user in the same chat that use 
 each holds an in-process lock for that key until it has been handled (the save and, after an error, the error handler
 included), while other users stay concurrent. On `Bot` the lock is taken at the first state read (`ctx.state`,
 `ctx.data` or a `state=` check); on `AsyncBot` as soon as `ctx` is handed to a middleware, the handler or the error
-handler, or a `state=` check runs, so there declaring `ctx` alone counts as using state.
+handler, or a `state=` check runs, so there declaring `ctx` alone counts as using state and serializes the updates of
+one user in one chat (`ctx.state` is an attribute and cannot await a lock another update holds). Long work belongs in
+`bot.run_in_background()` (coming in stage 7), which holds no lock, and a handler that needs only the user reads
+`message.from_user` (`query.from_user`, …) instead of declaring `ctx`.
 `bot.state(...)` takes no lock (a handler may call it for its own user): its writes go straight to the storage, and if
 an update of that user is being handled and changes `ctx.state` / `ctx.data`, its save wins. Between processes sharing
 one storage the last write wins too.
@@ -278,6 +281,10 @@ from tgforge.state.redis import AsyncRedisStorage, RedisStorage
 redis_bot = Bot(TOKEN, storage=RedisStorage(redis.Redis(host="localhost"), ttl=24 * 3600))
 async_redis_bot = AsyncBot(TOKEN, storage=AsyncRedisStorage(redis.asyncio.Redis(), prefix="shop:"))
 ```
+
+Several bots may share one storage (one SQLite file, one Redis database): every key starts with the bot's id, the part
+of the token before `:`, so their dialogs never mix (`tgforge:<bot id>:<chat id>:<user id>` in Redis). A token without
+an integer id there is a `ValueError` when the bot is created.
 
 A storage of your own is three methods over bytes, `get(key)`, `set(key, value)` and `delete(key)` (`async def` for
 `AsyncBot`): tgforge owns the record format and the key (`tgforge.state.Storage` / `AsyncStorage`).

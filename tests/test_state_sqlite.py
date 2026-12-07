@@ -14,7 +14,7 @@ from typing import Any
 
 import msgspec
 import pytest
-from conftest import Flavor
+from conftest import BOT_ID, OTHER_BOT_ID, OTHER_TOKEN, Flavor
 from storage_contract import CASES, Case, FakeClock, run_async_case, run_sync_case
 
 from tgforge._generated.types import Update, dec_hook
@@ -26,7 +26,7 @@ from tgforge.state._handle import _async_storage, _ThreadedStorage
 ROOT = Path(__file__).resolve().parent.parent
 UPDATES = Path(__file__).resolve().parent / "fixtures" / "updates"
 TARAS = 384719265
-KEY = f"{TARAS}:{TARAS}"
+KEY = f"{BOT_ID}:{TARAS}:{TARAS}"
 
 
 def files(tmp_path: Path) -> Callable[[], Path]:
@@ -162,6 +162,41 @@ def test_a_dialog_survives_a_new_bot_on_the_same_file(flavor: Flavor, tmp_path: 
         raw = storage.get(KEY)
     assert raw is not None
     assert msgspec.json.decode(raw) == {"v": 1, "state": "done", "data": {"name": "Taras", "age": 33}}
+
+
+def test_two_bots_on_one_file_never_see_each_others_state(flavor: Flavor, tmp_path: Path) -> None:
+    path = tmp_path / "shared.db"
+    with SqliteStorage(path) as first_storage, SqliteStorage(path) as second_storage:
+        first = make_dialog_bot(flavor, first_storage)
+        second = flavor.bot_class(OTHER_TOKEN, storage=second_storage)
+        second.on_message()(_second_handler(second))
+        for text in ("/start", "Taras", "33"):
+            dispatch(first, sample(text))
+        assert _value(second.state(user_id=TARAS).get()) is None  # the first bot's dialog is not the second's
+        dispatch(second, sample("/start"))
+        assert _value(first.state(user_id=TARAS).get()) == "done"
+        assert _value(second.state(user_id=TARAS).get()) == "second:/start"
+        flavor.close(first)
+        flavor.close(second)
+    assert sorted(row[0] for row in rows(path)) == [f"{BOT_ID}:{TARAS}:{TARAS}", f"{OTHER_BOT_ID}:{TARAS}:{TARAS}"]
+
+
+def _second_handler(bot: Bot | AsyncBot) -> Callable[..., Any]:
+    def handle(message: Any, ctx: Context[Any]) -> None:
+        assert ctx.state is None and ctx.data == {}
+        ctx.state = f"second:{message.text}"
+
+    if isinstance(bot, AsyncBot):
+
+        async def async_handle(message: Any, ctx: Context[Any]) -> None:
+            handle(message, ctx)
+
+        return async_handle
+    return handle
+
+
+def _value(value: Any) -> Any:
+    return asyncio.run(value) if asyncio.iscoroutine(value) else value
 
 
 def test_concurrent_writers_from_threads(tmp_path: Path) -> None:

@@ -18,7 +18,7 @@ from typing import Any
 
 import msgspec
 import pytest
-from conftest import Flavor
+from conftest import BOT_ID, OTHER_BOT_ID, OTHER_TOKEN, TOKEN, Flavor
 from storage_contract import CASES, Case, FakeClock, run_async_case, run_sync_case
 
 from tgforge._generated.types import Update, dec_hook
@@ -29,7 +29,7 @@ from tgforge.state._handle import _async_storage, _ThreadedStorage
 ROOT = Path(__file__).resolve().parent.parent
 UPDATES = Path(__file__).resolve().parent / "fixtures" / "updates"
 TARAS = 384719265
-KEY = f"{TARAS}:{TARAS}"
+KEY = f"{BOT_ID}:{TARAS}:{TARAS}"
 
 
 def _import_redis_storages() -> types.ModuleType:
@@ -367,10 +367,45 @@ def test_a_dialog_over_the_redis_storage(flavor: Flavor) -> None:
 
 def test_a_dialog_over_the_async_redis_storage() -> None:
     client = AsyncFakeRedis()
-    run_dialog(AsyncBot("1:x", storage=AsyncRedisStorage(client, ttl=3600)))
+    run_dialog(AsyncBot(TOKEN, storage=AsyncRedisStorage(client, ttl=3600)))
     raw, expires = client.sync.keys[f"tgforge:{KEY}"]
     assert expires is not None
     assert msgspec.json.decode(raw) == {"v": 1, "state": "done", "data": {"name": "Taras"}}
+
+
+def test_two_bots_on_one_redis_never_see_each_others_state(flavor: Flavor) -> None:
+    client = FakeRedis()
+    run_dialog(flavor.make(storage=RedisStorage(client)))
+    other = flavor.bot_class(OTHER_TOKEN, storage=RedisStorage(client))
+    assert _run(other.state(user_id=TARAS).get()) is None
+    other.on_message()(async_dialog if isinstance(other, AsyncBot) else dialog)
+    _dispatch(other, sample("/start"))
+    flavor.close(other)
+    states = {name: msgspec.json.decode(raw)["state"] for name, (raw, _) in client.keys.items()}
+    assert states == {
+        f"tgforge:{BOT_ID}:{TARAS}:{TARAS}": "done",
+        f"tgforge:{OTHER_BOT_ID}:{TARAS}:{TARAS}": "ask_name",
+    }
+
+
+def test_two_async_bots_on_one_async_redis_never_see_each_others_state() -> None:
+    client = AsyncFakeRedis()
+    run_dialog(AsyncBot(TOKEN, storage=AsyncRedisStorage(client, prefix="shop:")))
+    other = AsyncBot(OTHER_TOKEN, storage=AsyncRedisStorage(client, prefix="shop:"))
+    assert asyncio.run(other.state(user_id=TARAS).get()) is None
+    other.on_message()(async_dialog)
+    asyncio.run(other._dispatch(sample("/start")))
+    asyncio.run(other.close_client())
+    states = {name: msgspec.json.decode(raw)["state"] for name, (raw, _) in client.sync.keys.items()}
+    assert states == {f"shop:{BOT_ID}:{TARAS}:{TARAS}": "done", f"shop:{OTHER_BOT_ID}:{TARAS}:{TARAS}": "ask_name"}
+
+
+def _run(value: Any) -> Any:
+    return asyncio.run(value) if asyncio.iscoroutine(value) else value
+
+
+def _dispatch(bot: Bot | AsyncBot, update: Update) -> None:
+    _run(bot._dispatch(update))
 
 
 # --- options, import, packaging -------------------------------------------------------------------------------------

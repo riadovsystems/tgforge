@@ -436,20 +436,19 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `git status` clean after regenerating.
 - [ ] Stage 7 — conveniences (DEC-081 … DEC-096; ROADMAP "Conveniences": Core and Everyday, "Later" stays out).
   - [x] Split stage 7 into items: maintainer decisions recorded in DEC-081 … DEC-096 and ROADMAP.
-  - [ ] State fixes (DEC-082, DEC-083): the storage key becomes `"<bot_id>:<chat_id>:<user_id>"`, `bot_id` the part of
-    the token before the first `:` (public, never the secret part; a token whose part before `:` is not an integer is a
-    `ValueError` at construction, the DEC entry says whether only when state is used), for every storage and for
-    `bot.state(...)`, the session and the per-key lock alike (`state_key` in `tgforge.state._record` gains the bot id;
-    the redis `prefix=` stays in front). `AsyncBot` takes the per-key lock lazily like `Bot`: only at a real state
-    access (`ctx.state` / `ctx.data` read or assigned, a `state=` check), not because `ctx` was declared; the lock is
-    still held to the end of the dispatch, the save after success and no save after an exception stay (DEC-070,
-    DEC-076, DEC-078). How a property waits for an `asyncio.Lock` held by another task (it cannot `await`) is the item's
-    own DEC entry; if no sound way exists, stop and report instead of weakening DEC-072. Verified by tests: two bots
-    with different tokens on one `MemoryStorage`, one `SqliteStorage` file and one fake Redis never seeing each other's
-    state, the stored keys carrying the bot id (redis keys `tgforge:<bot_id>:…`), a token without an integer id
-    rejected, on `AsyncBot` a handler declaring `ctx` only for `ctx.user` not waiting for a concurrent update of the
-    same key while two updates both reading `ctx.state` still never interleave (barriers, `workers=2`), the existing
-    state, session and lock tests green for both bots.
+  - [x] State fixes (DEC-082, DEC-097, DEC-098): the storage key becomes `"<bot_id>:<chat_id>:<user_id>"`, `bot_id` the
+    part of the token before the first `:` (public, never the secret part; a token whose part before `:` is not an
+    integer is a `ValueError` at construction, DEC-098), for every storage and for `bot.state(...)`, the session and the
+    per-key lock alike (`state_key` in `tgforge.state._record` gains the bot id; the redis `prefix=` stays in front).
+    The lazy `AsyncBot` lock of DEC-083 is withdrawn (DEC-097: a property cannot await, and every alternative weakens
+    DEC-072 or needs a dependency); `AsyncBot` keeps DEC-078's handover-time lock, and the README lock paragraph and the
+    `Context` docstring say that declaring `ctx` on `AsyncBot` serializes the updates of one author, that long work
+    goes to `bot.run_in_background()` (holds no lock) and that a handler needing only the user reads
+    `message.from_user` without declaring `ctx`. Verified by tests: two bots with different tokens on one
+    `MemoryStorage`, one `SqliteStorage` file, one fake Redis and one fake async Redis never seeing each other's state,
+    the stored keys carrying the bot id (redis keys `tgforge:<bot_id>:…`), `bot.state(...)` and the session sharing one
+    key, a token without an integer id rejected (the token not in the message), the existing state, session and lock
+    tests green for both bots.
   - [ ] Bot defaults (DEC-084): `Bot(..., parse_mode=None, link_preview=None, link_preview_options=None,
     protect_content=None, disable_notification=None)` and the same on `AsyncBot`, keyword-only (DEC-051).
     `link_preview=False` means `LinkPreviewOptions(is_disabled=True)` (`True` the same as not given); `link_preview=`

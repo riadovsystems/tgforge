@@ -120,7 +120,7 @@ async def _run(case: Case, harness: Harness) -> None:
 
 # --- the cases -----------------------------------------------------------------------------------------------------
 
-KEY = state_key(100, 7)
+KEY = state_key(1, 100, 7)
 
 
 async def missing_key(h: Harness) -> None:
@@ -145,7 +145,7 @@ async def set_get_delete(h: Harness) -> None:
 
 async def keys_isolated(h: Harness) -> None:
     s = h.open()
-    keys = [state_key(1, 2), state_key(2, 1), state_key(1, 1), state_key(-1001, 2), state_key(2, 2)]
+    keys = [state_key(1, 1, 2), state_key(1, 2, 1), state_key(1, 1, 1), state_key(1, -1001, 2), state_key(2, 1, 2)]
     assert len(set(keys)) == len(keys)
     for index, key in enumerate(keys):
         await s.set(key, f"value {index}".encode())

@@ -375,7 +375,7 @@ class _ContextSlot:
                 self._bot._storage,
                 self._bot._state_locks,
                 None if found is None else found[0],
-                None if parts is None else state_key(*parts),
+                None if parts is None else state_key(self._bot._bot_id, *parts),
             )
         return self.session
 
