@@ -242,7 +242,10 @@ bot.data["menu"] = ["tea", "coffee"]
 ```
 
 With `workers=` above 1, two updates of the same user in the same chat that use state never run at the same time:
-each holds an in-process lock for that key from its first state read to the save, while other users stay concurrent.
+each holds an in-process lock for that key until it has been handled (the save and, after an error, the error handler
+included), while other users stay concurrent. On `Bot` the lock is taken at the first state read (`ctx.state`,
+`ctx.data` or a `state=` check); on `AsyncBot` as soon as `ctx` is handed to a middleware, the handler or the error
+handler, or a `state=` check runs, so there declaring `ctx` alone counts as using state.
 `bot.state(...)` takes no lock (a handler may call it for its own user): its writes go straight to the storage, and if
 an update of that user is being handled and changes `ctx.state` / `ctx.data`, its save wins. Between processes sharing
 one storage the last write wins too.

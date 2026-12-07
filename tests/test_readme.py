@@ -195,6 +195,7 @@ def test_readme_has_the_state_examples() -> None:
     text = (ROOT / "README.md").read_text(encoding="utf-8")
     for words in ('pip install "tgforge[redis]"', "Expiry is off by default", "takes no lock", "last write wins"):
         assert words in text, words
+    assert "declaring `ctx` alone counts as using state" in text  # the AsyncBot lock rule (DEC-078)
 
 
 def test_readme_examples_run(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
