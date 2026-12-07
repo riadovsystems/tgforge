@@ -34,7 +34,7 @@ src/tgforge/
   context.py          Context (ctx) — optional extra positional argument (DEC-067)
   state/              bot.state(who); storages: memory / sqlite / redis (DEC-068 … DEC-072)
   filters.py          filter engine behind the decorator arguments (DEC-053)
-  utils/              keyboards, callback data, html, deep links, initData
+  utils/              html, keyboards and pagination, broadcast report (DEC-095); initData later
   testing.py          MockBot
   __main__.py         CLI: python -m tgforge doc <method|type>
 tests/  examples/  docs/
@@ -53,14 +53,14 @@ tests/  examples/  docs/
    the `Update` field and generated from it (DEC-041). `Bot` takes plain `def` handlers, `AsyncBot` `async def` ones.
    `Router` is optional, for modules reused across bots; same decorators.
 7. **Filters are decorator arguments:** `commands=`, `text=`, `regexp=`, `data=`, `prefix=`, `chat_type=`, `content=`, `admin_only=`,
-   `func=lambda ...` (DEC-042, DEC-050, DEC-055 … DEC-057), `state=` (DEC-069). Arguments combine with AND, a list
-   value means OR; the first matching handler wins. No filter objects (`F`, `Command`).
+   `func=lambda ...` (DEC-042, DEC-050, DEC-055 … DEC-057), `state=` (DEC-069), `throttle=` (DEC-093). Arguments
+   combine with AND, a list value means OR; the first matching handler wins. No filter objects (`F`, `Command`).
 8. **Handler signature is `(update_obj)` or `(update_obj, ctx)`**: `ctx` is passed only if declared. No dependency
    injection by parameter names. Middleware and `on_error` take the same optional extra `ctx` (DEC-067).
 9. **State:** `bot.state(msg | cb | user_id=…, chat_id=…)` works anywhere (admin tools, schedulers);
    `ctx.state` / `ctx.data` are shortcuts for the author of the current update; `bot.data` is bot-wide shared data.
-   No implicit "current update" via contextvars. State belongs to a user in a chat (DEC-068); `ctx.state` /
-   `ctx.data` are a session saved after the handler returns (DEC-070).
+   No implicit "current update" via contextvars. State belongs to a user in a chat, per bot (DEC-068, DEC-082);
+   `ctx.state` / `ctx.data` are a session saved after the handler returns (DEC-070).
 10. **Escape hatch:** `bot.call("anyNewMethod", **params)` (awaited on `AsyncBot`) — raw call by the docs name.
 11. **Shortcuts are bot methods that take the object:** `bot.reply_to(message, "text")`,
     `bot.answer_callback(callback_query, text="Done")` — never `msg.reply()`; decoded types stay plain data. A shortcut
@@ -68,17 +68,25 @@ tests/  examples/  docs/
 
 ## Conveniences
 
-- **Core:** auto-answer callback queries (`auto_answer_callbacks=True`); safe edits (the `bot.edit_*` shortcuts ignore
-  `message is not modified`, `fallback="send"`); auto-split text > 4096 / caption > 1024 without breaking HTML; retry on
-  `retry_after` + rate-limit queue (1/s per chat, 20/min per group, 30/s global); `@bot.on_blocked`; `@bot.on_error`;
-  defaults (`parse_mode`, link previews) set once in `Bot(...)`.
-- **Everyday:** typed callback data (`data=("del", order_id)` → `prefix="del"`, `order_id: int`); keyboard builder
-  (`columns=`), pagination; `@bot.on_album` (collects media groups); `msg.start_payload` / `bot.deep_link()`;
-  `bot.broadcast()` with a report; `bot.download()` (bytes or a stream, never a URL with the token, DEC-032);
-  `html.bold()` with escaping; `@throttle(n)`.
+Decisions: DEC-084 … DEC-096. Examples and docs name parameters in full (`message`, `callback_query`, `context`;
+DEC-081).
+
+- **Core:** auto-answer callback queries after a matched handler (`auto_answer_callbacks=True`); safe edits (the
+  `bot.edit_*` shortcuts ignore `message is not modified`, `safe_edits=True`; `fallback="send"` on `edit_text` when
+  passed); splitting text > 4096 / caption > 1024 per call with `split=True` (returns `list[Message]`) without breaking
+  HTML; retry on `retry_after` (on) and an opt-in rate-limit queue (`rate_limit=True`: 1/s per chat, 20/min per group,
+  30/s global); `@bot.on_error`; defaults (`parse_mode`, `link_preview`, `protect_content`, `disable_notification`)
+  set once in `Bot(...)`.
+- **Everyday:** keyboard helpers (`columns=`) and pagination; albums collected on `on_message` (`collect_albums=True`,
+  `context.album`); `message.start_payload` / `bot.deep_link()`; `bot.broadcast()` with a report (a send function or
+  `copy=message`); `bot.download()` (bytes or `save_to=`, never a URL with the token, DEC-032); `html.bold()` with
+  escaping; `throttle=` with `@bot.on_throttled`; `bot.run_in_background()`.
+- **Dropped (DEC-096):** `@bot.on_blocked`, typed callback data classes (callback data stays a string; `button()`
+  checks the 64-byte limit), a separate `@bot.on_album`, a `@throttle(n)` decorator.
 - **Later:** `await ctx.ask("…")` (dialog as code; the step is persisted in the state storage so it survives restarts —
-  design the state layer for it from the start); Mini App `initData` and Login Widget validation; i18n.
-  (`bot.run_webhook(url=…)` moved to stage 5, DEC-048.)
+  design the state layer for it from the start); Mini App `initData` and Login Widget validation; i18n; a user
+  database module `tgforge.users` (users who interacted, CSV export, filters by start payload, random sample, stats;
+  opt-in, after the pilot bot, DEC-096). (`bot.run_webhook(url=…)` moved to stage 5, DEC-048.)
 
 ## For AI agents
 
@@ -113,7 +121,8 @@ publishes to PyPI via Trusted Publishing (DEC-002 for version numbers).
    `secret_token` and a stdlib `run_webhook` (DEC-048); the `answer_widget` shortcut.
 6. **State and context** — `bot.state(...)`, `ctx` by signature, `bot.data`, memory/sqlite/redis storages
    (DEC-067 … DEC-072).
-7. **Conveniences** — core and everyday lists above.
+7. **Conveniences** — state fixes (bot id in the key, lazy `AsyncBot` lock; DEC-082, DEC-083), then the core and
+   everyday lists above (DEC-084 … DEC-096).
 8. **Agent experience** — `llms.txt`, `AGENTS.md` completed, CLI `doc`, `MockBot`, examples in CI.
 9. **Docs site** — MkDocs Material from docstrings + `llms.txt`.
 10. **Auto-update** — daily parser → PR; first generated release `X.Y.0`.

@@ -494,6 +494,8 @@ expects. Passing the return type from the generated code keeps the transport gen
 for string arrays (accepts a bare string); `list[X]` everywhere (invariance rejects correctly typed lists of union
 members); `Iterable[X]` (generators are consumed once and are not encodable by `msgspec`).
 
+→ `send_message` and the captioned `send<Media>` methods gain a non-Bot-API keyword `split` (DEC-088).
+
 ## DEC-018. Sync methods: `SyncMethods` in the same `methods.py` — `active`
 
 → The mixin names and their order in `methods.py` are replaced in DEC-031 (`Methods` sync, `AsyncMethods` async).
@@ -723,6 +725,8 @@ would pretend to be a Bot API answer); letting `httpx` exceptions escape (users 
 their messages may carry the token); wrapping by building new copies of the chained `httpx` errors (loses the
 original types and attributes; redacting in place keeps them); one `TransportError` class without subclasses
 (timeouts and non-envelope answers need different handling: wait vs. check the proxy).
+
+→ Retry on `retry_after` for ordinary calls is in DEC-085.
 
 ## DEC-024. `SyncBot`: shared `_BotCore`, `httpx.Client`, `close_client()` — `active`
 
@@ -1127,6 +1131,7 @@ received it (set by the dispatcher, missing on hand-built objects), and the retu
 (`bot.on(msg).reply(...)`): a second way to spell the same call, nothing gained over a plain method.
 
 → Optional parameters stay keyword-only everywhere, shortcuts included: DEC-051.
+→ Read-only properties computed from a type's own fields are allowed (`Message.start_payload`, DEC-090).
 
 ## DEC-035. `shortcuts` in `overrides.yaml`: schema, fill grammar, spec checks, name rule — `active`
 
@@ -1298,6 +1303,8 @@ positional on `edit_text` (an exception to ROADMAP "API rules" 2, which DEC-034 
 `edit(message, text=…, caption=…, media=…)` dispatching to four methods (not one Bot API method per shortcut, and the
 parameters of the four methods would mix).
 
+→ Safe edits (`safe_edits=`, `fallback="send"` on `edit_text`) are in DEC-086.
+
 ## DEC-039. Query-answering shortcuts: `answer_callback`, `answer_inline`, `answer_shipping`, `answer_pre_checkout` — `active`
 
 → `answer_widget` (`answerWidgetQuery`) was approved by the maintainer (2026-12-07) as a stage 5 item; added in DEC-049.
@@ -1396,6 +1403,7 @@ kind at dispatch (the error would appear only when the first such update arrives
 
 → `Router` and `include` (the router's mixin, include-time kind checks, order, closed routers) are in DEC-058.
 → `ctx` as an optional extra positional argument of handlers, middleware and `on_error` is in DEC-067.
+→ Album parts are collected and handled once, matching only when every part passes (DEC-089).
 
 ## DEC-042. Filters v1: `commands`, `chat_type`, `content`, `func`, `data`, `prefix`, `admin_only` — `active`
 
@@ -1428,6 +1436,7 @@ every kind (a meaningless `data=` on `on_message` would be accepted silently).
 → `commands=` (matching, case rules, the cached `get_me()`) is in DEC-054.
 → `admin_only=` (private chats, anonymous admins, no cache, errors) is in DEC-057.
 → `state=` (names, `""` no state, `"*"` any state) is in DEC-069.
+→ Typed callback data is dropped from stage 7; callback data stays a string (DEC-096).
 
 ## DEC-043. Middleware wraps every update: `@bot.middleware` with `call_next` — `active`
 
@@ -1496,6 +1505,8 @@ since Telegram may already have sent the message.
 all retries to the caller (every bot would rewrite the same loop for a safe case); retrying in a custom `httpx`
 transport (`httpx`'s own `retries=` covers only connect errors of some backends and is not configurable per error).
 
+→ A `TooManyRequests` answer is retried after `retry_after` too (DEC-085).
+
 ## DEC-046. Long polling: `run_polling()` / `stop_polling()`, computed `allowed_updates`, retry, stop on 401/409 — `active`
 
 Maintainer decision (2026-12-07).
@@ -1542,6 +1553,7 @@ shared state; 2 is a safe default that still shows concurrency early.
 ordering queues in v1 (more machinery than the default needs; may come later).
 
 → Updates of one state key are not interleaved: a per-key in-process lock (DEC-072).
+→ Graceful shutdown also flushes pending albums (DEC-089) and waits for background work (DEC-094).
 
 ## DEC-048. Webhook: `process_update` + secret-token check, and a stdlib `run_webhook` — `active`
 
@@ -2154,6 +2166,8 @@ will need their own options anyway); counting attempts instead of retries (`conn
 "off"); re-encoding the parameters per attempt (would read streams again); a pause without an upper bound (with large
 `connect_retries` the doubling would reach minutes).
 
+→ The flood retry on `retry_after` has its own options, `flood_retries` and `max_retry_after` (DEC-085).
+
 ## DEC-062. Long polling: `timeout=10`, 1-30 s backoff, every other error raised, a stop between batches — `active`
 
 Implements DEC-046 (backlog item "Long polling"). Concurrency and the graceful shutdown of DEC-047 are the next item;
@@ -2518,6 +2532,8 @@ topics and business connections in the key (rare; additive later).
 → The key is computed by `tgforge.dispatcher._state_key_parts`; a message sent on behalf of a chat (`sender_chat`
 set: an anonymous group admin, a channel, an automatic forward) has no key (DEC-073).
 
+→ The key also carries the bot id, so bots sharing a storage do not share state (DEC-082).
+
 ## DEC-069. State is `str | None`, data a JSON dict; `state=` matches by name, `""` no state, `"*"` any state — `active`
 
 Maintainer decision (2026-12-07), for stage 6.
@@ -2688,6 +2704,8 @@ registration); a defaulted `ctx` meaning "pass it" (above); the author as the fi
 message's `via_bot` or `new_chat_members` would win for some kinds); `ctx.chat` falling back to `InlineQuery.chat_type`
 (a string, not a `Chat`); the tables in `updates.py` (they serve the dispatcher, like `CHAT_TYPE_PATHS`).
 
+→ `Context` gains `album`, the parts of a collected album (DEC-089).
+
 ## DEC-074. `tgforge.state`: three-method storage protocols, a versioned JSON record, `MemoryStorage` — `active`
 
 Implements DEC-068, DEC-069 and DEC-071 (backlog item "Storage protocol and the memory storage").
@@ -2753,6 +2771,8 @@ format wrong); `msgspec`'s permissive encoding of `tuple` / `set` / `datetime` (
 back is a bug found late); dropping unknown fields on read (an older instance would erase a newer one's data); a
 `nonblocking` protocol member (every custom storage would need it); a sweeping background thread in `MemoryStorage`
 (a thread per storage for a cleanup that writes can do).
+
+→ The key format is `"<bot_id>:<chat_id>:<user_id>"` (DEC-082).
 
 ## DEC-075. `bot.state(...)`: a stateless handle per key, `storage=` adapted once per bot — `active`
 
@@ -2972,6 +2992,8 @@ take the lock at a read (the maintainer chose lazy reads for `MemoryStorage`, DE
 handler (a second update could read the stored record while the error handler still looks at the unsaved one, and on
 `Bot` the error handler's own lazy read would take the lock again).
 
+→ On `AsyncBot` the lock is taken lazily at a real state access, like on `Bot` (DEC-083).
+
 ## DEC-079. `SqliteStorage`: one lazily opened connection behind a lock, one table checked by its columns, expiry stored per row — `active`
 
 Implements DEC-071 (backlog item "SQLite storage").
@@ -3063,3 +3085,296 @@ never connected) are told apart.
 would need a special case to avoid `EX 0`); `isinstance` checks against redis-py's classes (they would reject cluster
 clients, wrappers and the test fakes, and tie the check to class names); `fakeredis` or redis-py as dev dependencies
 (DEC-071); re-exporting the storages from `tgforge.state` (importing it would need redis-py).
+
+## DEC-081. Examples and docs name parameters in full: `message`, `callback_query`, `context` — `active`
+
+Maintainer decision (2026-12-08), for stage 7 and later.
+
+**Rule.** README, docstrings, `docs/`, `examples/` and `AGENTS.md` write handler parameters as full words: `message`,
+`callback_query`, `inline_query`, `update`, `error`, `context` — never `msg`, `cb`, `q` or `ctx`. Handler parameters are
+positional (DEC-052, DEC-067), so users still name them as they like; nothing in the library reads a parameter name.
+The `Context` class, the concept of the optional extra argument and the names of internal code stay; only how examples
+spell the parameter changes. Existing README examples are renamed at the stage 7 closure; DEC entries are not
+rewritten (they keep `ctx` as shorthand for the concept).
+
+**Reason.** Examples are copied by people and agents; full words read without a glossary and match the payload type
+names (`callback_query` is a `CallbackQuery`), which is what ROADMAP "API rules" 1 does for the API itself.
+
+**Rejected.** Short names in examples (`cb`, `msg`: one more mapping to learn, and agents copy them into new code);
+renaming the concept or `Context` (nothing gained; the class name is not what users type).
+
+## DEC-082. The state key carries the bot id: `"<bot_id>:<chat_id>:<user_id>"` — `active`
+
+Maintainer decision (2026-12-08), first item of stage 7. Extends DEC-068 and replaces the key format of DEC-074.
+
+**Rule.** The storage key of a state is `"<bot_id>:<chat_id>:<user_id>"`, where `bot_id` is the bot's numeric id: the
+part of the token before the first `:` (public; the secret part never enters a key, DEC-032). It applies to every
+storage, to `bot.state(...)`, to the `ctx.state` / `ctx.data` session, to `state=` and to the per-key lock alike; the
+redis storages keep their `prefix=` in front (`tgforge:<bot_id>:<chat_id>:<user_id>`). The state is still the state of
+a user in a chat (DEC-068) — of one bot. A token without an integer id is rejected (when exactly is the item's own
+entry). Keys written by stage 6 (`"<chat_id>:<user_id>"`) are not migrated: nothing was released with them.
+
+**Reason.** Two bots sharing one SQLite file or one Redis database (a common deployment: several bots, one server)
+would otherwise read and overwrite each other's dialogs for the same user in the same chat.
+
+**Rejected.** A `prefix=` on every storage left to the user (easy to forget, and the default would still collide);
+the whole token in the key (a secret in the database); the bot's username (changes; needs `get_me()` before the first
+state access).
+
+## DEC-083. `AsyncBot` takes the per-key state lock lazily, like `Bot` — `active`
+
+Maintainer decision (2026-12-08), first item of stage 7. Replaces the `AsyncBot` part of DEC-078's "When it is taken";
+everything else in DEC-070, DEC-072, DEC-076 and DEC-078 stands.
+
+**Rule.** On `AsyncBot` the per-key lock is taken only at a real state access — the first `ctx.state` / `ctx.data`
+read or assignment, or a `state=` check — not when `ctx` is handed to a middleware, handler or error handler. A handler
+that declares `ctx` only for `ctx.user` never waits for another update of the same author. Once taken, the lock is held
+to the end of the dispatch as before; the save after a successful chain and no save after an exception stay (the
+maintainer wants the rollback on failure); long work belongs in `bot.run_in_background()` (DEC-094), which holds no
+lock. How a property waits for a lock held by another task (it cannot `await`) is settled by the item's own entry;
+DEC-072's guarantee (two state-using updates of one key never interleave) must not weaken.
+
+**Reason.** "Uses state" should mean the same on both bots; serializing every update that merely declares `ctx` turns
+the optional argument into a hidden performance switch.
+
+**Rejected.** Keeping DEC-078's handover-time lock on `AsyncBot` (above); dropping the lock or the rollback (DEC-072,
+DEC-070).
+
+## DEC-084. Bot defaults: `parse_mode`, `link_preview`, `link_preview_options`, `protect_content`, `disable_notification` — `active`
+
+Maintainer decision (2026-12-08), for stage 7 (ROADMAP "Core": defaults set once in `Bot(...)`).
+
+**Options.** Both bots take, keyword-only and `None` by default (no default): `parse_mode` (a `str`, as the generated parameter),
+`link_preview` (`False` = `LinkPreviewOptions(is_disabled=True)`, a convenience; `True` = not set),
+`link_preview_options` (a `LinkPreviewOptions` for full control; together with `link_preview=` a `ValueError`),
+`protect_content` and `disable_notification`. Names are the Bot API parameter names except the `link_preview` bool.
+
+**Where they apply.** Wherever a call leaves the parameter out (`None`, DEC-017): every method that takes it at the top
+level — generated methods, shortcuts and `call()` alike, since all go through `_call` — and the nested structures that
+carry the field (`InputMedia*`, `InputPaidMedia*`, `InputTextMessageContent`, `InlineQueryResult*`), filled while the
+params are encoded, never by changing the caller's frozen structs. The method / field table is generated from the
+spec. `parse_mode` is not applied where `entities` / `caption_entities` is given.
+
+**Per-call opt-out.** `parse_mode=""` (no formatting for this call) or `entities=`; an explicit value always wins.
+
+**Reason.** One line in the constructor replaces the same keyword in every call; nested structures included, so a media
+group's captions are formatted like a single photo's.
+
+**Rejected.** A `Defaults(...)` object (one more class and import for five keywords); top-level only (captions in media
+groups and inline results would silently differ); a sentinel for "no default" in the generated signatures (breaks
+ROADMAP "API rules" 2's `X | None = None`).
+
+## DEC-085. Retry on `retry_after` is on; the rate-limit queue is opt-in; `broadcast()` paces itself — `active`
+
+Maintainer decision (2026-12-08). Extends DEC-045 to answers that say the request was not processed; replaces the
+"retry on `retry_after` … stage 7" deferral of DEC-023 and DEC-061.
+
+**Flood retry.** A `TooManyRequests` answer (429) to any call except `getUpdates` (which polling retries, DEC-062) means
+Telegram refused the request without processing it, so the same built request is sent again after exactly
+`retry_after` seconds: `flood_retries=3` times at most (`0` = off), and a `retry_after` above `max_retry_after=60`
+seconds is raised at once, so a handler never hangs for an hour. Both options on both bots.
+
+**Rate-limit queue.** `rate_limit=False` by default; `rate_limit=True` enables an in-process limiter before each
+request that sends a message into a chat: 1/s per chat, 20/min per group or channel, 30/s per bot, with a short burst
+allowed. It does not coordinate several processes. `bot.broadcast()` (DEC-092) always paces itself with the same
+limiter, whatever `rate_limit=` says.
+
+**Reason.** A 429 is safe to repeat and every bot would write the same loop; a proactive queue adds delays a small bot
+never needs, so it is a switch for bots that send in bulk, while the one bulk path tgforge owns paces itself.
+
+**Rejected.** The queue on by default (latency for every bot to protect a few); no cap on `retry_after` (a handler
+blocked for as long as Telegram asks); retrying a 429 forever.
+
+## DEC-086. Safe edits: `safe_edits=True` ignores "message is not modified" in the edit shortcuts; `fallback="send"` on `edit_text` only — `active`
+
+Maintainer decision (2026-12-08). Settles what DEC-038 left to stage 7.
+
+**Rule.** With `safe_edits=True` (the default, on both bots), the shortcuts `edit_text`, `edit_caption`, `edit_media`
+and `edit_reply_markup` treat `MessageNotModified` as success and return the message they were given (`True` for an
+`InaccessibleMessage`). `safe_edits=False` lets the error through. `edit_text(..., fallback="send")` — off unless passed
+— sends the text as a new message into the same chat when the edit fails because the message is gone or cannot be
+edited, and returns the new message. The generated `edit_message_*` methods never change (ROADMAP "API rules" 1).
+
+**Reason.** "Not modified" is the most common edit error and almost never a bug (a button pressed twice); a fallback for
+captions or media would re-upload files, which is not an edit any more.
+
+**Rejected.** `fallback=` on `edit_caption` / `edit_media` (above); fallback on by default (a silent new message where
+the author expected an edit); safe behaviour in the generated methods (API rule 1).
+
+## DEC-087. `auto_answer_callbacks=True`: an empty answer after a matched handler that did not answer — `active`
+
+Maintainer decision (2026-12-08).
+
+**Rule.** When a handler matched a `callback_query` update and its chain ended (returned or raised), and the query was
+not answered during the update (by the shortcut, the generated method or `call()`), the bot sends an empty
+`answerCallbackQuery`. When no handler matched, nothing is sent. `auto_answer_callbacks=False` on either bot switches
+it off. A failure of the automatic answer is logged as a warning, never raised or sent to `on_error`.
+
+**Reason.** Answering after the handler keeps the handler's own `text=` / `show_alert`; a button without a handler is
+a wiring question the bot author should see, not something to hide.
+
+**Rejected.** Answering before the handler (the handler could not show its own text); answering when no handler
+matched (the maintainer chose not to).
+
+## DEC-088. Splitting long texts: a per-call `split=True` on `send_message` and the captioned `send<Media>` methods — `active`
+
+Maintainer decision (2026-12-08). An exception to ROADMAP "API rules" 1 for one keyword; no bot-level switch.
+
+**Rule.** `send_message` and every `send<Media>` method with a top-level `caption` (a generated rule) gain a keyword
+`split: bool = False`, also on the shortcuts built on them (`reply_to`, `answer_to`). Without it nothing changes and
+Telegram's limits raise as before. With `split=True` the call returns `list[Message]` (typed with overloads): a text
+over 4096 characters goes out in several messages; a caption over 1024 sends the media with the first part as its
+caption and the rest as text messages after it. Reply parameters go on the first message, the reply markup on the last.
+
+**How it cuts.** At a paragraph, else a sentence, else a word, else a character; a word or character cut ends the part
+with `...` and starts the next with `...`. With `parse_mode="HTML"` tags open at a cut are closed at the end of a part
+and reopened at the start of the next; with `entities=` offsets are recomputed per part; Markdown parse modes are not
+split (`ValueError` with `split=True`).
+
+**Reason.** Splitting turns one call into several messages, which must be the caller's visible choice; a per-call flag
+shows it at the call site and lets the return type say so. A Bot API parameter named `split` would fail generation, so
+the name cannot silently clash.
+
+**Rejected.** A bot-level switch splitting every send (hidden multi-message calls); splitting only in the shortcuts
+(`send_message` and captions are where long texts are sent); a separate `send_long` method (a second name for
+`sendMessage`).
+
+## DEC-089. Albums are collected before dispatch and handled once by `on_message`; `context.album` — `active`
+
+Maintainer decision (2026-12-08). Replaces the ROADMAP's `@bot.on_album`; narrows DEC-041's "one update, one handler"
+for album parts.
+
+**Rule.** With `collect_albums=True` (the default, on both bots), messages with a `media_group_id` of the non-edited
+`Message` kinds are collected per `(chat_id, media_group_id)`: flushed 1.0 s after the last part arrived (debounce),
+at once at 10 parts (Telegram's album maximum) and at graceful shutdown; sorted by `message_id`. The album is then
+dispatched once, as the first part's update: the handler's payload is the first part and `context.album` holds every
+part in order (`[message]` for a message outside an album; `None` for other kinds). A handler and its filters match an
+album only when every part passes the filters (`content="photo"` and a video part: not matched, the next handler is
+tried). Collection runs in the worker pool, errors go to `on_error`, `process_update` collects the same way.
+`collect_albums=False` dispatches the parts one by one. Several processes receiving parts of one album (webhook
+behind a load balancer) each see their own parts; the docs say so.
+
+**Reason.** One reply per album is what a bot means almost always; collecting under the normal decorator keeps one
+way to handle messages, and "every part passes" keeps filters honest for mixed albums.
+
+**Rejected.** A separate `@bot.on_album` (a second decorator for the same messages); a filter that sees only the first
+part (a mixed album would reach a photo-only handler); no collection by default (every bot repeats the timer logic).
+
+## DEC-090. `message.start_payload`: a read-only property generated on `Message` — `active`
+
+Maintainer decision (2026-12-08). Refines DEC-034: decoded types may carry read-only properties computed from their
+own fields; they still have no bot reference and nothing that sends.
+
+**Rule.** `Message.start_payload` is the payload of a `/start <payload>` text (read from the leading `bot_command`
+entity like DEC-054, `/start@name payload` included), `None` otherwise. It is generated from a new `overrides.yaml`
+section (the generated code is never hand-edited). `bot.deep_link(payload=None, *, group=False)` (awaited on
+`AsyncBot`) builds the matching `t.me` link from the cached `get_me()` username.
+
+**Reason.** Reading the payload is the first thing every referral or deep-link bot does; a property needs no import
+and is plain data access.
+
+**Rejected.** A function in a utils module (an import for one field); `ctx.start_payload` (only reachable when `ctx` is
+declared).
+
+## DEC-091. `bot.download(file, *, save_to=None)`: bytes, or streamed to a path or file — `active`
+
+Maintainer decision (2026-12-08). Follows DEC-032's rule for later stages.
+
+**Rule.** `bot.download(file, /, *, save_to=None)` (awaited on `AsyncBot`) takes a `file_id`, a `File` or a received
+object with `file_id`. Without `save_to` it returns the file's `bytes`; with `save_to` (a path or a binary file object)
+it streams the body there in chunks and returns `None`. The file URL, which contains the token, is built inside the
+transport and never returned, stored, logged or put in an exception. Downloading many files in parallel is not a
+separate API: `run_in_background()` or `asyncio.gather` do it.
+
+**Reason.** One name covers both needs; `save_to=` keeps large files out of memory.
+
+**Rejected.** A separate `download_to` (two names); a stream context manager (more ceremony for the common case);
+returning the file URL (DEC-032).
+
+## DEC-092. `bot.broadcast(chat_ids, send)` or `bot.broadcast(chat_ids, copy=message)` with a report — `active`
+
+Maintainer decision (2026-12-08).
+
+**Rule.** `bot.broadcast(chat_ids, send=None, /, *, copy=None)` (awaited on `AsyncBot`) takes exactly one of `send`, a
+function of `chat_id` doing any send (plain `def` on `Bot`, `async def` on `AsyncBot`), or `copy`, a prepared message
+copied with `copy_message` to every chat (media and buttons kept). It paces itself (DEC-085), waits out a 429 and
+retries that chat, records blocked or gone users (`BotBlocked`, `UserDeactivated`, `BotKicked`, `ChatNotFound`,
+`CantInitiateConversation`) and other API or transport failures, and goes on; an exception that is not an API or
+transport error stops it. It returns a report with the lists `sent`, `blocked` and `failed`.
+
+**Reason.** A function covers every kind of message; `copy=` is the common "send this post to everyone" case without a
+lambda.
+
+**Rejected.** Text only (no photos or keyboards); a user database inside `broadcast()` (a separate, later module,
+DEC-096).
+
+## DEC-093. `throttle=N` filter and one `@bot.on_throttled` — `active`
+
+Maintainer decision (2026-12-08). Replaces the ROADMAP's `@throttle(n)` decorator (requirement 5: filters are decorator
+arguments, no extra imports).
+
+**Rule.** `throttle=N` (seconds) on every decorator whose payload has an author: per handler and per user in that chat,
+the handler runs at most once per N seconds. An update that passed every other filter but falls inside the window is
+skipped: no other handler is tried. `@bot.on_throttled` (a bare decorator, one per bot, like `on_error`; not on
+`Router`) is called with the payload, and `context` when declared, for the first throttled update of each window;
+later ones in that window are skipped silently. When `throttle=` is used and no `on_throttled` is registered, updates
+are skipped silently and `run_polling` / `run_webhook` log one warning at start saying so. In-process only.
+
+**Reason.** A filter argument reads like the others; telling the user "slow down" once per window, not for every
+message, avoids answering spam with spam.
+
+**Rejected.** A separate `@throttle(n)` decorator (an import, and it sits outside the filter order); passing throttled
+updates to the next handler (the maintainer chose skipping, with `on_throttled` as the one place to react).
+
+## DEC-094. `bot.run_in_background(function, *args, **kwargs)` — `active`
+
+Maintainer decision (2026-12-08). New convenience in stage 7.
+
+**Rule.** A plain method on both bots. `Bot` runs a plain `def` in its own background thread pool and returns a
+`concurrent.futures.Future`; `AsyncBot` runs an `async def` as an `asyncio.Task` and returns it; the wrong kind is a
+`TypeError` (DEC-041). The work runs outside the update: no state lock, no `context`. An exception goes to `on_error`
+with no update (and stays the future's / task's exception). Graceful shutdown (DEC-047) and `close_client()` wait for
+pending background work.
+
+**Reason.** The per-key state lock is held for the whole handler (DEC-083); slow work (reports, downloads, external
+APIs) must leave the handler without the user managing threads or tasks and without losing errors.
+
+**Rejected.** Running background work in the update workers (it would take `workers` slots from updates); fire and
+forget without error reporting (failures would vanish).
+
+## DEC-095. `tgforge.utils`: `html` (a `str` subclass for markup) and `keyboards` (functions returning generated types) — `active`
+
+Maintainer decision on keyboards (2026-12-08); the module layout and the `html` shape follow ROADMAP's `utils/` and
+DEC-033.
+
+**Modules.** `tgforge.utils.html`, `tgforge.utils.keyboards` and `tgforge.utils.broadcast` (`BroadcastReport`) are public
+submodules with their own `__all__`, imported as attributes of the package; the top level does not grow (DEC-033).
+
+**`html`.** `escape` and one function per HTML tag the Bot API documents (`bold`, `italic`, `link`, `mention`, `pre`, …).
+They escape plain `str` arguments and return `Html`, a `str` subclass they never escape again, so nesting escapes once
+and the result goes anywhere a `str` does.
+
+**`keyboards`.** Functions, no builder class: `inline_keyboard(buttons, *, columns=1)`, `reply_keyboard(...)`,
+`button(text, *, data=None, url=None, …)` and `pagination(page, pages, *, prefix)` return the generated markup and
+button types. `button()` raises a `ValueError` naming the size when `data` is over 64 bytes in UTF-8. Pagination data
+is `f"{prefix}{page}"`, read with the existing `prefix=` filter.
+
+**Reason.** Plain functions over the generated types add nothing to learn; a `str` subclass is the only shape where
+escaping is automatic and nesting still works.
+
+**Rejected.** A builder class (two ways to build one markup); helpers that always escape (nesting would escape twice);
+helpers that never escape (ROADMAP: "with escaping"); a flat `tgforge.html` (ROADMAP layout puts helpers in `utils/`).
+
+## DEC-096. Stage 7 scope: no `on_blocked`, no typed callback data; a user database is "Later" — `active`
+
+Maintainer decision (2026-12-08). Changes the ROADMAP "Conveniences" lists.
+
+**Dropped from stage 7.** `@bot.on_blocked` (`on_my_chat_member` and the `broadcast()` report cover it); typed callback
+data classes (`data=("del", order_id)`): callback data stays a string matched by `data=` / `prefix=` (DEC-056), and
+only `button()` checks the 64-byte limit (DEC-095). `@bot.on_album` is replaced by album collection (DEC-089),
+`@throttle(n)` by `throttle=` (DEC-093). Added: `bot.run_in_background()` (DEC-094) and `@bot.on_throttled`.
+
+**Later.** A user database module (`tgforge.users`: users who interacted with the bot, CSV export, filters by start
+payload, a random sample, stats), opt-in, after the pilot bot (stage 11). Not part of `broadcast()`.
+
+**Reason.** Fewer, sharper conveniences; the dropped ones are covered by existing parts.

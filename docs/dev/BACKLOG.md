@@ -434,9 +434,182 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     two-step dialog on `Bot` and `AsyncBot` through `run_polling` over scripted `getUpdates` answers with
     `SqliteStorage`, the bot stopped mid-dialog and a new bot on the same file finishing it. Verified by the tests and
     `git status` clean after regenerating.
-- [ ] Stage 7 — conveniences.
-  - [ ] Split stage 7 into items: read ROADMAP, DECISIONS and the code of the previous stages; replace this
-    line with items (one focused change with tests each, ending in "Verified by …"), like stage 1 and 2.
+- [ ] Stage 7 — conveniences (DEC-081 … DEC-096; ROADMAP "Conveniences": Core and Everyday, "Later" stays out).
+  - [x] Split stage 7 into items: maintainer decisions recorded in DEC-081 … DEC-096 and ROADMAP.
+  - [ ] State fixes (DEC-082, DEC-083): the storage key becomes `"<bot_id>:<chat_id>:<user_id>"`, `bot_id` the part of
+    the token before the first `:` (public, never the secret part; a token whose part before `:` is not an integer is a
+    `ValueError` at construction, the DEC entry says whether only when state is used), for every storage and for
+    `bot.state(...)`, the session and the per-key lock alike (`state_key` in `tgforge.state._record` gains the bot id;
+    the redis `prefix=` stays in front). `AsyncBot` takes the per-key lock lazily like `Bot`: only at a real state
+    access (`ctx.state` / `ctx.data` read or assigned, a `state=` check), not because `ctx` was declared; the lock is
+    still held to the end of the dispatch, the save after success and no save after an exception stay (DEC-070,
+    DEC-076, DEC-078). How a property waits for an `asyncio.Lock` held by another task (it cannot `await`) is the item's
+    own DEC entry; if no sound way exists, stop and report instead of weakening DEC-072. Verified by tests: two bots
+    with different tokens on one `MemoryStorage`, one `SqliteStorage` file and one fake Redis never seeing each other's
+    state, the stored keys carrying the bot id (redis keys `tgforge:<bot_id>:…`), a token without an integer id
+    rejected, on `AsyncBot` a handler declaring `ctx` only for `ctx.user` not waiting for a concurrent update of the
+    same key while two updates both reading `ctx.state` still never interleave (barriers, `workers=2`), the existing
+    state, session and lock tests green for both bots.
+  - [ ] Bot defaults (DEC-084): `Bot(..., parse_mode=None, link_preview=None, link_preview_options=None,
+    protect_content=None, disable_notification=None)` and the same on `AsyncBot`, keyword-only (DEC-051).
+    `link_preview=False` means `LinkPreviewOptions(is_disabled=True)` (`True` the same as not given); `link_preview=`
+    together with `link_preview_options=` is a `ValueError`. A default is used where the call leaves the parameter out
+    (`None`, DEC-017): every method that takes it at the top level, and the nested structs that carry the field
+    (`InputMedia*`, `InputPaidMedia*`, `InputTextMessageContent`, `InlineQueryResult*`), applied while the params are
+    encoded (DEC-022, DEC-027), never by rebuilding the caller's frozen structs. Which methods and struct fields take
+    each default is a generated table (generator change, e.g. `DEFAULTABLE` in `_generated/methods.py`; a renamed field
+    fails generation). `parse_mode` is not applied where `entities` / `caption_entities` is given; `parse_mode=""` is
+    the per-call opt-out (checked against Telegram's documented behaviour in the DEC entry). Shortcuts and `call()` get
+    the defaults through `_call`. Verified by request-body tests for both bots: each default with and without a value,
+    an explicit value winning, `parse_mode=""`, `entities` suppressing the default, `link_preview=False`, both link
+    options rejected, `send_media_group` with two `InputMediaPhoto` captions, `answer_inline` with an
+    `InputTextMessageContent`, `edit_text`, `call("sendMessage", …)`; the reproducibility test.
+  - [ ] Retry on `retry_after` (DEC-085): a `TooManyRequests` answer to any call (generated methods, shortcuts,
+    `call()`; not `getUpdates`, which polling retries, DEC-062) is sent again as the same built request (DEC-061) after
+    exactly `retry_after` seconds, at most `flood_retries=3` times (`0` = off); a `retry_after` above
+    `max_retry_after=60` seconds is raised at once. Options on both bots, validated like DEC-061's. Each wait is a
+    `WARNING` on `tgforge.bot` (token redacted); pauses through the patched `_sleep` / `_async_sleep`. Docstrings list
+    exactly what is retried. Verified by tests for both bots over scripted answers: 429 then 200 (one wait of
+    `retry_after`), 429 four times (raised after three retries), a `retry_after` above the cap raised at once, retries
+    off, an upload re-sent with identical bytes, connect and flood retries combined.
+  - [ ] Rate-limit queue, opt-in (DEC-085): `rate_limit=False` on both bots; with `True`, a per-bot, in-process limiter
+    is taken before each request that sends a message into a chat (a generated list of the methods whose name starts
+    with `send`, `copy` or `forward` and that take `chat_id`, e.g. `RATE_LIMITED_METHODS`): 1 message/s per chat,
+    20/min per group or channel (negative `chat_id`), 30/s across the bot, with a short burst allowed (the DEC entry
+    fixes the algorithm and burst). `threading` on `Bot`, `asyncio` on `AsyncBot`; waiting holds no lock others need.
+    Not coordinated across processes (docs). The same limiter class is what `broadcast()` uses for its own pacing.
+    Verified by tests with an injected clock and patched sleeps, for both bots: two messages to one chat spaced, two
+    chats independent, the group and global limits, `get_me` never waiting, off by default (no wait), concurrent senders
+    from threads / tasks never exceeding the limits.
+  - [ ] Safe edits (DEC-086): with `safe_edits=True` (default, both bots) the edit shortcuts (`edit_text`,
+    `edit_caption`, `edit_media`, `edit_reply_markup`, DEC-038) treat `MessageNotModified` as success, returning the
+    given `Message` (`True` for an `InaccessibleMessage`); `edit_text(..., fallback="send")`, off unless passed, sends
+    the text as a new message into the same chat (topic and business connection as `answer_to`, DEC-037) when the edit
+    fails with `MessageToEditNotFound` or `MessageCantBeEdited`, and returns it. The generated `edit_message_*`
+    methods never change. Mechanism: an `overrides.yaml` schema addition rendered by the generator (e.g.
+    `ignore: [MessageNotModified]`, a `fallback` mapping to `sendMessage` parameters), checked against the spec and the
+    named errors; regenerate. Verified by request-body tests for both bots: not-modified swallowed, raised with
+    `safe_edits=False`, any other error raised, `fallback="send"` on a deleted message sending once with `parse_mode` /
+    `reply_markup` carried over, no fallback without the argument, `fallback` absent from the other edit shortcuts, the
+    shortcut-signature test of stage 4, the reproducibility test.
+  - [ ] Auto-answered callback queries (DEC-087): `auto_answer_callbacks=True` on both bots. When a handler matched a
+    `callback_query` update and its chain ended (returned or raised), the bot sends an empty `answerCallbackQuery`
+    unless the query was answered during the update (`answer_callback`, the generated method or
+    `call("answerCallbackQuery", …)`: tracked in `_call` by query id, thread- and task-safe, cleared per update). No
+    matching handler → nothing is sent. A failure of the auto-answer is a `WARNING`, never sent to `on_error` or
+    raised. Works for polling, `process_update` and `run_webhook`. Verified by dispatch tests for both bots over
+    recorded callback queries: a handler that does not answer (one empty answer), one that answers with `text=` (no
+    second), a raising handler (answered), no matching handler (nothing), the switch off, the auto-answer failing
+    (logged, dispatch continues), two concurrent queries with `workers=2`.
+  - [ ] HTML helpers `tgforge.utils.html` (DEC-095): `escape(text)`; `bold`, `italic`, `underline`, `strikethrough`,
+    `spoiler`, `code`, `pre(text, *, language=None)`, `link(text, url)`, `mention(text, user_id)`,
+    `blockquote(text, *, expandable=False)`, `custom_emoji(text, emoji_id)` and `join`; each escapes plain `str`
+    arguments and returns the `str` subclass `Html`, which the helpers do not escape again (`bold(italic("<x>"))`
+    escapes once). Tags are the ones the Bot API docs list for `parse_mode="HTML"`; attribute values escaped with quotes.
+    Public submodule with its own `__all__` (DEC-033). Verified by table-driven tests against the docs' tag list,
+    escaping of `<`, `>`, `&`, `"`, nesting, and the package-surface test.
+  - [ ] Long text splitter (DEC-088, internal module): split a text into parts of at most N characters as Telegram counts
+    them (after entity parsing; the counting unit recorded in the DEC entry), cutting at a paragraph, else a sentence,
+    else a word, else a character; a word or character cut ends the part with `...` and starts the next with `...`
+    (counted in the limit); for `parse_mode="HTML"` tags open at a cut are closed at the end of the part and reopened at
+    the start of the next, and no tag or character reference (`&amp;`) is cut; for `entities=` offsets are recomputed
+    per part. Pure functions, no I/O. Verified by table-driven tests: limits 4096 and 1024 with emoji and surrogate
+    pairs, each cut level and the `...` markers, nested tags across a cut, `pre` / `code` blocks, a word longer than a
+    part, entities spanning a cut.
+  - [ ] `split=True` per call (DEC-088): a keyword `split: bool = False` on `send_message` and on the `send<Media>`
+    methods with a top-level `caption` (a generated rule, listed in the DEC; a Bot API parameter named `split` fails
+    generation), on both bots and on the shortcuts built on them (`reply_to`, `answer_to`); no bot-level flag. With
+    `split=True` the call returns `list[Message]` (typed with `@overload` on `Literal[True]` / `Literal[False]`, generated
+    for methods and shortcuts): a text over 4096 is sent in parts; a caption over 1024 sends the media with the first
+    part as caption and the rest as text messages after it, in the same chat / topic. Reply parameters on the first
+    message, `reply_markup` on the last; defaults, flood retry and the limiter apply to each request. Markdown /
+    MarkdownV2 with `split=True` is a `ValueError` (only plain text, HTML and `entities=` are split). Without `split=`
+    nothing changes. Regenerate. Verified by request-body tests for both bots: a 9000-character HTML text into three
+    balanced parts, a long caption on `send_photo` (photo + texts), a short text with `split=True` (one request, a
+    one-element list), `reply_to(..., split=True)`, a failing second part raising after the first was sent
+    (documented), pyright seeing `Message` vs `list[Message]`, the reproducibility test.
+  - [ ] Keyboard helpers (DEC-095): in `tgforge.utils.keyboards`, `inline_keyboard(buttons, *, columns=1)` →
+    `InlineKeyboardMarkup`, `reply_keyboard(buttons, *, columns=1, resize_keyboard=…, one_time_keyboard=…, …)` →
+    `ReplyKeyboardMarkup` (Bot API option names), `button(text, *, data=None, url=None, …)` → `InlineKeyboardButton`
+    (exactly one action; `data` over 64 bytes in UTF-8 is a `ValueError` naming the size and the button), rows from a
+    flat list by `columns=`, a nested list kept as given rows. Plain generated types out. Verified by unit tests (columns
+    1/2/3 with a short last row, explicit rows, no or two actions rejected, 64 and 65 bytes of Cyrillic data) and a
+    request-body test sending a built keyboard.
+  - [ ] Pagination (DEC-095): `pagination(page, pages, *, prefix)` in `tgforge.utils.keyboards` → a row of buttons
+    (first / previous / `page/pages` / next / last, those leading nowhere left out) whose data is `f"{prefix}{n}"`, read
+    back with the existing `prefix=` filter, and `page_of(items, number, *, per_page)` slicing a sequence. Verified by
+    unit tests: first, middle, last page, one page only (no row), an out-of-range page rejected, the data of each
+    button, a dispatch test with `prefix=` reaching the handler.
+  - [ ] Album collection on `on_message` (DEC-089): `collect_albums=True` on both bots. Messages of the non-edited
+    `Message` kinds with a `media_group_id` are collected per `(chat_id, media_group_id)` before dispatch: flushed 1.0 s
+    after the last part arrived, at once at 10 parts, and at graceful shutdown (DEC-063); sorted by `message_id`; then
+    dispatched once through middleware and handlers as the first part's update: the handler's payload is the first
+    part and `context.album` holds all parts in order (`[message]` for a message outside an album, `None` for other
+    kinds; `Context` gains `album`). A handler matches an album only when every part passes all its filters (otherwise
+    the next handler is tried). Timers run in the worker pool (a timer thread on `Bot`, a task on `AsyncBot`); errors
+    go to `on_error`; the offset handling of DEC-063 keeps a clean stop from losing a pending album; several processes
+    split an album (docs). `collect_albums=False` dispatches parts one by one as today. Verified by tests for both bots
+    with an injected clock: an album in one batch, split across two batches, ten parts flushed at once, two albums of
+    one chat interleaved, `content="photo"` not matching a photo + video album and the next handler taking it, a
+    single photo, shutdown flushing a pending album, a raising handler reaching `on_error`, `process_update` collecting
+    the same way, the switch off.
+  - [ ] Deep links (DEC-090): `message.start_payload`, a read-only property generated on `Message` from a new
+    `overrides.yaml` section (generator change; regenerate): the payload of a `/start <payload>` text, read from the
+    leading `bot_command` entity like DEC-054 (`/start@name payload` included), `None` otherwise;
+    `bot.deep_link(payload=None, *, group=False)` (awaited on `AsyncBot`) → `https://t.me/<username>?start=<payload>`
+    (`?startgroup=` with `group=True`), the username from the cached `get_me()` of DEC-054; the payload checked against
+    the docs' `A-Z`, `a-z`, `0-9`, `_`, `-`, 1-64 characters (`ValueError`). `deep_link` joins `BOT_MEMBERS` and the
+    identical-API test. Verified by tests: `/start abc`, `/start`, `/start@ThisBot abc`, a non-command text, a
+    hand-built `Message`, the link on both bots with `get_me` called once, an invalid payload; the reproducibility test.
+  - [ ] `bot.download()` (DEC-091): `bot.download(file, /, *, save_to=None)` (awaited on `AsyncBot`), `file` a `file_id`
+    `str`, a `File`, or any received type with `file_id`: `getFile` when needed, then a GET of
+    `<base_url>/file/bot<token>/<file_path>` built inside the transport only; returns `bytes`, or with `save_to` (a path
+    or a binary file object) streams the body to it in chunks and returns `None` (`@overload`s). No URL with the token
+    is returned, stored, logged or put in an exception (DEC-032); errors map to `TransportError` / `TelegramError`;
+    connect retries apply. A local Bot API server's absolute `file_path` is a clear `ValueError` for now. Joins
+    `BOT_MEMBERS`. Verified by tests for both bots over `httpx.MockTransport`: by `file_id`, by `PhotoSize`, by `File`
+    (no second `getFile`), to a path and to a `BytesIO` in chunks, a 404, a timeout, and the token-safety capture of
+    DEC-032 over every log record and exception.
+  - [ ] `bot.run_in_background()` (DEC-094): `bot.run_in_background(function, /, *args, **kwargs)` on both bots, a
+    plain method: `Bot` runs a plain `def` in the bot's own background thread pool and returns a
+    `concurrent.futures.Future`; `AsyncBot` runs an `async def` as an `asyncio.Task` and returns it; the wrong kind is a
+    `TypeError` at the call (DEC-041). It holds no state lock and has no `ctx`; an exception goes to `on_error` with
+    `update=None` (and is also the future's / task's exception). Graceful shutdown of `run_polling` / `run_webhook`
+    and `close_client()` wait for pending work. Joins `BOT_MEMBERS` and DEC-031's lists. Verified by tests for both
+    bots: a result through the future / task, an error reaching `on_error`, a handler returning while its background
+    work runs on (no state lock held: a second update of the same key proceeds), shutdown waiting for it, the wrong kind
+    rejected.
+  - [ ] `bot.broadcast()` (DEC-092): `bot.broadcast(chat_ids, send=None, /, *, copy=None)` (awaited on `AsyncBot`),
+    exactly one of `send` (a function of `chat_id` doing any send: plain `def` on `Bot`, `async def` on `AsyncBot`) and
+    `copy` (a `Message`, sent with `copy_message` to each chat: media and buttons kept). Paced by itself with the
+    limiter of DEC-085 whether or not `rate_limit=` is on; a 429 waits `retry_after` and retries that chat;
+    `BotBlocked`, `UserDeactivated`, `BotKicked`, `ChatNotFound` and `CantInitiateConversation` go to `blocked`; any
+    other `TelegramError` / `TransportError` to `failed` and the loop goes on; a non-API exception stops it. Returns
+    `BroadcastReport` (public, `tgforge.utils.broadcast`, DEC-033) with lists `sent`, `blocked`, `failed` (chat id and
+    error). Joins `BOT_MEMBERS`. Verified by tests for both bots over scripted answers with patched sleeps: all sent,
+    `copy=` request bodies, a blocked and a deactivated user, a 429 waited and retried, a network error in `failed`,
+    both or neither of `send` / `copy` rejected, pacing respected with `rate_limit=False`.
+  - [ ] `throttle=` and `@bot.on_throttled` (DEC-093): a `throttle=` filter argument (seconds, a positive number) on
+    every decorator whose payload has an author (generated, `KIND_FILTERS`, like `state=`; regenerate), on bots and
+    routers. Per handler and per author in the chat (DEC-068 key, in-process, injectable clock): when every other filter
+    passed and the handler ran less than N seconds ago for that key, the update is skipped (no other handler is tried).
+    `@bot.on_throttled` (bare decorator, one per bot like `on_error`, not on `Router`; joins `BOT_MEMBERS`) gets
+    `(payload)` or `(payload, ctx)` for the first throttled update of each window; later ones in that window are skipped
+    silently. With `throttle=` used and no `on_throttled`, `run_polling` / `run_webhook` log one `WARNING` at start that
+    throttled updates are dropped silently. Verified by dispatch tests for both bots and a router with an injected
+    clock: a second update inside the window skipped and not passed to the next handler, `on_throttled` called once per
+    window, after the window handled again, two users independent, the start warning once (and not with an
+    `on_throttled`), an invalid value rejected at decoration time, the reproducibility test.
+  - [ ] Stage closure: README sections for every convenience (defaults, retries and the rate limit, safe edits,
+    auto-answer, `split=True`, html, keyboards and pagination, albums, deep links, download, background work, broadcast,
+    throttling), sync and async, executed by `tests/test_readme.py` (DEC-066), with full parameter names (`message`,
+    `callback_query`, `context`; DEC-081), and the existing README examples renamed to them; the "Not there yet" note and
+    the `tgforge` / `tgforge.bot` docstrings updated; public names exported per DEC-033 (`tgforge.utils` and its modules
+    imported as attributes, top level unchanged); a test that each automatic convenience (`safe_edits`,
+    `auto_answer_callbacks`, `collect_albums`, flood retry, defaults) has its off switch and that switched off the
+    requests equal stage 6's (ROADMAP requirement 7); an end-to-end test with public imports only: `Bot` and `AsyncBot`
+    with defaults, a keyboard with pagination, an auto-answered callback, a safe edit, an album, a split reply, through
+    `run_polling` over scripted `getUpdates` answers. Verified by the tests and `git status` clean after regenerating.
 - [ ] Stage 8 — agent experience.
   - [ ] Split stage 8 into items: read ROADMAP, DECISIONS and the code of the previous stages; replace this
     line with items (one focused change with tests each, ending in "Verified by …"), like stage 1 and 2.
