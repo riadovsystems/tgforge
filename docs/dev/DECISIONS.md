@@ -727,6 +727,7 @@ original types and attributes; redacting in place keeps them); one `TransportErr
 (timeouts and non-envelope answers need different handling: wait vs. check the proxy).
 
 → Retry on `retry_after` for ordinary calls is in DEC-085.
+→ Backoff on 5xx for API calls is dropped, not deferred (DEC-085).
 
 ## DEC-024. `SyncBot`: shared `_BotCore`, `httpx.Client`, `close_client()` — `active`
 
@@ -1506,6 +1507,7 @@ all retries to the caller (every bot would rewrite the same loop for a safe case
 transport (`httpx`'s own `retries=` covers only connect errors of some backends and is not configurable per error).
 
 → A `TooManyRequests` answer is retried after `retry_after` too (DEC-085).
+→ Backoff on 5xx for ordinary calls is dropped: a 5xx may follow an executed call (DEC-085).
 
 ## DEC-046. Long polling: `run_polling()` / `stop_polling()`, computed `allowed_updates`, retry, stop on 401/409 — `active`
 
@@ -3172,7 +3174,13 @@ Maintainer decision (2026-12-08). Extends DEC-045 to answers that say the reques
 **Flood retry.** A `TooManyRequests` answer (429) to any call except `getUpdates` (which polling retries, DEC-062) means
 Telegram refused the request without processing it, so the same built request is sent again after exactly
 `retry_after` seconds: `flood_retries=3` times at most (`0` = off), and a `retry_after` above `max_retry_after=60`
-seconds is raised at once, so a handler never hangs for an hour. Both options on both bots.
+seconds is raised at once, so a handler never hangs for an hour. Both options on both bots. This is the only retry
+layer of a call besides DEC-061's connect retry; `broadcast()` replaces it with its own (DEC-092).
+
+**No 5xx backoff.** DEC-023 and DEC-045 left "backoff on 5xx" to stage 7; it is dropped for API calls: a `ServerError`
+answer may come after Telegram executed the call (the message was sent, the answer failed), so a retry could
+duplicate it. A `ServerError` is raised after one answer; the pre-send connect retry of DEC-061 stays as it is, and
+`getUpdates` keeps polling's own backoff (DEC-062: repeating it is safe).
 
 **Rate-limit queue.** `rate_limit=False` by default; `rate_limit=True` enables an in-process limiter before each
 request that sends a message into a chat: 1/s per chat, 20/min per group or channel, 30/s per bot, with a short burst
@@ -3183,7 +3191,8 @@ limiter, whatever `rate_limit=` says.
 never needs, so it is a switch for bots that send in bulk, while the one bulk path tgforge owns paces itself.
 
 **Rejected.** The queue on by default (latency for every bot to protect a few); no cap on `retry_after` (a handler
-blocked for as long as Telegram asks); retrying a 429 forever.
+blocked for as long as Telegram asks); retrying a 429 forever; backoff on 5xx for API calls (above: a duplicate
+message is worse than a raised `ServerError`, which the caller may retry knowingly).
 
 ## DEC-086. Safe edits: `safe_edits=True` ignores "message is not modified" in the edit shortcuts; `fallback="send"` on `edit_text` only — `active`
 
@@ -3231,6 +3240,12 @@ with `...` and starts the next with `...`. With `parse_mode="HTML"` tags open at
 and reopened at the start of the next; with `entities=` offsets are recomputed per part; Markdown parse modes are not
 split (`ValueError` with `split=True`).
 
+**Effective `parse_mode`.** Splitting happens before the params are encoded, so it resolves the parse mode first:
+the call's `parse_mode` when given (`""` = plain text), otherwise the bot's default (DEC-084), with `entities=` /
+`caption_entities=` meaning entity splitting. A bot whose default is `"MarkdownV2"` (or `"Markdown"`) makes
+`split=True` without a per-call `parse_mode` a `ValueError`, exactly as an explicit one does; a default of `"HTML"`
+splits as HTML. Each part is then sent with that same resolved parse mode.
+
 **Reason.** Splitting turns one call into several messages, which must be the caller's visible choice; a per-call flag
 shows it at the call site and lets the return type say so. A Bot API parameter named `split` would fail generation, so
 the name cannot silently clash.
@@ -3250,7 +3265,8 @@ at once at 10 parts (Telegram's album maximum) and at graceful shutdown; sorted 
 dispatched once, as the first part's update: the handler's payload is the first part and `context.album` holds every
 part in order (`[message]` for a message outside an album; `None` for other kinds). A handler and its filters match an
 album only when every part passes the filters (`content="photo"` and a video part: not matched, the next handler is
-tried). Collection runs in the worker pool, errors go to `on_error`, `process_update` collects the same way.
+tried). A timer only triggers the flush; the album's dispatch (the handler call) is handed to the worker pool like any
+update. Errors go to `on_error`; `process_update` collects the same way.
 `collect_albums=False` dispatches the parts one by one. Several processes receiving parts of one album (webhook
 behind a load balancer) each see their own parts; the docs say so.
 
@@ -3301,6 +3317,12 @@ copied with `copy_message` to every chat (media and buttons kept). It paces itse
 retries that chat, records blocked or gone users (`BotBlocked`, `UserDeactivated`, `BotKicked`, `ChatNotFound`,
 `CantInitiateConversation`) and other API or transport failures, and goes on; an exception that is not an API or
 transport error stops it. It returns a report with the lists `sent`, `blocked` and `failed`.
+
+**429 inside a broadcast.** A broadcast is a bulk background job, so it waits the full `retry_after` of a 429, with no
+`max_retry_after` cap, and sends to the same chat again, up to the bot's `flood_retries` times; a chat that still gets
+429 goes to `failed` and the broadcast goes on with the next chat. There is one retry layer per call: the requests a
+broadcast makes (its `send` function's calls included) skip the ordinary `_call` flood retry of DEC-085, which would
+otherwise wait and retry again under the broadcast's own loop (and cap waits the broadcast must take in full).
 
 **Reason.** A function covers every kind of message; `copy=` is the common "send this post to everyone" case without a
 lambda.
@@ -3358,6 +3380,10 @@ and the result goes anywhere a `str` does.
 `button(text, *, data=None, url=None, …)` and `pagination(page, pages, *, prefix)` return the generated markup and
 button types. `button()` raises a `ValueError` naming the size when `data` is over 64 bytes in UTF-8. Pagination data
 is `f"{prefix}{page}"`, read with the existing `prefix=` filter.
+
+**Beyond the maintainer's list.** `reply_keyboard(...)` and `page_of(items, number, *, per_page)` are orchestrator
+additions to the maintainer's answer (which named `inline_keyboard`, `button` and `pagination`): reply keyboards are a
+basic Telegram need, and `page_of` is the slice that goes with `pagination`. Both are kept in stage 7.
 
 **Reason.** Plain functions over the generated types add nothing to learn; a `str` subclass is the only shape where
 escaping is automatic and nesting still works.

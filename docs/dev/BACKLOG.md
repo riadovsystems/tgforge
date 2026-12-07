@@ -468,10 +468,11 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `call()`; not `getUpdates`, which polling retries, DEC-062) is sent again as the same built request (DEC-061) after
     exactly `retry_after` seconds, at most `flood_retries=3` times (`0` = off); a `retry_after` above
     `max_retry_after=60` seconds is raised at once. Options on both bots, validated like DEC-061's. Each wait is a
-    `WARNING` on `tgforge.bot` (token redacted); pauses through the patched `_sleep` / `_async_sleep`. Docstrings list
-    exactly what is retried. Verified by tests for both bots over scripted answers: 429 then 200 (one wait of
-    `retry_after`), 429 four times (raised after three retries), a `retry_after` above the cap raised at once, retries
-    off, an upload re-sent with identical bytes, connect and flood retries combined.
+    `WARNING` on `tgforge.bot` (token redacted); pauses through the patched `_sleep` / `_async_sleep`. No 5xx backoff:
+    a `ServerError` may follow an executed call and is raised after one answer (DEC-085). Docstrings list exactly what
+    is retried. Verified by tests for both bots over scripted answers: 429 then 200 (one wait of `retry_after`), 429 four
+    times (raised after three retries), a `retry_after` above the cap raised at once, retries off, an upload re-sent
+    with identical bytes, connect and flood retries combined, a 500 raised after one request.
   - [ ] Rate-limit queue, opt-in (DEC-085): `rate_limit=False` on both bots; with `True`, a per-bot, in-process limiter
     is taken before each request that sends a message into a chat (a generated list of the methods whose name starts
     with `send`, `copy` or `forward` and that take `chat_id`, e.g. `RATE_LIMITED_METHODS`): 1 message/s per chat,
@@ -523,11 +524,15 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     for methods and shortcuts): a text over 4096 is sent in parts; a caption over 1024 sends the media with the first
     part as caption and the rest as text messages after it, in the same chat / topic. Reply parameters on the first
     message, `reply_markup` on the last; defaults, flood retry and the limiter apply to each request. Markdown /
-    MarkdownV2 with `split=True` is a `ValueError` (only plain text, HTML and `entities=` are split). Without `split=`
+    MarkdownV2 with `split=True` is a `ValueError` (only plain text, HTML and `entities=` are split). The parse mode is
+    the effective one, resolved before encoding: the call's `parse_mode` (`""` = plain), else the bot default of
+    DEC-084, so a `"MarkdownV2"` default raises like an explicit one and each part is sent with the resolved mode. Without `split=`
     nothing changes. Regenerate. Verified by request-body tests for both bots: a 9000-character HTML text into three
     balanced parts, a long caption on `send_photo` (photo + texts), a short text with `split=True` (one request, a
     one-element list), `reply_to(..., split=True)`, a failing second part raising after the first was sent
-    (documented), pyright seeing `Message` vs `list[Message]`, the reproducibility test.
+    (documented), a bot with default `parse_mode="HTML"` and no per-call `parse_mode` splitting as HTML, a bot with a
+    `"MarkdownV2"` default rejecting `split=True`, pyright seeing `Message` vs `list[Message]`, the reproducibility
+    test.
   - [ ] Keyboard helpers (DEC-095): in `tgforge.utils.keyboards`, `inline_keyboard(buttons, *, columns=1)` →
     `InlineKeyboardMarkup`, `reply_keyboard(buttons, *, columns=1, resize_keyboard=…, one_time_keyboard=…, …)` →
     `ReplyKeyboardMarkup` (Bot API option names), `button(text, *, data=None, url=None, …)` → `InlineKeyboardButton`
@@ -546,7 +551,9 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     dispatched once through middleware and handlers as the first part's update: the handler's payload is the first
     part and `context.album` holds all parts in order (`[message]` for a message outside an album, `None` for other
     kinds; `Context` gains `album`). A handler matches an album only when every part passes all its filters (otherwise
-    the next handler is tried). Timers run in the worker pool (a timer thread on `Bot`, a task on `AsyncBot`); errors
+    the next handler is tried). The timer (a timer thread on `Bot`, a task on `AsyncBot`) only triggers the flush; the
+    album's dispatch, the handler call included, is handed to the worker pool like any update (bounded by `workers`,
+    DEC-063); errors
     go to `on_error`; the offset handling of DEC-063 keeps a clean stop from losing a pending album; several processes
     split an album (docs). `collect_albums=False` dispatches parts one by one as today. Verified by tests for both bots
     with an injected clock: an album in one batch, split across two batches, ten parts flushed at once, two albums of
@@ -582,12 +589,16 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
   - [ ] `bot.broadcast()` (DEC-092): `bot.broadcast(chat_ids, send=None, /, *, copy=None)` (awaited on `AsyncBot`),
     exactly one of `send` (a function of `chat_id` doing any send: plain `def` on `Bot`, `async def` on `AsyncBot`) and
     `copy` (a `Message`, sent with `copy_message` to each chat: media and buttons kept). Paced by itself with the
-    limiter of DEC-085 whether or not `rate_limit=` is on; a 429 waits `retry_after` and retries that chat;
+    limiter of DEC-085 whether or not `rate_limit=` is on; a 429 waits the full `retry_after` (no `max_retry_after`
+    cap) and retries that chat up to `flood_retries` times, then records it in `failed` and goes on; the ordinary
+    `_call` flood retry is skipped for the broadcast's requests (one retry layer per call);
     `BotBlocked`, `UserDeactivated`, `BotKicked`, `ChatNotFound` and `CantInitiateConversation` go to `blocked`; any
     other `TelegramError` / `TransportError` to `failed` and the loop goes on; a non-API exception stops it. Returns
     `BroadcastReport` (public, `tgforge.utils.broadcast`, DEC-033) with lists `sent`, `blocked`, `failed` (chat id and
     error). Joins `BOT_MEMBERS`. Verified by tests for both bots over scripted answers with patched sleeps: all sent,
-    `copy=` request bodies, a blocked and a deactivated user, a 429 waited and retried, a network error in `failed`,
+    `copy=` request bodies, a blocked and a deactivated user, a 429 waited and retried, a `retry_after` of 120 waited in
+    full (above `max_retry_after`), a chat still answering 429 after `flood_retries` going to `failed` while the next
+    chat is sent, exactly one wait per 429 (no stacked `_call` retry), a network error in `failed`,
     both or neither of `send` / `copy` rejected, pacing respected with `rate_limit=False`.
   - [ ] `throttle=` and `@bot.on_throttled` (DEC-093): a `throttle=` filter argument (seconds, a positive number) on
     every decorator whose payload has an author (generated, `KIND_FILTERS`, like `state=`; regenerate), on bots and
