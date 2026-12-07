@@ -1068,6 +1068,7 @@ BOT_MEMBERS = frozenset(
     {
         "call",
         "close_client",
+        "data",
         "include",
         "middleware",
         "on_error",

@@ -38,7 +38,9 @@ until ``bot.stop_webhook()``, with the same workers and graceful shutdown (DEC-0
 
 State lives in the bot's ``storage=`` (:class:`~tgforge.state.MemoryStorage` by default): ``bot.state(message)`` or
 ``bot.state(user_id=…, chat_id=…)`` returns a handle on one user's state and data in one chat (DEC-068, DEC-070,
-DEC-075).
+DEC-075). Inside a handler that declares ``ctx``, ``ctx.state`` and ``ctx.data`` are the same values of the update's
+author, read once and saved after the handler returns (DEC-070, DEC-076); ``bot.data`` is a plain ``dict`` for
+objects the whole bot shares, never stored.
 
 An error answer raises the ``TelegramError`` subclass from ``error_for`` (DEC-020); a network failure, a timeout or an
 answer that is not an envelope raises a :class:`tgforge.transport.TransportError` (DEC-023). Only a request that never
@@ -281,11 +283,26 @@ class _BotCore:
         self._token = token
         self._base_url = base_url.rstrip("/")
         self._owns_client = client is None
+        self._data: dict[str, Any] = {}
         protect_token(token)
         super().__init__()  # the handler registry of the dispatcher next in the MRO
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}(base_url={self._base_url!r})"
+
+    @property
+    def data(self) -> dict[str, Any]:
+        """A plain ``dict`` for objects the whole bot shares (a database pool, configuration), the same object for the
+        bot's lifetime (DEC-070): kept in this process only, never written to the storage and not locked. Per-user
+        dialog data is ``ctx.data``::
+
+            bot.data["db"] = connect()
+
+            @bot.on_message()
+            def handle(message, ctx):
+                ctx.bot.data["db"].save(message.text)
+        """
+        return self._data
 
     def _state_key(self, obj: object, user_id: int | None, chat_id: int | None) -> str:
         """The storage key ``bot.state(...)`` addresses: of the payload ``obj``, or of ``user_id`` in ``chat_id``

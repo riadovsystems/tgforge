@@ -39,6 +39,9 @@ PLAIN_MEMBERS = frozenset(
 """Members that do no I/O: plain methods on both bots (DEC-031, DEC-041, DEC-043, DEC-044, DEC-058); ``state`` returns
 a handle whose methods are awaited on ``AsyncBot`` (DEC-070)."""
 
+PROPERTIES = frozenset({"data"})
+"""Plain attributes of both bots (DEC-070): ``bot.data``."""
+
 RESPONSES = Path(__file__).parent / "fixtures" / "responses"
 
 
@@ -225,7 +228,7 @@ def test_bot_and_async_bot_have_the_same_public_api() -> None:
     assert _public(Bot) == _public(AsyncBot)
     assert {"call", "close_client", "send_message", "close", "log_out"} <= _public(Bot)
     assert PLAIN_MEMBERS <= _public(Bot)
-    for name in sorted(_public(Bot)):
+    for name in sorted(_public(Bot) - PROPERTIES):
         sync_member, async_member = getattr(Bot, name), getattr(AsyncBot, name)
         assert inspect.isfunction(sync_member) and not inspect.iscoroutinefunction(sync_member), name
         if name in PLAIN_MEMBERS:
@@ -236,6 +239,8 @@ def test_bot_and_async_bot_have_the_same_public_api() -> None:
             continue
         assert inspect.iscoroutinefunction(async_member), name
         assert inspect.signature(sync_member) == inspect.signature(async_member), name
+    for name in PROPERTIES:
+        assert isinstance(getattr(Bot, name), property) and getattr(Bot, name) is getattr(AsyncBot, name), name
     # The context managers: `with Bot(...)` and `async with AsyncBot(...)`.
     assert hasattr(Bot, "__enter__") and hasattr(Bot, "__exit__") and not hasattr(Bot, "__aenter__")
     assert hasattr(AsyncBot, "__aenter__") and hasattr(AsyncBot, "__aexit__") and not hasattr(AsyncBot, "__enter__")

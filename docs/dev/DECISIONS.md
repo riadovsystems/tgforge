@@ -2786,3 +2786,46 @@ reset would lose collected answers; `clear()` does that); storing an empty recor
 and a missing key would then be two forms of one value); accepting an `Update` or a `User` as `obj` (not in the API
 rule; additive later); detecting the storage flavour with `isinstance` on the protocols (they are not
 `runtime_checkable`, DEC-074).
+
+## DEC-076. The `ctx.state` / `ctx.data` session: made with the `Context`, read once, saved after the chain if changed — `active`
+
+Implements DEC-070 (backlog item "`ctx.state`, `ctx.data` and `bot.data`").
+
+**Where it lives.** A private session (`tgforge.state._session`: `SyncSession` for `Bot`, `AsyncSession` for
+`AsyncBot`) is made by the update's `_ContextSlot` together with the `Context` and attached to it (a private slot);
+`Context.state` (read and assign) and `Context.data` (read-only attribute, a plain mutable `dict`) delegate to it. The
+key is `_payload_state_key_parts` of the update (DEC-073) through `state_key` (DEC-074) and the storage is the bot's
+adapted `_storage` (DEC-075), so the session, `bot.state(...)` and the storages share one key and one record codec.
+No `Context` built (nobody declared `ctx`) means no session and no storage access. A `Context` built by hand has no
+session: `ctx.state` is a `RuntimeError`.
+
+**When it is read.** At most once per update. On `Bot` the first time `ctx.state` or `ctx.data` is used, so a `ctx`
+used only for `ctx.user` reads nothing. On `AsyncBot` a property cannot await, so the record is read (awaited) when
+the `ctx` is first handed to a middleware, the handler or the error handler, for an update that has a key; the same
+"plain attribute on both bots" API of DEC-070 costs one read per update whose `ctx` is declared. An update without a
+key (no user, `sender_chat` set, a kind this version does not know) is never read; `ctx.state` / `ctx.data` on it is
+a `RuntimeError` naming the kind.
+
+**When it is saved.** Once, after the whole middleware chain and the handler returned without an exception, so changes
+a middleware makes before or after `call_next()` are saved with the handler's (also when no handler matched). Nothing
+is saved when a middleware, a filter or the handler raises; the error handler sees the unsaved values and its own
+changes are not saved either. A session never read is not saved. "Changed" is decided by encoding: the record is
+encoded at load and again at save, and equal bytes mean no write, so in-place changes deep inside `ctx.data` count
+and assigning the same values does not. A record left empty (no state, empty data, no `step`, no unknown fields) is
+deleted, like `bot.state(...)` (DEC-075). Data JSON cannot carry is the record codec's `TypeError` at save; it goes
+to the error handler and the stored record stays as it was. Assigning `ctx.state` checks `str | None` at once
+(`TypeError`); `""` clears it (DEC-069).
+
+**`bot.data`.** A read-only property of `_BotCore` returning one `dict` made in the constructor (the attribute cannot
+be replaced, the dict is changed in place); in `BOT_MEMBERS`, and DEC-031's identical-API test checks it as a
+property shared by both bots.
+
+**Reason.** Making the session with the `Context` keeps "nothing unless declared" from DEC-067 and gives the later
+`state=` filter and per-key lock (DEC-072) one place to read and hold the record; comparing encodings is exact for
+nested changes without wrapping the dict; saving after the chain lets a middleware own part of the data.
+
+**Rejected.** Reading on `AsyncBot` lazily in the property (it cannot await an `AsyncStorage` or a threaded one);
+saving right after the handler, inside the chain (a middleware's changes after `call_next()` would be lost, or saved
+even when the middleware then raises); a dirty flag set by `ctx.state` assignment and a wrapped `dict` (nested
+changes such as `ctx.data["cart"].append(...)` would be missed); a `ctx.data` setter (a dict changed in place is
+enough; additive later).

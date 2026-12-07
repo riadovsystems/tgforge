@@ -383,7 +383,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     contradicting arguments rejected; values visible through a second handle; `clear()` removing state and data; a
     `StrEnum` state stored as its value; an `AsyncStorage` on `Bot` rejected; on `AsyncBot` a blocking sync storage
     called in a worker thread, `MemoryStorage` and an `AsyncStorage` called in the event loop's thread.
-  - [ ] `ctx.state`, `ctx.data` and `bot.data` (DEC-070): the session — the record loaded lazily at most once per
+  - [x] `ctx.state`, `ctx.data` and `bot.data` (DEC-070): the session — the record loaded lazily at most once per
     update, `ctx.state = "step"` and `ctx.data[...] = …` written back once after the handler returns, nothing written
     when it raises or when nothing changed; the key comes from `tgforge.dispatcher._state_key_parts` (DEC-073);
     `ctx.state` on an update without a key (no user, or sent on behalf of a chat) is a `RuntimeError` naming the

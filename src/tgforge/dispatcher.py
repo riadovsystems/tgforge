@@ -16,6 +16,11 @@ A handler, a middleware or the error handler that declares one more positional p
 same object for all of them. Its ``user`` and ``chat`` come from the generated ``USER_PATHS`` and ``CHAT_PATHS``
 tables. Nobody declares it: nothing is built.
 
+``ctx.state`` / ``ctx.data`` (DEC-070, DEC-076) are a session made with the ``Context``: its record is read from the
+bot's storage at most once per update (on ``Bot`` the first time ``ctx.state`` / ``ctx.data`` is used; on ``AsyncBot``
+before the ``ctx`` is first handed to a function, since an attribute cannot await) and written back once after the
+middleware chain and the handler returned, only when it changed; nothing is written when they raise.
+
 ``commands=`` needs the bot's usernames: ``_bot_usernames`` calls ``get_me()`` once, lazily, the first time a command
 that names a bot (``/start@name``) has to be checked, and caches the answer for the life of the bot (DEC-054). A failed
 call is not cached; the error propagates from the filter and the next such command tries again.
@@ -91,6 +96,8 @@ from tgforge._generated.types import BotFullInfo, ChatMember, Update
 from tgforge._generated.updates import UPDATE_KIND_TYPES, UpdateKind, update_kind_payload
 from tgforge.context import Context
 from tgforge.filters import Check, build_checks, is_async, qualified_name
+from tgforge.state._record import state_key
+from tgforge.state._session import AsyncSession, SyncSession
 from tgforge.transport import BadResponse, NetworkError, redact_exception, redact_token
 from tgforge.webhook import (
     _MAX_LINE,
@@ -329,26 +336,48 @@ def _payload_state_key_parts(kind: UpdateKind, payload: object) -> tuple[int, in
 
 class _ContextSlot:
     """The ``Context`` of one update, built the first time a middleware, handler or error handler declares it and
-    shared by all of them (DEC-067)."""
+    shared by all of them (DEC-067), with the session of its ``ctx.state`` / ``ctx.data`` (DEC-076)."""
 
-    __slots__ = ("_bot", "_context", "_update")
+    __slots__ = ("_bot", "_context", "_session_class", "_update", "session")
 
-    def __init__(self, bot: Any, update: Update) -> None:
+    def __init__(self, bot: Any, update: Update, session_class: type[SyncSession] | type[AsyncSession]) -> None:
         self._bot = bot
         self._update = update
+        self._session_class = session_class
         self._context: Context[Any] | None = None
+        self.session: Any = None  # a SyncSession on Bot, an AsyncSession on AsyncBot, once the Context is built
 
     def get(self) -> Context[Any]:
         if self._context is None:
-            self._context = _build_context(self._bot, self._update)
+            context = _build_context(self._bot, self._update)
+            found = update_kind_payload(self._update)
+            parts = None if found is None else _payload_state_key_parts(*found)
+            self.session = self._session_class(
+                self._bot._storage, None if found is None else found[0], None if parts is None else state_key(*parts)
+            )
+            context._session = self.session
+            self._context = context
         return self._context
+
+    async def aget(self) -> Context[Any]:
+        """:meth:`get` on ``AsyncBot``: the session's record is read before ``ctx`` reaches a function (DEC-076)."""
+        context = self.get()
+        await self.session.load()
+        return context
 
 
 def _error_context(bot: Any, update: Update | None, slot: _ContextSlot | None) -> Context[Any] | None:
     """The ``ctx`` of an error handler: the update's own (``slot``), a new one, or ``None`` without an update."""
     if update is None:
         return None
-    return slot.get() if slot is not None else _build_context(bot, update)
+    return (slot if slot is not None else _ContextSlot(bot, update, SyncSession)).get()
+
+
+async def _async_error_context(bot: Any, update: Update | None, slot: _ContextSlot | None) -> Context[Any] | None:
+    """:func:`_error_context` on ``AsyncBot``, its session read."""
+    if update is None:
+        return None
+    return await (slot if slot is not None else _ContextSlot(bot, update, AsyncSession)).aget()
 
 
 class _Dispatcher:
@@ -1101,9 +1130,12 @@ class _SyncDispatcher(_Dispatcher):
 
         An ``Exception`` escaping the chain goes to the error handler, or is logged (DEC-044); ``False`` then.
         """
-        slot = _ContextSlot(self, update)
+        slot = _ContextSlot(self, update, SyncSession)
         try:
-            return self._run_chain(update, slot)
+            handled = self._run_chain(update, slot)
+            if slot.session is not None:
+                slot.session.save()  # once, after the chain returned (DEC-070)
+            return handled
         except Exception as error:
             self._report(error, update, slot)
             return False
@@ -1481,9 +1513,12 @@ class _AsyncDispatcher(_Dispatcher):
 
         An ``Exception`` escaping the chain goes to the error handler, or is logged (DEC-044); ``False`` then.
         """
-        slot = _ContextSlot(self, update)
+        slot = _ContextSlot(self, update, AsyncSession)
         try:
-            return await self._run_chain(update, slot)
+            handled = await self._run_chain(update, slot)
+            if slot.session is not None:
+                await slot.session.save()  # once, after the chain returned (DEC-070)
+            return handled
         except Exception as error:
             await self._report(error, update, slot)
             return False
@@ -1498,7 +1533,7 @@ class _AsyncDispatcher(_Dispatcher):
             return
         try:
             if self._error_takes_ctx:
-                await handler(error, update, _error_context(self, update, slot))
+                await handler(error, update, await _async_error_context(self, update, slot))
             else:
                 await handler(error, update)
         except Exception as failure:
@@ -1521,7 +1556,7 @@ class _AsyncDispatcher(_Dispatcher):
                 await run(index + 1)
 
             if takes_ctx:
-                await middleware(update, call_next, slot.get())
+                await middleware(update, call_next, await slot.aget())
             else:
                 await middleware(update, call_next)
 
@@ -1538,7 +1573,7 @@ class _AsyncDispatcher(_Dispatcher):
             if not await _passes(handler.checks, payload):
                 continue
             if handler.takes_ctx:
-                await handler.callback(payload, slot.get())
+                await handler.callback(payload, await slot.aget())
             else:
                 await handler.callback(payload)
             return True

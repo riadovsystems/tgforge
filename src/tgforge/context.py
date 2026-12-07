@@ -20,15 +20,24 @@ gets it, the others do not::
 One ``Context`` is built per update, and only when something declared it; the middleware, the handler and the error
 handler of one update get the same object. It holds the bot, the update and the update's author: :attr:`Context.user`
 and :attr:`Context.chat`, ``None`` where the update has none (an inline query has no chat, a channel post no user).
+
+``ctx.state`` and ``ctx.data`` are the state and the data of that user in that chat (DEC-070), plain attribute and
+``dict`` operations on both bots, saved once after the handler returns (not when it raises)::
+
+    @bot.on_message(commands="order")
+    def order(message, ctx):
+        ctx.state = "ask_address"
+        ctx.data["items"] = ["tea"]
 """
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Generic, TypeVar
+from typing import TYPE_CHECKING, Any, Generic, TypeVar
 
 if TYPE_CHECKING:
     from tgforge._generated.types import Chat, Update, User
     from tgforge.bot import AsyncBot, Bot
+    from tgforge.state._session import _Session
 
 __all__ = ["Context"]
 
@@ -43,13 +52,14 @@ class Context(Generic[_BotT]):
     user code does not construct it.
     """
 
-    __slots__ = ("_bot", "_chat", "_update", "_user")
+    __slots__ = ("_bot", "_chat", "_session", "_update", "_user")
 
     def __init__(self, bot: _BotT, update: Update, user: User | None, chat: Chat | None, /) -> None:
         self._bot = bot
         self._update = update
         self._user = user
         self._chat = chat
+        self._session: _Session | None = None  # set by the dispatcher (DEC-076)
 
     @property
     def bot(self) -> _BotT:
@@ -74,6 +84,32 @@ class Context(Generic[_BotT]):
         """The chat the update belongs to: ``chat`` of the payload, or of the message a callback query came from;
         ``None`` when it has none (an inline query, a callback query from an inline message, a poll answer)."""
         return self._chat
+
+    @property
+    def state(self) -> str | None:
+        """The state of the update's author in its chat (DEC-068, DEC-070): a ``str``, or ``None`` when none is set.
+
+        Assign it to move the dialog on (``ctx.state = "ask_name"``; ``None`` or ``""`` clears it, a ``StrEnum``
+        member is kept as its value). The change is saved once, after the handler returns, and not saved when the
+        handler (or a middleware) raises. ``RuntimeError`` for an update without a user, or sent on behalf of a chat.
+        """
+        return self._require_session().state
+
+    @state.setter
+    def state(self, value: str | None) -> None:
+        self._require_session().state = value
+
+    @property
+    def data(self) -> dict[str, Any]:
+        """The data of the update's author in its chat: a plain ``dict``, changed in place (``ctx.data["name"] = …``)
+        and saved with :attr:`state`. Its values must be what JSON can carry (``dict``, ``list``, ``str``, ``int``,
+        ``float``, ``bool``, ``None``); anything else is a ``TypeError`` at the save."""
+        return self._require_session().data
+
+    def _require_session(self) -> _Session:
+        if self._session is None:
+            raise RuntimeError("this Context has no state: only a Context the bot passes to a handler has one")
+        return self._session
 
     def __repr__(self) -> str:
         user = None if self._user is None else self._user.id
