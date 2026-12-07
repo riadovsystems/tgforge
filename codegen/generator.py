@@ -1669,8 +1669,8 @@ def chat_type_plans(spec: Spec) -> dict[str, ChatTypePlan]:
 def kind_filters(spec: Spec) -> dict[str, list[str]]:
     """Update kind → the filters its decorator takes, in signature order (DEC-042, DEC-053).
 
-    ``chat_type`` where the payload carries its chat (:func:`chat_type_plans`), ``content`` where the payload is a
-    ``Message``, and ``func`` on every decorator, always last.
+    ``chat_type`` where the payload carries its chat (:func:`chat_type_plans`), ``content`` and ``commands`` where
+    the payload is a ``Message`` (DEC-054), and ``func`` on every decorator, always last.
     """
     chat = chat_type_plans(spec)
     content = bool(message_content_fields(spec))
@@ -1681,6 +1681,8 @@ def kind_filters(spec: Spec) -> dict[str, list[str]]:
             names.append("chat_type")
         if content and kind.payload == MESSAGE_TYPE:
             names.append("content")
+        if kind.payload == MESSAGE_TYPE:
+            names.append("commands")
         table[kind.name] = [*names, "func"]
     return table
 
@@ -1724,6 +1726,11 @@ def _decorator_doc(kind: UpdateKindPlan, description: str, filters: list[str], *
             f"- content: Optional. The content of the message: the name of a ``{MESSAGE_TYPE}`` field that is set "
             '(``"text"``, ``"photo"``, ...).'
         )
+    if "commands" in filters:
+        lines.append(
+            '- commands: Optional. The bot command the message text starts with, without the ``/`` (``"start"`` '
+            "matches ``/start``, ``/start payload`` and ``/start@<this bot>``, not ``/start@<another bot>``)."
+        )
     lines += [
         f"- func: Optional. A callable taking the ``{kind.payload}``; the handler runs only if it returns a true "
         f"value. It is {func}, and runs after the other filters.",
@@ -1742,6 +1749,8 @@ def _filter_params(kind: UpdateKindPlan, filters: list[str], chat: dict[str, Cha
             params.append(f"chat_type: {alias} | Sequence[{alias}] | None = None")
         elif name == "content":
             params.append(f"content: {CONTENT_ALIAS} | Sequence[{CONTENT_ALIAS}] | None = None")
+        elif name == "commands":
+            params.append("commands: str | Sequence[str] | None = None")
         elif name == "func":
             params.append(f"func: Callable[[{kind.payload}], object] | None = None")
         else:  # pragma: no cover - kind_filters and this function grow together

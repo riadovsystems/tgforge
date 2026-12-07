@@ -10,16 +10,22 @@ Filters are built by ``tgforge.filters`` (DEC-053): a handler keeps its checks i
 them pass. Kinds of callables (DEC-052): ``Bot`` takes plain ``def`` handlers and ``func=`` filters; ``AsyncBot`` takes
 ``async def`` handlers and ``func=`` filters of either kind (an awaitable result is awaited). The wrong kind raises
 ``TypeError`` when the decorator runs, naming the callable.
+
+``commands=`` needs the bot's usernames: ``_bot_usernames`` calls ``get_me()`` once, lazily, the first time a command
+that names a bot (``/start@name``) has to be checked, and caches the answer for the life of the bot (DEC-054). A failed
+call is not cached; the error propagates from the filter and the next such command tries again.
 """
 
 from __future__ import annotations
 
+import asyncio
 import inspect
 import logging
-from collections.abc import Callable
+import threading
+from collections.abc import Awaitable, Callable
 from typing import Any, ClassVar, Final, NamedTuple
 
-from tgforge._generated.types import Update
+from tgforge._generated.types import BotFullInfo, Update
 from tgforge._generated.updates import UPDATE_KIND_TYPES, UpdateKind, update_kind_payload
 from tgforge.filters import Check, build_checks, is_async, qualified_name
 
@@ -63,6 +69,7 @@ class _Dispatcher:
 
     def __init__(self) -> None:
         self._handlers: dict[str, list[_Handler]] = {}
+        self._usernames: frozenset[str] | None = None  # filled by the first _bot_usernames (DEC-054)
 
     def _register(self, kind: UpdateKind, /, **filters: Any) -> Callable[[Any], Any]:
         """Build the filters of ``kind`` now; return the decorator that checks and registers a handler (DEC-041)."""
@@ -98,6 +105,12 @@ class _Dispatcher:
         return kind, payload, self._handlers.get(kind, [])
 
 
+def _usernames_of(me: BotFullInfo) -> frozenset[str]:
+    """The bot's usernames, lowercased: ``username`` and ``active_usernames`` (Telegram usernames ignore case)."""
+    names = [me.username, *(me.active_usernames or ())]
+    return frozenset(name.lower() for name in names if name)
+
+
 def _unmatched(update: Update, kind: str) -> None:
     _logger.debug("update %d (%s) matched no handler, skipped", update.update_id, kind)
 
@@ -116,6 +129,18 @@ class _SyncDispatcher(_Dispatcher):
     """Dispatch for :class:`tgforge.bot.Bot`: plain ``def`` handlers and filters."""
 
     _is_async: ClassVar[bool] = False
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._usernames_lock = threading.Lock()  # handlers run in a thread pool (DEC-047): one getMe for all
+
+    def _bot_usernames(self) -> frozenset[str]:
+        """The bot's lowercased usernames from one cached ``get_me()`` (DEC-054)."""
+        if self._usernames is None:
+            with self._usernames_lock:
+                if self._usernames is None:
+                    self._usernames = _usernames_of(self.get_me())  # type: ignore[attr-defined]  # Methods
+        return self._usernames
 
     def _dispatch(self, update: Update) -> bool:
         """Run the first matching handler of ``update`` with its payload; ``False`` if it was skipped (DEC-041)."""
@@ -147,6 +172,22 @@ class _AsyncDispatcher(_Dispatcher):
     """Dispatch for :class:`tgforge.bot.AsyncBot`: ``async def`` handlers, ``func=`` of either kind."""
 
     _is_async: ClassVar[bool] = True
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._usernames_lock = asyncio.Lock()  # concurrent handler tasks (DEC-047): one getMe for all
+
+    def _bot_usernames(self) -> frozenset[str] | Awaitable[frozenset[str]]:
+        """The bot's lowercased usernames: the cached set, or an awaitable of the one ``get_me()`` (DEC-054)."""
+        if self._usernames is not None:
+            return self._usernames
+        return self._fetch_usernames()
+
+    async def _fetch_usernames(self) -> frozenset[str]:
+        async with self._usernames_lock:
+            if self._usernames is None:
+                self._usernames = _usernames_of(await self.get_me())  # type: ignore[attr-defined]  # AsyncMethods
+        return self._usernames
 
     async def _dispatch(self, update: Update) -> bool:
         """Run the first matching handler of ``update`` with its payload; ``False`` if it was skipped (DEC-041)."""

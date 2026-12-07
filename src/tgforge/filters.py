@@ -7,7 +7,7 @@ Each filter has a builder registered in :data:`_BUILDERS` under its argument nam
 value of one filter means any of its values (OR). An empty list is a ``ValueError``, a value of the wrong type a
 ``TypeError``, an unknown value (``chat_type="privat"``) a ``ValueError``, all when the decorator is called.
 
-A check returns a truth value, or an awaitable of one (``func=`` on ``AsyncBot``, and filters that will do I/O);
+A check returns a truth value, or an awaitable of one (``func=`` and ``commands=`` on ``AsyncBot``, DEC-054);
 the dispatcher awaits it on ``AsyncBot`` and rejects it on ``Bot``. This module is internal (DEC-033): users reach
 it only through the decorators.
 """
@@ -15,7 +15,8 @@ it only through the decorators.
 from __future__ import annotations
 
 import inspect
-from collections.abc import Callable, Sequence
+import re
+from collections.abc import Awaitable, Callable, Sequence
 from typing import Any, Final, NamedTuple, Protocol, get_args
 
 from tgforge._generated.enums import MessageContent
@@ -36,10 +37,14 @@ class Check(NamedTuple):
 
 
 class Owner(Protocol):
-    """What a builder may ask of the bot it builds a filter for; later filters (``commands=``) add members."""
+    """What a builder may ask of the bot it builds a filter for."""
 
     @property
     def _is_async(self) -> bool: ...
+
+    def _bot_usernames(self) -> frozenset[str] | Awaitable[frozenset[str]]:
+        """The bot's usernames, lowercased, from one cached ``get_me()`` (awaitable on ``AsyncBot``; DEC-054)."""
+        ...
 
 
 Builder = Callable[[Owner, UpdateKind, Any], Check]
@@ -79,11 +84,8 @@ def build_checks(owner: Owner, kind: UpdateKind, filters: dict[str, Any]) -> tup
     )
 
 
-def string_values(name: str, value: object, allowed: Sequence[str], where: str | None = None) -> frozenset[str]:
-    """The values of a string filter: one ``str`` or a non-empty sequence of them, each one of ``allowed``.
-
-    An error for an unknown value lists ``allowed``, or points to ``where`` (a long list such as ``MessageContent``).
-    """
+def _strings(name: str, value: object) -> tuple[str, ...]:
+    """One ``str`` or a non-empty sequence of them (a list or tuple), as a tuple; anything else is an error."""
     if isinstance(value, str):
         values: tuple[object, ...] = (value,)
     elif isinstance(value, Sequence) and not isinstance(value, bytes | bytearray):
@@ -95,6 +97,16 @@ def string_values(name: str, value: object, allowed: Sequence[str], where: str |
     for item in values:
         if not isinstance(item, str):
             raise TypeError(f"{name}= takes a string or a list of strings, not a list with {type(item).__name__}")
+    return values  # type: ignore[return-value]  # every item checked above
+
+
+def string_values(name: str, value: object, allowed: Sequence[str], where: str | None = None) -> frozenset[str]:
+    """The values of a string filter: one ``str`` or a non-empty sequence of them, each one of ``allowed``.
+
+    An error for an unknown value lists ``allowed``, or points to ``where`` (a long list such as ``MessageContent``).
+    """
+    values = _strings(name, value)
+    for item in values:
         if item not in allowed:
             known = f"one of the values of {where}" if where else f"one of: {', '.join(allowed)}"
             raise ValueError(f"{name}={item!r} is not {known}")
@@ -136,6 +148,67 @@ def _content(owner: Owner, kind: UpdateKind, value: Any) -> Check:
         return any(getattr(payload, name, None) is not None for name in names)
 
     return Check("content=", test)
+
+
+_COMMAND: Final = re.compile(r"[a-z0-9_]{1,32}")
+"""A command as ``setMyCommands`` takes it: 1-32 lowercase English letters, digits and underscores."""
+
+
+def _leading_command(payload: object) -> tuple[str, str] | None:
+    """``(command, username)`` of the ``bot_command`` entity at offset 0 of the text, lowercased; ``username`` is
+    ``""`` for ``/start``. ``None`` when the text does not start with a command entity (no text, a caption, or a
+    command later in the text)."""
+    text = getattr(payload, "text", None)
+    entities = getattr(payload, "entities", None)
+    if not text or not entities:
+        return None
+    for entity in entities:
+        if entity.offset == 0 and entity.type == "bot_command":
+            # Entity offsets and lengths count UTF-16 code units, not Python characters.
+            raw = text.encode("utf-16-le")[: entity.length * 2].decode("utf-16-le", errors="replace")
+            command, _, username = raw.removeprefix("/").partition("@")
+            return command.lower(), username.lower()
+    return None
+
+
+@_builder("commands")
+def _commands(owner: Owner, kind: UpdateKind, value: Any) -> Check:
+    """The message text starts with ``/cmd`` or ``/cmd@<this bot>``; a command for another bot never matches (DEC-054).
+
+    The bot's usernames come from one cached ``get_me()``, called only for a command that names a bot.
+    """
+    wanted = frozenset(_strings("commands", value))
+    for item in sorted(wanted):
+        if item.startswith("/"):
+            raise ValueError(f"commands={item!r}: give the command without the leading /, as {item[1:]!r}")
+        if "@" in item:
+            raise ValueError(
+                f"commands={item!r}: give the command without @username; commands for this bot are recognised by "
+                "its username"
+            )
+        if not _COMMAND.fullmatch(item):
+            raise ValueError(
+                f"commands={item!r} is not a bot command: 1-32 lowercase English letters, digits and underscores "
+                "(as setMyCommands takes them; the message text is matched case-insensitively)"
+            )
+
+    def test(payload: object) -> bool | Awaitable[bool]:
+        found = _leading_command(payload)
+        if found is None or found[0] not in wanted:
+            return False
+        username = found[1]
+        if not username:
+            return True
+        usernames = owner._bot_usernames()
+        if isinstance(usernames, frozenset):
+            return username in usernames
+
+        async def addressed() -> bool:
+            return username in await usernames
+
+        return addressed()
+
+    return Check("commands=", test)
 
 
 @_builder("func")

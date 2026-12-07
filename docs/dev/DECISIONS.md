@@ -1417,6 +1417,7 @@ every kind (a meaningless `data=` on `on_message` would be accepted silently).
 
 → `text=` and `regexp=` moved into v1 by DEC-050.
 → The filter engine, `chat_type=` and `content=` (per-kind tables, `MessageContent`) are in DEC-053.
+→ `commands=` (matching, case rules, the cached `get_me()`) is in DEC-054.
 
 ## DEC-043. Middleware wraps every update: `@bot.middleware` with `call_next` — `active`
 
@@ -1742,3 +1743,48 @@ acted, not where); `content=` on `on_callback_query` (filters the message, not t
 modifier fields (`caption` would match any captioned media; `func=` covers it, and `text=` matching captions is
 DEC-050's item); an empty list meaning "match nothing" silently; a hand-written per-kind filter table (drifts from the
 spec); the content list in `overrides.yaml` (a second schema for one closed list the generator already checks).
+
+→ `commands=` joins the `Message` decorators (after `content=`, before `func=`) in DEC-054.
+
+## DEC-054. `commands=`: the text's leading command entity, case-insensitive, one lazy cached `get_me()` — `active`
+
+Implements `commands=` of DEC-042 (backlog item "`commands=`") on the engine of DEC-053.
+
+**Match.** A message matches when its `text` has a `bot_command` entity at offset 0 (Telegram's own parse; a `/start`
+that Telegram did not mark, or a command later in the text, does not match) whose command, without the `/` and the
+`@<username>` part, is one of the values. The entity is cut from the text by its UTF-16 offset and length (the entity
+units). `/start payload` matches `start`; the payload is the handler's to read. Without `@`, the command is for this bot
+(in a group Telegram only delivers it to bots that may see it). With `@name`, it matches only when `name` is one of the
+bot's usernames: `username` and `active_usernames` of `get_me()` (a bot may own several collectible usernames). A
+command for another bot never matches, so the next handler is tried.
+
+**Case.** Values are validated as `setMyCommands` takes commands: 1-32 lowercase English letters, digits and underscores
+(`ValueError` otherwise, when the decorator is called). A leading `/` is a `ValueError` naming the fixed value
+(`commands="start"`), and so is an `@` (the bot recognises its own username). The incoming command and username are
+compared ignoring case: clients send `/START` or `/start@Order_Desk_Bot` as typed, Telegram usernames ignore case, and
+a lowercase value cannot be meant to exclude them.
+
+**Text only, not captions.** A command is a text message (the command menu and `/` hints send text). pyTelegramBotAPI
+and python-telegram-bot's `CommandHandler` also look only at the text; a captioned photo with `/start` is reachable
+with `content="photo"` and `func=` reading `caption_entities`. Whether `text=` / `regexp=` look at captions stays with
+their own item (DEC-050); this choice does not bind it.
+
+**`get_me()`: lazy, once, only when needed.** The usernames come from one `get_me()` per bot, made the first time a
+command naming a bot (`/cmd@name`) reaches a `commands=` check whose command matches, and cached on the bot for its
+lifetime. A bot that never sees `@`-addressed commands never calls it, registration does no I/O (DEC-041), and no run
+entry point (polling, webhook, `process_update`) has to remember to prime it. Concurrent first checks share one call
+(`threading.Lock` on `Bot`, `asyncio.Lock` on `AsyncBot`, DEC-047). A failed `get_me()` is not cached: the error
+propagates from the filter (DEC-044 routes it) and the next such command retries. A username change while the bot runs
+is not noticed until restart. On `AsyncBot` the check returns a bool when it can decide without the usernames or they
+are cached, and an awaitable only for the first `@`-addressed match; `Bot` calls `get_me()` synchronously. Builders reach
+it through `Owner._bot_usernames()`, implemented by the two dispatchers.
+
+**Where.** On the decorators whose payload is `Message` (the same as `content=`: `on_message`, `on_edited_message`,
+`on_channel_post`, `on_edited_channel_post`, `on_business_message`, `on_edited_business_message`, `on_guest_message`),
+annotated `str | Sequence[str] | None`, keyword-only (DEC-051), checked after `content=` and before `func=`.
+
+**Rejected.** Matching captions (above); `get_me()` at registration (I/O in a decorator, and a network failure at
+import time) or at run start only (`_dispatch` / `process_update` used without polling would have no username);
+case-sensitive matching of the text (`/Start` typed by a user would silently miss); accepting `"/start"` and stripping
+the `/` (two spellings for one value); prefix matching that accepts `/starter` for `start`; a `Command` filter object
+with options (DEC-042: filters are decorator arguments; `func=` covers the rest).

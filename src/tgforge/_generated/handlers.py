@@ -43,15 +43,15 @@ from tgforge._generated.updates import UpdateKind
 __all__ = ["Handlers", "AsyncHandlers"]
 
 KIND_FILTERS: Final[dict[UpdateKind, tuple[str, ...]]] = {
-    "message": ("chat_type", "content", "func"),
-    "edited_message": ("chat_type", "content", "func"),
-    "channel_post": ("chat_type", "content", "func"),
-    "edited_channel_post": ("chat_type", "content", "func"),
+    "message": ("chat_type", "content", "commands", "func"),
+    "edited_message": ("chat_type", "content", "commands", "func"),
+    "channel_post": ("chat_type", "content", "commands", "func"),
+    "edited_channel_post": ("chat_type", "content", "commands", "func"),
     "business_connection": ("func",),
-    "business_message": ("chat_type", "content", "func"),
-    "edited_business_message": ("chat_type", "content", "func"),
+    "business_message": ("chat_type", "content", "commands", "func"),
+    "edited_business_message": ("chat_type", "content", "commands", "func"),
     "deleted_business_messages": ("chat_type", "func"),
-    "guest_message": ("chat_type", "content", "func"),
+    "guest_message": ("chat_type", "content", "commands", "func"),
     "message_reaction": ("chat_type", "func"),
     "message_reaction_count": ("chat_type", "func"),
     "inline_query": ("chat_type", "func"),
@@ -229,6 +229,7 @@ class Handlers:
         *,
         chat_type: ChatType | Sequence[ChatType] | None = None,
         content: MessageContent | Sequence[MessageContent] | None = None,
+        commands: str | Sequence[str] | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
         """Register a handler of ``message`` updates: New incoming message of any kind - text, photo, sticker, etc.
@@ -243,19 +244,22 @@ class Handlers:
           without a chat never matches.
         - content: Optional. The content of the message: the name of a ``Message`` field that is set (``"text"``,
           ``"photo"``, ...).
+        - commands: Optional. The bot command the message text starts with, without the ``/`` (``"start"`` matches
+          ``/start``, ``/start payload`` and ``/start@<this bot>``, not ``/start@<another bot>``).
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
           plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
           filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("message", chat_type=chat_type, content=content, func=func)
+        return self._register("message", chat_type=chat_type, content=content, commands=commands, func=func)
 
     def on_edited_message(
         self,
         *,
         chat_type: ChatType | Sequence[ChatType] | None = None,
         content: MessageContent | Sequence[MessageContent] | None = None,
+        commands: str | Sequence[str] | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
         """Register a handler of ``edited_message`` updates: New version of a message that is known to the bot and was
@@ -272,19 +276,22 @@ class Handlers:
           without a chat never matches.
         - content: Optional. The content of the message: the name of a ``Message`` field that is set (``"text"``,
           ``"photo"``, ...).
+        - commands: Optional. The bot command the message text starts with, without the ``/`` (``"start"`` matches
+          ``/start``, ``/start payload`` and ``/start@<this bot>``, not ``/start@<another bot>``).
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
           plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
           filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("edited_message", chat_type=chat_type, content=content, func=func)
+        return self._register("edited_message", chat_type=chat_type, content=content, commands=commands, func=func)
 
     def on_channel_post(
         self,
         *,
         chat_type: ChatType | Sequence[ChatType] | None = None,
         content: MessageContent | Sequence[MessageContent] | None = None,
+        commands: str | Sequence[str] | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
         """Register a handler of ``channel_post`` updates: New incoming channel post of any kind - text, photo, sticker,
@@ -300,19 +307,22 @@ class Handlers:
           without a chat never matches.
         - content: Optional. The content of the message: the name of a ``Message`` field that is set (``"text"``,
           ``"photo"``, ...).
+        - commands: Optional. The bot command the message text starts with, without the ``/`` (``"start"`` matches
+          ``/start``, ``/start payload`` and ``/start@<this bot>``, not ``/start@<another bot>``).
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
           plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
           filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("channel_post", chat_type=chat_type, content=content, func=func)
+        return self._register("channel_post", chat_type=chat_type, content=content, commands=commands, func=func)
 
     def on_edited_channel_post(
         self,
         *,
         chat_type: ChatType | Sequence[ChatType] | None = None,
         content: MessageContent | Sequence[MessageContent] | None = None,
+        commands: str | Sequence[str] | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
         """Register a handler of ``edited_channel_post`` updates: New version of a channel post that is known to the bot
@@ -329,13 +339,15 @@ class Handlers:
           without a chat never matches.
         - content: Optional. The content of the message: the name of a ``Message`` field that is set (``"text"``,
           ``"photo"``, ...).
+        - commands: Optional. The bot command the message text starts with, without the ``/`` (``"start"`` matches
+          ``/start``, ``/start payload`` and ``/start@<this bot>``, not ``/start@<another bot>``).
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
           plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
           filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("edited_channel_post", chat_type=chat_type, content=content, func=func)
+        return self._register("edited_channel_post", chat_type=chat_type, content=content, commands=commands, func=func)
 
     def on_business_connection(
         self, *, func: Callable[[BusinessConnection], object] | None = None
@@ -362,6 +374,7 @@ class Handlers:
         *,
         chat_type: ChatType | Sequence[ChatType] | None = None,
         content: MessageContent | Sequence[MessageContent] | None = None,
+        commands: str | Sequence[str] | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
         """Register a handler of ``business_message`` updates: New message from a connected business account
@@ -376,19 +389,22 @@ class Handlers:
           without a chat never matches.
         - content: Optional. The content of the message: the name of a ``Message`` field that is set (``"text"``,
           ``"photo"``, ...).
+        - commands: Optional. The bot command the message text starts with, without the ``/`` (``"start"`` matches
+          ``/start``, ``/start payload`` and ``/start@<this bot>``, not ``/start@<another bot>``).
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
           plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
           filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("business_message", chat_type=chat_type, content=content, func=func)
+        return self._register("business_message", chat_type=chat_type, content=content, commands=commands, func=func)
 
     def on_edited_business_message(
         self,
         *,
         chat_type: ChatType | Sequence[ChatType] | None = None,
         content: MessageContent | Sequence[MessageContent] | None = None,
+        commands: str | Sequence[str] | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
         """Register a handler of ``edited_business_message`` updates: New version of a message from a connected business
@@ -404,13 +420,17 @@ class Handlers:
           without a chat never matches.
         - content: Optional. The content of the message: the name of a ``Message`` field that is set (``"text"``,
           ``"photo"``, ...).
+        - commands: Optional. The bot command the message text starts with, without the ``/`` (``"start"`` matches
+          ``/start``, ``/start payload`` and ``/start@<this bot>``, not ``/start@<another bot>``).
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
           plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
           filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("edited_business_message", chat_type=chat_type, content=content, func=func)
+        return self._register(
+            "edited_business_message", chat_type=chat_type, content=content, commands=commands, func=func
+        )
 
     def on_deleted_business_messages(
         self,
@@ -443,6 +463,7 @@ class Handlers:
         *,
         chat_type: ChatType | Sequence[ChatType] | None = None,
         content: MessageContent | Sequence[MessageContent] | None = None,
+        commands: str | Sequence[str] | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
         """Register a handler of ``guest_message`` updates: New guest message. The bot can use the field
@@ -458,13 +479,15 @@ class Handlers:
           without a chat never matches.
         - content: Optional. The content of the message: the name of a ``Message`` field that is set (``"text"``,
           ``"photo"``, ...).
+        - commands: Optional. The bot command the message text starts with, without the ``/`` (``"start"`` matches
+          ``/start``, ``/start payload`` and ``/start@<this bot>``, not ``/start@<another bot>``).
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
           plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after the other
           filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("guest_message", chat_type=chat_type, content=content, func=func)
+        return self._register("guest_message", chat_type=chat_type, content=content, commands=commands, func=func)
 
     def on_message_reaction(
         self,
@@ -945,6 +968,7 @@ class AsyncHandlers:
         *,
         chat_type: ChatType | Sequence[ChatType] | None = None,
         content: MessageContent | Sequence[MessageContent] | None = None,
+        commands: str | Sequence[str] | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_AsyncMessageHandler], _AsyncMessageHandler]:
         """Register a handler of ``message`` updates: New incoming message of any kind - text, photo, sticker, etc.
@@ -959,18 +983,21 @@ class AsyncHandlers:
           without a chat never matches.
         - content: Optional. The content of the message: the name of a ``Message`` field that is set (``"text"``,
           ``"photo"``, ...).
+        - commands: Optional. The bot command the message text starts with, without the ``/`` (``"start"`` matches
+          ``/start``, ``/start payload`` and ``/start@<this bot>``, not ``/start@<another bot>``).
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
           ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("message", chat_type=chat_type, content=content, func=func)
+        return self._register("message", chat_type=chat_type, content=content, commands=commands, func=func)
 
     def on_edited_message(
         self,
         *,
         chat_type: ChatType | Sequence[ChatType] | None = None,
         content: MessageContent | Sequence[MessageContent] | None = None,
+        commands: str | Sequence[str] | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_AsyncMessageHandler], _AsyncMessageHandler]:
         """Register a handler of ``edited_message`` updates: New version of a message that is known to the bot and was
@@ -987,18 +1014,21 @@ class AsyncHandlers:
           without a chat never matches.
         - content: Optional. The content of the message: the name of a ``Message`` field that is set (``"text"``,
           ``"photo"``, ...).
+        - commands: Optional. The bot command the message text starts with, without the ``/`` (``"start"`` matches
+          ``/start``, ``/start payload`` and ``/start@<this bot>``, not ``/start@<another bot>``).
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
           ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("edited_message", chat_type=chat_type, content=content, func=func)
+        return self._register("edited_message", chat_type=chat_type, content=content, commands=commands, func=func)
 
     def on_channel_post(
         self,
         *,
         chat_type: ChatType | Sequence[ChatType] | None = None,
         content: MessageContent | Sequence[MessageContent] | None = None,
+        commands: str | Sequence[str] | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_AsyncMessageHandler], _AsyncMessageHandler]:
         """Register a handler of ``channel_post`` updates: New incoming channel post of any kind - text, photo, sticker,
@@ -1014,18 +1044,21 @@ class AsyncHandlers:
           without a chat never matches.
         - content: Optional. The content of the message: the name of a ``Message`` field that is set (``"text"``,
           ``"photo"``, ...).
+        - commands: Optional. The bot command the message text starts with, without the ``/`` (``"start"`` matches
+          ``/start``, ``/start payload`` and ``/start@<this bot>``, not ``/start@<another bot>``).
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
           ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("channel_post", chat_type=chat_type, content=content, func=func)
+        return self._register("channel_post", chat_type=chat_type, content=content, commands=commands, func=func)
 
     def on_edited_channel_post(
         self,
         *,
         chat_type: ChatType | Sequence[ChatType] | None = None,
         content: MessageContent | Sequence[MessageContent] | None = None,
+        commands: str | Sequence[str] | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_AsyncMessageHandler], _AsyncMessageHandler]:
         """Register a handler of ``edited_channel_post`` updates: New version of a channel post that is known to the bot
@@ -1042,12 +1075,14 @@ class AsyncHandlers:
           without a chat never matches.
         - content: Optional. The content of the message: the name of a ``Message`` field that is set (``"text"``,
           ``"photo"``, ...).
+        - commands: Optional. The bot command the message text starts with, without the ``/`` (``"start"`` matches
+          ``/start``, ``/start payload`` and ``/start@<this bot>``, not ``/start@<another bot>``).
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
           ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("edited_channel_post", chat_type=chat_type, content=content, func=func)
+        return self._register("edited_channel_post", chat_type=chat_type, content=content, commands=commands, func=func)
 
     def on_business_connection(
         self, *, func: Callable[[BusinessConnection], object] | None = None
@@ -1073,6 +1108,7 @@ class AsyncHandlers:
         *,
         chat_type: ChatType | Sequence[ChatType] | None = None,
         content: MessageContent | Sequence[MessageContent] | None = None,
+        commands: str | Sequence[str] | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_AsyncMessageHandler], _AsyncMessageHandler]:
         """Register a handler of ``business_message`` updates: New message from a connected business account
@@ -1087,18 +1123,21 @@ class AsyncHandlers:
           without a chat never matches.
         - content: Optional. The content of the message: the name of a ``Message`` field that is set (``"text"``,
           ``"photo"``, ...).
+        - commands: Optional. The bot command the message text starts with, without the ``/`` (``"start"`` matches
+          ``/start``, ``/start payload`` and ``/start@<this bot>``, not ``/start@<another bot>``).
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
           ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("business_message", chat_type=chat_type, content=content, func=func)
+        return self._register("business_message", chat_type=chat_type, content=content, commands=commands, func=func)
 
     def on_edited_business_message(
         self,
         *,
         chat_type: ChatType | Sequence[ChatType] | None = None,
         content: MessageContent | Sequence[MessageContent] | None = None,
+        commands: str | Sequence[str] | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_AsyncMessageHandler], _AsyncMessageHandler]:
         """Register a handler of ``edited_business_message`` updates: New version of a message from a connected business
@@ -1114,12 +1153,16 @@ class AsyncHandlers:
           without a chat never matches.
         - content: Optional. The content of the message: the name of a ``Message`` field that is set (``"text"``,
           ``"photo"``, ...).
+        - commands: Optional. The bot command the message text starts with, without the ``/`` (``"start"`` matches
+          ``/start``, ``/start payload`` and ``/start@<this bot>``, not ``/start@<another bot>``).
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
           ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("edited_business_message", chat_type=chat_type, content=content, func=func)
+        return self._register(
+            "edited_business_message", chat_type=chat_type, content=content, commands=commands, func=func
+        )
 
     def on_deleted_business_messages(
         self,
@@ -1151,6 +1194,7 @@ class AsyncHandlers:
         *,
         chat_type: ChatType | Sequence[ChatType] | None = None,
         content: MessageContent | Sequence[MessageContent] | None = None,
+        commands: str | Sequence[str] | None = None,
         func: Callable[[Message], object] | None = None,
     ) -> Callable[[_AsyncMessageHandler], _AsyncMessageHandler]:
         """Register a handler of ``guest_message`` updates: New guest message. The bot can use the field
@@ -1166,12 +1210,14 @@ class AsyncHandlers:
           without a chat never matches.
         - content: Optional. The content of the message: the name of a ``Message`` field that is set (``"text"``,
           ``"photo"``, ...).
+        - commands: Optional. The bot command the message text starts with, without the ``/`` (``"start"`` matches
+          ``/start``, ``/start payload`` and ``/start@<this bot>``, not ``/start@<another bot>``).
         - func: Optional. A callable taking the ``Message``; the handler runs only if it returns a true value. It is a
           ``def`` or an ``async def`` (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("guest_message", chat_type=chat_type, content=content, func=func)
+        return self._register("guest_message", chat_type=chat_type, content=content, commands=commands, func=func)
 
     def on_message_reaction(
         self,
