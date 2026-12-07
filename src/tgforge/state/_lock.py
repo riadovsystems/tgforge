@@ -41,10 +41,13 @@ class SyncKeyLocks:
             if held is None:
                 held = self._locks[key] = _Held(threading.Lock())
             held.users += 1
+        acquired = False
         try:
-            held.lock.acquire()
+            acquired = held.lock.acquire()
         except BaseException:
             with self._mutex:
+                if acquired:
+                    held.lock.release()
                 self._leave(key, held)
             raise
 
@@ -74,9 +77,12 @@ class AsyncKeyLocks:
         if held is None:
             held = self._locks[key] = _Held(asyncio.Lock())
         held.users += 1
+        acquired = False
         try:
-            await held.lock.acquire()
+            acquired = await held.lock.acquire()
         except BaseException:
+            if acquired:
+                held.lock.release()
             self._leave(key, held)
             raise
 

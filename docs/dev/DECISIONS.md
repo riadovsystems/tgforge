@@ -2937,6 +2937,15 @@ chain raised (the error handler sees the update's unsaved session, DEC-076, and 
 the stored one), and on a `BaseException` too. An error handler called for an event outside a dispatch
 (`UndecodableUpdate`) gets a slot of its own, released after it.
 
+**After the update.** The release also finishes the session: from then on `ctx.state` / `ctx.data` (read or assigned)
+on a `ctx` kept past its update (a timer, another thread) is a `RuntimeError` ("used after the update was handled"),
+whether or not the record was read during the update. Otherwise a first read there would take the key's lock after the
+release and nothing would ever let it go, hanging every later update of that author; and nothing done there would be
+saved anyway. `bot.state(...)` is the way to reach state outside the handling of an update. On `Bot` the session's
+first read and its release are serialized by a small per-session mutex, so a read racing the release either finishes
+under the lock (released by the release) or raises. A wait for the key's lock that ends in an exception (a
+`KeyboardInterrupt`, a cancelled task) leaves neither the lock held nor the session marked as holding it.
+
 **`bot.state(...)`.** Takes no lock (DEC-072): a handler may call it for its own key without waiting for itself; what it
 writes while a session holds the key is overwritten by that session's save when the session changed something, kept
 when it did not (the session writes nothing then, DEC-076). The `Bot.state`, `Context.state` and `run_polling`

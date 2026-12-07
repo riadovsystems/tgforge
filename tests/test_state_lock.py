@@ -38,20 +38,30 @@ def by(update_id: int, user_id: int, text: str = "hi") -> dict[str, Any]:
 
 
 class SyncSpy(SyncKeyLocks):
-    """``Bot``'s lock table, recording acquisitions and setting ``contended`` when one has to wait."""
+    """``Bot``'s lock table, recording acquisitions and setting ``contended`` when one has to wait; ``waiting`` counts
+    the updates inside ``acquire`` (``changed`` notified when one enters)."""
 
-    __slots__ = ("acquired", "contended")
+    __slots__ = ("acquired", "changed", "contended", "waiting")
 
     def __init__(self) -> None:
         super().__init__()
         self.acquired: list[str] = []
         self.contended = threading.Event()
+        self.changed = threading.Condition()
+        self.waiting = 0
 
     def acquire(self, key: str) -> None:
         self.acquired.append(key)
         if key in self._locks:
             self.contended.set()
-        super().acquire(key)
+        with self.changed:
+            self.waiting += 1
+            self.changed.notify_all()
+        try:
+            super().acquire(key)
+        finally:
+            with self.changed:
+                self.waiting -= 1
 
 
 class AsyncSpy(AsyncKeyLocks):
@@ -216,14 +226,28 @@ def test_two_authors_run_concurrently(flavor: Flavor) -> None:
 
 
 def test_fifty_increments_of_one_author_with_four_workers(flavor: Flavor) -> None:
-    """Each handler reads the counter, lets the others run (a yield, not a sleep), then writes it back."""
+    """Each handler reads the counter, lets the others run, then writes it back.
+
+    On ``Bot`` a handler that read waits until another update is inside the lock's ``acquire`` (it holds the key, so
+    that one is blocked) or, without a lock, until another handler has read too; the last reader does not wait. So
+    without the lock two handlers deterministically read the same count."""
     storage = MemoryStorage()
     script = Script(batch(*(by(update_id, TARAS) for update_id in range(1, 51))))
+    reads: list[int] = []
 
     def setup(bot: Any) -> None:
+        locks = spy(bot)
+
         def sync_handler(message: Any, ctx: Context[Any]) -> None:
             count = ctx.data.get("count", 0)
-            threading.Event().wait(0)  # gives up the GIL: another worker may run here
+            assert isinstance(locks, SyncSpy)
+            with locks.changed:
+                reads.append(count)
+                mine = len(reads)
+                locks.changed.notify_all()
+                assert locks.changed.wait_for(
+                    lambda: len(reads) == 50 or len(reads) > mine or locks.waiting > 0, WAIT
+                ), "timed out"
             ctx.data["count"] = count + 1
 
         async def async_handler(message: Any, ctx: Context[Any]) -> None:
@@ -435,4 +459,44 @@ def test_a_bot_state_write_while_a_session_holds_the_key(flavor: Flavor, changes
     finally:
         flavor.close(bot)
     assert stored(storage)["state"] == expected
+    assert table(bot) == {}
+
+
+@pytest.mark.parametrize("read_during", [False, True], ids=["never-read", "read"])
+def test_a_ctx_kept_past_its_update_has_no_state(flavor: Flavor, read_during: bool) -> None:
+    """A ``ctx`` kept after its update was handled (a timer, another thread) raises instead of taking the key's lock,
+    which nothing would release; the next update of the same key is not held up."""
+    bot = flavor.make()
+    kept: list[Context[Any]] = []
+    seen: list[str | None] = []
+
+    def sync_handler(message: Any, ctx: Context[Any]) -> None:
+        if not kept:
+            kept.append(ctx)
+            if read_during:
+                seen.append(ctx.state)
+        else:
+            seen.append(ctx.state)
+
+    async def async_handler(message: Any, ctx: Context[Any]) -> None:
+        sync_handler(message, ctx)
+
+    on_message(bot, sync_handler, async_handler)
+    try:
+        process(bot, by(1, TARAS))
+        reads: list[BaseException] = []
+
+        def read_later() -> None:
+            for use in (lambda: kept[0].state, lambda: kept[0].data, lambda: setattr(kept[0], "state", "x")):
+                with pytest.raises(RuntimeError, match="after the update was handled") as raised:
+                    use()
+                reads.append(raised.value)
+
+        finish(in_thread(read_later))
+        assert len(reads) == 3
+        assert table(bot) == {}
+        finish(in_thread(lambda: process(bot, by(2, TARAS))))
+    finally:
+        flavor.close(bot)
+    assert seen == ([None, None] if read_during else [None])
     assert table(bot) == {}
