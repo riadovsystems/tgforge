@@ -546,6 +546,8 @@ would widen `UpdateKind` with a value no decorator can use); a kind enum class (
 
 ## DEC-020. `overrides.yaml` schema and `errors.py`: fixed hierarchy, named errors by substring, `error_for` — `active`
 
+→ The `shortcuts` section and the duplicate-key check: DEC-035.
+
 **`spec/overrides.yaml`.** Schema in `codegen/overrides.py`: `msgspec` structs (`frozen`, `kw_only`,
 `forbid_unknown_fields`), decoded with `msgspec.yaml`. Every section is a field with a default, so later stages
 (shortcuts, constraints, examples) add sections without breaking older files; today there is `errors`, a list of
@@ -1106,3 +1108,58 @@ per-flavour copies of the types are needed.
 received it (set by the dispatcher, missing on hand-built objects), and the return type differs between `Bot` and
 `AsyncBot`, so the types would need a generic parameter or two copies; a bound helper object
 (`bot.on(msg).reply(...)`): a second way to spell the same call, nothing gained over a plain method.
+
+## DEC-035. `shortcuts` in `overrides.yaml`: schema, fill grammar, spec checks, name rule — `active`
+
+**Schema** (`codegen/overrides.py`). `shortcuts` is a list of `{name, method, target, fill, doc}`: `name` the bot
+method (snake_case, not a keyword, unique), `method` the docs name (`sendMessage`), `target` one type name or a list
+of them (`[Message, InaccessibleMessage]`, no repeats), `fill` a non-empty mapping from a parameter of the method
+(docs name) to its source, `doc` one line. There is no option to make an optional parameter positional (DEC-034):
+the unfilled parameters keep the method's order and defaults (ROADMAP "API rules" 2).
+
+**Fill grammar (closed).** A value is one of:
+- a dotted field path of the target, docs names (`chat.id`, `direct_messages_topic.topic_id`); the value is `None`
+  when an optional field on the way is `None`;
+- `{path: P, if: G}` — `P` sent only when the field at path `G` is true, else `None`
+  (`{path: message_thread_id, if: is_topic_message}`); `{path: P}` alone equals `P`;
+- `{struct: T, fields: {f: P, …}}` — the spec type `T` built from paths (`ReplyParameters(message_id=…)`).
+Anything else (both forms in one mapping, `if` without `path`, an empty `fields`, a path that is not dotted
+snake_case) fails in `decode`. `fills(shortcut)` gives the normalized `(parameter, PathFill | StructFill)` pairs.
+
+**Duplicate keys.** PyYAML keeps the last value of a key given twice, so a parameter filled twice
+(`{chat_id: chat.id, chat_id: chat.username}`) would pass unseen. `decode` therefore composes the YAML once more and
+rejects any repeated key in any mapping of the file, naming the key and line. This is where "a parameter is filled
+once" is enforced: after decoding, `fill` is a mapping and cannot hold a parameter twice.
+
+**Spec checks** (`codegen.generator.shortcut_plans(spec, overrides)`, called by `render`, so a bad shortcut fails
+generation; returns one `ShortcutPlan` per shortcut for the renderer). The method and the target types exist; a
+target has fields (an abstract type fails with a hint to list its members). Each filled parameter exists. Per target
+type each source resolves: every field on the way exists and every inner one is a type with fields; the value is
+assignable to the parameter — equal spec types, a `OneOf` option (`Chat.id` `Integer` → `chat_id` `Integer or
+String`), `True` → `Boolean`, `Integer` → `Float`, a member → its abstract union, arrays item-wise — and, when the
+parameter takes closed values (DEC-013), the field's values are a subset. A guard is a `Boolean` or `True` field
+(`Message.is_topic_message` is `True` at 10.5). A struct is a spec type with fields, assignable to the parameter;
+its fields exist, take assignable values, and every required one is given from a path that cannot be `None`.
+A source missing on some members of a union target (a field `InaccessibleMessage` lacks) means `None` for those
+members and is allowed only for an optional parameter; missing on every member fails, listing why per member. A
+required parameter also rejects a source that may be `None` (an optional field on the way, or a guard).
+
+**Name rule** (ROADMAP "API rules" 1 and 11). Besides the structural rule above, a name is not `python_name` of any
+spec method (`send_message`), not a hand-written public member of `Bot` / `AsyncBot` (`BOT_MEMBERS` in the
+generator: `call`, `close_client`; a test keeps it equal to the bots' public members minus the generated mixins'),
+and not in `METHOD_LOCALS`. Dunders and private names cannot clash: a snake_case name has no leading underscore.
+When a new Bot API version adds a method whose snake_case name is a shortcut's, generation fails: the method owns
+the name (rule 1), so the shortcut is renamed. The old name cannot outlive the Bot API version that takes it, so the
+deprecation of DEC-002 runs on the previous one: a release `X.Y.z+1` adds the new name and makes the old one warn
+(`DeprecationWarning`), and the release generated from the new version drops it. How the deprecated name is emitted
+is settled when the first rename happens.
+
+**Reason.** A closed grammar covers every mapping the stage 4 shortcuts need (ids, guarded topic ids, a reply
+struct) and is checked completely against the spec, so a renamed field or a changed type at a Bot API update fails
+generation instead of producing a shortcut that sends wrong requests. Checking per union member lets one
+`edit_text` serve `Message` and `InaccessibleMessage` without narrowing.
+
+**Rejected.** Python expressions or lambdas in YAML (unchecked against the spec, a second language in the file);
+`positional:` for optional parameters (DEC-034); spec checks in `overrides.py` (it would need the spec, and the
+errors section already keeps spec-dependent checks in the generator, DEC-020); a fill list of `{param, from}`
+items (wordier than a mapping; duplicate keys are rejected anyway).

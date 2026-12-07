@@ -5,7 +5,19 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from codegen.overrides import ErrorDef, Overrides, OverridesError, decode, load
+from codegen.overrides import (
+    ErrorDef,
+    FillSource,
+    Overrides,
+    OverridesError,
+    PathFill,
+    Shortcut,
+    StructFill,
+    decode,
+    fills,
+    load,
+    targets,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 OVERRIDES = ROOT / "spec" / "overrides.yaml"
@@ -38,7 +50,7 @@ def test_minimal_file() -> None:
     [
         ("", "Expected `object`, got `null`"),
         ("errors: [", "did not find expected node content"),
-        ("shortcuts: []\n", "unknown field `shortcuts`"),
+        ("bogus: []\n", "unknown field `bogus`"),
         ("errors:\n" + _error(extra=1), "unknown field `extra` - at `$.errors[0]`"),
         ("errors:\n" + _error(error_code='"400"'), "Expected `int`, got `str` - at `$.errors[0].error_code`"),
         ("errors:\n  - name: ChatNotFound\n", "missing required field `error_code` - at `$.errors[0]`"),
@@ -65,3 +77,109 @@ def test_validation_errors(content: str, message: str) -> None:
 def test_same_description_under_another_code_is_allowed() -> None:
     overrides = decode("errors:\n" + _error() + _error(name="Other", error_code=403))
     assert [error.error_code for error in overrides.errors] == [400, 403]
+
+
+REPLY = """\
+shortcuts:
+  - name: reply_to
+    method: sendMessage
+    target: Message
+    fill:
+      chat_id: chat.id
+      message_thread_id: {path: message_thread_id, if: is_topic_message}
+      reply_parameters: {struct: ReplyParameters, fields: {message_id: message_id}}
+    doc: Reply to a message in its chat.
+"""
+
+
+def _shortcut(**changes: str) -> str:
+    item = {
+        "name": "reply_to",
+        "method": "sendMessage",
+        "target": "Message",
+        "fill": "{chat_id: chat.id}",
+        "doc": "Reply to a message.",
+    }
+    item.update(changes)
+    lines = [f"    {key}: {value}" for key, value in item.items()]
+    lines[0] = "  - " + lines[0].lstrip()
+    return "shortcuts:\n" + "\n".join(lines) + "\n"
+
+
+def test_committed_file_has_no_shortcuts_yet() -> None:
+    assert load(OVERRIDES).shortcuts == ()
+
+
+def test_shortcut_decodes() -> None:
+    (shortcut,) = decode(REPLY).shortcuts
+    assert shortcut == Shortcut(
+        name="reply_to",
+        method="sendMessage",
+        target="Message",
+        fill={
+            "chat_id": "chat.id",
+            "message_thread_id": FillSource(path="message_thread_id", if_="is_topic_message"),
+            "reply_parameters": FillSource(struct="ReplyParameters", fields={"message_id": "message_id"}),
+        },
+        doc="Reply to a message in its chat.",
+    )
+    assert targets(shortcut) == ("Message",)
+    assert fills(shortcut) == [
+        ("chat_id", PathFill(("chat", "id"))),
+        ("message_thread_id", PathFill(("message_thread_id",), ("is_topic_message",))),
+        ("reply_parameters", StructFill("ReplyParameters", (("message_id", ("message_id",)),))),
+    ]
+
+
+def test_union_target_and_unguarded_mapping() -> None:
+    content = _shortcut(target="[Message, InaccessibleMessage]", fill="{message_id: {path: message_id}}")
+    (shortcut,) = decode(content).shortcuts
+    assert targets(shortcut) == ("Message", "InaccessibleMessage")
+    assert fills(shortcut) == [("message_id", PathFill(("message_id",)))]
+
+
+@pytest.mark.parametrize(
+    ("content", "message"),
+    [
+        (_shortcut(extra="1"), "unknown field `extra` - at `$.shortcuts[0]`"),
+        (_shortcut(fill="{chat_id: {path: chat.id, iff: x}}"), "unknown field `iff`"),
+        (_shortcut(target="{a: 1}"), "at `$.shortcuts[0].target`"),
+        (_shortcut(name="replyTo"), "shortcuts[0] (replyTo): name must be a snake_case identifier"),
+        (_shortcut(name="_reply"), "name must be a snake_case identifier"),
+        (_shortcut(name="__init__"), "name must be a snake_case identifier"),
+        (_shortcut(name="import"), "name must be a snake_case identifier"),
+        (_shortcut() + _shortcut().removeprefix("shortcuts:\n"), "shortcuts[1] (reply_to): duplicate name"),
+        (_shortcut(method="send_message"), "method must be a Bot API method name as in the docs"),
+        (_shortcut(target="[]"), "target must name at least one type"),
+        (_shortcut(target="message"), "target 'message' is not a Bot API type name"),
+        (_shortcut(target="[Message, Message]"), "target lists a type twice"),
+        (_shortcut(fill="{}"), "fill must map at least one parameter"),
+        (_shortcut(fill="{chatId: chat.id}"), "fill: 'chatId' is not a parameter name as in the docs"),
+        (_shortcut(fill="{chat_id: Chat.Id}"), "fill.chat_id: 'Chat.Id' is not a dotted path"),
+        (_shortcut(fill="{chat_id: chat..id}"), "fill.chat_id: 'chat..id' is not a dotted path"),
+        (_shortcut(fill="{chat_id: {if: is_topic_message}}"), "fill.chat_id: a mapping needs path"),
+        (_shortcut(fill="{chat_id: {path: chat.id, if: is-topic}}"), "fill.chat_id.if: 'is-topic' is not a dotted"),
+        (
+            _shortcut(fill="{reply_parameters: {struct: ReplyParameters, path: message_id}}"),
+            "fill.reply_parameters: give either path (with an optional if) or struct with fields, not both",
+        ),
+        (_shortcut(fill="{reply_parameters: {fields: {message_id: message_id}}}"), "struct must be a Bot API type"),
+        (_shortcut(fill="{reply_parameters: {struct: ReplyParameters, fields: {}}}"), "fields must map at least one"),
+        (
+            _shortcut(fill="{reply_parameters: {struct: ReplyParameters, fields: {message_id: Message_id}}}"),
+            "fill.reply_parameters.fields.message_id: 'Message_id' is not a dotted path",
+        ),
+        (_shortcut(doc='""'), "doc must be non-empty text on one line"),
+        (_shortcut(doc='"two\\nlines"'), "doc must be non-empty text on one line"),
+        (_shortcut(fill="{chat_id: chat.id, chat_id: chat.username}"), "duplicate key 'chat_id' on line 5"),
+    ],
+)
+def test_shortcut_validation_errors(content: str, message: str) -> None:
+    with pytest.raises(OverridesError) as caught:
+        decode(content)
+    assert message in str(caught.value)
+
+
+def test_duplicate_key_anywhere_fails() -> None:
+    with pytest.raises(OverridesError, match="duplicate key 'name' on line 6"):
+        decode("errors:\n" + _error() + "    name: Other\n")

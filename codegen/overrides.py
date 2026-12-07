@@ -5,19 +5,44 @@ into frozen structs with ``forbid_unknown_fields``, so a typo in a key fails ins
 added by the items that need them, each as a field with a default, so an older file still decodes. Today:
 
 - ``errors`` — named Bot API errors for ``errors.py``: class name, ``error_code``, description pattern and hint.
+- ``shortcuts`` — bot methods that take a decoded object and call one Bot API method with parameters read from its
+  fields (DEC-034, DEC-035). Checks that need the spec (the method, types and fields exist, types fit, names do not
+  clash) are in ``codegen.generator.shortcut_plans``.
+
+A key given twice in one mapping fails too (PyYAML would silently keep the last one).
 """
 
 from __future__ import annotations
 
+import keyword
 import re
 from pathlib import Path
+from typing import NamedTuple
 
 import msgspec
 import msgspec.yaml
+import yaml
 
-__all__ = ["ErrorDef", "Overrides", "OverridesError", "decode", "load"]
+__all__ = [
+    "ErrorDef",
+    "Fill",
+    "FillSource",
+    "Overrides",
+    "OverridesError",
+    "PathFill",
+    "Shortcut",
+    "StructFill",
+    "decode",
+    "fills",
+    "load",
+    "targets",
+]
 
 _CLASS_NAME = re.compile(r"[A-Z][A-Za-z0-9]*")
+_SNAKE_NAME = re.compile(r"[a-z][a-z0-9]*(?:_[a-z0-9]+)*")
+_METHOD_NAME = re.compile(r"[a-z][A-Za-z0-9]*")
+_WIRE_NAME = re.compile(r"[a-z][a-z0-9_]*")
+_PATH = re.compile(r"[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*")
 
 
 class OverridesError(ValueError):
@@ -41,10 +66,91 @@ class ErrorDef(_Base, frozen=True, kw_only=True):
     """What to do about the error, one line: ends up in the class docstring and in the exception message."""
 
 
+class FillSource(_Base, frozen=True, kw_only=True):
+    """The mapping form of a ``fill`` value: a guarded path or a struct built from paths (see :class:`Shortcut`)."""
+
+    path: str | None = None
+    """Dotted field path of the target (``message_thread_id``)."""
+    if_: str | None = msgspec.field(default=None, name="if")
+    """Dotted path of a ``Boolean`` (or ``True``) field of the target; unless it is true, the parameter is ``None``."""
+    struct: str | None = None
+    """A Bot API type to build (``ReplyParameters``)."""
+    fields: dict[str, str] | None = None
+    """Field of ``struct`` (docs name) → dotted field path of the target (``{message_id: message_id}``)."""
+
+
+class Shortcut(_Base, frozen=True, kw_only=True):
+    """A bot method that takes a decoded object and calls one Bot API method (DEC-034, DEC-035).
+
+    ``fill`` maps a parameter of ``method`` (docs name) to where its value comes from in the object; a value is
+    one of: a dotted field path (``chat.id``; ``None`` when an optional field on the way is ``None``), a guarded path
+    (``{path: message_thread_id, if: is_topic_message}``) or a struct built from paths
+    (``{struct: ReplyParameters, fields: {message_id: message_id}}``). Every other parameter of the method is a
+    parameter of the shortcut, in the method's order and with its default (ROADMAP "API rules" 2).
+    """
+
+    name: str
+    """The bot method name, snake_case (``reply_to``)."""
+    method: str
+    """The Bot API method as named in the docs (``sendMessage``)."""
+    target: str | tuple[str, ...]
+    """The type of the object, or a list of types it may be (``[Message, InaccessibleMessage]``)."""
+    fill: dict[str, str | FillSource]
+    """Parameter of ``method`` (docs name) → source in the object."""
+    doc: str
+    """What the shortcut does, one line: the first line of its docstring."""
+
+
 class Overrides(_Base, frozen=True, kw_only=True):
     """The whole file. Every section is optional."""
 
     errors: tuple[ErrorDef, ...] = ()
+    shortcuts: tuple[Shortcut, ...] = ()
+
+
+class PathFill(NamedTuple):
+    """A parameter read from a field path of the object, ``None`` unless the ``guard`` field is true (if given)."""
+
+    path: tuple[str, ...]
+    """Field names (docs names) from the object to the value: ``("chat", "id")``."""
+    guard: tuple[str, ...] | None = None
+    """Path of a boolean field that must be true for the value to be sent."""
+
+
+class StructFill(NamedTuple):
+    """A parameter built as a Bot API struct whose fields are read from field paths of the object."""
+
+    struct: str
+    fields: tuple[tuple[str, tuple[str, ...]], ...]
+    """``(field of the struct, path in the object)`` pairs, in file order."""
+
+
+Fill = PathFill | StructFill
+
+
+def targets(shortcut: Shortcut) -> tuple[str, ...]:
+    """The target types of ``shortcut`` as a tuple (a single type is a tuple of one)."""
+    return (shortcut.target,) if isinstance(shortcut.target, str) else shortcut.target
+
+
+def _path(text: str) -> tuple[str, ...]:
+    return tuple(text.split("."))
+
+
+def fills(shortcut: Shortcut) -> list[tuple[str, Fill]]:
+    """``(parameter, source)`` pairs of a validated ``shortcut``, in file order."""
+    result: list[tuple[str, Fill]] = []
+    for param, source in shortcut.fill.items():
+        if isinstance(source, str):
+            result.append((param, PathFill(_path(source))))
+        elif source.struct is not None and source.fields is not None:
+            fields = tuple((name, _path(path)) for name, path in source.fields.items())
+            result.append((param, StructFill(source.struct, fields)))
+        elif source.path is not None:
+            result.append((param, PathFill(_path(source.path), None if source.if_ is None else _path(source.if_))))
+        else:  # pragma: no cover - _check_shortcuts rejects it
+            raise OverridesError(f"{shortcut.name}: fill.{param}: no source")
+    return result
 
 
 def _check_errors(errors: tuple[ErrorDef, ...]) -> None:
@@ -65,8 +171,84 @@ def _check_errors(errors: tuple[ErrorDef, ...]) -> None:
         if (error.error_code, pattern) in patterns:
             raise OverridesError(f"{where}: duplicate description {pattern!r} for error_code {error.error_code}")
         patterns.add((error.error_code, pattern))
-        if not error.hint or error.hint != " ".join(error.hint.split()):
+        if not _one_line(error.hint):
             raise OverridesError(f"{where}: hint must be non-empty text on one line with single spaces")
+
+
+def _one_line(text: str) -> bool:
+    return bool(text) and text == " ".join(text.split())
+
+
+def _check_path(where: str, text: str) -> None:
+    if not _PATH.fullmatch(text):
+        raise OverridesError(f"{where}: {text!r} is not a dotted path of snake_case field names")
+
+
+def _check_source(where: str, source: str | FillSource) -> None:
+    if isinstance(source, str):
+        _check_path(where, source)
+        return
+    if source.struct is not None or source.fields is not None:
+        if source.path is not None or source.if_ is not None:
+            raise OverridesError(f"{where}: give either path (with an optional if) or struct with fields, not both")
+        if source.struct is None or not _CLASS_NAME.fullmatch(source.struct):
+            raise OverridesError(f"{where}: struct must be a Bot API type name")
+        if not source.fields:
+            raise OverridesError(f"{where}: fields must map at least one field of {source.struct}")
+        for name, path in source.fields.items():
+            if not _WIRE_NAME.fullmatch(name):
+                raise OverridesError(f"{where}.fields: {name!r} is not a field name")
+            _check_path(f"{where}.fields.{name}", path)
+        return
+    if source.path is None:
+        raise OverridesError(f"{where}: a mapping needs path (with an optional if) or struct with fields")
+    _check_path(f"{where}.path", source.path)
+    if source.if_ is not None:
+        _check_path(f"{where}.if", source.if_)
+
+
+def _check_shortcuts(shortcuts: tuple[Shortcut, ...]) -> None:
+    names: set[str] = set()
+    for index, shortcut in enumerate(shortcuts):
+        where = f"shortcuts[{index}] ({shortcut.name})"
+        if not _SNAKE_NAME.fullmatch(shortcut.name) or keyword.iskeyword(shortcut.name):
+            raise OverridesError(f"{where}: name must be a snake_case identifier")
+        if shortcut.name in names:
+            raise OverridesError(f"{where}: duplicate name")
+        names.add(shortcut.name)
+        if not _METHOD_NAME.fullmatch(shortcut.method):
+            raise OverridesError(f"{where}: method must be a Bot API method name as in the docs (sendMessage)")
+        types = targets(shortcut)
+        if not types:
+            raise OverridesError(f"{where}: target must name at least one type")
+        for name in types:
+            if not _CLASS_NAME.fullmatch(name):
+                raise OverridesError(f"{where}: target {name!r} is not a Bot API type name")
+        if len(set(types)) != len(types):
+            raise OverridesError(f"{where}: target lists a type twice")
+        if not shortcut.fill:
+            raise OverridesError(f"{where}: fill must map at least one parameter")
+        for param, source in shortcut.fill.items():
+            if not _WIRE_NAME.fullmatch(param):
+                raise OverridesError(f"{where}: fill: {param!r} is not a parameter name as in the docs")
+            _check_source(f"{where}: fill.{param}", source)
+        if not _one_line(shortcut.doc):
+            raise OverridesError(f"{where}: doc must be non-empty text on one line with single spaces")
+
+
+def _check_duplicate_keys(node: yaml.Node) -> None:
+    if isinstance(node, yaml.MappingNode):
+        seen: set[object] = set()
+        for key, value in node.value:
+            if isinstance(key, yaml.ScalarNode):
+                if key.value in seen:
+                    line = key.start_mark.line + 1
+                    raise OverridesError(f"duplicate key {key.value!r} on line {line}")
+                seen.add(key.value)
+            _check_duplicate_keys(value)
+    elif isinstance(node, yaml.SequenceNode):
+        for item in node.value:
+            _check_duplicate_keys(item)
 
 
 def decode(data: bytes | str) -> Overrides:
@@ -75,7 +257,11 @@ def decode(data: bytes | str) -> Overrides:
         overrides = msgspec.yaml.decode(data, type=Overrides)
     except (msgspec.DecodeError, msgspec.ValidationError) as error:
         raise OverridesError(str(error)) from error
+    root = yaml.compose(data, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+    if root is not None:
+        _check_duplicate_keys(root)
     _check_errors(overrides.errors)
+    _check_shortcuts(overrides.shortcuts)
     return overrides
 
 

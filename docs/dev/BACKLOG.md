@@ -164,7 +164,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     keyboard and a photo upload over the fake HTTP layer.
 - [ ] Stage 4 — shortcuts on the bot, from `overrides.yaml` (DEC-034: `bot.reply_to(message, "text")`, not
   `msg.reply("text")`; the same names on `Bot` and `AsyncBot`).
-  - [ ] Overrides `shortcuts` section and the naming rule (no generated output yet). Schema in `codegen/overrides.py`: a
+  - [x] Overrides `shortcuts` section and the naming rule (no generated output yet). Schema in `codegen/overrides.py`: a
     list of `{name, method, target, fill, doc}` — `method` the docs name (`sendMessage`), `target` a spec type or a list
     of them (`[Message, InaccessibleMessage]`), `fill` maps a wire parameter of the method to a source from a closed
     grammar: a dotted field path of the target (`chat.id`, `direct_messages_topic.topic_id`; `None` when an optional

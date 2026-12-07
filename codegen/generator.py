@@ -20,7 +20,7 @@ from typing import NamedTuple
 
 import msgspec
 
-from codegen.overrides import Overrides, OverridesError
+from codegen.overrides import Overrides, OverridesError, PathFill, Shortcut, StructFill, fills, targets
 from codegen.overrides import load as overrides_load
 from codegen.spec import ArrayOf, Field, Method, OneOf, Primitive, Spec, TypeDef, TypeName, TypeRef, decode
 
@@ -28,6 +28,7 @@ __all__ = [
     "ASYNC_METHODS_CLASS",
     "ATTACH_PHRASINGS",
     "BASE_ERRORS",
+    "BOT_MEMBERS",
     "DOCS_URL",
     "ERROR_PARAMETERS",
     "HAND_WRITTEN_TYPES",
@@ -45,6 +46,11 @@ __all__ = [
     "BaseError",
     "EnumAlias",
     "GenerationError",
+    "ParamPlan",
+    "PathPlan",
+    "ResolvedPath",
+    "ShortcutPlan",
+    "StructPlan",
     "UnionPlan",
     "UpdateKindPlan",
     "alias_name",
@@ -64,6 +70,7 @@ __all__ = [
     "python_names",
     "received_types",
     "render",
+    "shortcut_plans",
     "snake_case",
     "string_literal",
     "tag_fields",
@@ -966,6 +973,250 @@ def _render_methods(spec: Spec) -> str:
     return "".join(parts)
 
 
+# --- shortcuts (DEC-034, DEC-035) ---------------------------------------------------------------------------------
+
+BOT_MEMBERS = frozenset({"call", "close_client"})
+"""Public members ``Bot`` and ``AsyncBot`` define by hand (``tgforge.bot``); a shortcut may not take these names.
+
+Dunders and private names need no entry: a shortcut name is snake_case without a leading underscore. A test keeps
+this set equal to the hand-written public members of both bots."""
+_GUARD_TYPES = (Primitive(name="Boolean"), Primitive(name="True"))
+
+
+class ResolvedPath(NamedTuple):
+    """A field path of one target type, checked against the spec."""
+
+    steps: tuple[tuple[str, bool], ...]
+    """``(Python attribute name, may be None)`` per field on the way: ``(("chat", False), ("id", False))``."""
+    field: Field
+    """The last field: its type and closed values are what the path yields."""
+
+    @property
+    def optional(self) -> bool:
+        """Whether the value may be ``None`` (an optional field on the way)."""
+        return any(optional for _, optional in self.steps)
+
+
+class PathPlan(NamedTuple):
+    """A parameter read from a path, ``None`` unless ``guard`` (a boolean field) is true."""
+
+    path: ResolvedPath
+    guard: ResolvedPath | None = None
+
+    @property
+    def optional(self) -> bool:
+        return self.path.optional or self.guard is not None
+
+
+class StructPlan(NamedTuple):
+    """A parameter built as the spec type ``struct`` from paths: ``(Python field name, path)`` pairs."""
+
+    struct: str
+    fields: tuple[tuple[str, ResolvedPath], ...]
+
+    @property
+    def optional(self) -> bool:
+        return False
+
+
+class ParamPlan(NamedTuple):
+    """One filled parameter of the method and its source in each target type."""
+
+    parameter: Field
+    python_name: str
+    sources: tuple[PathPlan | StructPlan | None, ...]
+    """One per target type, in target order; ``None`` where the source is missing on that type (passes ``None``)."""
+
+
+class ShortcutPlan(NamedTuple):
+    """A shortcut of ``overrides.yaml`` checked against the spec, ready to render."""
+
+    name: str
+    method: Method
+    targets: tuple[str, ...]
+    params: tuple[ParamPlan, ...]
+    """The filled parameters, in the method's parameter order."""
+    doc: str
+
+
+def _assignable(source: TypeRef, target: TypeRef, by_name: dict[str, TypeDef]) -> bool:
+    """Whether a value of spec type ``source`` is a valid value for spec type ``target``."""
+    if source == target:
+        return True
+    if isinstance(source, OneOf):
+        return all(_assignable(option, target, by_name) for option in source.options)
+    if isinstance(target, OneOf):
+        return any(_assignable(source, option, by_name) for option in target.options)
+    if isinstance(source, Primitive) and isinstance(target, Primitive):
+        return (source.name, target.name) in {("True", "Boolean"), ("Integer", "Float")}
+    if isinstance(source, TypeName) and isinstance(target, TypeName):
+        union = by_name.get(target.name)
+        return union is not None and source.name in union.members
+    if isinstance(source, ArrayOf) and isinstance(target, ArrayOf):
+        return _assignable(source.item, target.item, by_name)
+    return False
+
+
+def _mismatch(value: Field, target: Field, by_name: dict[str, TypeDef]) -> str | None:
+    """Why a field's value does not fit a parameter or struct field, or ``None`` when it fits: the type must be
+    assignable and, when the target takes closed values, the field's values must be a subset of them."""
+    if not _assignable(value.type, target.type, by_name):
+        return ""
+    if target.values and not (value.values and set(value.values) <= set(target.values)):
+        return f" (it takes only {list(target.values)})"
+    return None
+
+
+def _resolve(path: tuple[str, ...], typedef: TypeDef, by_name: dict[str, TypeDef]) -> ResolvedPath | str:
+    """``path`` on ``typedef``, or why it is missing there (a field that does not exist)."""
+    steps: list[tuple[str, bool]] = []
+    owner = typedef
+    for index, name in enumerate(path):
+        found = next((item for item in owner.fields if item.name == name), None)
+        if found is None:
+            return f"{owner.name} has no field {name!r}"
+        steps.append((python_name(found.name), not found.required))
+        if index == len(path) - 1:
+            return ResolvedPath(tuple(steps), found)
+        inner = by_name.get(found.type.name) if isinstance(found.type, TypeName) else None
+        if inner is None or not inner.fields:
+            raise GenerationError(f"{owner.name}.{name} is {annotation(found.type)}, not a type with fields")
+        owner = inner
+    raise AssertionError("unreachable: paths are never empty")  # pragma: no cover
+
+
+def _show(path: tuple[str, ...]) -> str:
+    return ".".join(path)
+
+
+def _plan_source(
+    where: str, param: Field, fill: PathFill | StructFill, typedef: TypeDef, by_name: dict[str, TypeDef]
+) -> PathPlan | StructPlan | str:
+    """The source of ``param`` on one target type, or why it is missing there."""
+    if isinstance(fill, PathFill):
+        path = _resolve(fill.path, typedef, by_name)
+        if isinstance(path, str):
+            return path
+        reason = _mismatch(path.field, param, by_name)
+        if reason is not None:
+            raise GenerationError(
+                f"{where}: {typedef.name}.{_show(fill.path)} is {annotation(path.field.type)}, "
+                f"not assignable to {param.name}: {annotation(param.type)}{reason}"
+            )
+        guard = None
+        if fill.guard is not None:
+            guard = _resolve(fill.guard, typedef, by_name)
+            if isinstance(guard, str):
+                return guard
+            if guard.field.type not in _GUARD_TYPES:
+                raise GenerationError(
+                    f"{where}: guard {typedef.name}.{_show(fill.guard)} is {annotation(guard.field.type)}, "
+                    "not a Boolean field"
+                )
+        return PathPlan(path, guard)
+    struct = by_name.get(fill.struct)
+    if struct is None or not struct.fields:
+        raise GenerationError(f"{where}: struct {fill.struct} is not a Bot API type with fields")
+    if not _assignable(TypeName(name=struct.name), param.type, by_name):
+        raise GenerationError(f"{where}: {struct.name} is not assignable to {param.name}: {annotation(param.type)}")
+    by_field = {item.name: item for item in struct.fields}
+    built: list[tuple[str, ResolvedPath]] = []
+    for name, field_path in fill.fields:
+        target = by_field.get(name)
+        if target is None:
+            raise GenerationError(f"{where}: {struct.name} has no field {name!r}")
+        path = _resolve(field_path, typedef, by_name)
+        if isinstance(path, str):
+            return path
+        reason = _mismatch(path.field, target, by_name)
+        if reason is not None:
+            raise GenerationError(
+                f"{where}: {typedef.name}.{_show(field_path)} is {annotation(path.field.type)}, "
+                f"not assignable to {struct.name}.{name}: {annotation(target.type)}{reason}"
+            )
+        if target.required and path.optional:
+            raise GenerationError(
+                f"{where}: {typedef.name}.{_show(field_path)} may be None, but {struct.name}.{name} is required"
+            )
+        built.append((python_name(name), path))
+    missing = [item.name for item in struct.fields if item.required and item.name not in dict(fill.fields)]
+    if missing:
+        raise GenerationError(f"{where}: {struct.name} needs required fields {missing}")
+    return StructPlan(struct.name, tuple(built))
+
+
+def _check_shortcut_name(shortcut: Shortcut, method_names: dict[str, str]) -> None:
+    where = f"shortcut {shortcut.name}"
+    if shortcut.name in method_names:
+        raise GenerationError(f"{where}: the name clashes with Bot API method {method_names[shortcut.name]}")
+    if shortcut.name in BOT_MEMBERS:
+        raise GenerationError(f"{where}: the name is a hand-written member of Bot / AsyncBot")
+    if shortcut.name in METHOD_LOCALS:
+        raise GenerationError(f"{where}: the name is used by generated method bodies")
+
+
+def _shortcut_plan(shortcut: Shortcut, methods: dict[str, Method], by_name: dict[str, TypeDef]) -> ShortcutPlan:
+    where = f"shortcut {shortcut.name}"
+    method = methods.get(shortcut.method)
+    if method is None:
+        raise GenerationError(f"{where}: unknown Bot API method {shortcut.method}")
+    types = targets(shortcut)
+    for name in types:
+        typedef = by_name.get(name)
+        if typedef is None:
+            raise GenerationError(f"{where}: unknown Bot API type {name}")
+        if not typedef.fields:
+            hint = f"; list its members {list(typedef.members)}" if typedef.members else ""
+            raise GenerationError(f"{where}: target {name} has no fields{hint}")
+    parameters = {item.name: item for item in method.parameters}
+    pairs = dict(python_names(method.parameters, method.name))
+    wanted = dict(fills(shortcut))
+    planned: dict[str, ParamPlan] = {}
+    for wire, fill in wanted.items():
+        at = f"{where}: fill.{wire}"
+        param = parameters.get(wire)
+        if param is None:
+            raise GenerationError(f"{at}: {method.name} has no parameter {wire!r}")
+        sources: list[PathPlan | StructPlan | None] = []
+        reasons: list[str] = []
+        for name in types:
+            source = _plan_source(at, param, fill, by_name[name], by_name)
+            if isinstance(source, str):
+                reasons.append(source)
+                sources.append(None)
+            else:
+                sources.append(source)
+        if len(reasons) == len(types):
+            raise GenerationError(f"{at}: {'; '.join(reasons)}")
+        if param.required:
+            if reasons:
+                raise GenerationError(f"{at}: {'; '.join(reasons)}, and {wire} is a required parameter")
+            if any(source is not None and source.optional for source in sources):
+                raise GenerationError(f"{at}: the value may be None, but {wire} is a required parameter")
+        planned[wire] = ParamPlan(param, pairs[wire], tuple(sources))
+    params = tuple(planned[item.name] for item in method.parameters if item.name in planned)
+    return ShortcutPlan(shortcut.name, method, types, params, shortcut.doc)
+
+
+def shortcut_plans(spec: Spec, overrides: Overrides) -> list[ShortcutPlan]:
+    """Check the ``shortcuts`` of ``overrides.yaml`` against ``spec`` and plan them, in file order (DEC-035).
+
+    The method, target types, parameters and fields must exist; every path resolves on at least one target type to a
+    value assignable to its parameter; a source missing on some target type, or one that may be ``None``, is allowed
+    only for an optional parameter; a guard is a ``Boolean`` (or ``True``) field. A name that is a Bot API method
+    (``send_message``), a hand-written member of the bots (:data:`BOT_MEMBERS`) or a name in
+    :data:`METHOD_LOCALS` fails generation (ROADMAP "API rules" 1 and 11, DEC-034).
+    """
+    methods = {method.name: method for method in spec.methods}
+    method_names = {python_name(method.name): method.name for method in spec.methods}
+    by_name = {typedef.name: typedef for typedef in spec.types}
+    plans: list[ShortcutPlan] = []
+    for shortcut in overrides.shortcuts:
+        _check_shortcut_name(shortcut, method_names)
+        plans.append(_shortcut_plan(shortcut, methods, by_name))
+    return plans
+
+
 # --- updates.py (DEC-019) -----------------------------------------------------------------------------------------
 
 UPDATE_TYPE = "Update"
@@ -1390,6 +1641,7 @@ def render(spec: Spec, overrides: Overrides | None = None) -> dict[str, bytes]:
         modules["errors.py"] = _render_errors(spec, overrides)
     elif overrides.errors:
         raise GenerationError(f"overrides.yaml names errors, but the spec has no {RESPONSE_PARAMETERS} type")
+    shortcut_plans(spec, overrides)  # checked now; rendered into the bots' mixins by the next stage 4 item
     modules["__init__.py"] = _render_init(spec, modules)
     return {path: modules[path].encode("utf-8") for path in sorted(modules)}
 
