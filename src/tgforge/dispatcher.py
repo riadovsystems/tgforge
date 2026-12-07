@@ -59,6 +59,11 @@ offset of the updates handed out with a last ``getUpdates(offset=…, limit=1, t
 ``process_update(data)`` (awaited on ``AsyncBot``, DEC-048, DEC-064) dispatches one webhook update in the caller's own
 thread or task, no workers: the body is decoded like a ``getUpdates`` entry, and one that fails reaches the error
 handler as an :class:`UndecodableUpdate`.
+
+``run_webhook(url)`` (awaited on ``AsyncBot``, DEC-048, DEC-065) binds a standard-library HTTP server
+(:mod:`tgforge.webhook`), calls ``setWebhook`` with a secret and the computed ``allowed_updates``, and hands each
+accepted request body to the workers as ``process_update(body)``, answering 200 once a worker has taken it.
+``stop_webhook()`` (a plain method) stops it like ``stop_polling()``; the webhook itself is not deleted.
 """
 
 from __future__ import annotations
@@ -80,8 +85,18 @@ from tgforge._generated.types import BotFullInfo, ChatMember, Update
 from tgforge._generated.updates import UPDATE_KIND_TYPES, UpdateKind, update_kind_payload
 from tgforge.filters import Check, build_checks, is_async, qualified_name
 from tgforge.transport import BadResponse, NetworkError, redact_exception, redact_token
+from tgforge.webhook import (
+    _MAX_LINE,
+    _REQUEST_TIMEOUT,
+    _Connections,
+    _Endpoint,
+    _serve_connection,
+    _webhook_options,
+    _WebhookServer,
+)
 
 if TYPE_CHECKING:
+    import ssl
     from collections.abc import Iterable
 
     from tgforge.router import Router
@@ -138,6 +153,12 @@ _RETRIED_POLLING_ERRORS: Final = (NetworkError, BadResponse, ServerError, TooMan
 
 _WORKERS: Final = 2
 """The default number of updates ``run_polling`` handles at a time (DEC-047)."""
+
+_WEBHOOK_HOST: Final = "127.0.0.1"
+"""Where ``run_webhook`` listens by default: the local reverse proxy only (DEC-065)."""
+
+_WEBHOOK_PORT: Final = 8080
+"""The default port of ``run_webhook``."""
 
 _TICK: Final = 0.5
 """Seconds between checks for Ctrl+C while ``Bot.run_polling`` waits for its workers (a bare lock wait may not see it
@@ -217,6 +238,8 @@ class _Dispatcher:
         self._middlewares: list[Callable[..., Any]] = []  # registration order, the first outermost (DEC-043)
         self._error_handler: Callable[..., Any] | None = None  # set once by on_error (DEC-044)
         self._polling = False  # run_polling is running (DEC-046)
+        self._webhook = False  # run_webhook is running (DEC-065)
+        self._webhook_address: tuple[str, int] | None = None  # where run_webhook listens, once bound (tests read it)
 
     def _check_kind(self, handler: Callable[..., Any], where: str = "", role: str = "handler") -> None:
         """``handler`` is of the kind this bot takes (DEC-041); ``where`` names its router in the error."""
@@ -379,10 +402,16 @@ class _Dispatcher:
         """
         if isinstance(timeout, bool) or not isinstance(timeout, int) or timeout < 0:
             raise ValueError(f"timeout must be an int number of seconds >= 0, not {timeout!r}")
+        return self._receiving_options(allowed_updates, workers)
+
+    def _receiving_options(self, allowed_updates: Sequence[str] | None, workers: int) -> list[str]:
+        """Check the options ``run_polling`` and ``run_webhook`` share; the ``allowed_updates`` to send (DEC-046)."""
         if isinstance(workers, bool) or not isinstance(workers, int) or workers < 1:
             raise ValueError(f"workers must be an int >= 1, not {workers!r}")
         if self._polling:
             raise RuntimeError("run_polling is already running on this bot; call stop_polling() first")
+        if self._webhook:
+            raise RuntimeError("run_webhook is already running on this bot; call stop_webhook() first")
         if allowed_updates is None:
             return [kind for kind in UPDATE_KIND_TYPES if self._handlers.get(kind)]
         kinds = None if isinstance(allowed_updates, (str, bytes)) else list(allowed_updates)  # read an iterator once
@@ -536,6 +565,14 @@ class _WorkerPool:
         _acquire(self._slots)
         self._calls.put(call)
 
+    def offer(self, call: Callable[[], object], stop: threading.Event) -> bool:
+        """Hand ``call`` to a worker, waiting for a free one unless ``stop`` is set first; ``False`` then (DEC-065)."""
+        while not self._slots.acquire(timeout=_TICK):
+            if stop.is_set():
+                return False
+        self._calls.put(call)
+        return True
+
     def _work(self) -> None:
         while (call := self._calls.get()) is not None:
             try:
@@ -578,6 +615,35 @@ class _AsyncWorkers:
     async def submit(self, call: Callable[[], Awaitable[object]]) -> None:
         """Start ``call()`` as a task, waiting for a free worker first."""
         await self._slots.acquire()
+        self._start(call)
+
+    async def offer(self, call: Callable[[], Awaitable[object]], stop: asyncio.Event) -> bool:
+        """Start ``call()`` as a task, waiting for a free worker unless ``stop`` is set first; ``False`` then
+        (DEC-065)."""
+        if not self._slots.locked():
+            await self._slots.acquire()  # free now: does not wait
+        else:
+            acquire = asyncio.ensure_future(self._slots.acquire())
+            stopped = asyncio.ensure_future(stop.wait())
+            try:
+                await asyncio.wait((acquire, stopped), return_when=asyncio.FIRST_COMPLETED)
+            except BaseException:  # cancelled: a slot taken meanwhile is given back
+                acquire.cancel()
+                if acquire.done() and not acquire.cancelled():
+                    self._slots.release()
+                raise
+            finally:
+                stopped.cancel()
+            if not acquire.done():  # stopped first
+                acquire.cancel()
+                await asyncio.wait((acquire,))
+                if acquire.cancelled():
+                    return False
+        self._start(call)
+        return True
+
+    def _start(self, call: Callable[[], Awaitable[object]]) -> None:
+        """Start ``call()`` in a slot already taken."""
         task = asyncio.ensure_future(self._work(call))
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
@@ -659,6 +725,7 @@ class _SyncDispatcher(_Dispatcher):
         super().__init__()
         self._usernames_lock = threading.Lock()  # handlers run in a thread pool (DEC-047): one getMe for all
         self._polling_stop = threading.Event()  # set by stop_polling (DEC-046)
+        self._webhook_stop: threading.Event | None = None  # set by stop_webhook while run_webhook runs (DEC-065)
 
     def _bot_usernames(self) -> frozenset[str]:
         """The bot's lowercased usernames from one cached ``get_me()`` (DEC-054)."""
@@ -776,6 +843,87 @@ class _SyncDispatcher(_Dispatcher):
         """
         if self._polling:
             self._polling_stop.set()
+
+    def run_webhook(
+        self,
+        url: str,
+        *,
+        host: str = _WEBHOOK_HOST,
+        port: int = _WEBHOOK_PORT,
+        path: str | None = None,
+        secret_token: str | None = None,
+        allowed_updates: Sequence[str] | None = None,
+        workers: int = _WORKERS,
+        ssl_context: ssl.SSLContext | None = None,
+    ) -> None:
+        """Receive updates with a webhook served by a built-in HTTP server until :meth:`stop_webhook` is called
+        (DEC-048, DEC-065); standard library only, meant to run behind a reverse proxy that terminates HTTPS.
+
+        Listens on ``host``:``port`` (``127.0.0.1:8080`` by default: only the proxy on the same machine reaches it;
+        ``"0.0.0.0"`` listens everywhere), then calls ``setWebhook`` with ``url`` (the public HTTPS address Telegram
+        posts to), ``secret_token`` (a random one when not given) and ``allowed_updates`` (computed from the kinds that
+        have handlers unless given, as in :meth:`run_polling`). The server answers ``POST`` requests to ``path`` (the
+        path of ``url`` unless given, for a proxy that rewrites it) that carry the secret header and a body of at most
+        1 MiB with ``Content-Length``; others get 404 (another path), 405 (another method), 403 (a wrong or missing
+        secret), 411, 413 or 400. A client has 10 seconds to send its request. Pass ``ssl_context`` (a server-side
+        :class:`ssl.SSLContext` with the certificate loaded) to serve HTTPS directly.
+
+        Each update is handed to one of ``workers`` threads (2 by default, DEC-047) and answered 200 right away, before
+        its handler runs; while all workers are busy the request waits for a free one, so Telegram slows down instead
+        of updates piling up. Handlers go through middleware and the error handler as with :meth:`process_update`; a
+        body that cannot be decoded reaches the error handler as :class:`~tgforge.errors.UndecodableUpdate`.
+
+        Graceful shutdown (DEC-047): after :meth:`stop_webhook` the server stops listening, requests still being read
+        are dropped and requests waiting for a worker are answered 503 (Telegram sends them again), the handlers in
+        flight run to completion; then this returns. ``KeyboardInterrupt`` (Ctrl+C) does the same and is raised
+        afterwards; a ``KeyboardInterrupt`` or ``SystemExit`` raised by a handler stops the server the same way and is
+        raised here. The webhook is not deleted (DEC-048): Telegram keeps the updates until the server is back; call
+        ``delete_webhook()`` to switch to polling. Errors of ``setWebhook`` and of binding the port are raised. Running
+        it while :meth:`run_polling` or another ``run_webhook`` runs on the bot is a ``RuntimeError``.
+        """
+        path, secret = _webhook_options(url, path, host, port, secret_token, ssl_context)
+        kinds = self._receiving_options(allowed_updates, workers)
+        stop = threading.Event()
+        self._webhook_stop = stop
+        self._webhook = True
+        try:
+            pool = _WorkerPool(workers, stop.set)
+
+            def accept(body: bytes) -> bool:
+                return not stop.is_set() and pool.offer(functools.partial(self.process_update, body), stop)
+
+            server: _WebhookServer | None = None
+            interrupt: KeyboardInterrupt | None = None
+            try:
+                server = _WebhookServer((host, port), _Endpoint(path, secret, self._token), accept, ssl_context)  # type: ignore[attr-defined]
+                self._webhook_address = (str(server.server_address[0]), int(server.server_address[1]))
+                self.set_webhook(url, allowed_updates=kinds, secret_token=secret)  # type: ignore[attr-defined]
+                while not stop.is_set():
+                    server.handle_request()
+            except KeyboardInterrupt as error:
+                interrupt = error
+            finally:
+                stop.set()  # no update is taken any more, whatever ended the loop
+                if server is not None:
+                    server.close()
+                pool.join()
+            failure = interrupt or pool.failure
+            if failure is not None:
+                raise failure
+        finally:
+            self._webhook = False
+            self._webhook_stop = None
+            self._webhook_address = None
+
+    def stop_webhook(self) -> None:
+        """Make a running :meth:`run_webhook` return (DEC-065); callable from a handler or another thread.
+
+        The server stops taking updates (at most half a second later) and ``run_webhook`` returns once the handlers in
+        flight are done. The webhook stays set (DEC-048). Does nothing when the bot is not serving a webhook.
+        """
+        stop = self._webhook_stop
+        if stop is not None:
+            stop.set()
 
     def process_update(self, data: bytes | bytearray | str | dict[str, Any] | Update, /) -> None:
         """Dispatch one update received by a webhook (DEC-048); for a web framework's view.
@@ -895,6 +1043,9 @@ class _AsyncDispatcher(_Dispatcher):
         self._polling_stopping = False  # set by stop_polling, from any thread (DEC-046)
         self._polling_stop: asyncio.Event | None = None  # wakes a backoff pause; made by run_polling in its loop
         self._polling_loop: asyncio.AbstractEventLoop | None = None
+        self._webhook_stopping = False  # set by stop_webhook, from any thread (DEC-065)
+        self._webhook_stop: asyncio.Event | None = None  # ends run_webhook's wait; made in its loop
+        self._webhook_loop: asyncio.AbstractEventLoop | None = None
 
     def _bot_usernames(self) -> frozenset[str] | Awaitable[frozenset[str]]:
         """The bot's lowercased usernames: the cached set, or an awaitable of the one ``get_me()`` (DEC-054)."""
@@ -1042,6 +1193,113 @@ class _AsyncDispatcher(_Dispatcher):
             stop.set()
         else:  # asyncio.Event is not thread-safe: wake the pause from its own loop
             with contextlib.suppress(RuntimeError):  # the loop closed meanwhile: nothing left to stop
+                loop.call_soon_threadsafe(stop.set)
+
+    async def run_webhook(
+        self,
+        url: str,
+        *,
+        host: str = _WEBHOOK_HOST,
+        port: int = _WEBHOOK_PORT,
+        path: str | None = None,
+        secret_token: str | None = None,
+        allowed_updates: Sequence[str] | None = None,
+        workers: int = _WORKERS,
+        ssl_context: ssl.SSLContext | None = None,
+    ) -> None:
+        """Receive updates with a webhook served by a built-in HTTP server until :meth:`stop_webhook` is called
+        (DEC-048, DEC-065); standard library only (``asyncio`` streams), meant to run behind a reverse proxy.
+
+        The same as :meth:`tgforge.bot.Bot.run_webhook`, awaited: listens on ``host``:``port`` (``127.0.0.1:8080`` by
+        default), calls ``setWebhook`` with ``url``, ``secret_token`` (random when not given) and the computed
+        ``allowed_updates``, and answers ``POST`` requests to ``path`` (the path of ``url`` unless given) that carry the
+        secret header and a body of at most 1 MiB; others get 404, 405, 403, 411, 413 or 400. ``ssl_context`` serves
+        HTTPS directly.
+
+        Each update is handled in a task of its own, at most ``workers`` at a time (2 by default, DEC-047), and answered
+        200 before its handler runs; while all workers are busy the request waits for a free one.
+
+        Graceful shutdown (DEC-047): after :meth:`stop_webhook` the server stops listening, requests still being read
+        are dropped and requests waiting for a worker are answered 503, the handlers in flight run to completion; then
+        this returns. Cancelling the task that runs it (``asyncio.run`` does so on Ctrl+C) does the same and re-raises
+        the cancellation; a second cancellation cancels the handlers in flight. The webhook is not deleted (DEC-048).
+        """
+        path, secret = _webhook_options(url, path, host, port, secret_token, ssl_context)
+        kinds = self._receiving_options(allowed_updates, workers)
+        stop = asyncio.Event()
+        self._webhook_stop, self._webhook_loop = stop, asyncio.get_running_loop()
+        self._webhook_stopping = False
+        self._webhook = True
+        try:
+            pool = _AsyncWorkers(workers, self.stop_webhook)
+            connections = _Connections()
+            endpoint = _Endpoint(path, secret, self._token)  # type: ignore[attr-defined]  # _BotCore
+
+            async def accept(body: bytes) -> bool:
+                if self._webhook_stopping:
+                    return False
+                return await pool.offer(functools.partial(self.process_update, body), stop)
+
+            async def connected(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+                await _serve_connection(endpoint, accept, connections, reader, writer)
+
+            server = await asyncio.start_server(
+                connected,
+                host,
+                port,
+                ssl=ssl_context,
+                ssl_handshake_timeout=_REQUEST_TIMEOUT if ssl_context is not None else None,
+                limit=_MAX_LINE,
+            )
+            cancelled: asyncio.CancelledError | None = None
+            try:
+                address = server.sockets[0].getsockname()
+                self._webhook_address = (str(address[0]), int(address[1]))
+                await self.set_webhook(url, allowed_updates=kinds, secret_token=secret)  # type: ignore[attr-defined]
+                await stop.wait()
+            except asyncio.CancelledError as error:
+                cancelled = error
+            except BaseException:
+                await _in_own_task(self._close_webhook(server, connections, pool))
+                raise
+            # A task of its own, as for run_polling: free of the cancellation already delivered here.
+            await _in_own_task(self._close_webhook(server, connections, pool))
+            failure = cancelled or pool.failure
+            if failure is not None:
+                raise failure
+        finally:
+            self._webhook = False
+            self._webhook_stop = self._webhook_loop = None
+            self._webhook_address = None
+
+    async def _close_webhook(self, server: asyncio.Server, connections: _Connections, pool: _AsyncWorkers) -> None:
+        """Stop listening, drop the requests still being read, answer the rest, wait for the handlers in flight."""
+        self._webhook_stopping = True  # no update is taken any more, whatever ended the wait
+        if self._webhook_stop is not None:
+            self._webhook_stop.set()
+        server.close()
+        await connections.close()
+        await pool.join()
+
+    def stop_webhook(self) -> None:
+        """Make a running :meth:`run_webhook` return (DEC-065); a plain method, callable from a handler, another task
+        or another thread.
+
+        The server stops taking updates and ``run_webhook`` returns once the handlers in flight are done. The webhook
+        stays set (DEC-048). Does nothing when the bot is not serving a webhook.
+        """
+        stop, loop = self._webhook_stop, self._webhook_loop
+        if stop is None or loop is None:
+            return
+        self._webhook_stopping = True
+        try:
+            running = asyncio.get_running_loop()
+        except RuntimeError:
+            running = None
+        if running is loop:
+            stop.set()
+        else:
+            with contextlib.suppress(RuntimeError):
                 loop.call_soon_threadsafe(stop.set)
 
     async def process_update(self, data: bytes | bytearray | str | dict[str, Any] | Update, /) -> None:

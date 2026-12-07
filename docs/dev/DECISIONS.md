@@ -1557,7 +1557,8 @@ both covers them without making `aiohttp` or another server a dependency of ever
 **Rejected.** Building blocks only (every user writes the same server); depending on `aiohttp` / `starlette`
 (DEC-003: the runtime dependencies are `httpx` and `msgspec`); a full HTTP server implementation (only one POST endpoint is needed).
 
-→ `process_update`, the decoding of bodies and `tgforge.webhook.check_secret_token` are in DEC-064.
+→ `process_update`, the decoding of bodies and `tgforge.webhook.check_secret_token` are in DEC-064; `run_webhook` is
+in DEC-065.
 
 ## DEC-049. `answer_widget`: `answerWidgetQuery` on a `WidgetQuery` or `SharedWidgetQuery` — `active`
 
@@ -2325,3 +2326,87 @@ answer 403 itself anyway); a bot method `bot.check_secret_token(...)` (the bot d
 whether a handler ran (above); `msgspec.convert` for a `dict` (a second decoding path that could disagree with the
 JSON one); raising for a malformed body (a 500 makes Telegram resend the same bad body); running `process_update`
 in the polling workers (DEC-047 says the caller's thread or task).
+
+## DEC-065. Built-in `run_webhook`: `127.0.0.1:8080`, answered 200 once a worker takes the update, `stop_webhook()` — `active`
+
+Implements the built-in server of DEC-048 (backlog item "Built-in `run_webhook`").
+
+**Signature.** `run_webhook(url, *, host="127.0.0.1", port=8080, path=None, secret_token=None, allowed_updates=None,
+workers=2, ssl_context=None)` on both bots (awaited on `AsyncBot`); `url`, the address given to `setWebhook`, is the one
+required argument, the rest keyword-only (DEC-051). `stop_webhook()` is its plain counterpart, like `stop_polling()`
+(DEC-046): callable from a handler, another thread or task; it does nothing when no webhook is served. Both are in
+`BOT_MEMBERS`, and `stop_webhook` among DEC-031's plain members. `host` defaults to the loopback address because the
+server is meant to sit behind a reverse proxy that terminates HTTPS (DEC-048); `"0.0.0.0"` is one keyword away. `path`
+is the path served, by default the path of `url` (`/` without one); a proxy that rewrites paths passes its own. Options
+are checked before anything happens (`TypeError` / `ValueError`; an invalid `secret_token` without its value in the
+message); `allowed_updates` and `workers` exactly as `run_polling` (DEC-062, DEC-063). `run_webhook` while `run_polling`
+runs on the same bot (or the reverse, or a second `run_webhook`) is a `RuntimeError`. Not offered yet (keywords later if
+asked): `setWebhook`'s `drop_pending_updates`, `max_connections`, `ip_address`, `certificate`, and the body limit.
+
+**Order.** The port is bound first, then `setWebhook(url, allowed_updates=…, secret_token=…)` is called, then requests
+are served: a port in use fails before Telegram's setting changes, and once `setWebhook` returns the socket already
+queues Telegram's first connections. `secret_token` defaults to `secrets.token_urlsafe(32)` (256 bits, 43 characters of
+`A-Za-z0-9_-`), new per run. Errors of `setWebhook` (a non-HTTPS `url` is `BadRequest`) and of binding are raised, after
+the server is closed.
+
+**Requests.** One endpoint, the same rules on both servers (`tgforge.webhook._Endpoint`): a wrong path is 404 (the query
+string is ignored), a method other than `POST` 405 with `Allow: POST`, a missing, wrong or repeated secret header 403
+(`check_secret_token`, DEC-064), `Transfer-Encoding` or no `Content-Length` 411 (chunked bodies are not read; Telegram
+sends a length), a malformed or repeated `Content-Length` 400, more than 1 MiB 413 (an update is a few KiB). All of that
+is decided from the request line and headers, before any body byte is read. A client has 10 s for the whole request
+(the TLS handshake included); after that, or if it closes early, the connection is dropped without an answer. Every
+answer has no body, `Content-Length: 0` and `Connection: close`: one request per connection, so no idle keep-alive
+connection holds a thread or a shutdown. After the answer the server sends `FIN` and reads and drops input for at most
+1 s before closing: closing a socket with unread input resets the connection, and the client could lose a 403 it has
+not read yet (seen in the loopback test on Windows). Answers are logged at `DEBUG` on `tgforge.webhook` with the target
+token-redacted (the path may hold the token, DEC-032); nothing is printed to stderr.
+
+**Hand-over and the 200.** A body that passed the checks is handed to a worker as `process_update(body)` (DEC-064: the
+same decoding and `UndecodableUpdate` path as any webhook view) and answered 200 at once, before its handler runs: a
+slow handler must not make Telegram time out and send the update again. Handing over takes a worker slot and waits
+while all `workers` are busy (DEC-047 backpressure; Telegram's own `max_connections` bounds the waiting requests), so
+200 means "taken", not "handled". Workers are the polling ones: `_WorkerPool` / `_AsyncWorkers` with a new `offer(call,
+stop)` that gives up when the stop comes first.
+
+**`Bot`.** A `http.server.ThreadingHTTPServer` subclass: a daemon thread per connection (kept in a set to be waited for
+at shutdown), served by a loop of `handle_request()` every 0.5 s (a stop or Ctrl+C is seen within a tick, Windows
+included), not `serve_forever`, so `stop_webhook()` only sets an event. The FQDN lookup of `HTTPServer.server_bind` is
+skipped (it can take seconds); `SO_REUSEADDR` is off on Windows, where it would let a second server take the same port.
+The handler reuses `BaseHTTPRequestHandler.parse_request` (its 64 KiB line and 100-header limits; a malformed request
+line is answered with an HTTP/1.1 status line, not HTTP/0.9 style). The 10 s deadline is a socket timeout per read plus
+a timer that cuts the connection off; cutting off is `shutdown(SHUT_RDWR)` on the raw socket (bypassing the `ssl` layer
+the reading thread uses), and on Windows, where `shutdown` does not wake a read already blocked, also the C-level close
+of the handle (`socket.close` would wait for the handler's `makefile` files). With `ssl_context` the listening socket is
+wrapped with `do_handshake_on_connect=False` and each connection's thread does the handshake under its deadline, so a
+slow handshake never blocks accepting.
+
+**`AsyncBot`.** `asyncio.start_server` (with `ssl=` and `ssl_handshake_timeout=10` when given, reader limit 64 KiB) and
+a minimal HTTP/1.x parser: request line `METHOD target HTTP/1.1|1.0`, at most 100 header lines of 64 KiB, no folding,
+then `readexactly(Content-Length)`, all under one `wait_for` of 10 s.
+
+**Shutdown (DEC-047).** Triggers: `stop_webhook()`; Ctrl+C (`KeyboardInterrupt` on `Bot`, the task cancelled on
+`AsyncBot`); a `BaseException` from a handler (kept by the workers, as in polling). Then no update is taken any more:
+the server stops listening, connections still reading their request are dropped (on `AsyncBot` their tasks are
+cancelled), a request already read but waiting for a worker is answered 503 (Telegram sends it again), answers being
+written are finished, and the handlers in flight run to completion. `run_webhook` then returns (`stop_webhook()`) or
+raises the interrupt / cancellation / kept exception; a second Ctrl+C stops the waiting as in DEC-063. The webhook is
+not deleted (DEC-048): Telegram keeps the updates until a server is back, and the docstring says to call
+`delete_webhook()` to switch to polling. Nothing needs confirming: each update was answered 200 when it was taken.
+
+**Where.** The server code is private in `tgforge.webhook` (DEC-064 left room for it); the bot methods live in
+`tgforge.dispatcher` next to `run_polling`. No new runtime dependency (DEC-003); a test pins `pyproject.toml`'s
+`dependencies`.
+
+**Tests.** Raw requests are fed in memory to both handlers (`BytesIO` files for `Bot`'s, a `StreamReader` and a fake
+writer for `AsyncBot`'s); one loopback smoke test per bot runs `run_webhook(port=0)` on `127.0.0.1` with the Bot API
+side on `httpx.MockTransport` (the bound address is read from the private `_webhook_address`); the TLS wrapping is
+checked with a recording `SSLContext` subclass (`Bot`) and a patched `asyncio.start_server` (`AsyncBot`), as making a
+certificate would need a new test dependency.
+
+**Rejected.** Answering 200 after the handler finished (a slow handler makes Telegram resend; frameworks with
+`process_update` can do that if they want); an unbounded queue in front of the workers (DEC-047); `0.0.0.0` by default
+(exposes plain HTTP); reusing `stop_polling()` for the webhook (one name meaning two things); deleting the webhook on
+stop (DEC-048); keep-alive connections (an idle connection holds a thread and the shutdown, for a saving Telegram's rate
+does not need); `serve_forever` + `shutdown()` (`shutdown()` blocks and deadlocks if called from the serving thread);
+the TLS handshake in `accept()` (one slow client blocks every other); reading chunked bodies (Telegram does not send
+them; a smaller parser has fewer ways to be wrong).

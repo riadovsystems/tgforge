@@ -237,7 +237,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `Bot` and `AsyncBot` over `httpx.MockTransport`; a test that every shortcut of `overrides.yaml` exists on both
     bots with equal signatures apart from `async` and that no shortcut name is a spec method. Verified by the tests
     and `git status` clean after regenerating.
-- [ ] Stage 5 — dispatcher (DEC-041 … DEC-048, DEC-050, DEC-052 … DEC-064).
+- [ ] Stage 5 — dispatcher (DEC-041 … DEC-048, DEC-050, DEC-052 … DEC-065).
   - [x] Split stage 5 into items: maintainer decisions recorded in DEC-041 … DEC-048 and ROADMAP.
   - [x] `answer_widget` shortcut (`answerWidgetQuery`, approved 2026-12-07; DEC-039 naming): `overrides.yaml` entry
     with target `WidgetQuery`, `widget_query_id` ← `id`, `data` keyword-only as generated; fill checked against the
@@ -328,7 +328,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     samples as bytes, dict and `Update` reaching the same handler, a malformed body reaching `on_error`, the secret
     check with a right, wrong and missing header, and a test calling both the way a framework view would (no
     framework dependency).
-  - [ ] Built-in `run_webhook` (DEC-048), standard library only: `Bot` on `http.server.ThreadingHTTPServer`, `AsyncBot`
+  - [x] Built-in `run_webhook` (DEC-048, DEC-065), standard library only: `Bot` on `http.server.ThreadingHTTPServer`, `AsyncBot`
     on `asyncio` streams with a minimal HTTP/1.1 POST handler; `setWebhook` with `secret_token` (generated if not
     given) and computed `allowed_updates`; secret checked per request (403 on mismatch), wrong path 404, non-POST 405,
     a body size limit; optional `ssl.SSLContext`; `workers` and graceful shutdown as DEC-047. Verified by tests that
