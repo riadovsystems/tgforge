@@ -36,6 +36,10 @@ from the request body (bytes, ``str``, a decoded ``dict`` or an ``Update``) in t
 Without one, ``bot.run_webhook(url)`` (awaited on ``AsyncBot``) serves the webhook itself with the standard library
 until ``bot.stop_webhook()``, with the same workers and graceful shutdown (DEC-065).
 
+State lives in the bot's ``storage=`` (:class:`~tgforge.state.MemoryStorage` by default): ``bot.state(message)`` or
+``bot.state(user_id=…, chat_id=…)`` returns a handle on one user's state and data in one chat (DEC-068, DEC-070,
+DEC-075).
+
 An error answer raises the ``TelegramError`` subclass from ``error_for`` (DEC-020); a network failure, a timeout or an
 answer that is not an envelope raises a :class:`tgforge.transport.TransportError` (DEC-023). Only a request that never
 left the bot is retried (``connect_retries=``, DEC-045): ``httpx.ConnectError`` (connection refused or reset while
@@ -64,8 +68,18 @@ from tgforge._generated.errors import error_for
 from tgforge._generated.handlers import AsyncHandlers, Handlers
 from tgforge._generated.methods import AsyncMethods, Methods, _drop_none
 from tgforge._generated.types import ResponseParameters, Update, dec_hook
-from tgforge.dispatcher import UndecodableUpdate, _AsyncDispatcher, _SyncDispatcher
+from tgforge.dispatcher import (
+    UndecodableUpdate,
+    _AsyncDispatcher,
+    _payload_kind,
+    _payload_state_key_parts,
+    _SyncDispatcher,
+)
 from tgforge.input_file import InputFile
+from tgforge.state._handle import AsyncStateHandle, StateHandle, _async_storage, _sync_storage
+from tgforge.state._memory import MemoryStorage
+from tgforge.state._record import state_key
+from tgforge.state._storage import AsyncStorage, Storage
 from tgforge.transport import BadResponse, NetworkError, TimedOut, protect_token, redact_exception, redact_token
 
 __all__ = [
@@ -273,6 +287,34 @@ class _BotCore:
     def __repr__(self) -> str:
         return f"{type(self).__name__}(base_url={self._base_url!r})"
 
+    def _state_key(self, obj: object, user_id: int | None, chat_id: int | None) -> str:
+        """The storage key ``bot.state(...)`` addresses: of the payload ``obj``, or of ``user_id`` in ``chat_id``
+        (``user_id`` alone: the user's private chat) (DEC-068, DEC-073, DEC-075)."""
+        if obj is not None:
+            if user_id is not None or chat_id is not None:
+                raise TypeError("bot.state() takes a payload or user_id= / chat_id=, not both")
+            kind = _payload_kind(obj)
+            if kind is None:
+                raise TypeError(
+                    "bot.state() takes the payload of an update (a Message, a CallbackQuery, …) or "
+                    f"user_id= / chat_id=, not {type(obj).__name__}"
+                )
+            parts = _payload_state_key_parts(kind, obj)
+            if parts is None:
+                raise ValueError(
+                    f"this {type(obj).__name__} has no state: it has no user, or it was sent on behalf of a chat "
+                    "(sender_chat is set); state belongs to a user in a chat"
+                )
+            return state_key(*parts)
+        if user_id is None:
+            if chat_id is not None:
+                raise TypeError("bot.state(chat_id=…) needs user_id= too: state belongs to a user in a chat")
+            raise TypeError("bot.state() takes the payload of an update or user_id= (and chat_id=)")
+        for name, value in (("user_id", user_id), ("chat_id", chat_id)):
+            if value is not None and (isinstance(value, bool) or not isinstance(value, int)):
+                raise TypeError(f"bot.state() {name}= must be an int, not {type(value).__name__}")
+        return state_key(user_id if chat_id is None else chat_id, user_id)
+
     def _request(self, method: str, params: dict[str, Any], client_timeout: httpx.Timeout) -> _Request:
         """URL, body, headers and timeouts of a call of ``method`` with wire-named ``params``.
 
@@ -437,6 +479,9 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
     ``BadResponse``, not any error answer of Telegram. When the retries run out, the last failure raises the usual
     ``NetworkError`` (``TimedOut`` for a timeout).
 
+    ``storage=`` keeps the state of :meth:`state` (a new :class:`~tgforge.state.MemoryStorage` by default); it takes a
+    sync :class:`~tgforge.state.Storage` only, an :class:`~tgforge.state.AsyncStorage` is for :class:`AsyncBot`.
+
     Use it as a context manager, or call :meth:`close_client` when done::
 
         with Bot(token) as bot:
@@ -452,7 +497,9 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
         transport: httpx.BaseTransport | None = None,
         connect_retries: int = DEFAULT_CONNECT_RETRIES,
         connect_backoff: float = DEFAULT_CONNECT_BACKOFF,
+        storage: Storage | None = None,
     ) -> None:
+        self._storage: Storage = MemoryStorage() if storage is None else _sync_storage(storage)
         super().__init__(
             token,
             base_url,
@@ -515,6 +562,24 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
         """
         return self._call(_method_name(method), _drop_none(params), Any)
 
+    def state(self, obj: object = None, /, *, user_id: int | None = None, chat_id: int | None = None) -> StateHandle:
+        """The state and data of one user in one chat (DEC-068, DEC-070): a handle whose methods read and write the
+        bot's storage directly, usable anywhere (handlers, admin tools, schedulers, other threads).
+
+        Pass the payload of an update with an author (``bot.state(message)``, ``bot.state(callback_query)``: its
+        user in its chat; the user's private chat for an update without a chat, such as an inline query), or the ids
+        (``bot.state(user_id=…, chat_id=…)``; ``user_id`` alone means the user's private chat). A payload without a
+        user, or a message sent on behalf of a chat (``sender_chat`` set), has no state: ``ValueError``::
+
+            bot.state(message).set("ask_name")
+            bot.state(message).update_data(name="Taras")
+            bot.state(user_id=user_id).clear()
+
+        The handle takes no lock (DEC-072): what it writes may be overwritten by the session of an update of the same
+        user in the same chat that is being handled at that moment.
+        """
+        return StateHandle(self._storage, self._state_key(obj, user_id, chat_id))
+
 
 class AsyncBot(_BotCore, _AsyncDispatcher, AsyncMethods, AsyncHandlers):
     """A Telegram bot for ``asyncio``: every Bot API method as an ``async`` method.
@@ -528,6 +593,11 @@ class AsyncBot(_BotCore, _AsyncDispatcher, AsyncMethods, AsyncHandlers):
     switches retries off), pausing ``connect_backoff`` seconds and twice as long before each next retry (at most 30
     seconds, with ``asyncio.sleep``). Read and write timeouts, a connection lost during the request, protocol errors,
     ``BadResponse`` and error answers are never retried.
+
+    ``storage=`` takes an :class:`~tgforge.state.AsyncStorage`, called in the event loop, or a sync
+    :class:`~tgforge.state.Storage`, called in a worker thread (``asyncio.to_thread``) unless it declares itself
+    non-blocking (``nonblocking = True``, as the default :class:`~tgforge.state.MemoryStorage` does), then called
+    directly (DEC-071).
 
     Use it as an async context manager, or await :meth:`close_client` when done::
 
@@ -544,7 +614,9 @@ class AsyncBot(_BotCore, _AsyncDispatcher, AsyncMethods, AsyncHandlers):
         transport: httpx.AsyncBaseTransport | None = None,
         connect_retries: int = DEFAULT_CONNECT_RETRIES,
         connect_backoff: float = DEFAULT_CONNECT_BACKOFF,
+        storage: AsyncStorage | Storage | None = None,
     ) -> None:
+        self._storage: AsyncStorage = _async_storage(MemoryStorage() if storage is None else storage)
         super().__init__(
             token,
             base_url,
@@ -603,3 +675,15 @@ class AsyncBot(_BotCore, _AsyncDispatcher, AsyncMethods, AsyncHandlers):
             result = await bot.call("sendMessage", chat_id=chat_id, text="Hi")
         """
         return await self._call(_method_name(method), _drop_none(params), Any)
+
+    def state(
+        self, obj: object = None, /, *, user_id: int | None = None, chat_id: int | None = None
+    ) -> AsyncStateHandle:
+        """The state and data of one user in one chat: :meth:`Bot.state`, with the handle's methods awaited.
+
+        ``bot.state(...)`` itself is a plain call; its methods are coroutines::
+
+            await bot.state(message).set("ask_name")
+            name = (await bot.state(message).get_data())["name"]
+        """
+        return AsyncStateHandle(self._storage, self._state_key(obj, user_id, chat_id))

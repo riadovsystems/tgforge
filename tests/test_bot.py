@@ -26,9 +26,18 @@ from tgforge._generated.updates import UPDATE_KIND_TYPES
 from tgforge.bot import DEFAULT_BASE_URL, DEFAULT_TIMEOUT, AsyncBot, Bot, _BotCore
 
 PLAIN_MEMBERS = frozenset(
-    {*(f"on_{kind}" for kind in UPDATE_KIND_TYPES), "include", "middleware", "on_error", "stop_polling", "stop_webhook"}
+    {
+        *(f"on_{kind}" for kind in UPDATE_KIND_TYPES),
+        "include",
+        "middleware",
+        "on_error",
+        "state",
+        "stop_polling",
+        "stop_webhook",
+    }
 )
-"""Registration members: plain methods on both bots, they do no I/O (DEC-031, DEC-041, DEC-043, DEC-044, DEC-058)."""
+"""Members that do no I/O: plain methods on both bots (DEC-031, DEC-041, DEC-043, DEC-044, DEC-058); ``state`` returns
+a handle whose methods are awaited on ``AsyncBot`` (DEC-070)."""
 
 RESPONSES = Path(__file__).parent / "fixtures" / "responses"
 

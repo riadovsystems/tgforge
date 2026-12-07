@@ -370,7 +370,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     with `TypeError` at write, a record with unknown fields (a newer tgforge) read without losing them, an unknown
     future record version rejected with a hint, `ttl=None` never expiring, a `ttl` expiring the key with a patched
     clock (no real waiting), an invalid `ttl` (zero, negative, `bool`) rejected at construction.
-  - [ ] `bot.state(...)` (DEC-068, DEC-070): `Bot(..., storage=…)` / `AsyncBot(..., storage=…)` keyword option,
+  - [x] `bot.state(...)` (DEC-068, DEC-070): `Bot(..., storage=…)` / `AsyncBot(..., storage=…)` keyword option,
     `MemoryStorage()` by default. `Bot` accepts only a sync `Storage` (an `AsyncStorage` is a `TypeError` at
     construction); `AsyncBot` accepts an `AsyncStorage`, called directly, or a sync `Storage`, run through
     `asyncio.to_thread` unless it declares itself non-blocking (`MemoryStorage`), then called directly; `bot.state(obj, /)` with a payload that has an author, or `bot.state(*, user_id=…, chat_id=…)`

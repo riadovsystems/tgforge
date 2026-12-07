@@ -2743,3 +2743,46 @@ format wrong); `msgspec`'s permissive encoding of `tuple` / `set` / `datetime` (
 back is a bug found late); dropping unknown fields on read (an older instance would erase a newer one's data); a
 `nonblocking` protocol member (every custom storage would need it); a sweeping background thread in `MemoryStorage`
 (a thread per storage for a cleanup that writes can do).
+
+## DEC-075. `bot.state(...)`: a stateless handle per key, `storage=` adapted once per bot — `active`
+
+Implements DEC-068, DEC-070, DEC-071 (backlog item "`bot.state(...)`").
+
+**Call.** `bot.state(obj=None, /, *, user_id=None, chat_id=None)` is a plain method on both bots (it does no I/O; it
+joins `BOT_MEMBERS` and the plain members of DEC-031's identical-API test) and returns `tgforge.state.StateHandle`
+(`Bot`) or `tgforge.state.AsyncStateHandle` (`AsyncBot`), both public in `tgforge.state.__all__` so they can be
+annotated. `obj` is a payload of an update: its kind is the first kind of `UPDATE_KIND_TYPES` whose type it is
+(`tgforge.dispatcher._payload_kind`), and the key comes from `_payload_state_key_parts(kind, obj)`, the body of
+`_state_key_parts` (DEC-073), so both read the same generated tables; kinds sharing a payload type share their paths (a
+test checks it). Errors: a payload and ids together, `chat_id` without `user_id`, nothing at all, an object that is no
+payload type, a non-`int` (or `bool`) id → `TypeError`; a payload with no key (no user, `sender_chat` set) →
+`ValueError` saying it has no state. `user_id` alone is the private chat (`chat_id = user_id`). Ids are not
+range-checked.
+
+**Handle.** It holds the storage and the key string only: every method reads (and writes) the storage there and then,
+nothing is cached, so two handles of one key always agree; no lock (DEC-072). `set(state)` / `set_data(data)` /
+`update_data(**values)` are read-modify-write of the record, keeping the other part and the record's unknown fields
+(DEC-074); `set` checks `str | None` before reading (`TypeError`), `set(None)` and `set("")` clear the state and keep
+the data (DEC-069's "the same as clearing" is read as clearing the state; `clear()` removes both). A write that
+leaves nothing (no state, empty data, no `step`, no unknown fields) deletes the key instead of storing an empty
+record, so the storage does not fill with empty records and a read gives the same answer. `clear()` is one
+`delete`. `get_data()` returns the freshly decoded dict (changing it changes nothing stored). `update_data` returns
+`None` like `set_data`. `repr` shows the key.
+
+**`storage=`.** Last keyword option of both constructors, default `None` = a new `MemoryStorage` per bot. Sync or
+async is told by whether `get` / `set` / `delete` are coroutine functions (DEC-074); an object missing one of them,
+or mixing coroutine and plain methods, is a `TypeError` at construction on both bots; `Bot` rejects an async one.
+`AsyncBot` adapts the storage once at construction into an `AsyncStorage`: itself, a private `_DirectStorage`
+(sync, `nonblocking` truthy: called in the loop's thread) or `_ThreadedStorage` (`asyncio.to_thread` per call), so the
+handle and the later session only ever await three methods. The storage is kept privately (`_storage`); no public
+`bot.storage` member.
+
+**Reason.** A handle without a cache cannot go stale between calls made from different places (a scheduler, another
+thread), which is what `bot.state(...)` is for (DEC-070); adapting once keeps the per-call cost to one attribute
+lookup and one place that knows the three storage flavours.
+
+**Rejected.** A handle caching the record (stale across handles); `set("")` clearing the data too (a dialog step
+reset would lose collected answers; `clear()` does that); storing an empty record (storage clutter, and an empty record
+and a missing key would then be two forms of one value); accepting an `Update` or a `User` as `obj` (not in the API
+rule; additive later); detecting the storage flavour with `isinstance` on the protocols (they are not
+`runtime_checkable`, DEC-074).

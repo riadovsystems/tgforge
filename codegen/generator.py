@@ -1074,6 +1074,7 @@ BOT_MEMBERS = frozenset(
         "process_update",
         "run_polling",
         "run_webhook",
+        "state",
         "stop_polling",
         "stop_webhook",
     }

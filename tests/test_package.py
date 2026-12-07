@@ -33,7 +33,7 @@ PUBLIC_SUBMODULES = {
     "tgforge.router": ["tgforge.router"],
     "tgforge.webhook": ["tgforge.webhook"],
     "tgforge.context": ["tgforge.context"],
-    "tgforge.state": ["tgforge.state._storage", "tgforge.state._memory"],
+    "tgforge.state": ["tgforge.state._storage", "tgforge.state._memory", "tgforge.state._handle"],
 }
 
 

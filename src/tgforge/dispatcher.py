@@ -300,7 +300,24 @@ def _state_key_parts(update: Update) -> tuple[int, int] | None:
     found = update_kind_payload(update)
     if found is None:
         return None
-    kind, payload = found
+    return _payload_state_key_parts(*found)
+
+
+def _payload_kind(payload: object) -> UpdateKind | None:
+    """The first update kind (docs order) whose payload type ``payload`` is, or ``None`` for any other object.
+
+    Kinds sharing a payload type (``message`` / ``edited_message`` / ``channel_post`` …) share their author, chat and
+    sender-chat paths too, since the generator reads them off the type, so the first kind stands for all of them.
+    """
+    for kind, payload_type in UPDATE_KIND_TYPES.items():
+        if isinstance(payload, payload_type):
+            return kind
+    return None
+
+
+def _payload_state_key_parts(kind: UpdateKind, payload: object) -> tuple[int, int] | None:
+    """``(chat_id, user_id)`` of the state key of a ``kind`` update's ``payload``, or ``None`` (see
+    :func:`_state_key_parts`, which reads the kind and the payload off an update)."""
     if _first(payload, SENDER_CHAT_PATHS.get(kind, ())) is not None:
         return None
     user = _first(payload, USER_PATHS.get(kind, ()))
