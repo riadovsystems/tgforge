@@ -6,7 +6,8 @@ Guide for AI agents working **on** tgforge. (A guide for agents writing bots **w
 
 - `docs/dev/ROADMAP.md` — requirements, layout, API rules, stages.
 - `docs/dev/DECISIONS.md` — before any architectural choice; add a DEC entry for new ones.
-- `docs/dev/BACKLOG.md` — take the first open item; split a stage into items before starting it.
+- `docs/dev/BACKLOG.md` — take the first open item. "Split stage N into items" is an item too: write the items into
+  the backlog (no code), commit, and the next iteration takes the first new one.
 
 ## Rules
 
