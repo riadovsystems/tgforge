@@ -15,6 +15,7 @@ from codegen.generator import (
     LINE_LENGTH,
     UNION_STRATEGIES,
     GenerationError,
+    attach_fields,
     display_width,
     docstring,
     member_tags,
@@ -96,7 +97,7 @@ def test_wire_renames() -> None:
 
 
 def test_input_file_placeholder_is_the_annotation() -> None:
-    """At 10.5 only method parameters take files; a type field that does is annotated with the placeholder."""
+    """A type field typed ``InputFile or String`` in the spec is annotated with the hand-written upload class."""
     upload = OneOf(options=(TypeName(name="InputFile"), STRING))
     spec = _spec(
         TypeDef(name="InputFile", description=""),
@@ -374,3 +375,127 @@ def test_hook_errors_keep_the_outer_path() -> None:
         _decode(json.dumps(raw))
     with pytest.raises(msgspec.ValidationError, match=r"got `int` - at `\$\.text` - at `\$\[1\]` - at `\$\.text`"):
         _decode(b'{"text": ["a", {"type": "bold", "text": 5}]}', t.RichTextUnderline)
+
+
+# --- attach:// fields (DEC-026) -----------------------------------------------------------------------------------
+
+ATTACH_FIELDS_10_5 = {
+    ("InputMediaAnimation", "media"),
+    ("InputMediaAnimation", "thumbnail"),
+    ("InputMediaAudio", "media"),
+    ("InputMediaAudio", "thumbnail"),
+    ("InputMediaDocument", "media"),
+    ("InputMediaDocument", "thumbnail"),
+    ("InputMediaLivePhoto", "media"),
+    ("InputMediaLivePhoto", "photo"),
+    ("InputMediaPhoto", "media"),
+    ("InputMediaSticker", "media"),
+    ("InputMediaVideo", "media"),
+    ("InputMediaVideo", "thumbnail"),
+    ("InputMediaVideo", "cover"),
+    ("InputMediaVoiceNote", "media"),
+    ("InputPaidMediaLivePhoto", "media"),
+    ("InputPaidMediaLivePhoto", "photo"),
+    ("InputPaidMediaPhoto", "media"),
+    ("InputPaidMediaVideo", "media"),
+    ("InputPaidMediaVideo", "thumbnail"),
+    ("InputPaidMediaVideo", "cover"),
+    ("InputProfilePhotoStatic", "photo"),
+    ("InputProfilePhotoAnimated", "animation"),
+    ("InputStoryContentPhoto", "photo"),
+    ("InputStoryContentVideo", "video"),
+    ("InputSticker", "sticker"),
+}
+
+ATTACH_NEW = (
+    "File to send. Pass a file_id to send a file that exists on the Telegram servers (recommended), or pass "
+    "“attach://<file_attach_name>” to upload a new one using multipart/form-data under <file_attach_name> name."
+)
+ATTACH_UPLOADED = (
+    "The photo. It can only be uploaded as a new file, so you can pass “attach://<file_attach_name>” if the photo "
+    "was uploaded using multipart/form-data under <file_attach_name>."
+)
+
+
+def test_attach_fields_at_10_5() -> None:
+    assert attach_fields(SPEC) == ATTACH_FIELDS_10_5
+
+
+def test_attach_fields_are_input_file_or_str_in_the_committed_module() -> None:
+    for owner, name in ATTACH_FIELDS_10_5:
+        hint = typing.get_type_hints(getattr(t, owner))[name]
+        assert set(typing.get_args(hint)) - {type(None)} == {InputFile, str}, (owner, name)
+    photo = t.InputMediaPhoto(media=InputFile(b"jpeg"))
+    assert isinstance(photo.media, InputFile)
+    assert t.InputMediaPhoto(media="file-id").media == "file-id"
+
+
+def test_attach_field_annotation_on_a_small_spec() -> None:
+    spec = _spec(
+        TypeDef(
+            name="InputThing",
+            description="",
+            fields=(
+                _field("media", description=ATTACH_NEW),
+                _field("photo", required=False, description=ATTACH_UPLOADED),
+                _field("caption", required=False, description="Caption of the file."),
+            ),
+        ),
+    )
+    source = render(spec)["types.py"].decode()
+    assert "from tgforge.input_file import InputFile\n" in source
+    assert "    media: InputFile | str\n" in source
+    assert "    photo: InputFile | str | None = None\n" in source
+    assert "    caption: str | None = None\n" in source
+
+
+def test_no_attach_fields_no_input_file_import() -> None:
+    source = render(_spec(TypeDef(name="Thing", description="", fields=(_field("media"),))))["types.py"].decode()
+    assert "tgforge.input_file" not in source
+
+
+def test_unknown_attach_wording_fails_generation() -> None:
+    wording = "Pass “attach://<file_attach_name>” and Telegram will figure it out."
+    spec = _spec(TypeDef(name="InputThing", description="", fields=(_field("media", description=wording),)))
+    with pytest.raises(GenerationError, match=r"InputThing\.media: unknown attach:// wording"):
+        render(spec)
+
+
+def test_attach_wording_plus_an_unknown_one_fails_generation() -> None:
+    wording = f"{ATTACH_NEW} Or pass “attach://<other>” somehow."
+    spec = _spec(TypeDef(name="InputThing", description="", fields=(_field("media", description=wording),)))
+    with pytest.raises(GenerationError, match="unknown attach:// wording"):
+        render(spec)
+
+
+def test_attach_on_a_received_type_fails_generation() -> None:
+    spec = _spec(
+        _update(_field("thing", ref=TypeName(name="Thing"), required=False)),
+        TypeDef(name="Thing", description="", fields=(_field("media", description=ATTACH_NEW),)),
+    )
+    with pytest.raises(GenerationError, match=r"Thing\.media: attach:// on a type Telegram sends"):
+        render(spec)
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        _field("media", ref=INTEGER, description=ATTACH_NEW),
+        _field("media", ref=ArrayOf(item=STRING), description=ATTACH_NEW),
+        _field("media", "a", "b", description=ATTACH_NEW),
+    ],
+)
+def test_attach_on_a_field_that_is_not_a_plain_string_fails(field: Field) -> None:
+    spec = _spec(TypeDef(name="InputThing", description="", fields=(field,)))
+    with pytest.raises(GenerationError, match="not a plain String"):
+        attach_fields(spec)
+
+
+def test_attach_on_an_input_file_or_string_field_is_kept() -> None:
+    upload = OneOf(options=(TypeName(name="InputFile"), STRING))
+    spec = _spec(
+        TypeDef(name="InputFile", description=""),
+        TypeDef(name="InputThing", description="", fields=(_field("media", ref=upload, description=ATTACH_NEW),)),
+    )
+    assert attach_fields(spec) == {("InputThing", "media")}
+    assert "    media: InputFile | str\n" in render(spec)["types.py"].decode()

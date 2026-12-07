@@ -778,3 +778,35 @@ request, and a large file held in memory from construction); passing open files 
 seeks the file to 0, ignoring the caller's position, and an opened path would need closing around both `post` calls);
 the global `mimetypes.guess_type` (machine-dependent results); JSON-quoting string fields (the Bot API would see
 `"text"` with quotes); closing streams after sending (breaks a caller's `with` block reuse and other readers).
+
+## DEC-026. `attach://` fields are `InputFile | str`, by a generator rule — `active`
+
+**Rule.** A type field whose description offers `attach://<file_attach_name>` is annotated `InputFile | str` in
+`types.py` (optional ones `InputFile | str | None = None`), so a local file goes straight into a media group:
+`InputMediaPhoto(media=InputFile("a.jpg"))`. A `str` is still a `file_id`, a URL or a hand-written `attach://name`.
+The rule lives in `codegen/generator.py` (`attach_fields`); the spec keeps the docs' `String` type. At 10.5 it covers
+25 fields: `InputMedia*.media` / `thumbnail` / `cover` / `photo`, `InputPaidMedia*`, `InputSticker.sticker`,
+`InputProfilePhoto*`, `InputStoryContent*` (the list is in a test). `types.py` now imports `InputFile` from
+`tgforge.input_file` (DEC-016 expected only method parameters to need it at first).
+
+**Closed wording list.** Every `attach://` in a field description must sit inside one of `ATTACH_PHRASINGS`, as
+DEC-013 does for tags: `pass “attach://<file_attach_name>” to upload a new … using multipart/form-data under
+<file_attach_name> name` and `you can pass “attach://<file_attach_name>” if the … was uploaded using
+multipart/form-data under <file_attach_name>`. An `attach://` outside them fails generation (a new wording is read by
+a person once, not guessed). Generation also fails when such a field is not a plain `String` (or already `InputFile or
+String`), has a value list, or belongs to a received type (DEC-016): Telegram never sends an `InputFile`, and a
+received `InputFile | str` field could not be decoded. Method parameters are not touched: the docs already type file
+parameters `InputFile or String`.
+
+**Reason.** The fact is in the docs prose, the decision how to type it is the generator's, like `UNION_STRATEGIES`
+(DEC-016): one rule derived from the docs covers new `InputMedia*`-like types on the day they appear, and the closed
+wording list makes a changed phrasing fail loudly instead of silently dropping a field back to `str`.
+
+**Rejected.** A spec flag (`Field.attach: bool` in `bot_api.json`): the spec records what the docs state (DEC-013,
+"Consequence"), and `attach://` is a transport convention, not a type the docs give; a parser change for an
+annotation-only choice also widens the spec format. Listing the fields in `overrides.yaml`: 25 hand-kept entries that
+go stale when Telegram adds a media type, while the docs wording already identifies them. Typing them `InputFile`
+only: a `file_id` or URL in a media group would no longer type-check.
+
+**Consequence.** Until the `attach://` upload item lands, encoding a struct that holds an `InputFile` still raises
+(DEC-025); that item turns each nested `InputFile` into `"attach://<name>"` plus a multipart part.

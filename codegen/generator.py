@@ -25,6 +25,7 @@ from codegen.overrides import load as overrides_load
 from codegen.spec import ArrayOf, Field, Method, OneOf, Primitive, Spec, TypeDef, TypeName, TypeRef, decode
 
 __all__ = [
+    "ATTACH_PHRASINGS",
     "BASE_ERRORS",
     "DOCS_URL",
     "ERROR_PARAMETERS",
@@ -48,6 +49,7 @@ __all__ = [
     "UpdateKindPlan",
     "alias_name",
     "annotation",
+    "attach_fields",
     "docs_url",
     "display_width",
     "docstring",
@@ -85,6 +87,7 @@ RENAMES: dict[str, str] = {"from": "from_user"}
 """Wire names that clash with Python keywords and have a name chosen by hand; other hard keywords get a ``_``."""
 
 _PRIMITIVES = {"Integer": "int", "Float": "float", "String": "str", "Boolean": "bool", "True": "Literal[True]"}
+_STRING = Primitive(name="String")
 _WIRE_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
 _ACRONYM = re.compile(r"([A-Z]+)([A-Z][a-z])")
 _HUMP = re.compile(r"([a-z0-9])([A-Z])")
@@ -490,6 +493,48 @@ def _check_inline_unions(spec: Spec, tags: dict[str, tuple[str, str]], received:
                 raise GenerationError(f"{typedef.name}.{item.name}: received inline union of untagged types")
 
 
+ATTACH_MARKER = "attach://"
+ATTACH_PHRASINGS: tuple[re.Pattern[str], ...] = (
+    re.compile(
+        r"pass [“\"]attach://<file_attach_name>[”\"] to upload a new [^“”\"]+? "
+        r"using multipart/form-data under <file_attach_name> name"
+    ),
+    re.compile(
+        r"you can pass [“\"]attach://<file_attach_name>[”\"] if the [a-z]+ was uploaded "
+        r"using multipart/form-data under <file_attach_name>"
+    ),
+)
+"""The closed list of docs phrasings that offer ``attach://`` uploads on a ``String`` field (DEC-026).
+
+Every ``attach://`` in a type field's description must be inside one of these, otherwise generation fails."""
+
+
+def attach_fields(spec: Spec) -> set[tuple[str, str]]:
+    """``(type, field)`` of every type field that takes ``attach://<name>``; annotated ``InputFile | str`` (DEC-026).
+
+    The field must be a ``String`` (or already ``InputFile or String``) without a value list, on a type Telegram
+    never sends; an ``attach://`` outside :data:`ATTACH_PHRASINGS` is an unknown wording. Each fails generation.
+    """
+    received = received_types(spec)
+    upload = OneOf(options=(TypeName(name="InputFile"), _STRING))
+    found: set[tuple[str, str]] = set()
+    for typedef in spec.types:
+        for item in typedef.fields:
+            count = item.description.count(ATTACH_MARKER)
+            if not count:
+                continue
+            owner = f"{typedef.name}.{item.name}"
+            matched = sum(len(pattern.findall(item.description)) for pattern in ATTACH_PHRASINGS)
+            if matched != count:
+                raise GenerationError(f"{owner}: unknown attach:// wording; extend ATTACH_PHRASINGS")
+            if item.type not in (_STRING, upload) or item.values:
+                raise GenerationError(f"{owner}: attach:// on a field that is not a plain String")
+            if typedef.name in received:
+                raise GenerationError(f"{owner}: attach:// on a type Telegram sends (reachable from Update)")
+            found.add((typedef.name, item.name))
+    return found
+
+
 def _inaccessible_member(members: tuple[str, ...], by_name: dict[str, TypeDef], union: str) -> str:
     found = [
         member
@@ -530,7 +575,11 @@ def _top_level_options(text: str) -> list[str]:
     return options
 
 
-def _field_annotation(owner: str, item: Field, aliases: dict[tuple[str, str], str]) -> str:
+def _field_annotation(
+    owner: str, item: Field, aliases: dict[tuple[str, str], str], attach: set[tuple[str, str]]
+) -> str:
+    if (owner, item.name) in attach:
+        return f"{UPLOAD_CLASS} | str"
     alias = aliases.get((owner, item.name))
     if alias is None:
         return annotation(item.type)
@@ -541,7 +590,12 @@ def _field_annotation(owner: str, item: Field, aliases: dict[tuple[str, str], st
     raise GenerationError(f"{owner}.{item.name}: values on a non-string field")
 
 
-def _render_struct(typedef: TypeDef, tag: tuple[str, str] | None, aliases: dict[tuple[str, str], str]) -> str:
+def _render_struct(
+    typedef: TypeDef,
+    tag: tuple[str, str] | None,
+    aliases: dict[tuple[str, str], str],
+    attach: set[tuple[str, str]],
+) -> str:
     config = "" if tag is None else f", tag_field={string_literal(tag[0])}, tag={string_literal(tag[1])}"
     bases = f"_Struct, frozen=True, kw_only=True{config}"
     head = f"class {typedef.name}({bases}):\n"
@@ -558,7 +612,7 @@ def _render_struct(typedef: TypeDef, tag: tuple[str, str] | None, aliases: dict[
             value = string_literal(tag[1])
             line = f"    {name}: ClassVar[Literal[{value}]] = {value}\n"
         else:
-            ann = _field_annotation(typedef.name, item, aliases)
+            ann = _field_annotation(typedef.name, item, aliases, attach)
             if not item.required:
                 ann += " | None"
             if name != wire:
@@ -584,7 +638,8 @@ def _render_types(spec: Spec) -> str:
     used_aliases = sorted(
         {aliases[t.name, f.name] for t in structs for f in t.fields if (t.name, f.name) in aliases}, key=str.lower
     )
-    uses_upload = any(UPLOAD_CLASS in annotation(f.type) for t in structs for f in t.fields)
+    attach = attach_fields(spec)
+    uses_upload = bool(attach) or any(UPLOAD_CLASS in annotation(f.type) for t in structs for f in t.fields)
     hooked = [plan for plan in plans if plan.strategy in _HOOKED]
     exported = sorted([t.name for t in structs] + [plan.name for plan in plans] + ["dec_hook"])
     parts = [
@@ -595,7 +650,8 @@ def _render_types(spec: Spec) -> str:
             "(``ChatMember`` by ``status``) is a ``msgspec`` tagged union; the tag is a class variable of each "
             'member (``ChatMemberOwner.status == "creator"``). ``MaybeInaccessibleMessage`` and ``RichText`` '
             "need :func:`dec_hook`: pass it to every ``msgspec`` decoder of these types. "
-            "``InlineQueryResult`` and ``InputMessageContent`` are only sent, so they are plain aliases."
+            "``InlineQueryResult`` and ``InputMessageContent`` are only sent, so they are plain aliases. "
+            "Fields that take ``attach://<file_attach_name>`` (``InputMediaPhoto.media``) are ``InputFile | str``."
         ),
         "\n",
         "from __future__ import annotations\n",
@@ -632,7 +688,7 @@ def _render_types(spec: Spec) -> str:
         "        return isinstance(instance, cls._members)\n",
     ]
     for typedef in structs:
-        parts += ["\n\n", _render_struct(typedef, tags.get(typedef.name), aliases)]
+        parts += ["\n\n", _render_struct(typedef, tags.get(typedef.name), aliases, attach)]
     gap = "\n\n"  # two blank lines after a class, one between aliases
     for plan in plans:
         if plan.strategy in _HOOKED:
@@ -724,7 +780,6 @@ SYNC_METHODS_CLASS = "SyncMethods"
 METHOD_LOCALS = frozenset({"self", "params"})
 """Names a generated method body uses; a parameter mapping to one of them fails generation."""
 _METHODS_RESERVED = frozenset({"Any", "Literal", "Sequence", METHODS_CLASS, SYNC_METHODS_CLASS})
-_STRING = Primitive(name="String")
 
 
 def parameter_annotation(ref: TypeRef, alias: str | None = None) -> str:

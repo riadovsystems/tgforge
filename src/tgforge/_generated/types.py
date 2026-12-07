@@ -4,7 +4,8 @@
 Optional fields default to ``None`` and are left out when encoding. A union whose members carry a tag (``ChatMember`` by
 ``status``) is a ``msgspec`` tagged union; the tag is a class variable of each member (``ChatMemberOwner.status ==
 "creator"``). ``MaybeInaccessibleMessage`` and ``RichText`` need :func:`dec_hook`: pass it to every ``msgspec`` decoder
-of these types. ``InlineQueryResult`` and ``InputMessageContent`` are only sent, so they are plain aliases.
+of these types. ``InlineQueryResult`` and ``InputMessageContent`` are only sent, so they are plain aliases. Fields that
+take ``attach://<file_attach_name>`` (``InputMediaPhoto.media``) are ``InputFile | str``.
 """
 
 from __future__ import annotations
@@ -59,6 +60,7 @@ from tgforge._generated.enums import (
     UniqueGiftModelRarity,
     WidgetQueryChatType,
 )
+from tgforge.input_file import InputFile
 
 __all__ = [
     "AcceptedGiftTypes",
@@ -5341,12 +5343,12 @@ class InputMediaAnimation(_Struct, frozen=True, kw_only=True, tag_field="type", 
 
     type: ClassVar[Literal["animation"]] = "animation"
     """Type of the media, must be animation"""
-    media: str
+    media: InputFile | str
     """File to send. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL
     for Telegram to get a file from the Internet, or pass “attach://<file_attach_name>” to upload a new one using
     multipart/form-data under <file_attach_name> name. More information on Sending Files »
     """
-    thumbnail: str | None = None
+    thumbnail: InputFile | str | None = None
     """Optional. Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported
     server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height
     should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and
@@ -5379,12 +5381,12 @@ class InputMediaAudio(_Struct, frozen=True, kw_only=True, tag_field="type", tag=
 
     type: ClassVar[Literal["audio"]] = "audio"
     """Type of the media, must be audio"""
-    media: str
+    media: InputFile | str
     """File to send. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL
     for Telegram to get a file from the Internet, or pass “attach://<file_attach_name>” to upload a new one using
     multipart/form-data under <file_attach_name> name. More information on Sending Files »
     """
-    thumbnail: str | None = None
+    thumbnail: InputFile | str | None = None
     """Optional. Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported
     server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height
     should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and
@@ -5413,12 +5415,12 @@ class InputMediaDocument(_Struct, frozen=True, kw_only=True, tag_field="type", t
 
     type: ClassVar[Literal["document"]] = "document"
     """Type of the media, must be document"""
-    media: str
+    media: InputFile | str
     """File to send. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL
     for Telegram to get a file from the Internet, or pass “attach://<file_attach_name>” to upload a new one using
     multipart/form-data under <file_attach_name> name. More information on Sending Files »
     """
-    thumbnail: str | None = None
+    thumbnail: InputFile | str | None = None
     """Optional. Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported
     server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height
     should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and
@@ -5457,12 +5459,12 @@ class InputMediaLivePhoto(_Struct, frozen=True, kw_only=True, tag_field="type", 
 
     type: ClassVar[Literal["live_photo"]] = "live_photo"
     """Type of the media, must be live_photo"""
-    media: str
+    media: InputFile | str
     """Video of the live photo to send. Pass a file_id to send a file that exists on the Telegram servers (recommended)
     or pass “attach://<file_attach_name>” to upload a new one using multipart/form-data under <file_attach_name> name.
     More information on Sending Files ». Sending live photos by a URL is currently unsupported.
     """
-    photo: str
+    photo: InputFile | str
     """The static photo to send. Pass a file_id to send a file that exists on the Telegram servers (recommended) or pass
     “attach://<file_attach_name>” to upload a new one using multipart/form-data under <file_attach_name> name. More
     information on Sending Files ». Sending live photos by a URL is currently unsupported.
@@ -5503,7 +5505,7 @@ class InputMediaPhoto(_Struct, frozen=True, kw_only=True, tag_field="type", tag=
 
     type: ClassVar[Literal["photo"]] = "photo"
     """Type of the media, must be photo"""
-    media: str
+    media: InputFile | str
     """File to send. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL
     for Telegram to get a file from the Internet, or pass “attach://<file_attach_name>” to upload a new one using
     multipart/form-data under <file_attach_name> name. More information on Sending Files »
@@ -5528,7 +5530,7 @@ class InputMediaSticker(_Struct, frozen=True, kw_only=True, tag_field="type", ta
 
     type: ClassVar[Literal["sticker"]] = "sticker"
     """Type of the media, must be sticker"""
-    media: str
+    media: InputFile | str
     """File to send. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL
     for Telegram to get a .WEBP sticker from the Internet, or pass “attach://<file_attach_name>” to upload a new .WEBP,
     .TGS, or .WEBM sticker using multipart/form-data under <file_attach_name> name. More information on Sending Files »
@@ -5573,19 +5575,19 @@ class InputMediaVideo(_Struct, frozen=True, kw_only=True, tag_field="type", tag=
 
     type: ClassVar[Literal["video"]] = "video"
     """Type of the media, must be video"""
-    media: str
+    media: InputFile | str
     """File to send. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL
     for Telegram to get a file from the Internet, or pass “attach://<file_attach_name>” to upload a new one using
     multipart/form-data under <file_attach_name> name. More information on Sending Files »
     """
-    thumbnail: str | None = None
+    thumbnail: InputFile | str | None = None
     """Optional. Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported
     server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height
     should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and
     can only be uploaded as a new file, so you can pass “attach://<file_attach_name>” if the thumbnail was uploaded
     using multipart/form-data under <file_attach_name>. More information on Sending Files »
     """
-    cover: str | None = None
+    cover: InputFile | str | None = None
     """Optional. Cover for the video in the message. Pass a file_id to send a file that exists on the Telegram servers
     (recommended), pass an HTTP URL for Telegram to get a file from the Internet, or pass “attach://<file_attach_name>”
     to upload a new one using multipart/form-data under <file_attach_name> name. More information on Sending Files »
@@ -5620,7 +5622,7 @@ class InputMediaVoiceNote(_Struct, frozen=True, kw_only=True):
 
     type: InputMediaVoiceNoteType | str
     """Type of the media, must be voice_note"""
-    media: str
+    media: InputFile | str
     """File to send. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL
     for Telegram to get a file from the Internet, or pass “attach://<file_attach_name>” to upload a new one using
     multipart/form-data under <file_attach_name> name. More information on Sending Files »
@@ -5643,12 +5645,12 @@ class InputPaidMediaLivePhoto(_Struct, frozen=True, kw_only=True, tag_field="typ
 
     type: ClassVar[Literal["live_photo"]] = "live_photo"
     """Type of the media, must be live_photo"""
-    media: str
+    media: InputFile | str
     """Video of the live photo to send. Pass a file_id to send a file that exists on the Telegram servers (recommended)
     or pass “attach://<file_attach_name>” to upload a new one using multipart/form-data under <file_attach_name> name.
     More information on Sending Files ». Sending live photos by a URL is currently unsupported.
     """
-    photo: str
+    photo: InputFile | str
     """The static photo to send. Pass a file_id to send a file that exists on the Telegram servers (recommended) or pass
     “attach://<file_attach_name>” to upload a new one using multipart/form-data under <file_attach_name> name. More
     information on Sending Files ». Sending live photos by a URL is currently unsupported.
@@ -5663,7 +5665,7 @@ class InputPaidMediaPhoto(_Struct, frozen=True, kw_only=True, tag_field="type", 
 
     type: ClassVar[Literal["photo"]] = "photo"
     """Type of the media, must be photo"""
-    media: str
+    media: InputFile | str
     """File to send. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL
     for Telegram to get a file from the Internet, or pass “attach://<file_attach_name>” to upload a new one using
     multipart/form-data under <file_attach_name> name. More information on Sending Files »
@@ -5678,19 +5680,19 @@ class InputPaidMediaVideo(_Struct, frozen=True, kw_only=True, tag_field="type", 
 
     type: ClassVar[Literal["video"]] = "video"
     """Type of the media, must be video"""
-    media: str
+    media: InputFile | str
     """File to send. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL
     for Telegram to get a file from the Internet, or pass “attach://<file_attach_name>” to upload a new one using
     multipart/form-data under <file_attach_name> name. More information on Sending Files »
     """
-    thumbnail: str | None = None
+    thumbnail: InputFile | str | None = None
     """Optional. Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported
     server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height
     should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and
     can only be uploaded as a new file, so you can pass “attach://<file_attach_name>” if the thumbnail was uploaded
     using multipart/form-data under <file_attach_name>. More information on Sending Files »
     """
-    cover: str | None = None
+    cover: InputFile | str | None = None
     """Optional. Cover for the video in the message. Pass a file_id to send a file that exists on the Telegram servers
     (recommended), pass an HTTP URL for Telegram to get a file from the Internet, or pass “attach://<file_attach_name>”
     to upload a new one using multipart/form-data under <file_attach_name> name. More information on Sending Files »
@@ -5715,7 +5717,7 @@ class InputProfilePhotoStatic(_Struct, frozen=True, kw_only=True, tag_field="typ
 
     type: ClassVar[Literal["static"]] = "static"
     """Type of the profile photo, must be static"""
-    photo: str
+    photo: InputFile | str
     """The static profile photo. Profile photos can't be reused and can only be uploaded as a new file, so you can pass
     “attach://<file_attach_name>” if the photo was uploaded using multipart/form-data under <file_attach_name>. More
     information on Sending Files »
@@ -5730,7 +5732,7 @@ class InputProfilePhotoAnimated(_Struct, frozen=True, kw_only=True, tag_field="t
 
     type: ClassVar[Literal["animated"]] = "animated"
     """Type of the profile photo, must be animated"""
-    animation: str
+    animation: InputFile | str
     """The animated profile photo. Profile photos can't be reused and can only be uploaded as a new file, so you can
     pass “attach://<file_attach_name>” if the photo was uploaded using multipart/form-data under <file_attach_name>.
     More information on Sending Files »
@@ -5747,7 +5749,7 @@ class InputStoryContentPhoto(_Struct, frozen=True, kw_only=True, tag_field="type
 
     type: ClassVar[Literal["photo"]] = "photo"
     """Type of the content, must be photo"""
-    photo: str
+    photo: InputFile | str
     """The photo to post as a story. The photo must be of the size 1080x1920 and must not exceed 10 MB. The photo can't
     be reused and can only be uploaded as a new file, so you can pass “attach://<file_attach_name>” if the photo was
     uploaded using multipart/form-data under <file_attach_name>. More information on Sending Files »
@@ -5762,7 +5764,7 @@ class InputStoryContentVideo(_Struct, frozen=True, kw_only=True, tag_field="type
 
     type: ClassVar[Literal["video"]] = "video"
     """Type of the content, must be video"""
-    video: str
+    video: InputFile | str
     """The video to post as a story. The video must be of the size 720x1280, streamable, encoded with H.265 codec, with
     key frames added each second in the MPEG4 format, and must not exceed 30 MB. The video can't be reused and can only
     be uploaded as a new file, so you can pass “attach://<file_attach_name>” if the video was uploaded using
@@ -5866,7 +5868,7 @@ class InputSticker(_Struct, frozen=True, kw_only=True):
     https://core.telegram.org/bots/api#inputsticker
     """
 
-    sticker: str
+    sticker: InputFile | str
     """The added sticker. Pass a file_id as a String to send a file that already exists on the Telegram servers, pass an
     HTTP URL as a String for Telegram to get a file from the Internet, or pass “attach://<file_attach_name>” to upload a
     new file using multipart/form-data under <file_attach_name> name. Animated and video stickers can't be uploaded via

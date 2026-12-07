@@ -108,7 +108,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     as JSON strings; JSON body otherwise. DEC entry (constructor shape, filename/content-type rules, when streams are
     read and closed). Verified by unit tests of `InputFile` and by parsing the multipart body seen by the fake HTTP
     layer for `send_photo` (path, bytes, stream) and `send_document` with a `thumbnail`, for `Bot` and `SyncBot`.
-  - [ ] Generator: `InputFile | str` for fields that take `attach://`. The String fields whose description offers
+  - [x] Generator: `InputFile | str` for fields that take `attach://`. The String fields whose description offers
     `attach://<file_attach_name>` (25 at 10.5: `InputMedia*.media` / `thumbnail` / `cover`, `InputPaidMedia*`,
     `InputSticker.sticker`, `InputProfilePhoto*`, `InputStoryContent*`) are annotated `InputFile | str` in
     `types.py`, so a local file can be put straight into a media group. The phrasing is a closed list checked as in
