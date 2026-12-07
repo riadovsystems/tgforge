@@ -83,6 +83,7 @@ from tgforge._generated.types import (
     ReplyParameters,
     SentGuestMessage,
     SentWebAppMessage,
+    SharedWidgetQuery,
     ShippingOption,
     ShippingQuery,
     StarAmount,
@@ -6373,8 +6374,10 @@ class Methods:
             pre_checkout_query_id=pre_checkout_query.id, ok=ok, error_message=error_message
         )
 
-    def answer_widget(self, widget_query: WidgetQuery, /, *, data: str | None = None) -> Literal[True]:
-        """Answer a query from a widget in a message (optionally with data for the widget).
+    def answer_widget(
+        self, widget_query: WidgetQuery | SharedWidgetQuery, /, *, data: str | None = None
+    ) -> Literal[True]:
+        """Answer a query from a widget or a shared widget (optionally with data for the widget).
 
         From ``widget_query``:
         - widget_query_id: ``widget_query.id``
@@ -12862,8 +12865,10 @@ class AsyncMethods:
             pre_checkout_query_id=pre_checkout_query.id, ok=ok, error_message=error_message
         )
 
-    async def answer_widget(self, widget_query: WidgetQuery, /, *, data: str | None = None) -> Literal[True]:
-        """Answer a query from a widget in a message (optionally with data for the widget).
+    async def answer_widget(
+        self, widget_query: WidgetQuery | SharedWidgetQuery, /, *, data: str | None = None
+    ) -> Literal[True]:
+        """Answer a query from a widget or a shared widget (optionally with data for the widget).
 
         From ``widget_query``:
         - widget_query_id: ``widget_query.id``

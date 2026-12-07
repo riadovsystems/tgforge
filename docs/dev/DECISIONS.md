@@ -1536,7 +1536,7 @@ both covers them without making `aiohttp` or another server a dependency of ever
 **Rejected.** Building blocks only (every user writes the same server); depending on `aiohttp` / `starlette`
 (DEC-003: the runtime dependencies are `httpx` and `msgspec`); a full HTTP server implementation (only one POST endpoint is needed).
 
-## DEC-049. `answer_widget`: `answerWidgetQuery` on a `WidgetQuery` — `active`
+## DEC-049. `answer_widget`: `answerWidgetQuery` on a `WidgetQuery` or `SharedWidgetQuery` — `active`
 
 Maintainer approval (2026-12-07), naming per DEC-039.
 
@@ -1549,16 +1549,19 @@ keyword-only as generated (ROADMAP "API rules" 2, DEC-034); nothing else is offe
 
 | Parameter | Source | Docs |
 | --- | --- | --- |
-| `widget_query_id` | `id` | parameter: "Unique identifier for the query to be answered"; field: "Unique identifier for this query" |
+| `widget_query_id` | `id` (`WidgetQuery` and `SharedWidgetQuery`) | parameter: "Unique identifier for the query to be answered"; field (both types): "Unique identifier for this query" |
 
-**Why the target is `WidgetQuery`.** It is the object the bot receives (`Update.widget_query`), and its description
-says "Use answerWidgetQuery to answer the query"; `id` is required, so it can fill the required parameter (DEC-035).
-No other type carries a widget query id. The query is answered the same way whether the widget sits in a chat
-message or in an inline message, so `chat`, `message_id` and `inline_message_id` play no part.
+**Why the target is `[WidgetQuery, SharedWidgetQuery]`.** Both are objects the bot receives
+(`Update.widget_query`, `Update.shared_widget_query`), both descriptions say "Use answerWidgetQuery to answer the
+query", and both have a required `id`, so it can fill the required parameter (DEC-035). A list target follows the
+`[Message, InaccessibleMessage]` precedent (DEC-038): one shortcut answers either query without narrowing. The query
+is answered the same way wherever the widget sits (a chat message, an inline message or a forwarded shared widget),
+so `chat`, `message_id`, `inline_message_id` and `widget_id` play no part.
 
-**`data` is not filled.** `WidgetQuery.data` ("Data of the query, 1-64 bytes") is what the widget sent to the bot;
+**`data` is not filled.** `WidgetQuery.data` / `SharedWidgetQuery.data` ("Data of the query, 1-64 bytes") is what the widget sent to the bot;
 the method's `data` is the bot's answer to the widget. Same name, opposite directions: filling one from the other
 would echo the query back, so the answer's `data` stays the caller's argument.
 
-**Rejected.** `answer_widget_query` (the spec method owns the name, API rule 1); `data` positional (optional at 10.5,
+**Rejected.** `answer_widget_query` (the spec method owns the name, API rule 1); a separate `answer_shared_widget`
+(same method, same fill); `data` positional (optional at 10.5,
 an exception DEC-034 leaves to the maintainer).

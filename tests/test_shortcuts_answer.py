@@ -216,6 +216,25 @@ def test_answer_widget_on_a_hand_built_query(flavor: Flavor) -> None:
     assert fake.body("answerWidgetQuery") == {"widget_query_id": "8"}
 
 
+def test_answer_widget_on_a_shared_widget_query(flavor: Flavor) -> None:
+    query = t.SharedWidgetQuery(
+        id="1652148720394879005",
+        from_user=USER,
+        type=t.WidgetQueryTypeData(),
+        data="refresh",
+        widget_id="w42",
+    )
+    result, fake = _call(flavor, lambda bot: bot.answer_widget(query))
+    assert fake.body("answerWidgetQuery") == {"widget_query_id": "1652148720394879005"}
+    assert result is True
+
+
+def test_answer_widget_on_a_shared_widget_query_with_data(flavor: Flavor) -> None:
+    query = t.SharedWidgetQuery(id="6", from_user=USER, type=t.WidgetQueryTypeData(), data="refresh", widget_id="w42")
+    _, fake = _call(flavor, lambda bot: bot.answer_widget(query, data="ok"))
+    assert fake.body("answerWidgetQuery") == {"widget_query_id": "6", "data": "ok"}
+
+
 def test_same_request_as_the_method(flavor: Flavor) -> None:
     query = _callback_query()
     via_shortcut = FakeTelegram()
@@ -231,7 +250,7 @@ SIGNATURES = {
     "answer_inline": ("inline_query", "InlineQuery", ["results"]),
     "answer_shipping": ("shipping_query", "ShippingQuery", ["ok"]),
     "answer_pre_checkout": ("pre_checkout_query", "PreCheckoutQuery", ["ok"]),
-    "answer_widget": ("widget_query", "WidgetQuery", []),
+    "answer_widget": ("widget_query", "WidgetQuery | SharedWidgetQuery", []),
 }
 
 
