@@ -1,0 +1,34 @@
+{
+  "ok": true,
+  "result": {
+    "message_id": 4110,
+    "from": {
+      "id": 7301846529,
+      "is_bot": true,
+      "first_name": "Order Desk",
+      "username": "order_desk_bot"
+    },
+    "chat": {
+      "id": 384719265,
+      "first_name": "Taras",
+      "username": "taras_m",
+      "type": "private"
+    },
+    "date": 1765112520,
+    "document": {
+      "file_name": "invoice-17.pdf",
+      "mime_type": "application/pdf",
+      "thumbnail": {
+        "file_id": "AAMCAgADGQMAAhAOZzRpkL0bS1x4Wq3cZt8vNn2pXk4AAo1hAAJDaYlJ6yQ0bAEAB20AAzYE",
+        "file_unique_id": "AQADjWEAAkNpiUly",
+        "file_size": 3120,
+        "width": 240,
+        "height": 320
+      },
+      "file_id": "BQACAgIAAxkDAAIQDmc0aZC9G0tceFqt3GbfLzZ9qV5OAAKNYQACQ2mJSetkNGwHTwABNgQ",
+      "file_unique_id": "AgADjWEAAkNpiUk",
+      "file_size": 48213
+    },
+    "caption": "Invoice for order #17"
+  }
+}

@@ -1,8 +1,9 @@
 """``Bot`` and ``SyncBot``: the transport behind the generated ``Methods`` / ``SyncMethods`` (DEC-017, DEC-018).
 
 Every generated method builds its wire-named parameters and calls ``_call``, which encodes them as a JSON body with
-``msgspec``, POSTs them to ``<base_url>/bot<token>/<method>``, reads the ``{"ok": …, "result": …}`` envelope and
-decodes ``result`` into the method's return type with :func:`tgforge._generated.types.dec_hook` (DEC-016, DEC-022).
+``msgspec`` (``multipart/form-data`` when a parameter is an :class:`~tgforge.input_file.InputFile`, DEC-025),
+POSTs them to ``<base_url>/bot<token>/<method>``, reads the ``{"ok": …, "result": …}`` envelope and decodes
+``result`` into the method's return type with :func:`tgforge._generated.types.dec_hook` (DEC-016, DEC-022).
 Both bots share that code in ``_BotCore``; only the HTTP call differs (DEC-024).
 
 An error answer raises the ``TelegramError`` subclass from ``error_for`` (DEC-020); a network failure, a timeout or an
@@ -21,6 +22,7 @@ import msgspec
 from tgforge._generated.errors import error_for
 from tgforge._generated.methods import Methods, SyncMethods
 from tgforge._generated.types import ResponseParameters, dec_hook
+from tgforge.input_file import InputFile
 from tgforge.transport import BadResponse, NetworkError, TimedOut, redact_exception, redact_token
 
 __all__ = ["DEFAULT_BASE_URL", "DEFAULT_TIMEOUT", "Bot", "SyncBot"]
@@ -54,12 +56,27 @@ def _result_decoder(return_type: Any) -> msgspec.json.Decoder[Any]:
 
 
 class _Request(NamedTuple):
-    """One Bot API request, as keyword arguments of ``httpx.Client.post`` / ``httpx.AsyncClient.post``."""
+    """One Bot API request, as keyword arguments of ``httpx.Client.post`` / ``httpx.AsyncClient.post``.
+
+    A JSON request sets ``content``; a multipart one sets ``data`` and ``files`` and leaves the ``Content-Type`` header
+    (with its boundary) to ``httpx``.
+    """
 
     url: str
-    content: bytes
     headers: dict[str, str]
     timeout: httpx.Timeout
+    content: bytes | None = None
+    data: dict[str, str] | None = None
+    files: dict[str, tuple[str, bytes, str]] | None = None
+
+
+def _form_value(value: Any) -> str:
+    """A non-file parameter as a multipart form field.
+
+    Strings are sent as they are; anything else (numbers, booleans, structs, lists) as JSON text, which is how the Bot
+    API reads form fields.
+    """
+    return value if isinstance(value, str) else _ENCODER.encode(value).decode()
 
 
 def _timeout(method: str, params: dict[str, Any], timeout: httpx.Timeout) -> httpx.Timeout:
@@ -88,13 +105,23 @@ class _BotCore:
         return f"{type(self).__name__}(base_url={self._base_url!r})"
 
     def _request(self, method: str, params: dict[str, Any], client_timeout: httpx.Timeout) -> _Request:
-        """URL, JSON body, headers and timeouts of a call of ``method`` with wire-named ``params``."""
-        return _Request(
-            url=f"{self._base_url}/bot{self._token}/{method}",
-            content=_ENCODER.encode(params),
-            headers={"Content-Type": "application/json"},
-            timeout=_timeout(method, params, client_timeout),
-        )
+        """URL, body, headers and timeouts of a call of ``method`` with wire-named ``params``.
+
+        The body is JSON, or ``multipart/form-data`` when a parameter value is an ``InputFile``: each file is a part
+        named after its parameter, read now (DEC-025); every other parameter is a form field (:func:`_form_value`).
+        """
+        url = f"{self._base_url}/bot{self._token}/{method}"
+        timeout = _timeout(method, params, client_timeout)
+        if not any(isinstance(value, InputFile) for value in params.values()):
+            return _Request(url, {"Content-Type": "application/json"}, timeout, content=_ENCODER.encode(params))
+        data: dict[str, str] = {}
+        files: dict[str, tuple[str, bytes, str]] = {}
+        for name, value in params.items():
+            if isinstance(value, InputFile):
+                files[name] = (value.filename, value._read(), value.content_type)
+            else:
+                data[name] = _form_value(value)
+        return _Request(url, {}, timeout, data=data, files=files)
 
     def _parse(self, method: str, response: httpx.Response, return_type: Any) -> Any:
         """``result`` of a Bot API answer; ``TelegramError`` for an error answer, ``BadResponse`` for anything else."""

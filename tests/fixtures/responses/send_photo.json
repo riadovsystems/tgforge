@@ -1,0 +1,36 @@
+{
+  "ok": true,
+  "result": {
+    "message_id": 4109,
+    "from": {
+      "id": 7301846529,
+      "is_bot": true,
+      "first_name": "Order Desk",
+      "username": "order_desk_bot"
+    },
+    "chat": {
+      "id": 384719265,
+      "first_name": "Taras",
+      "username": "taras_m",
+      "type": "private"
+    },
+    "date": 1765112460,
+    "photo": [
+      {
+        "file_id": "AgACAgIAAxkDAAIQDWc0aX5v1Qp8sT2kHf3nYb7uRjLmAAJx5DEbQ2mJSZr0aQAB",
+        "file_unique_id": "AQADceQxG0NpiUl4",
+        "file_size": 1206,
+        "width": 90,
+        "height": 67
+      },
+      {
+        "file_id": "AgACAgIAAxkDAAIQDWc0aX5v1Qp8sT2kHf3nYb7uRjLmAAJx5DEbQ2mJSZr0aQAC",
+        "file_unique_id": "AQADceQxG0NpiUly",
+        "file_size": 18734,
+        "width": 320,
+        "height": 240
+      }
+    ],
+    "caption": "Order #17: packed"
+  }
+}

@@ -100,7 +100,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     context manager) and errors; request building and answer parsing are shared with `Bot` (only the I/O call
     differs, no duplicated encoding or decoding code). Verified by running the `Bot` core and error tests against
     both classes (parametrized) with the same fake HTTP layer.
-  - [ ] `InputFile` and multipart for top-level file parameters: `tgforge.input_file.InputFile` (same import path,
+  - [x] `InputFile` and multipart for top-level file parameters: `tgforge.input_file.InputFile` (same import path,
     DEC-016) built from a path, bytes or a binary file-like object, with optional `filename` (default: the path name
     or a generic name) and content type; streams are read when the request is sent. `_call` of both bots switches to
     `multipart/form-data` when a parameter value is an `InputFile` (20 parameters at 10.5: `send_photo.photo`,

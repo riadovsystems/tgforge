@@ -729,3 +729,52 @@ thread; breaks inside a running loop and hides `httpx.Client` options); a sans-I
 (more machinery than one shared request/parse pair); `close()` on `SyncBot` (shadows the Bot API method);
 `shutdown()` (DEC-022: reads as stopping polling); `disconnect()` (suggests a network session the Bot API does not
 have); a separate `sync_bot.py` (the shared core would need a third module).
+
+## DEC-025. `InputFile` (path / bytes / stream) and multipart for top-level file parameters — `active`
+
+**Constructor.** `InputFile(source, *, filename=None, content_type=None)` in `src/tgforge/input_file.py` (the import
+path of DEC-016), one positional `source`:
+- a path, `str` or `os.PathLike`: must be an existing file when the `InputFile` is built (`FileNotFoundError`
+  otherwise, with a hint that a `file_id` or URL is passed as a plain `str`), so a wrong path or a `file_id` wrapped
+  by mistake fails where it was written, not inside a request;
+- `bytes`, `bytearray` or `memoryview`: copied to `bytes` at once, so later changes to a buffer are not sent;
+- a binary file-like object (anything with a callable `read`): kept as is. A text stream (`io.TextIOBase`) raises
+  `TypeError` at once; a `read()` that returns `str` raises `TypeError` when sent.
+Anything else raises `TypeError`. `filename` and `content_type` are public attributes; `repr` shows only them, never
+the contents.
+
+**Filename and content type.** `filename` defaults to the path's name; for a stream, to the name of its `name`
+attribute when that is a path (an `open(..., "rb")` file); otherwise `"file"`. `content_type` defaults to the type of
+the filename's extension from the **built-in** `mimetypes` table (a private `mimetypes.MimeTypes()` instance, which
+does not read the Windows registry or `/etc/mime.types`), so the same filename gets the same type on every machine;
+an unknown extension gives `application/octet-stream`. Telegram detects media by content, so the type is a hint.
+
+**When files are read.** Contents are read when the request is built, right before it is sent (`_BotCore._request`,
+private `InputFile._read`): a path is opened, read whole and closed then, so the file on disk at send time is
+uploaded; a stream is read from its current position to the end and **never closed** (the caller opened it and closes
+it; `with open(...) as f: await bot.send_document(InputFile(f))` works). Sending the same stream `InputFile` again
+reads what is left (usually nothing); paths and bytes can be sent any number of times. Contents are held in memory for
+the request: Bot API uploads are at most 50 MB on the public server, and one read keeps the multipart body's length
+known and the `Bot` / `SyncBot` code identical. Streaming large uploads from a local Bot API server can be added later
+without changing this API.
+
+**Multipart.** `_BotCore._request` (DEC-024, both bots) checks the top-level parameter values: with no `InputFile` the
+request is the JSON body of DEC-022; with one or more it is `multipart/form-data` built by `httpx` (`data=` / `files=`;
+`httpx` sets the `Content-Type` with its boundary). Each `InputFile` is a part named after its wire parameter name,
+with its `filename` and `content_type`. Every other parameter is a form field: a `str` as it is, anything else as its
+`msgspec` JSON text — integers `384719265`, booleans `true` / `false`, structs (`reply_markup`) and lists
+(`caption_entities`) as JSON — which is how the Bot API reads form fields. `None` values were already dropped by the
+generated methods. `InputFile` nested in structs (`InputMedia*`, `attach://`) is a later item; until then such a value
+is not encodable and `msgspec` raises.
+
+**Reason.** One class with one argument matches the docs' single `InputFile` type and the generated annotations
+(`InputFile | str`); type-based dispatch is unambiguous because a `str` means a path only inside `InputFile`, while a
+`file_id` or URL is a `str` passed directly. Checking a path early and reading late gives an early error and the
+current file. Leaving streams open follows "who opened it closes it", like the injected HTTP client (DEC-022).
+
+**Rejected.** Separate classes or constructors per source (`FSInputFile` / `BufferedInputFile`, `InputFile.from_path`;
+more names for no extra safety); reading paths and streams in the constructor (a stream would be consumed before the
+request, and a large file held in memory from construction); passing open files to `httpx` to stream them (`httpx`
+seeks the file to 0, ignoring the caller's position, and an opened path would need closing around both `post` calls);
+the global `mimetypes.guess_type` (machine-dependent results); JSON-quoting string fields (the Bot API would see
+`"text"` with quotes); closing streams after sending (breaks a caller's `with` block reuse and other readers).
