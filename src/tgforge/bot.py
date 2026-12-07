@@ -9,6 +9,9 @@ Both bots share that code in ``_BotCore``; only the HTTP call differs (DEC-024).
 
 :meth:`Bot.call` / :meth:`SyncBot.call` send any method by its docs name through the same ``_call`` (DEC-028).
 
+``getUpdates`` results are decoded one update at a time: an update that fails to decode does not fail the batch, it
+becomes a kind-less ``Update(update_id=…)``, is logged and is passed to ``_on_undecodable_update`` (DEC-029).
+
 An error answer raises the ``TelegramError`` subclass from ``error_for`` (DEC-020); a network failure, a timeout or an
 answer that is not an envelope raises a :class:`tgforge.transport.TransportError` (DEC-023). Nothing is retried.
 """
@@ -16,6 +19,7 @@ answer that is not an envelope raises a :class:`tgforge.transport.TransportError
 from __future__ import annotations
 
 import functools
+import logging
 from types import TracebackType
 from typing import Any, Final, NamedTuple
 
@@ -24,7 +28,7 @@ import msgspec
 
 from tgforge._generated.errors import error_for
 from tgforge._generated.methods import Methods, SyncMethods, _drop_none
-from tgforge._generated.types import ResponseParameters, dec_hook
+from tgforge._generated.types import ResponseParameters, Update, dec_hook
 from tgforge.input_file import InputFile
 from tgforge.transport import BadResponse, NetworkError, TimedOut, redact_exception, redact_token
 
@@ -48,6 +52,22 @@ class _Envelope(msgspec.Struct):
 
 
 _ENVELOPE_DECODER: Final = msgspec.json.Decoder(_Envelope)
+
+_logger: Final = logging.getLogger(__name__)
+
+
+class _UpdateId(msgspec.Struct):
+    """Only the ``update_id`` of an update, read when the whole update fails to decode (DEC-029)."""
+
+    update_id: int
+
+
+_UPDATES: Final = list[Update]
+"""The return type of ``getUpdates``, whose result is decoded per update (DEC-029)."""
+
+_RAW_LIST_DECODER: Final = msgspec.json.Decoder(list[msgspec.Raw])
+_UPDATE_DECODER: Final = msgspec.json.Decoder(Update, dec_hook=dec_hook)
+_UPDATE_ID_DECODER: Final = msgspec.json.Decoder(_UpdateId)
 
 
 @functools.cache
@@ -194,7 +214,45 @@ class _BotCore:
             raise error_for(error_code, description, envelope.parameters)
         if not envelope.result:
             raise self._bad_response(method, response, "ok without a result")
+        if return_type == _UPDATES:
+            return self._decode_updates(envelope.result)
         return _result_decoder(return_type).decode(envelope.result)
+
+    def _decode_updates(self, result: msgspec.Raw) -> list[Update]:
+        """The updates of a ``getUpdates`` result, decoded one by one so that one bad update cannot fail the batch.
+
+        An update that fails to decode (e.g. a ``ChatMember.status`` newer than this release, DEC-016) becomes
+        ``Update(update_id=…)`` without a kind, like an unknown kind (DEC-019); one whose ``update_id`` cannot be read
+        is left out. Either way a warning is logged and the raw JSON and the error go to
+        :meth:`_on_undecodable_update` (DEC-029). A result that is not a JSON array still raises.
+        """
+        updates: list[Update] = []
+        for raw in _RAW_LIST_DECODER.decode(result):
+            try:
+                updates.append(_UPDATE_DECODER.decode(raw))
+                continue
+            except msgspec.DecodeError as exc:  # a ValidationError: raw is valid JSON
+                error = exc
+            reason = redact_token(str(error), self._token)
+            try:
+                update_id = _UPDATE_ID_DECODER.decode(raw).update_id
+            except msgspec.DecodeError:
+                _logger.warning("getUpdates: skipped an update without a readable update_id: %s", reason)
+            else:
+                _logger.warning(
+                    "getUpdates: update %d is returned without a kind, it failed to decode: %s", update_id, reason
+                )
+                updates.append(Update(update_id=update_id))
+            self._on_undecodable_update(msgspec.json.decode(raw), error)
+        return updates
+
+    def _on_undecodable_update(self, raw: Any, error: msgspec.DecodeError) -> None:
+        """Called for every ``getUpdates`` entry that failed to decode, with its raw JSON and the decoding error.
+
+        Does nothing here; the stage 5 dispatcher overrides it to report the update (DEC-029). ``raw`` is the entry as
+        plain JSON (normally a ``dict``); the entry has already been logged, and returned without a kind unless its
+        ``update_id`` could not be read.
+        """
 
     def _bad_response(self, method: str, response: httpx.Response, reason: str) -> BadResponse:
         text = redact_token(response.content.decode("utf-8", errors="replace"), self._token)

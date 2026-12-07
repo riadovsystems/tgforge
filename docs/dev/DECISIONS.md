@@ -376,6 +376,8 @@ be compared as strings on the wire anyway, and `Literal` costs nothing at runtim
 
 ## DEC-016. `types.py`: structs, tags as class variables, union strategies, `InputFile` placeholder — `active`
 
+→ What an unknown tag does to a `getUpdates` batch is replaced in DEC-029.
+
 **Structs.** Every spec type with fields (or none) is `class X(_Struct, frozen=True, kw_only=True)`; the private base
 `_Struct` adds `omit_defaults=True`, so optional fields (`X | None = None`) are left out when encoding and an encoded
 object is exactly what Telegram sends or expects (no `null`s). Fields keep docs order; renamed fields keep the wire
@@ -876,3 +878,35 @@ one; the existing shadowing test of hand-written `Bot` attributes covers it as w
 `return_type=` argument (a second way to get typed results, not needed while generated methods exist; can be added
 later without breaking callers); snake_case method names (`call("send_message")`) — the escape hatch is for names the
 library does not know, so it cannot map them.
+
+## DEC-029. `getUpdates` decodes per update: an undecodable one is kind-less, logged and handed to a hook — `active`
+
+Replaces the strictness part of DEC-016 for `getUpdates` (the rest of DEC-016 stands). Under DEC-016 an unknown union
+tag (a `ChatMember.status` newer than the release) fails decoding, and since `getUpdates` returned `list[Update]`
+decoded in one go, one such update failed the whole batch: long polling could never confirm it with a higher `offset`
+and the bot would get the same batch forever.
+
+**Rule.** `_BotCore._parse` decodes a `list[Update]` result (only `getUpdates` has it) as `list[msgspec.Raw]` and then
+each entry with the `Update` decoder (`dec_hook` as usual). For an entry that fails:
+
+- its `update_id` is read alone (a struct with only `update_id: int`); the entry becomes `Update(update_id=…)` without
+  a kind, which the dispatcher already handles like an unknown kind (DEC-019: `update_kind_payload` → `None`), so the
+  offset advances past it;
+- if `update_id` cannot be read (missing, not an integer, the entry not an object) the entry is left out; the offset
+  still advances when another `update_id` of the batch is higher;
+- either way a `WARNING` goes to the `tgforge.bot` logger with the `update_id` (when known) and the msgspec error,
+  token redacted; the payload itself is not logged (user data);
+- the raw entry (decoded as plain JSON, normally a `dict`) and the `msgspec.ValidationError` go to
+  `_BotCore._on_undecodable_update(raw, error)`, a private no-op that the stage 5 dispatcher overrides to report it.
+  It is called for skipped entries too, so no payload is lost.
+
+A result that is not a JSON array still raises, as for any method. `call("getUpdates")` returns plain JSON (DEC-028)
+and is not affected. The hook is synchronous for both bots: it runs inside the shared, I/O-free `_parse` (DEC-024).
+
+**Reason.** A routine Bot API addition must not stop every bot on an older release (the argument of DEC-019); the
+same-day regenerated release still brings the typed member, and until then the update is visible, not dropped silently.
+
+**Rejected.** A fallback "unknown member" struct per union (DEC-016's rejection holds: new public names); retrying the
+whole batch with lenient types (two decoders per type for a rare case); dropping undecodable updates silently (the
+dispatcher could not report them); raising after returning the good ones (no way to do both); a public hook or callback
+argument now (the dispatcher API is stage 5's to design).

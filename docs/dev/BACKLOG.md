@@ -127,7 +127,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     uploads (top-level and `attach://`) and errors as generated methods; the result is returned as plain decoded JSON
     (no target type). `call` must not clash with a Bot API method name (test). Verified by tests: a method not in the
     spec, a known method compared with its generated twin (same request bytes), an upload, an error answer.
-  - [ ] `getUpdates` survives an undecodable update: an unknown union tag fails decoding of one update (DEC-016), and
+  - [x] `getUpdates` survives an undecodable update: an unknown union tag fails decoding of one update (DEC-016), and
     a batch must not fail as a whole, or long polling could never advance its offset past it. The transport decodes
     `list[Update]` results per update; one that fails becomes `Update(update_id=…)` without a kind (handled like an
     unknown kind, DEC-019), is logged with the decoding error (no token), and its raw payload is not lost: the raw

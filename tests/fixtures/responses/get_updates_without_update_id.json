@@ -1,0 +1,56 @@
+{
+  "ok": true,
+  "result": [
+    {
+      "update_id": 918273660,
+      "message": {
+        "message_id": 4120,
+        "chat": {
+          "id": 384719265,
+          "type": "private",
+          "first_name": "Taras"
+        },
+        "date": 1765112500,
+        "text": "first"
+      }
+    },
+    {
+      "update_id": "918273661",
+      "message": {
+        "message_id": 4121,
+        "chat": {
+          "id": 384719265,
+          "type": "private",
+          "first_name": "Taras"
+        },
+        "date": 1765112510,
+        "text": "update_id as a string"
+      }
+    },
+    {
+      "message": {
+        "message_id": 4122,
+        "chat": {
+          "id": 384719265,
+          "type": "private",
+          "first_name": "Taras"
+        },
+        "date": 1765112520,
+        "text": "no update_id"
+      }
+    },
+    {
+      "update_id": 918273663,
+      "message": {
+        "message_id": 4123,
+        "chat": {
+          "id": 384719265,
+          "type": "private",
+          "first_name": "Taras"
+        },
+        "date": 1765112530,
+        "text": "last"
+      }
+    }
+  ]
+}
