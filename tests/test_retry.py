@@ -232,3 +232,13 @@ def test_options_are_keyword_only_and_the_same_on_both_bots() -> None:
         "connect_backoff": (inspect.Parameter.KEYWORD_ONLY, DEFAULT_CONNECT_BACKOFF),
     }
     assert options(Bot) == options(AsyncBot) == expected
+
+
+def test_many_retries_do_not_overflow_the_backoff(flavor: Flavor, retry_sleeps: list[float]) -> None:
+    handler = always(httpx.ConnectError)
+    with pytest.raises(NetworkError) as info:
+        flavor.run(handler, lambda bot: bot.get_me(), connect_retries=2000, connect_backoff=0.5)
+    assert type(info.value) is NetworkError
+    assert len(handler.requests) == 2001
+    assert len(retry_sleeps) == 2000
+    assert retry_sleeps[-1] == 30.0

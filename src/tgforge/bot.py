@@ -353,7 +353,8 @@ class _BotCore:
         """
         if not isinstance(exc, _UNSENT_ERRORS) or attempt > self._connect_retries:
             return None
-        delay = min(self._connect_backoff * 2 ** (attempt - 1), _MAX_CONNECT_DELAY)
+        # The exponent is capped: 2 ** 1024 would overflow a float, and the delay is capped anyway.
+        delay = min(self._connect_backoff * 2.0 ** min(attempt - 1, 32), _MAX_CONNECT_DELAY)
         _logger.warning(
             "%s: the request was not sent (%s: %s); retry %d of %d in %.1f s",
             method,
