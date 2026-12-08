@@ -4765,13 +4765,15 @@ is read from the imported package with `inspect`: nothing generated for it, so n
 
 **Names.** In lookup order, the first owner of a name wins: the public members of `Bot` / `AsyncBot` (methods,
 shortcuts, decorators, properties, also as `bot.x`, `Bot.x`, `AsyncBot.x`), then the `__all__` of `tgforge.types`
-(types), `tgforge.enums` and `tgforge.updates` (type aliases: objects with a `typing.get_origin`), `tgforge.errors`,
-the classes and functions of `tgforge`, `tgforge.context`, `tgforge.router`, `tgforge.state`, `tgforge.webhook`,
-`tgforge.testing` and `tgforge.updates`, and `tgforge.utils.html` / `keyboards` / `broadcast` as `html.bold` (each also
-by its full dotted name, `tgforge.types.Message`). Module constants are not names. A name not found as given is tried
-in snake_case when it starts lower-case (`sendMessage` → `send_message`). A member of the generated `Methods` is a
-"Bot API method" when its docstring's Bot API anchor is its own name without underscores, otherwise a "shortcut"; the
-first line says so, with `awaited on AsyncBot` for a coroutine on `AsyncBot` and `on Bot only` / `on AsyncBot only`
+(types, the unions of types such as `ChatMember` and `InputMedia` included: objects with a `typing.get_origin`, linked
+by the last Bot API link of their docstring, `#chatmember`), `tgforge.enums` and `tgforge.updates` (type aliases),
+`tgforge.errors` (classes and the functions `error_for` / `error_class`), the classes and functions of `tgforge`,
+`tgforge.context`, `tgforge.router`, `tgforge.state`, `tgforge.webhook`, `tgforge.testing` and `tgforge.updates`, and
+`tgforge.utils.html` / `keyboards` / `broadcast` as `html.bold` (each also by its full dotted name,
+`tgforge.types.Message`). Module constants are not names. A blank name (`doc ""`) is no name. A name not found as given
+is tried in snake_case when it starts lower-case (`sendMessage` → `send_message`). A member of the generated `Methods`
+is a "Bot API method" when its docstring's Bot API anchor is its own name without underscores, otherwise a "shortcut";
+the first line says so, with `awaited on AsyncBot` for a coroutine on `AsyncBot` and `on Bot only` / `on AsyncBot only`
 where it applies. An unknown name prints `difflib`'s up to five close matches of the name and of its snake_case form on
 stderr and exits 2; `doc` without a name prints its help (with one example per kind) and `tgforge <version>, Bot API
 <version>` and exits 0; no subcommand is argparse's usage error (exit 2).
@@ -4783,13 +4785,13 @@ installed methods follow.
 **Output.** `<name> - <kind>`, the signature, the docstring (`inspect.getdoc`, unchanged) and `Docs: <link>`, blocks
 separated by a blank line, plain text, no colours. A signature longer than 120 characters goes one parameter per line,
 like ruff; `self` is dropped and a bot member is shown as `bot.name(...)`. Annotations are printed as written in the
-source (postponed annotations are strings) or, for evaluated ones (msgspec types), without their `tgforge.…`,
-`typing.` and `collections.abc.` qualifiers. A class shows `class Name(Bases)` with only bases `doc` itself knows
-(not `SyncDispatcher` or `msgspec.Struct`), then its constructor; an error only the class line (users catch errors,
-they do not build them); a property `bot.name: type`; an alias `Name = value`, a long union one member per line. The
-docstring of an alias is the string literal after its assignment in `tgforge._generated.enums` / `updates`, read with
-`ast` from the installed source (none when the source is missing). Characters the console cannot encode are written
-as backslash escapes instead of failing.
+source (postponed annotations are strings) or, for evaluated ones (msgspec types), without their `tgforge.…`, `typing.`
+and `collections.abc.` qualifiers. A class shows `class Name(Bases)` with only bases `doc` itself knows (not
+`SyncDispatcher` or `msgspec.Struct`), then its constructor; an error only the class line (users catch errors, they do
+not build them); a property `bot.name: type`; an alias `Name = value`, a long union one member per line. The docstring
+of an alias is the string literal after its assignment in `tgforge._generated.enums` / `updates`, read with `ast` from
+the installed source (none when the source is missing); a union's, after it in `tgforge._generated.types`. Characters
+the console cannot encode are written as backslash escapes instead of failing.
 
 **Links.** A method, shortcut, type or generated decorator: the last `https://core.telegram.org/bots/api#…` of its
 docstring (a generated docstring ending in it alone loses that line, so the link is printed once, last); an enum

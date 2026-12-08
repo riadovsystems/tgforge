@@ -56,7 +56,7 @@ _CLASS_MODULES = (
 )
 _UTILS_MODULES = ("tgforge.utils.html", "tgforge.utils.keyboards", "tgforge.utils.broadcast")
 # Modules holding the source of aliases (their docstrings are string literals after the assignment).
-_ALIAS_SOURCES = ("tgforge._generated.enums", "tgforge._generated.updates")
+_ALIAS_SOURCES = ("tgforge._generated.enums", "tgforge._generated.updates", "tgforge._generated.types")
 
 
 @dataclass(frozen=True)
@@ -91,7 +91,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     doc.add_argument("name", nargs="?", help="a method, shortcut, bot member, decorator, type, enum alias or error")
     arguments = parser.parse_args(argv)
-    name: str | None = arguments.name
+    name: str | None = (arguments.name or "").strip() or None
     if name is None:
         print(doc.format_help(), end="")
         print()
@@ -158,6 +158,11 @@ def _entries() -> dict[str, _Entry]:
         for name, obj in _module_names(module_name):
             if inspect.isclass(obj):
                 add(_Entry(name, f"type ({module_name})", obj, name, _bot_api_link(obj)), f"{module_name}.{name}")
+            elif typing.get_origin(obj) is not None:  # a union of types (ChatMember, InputMedia, ...)
+                doc = aliases_docs.get(name, "")
+                links = _BOT_API_LINK.findall(doc)
+                link = links[-1] if links else REPOSITORY
+                add(_Entry(name, f"type ({module_name})", obj, name, link, doc), f"{module_name}.{name}")
     for module_name in _ALIAS_MODULES:
         for name, obj in _module_names(module_name):
             if typing.get_origin(obj) is not None:
@@ -169,6 +174,8 @@ def _entries() -> dict[str, _Entry]:
         for name, obj in _module_names(module_name):
             if inspect.isclass(obj):
                 add(_Entry(name, f"error ({module_name})", obj, name, REPOSITORY), f"{module_name}.{name}")
+            elif inspect.isfunction(obj):
+                add(_Entry(name, f"function ({module_name})", obj, name, REPOSITORY), f"{module_name}.{name}")
     for module_name in _CLASS_MODULES:
         for name, obj in _module_names(module_name):
             if inspect.isclass(obj) or inspect.isfunction(obj):

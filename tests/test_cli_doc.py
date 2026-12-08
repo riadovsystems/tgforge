@@ -174,3 +174,30 @@ def test_python_m_tgforge_doc() -> None:
     assert result.returncode == 0, result.stderr
     assert result.stdout.startswith("send_message - Bot API method sendMessage")
     assert result.stdout.rstrip().endswith(f"Docs: {BOT_API}sendmessage")
+
+
+def test_union_type(capsys: pytest.CaptureFixture[str]) -> None:
+    code, out, _ = doc(capsys, "ChatMember")
+    assert code == 0
+    assert out.startswith("ChatMember - type (tgforge.types)\n\nChatMember = (\n    ChatMemberOwner\n")
+    assert "This object contains information about one member of a chat." in out
+    assert out.endswith(f"\n\nDocs: {BOT_API}chatmember\n")
+    assert out.count(f"{BOT_API}chatmember") == 1
+
+
+def test_every_type_name_resolves() -> None:
+    entries = cli._entries()  # pyright: ignore[reportPrivateUsage]
+    missing = [name for name in tgforge.types.__all__ if name != "dec_hook" and name not in entries]
+    assert missing == []
+
+
+@pytest.mark.parametrize("name", ["error_for", "error_class"])
+def test_error_helper_function(capsys: pytest.CaptureFixture[str], name: str) -> None:
+    code, out, _ = doc(capsys, name)
+    assert code == 0
+    assert out.startswith(f"{name} - function (tgforge.errors)\n\n{name}(")
+
+
+@pytest.mark.parametrize("name", ["", "  "])
+def test_blank_name_prints_the_help(capsys: pytest.CaptureFixture[str], name: str) -> None:
+    assert doc(capsys, name) == doc(capsys)
