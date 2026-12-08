@@ -1480,6 +1480,7 @@ BOT_MEMBERS = frozenset(
         "middleware",
         "on_error",
         "process_update",
+        "run_in_background",
         "run_polling",
         "run_webhook",
         "state",

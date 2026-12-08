@@ -104,11 +104,18 @@ matching only when every part passes its filters. The timer only hands the album
 An album completed by the part in hand (the tenth part, or a part arriving after its album's second was up) is
 dispatched right there, by the worker or the ``process_update`` call that received that part. The clock is
 ``_album_clock``, looked up at call time so tests can replace it.
+
+``run_in_background(function, *args, **kwargs)`` (a plain method on both bots, DEC-094, DEC-112) runs work outside the
+update: on ``Bot`` a plain ``def`` in a ``ThreadPoolExecutor`` of the bot's own (not the update workers), returning a
+``concurrent.futures.Future``; on ``AsyncBot`` an ``async def`` as a task of the running loop, returning it. No state
+lock and no ``ctx``; an ``Exception`` goes to the error handler with ``update=None`` and stays the future's or task's
+exception. The graceful shutdown of ``run_polling`` / ``run_webhook`` and ``close_client()`` wait for what is pending.
 """
 
 from __future__ import annotations
 
 import asyncio
+import concurrent.futures
 import contextlib
 import contextvars
 import functools
@@ -118,7 +125,8 @@ import queue
 import threading
 import time
 from collections.abc import Awaitable, Callable, Coroutine, Iterator, Sequence
-from typing import TYPE_CHECKING, Any, ClassVar, Final, NamedTuple, TypeVar
+from concurrent.futures import Future, ThreadPoolExecutor
+from typing import TYPE_CHECKING, Any, ClassVar, Final, NamedTuple, ParamSpec, TypeVar
 
 import msgspec
 
@@ -273,6 +281,13 @@ _ErrorHandler = TypeVar(
 )
 """An error handler: ``(error, update)`` or ``(error, update, ctx)`` (DEC-067); ``update`` and ``ctx`` are ``None``
 only for an :class:`UndecodableUpdate` without id."""
+
+_P = ParamSpec("_P")
+_T = TypeVar("_T")
+
+_background: Final = threading.local()
+"""``future``: the :class:`~concurrent.futures.Future` of the ``Bot.run_in_background`` work running in this thread,
+so that waiting for background work from inside it does not wait for itself (DEC-112)."""
 
 
 def _is_admin(member: ChatMember) -> bool:
@@ -661,16 +676,19 @@ class _Dispatcher:
         self._error_takes_ctx = takes_ctx
         return handler
 
-    def _log_error(self, error: Exception, update: Update | None) -> None:
+    def _log_error(self, error: Exception, update: Update | None, source: str | None = None) -> None:
         """The default report of an error (DEC-044): its traceback at ``ERROR``, token redacted (DEC-032).
 
         An :class:`UndecodableUpdate` is not logged again: its decoding step already wrote the ``WARNING`` of DEC-029.
         """
         if isinstance(error, UndecodableUpdate):
             return
-        self._log_redacted("%s raised %s; dispatching continues", _which(update), type(error).__name__, error=error)
+        where = _which(update) if source is None else source
+        self._log_redacted("%s raised %s; dispatching continues", where, type(error).__name__, error=error)
 
-    def _log_failed_error_handler(self, failure: Exception, error: Exception, update: Update | None) -> None:
+    def _log_failed_error_handler(
+        self, failure: Exception, error: Exception, update: Update | None, source: str | None = None
+    ) -> None:
         """An exception raised by the error handler itself: logged with its traceback and contained (DEC-044)."""
         redact_exception(error, self._token)  # type: ignore[attr-defined]  # _BotCore
         self._log_redacted(
@@ -678,7 +696,7 @@ class _Dispatcher:
             qualified_name(self._error_handler),
             type(failure).__name__,
             type(error).__name__,
-            _which(update),
+            _which(update) if source is None else source,
             error=failure,
         )
 
@@ -1146,6 +1164,9 @@ class _SyncDispatcher(_Dispatcher):
         self._state_locks = SyncKeyLocks()  # one update of a state key at a time (DEC-072)
         self._polling_stop = threading.Event()  # set by stop_polling (DEC-046)
         self._webhook_stop: threading.Event | None = None  # set by stop_webhook while run_webhook runs (DEC-065)
+        self._background_lock = threading.Lock()  # guards the two below (DEC-112)
+        self._background_pool: ThreadPoolExecutor | None = None  # run_in_background's threads, made on first use
+        self._background_futures: set[Future[Any]] = set()  # run_in_background work not done yet
 
     def _bot_me(self) -> BotFullInfo:
         """The bot itself from one ``get_me()``, made on first use and cached for the bot's lifetime (DEC-054)."""
@@ -1228,6 +1249,7 @@ class _SyncDispatcher(_Dispatcher):
             finally:
                 self._flush_albums(pool)  # the albums of updates already taken are dispatched before the confirmation
                 pool.join()  # an error raised by polling leaves after the handlers in flight, too
+                self._wait_background()  # and after the background work they started (DEC-094)
             self._confirm(offset, kinds)
             failure = interrupt or pool.failure
             if failure is not None:
@@ -1351,6 +1373,7 @@ class _SyncDispatcher(_Dispatcher):
                     server.close()
                 self._flush_albums(pool)
                 pool.join()
+                self._wait_background()
             failure = interrupt or pool.failure
             if failure is not None:
                 raise failure
@@ -1518,13 +1541,16 @@ class _SyncDispatcher(_Dispatcher):
         except Exception as error:
             self._log_failed_answer(error, query_id, update)
 
-    def _report(self, error: Exception, update: Update | None, slot: _ContextSlot | None = None) -> None:
+    def _report(
+        self, error: Exception, update: Update | None, slot: _ContextSlot | None = None, source: str | None = None
+    ) -> None:
         """Hand ``error`` to the error handler, or log it; an error handler's own exception is logged (DEC-044).
 
-        ``slot`` holds the ``ctx`` of the update whose dispatch failed; without it a ``ctx`` is built when declared."""
+        ``slot`` holds the ``ctx`` of the update whose dispatch failed; without it a ``ctx`` is built when declared.
+        ``source`` names what raised it in log records when no update did (background work, DEC-112)."""
         handler = self._error_handler
         if handler is None:
-            self._log_error(error, update)
+            self._log_error(error, update, source)
             return
         own = slot is None and update is not None and self._error_takes_ctx
         if own:
@@ -1536,10 +1562,88 @@ class _SyncDispatcher(_Dispatcher):
                 result = handler(error, update)
             _sync_result(result, f"error handler {qualified_name(handler)}")
         except Exception as failure:
-            self._log_failed_error_handler(failure, error, update)
+            self._log_failed_error_handler(failure, error, update, source)
         finally:
             if own:
                 slot.release()  # type: ignore[union-attr]
+
+    def run_in_background(self, function: Callable[_P, _T], /, *args: _P.args, **kwargs: _P.kwargs) -> Future[_T]:
+        """Run ``function(*args, **kwargs)`` in a thread of the bot's background pool and return its
+        :class:`~concurrent.futures.Future` at once (DEC-094); a plain method, callable from a handler or anywhere.
+
+        For slow work (a report, a big download, an external API): the handler returns right away, its worker takes
+        the next update and the state lock of the update is released (DEC-072), since the work runs outside the update,
+        with no ``ctx``. Pass it what it needs, such as the chat id::
+
+            @bot.on_message(commands="report")
+            def report(message):
+                bot.run_in_background(build_report, message.chat.id)
+
+        An ``Exception`` it raises goes to the error handler (``@bot.on_error``) with ``update=None`` (logged without
+        one) and is also the future's exception. The graceful shutdown of :meth:`run_polling` / :meth:`run_webhook`
+        and ``close_client()`` wait until every piece of background work is done, work started meanwhile included.
+        The pool's threads are made as needed (``ThreadPoolExecutor``'s default number). ``function`` is a plain
+        ``def``; an ``async def`` is a ``TypeError`` (use ``AsyncBot``).
+        """
+        self._check_kind(function, role="background function")
+        future: Future[_T] = Future()
+        call = functools.partial(self._run_background, future, contextvars.copy_context(), function, args, kwargs)
+        with self._background_lock:
+            if self._background_pool is None:
+                self._background_pool = ThreadPoolExecutor(thread_name_prefix="tgforge-background")
+            self._background_futures.add(future)
+            self._background_pool.submit(call)
+        future.add_done_callback(self._background_done)
+        return future
+
+    def _run_background(
+        self,
+        future: Future[_T],
+        context: contextvars.Context,
+        function: Callable[..., _T],
+        args: tuple[Any, ...],
+        kwargs: dict[str, Any],
+    ) -> None:
+        """The thread's part of :meth:`run_in_background`: an ``Exception`` reaches the error handler before the
+        future is done, so whoever waits for the future sees the report made."""
+        if not future.set_running_or_notify_cancel():  # cancelled before it started
+            return
+        _background.future = future
+        try:
+            result = _sync_result(
+                context.run(function, *args, **kwargs), f"background function {qualified_name(function)}"
+            )
+        except BaseException as error:  # noqa: BLE001 (kept as the future's exception)
+            if isinstance(error, Exception):
+                self._report(error, None, source=f"background function {qualified_name(function)}")
+            future.set_exception(error)
+        else:
+            future.set_result(result)
+        finally:
+            _background.future = None
+
+    def _background_done(self, future: Future[Any]) -> None:
+        with self._background_lock:
+            self._background_futures.discard(future)
+
+    def _wait_background(self) -> None:
+        """Wait until no background work is left (DEC-094), work started while waiting included; called from a piece
+        of background work, it does not wait for that piece. A ``KeyboardInterrupt`` stops the waiting (DEC-063)."""
+        own = getattr(_background, "future", None)
+        while True:
+            with self._background_lock:
+                pending = [future for future in self._background_futures if future is not own and not future.done()]
+            if not pending:
+                return
+            concurrent.futures.wait(pending, timeout=_TICK)  # a tick at most: Ctrl+C is seen on Windows too
+
+    def _close_background(self) -> None:
+        """``close_client()``: wait for the background work, then let the pool's idle threads end."""
+        self._wait_background()
+        with self._background_lock:
+            pool, self._background_pool = self._background_pool, None
+        if pool is not None:
+            pool.shutdown(wait=False)  # work started from inside the work waited for still runs to its end
 
     def _run_chain(self, update: Update, slot: _ContextSlot) -> bool:
         """The middleware chain around :meth:`_handle`; exceptions propagate."""
@@ -1631,6 +1735,7 @@ class _AsyncDispatcher(_Dispatcher):
         self._album_delivery: asyncio.Future[None] | None = None  # the timer's hand-over in progress, done at its end
         self._album_ready: list[_AlbumParts] = []  # albums the timer took and has not handed over yet
         self._album_tasks: set[asyncio.Task[None]] = set()  # albums dispatched outside the workers (process_update)
+        self._background_tasks: set[asyncio.Task[Any]] = set()  # run_in_background work not done yet (DEC-112)
 
     def _bot_usernames(self) -> frozenset[str] | Awaitable[frozenset[str]]:
         """The bot's lowercased usernames: the cached set, or an awaitable of the one ``get_me()`` (DEC-054)."""
@@ -1707,7 +1812,7 @@ class _AsyncDispatcher(_Dispatcher):
             except asyncio.CancelledError as error:
                 cancelled = error
             except BaseException:
-                await _in_own_task(self._flush_albums(pool))  # the error leaves after the handlers in flight
+                await _in_own_task(self._drain(pool))  # the error leaves after the handlers in flight
                 raise
             # A task of its own: the cancelled polling task may be cancelled again (then the handlers are), and the
             # last getUpdates must not inherit its pending cancellation.
@@ -1769,7 +1874,7 @@ class _AsyncDispatcher(_Dispatcher):
     async def _finish(self, pool: _AsyncWorkers, offset: _Offset, kinds: list[str]) -> None:
         """Wait for the handlers in flight and the albums held, then confirm the updates handed out with a last
         ``getUpdates``."""
-        await self._flush_albums(pool)
+        await self._drain(pool)
         unconfirmed = offset.unconfirmed()
         if unconfirmed is None:
             return
@@ -1886,7 +1991,7 @@ class _AsyncDispatcher(_Dispatcher):
             self._webhook_stop.set()
         server.close()
         await connections.close()
-        await self._flush_albums(pool)
+        await self._drain(pool)
 
     def stop_webhook(self) -> None:
         """Make a running :meth:`run_webhook` return (DEC-065); a plain method, callable from a handler, another task
@@ -2065,13 +2170,16 @@ class _AsyncDispatcher(_Dispatcher):
         except Exception as error:
             self._log_failed_answer(error, query_id, update)
 
-    async def _report(self, error: Exception, update: Update | None, slot: _ContextSlot | None = None) -> None:
+    async def _report(
+        self, error: Exception, update: Update | None, slot: _ContextSlot | None = None, source: str | None = None
+    ) -> None:
         """Hand ``error`` to the error handler, or log it; an error handler's own exception is logged (DEC-044).
 
-        ``slot`` holds the ``ctx`` of the update whose dispatch failed; without it a ``ctx`` is built when declared."""
+        ``slot`` holds the ``ctx`` of the update whose dispatch failed; without it a ``ctx`` is built when declared.
+        ``source`` names what raised it in log records when no update did (background work, DEC-112)."""
         handler = self._error_handler
         if handler is None:
-            self._log_error(error, update)
+            self._log_error(error, update, source)
             return
         own = slot is None and update is not None and self._error_takes_ctx
         if own:
@@ -2082,10 +2190,76 @@ class _AsyncDispatcher(_Dispatcher):
             else:
                 await handler(error, update)
         except Exception as failure:
-            self._log_failed_error_handler(failure, error, update)
+            self._log_failed_error_handler(failure, error, update, source)
         finally:
             if own:
                 slot.release()  # type: ignore[union-attr]
+
+    def run_in_background(
+        self, function: Callable[_P, Coroutine[Any, Any, _T]], /, *args: _P.args, **kwargs: _P.kwargs
+    ) -> asyncio.Task[_T]:
+        """Run ``function(*args, **kwargs)`` as an :class:`asyncio.Task` of the running loop and return the task at
+        once (DEC-094); a plain method (not awaited), callable from a handler or any coroutine of that loop.
+
+        The same as :meth:`tgforge.bot.Bot.run_in_background` with an ``async def``: the handler returns right away
+        and the update's state lock is released, the work runs outside the update with no ``ctx``; an ``Exception``
+        goes to the error handler with ``update=None`` and is also the task's exception (await the task to get its
+        result or that exception; nothing is logged as never retrieved). The graceful shutdown of :meth:`run_polling` /
+        :meth:`run_webhook` and ``close_client()`` wait for every task, tasks started meanwhile included; cancelled
+        while waiting, they cancel the tasks. ``function`` is an ``async def``; a plain ``def`` is a ``TypeError``
+        (use ``Bot``, or ``asyncio.to_thread`` inside an ``async def`` for blocking code). Outside a running event
+        loop it is a ``RuntimeError``.
+        """
+        self._check_kind(function, role="background function")
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            raise RuntimeError(
+                "run_in_background needs a running event loop: call it from an async def handler or coroutine"
+            ) from None
+        task = loop.create_task(self._run_background(function, args, kwargs))
+        self._background_tasks.add(task)
+        task.add_done_callback(self._background_done)
+        return task
+
+    async def _run_background(
+        self, function: Callable[..., Coroutine[Any, Any, _T]], args: tuple[Any, ...], kwargs: dict[str, Any]
+    ) -> _T:
+        """The task of :meth:`run_in_background`: an ``Exception`` reaches the error handler before the task ends."""
+        try:
+            return await function(*args, **kwargs)
+        except Exception as error:
+            await self._report(error, None, source=f"background function {qualified_name(function)}")
+            raise
+
+    def _background_done(self, task: asyncio.Task[Any]) -> None:
+        self._background_tasks.discard(task)
+        if not task.cancelled():
+            task.exception()  # retrieved: the error handler had it, asyncio does not log it again
+
+    async def _wait_background(self) -> None:
+        """Wait until no background task of this loop is left (DEC-094), tasks started while waiting included, the
+        calling task excepted; cancelled, it cancels them and waits for them before re-raising."""
+        loop = asyncio.get_running_loop()
+        own = asyncio.current_task()
+
+        def pending() -> list[asyncio.Task[Any]]:
+            return [task for task in self._background_tasks if task is not own and task.get_loop() is loop]
+
+        try:
+            while tasks := pending():
+                await asyncio.wait(tasks)
+        except asyncio.CancelledError:
+            while tasks := pending():
+                for task in tasks:
+                    task.cancel()
+                await asyncio.wait(tasks)
+            raise
+
+    async def _drain(self, pool: _AsyncWorkers) -> None:
+        """Graceful shutdown: the handlers in flight and the albums held (DEC-089), then the background work."""
+        await self._flush_albums(pool)
+        await self._wait_background()
 
     async def _run_chain(self, update: Update, slot: _ContextSlot) -> bool:
         """The middleware chain around :meth:`_handle`; exceptions propagate."""

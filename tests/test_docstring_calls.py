@@ -17,7 +17,7 @@ from tgforge import AsyncBot, Bot
 
 ROOT = Path(__file__).resolve().parents[1]
 # Methods the docs already name and a later stage 7 item adds (BACKLOG); remove a name when its item lands.
-PLANNED = {"run_in_background"}
+PLANNED: set[str] = set()
 INLINE = re.compile(r"``(.+?)``", re.DOTALL)
 FENCED = re.compile(r"```python\n(.*?)```", re.DOTALL)
 

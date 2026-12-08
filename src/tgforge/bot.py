@@ -1261,9 +1261,10 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
     def close_client(self) -> None:
         """Close the HTTP client if the bot created it; a client passed as ``client=`` is left open.
 
-        Not named ``close``: ``close`` and ``log_out`` are Bot API methods (``bot.close()`` closes the bot instance on
-        the Bot API server).
+        Waits first until the work of :meth:`run_in_background` is done (DEC-094). Not named ``close``: ``close`` and
+        ``log_out`` are Bot API methods (``bot.close()`` closes the bot instance on the Bot API server).
         """
+        self._close_background()
         if self._owns_client:
             self._client.close()
 
@@ -1513,9 +1514,10 @@ class AsyncBot(_BotCore, _AsyncDispatcher, AsyncMethods, AsyncHandlers):
     async def close_client(self) -> None:
         """Close the HTTP client if the bot created it; a client passed as ``client=`` is left open.
 
-        The same as :meth:`Bot.close_client`, awaited. Not named ``close``: ``close`` and ``log_out`` are Bot API
-        methods.
+        The same as :meth:`Bot.close_client`, awaited: waits first for the tasks of :meth:`run_in_background`
+        (DEC-094). Not named ``close``: ``close`` and ``log_out`` are Bot API methods.
         """
+        await self._wait_background()
         if self._owns_client:
             await self._client.aclose()
 

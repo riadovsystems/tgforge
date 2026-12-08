@@ -576,7 +576,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `BOT_MEMBERS`. Verified by tests for both bots over `httpx.MockTransport`: by `file_id`, by `PhotoSize`, by `File`
     (no second `getFile`), to a path and to a `BytesIO` in chunks, a 404, a timeout, and the token-safety capture of
     DEC-032 over every log record and exception.
-  - [ ] `bot.run_in_background()` (DEC-094): `bot.run_in_background(function, /, *args, **kwargs)` on both bots, a
+  - [x] `bot.run_in_background()` (DEC-094, DEC-112): `bot.run_in_background(function, /, *args, **kwargs)` on both bots, a
     plain method: `Bot` runs a plain `def` in the bot's own background thread pool and returns a
     `concurrent.futures.Future`; `AsyncBot` runs an `async def` as an `asyncio.Task` and returns it; the wrong kind is a
     `TypeError` at the call (DEC-041). It holds no state lock and has no `ctx`; an exception goes to `on_error` with

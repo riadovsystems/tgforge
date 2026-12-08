@@ -247,7 +247,7 @@ included), while other users stay concurrent. On `Bot` the lock is taken at the 
 `ctx.data` or a `state=` check); on `AsyncBot` as soon as `ctx` is handed to a middleware, the handler or the error
 handler, or a `state=` check runs, so there declaring `ctx` alone counts as using state and serializes the updates of
 one user in one chat (`ctx.state` is an attribute and cannot await a lock another update holds). Long work belongs in
-`bot.run_in_background()` (coming in stage 7), which holds no lock, and a handler that needs only the user reads
+`bot.run_in_background(...)`, which holds no lock, and a handler that needs only the user reads
 `message.from_user` (`query.from_user`, …) instead of declaring `ctx`.
 `bot.state(...)` takes no lock (a handler may call it for its own user): its writes go straight to the storage, and if
 an update of that user is being handled and changes `ctx.state` / `ctx.data`, its save wins. Between processes sharing

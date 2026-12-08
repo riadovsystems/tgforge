@@ -53,7 +53,7 @@ class Context(Generic[_BotT]):
 
     On ``AsyncBot`` declaring ``ctx`` serializes the updates of one author in one chat: the per-key state lock is
     awaited when the ``ctx`` is handed over, since :attr:`state` and :attr:`data` are attributes and cannot await a
-    lock another task holds (DEC-078, DEC-097). Long work belongs in ``bot.run_in_background()`` (stage 7, DEC-094),
+    lock another task holds (DEC-078, DEC-097). Long work belongs in ``bot.run_in_background(...)`` (DEC-094),
     which holds no lock; a handler that needs only the user reads ``message.from_user`` (``query.from_user``, …) and
     does not declare ``ctx``. On ``Bot`` the lock is taken only at the first state access.
     """

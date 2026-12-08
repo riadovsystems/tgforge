@@ -3983,3 +3983,36 @@ started with `--local` returns an absolute path on its own disk (`/var/lib/teleg
 be lost); the flood retry of `_call` (above); reading a `--local` path from disk (the server's disk is often not the
 bot's; left for later); a separate `method` per file (`TransportError.method` names the operation, and the file path
 could identify the user's file in logs).
+
+## DEC-112. `run_in_background()`: an own lazy thread pool, reported then failed, waits that skip their caller — `active`
+
+Implements DEC-094 (backlog item "`bot.run_in_background()`").
+
+**`Bot`.** The work runs in a `ThreadPoolExecutor` of the bot (thread names `tgforge-background…`, the executor's
+default size), made on first use, never the update workers (DEC-094). The returned `Future` is the bot's own, not the
+executor's, so the thread knows which piece of work it runs: a wait for background work started from inside one (such
+as `close_client()` called by the work) does not wait for itself and cannot deadlock. The function runs in a copy of
+the caller's `contextvars` context, as `asyncio.to_thread` and a task do. A `Future` cancelled before its thread takes
+it does not run. `close_client()` waits, then shuts the executor down without waiting (its idle threads end; a new one
+is made if the bot is used again with a `client=` it does not own).
+
+**`AsyncBot`.** A task of the running loop, kept in a set until done; outside a running loop a `RuntimeError` names
+what to do. A done callback retrieves the task's exception, so a task nobody awaits is not logged again by asyncio as
+"never retrieved" (the error handler had it). The waits of shutdown and `close_client()` take the tasks of the current
+loop only, never the calling task; cancelled (a second cancellation of a shutdown, DEC-047), they cancel the tasks
+and wait for them before re-raising.
+
+**Errors.** An `Exception` goes to `_report(error, None, source=…)` before the future / task is done, so whoever waits
+for the result sees the report made; the default log record and the record of a failing error handler name
+`background function <qualname>` instead of an update. A `BaseException` that is not an `Exception` is only the
+future's / task's exception (the work runs outside polling: it does not stop it).
+
+**Waiting.** Graceful shutdown waits after the handlers in flight and the albums held (DEC-089), before the last
+`getUpdates` confirmation, also when polling ends with an error; the wait repeats until nothing is pending, so work
+started by background work is waited for too. On `Bot` it waits in ticks of `_TICK` (Ctrl+C is seen; a second one stops
+the waiting, DEC-063). The parameter annotations differ by bot (`Callable[P, T]` → `Future[T]`, `Callable[P,
+Coroutine[Any, Any, T]]` → `Task[T]`), so DEC-031's identical-API test compares this member's parameters by name, kind
+and default.
+
+**Rejected.** The update workers (DEC-094); a module-wide executor shared by bots (one bot's shutdown would wait for
+another's work); an `update=` placeholder in the error handler's call for background errors (DEC-094 says no update).
