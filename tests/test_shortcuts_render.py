@@ -14,7 +14,9 @@ from typing import Any
 
 import pytest
 from codegen.generator import GenerationError, python_name, render
+from codegen.overrides import Overrides
 from codegen.overrides import decode as decode_overrides
+from codegen.overrides import load as load_overrides
 from codegen.spec import decode
 
 from tgforge._generated import types as t
@@ -311,7 +313,11 @@ def test_empty_shortcuts_render_no_shortcuts() -> None:
     assert render(SPEC, decode_overrides("shortcuts: []\n"))["methods.py"] == plain
     assert b"shortcuts" not in plain
     assert b"def reply_to(" not in plain
-    # The committed module (with the shortcuts of overrides.yaml) is the plain one plus added lines only.
+    # The committed module (with the shortcuts of overrides.yaml) is the plain one plus added lines only, once the
+    # plain one has the hand-written examples of the methods too (DEC-129).
+    methods = {python_name(method.name) for method in SPEC.methods}
+    examples = load_overrides(ROOT / "spec" / "overrides.yaml").examples
+    plain = render(SPEC, Overrides(examples={k: v for k, v in examples.items() if k in methods}))["methods.py"]
     committed = (ROOT / "src" / "tgforge" / "_generated" / "methods.py").read_text(encoding="utf-8").splitlines()
     opcodes = difflib.SequenceMatcher(None, plain.decode("utf-8").splitlines(), committed, autojunk=False).get_opcodes()
     assert {tag for tag, *_ in opcodes} == {"equal", "insert"}

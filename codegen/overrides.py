@@ -12,12 +12,16 @@ added by the items that need them, each as a field with a default, so an older f
 - ``properties`` — read-only properties of a generated type computed from its own fields (DEC-090, DEC-110): each
   returns the function of the same name in ``tgforge._properties`` called with the object. Checks that need the spec
   (the type exists, the name is not a field) are in ``codegen.generator.property_plans``.
+- ``examples`` — hand-written usage examples replacing the generated ``Example::`` of a method or shortcut (DEC-119,
+  DEC-129): name → sync code calling ``bot.<name>(...)``; the generator awaits the bot calls for the async mixin. The
+  check that the name is a method or a shortcut needs the spec: ``codegen.generator.example_overrides``.
 
 A key given twice in one mapping fails too (PyYAML would silently keep the last one).
 """
 
 from __future__ import annotations
 
+import ast
 import keyword
 import re
 from pathlib import Path
@@ -38,6 +42,7 @@ __all__ = [
     "Property",
     "Shortcut",
     "StructFill",
+    "bot_calls",
     "decode",
     "fills",
     "load",
@@ -159,6 +164,8 @@ class Overrides(_Base, frozen=True, kw_only=True):
     errors: tuple[ErrorDef, ...] = ()
     shortcuts: tuple[Shortcut, ...] = ()
     properties: tuple[Property, ...] = ()
+    examples: dict[str, str] = msgspec.field(default_factory=dict)
+    """Method or shortcut name (``send_message``, ``reply_to``) → its hand-written example, sync (DEC-129)."""
 
 
 class PathFill(NamedTuple):
@@ -349,6 +356,42 @@ def _check_properties(properties: tuple[Property, ...]) -> None:
             raise OverridesError(f"{where}: doc must be non-empty text on one line with single spaces")
 
 
+def bot_calls(tree: ast.AST) -> list[ast.Call]:
+    """Every ``bot.<name>(...)`` call in ``tree``, in walk order."""
+    return [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and isinstance(node.func.value, ast.Name)
+        and node.func.value.id == "bot"
+    ]
+
+
+def _called(call: ast.Call) -> str:
+    return call.func.attr if isinstance(call.func, ast.Attribute) else ""
+
+
+def _check_examples(examples: dict[str, str]) -> None:
+    for name, code in examples.items():
+        where = f"examples.{name}"
+        if not _SNAKE_NAME.fullmatch(name) or keyword.iskeyword(name):
+            raise OverridesError(f"{where}: name must be a method or shortcut name in snake_case (send_message)")
+        lines = code.rstrip("\n").split("\n")
+        if not lines[0].strip() or lines[0][0].isspace():
+            raise OverridesError(f"{where}: the code must start on its first line, unindented")
+        if any(line != line.rstrip() or "\t" in line for line in lines):
+            raise OverridesError(f"{where}: no tabs and no trailing spaces in the code")
+        try:
+            tree = ast.parse("\n".join(lines))
+        except SyntaxError as error:
+            raise OverridesError(f"{where}: not valid Python: {error.msg} on line {error.lineno}") from error
+        if any(isinstance(node, ast.Await) for node in ast.walk(tree)):
+            raise OverridesError(f"{where}: write the sync code; the generator awaits the calls for the async mixin")
+        if name not in {_called(call) for call in bot_calls(tree)}:
+            raise OverridesError(f"{where}: the example must call bot.{name}(...)")
+
+
 def _check_duplicate_keys(node: yaml.Node) -> None:
     if isinstance(node, yaml.MappingNode):
         seen: set[object] = set()
@@ -376,6 +419,7 @@ def decode(data: bytes | str) -> Overrides:
     _check_errors(overrides.errors)
     _check_shortcuts(overrides.shortcuts, {error.name for error in overrides.errors})
     _check_properties(overrides.properties)
+    _check_examples(overrides.examples)
     return overrides
 
 

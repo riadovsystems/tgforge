@@ -115,31 +115,47 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def split_example(doc: str | None) -> tuple[str, str]:
     """A generated method or shortcut docstring (DEC-119), cleaned as :func:`inspect.cleandoc` does, without its
-    ``Example::`` block, and the block's code dedented; ``""`` for the code when there is none."""
+    ``Example::`` block, and the block's code dedented; ``""`` for the code when there is none. A hand-written example
+    (DEC-129) may hold blank lines (after an import)."""
     lines = inspect.cleandoc(doc or "").splitlines()
     if "Example::" not in lines:
         return "\n".join(lines), ""
     start = lines.index("Example::")
     end = start + 2
-    while end < len(lines) and lines[end].startswith("    "):
+    while end < len(lines) and (
+        lines[end].startswith("    ") or (not lines[end] and end + 1 < len(lines) and lines[end + 1].startswith("    "))
+    ):
         end += 1
     code = "\n".join(line[4:] for line in lines[start + 2 : end])
     return "\n".join(lines[:start] + lines[end + 1 :]), code
 
 
 def awaited_alike(sync_code: str, async_code: str) -> bool:
-    """Whether ``async_code`` is ``sync_code`` with each statement's call awaited (DEC-119), however either is
-    wrapped. Both empty (no example) count as alike."""
+    """Whether ``async_code`` is ``sync_code`` with every ``bot.<method>(...)`` call awaited and nothing else
+    (DEC-119, DEC-129), however either is wrapped. Both empty (no example) count as alike."""
     if not async_code:
         return not sync_code
     wrapped = ast.parse(f"async def _():\n{textwrap.indent(async_code, '    ')}").body[0]
     assert isinstance(wrapped, ast.AsyncFunctionDef)
-    statements: list[ast.stmt] = []
-    for statement in wrapped.body:
-        if not (isinstance(statement, ast.Expr) and isinstance(statement.value, ast.Await)):
-            return False
-        statements.append(ast.Expr(statement.value.value))
-    return ast.dump(ast.Module(statements, [])) == ast.dump(ast.parse(sync_code))
+    awaited = [node.value for node in ast.walk(wrapped) if isinstance(node, ast.Await)]
+    # codegen.overrides.bot_calls, not imported: this conftest also runs in inner sessions without codegen
+    bot_calls = [
+        node
+        for node in ast.walk(wrapped)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and isinstance(node.func.value, ast.Name)
+        and node.func.value.id == "bot"
+    ]
+    if not awaited or {id(node) for node in awaited} != {id(node) for node in bot_calls}:
+        return False
+
+    class Unawait(ast.NodeTransformer):
+        def visit_Await(self, node: ast.Await) -> ast.AST:
+            return self.visit(node.value)
+
+    plain = Unawait().visit(ast.Module(wrapped.body, []))
+    return ast.dump(plain) == ast.dump(ast.parse(sync_code))
 
 
 def run_pyright(*paths: Path) -> subprocess.CompletedProcess[str]:

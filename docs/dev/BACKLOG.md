@@ -712,7 +712,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     building the smallest valid value of its return type, checking that a generated example made exactly its own call
     and nothing else, `tests/test_docstring_calls.py` over the examples, the uncovered parameter failing generation, and
     the reproducibility test. (DEC-128)
-  - [ ] Hand-written examples for the common methods and shortcuts (DEC-119): an `examples` section in `overrides.yaml`
+  - [x] Hand-written examples for the common methods and shortcuts (DEC-119): an `examples` section in `overrides.yaml`
     (method or shortcut name → a short code block, several lines allowed, e.g. a keyboard built with
     `tgforge.utils.keyboards` before `send_message`) replacing the generated example; the generator checks each name
     against the spec and the shortcuts, rejects an unknown name and an example that does not call its own method (other
@@ -722,7 +722,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `answer_callback`, `answer_inline`, `copy`, `forward` (the list in DEC-119 may grow later without a new DEC).
     Regenerate. Verified by the example-execution test of the previous item covering them (each makes its own call,
     among any others) (files for `InputFile("photo.jpg")` created in a temporary directory), schema tests of the new
-    section (unknown name, an example not calling its method), and the reproducibility test.
+    section (unknown name, an example not calling its method), and the reproducibility test. (DEC-129)
   - [ ] Offline reference `python -m tgforge doc <name>`: `src/tgforge/__main__.py` (stdlib `argparse`), reading the
     installed code only (signatures by `inspect`, docstrings), so it always matches the installed version. `<name>` is a
     method or shortcut (`send_message`, also `sendMessage`), a bot member (`run_polling`, `broadcast`), a type

@@ -4708,3 +4708,49 @@ mixins compare the docstrings without the example and the examples modulo `await
 with names in variables, opaque with literal values; required parameters only (`bot.send_message(text="Hello")` and
 `bot.edit_message_text(text="Hello")` would be examples Telegram rejects); parsing every "required if" clause (most
 name a situation, not a parameter); a file path for uploads (`InputFile("photo.jpg")`, fails when run).
+
+## DEC-129. Hand-written examples: sync code in `overrides.yaml`, awaited by the AST, payloads in scope — `active`
+
+Stage 8 item "Hand-written examples for the common methods and shortcuts" (DEC-119). Builds on DEC-128.
+
+**Section.** `examples` in `spec/overrides.yaml` maps a method or shortcut name (snake_case, as on the bot:
+`send_message`, `reply_to`) to a YAML literal block of **sync** code. `codegen.overrides` checks what needs no spec: a
+snake_case name; the code starts unindented on its first line, has no tabs and no trailing spaces, parses as Python,
+holds no `await` and calls `bot.<name>(...)` somewhere (other calls are allowed: send first, then edit).
+`codegen.generator.example_overrides` checks the name against the spec's methods and the shortcuts of the same file
+(an unknown name fails generation). The block replaces the generated `Example::` in both mixins.
+
+**Async variant.** `written_example` inserts `await ` before every `bot.<name>(...)` call found in the AST (by line and
+UTF-8 column, so nested calls and calls inside `if` blocks are covered); other calls (`keyboards.button(...)`,
+`html.bold(...)`) stay as written. A line wider than the example's column allows (108, DEC-128), sync or async, fails
+generation; ruff-format cleanliness of both variants stays a test (`test_examples_are_ruff_format_clean`), not a
+generator rule. Blank lines are allowed inside the block (ruff wants one after an import); the docstring keeps them
+empty.
+
+**What an example may assume.** Like the generated examples: the Bot API types and `InputFile` without imports
+(as in the rest of the docstrings). In addition, the handler payloads `message`, `callback_query` and `inline_query`,
+as if written inside a handler: the common methods are called there, and a literal `callback_query_id` would teach
+the wrong thing. `tgforge.utils` modules are imported in the example (`from tgforge.utils import keyboards`), because
+an agent copying it would not guess where `keyboards` lives. Arguments by keyword as in DEC-128 (`text=` too, unlike
+the README's positional style), full names (DEC-081 / DEC-121), realistic values: `parse_mode="HTML"` with markup,
+keyboards from `tgforge.utils.keyboards`, a negative supergroup id (`-1001234567890`) for group actions, uploads by
+path (`InputFile("photo.jpg")`) next to reuse by `file_id`, an album of three items (2–10, the generated one-item call
+is not valid).
+
+**List.** `send_message`, `send_photo`, `send_document`, `send_media_group`, `edit_message_text`, `delete_message`,
+`answer_callback_query`, `get_chat_member`, `set_my_commands`, `ban_chat_member`, `reply_to`, `answer_to`,
+`edit_text`, `delete`, `answer_callback`, `answer_inline`, `copy`, `forward` (DEC-119's list; it may grow without a
+new DEC, the test `COMMON` set holds the minimum).
+
+**Checks.** `tests/test_method_examples.py` runs every example of both mixins against `MockBot` / `AsyncMockBot` in a
+temporary working directory where the files named by `InputFile("…")` exist; a generated example makes exactly its
+own call, a hand-written one its own call among any others; the hand-written album sends 2–10 items; the docstring
+code equals the section's code (sync) and its awaited form (async). `awaited_alike` (tests) now compares any
+statements: every `bot.` call awaited, nothing else, and the rest identical. Schema tests cover each rejection above
+and the unknown name. `test_empty_shortcuts_render_no_shortcuts` compares the committed module with a render that has
+the methods' hand-written examples.
+
+**Rejected.** Writing both variants by hand (they drift; the `await` is mechanical); a textual `bot.` → `await bot.`
+replacement (would hit strings and comments); running ruff inside the generator (the generator stays free of
+subprocesses; the test catches a format difference); names without imports for `tgforge.utils` (`keyboards`
+unexplained).

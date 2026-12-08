@@ -411,3 +411,97 @@ properties:
     doc: >-
       The payload of a /start <payload> text (/start@name <payload> too), as sent and stripped; None for any other
       message, a /start without a payload included. A link with a payload is made by bot.deep_link().
+
+# Hand-written usage examples (DEC-119, DEC-129): method or shortcut name (snake_case) -> code that replaces the
+# generated Example:: of its docstring. Write the sync code; the async mixin gets `await` before every bot.<name>(...)
+# call. The code must call bot.<name>(...); it may make other calls too (send first, then edit). It runs in the tests
+# against MockBot with the Bot API types, InputFile and the handler payloads `message`, `callback_query` and
+# `inline_query` in scope, like the generated examples; tgforge.utils modules are imported in the example itself.
+# Arguments by keyword as in the generated examples (DEC-128); full names (DEC-081); ruff-format-clean at width 108.
+examples:
+  send_message: |
+    from tgforge.utils import keyboards
+
+    markup = keyboards.inline_keyboard(
+        [keyboards.button("Yes", data="vote:yes"), keyboards.button("No", data="vote:no")], columns=2
+    )
+    bot.send_message(
+        text="<b>Do you like green tea?</b>", chat_id=123456789, parse_mode="HTML", reply_markup=markup
+    )
+  send_photo: |
+    bot.send_photo(
+        photo=InputFile("photo.jpg"), chat_id=123456789, caption="<b>Sunset</b> over the bay", parse_mode="HTML"
+    )
+    bot.send_photo(photo="AgACAgIAAxkBAAIBOWZ", chat_id=123456789)  # the file_id of a photo sent before
+  send_document: |
+    bot.send_document(document=InputFile("report.pdf"), chat_id=123456789, caption="Monthly report")
+    csv = InputFile(b"id,name\n1,Green tea\n", filename="teas.csv")  # contents made in memory
+    bot.send_document(document=csv, chat_id=123456789, protect_content=True)
+  send_media_group: |
+    bot.send_media_group(
+        chat_id=123456789,
+        media=[
+            InputMediaPhoto(media=InputFile("day1.jpg"), caption="Our trip, day 1"),
+            InputMediaPhoto(media=InputFile("day2.jpg")),
+            InputMediaPhoto(media="AgACAgIAAxkBAAIBOWZ"),  # the file_id of a photo sent before
+        ],
+    )
+  edit_message_text: |
+    sent = bot.send_message(text="Processing your order...", chat_id=123456789)
+    bot.edit_message_text(
+        chat_id=123456789, message_id=sent.message_id, text="Order <b>#1042</b> is confirmed", parse_mode="HTML"
+    )
+  delete_message: |
+    sent = bot.send_message(text="Uploading...", chat_id=123456789)
+    bot.delete_message(chat_id=123456789, message_id=sent.message_id)
+  answer_callback_query: |
+    bot.answer_callback_query(callback_query_id=callback_query.id, text="Added to cart")
+  get_chat_member: |
+    member = bot.get_chat_member(chat_id=-1001234567890, user_id=987654321)
+    if member.status in ("creator", "administrator"):
+        bot.send_message(text="Welcome, admin!", chat_id=-1001234567890)
+  set_my_commands: |
+    bot.set_my_commands(
+        commands=[
+            BotCommand(command="start", description="Start the bot"),
+            BotCommand(command="help", description="What the bot can do"),
+        ],
+        scope=BotCommandScopeAllPrivateChats(),
+    )
+  ban_chat_member: |
+    import time
+
+    bot.ban_chat_member(chat_id=-1001234567890, user_id=987654321, until_date=int(time.time()) + 86400)
+  reply_to: |
+    from tgforge.utils import keyboards
+
+    days = keyboards.reply_keyboard(["Today", "Tomorrow"], columns=2, resize_keyboard=True)
+    bot.reply_to(message, text="When should we deliver?", reply_markup=days)
+  answer_to: |
+    from tgforge.utils import html
+
+    name = message.from_user.first_name if message.from_user else "there"  # html.bold() escapes it
+    bot.answer_to(message, text=f"Hello, {html.bold(name)}!", parse_mode="HTML")
+  edit_text: |
+    from tgforge.utils import keyboards
+
+    sent = bot.reply_to(message, text="Searching flights...")
+    markup = keyboards.inline_keyboard([keyboards.button("Book", data="book:LH123")])
+    bot.edit_text(sent, text="Found <b>3</b> flights", parse_mode="HTML", reply_markup=markup)
+  delete: |
+    bot.delete(message)
+    bot.answer_to(message, text="Deleted: never send a password in a chat.")
+  answer_callback: |
+    bot.answer_callback(callback_query, text="Sorry, this offer has expired", show_alert=True)
+  answer_inline: |
+    article = InlineQueryResultArticle(
+        id="tea-1",
+        title=f"Tea for {inline_query.query!r}",
+        input_message_content=InputTextMessageContent(message_text="Try <b>green tea</b>", parse_mode="HTML"),
+    )
+    bot.answer_inline(inline_query, results=[article], cache_time=60, is_personal=True)
+  copy: |
+    copied = bot.copy(message, chat_id=-1001234567890)  # no "Forwarded from"; returns only the new id
+    bot.answer_to(message, text=f"Posted to the channel as message {copied.message_id}")
+  forward: |
+    bot.forward(message, chat_id=-1001234567890)  # to the support group, with "Forwarded from"

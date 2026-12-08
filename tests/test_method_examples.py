@@ -1,9 +1,11 @@
-"""The generated ``Example::`` of every method and shortcut (DEC-119, DEC-128): the value rules, the generation
-errors, the formatting, and every example run against ``MockBot`` / ``AsyncMockBot`` making exactly its own call."""
+"""The ``Example::`` of every method and shortcut (DEC-119, DEC-128, DEC-129): the value rules, the generation
+errors, the formatting, the hand-written examples of ``overrides.yaml``, and every example run against ``MockBot`` /
+``AsyncMockBot``: a generated one making exactly its own call, a hand-written one its own call among any others."""
 
 from __future__ import annotations
 
 import asyncio
+import re
 import subprocess
 import sys
 import textwrap
@@ -26,6 +28,7 @@ from codegen.generator import (
     python_name,
     render,
     snake_case,
+    written_example,
 )
 from codegen.overrides import Overrides
 from codegen.overrides import load as load_overrides
@@ -219,6 +222,30 @@ SHORTCUT_OBJECTS = {
     for shortcut in OVERRIDES.shortcuts
 }
 METHODS = {python_name(method.name): method for method in SPEC.methods}
+WRITTEN = set(OVERRIDES.examples)
+# The handler payloads a hand-written example may use as if written inside a handler (DEC-129).
+PAYLOADS = ("Message", "CallbackQuery", "InlineQuery")
+# The common methods and shortcuts DEC-119 gives a hand-written example (the list may grow).
+COMMON = {
+    "send_message",
+    "send_photo",
+    "send_document",
+    "send_media_group",
+    "edit_message_text",
+    "delete_message",
+    "answer_callback_query",
+    "get_chat_member",
+    "set_my_commands",
+    "ban_chat_member",
+    "reply_to",
+    "answer_to",
+    "edit_text",
+    "delete",
+    "answer_callback",
+    "answer_inline",
+    "copy",
+    "forward",
+}
 BY_NAME = {typedef.name: typedef for typedef in SPEC.types}
 MEMBERS = [name for name in vars(Methods) if not name.startswith("_")]
 
@@ -229,7 +256,8 @@ def test_every_method_and_shortcut_has_an_example() -> None:
         for mixin in (Methods, AsyncMethods):
             _, code = split_example(getattr(mixin, name).__doc__)
             assert code, f"{mixin.__name__}.{name}"
-            assert code.startswith("await bot." if mixin is AsyncMethods else "bot."), name
+            if name not in WRITTEN:
+                assert code.startswith("await bot." if mixin is AsyncMethods else "bot."), name
 
 
 def smallest(ref: TypeRef, stack: tuple[str, ...] = ()) -> Any:
@@ -251,38 +279,104 @@ def smallest(ref: TypeRef, stack: tuple[str, ...] = ()) -> Any:
     }
 
 
-def _prepared(bot: MockBot | AsyncMockBot, name: str) -> dict[str, Any]:
-    """Set the answer of the method ``name`` calls and build the namespace its example runs in."""
+def _payload(target: str) -> Any:
+    value = smallest(TypeName(name=target))
+    return msgspec.convert(value, getattr(tgforge.types, target), dec_hook=tgforge.types.dec_hook)
+
+
+INPUT_FILE_PATH = re.compile(r'InputFile\("([^"]+)"\)')
+
+
+def _prepared(bot: MockBot | AsyncMockBot, name: str, code: str, directory: Path) -> dict[str, Any]:
+    """Set the answer of the method ``name`` calls and build the namespace its example runs in; the files an example
+    uploads by path (``InputFile("photo.jpg")``) are created in ``directory``, the working directory of the test."""
     method = METHODS[SHORTCUT_METHODS.get(name, name)]
     bot.set_answer(python_name(method.name), smallest(method.returns))
     namespace: dict[str, Any] = {name: getattr(tgforge.types, name) for name in tgforge.types.__all__}
     namespace |= {"bot": bot, "InputFile": InputFile}
-    if name in SHORTCUT_OBJECTS:
-        target = SHORTCUT_OBJECTS[name]
-        value = smallest(TypeName(name=target))
-        namespace[snake_case(target)] = msgspec.convert(
-            value, getattr(tgforge.types, target), dec_hook=tgforge.types.dec_hook
-        )
+    targets = {SHORTCUT_OBJECTS[name]} if name in SHORTCUT_OBJECTS else set[str]()
+    if name in WRITTEN:
+        targets.update(PAYLOADS)
+    namespace |= {snake_case(target): _payload(target) for target in targets}
+    for path in INPUT_FILE_PATH.findall(code):
+        (directory / path).write_bytes(b"example")
     return namespace
 
 
+def _check_calls(bot: MockBot | AsyncMockBot, name: str) -> None:
+    made = [call.method for call in bot.calls]
+    if name in WRITTEN:
+        assert SHORTCUT_METHODS.get(name, name) in made, made
+    else:
+        assert made == [SHORTCUT_METHODS.get(name, name)]
+
+
 @pytest.mark.parametrize("name", MEMBERS)
-def test_example_runs_on_mock_bot(name: str) -> None:
+def test_example_runs_on_mock_bot(name: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(tmp_path)
     bot = MockBot()
-    namespace = _prepared(bot, name)
     _, code = split_example(getattr(Methods, name).__doc__)
-    exec(code, namespace)  # noqa: S102 - generated example code
-    assert [call.method for call in bot.calls] == [SHORTCUT_METHODS.get(name, name)]
+    namespace = _prepared(bot, name, code, tmp_path)
+    exec(code, namespace)  # noqa: S102 - example code of the generated docstrings
+    _check_calls(bot, name)
 
 
 @pytest.mark.parametrize("name", MEMBERS)
-def test_example_runs_on_async_mock_bot(name: str) -> None:
+def test_example_runs_on_async_mock_bot(name: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(tmp_path)
     bot = AsyncMockBot()
-    namespace = _prepared(bot, name)
     _, code = split_example(getattr(AsyncMethods, name).__doc__)
-    exec(f"async def _example():\n{textwrap.indent(code, '    ')}", namespace)  # noqa: S102 - generated example code
+    namespace = _prepared(bot, name, code, tmp_path)
+    exec(f"async def _example():\n{textwrap.indent(code, '    ')}", namespace)  # noqa: S102 - example code
     asyncio.run(namespace["_example"]())
-    assert [call.method for call in bot.calls] == [SHORTCUT_METHODS.get(name, name)]
+    _check_calls(bot, name)
+
+
+def test_the_common_methods_have_hand_written_examples() -> None:
+    assert COMMON <= WRITTEN
+    for name in WRITTEN:
+        for mixin in (Methods, AsyncMethods):
+            _, code = split_example(getattr(mixin, name).__doc__)
+            written = OVERRIDES.examples[name].rstrip("\n")
+            assert code == "\n".join(written_example(name, written, sync=mixin is Methods)), name
+
+
+def test_send_media_group_example_sends_two_to_ten_items(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The generated call is not valid as is (a one-item album, DEC-128); the hand-written one is."""
+    monkeypatch.chdir(tmp_path)
+    bot = MockBot()
+    _, code = split_example(Methods.send_media_group.__doc__)
+    exec(code, _prepared(bot, "send_media_group", code, tmp_path))  # noqa: S102 - example code
+    (call,) = bot.calls
+    assert 2 <= len(call.params["media"]) <= 10
+
+
+def test_written_example_awaits_only_the_bot_calls() -> None:
+    code = 'from tgforge.utils import keyboards\n\nsent = bot.f(x=keyboards.button("A", data="a"))\nbot.g(bot.h(), y=1)'
+    assert written_example("f", code, sync=True) == code.split("\n")
+    assert written_example("f", code, sync=False) == [
+        "from tgforge.utils import keyboards",
+        "",
+        'sent = await bot.f(x=keyboards.button("A", data="a"))',
+        "await bot.g(await bot.h(), y=1)",
+    ]
+    assert written_example("f", 'bot.f(text="Привіт")', sync=False) == ['await bot.f(text="Привіт")']
+
+
+def test_written_example_too_long_fails() -> None:
+    line = f'bot.f(text="{"x" * (WIDTH - 15)}")'
+    assert written_example("f", line, sync=True) == [line]
+    with pytest.raises(GenerationError, match=r"examples\.f: example line too long \(async\)"):
+        written_example("f", line, sync=False)
+
+
+def test_unknown_example_name_fails_generation() -> None:
+    method = Method(name="sendNode", description="Returns True on success.", parameters=(), returns=BOOLEAN)
+    with pytest.raises(GenerationError, match=r"examples\.send_nothing: not a Bot API method or a shortcut"):
+        render(_spec_with(method), Overrides(examples={"send_nothing": "bot.send_nothing()"}))
+    files = render(_spec_with(method), Overrides(examples={"send_node": "bot.send_node()  # written"}))
+    assert b"bot.send_node()  # written" in files["methods.py"]
+    assert b"await bot.send_node()  # written" in files["methods.py"]
 
 
 def test_examples_are_ruff_format_clean(tmp_path: Path) -> None:

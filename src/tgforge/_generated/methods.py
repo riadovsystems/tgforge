@@ -4,8 +4,8 @@
 
 Each method takes the parameters of the docs, builds the request with wire names, leaves out ``None`` values and returns
 ``_call(method, params, return_type)`` (awaited in the async mixin), which the transport implements. Both mixins have
-the same methods, signatures and docstrings; each docstring holds an ``Example::`` call, awaited in the async mixin
-(DEC-119).
+the same methods, signatures and docstrings; each docstring holds an ``Example::``, generated or hand-written in
+``overrides.yaml``, its bot calls awaited in the async mixin (DEC-119, DEC-129).
 
 ``DEFAULTABLE``, ``DEFAULTABLE_FIELDS`` and ``PARSE_MODE_ENTITIES`` say where the bot's defaults (``Bot(parse_mode=…)``
 and the like) fill a parameter that a call leaves out (DEC-084); ``RATE_LIMITED_METHODS`` are the calls
@@ -643,7 +643,14 @@ class Methods:
 
         Example::
 
-            bot.send_message(text="Hello", chat_id=123456789)
+            from tgforge.utils import keyboards
+
+            markup = keyboards.inline_keyboard(
+                [keyboards.button("Yes", data="vote:yes"), keyboards.button("No", data="vote:no")], columns=2
+            )
+            bot.send_message(
+                text="<b>Do you like green tea?</b>", chat_id=123456789, parse_mode="HTML", reply_markup=markup
+            )
 
         https://core.telegram.org/bots/api#sendmessage
         """
@@ -1050,7 +1057,10 @@ class Methods:
 
         Example::
 
-            bot.send_photo(photo="AgACAgIAAxkBAAIBOWZ", chat_id=123456789)
+            bot.send_photo(
+                photo=InputFile("photo.jpg"), chat_id=123456789, caption="<b>Sunset</b> over the bay", parse_mode="HTML"
+            )
+            bot.send_photo(photo="AgACAgIAAxkBAAIBOWZ", chat_id=123456789)  # the file_id of a photo sent before
 
         https://core.telegram.org/bots/api#sendphoto
         """
@@ -1595,7 +1605,9 @@ class Methods:
 
         Example::
 
-            bot.send_document(document="AgACAgIAAxkBAAIBOWZ", chat_id=123456789)
+            bot.send_document(document=InputFile("report.pdf"), chat_id=123456789, caption="Monthly report")
+            csv = InputFile(b"id,name\\n1,Green tea\\n", filename="teas.csv")  # contents made in memory
+            bot.send_document(document=csv, chat_id=123456789, protect_content=True)
 
         https://core.telegram.org/bots/api#senddocument
         """
@@ -2813,7 +2825,14 @@ class Methods:
 
         Example::
 
-            bot.send_media_group(chat_id=123456789, media=[InputMediaAudio(media="AgACAgIAAxkBAAIBOWZ")])
+            bot.send_media_group(
+                chat_id=123456789,
+                media=[
+                    InputMediaPhoto(media=InputFile("day1.jpg"), caption="Our trip, day 1"),
+                    InputMediaPhoto(media=InputFile("day2.jpg")),
+                    InputMediaPhoto(media="AgACAgIAAxkBAAIBOWZ"),  # the file_id of a photo sent before
+                ],
+            )
 
         https://core.telegram.org/bots/api#sendmediagroup
         """
@@ -3583,7 +3602,9 @@ class Methods:
 
         Example::
 
-            bot.ban_chat_member(chat_id=123456789, user_id=987654321)
+            import time
+
+            bot.ban_chat_member(chat_id=-1001234567890, user_id=987654321, until_date=int(time.time()) + 86400)
 
         https://core.telegram.org/bots/api#banchatmember
         """
@@ -4313,7 +4334,9 @@ class Methods:
 
         Example::
 
-            bot.get_chat_member(chat_id=123456789, user_id=987654321)
+            member = bot.get_chat_member(chat_id=-1001234567890, user_id=987654321)
+            if member.status in ("creator", "administrator"):
+                bot.send_message(text="Welcome, admin!", chat_id=-1001234567890)
 
         https://core.telegram.org/bots/api#getchatmember
         """
@@ -4667,7 +4690,7 @@ class Methods:
 
         Example::
 
-            bot.answer_callback_query(callback_query_id="4382bfdwdsb323b2d9")
+            bot.answer_callback_query(callback_query_id=callback_query.id, text="Added to cart")
 
         https://core.telegram.org/bots/api#answercallbackquery
         """
@@ -4914,7 +4937,13 @@ class Methods:
 
         Example::
 
-            bot.set_my_commands(commands=[BotCommand(command="example", description="example")])
+            bot.set_my_commands(
+                commands=[
+                    BotCommand(command="start", description="Start the bot"),
+                    BotCommand(command="help", description="What the bot can do"),
+                ],
+                scope=BotCommandScopeAllPrivateChats(),
+            )
 
         https://core.telegram.org/bots/api#setmycommands
         """
@@ -6126,7 +6155,10 @@ class Methods:
 
         Example::
 
-            bot.edit_message_text(chat_id=123456789, message_id=42, text="Hello")
+            sent = bot.send_message(text="Processing your order...", chat_id=123456789)
+            bot.edit_message_text(
+                chat_id=123456789, message_id=sent.message_id, text="Order <b>#1042</b> is confirmed", parse_mode="HTML"
+            )
 
         https://core.telegram.org/bots/api#editmessagetext
         """
@@ -6737,7 +6769,8 @@ class Methods:
 
         Example::
 
-            bot.delete_message(chat_id=123456789, message_id=42)
+            sent = bot.send_message(text="Uploading...", chat_id=123456789)
+            bot.delete_message(chat_id=123456789, message_id=sent.message_id)
 
         https://core.telegram.org/bots/api#deletemessage
         """
@@ -8052,7 +8085,10 @@ class Methods:
 
         Example::
 
-            bot.reply_to(message, text="Hello")
+            from tgforge.utils import keyboards
+
+            days = keyboards.reply_keyboard(["Today", "Tomorrow"], columns=2, resize_keyboard=True)
+            bot.reply_to(message, text="When should we deliver?", reply_markup=days)
 
         Calls :meth:`send_message` (sendMessage): https://core.telegram.org/bots/api#sendmessage
         """
@@ -8199,7 +8235,10 @@ class Methods:
 
         Example::
 
-            bot.answer_to(message, text="Hello")
+            from tgforge.utils import html
+
+            name = message.from_user.first_name if message.from_user else "there"  # html.bold() escapes it
+            bot.answer_to(message, text=f"Hello, {html.bold(name)}!", parse_mode="HTML")
 
         Calls :meth:`send_message` (sendMessage): https://core.telegram.org/bots/api#sendmessage
         """
@@ -8281,7 +8320,11 @@ class Methods:
 
         Example::
 
-            bot.edit_text(message, text="Hello")
+            from tgforge.utils import keyboards
+
+            sent = bot.reply_to(message, text="Searching flights...")
+            markup = keyboards.inline_keyboard([keyboards.button("Book", data="book:LH123")])
+            bot.edit_text(sent, text="Found <b>3</b> flights", parse_mode="HTML", reply_markup=markup)
 
         Calls :meth:`edit_message_text` (editMessageText): https://core.telegram.org/bots/api#editmessagetext
         """
@@ -8489,6 +8532,7 @@ class Methods:
         Example::
 
             bot.delete(message)
+            bot.answer_to(message, text="Deleted: never send a password in a chat.")
 
         Calls :meth:`delete_message` (deleteMessage): https://core.telegram.org/bots/api#deletemessage
         """
@@ -8523,7 +8567,7 @@ class Methods:
 
         Example::
 
-            bot.answer_callback(callback_query)
+            bot.answer_callback(callback_query, text="Sorry, this offer has expired", show_alert=True)
 
         Calls :meth:`answer_callback_query` (answerCallbackQuery):
         https://core.telegram.org/bots/api#answercallbackquery
@@ -8561,9 +8605,12 @@ class Methods:
 
         Example::
 
-            bot.answer_inline(
-                inline_query, results=[InlineQueryResultCachedAudio(id="example", audio_file_id="example")]
+            article = InlineQueryResultArticle(
+                id="tea-1",
+                title=f"Tea for {inline_query.query!r}",
+                input_message_content=InputTextMessageContent(message_text="Try <b>green tea</b>", parse_mode="HTML"),
             )
+            bot.answer_inline(inline_query, results=[article], cache_time=60, is_personal=True)
 
         Calls :meth:`answer_inline_query` (answerInlineQuery): https://core.telegram.org/bots/api#answerinlinequery
         """
@@ -8698,7 +8745,7 @@ class Methods:
 
         Example::
 
-            bot.forward(message, chat_id=123456789)
+            bot.forward(message, chat_id=-1001234567890)  # to the support group, with "Forwarded from"
 
         Calls :meth:`forward_message` (forwardMessage): https://core.telegram.org/bots/api#forwardmessage
         """
@@ -8773,7 +8820,8 @@ class Methods:
 
         Example::
 
-            bot.copy(message, chat_id=123456789)
+            copied = bot.copy(message, chat_id=-1001234567890)  # no "Forwarded from"; returns only the new id
+            bot.answer_to(message, text=f"Posted to the channel as message {copied.message_id}")
 
         Calls :meth:`copy_message` (copyMessage): https://core.telegram.org/bots/api#copymessage
         """
@@ -9208,7 +9256,14 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_message(text="Hello", chat_id=123456789)
+            from tgforge.utils import keyboards
+
+            markup = keyboards.inline_keyboard(
+                [keyboards.button("Yes", data="vote:yes"), keyboards.button("No", data="vote:no")], columns=2
+            )
+            await bot.send_message(
+                text="<b>Do you like green tea?</b>", chat_id=123456789, parse_mode="HTML", reply_markup=markup
+            )
 
         https://core.telegram.org/bots/api#sendmessage
         """
@@ -9615,7 +9670,10 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_photo(photo="AgACAgIAAxkBAAIBOWZ", chat_id=123456789)
+            await bot.send_photo(
+                photo=InputFile("photo.jpg"), chat_id=123456789, caption="<b>Sunset</b> over the bay", parse_mode="HTML"
+            )
+            await bot.send_photo(photo="AgACAgIAAxkBAAIBOWZ", chat_id=123456789)  # the file_id of a photo sent before
 
         https://core.telegram.org/bots/api#sendphoto
         """
@@ -10160,7 +10218,9 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_document(document="AgACAgIAAxkBAAIBOWZ", chat_id=123456789)
+            await bot.send_document(document=InputFile("report.pdf"), chat_id=123456789, caption="Monthly report")
+            csv = InputFile(b"id,name\\n1,Green tea\\n", filename="teas.csv")  # contents made in memory
+            await bot.send_document(document=csv, chat_id=123456789, protect_content=True)
 
         https://core.telegram.org/bots/api#senddocument
         """
@@ -11378,7 +11438,14 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_media_group(chat_id=123456789, media=[InputMediaAudio(media="AgACAgIAAxkBAAIBOWZ")])
+            await bot.send_media_group(
+                chat_id=123456789,
+                media=[
+                    InputMediaPhoto(media=InputFile("day1.jpg"), caption="Our trip, day 1"),
+                    InputMediaPhoto(media=InputFile("day2.jpg")),
+                    InputMediaPhoto(media="AgACAgIAAxkBAAIBOWZ"),  # the file_id of a photo sent before
+                ],
+            )
 
         https://core.telegram.org/bots/api#sendmediagroup
         """
@@ -12148,7 +12215,9 @@ class AsyncMethods:
 
         Example::
 
-            await bot.ban_chat_member(chat_id=123456789, user_id=987654321)
+            import time
+
+            await bot.ban_chat_member(chat_id=-1001234567890, user_id=987654321, until_date=int(time.time()) + 86400)
 
         https://core.telegram.org/bots/api#banchatmember
         """
@@ -12882,7 +12951,9 @@ class AsyncMethods:
 
         Example::
 
-            await bot.get_chat_member(chat_id=123456789, user_id=987654321)
+            member = await bot.get_chat_member(chat_id=-1001234567890, user_id=987654321)
+            if member.status in ("creator", "administrator"):
+                await bot.send_message(text="Welcome, admin!", chat_id=-1001234567890)
 
         https://core.telegram.org/bots/api#getchatmember
         """
@@ -13236,7 +13307,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.answer_callback_query(callback_query_id="4382bfdwdsb323b2d9")
+            await bot.answer_callback_query(callback_query_id=callback_query.id, text="Added to cart")
 
         https://core.telegram.org/bots/api#answercallbackquery
         """
@@ -13483,7 +13554,13 @@ class AsyncMethods:
 
         Example::
 
-            await bot.set_my_commands(commands=[BotCommand(command="example", description="example")])
+            await bot.set_my_commands(
+                commands=[
+                    BotCommand(command="start", description="Start the bot"),
+                    BotCommand(command="help", description="What the bot can do"),
+                ],
+                scope=BotCommandScopeAllPrivateChats(),
+            )
 
         https://core.telegram.org/bots/api#setmycommands
         """
@@ -14699,7 +14776,10 @@ class AsyncMethods:
 
         Example::
 
-            await bot.edit_message_text(chat_id=123456789, message_id=42, text="Hello")
+            sent = await bot.send_message(text="Processing your order...", chat_id=123456789)
+            await bot.edit_message_text(
+                chat_id=123456789, message_id=sent.message_id, text="Order <b>#1042</b> is confirmed", parse_mode="HTML"
+            )
 
         https://core.telegram.org/bots/api#editmessagetext
         """
@@ -15316,7 +15396,8 @@ class AsyncMethods:
 
         Example::
 
-            await bot.delete_message(chat_id=123456789, message_id=42)
+            sent = await bot.send_message(text="Uploading...", chat_id=123456789)
+            await bot.delete_message(chat_id=123456789, message_id=sent.message_id)
 
         https://core.telegram.org/bots/api#deletemessage
         """
@@ -16639,7 +16720,10 @@ class AsyncMethods:
 
         Example::
 
-            await bot.reply_to(message, text="Hello")
+            from tgforge.utils import keyboards
+
+            days = keyboards.reply_keyboard(["Today", "Tomorrow"], columns=2, resize_keyboard=True)
+            await bot.reply_to(message, text="When should we deliver?", reply_markup=days)
 
         Calls :meth:`send_message` (sendMessage): https://core.telegram.org/bots/api#sendmessage
         """
@@ -16786,7 +16870,10 @@ class AsyncMethods:
 
         Example::
 
-            await bot.answer_to(message, text="Hello")
+            from tgforge.utils import html
+
+            name = message.from_user.first_name if message.from_user else "there"  # html.bold() escapes it
+            await bot.answer_to(message, text=f"Hello, {html.bold(name)}!", parse_mode="HTML")
 
         Calls :meth:`send_message` (sendMessage): https://core.telegram.org/bots/api#sendmessage
         """
@@ -16868,7 +16955,11 @@ class AsyncMethods:
 
         Example::
 
-            await bot.edit_text(message, text="Hello")
+            from tgforge.utils import keyboards
+
+            sent = await bot.reply_to(message, text="Searching flights...")
+            markup = keyboards.inline_keyboard([keyboards.button("Book", data="book:LH123")])
+            await bot.edit_text(sent, text="Found <b>3</b> flights", parse_mode="HTML", reply_markup=markup)
 
         Calls :meth:`edit_message_text` (editMessageText): https://core.telegram.org/bots/api#editmessagetext
         """
@@ -17076,6 +17167,7 @@ class AsyncMethods:
         Example::
 
             await bot.delete(message)
+            await bot.answer_to(message, text="Deleted: never send a password in a chat.")
 
         Calls :meth:`delete_message` (deleteMessage): https://core.telegram.org/bots/api#deletemessage
         """
@@ -17110,7 +17202,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.answer_callback(callback_query)
+            await bot.answer_callback(callback_query, text="Sorry, this offer has expired", show_alert=True)
 
         Calls :meth:`answer_callback_query` (answerCallbackQuery):
         https://core.telegram.org/bots/api#answercallbackquery
@@ -17148,9 +17240,12 @@ class AsyncMethods:
 
         Example::
 
-            await bot.answer_inline(
-                inline_query, results=[InlineQueryResultCachedAudio(id="example", audio_file_id="example")]
+            article = InlineQueryResultArticle(
+                id="tea-1",
+                title=f"Tea for {inline_query.query!r}",
+                input_message_content=InputTextMessageContent(message_text="Try <b>green tea</b>", parse_mode="HTML"),
             )
+            await bot.answer_inline(inline_query, results=[article], cache_time=60, is_personal=True)
 
         Calls :meth:`answer_inline_query` (answerInlineQuery): https://core.telegram.org/bots/api#answerinlinequery
         """
@@ -17285,7 +17380,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.forward(message, chat_id=123456789)
+            await bot.forward(message, chat_id=-1001234567890)  # to the support group, with "Forwarded from"
 
         Calls :meth:`forward_message` (forwardMessage): https://core.telegram.org/bots/api#forwardmessage
         """
@@ -17360,7 +17455,8 @@ class AsyncMethods:
 
         Example::
 
-            await bot.copy(message, chat_id=123456789)
+            copied = await bot.copy(message, chat_id=-1001234567890)  # no "Forwarded from"; returns only the new id
+            await bot.answer_to(message, text=f"Posted to the channel as message {copied.message_id}")
 
         Calls :meth:`copy_message` (copyMessage): https://core.telegram.org/bots/api#copymessage
         """

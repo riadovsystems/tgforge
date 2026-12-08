@@ -220,3 +220,40 @@ def test_shortcut_validation_errors(content: str, message: str) -> None:
 def test_duplicate_key_anywhere_fails() -> None:
     with pytest.raises(OverridesError, match="duplicate key 'name' on line 6"):
         decode("errors:\n" + _error() + "    name: Other\n")
+
+
+def test_committed_file_examples() -> None:
+    examples = load(OVERRIDES).examples
+    assert {"send_message", "send_media_group", "reply_to", "edit_text"} <= examples.keys()
+
+
+def test_example_decodes() -> None:
+    code = 'sent = bot.send_message(text="Hi", chat_id=1)\n\nbot.edit_message_text(text="Bye")\n'
+    lines = code.split("\n")[:-1]
+    content = "examples:\n  edit_message_text: |\n" + "".join(f"    {line}\n" if line else "\n" for line in lines)
+    assert decode(content).examples == {"edit_message_text": code}
+
+
+def _example(name: str, *lines: str) -> str:
+    return f"examples:\n  {name}: |\n" + "".join(f"    {line}\n" for line in lines)
+
+
+@pytest.mark.parametrize(
+    ("content", "message"),
+    [
+        (_example("sendMessage", "bot.sendMessage()"), "examples.sendMessage: name must be a method or shortcut"),
+        (_example("send_message", 'bot.send_photo(photo="x")'), "must call bot.send_message(...)"),
+        (_example("send_message", 'send_message(text="x")'), "must call bot.send_message(...)"),
+        (_example("send_message", "bot.send_message("), "examples.send_message: not valid Python"),
+        (_example("send_message", "await bot.send_message()"), "write the sync code"),
+        ('examples:\n  send_message: "  bot.send_message()"\n', "the code must start on its first line, unindented"),
+        ("examples:\n  send_message: ''\n", "the code must start on its first line, unindented"),
+        (_example("send_message", "bot.send_message()  "), "no tabs and no trailing spaces"),
+        ("examples:\n  send_message: [1]\n", "got `array` - at `$.examples[...]`"),
+        ("examples:\n  send_message: a\n  send_message: b\n", "duplicate key 'send_message' on line 3"),
+    ],
+)
+def test_example_validation_errors(content: str, message: str) -> None:
+    with pytest.raises(OverridesError) as caught:
+        decode(content)
+    assert message in str(caught.value)

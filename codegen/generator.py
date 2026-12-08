@@ -28,6 +28,7 @@ from codegen.overrides import (
     Property,
     Shortcut,
     StructFill,
+    bot_calls,
     fills,
     targets,
 )
@@ -89,8 +90,10 @@ __all__ = [
     "error_parent",
     "example_call",
     "example_context",
+    "example_overrides",
     "example_parameters",
     "example_value",
+    "written_example",
     "main",
     "member_tags",
     "module_exports",
@@ -1006,6 +1009,7 @@ def _render_method(
     method: Method,
     aliases: dict[tuple[str, str], str],
     context: ExampleContext,
+    written: str | None = None,
     *,
     sync: bool,
     split: SplitPlan | None = None,
@@ -1046,7 +1050,11 @@ def _render_method(
     doc = _method_doc(method, ordered)
     if split is not None:
         doc = doc.replace(f"\n\n{docs_url(method.name)}", f"\n{_split_doc(split)}\n\n{docs_url(method.name)}")
-    doc = _with_example(doc, example_call(name, _example_arguments(method.name, ordered, context), sync=sync))
+    if written is None:
+        example = example_call(name, _example_arguments(method.name, ordered, context), sync=sync)
+    else:
+        example = written_example(name, written, sync=sync)
+    doc = _with_example(doc, example)
     return stubs + code[0] + docstring(doc, indent=8) + "".join(code[1:])
 
 
@@ -1274,10 +1282,37 @@ def _example_arguments(
     return arguments
 
 
+def example_overrides(spec: Spec, overrides: Overrides) -> dict[str, str]:
+    """The hand-written ``examples`` of ``overrides.yaml`` (DEC-119, DEC-129), checked against ``spec``: each name is
+    a Bot API method (snake_case) or a shortcut, else a :class:`GenerationError`. ``codegen.overrides`` has already
+    checked that each example is valid Python calling ``bot.<name>(...)``."""
+    known = {python_name(method.name) for method in spec.methods} | {shortcut.name for shortcut in overrides.shortcuts}
+    for name in overrides.examples:
+        if name not in known:
+            raise GenerationError(f"examples.{name}: not a Bot API method or a shortcut of overrides.yaml")
+    return {name: code.rstrip("\n") for name, code in overrides.examples.items()}
+
+
+def written_example(name: str, code: str, *, sync: bool) -> list[str]:
+    """The lines of the hand-written example ``code`` of ``name``: as written for the sync mixin; for the async one
+    with ``await`` before every ``bot.<method>(...)`` call, the other calls (``keyboards.button(...)``) untouched. A
+    line wider than the example's column allows (:data:`EXAMPLE_INDENT`) fails generation."""
+    lines = code.split("\n")
+    if not sync:
+        for call in sorted(bot_calls(ast.parse(code)), key=lambda node: (node.lineno, node.col_offset), reverse=True):
+            raw = lines[call.lineno - 1].encode("utf-8")  # col_offset counts UTF-8 bytes
+            lines[call.lineno - 1] = (raw[: call.col_offset] + b"await " + raw[call.col_offset :]).decode("utf-8")
+    width = LINE_LENGTH - EXAMPLE_INDENT
+    for line in lines:
+        if display_width(line) > width:
+            raise GenerationError(f"examples.{name}: example line too long ({'sync' if sync else 'async'}): {line!r}")
+    return lines
+
+
 def _with_example(doc: str, lines: list[str]) -> str:
     """``doc`` with the :data:`EXAMPLE_HEADING` block before its last paragraph (the docs link)."""
     head, _, link = doc.rpartition("\n\n")
-    block = "\n".join(f"    {line}" for line in lines)
+    block = "\n".join(f"    {line}" if line else "" for line in lines)
     return f"{head}\n\n{EXAMPLE_HEADING}\n\n{block}\n\n{link}"
 
 
@@ -1299,7 +1334,7 @@ def _import_block(module: str, names: Iterable[str]) -> str:
     return f"from {module} import (\n" + "".join(f"    {name},\n" for name in ordered) + ")\n"
 
 
-def _methods_class(spec: Spec, plans: list[ShortcutPlan], *, sync: bool) -> str:
+def _methods_class(spec: Spec, plans: list[ShortcutPlan], examples: dict[str, str], *, sync: bool) -> str:
     """The mixin class with ``_call``, one method per spec method in docs order, then the shortcuts (DEC-036)."""
     aliases = {(a.owner, a.field): a.name for a in enum_aliases(spec)}
     call_doc = (
@@ -1355,9 +1390,11 @@ def _methods_class(spec: Spec, plans: list[ShortcutPlan], *, sync: bool) -> str:
             "        raise NotImplementedError\n",
         ]
     for method in spec.methods:
-        parts += ["\n", _render_method(method, aliases, context, sync=sync, split=split.get(method.name))]
+        written = examples.get(python_name(method.name))
+        parts += ["\n", _render_method(method, aliases, context, written, sync=sync, split=split.get(method.name))]
     for plan in plans:
-        parts += ["\n", _render_shortcut(plan, aliases, context, sync=sync, split=split.get(plan.method.name))]
+        written = examples.get(plan.name)
+        parts += ["\n", _render_shortcut(plan, aliases, context, written, sync=sync, split=split.get(plan.method.name))]
     return "".join(parts)
 
 
@@ -1656,7 +1693,8 @@ def _split_signatures(head: str, params: list[str], returns: str) -> tuple[str, 
     return stubs, implementation
 
 
-def _render_methods(spec: Spec, plans: list[ShortcutPlan]) -> str:
+def _render_methods(spec: Spec, plans: list[ShortcutPlan], examples: dict[str, str] | None = None) -> str:
+    examples = {} if examples is None else examples
     type_names = {t.name for t in spec.types}
     if clash := type_names & _METHODS_RESERVED:
         raise GenerationError(f"spec types clash with names used by methods.py: {sorted(clash)}")
@@ -1680,7 +1718,7 @@ def _render_methods(spec: Spec, plans: list[ShortcutPlan]) -> str:
             used_errors.update(plan.fallback.errors)
     if clash := used_errors & (type_names | _METHODS_RESERVED):
         raise GenerationError(f"error classes clash with names used by methods.py: {sorted(clash)}")
-    body = _methods_class(spec, plans, sync=True) + "\n\n" + _methods_class(spec, plans, sync=False)
+    body = _methods_class(spec, plans, examples, sync=True) + "\n\n" + _methods_class(spec, plans, examples, sync=False)
     uses_upload = UPLOAD_CLASS in used_types
     used_types -= HAND_WRITTEN_TYPES
     typing_names = ["Any", "Final"] + (["Literal"] if "Literal[" in body else [])
@@ -1693,7 +1731,8 @@ def _render_methods(spec: Spec, plans: list[ShortcutPlan]) -> str:
             "Each method takes the parameters of the docs, builds the request with wire names, leaves out ``None`` "
             "values and returns ``_call(method, params, return_type)`` (awaited in the async mixin), which the "
             "transport implements. Both mixins have the same methods, signatures and docstrings; each docstring "
-            "holds an ``Example::`` call, awaited in the async mixin (DEC-119).\n\n"
+            "holds an ``Example::``, generated or hand-written in ``overrides.yaml``, its bot calls awaited in the "
+            "async mixin (DEC-119, DEC-129).\n\n"
             "``DEFAULTABLE``, ``DEFAULTABLE_FIELDS`` and ``PARSE_MODE_ENTITIES`` say where the bot's defaults "
             "(``Bot(parse_mode=…)`` and the like) fill a parameter that a call leaves out (DEC-084); "
             "``RATE_LIMITED_METHODS`` are the calls ``rate_limit=True`` paces (DEC-085); ``SPLITTABLE`` and "
@@ -2335,6 +2374,7 @@ def _render_shortcut(
     plan: ShortcutPlan,
     aliases: dict[tuple[str, str], str],
     context: ExampleContext,
+    written: str | None = None,
     *,
     sync: bool,
     split: SplitPlan | None = None,
@@ -2410,8 +2450,11 @@ def _render_shortcut(
     if max(len(line) for part in [stubs, *code] for line in part.splitlines()) > LINE_LENGTH:
         raise GenerationError(f"shortcut {plan.name}: generated line too long")
     doc = _shortcut_doc(plan, obj, texts, unfilled, fallback_texts, split)
-    arguments = _example_arguments(plan.name, unfilled, context, (obj,))
-    doc = _with_example(doc, example_call(plan.name, arguments, sync=sync))
+    if written is None:
+        example = example_call(plan.name, _example_arguments(plan.name, unfilled, context, (obj,)), sync=sync)
+    else:
+        example = written_example(plan.name, written, sync=sync)
+    doc = _with_example(doc, example)
     return stubs + code[0] + docstring(doc, indent=8) + "".join(code[1:])
 
 
@@ -3463,7 +3506,7 @@ def render(spec: Spec, overrides: Overrides | None = None) -> dict[str, bytes]:
     overrides = Overrides() if overrides is None else overrides
     modules = {
         "enums.py": _render_enums(spec),
-        "methods.py": _render_methods(spec, shortcut_plans(spec, overrides)),
+        "methods.py": _render_methods(spec, shortcut_plans(spec, overrides), example_overrides(spec, overrides)),
         "types.py": _render_types(spec, property_plans(spec, overrides)),
     }
     if any(t.name == UPDATE_TYPE for t in spec.types):  # small test specs may have no Update; the real one has
