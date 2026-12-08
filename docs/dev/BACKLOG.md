@@ -508,7 +508,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     escapes once). Tags are the ones the Bot API docs list for `parse_mode="HTML"`; attribute values escaped with quotes.
     Public submodule with its own `__all__` (DEC-033). Verified by table-driven tests against the docs' tag list,
     escaping of `<`, `>`, `&`, `"`, nesting, and the package-surface test.
-  - [ ] Long text splitter (DEC-088, internal module): split a text into parts of at most N characters as Telegram counts
+  - [x] Long text splitter (DEC-088, DEC-105, internal module `tgforge._split`): split a text into parts of at most N characters as Telegram counts
     them (after entity parsing; the counting unit recorded in the DEC entry), cutting at a paragraph, else a sentence,
     else a word, else a character; a word or character cut ends the part with `...` and starts the next with `...`
     (counted in the limit); for `parse_mode="HTML"` tags open at a cut are closed at the end of the part and reopened at

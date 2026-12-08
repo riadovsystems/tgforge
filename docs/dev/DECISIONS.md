@@ -3685,3 +3685,37 @@ any `str` through. State data (DEC-069) is unchanged.
 on `Html` to escape the other side (`"a<" + bold(x)` silently escaping is surprising, and `str.join` / f-strings would
 still bypass it); escaping inside `bot.send_message` when the text is not `Html` (the library would have to guess the
 parse mode); helpers for the aliases (two names for one entity, ROADMAP "API rules").
+
+## DEC-105. Long-text splitter: UTF-16 units of the visible text, cuts at whitespace runs, HTML re-rendered — `active`
+
+Orchestrator decision (2026-12-08), item "Long text splitter" of stage 7. Details of DEC-088's "How it cuts"; the
+internal module `tgforge._split` (`split_text`, `split_html`, `split_entities`), pure functions for the `split=True`
+item.
+
+**Counting unit.** UTF-16 code units of the text after entity parsing (the visible text, never the markup): the unit
+of entity offsets, and at least the code point count, so a part that fits by it fits whatever Telegram counts. The
+markers `...` count in the limit; a limit below 8 (two markers and one astral character) is a `ValueError`.
+
+**Cuts.** Every cut is at a run of whitespace (`\s+`), which is dropped (Telegram trims a message's ends anyway), or
+between two code points (a surrogate pair is never split). Within the longest prefix that fits, the last run with two
+or more line breaks is taken (paragraph); else the last run that contains a line break or follows `.`, `!`, `?`, `…`
+(also `。！？`), maybe behind closing quotes or brackets (sentence); else, with room left for the end marker, the last
+run (word); else as many code points as fit (character). The last paragraph break wins even when a later sentence end
+would fill the part more: DEC-088's order, kept simple and predictable. Only word and character cuts add `...` (end of
+the part and start of the next).
+
+**HTML.** The markup is parsed into visible text and tag ranges (tags `<name …>` / `</name>`, case-insensitive; the
+four named references and every numerical one are one character; any other `<` or `&` is text). An unclosed tag, a
+closing tag that does not match the innermost open one, or a reference to a surrogate or beyond U+10FFFF is a
+`ValueError` (Telegram would reject the text). A text that fits is returned as given; otherwise each part is rendered
+again: text escaped as in DEC-104 (`&`, `<`, `>`), each tag covering part of it opened with its original opening tag
+(attributes kept) and closed as `</name>`, outer tags outside, tags left with no text in the part dropped. So no tag or
+character reference can be cut, and the markers stay outside every tag.
+
+**Entities.** Each entity is clipped to every part it covers (in UTF-16 units) and shifted by the part's start and the
+leading marker, a copy made with `msgspec.structs.replace`; an entity spanning a cut appears in both parts.
+
+**Rejected.** Cutting the original markup in place (needs tracking of every reference and tag boundary, and closing
+tags by hand anyway); keeping the whitespace at a cut in one of the parts (Telegram trims it, and it would count in the
+limit); a minimum fill before accepting a paragraph cut (a heuristic DEC-088 does not ask for); counting code points
+(below Telegram's entity unit for astral characters).
