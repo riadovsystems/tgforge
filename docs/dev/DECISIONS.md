@@ -3801,6 +3801,8 @@ checkers already expand `bool`); sending the effect, the suggested post or the r
 several paid posts, several replies to one message); carrying the media's own parameters to the text parts (they are
 not `sendMessage` parameters).
 
+→ pyright becomes a `dev` dependency with strict CI in stage 8, and the pyright test always runs (DEC-116).
+
 ## DEC-107. Keyboard helpers: keywords are the Bot API fields, `data` checked for 1-64 bytes, rows or a flat list — `active`
 
 Orchestrator decision (2026-12-08), item "Keyboard helpers" of stage 7. Details of DEC-095's `keyboards`.
@@ -4126,3 +4128,146 @@ passed everything else, which a test in the middle of the list cannot know); rec
 returned (two concurrent updates would both run); a periodic sweep thread or a size cap for stale windows (the
 in-order pruning bounds memory with no thread); throttling author-less updates by chat (not what "per user" says);
 leaving throttled callback queries unanswered (the client spins until it times out).
+
+## DEC-115. `tgforge.testing`: `MockBot` / `AsyncMockBot` subclass the bots; `calls`, `feed_*`, answers — `active`
+
+Maintainer decision (2026-12-08, option (a) of the stage 8 split).
+
+**Shape.** `MockBot(Bot)` and `AsyncMockBot(AsyncBot)` in the public module `tgforge.testing` (own `__all__`, DEC-033;
+not imported by `import tgforge`, like `tgforge.state.redis`). They are the real bots with every method, decorator and
+option, over an in-process fake transport with a fixed fake token: no request leaves the process. One flat object, as
+`bot` is in the library:
+
+```python
+from tgforge.testing import MockBot
+
+bot = MockBot()
+
+
+@bot.on_message(commands="start")
+def start(message):
+    bot.reply_to(message, "Hi")
+
+
+bot.feed_message("/start", user_id=1)
+assert bot.calls[-1].method == "send_message"
+assert bot.calls[-1].params["text"] == "Hi"
+```
+
+**Calls.** Every request through `_call` is recorded in order in `bot.calls` as `Call(method, params)`, `method` in
+snake_case (the name users call; shortcuts are recorded as the method they send), `params` as sent (bot defaults
+applied). **Answers.** `set_answer(method, result)` and `set_error(method, error)`; without one, `True`, a synthesized
+`Message` (chat and text from the params) or a `MessageId` where the return type allows, otherwise a `LookupError`
+naming `set_answer` (a silent placeholder would let a wrong test pass). **Updates.** `feed_message`,
+`feed_callback_query` and `feed_update` build plausible updates and dispatch them in the caller's thread / task, the
+handlers finished when the call returns; a handler exception without `on_error` is raised out of `feed_*`. Item
+details (keywords, the synthesized values) go to the items' DEC entries.
+
+**Reason.** Tests read like the bot they test; agents learn one object. `examples/` and the guide are run against it
+by replacing `tgforge.Bot` with `MockBot`.
+
+**Rejected.** (b) a separate fake Telegram passed as `transport=` (two objects and a token in every test); (c) a
+call recorder only (every test builds update JSON by hand).
+
+## DEC-116. Typing: `pyright[nodejs]` in `dev`, strict over `src/` and `examples/`, a `typecheck` job — `active`
+
+Maintainer decision (2026-12-08, option (a)). Replaces DEC-106's "no type checker is a dev dependency".
+
+`pyright[nodejs]` (the PyPI package with Node.js in a wheel, so `uv run pyright` works the same locally and in CI)
+joins the `dev` group; `[tool.pyright]` in `pyproject.toml` sets `strict` over `src/` and `examples/` and
+`pythonVersion = "3.11"`. `tests/` is not under strict except `tests/typing/`, snippet files with `assert_type` that pin
+the public typing contract. A `typecheck` job in `ci.yml` runs it on one Python version. Generated code is made clean
+by the generator (DEC-001), never by hand; a `# type: ignore` needs the pyright rule and the reason in a DEC entry.
+
+**Reason.** It is the checker users already run (Pylance in VS Code), and agents rely on what it reports.
+
+**Rejected.** (b) `basedpyright` (a fork with other rules than the users' Pylance); (c) a CI-only action (no check
+before a commit).
+
+## DEC-117. The guide for agents writing bots ships in the package: `python -m tgforge agents` — `active`
+
+Maintainer decision (2026-12-08, option (a)).
+
+The guide is `src/tgforge/AGENTS.md`, in the wheel, so it always matches the installed version; `python -m tgforge
+agents` prints it (`python -m tgforge agents > AGENTS.md` puts it into a bot project). It is the first part of
+`llms-full.txt` (DEC-118) and linked from the README. Its lists are generated blocks (DEC-120); its `python` blocks run
+against `MockBot` like the README's (DEC-066). The root `AGENTS.md` stays the guide for agents working on tgforge and
+points to it.
+
+**Reason.** An agent in a user's project never sees the repository's root file; one offline command gives it the
+right text for the installed version.
+
+**Rejected.** (b) a repository file only (needs a network and may not match the installed version); (c) replacing the
+root `AGENTS.md` (agents working on the library would read instructions for bot authors).
+
+## DEC-118. `llms.txt` (index) and `llms-full.txt` (all documentation in one file) at the repository root — `active`
+
+Maintainer decision (2026-12-08, option (a)).
+
+**Meaning of "full".** By the llmstxt.org convention `llms.txt` is the short index (summary plus links) and
+`llms-full.txt` is the whole documentation in one file. "Full" means all docs, not the complete raw spec: the
+per-parameter descriptions of ~170 methods would double the size for text agents rarely need, and
+`python -m tgforge doc <name>` gives them for the installed version. Both files start with a header line saying so.
+
+**Content.** `llms.txt`: title, one-paragraph summary, links to the guide, the README sections, `llms-full.txt` and
+`examples/`. `llms-full.txt`: the guide (DEC-117), every README section, then the reference: every method and shortcut
+with its signature and one-line description, every type with its fields, every named error with its hint, the
+conveniences with their options. Generated by `codegen/llms.py` as a step of `python -m codegen` (DEC-120),
+deterministic bytes, committed, covered by the CI freshness check. Links point to the GitHub repository until the docs
+site (stage 9), which publishes the same files. Not in the wheel (the guide and `doc` are there).
+
+**Rejected.** (b) every parameter description inline (~1 MB, a copy of the spec that does not fit a context window);
+(c) waiting for the docs site (agents need it before stage 9).
+
+## DEC-119. A usage example for every method and shortcut: generated, overridden for common ones — `active`
+
+Maintainer decision (2026-12-08, option (b): all methods, not only the common ones). Implements ROADMAP "API rules" 3
+("example"); `MaxLen` constraints (rule 2) stay out of stage 8.
+
+**Generated default.** The generator writes an `Example::` block for every method and shortcut of `Methods` /
+`AsyncMethods` (awaited on the async one): one call with the required parameters filled from a value table keyed by
+parameter name first, then by type (realistic literals: `chat_id=123456789`, `text="Hello"`, a `file_id` string for a
+file, the first value of a `Literal`, a required struct built from its own required fields; the table is fixed in the
+item's DEC entry), full parameter names (DEC-081). A required parameter no rule covers fails generation, so a new Bot
+API method gets an example the day it appears or a new rule.
+
+**Hand-written override.** An `examples` section in `overrides.yaml` (name → code block) replaces the default for the
+common methods and shortcuts; the generator checks the name and that the block calls its method.
+
+**Checks.** Every example, generated or hand-written, sync and async, runs in the tests against `MockBot` /
+`AsyncMockBot` (DEC-115) and must make its own call; `tests/test_docstring_calls.py` binds each call to the signature.
+
+**Reason.** Agents copy the example next to the method; generating the default keeps ~170 examples correct across Bot
+API versions, and the override spends human effort only where it pays.
+
+**Rejected.** (a) examples for ~15 methods only (the maintainer wants all); hand-writing all ~170 (template work that
+drifts with every Bot API release); (c) none.
+
+## DEC-120. One command regenerates every derived artifact; CI fails on any diff; lists in docs are generated — `active`
+
+Maintainer decision (2026-12-08).
+
+**Command.** `uv run --group dev python -m codegen` (`codegen/__main__.py`, on the existing codegen entry points, no new
+tool) regenerates, from the committed spec, `overrides.yaml` and code, without network: `src/tgforge/_generated/` (its
+docstring examples included, DEC-119), the generated blocks of the README and the guide (DEC-117), `llms.txt` /
+`llms-full.txt` (DEC-118), and any later derived file. Fetching and parsing the docs page stay separate commands
+(`codegen.fetch_docs`, `codegen.parser`): they touch the network or the recorded fixture, not the derived files.
+
+**Generated blocks.** In hand-written Markdown, every list that can be derived from code or spec is a marked block
+filled by the command: the options of `Bot(...)` / `AsyncBot(...)`, the filter arguments per decorator, the named
+errors with their hints, the convenience switches. Hand-written prose is kept for explanations only. The marker
+syntax is fixed in the item that adds it.
+
+**Freshness.** The CI `lint` job runs the command and fails on any diff or untracked file in the repository; the
+reproducibility test of DEC-021 is generalised to all derived files. Hand-written prose stays protected by tests: README
+and guide code is executed (DEC-066), docstring calls are bound to signatures, `examples/` run against `MockBot`, and a
+test checks that every public bot option and filter argument is mentioned in the README or the guide.
+
+**Later stages.** The docs site (stage 9) builds from the same sources and runs the same command first; the daily
+spec-update Action (stage 10) runs this one command after the parser and opens its PR with the result.
+
+**Reason.** Derived documentation can never go stale relative to the spec, the overrides or the code, and there is one
+thing to remember (documented in the root `AGENTS.md` and ROADMAP).
+
+**Rejected.** One command per artifact (one forgotten step leaves stale docs); hand-written option lists checked only by
+a mention test (lists drift in wording and defaults); a separate docs tool (a second entry point to keep in sync).

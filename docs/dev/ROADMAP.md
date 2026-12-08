@@ -35,8 +35,11 @@ src/tgforge/
   state/              bot.state(who); storages: memory / sqlite / redis (DEC-068 … DEC-072)
   filters.py          filter engine behind the decorator arguments (DEC-053)
   utils/              html, keyboards and pagination, broadcast report (DEC-095); initData later
-  testing.py          MockBot
-  __main__.py         CLI: python -m tgforge doc <method|type>
+  testing.py          MockBot / AsyncMockBot (DEC-115)
+  AGENTS.md           guide for agents writing bots, printed by python -m tgforge agents (DEC-117)
+  __main__.py         CLI: python -m tgforge doc <name> | agents
+codegen/__main__.py   python -m codegen: regenerates every derived file (DEC-120)
+llms.txt  llms-full.txt   generated index and all documentation in one file (DEC-118)
 tests/  examples/  docs/
 ```
 
@@ -90,13 +93,17 @@ DEC-081).
 
 ## For AI agents
 
-- `py.typed`, complete typing; pyright strict in CI over `src/` and `examples/`.
-- `llms.txt` and `llms-full.txt` generated from the spec (repository + docs site).
-- `AGENTS.md`: how to write a bot with tgforge, accepted patterns, what not to do.
+- `py.typed`, complete typing; pyright strict in CI over `src/` and `examples/` (DEC-116).
+- `llms.txt` and `llms-full.txt` generated from the spec, the README and the guide (repository + docs site, DEC-118).
+- A guide for agents writing bots, shipped in the package: how to write a bot with tgforge, accepted patterns, what
+  not to do (`python -m tgforge agents`, DEC-117).
 - `python -m tgforge doc send_message` — offline reference matching the installed version.
+- A usage example in the docstring of every method and shortcut, generated, hand-written for common ones (DEC-119).
 - Exceptions that say what to do (`ChatNotFound`: "the bot is not in the chat or the id is wrong; …").
-- `tgforge.testing.MockBot` — records calls; tests without network.
+- `tgforge.testing.MockBot` — records calls, feeds updates; tests without network (DEC-115).
 - `examples/` run in CI against `MockBot`.
+- One command, `python -m codegen`, regenerates every derived file; CI fails on any diff; lists in the docs are
+  generated (DEC-120).
 
 ## Updates and releases
 
@@ -123,7 +130,8 @@ publishes to PyPI via Trusted Publishing (DEC-002 for version numbers).
    (DEC-067 … DEC-072).
 7. **Conveniences** — state fixes (bot id in the key; the lazy `AsyncBot` lock withdrawn; DEC-082, DEC-097), then
    the core and everyday lists above (DEC-084 … DEC-096).
-8. **Agent experience** — `llms.txt`, `AGENTS.md` completed, CLI `doc`, `MockBot`, examples in CI.
+8. **Agent experience** — `MockBot`, pyright strict, docstring examples, CLI `doc`, `examples/` in CI, the guide for
+   agents, `llms.txt`, one regeneration command (DEC-115 … DEC-120).
 9. **Docs site** — MkDocs Material from docstrings + `llms.txt`.
 10. **Auto-update** — daily parser → PR; first generated release `X.Y.0`.
 11. **Pilot** — a real bot migrated; lessons → DECISIONS and API fixes.

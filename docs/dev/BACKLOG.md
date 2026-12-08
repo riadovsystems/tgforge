@@ -620,9 +620,161 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     requests equal stage 6's (ROADMAP requirement 7); an end-to-end test with public imports only: `Bot` and `AsyncBot`
     with defaults, a keyboard with pagination, an auto-answered callback, a safe edit, an album, a split reply, through
     `run_polling` over scripted `getUpdates` answers. Verified by the tests and `git status` clean after regenerating.
-- [ ] Stage 8 — agent experience.
-  - [ ] Split stage 8 into items: read ROADMAP, DECISIONS and the code of the previous stages; replace this
-    line with items (one focused change with tests each, ending in "Verified by …"), like stage 1 and 2.
+- [ ] Stage 8 — agent experience (DEC-115 … DEC-120; ROADMAP "For AI agents"; no docs site, no release).
+  - [x] Split stage 8 into items: maintainer decisions recorded in DEC-115 … DEC-120 and ROADMAP.
+  - [ ] Full parameter names in the docstrings (DEC-081 leftover): the examples and prose of every hand-written module
+    (`tgforge.context`, `tgforge.dispatcher`, `tgforge.bot`, `tgforge.router`, `tgforge.state`, `tgforge.utils`, …) and
+    the generator's hand-written docstring templates spell handler parameters `message`, `callback_query`,
+    `inline_query`, `update`, `error`, `context` (`ctx.state` → `context.state`); regenerate. Code, class names and DEC
+    entries unchanged. Verified by a test, next to `tests/test_docstring_calls.py`, that no docstring of a hand-written
+    module or of the generated bot members (`Methods`, `handlers.py`) spells `ctx`, `msg`, `cb` or `query` as a word in
+    a code example (the README check of DEC-081 extended), and the reproducibility test.
+  - [ ] One regeneration command and generated lists in the docs (DEC-120): `codegen/__main__.py`, run as `uv run
+    --group dev python -m codegen`, regenerates every derived artifact from the committed spec, overrides and code,
+    without network, in a fixed order: `src/tgforge/_generated/` (the generator, its examples included), then the
+    generated blocks of the hand-written docs (in a fresh subprocess, so it reads the regenerated package), and each
+    later derived file joins it as its item lands (`llms.txt` / `llms-full.txt`, the guide's blocks). Generated blocks
+    are marked in Markdown (`<!-- generated: bot-options -->` … `<!-- /generated -->`; the DEC fixes the syntax) and
+    filled from code or spec: the options of `Bot(...)` / `AsyncBot(...)` with defaults and one-line descriptions (from
+    the signature and the docstring), the filter arguments per decorator (`KIND_FILTERS`), the named errors with their
+    hints, the convenience switches; the README's lists become such blocks, the prose around them stays hand-written. An
+    unknown block name or an unclosed marker fails the command. The CI `lint` job's regeneration step becomes `python -m
+    codegen` followed by `git diff --exit-code` and no untracked files over the whole repository; the reproducibility
+    test of DEC-021 is generalised to all derived files. A test that every public `Bot` / `AsyncBot` option and every
+    filter argument is mentioned in the README or the guide (prose or generated block), so a new option cannot be
+    forgotten. The command is documented in the root `AGENTS.md` (Rules: "regenerate with `python -m codegen`") and in
+    `docs/dev/ROADMAP.md`. Verified by tests: the command run twice giving identical bytes, a stale README block
+    rewritten, an unknown block name failing, the mention test failing for an option removed from a fixture README,
+    `tests/test_readme.py` still green, and the CI step.
+  - [ ] pyright strict over the generated package (DEC-116): `pyright[nodejs]` in the `dev` group (pinned as the DEC
+    says), a `[tool.pyright]` section in `pyproject.toml` (`strict` over `src/` and, once it exists, `examples/`;
+    `pythonVersion = "3.11"`), and every file of `src/tgforge/_generated/` clean under it by generator changes only (no
+    `# type: ignore` in generated code unless the DEC entry names the pyright rule and why); regenerate.
+    `tests/test_split_flag.py`'s pyright test (DEC-106) runs unconditionally (`uv run pyright`, not `PATH`). Verified by
+    a test running pyright on `src/tgforge/_generated/` with zero errors, the DEC-106 test, and the reproducibility
+    test.
+  - [ ] pyright strict over the hand-written code and the public typing contract (DEC-116): every hand-written module of
+    `src/tgforge/` clean under the strict config (narrow `Any` where the public surface shows it; the remaining `Any`
+    only at the JSON boundary, listed in the DEC entry); `tests/typing/` holds snippet files checked by pyright with
+    `assert_type`: handler decorators return the function unchanged, `(message)` and `(message, context)` both accepted
+    on `Bot`, an `async def` handler on `Bot` a type error, `Context[Bot]` attributes, `bot.state(...)`, `split=True`
+    overloads, `bot.download` overloads, `tgforge.utils` return types, `bot.call` returning `Any`. A `typecheck` job in
+    `ci.yml` runs pyright on one Python version (`tests/` other than `tests/typing/` is not under strict). Verified by a
+    test running pyright over `src/` and `tests/typing/` with zero errors, and the job in `ci.yml`.
+  - [ ] `tgforge.testing.MockBot`, calls and answers (DEC-115): `MockBot` / `AsyncMockBot` subclass `Bot` / `AsyncBot`
+    (same methods, decorators and options; a fixed fake token, `bot_id` from it) over an in-process fake transport; no
+    request ever leaves the process. Every request made through `_call` (generated methods, shortcuts, `call()`,
+    conveniences) is recorded in order in `bot.calls` as `Call(method, params)`: `method` the snake_case name
+    (`"send_message"`), `params` the params as sent (defaults of DEC-084 applied, `InputFile` kept as the object).
+    Answers: `bot.set_answer(method, result)` (a value, or a function of the params) and `bot.set_error(method, error)`
+    (an exception class or instance, e.g. `ChatNotFound`), for the next call or every call (the DEC fixes the keyword);
+    without one, `True` for methods returning `True`, a synthesized `Message` (chat and text / caption from the params,
+    increasing `message_id`) for methods returning `Message`, a `MessageId` for `copy_message`, and for any other return
+    type a `LookupError` naming `set_answer`. `get_me()` answers a fixed bot user (username `MockBot`), so `commands=`
+    with `@name` and `deep_link` work. Public module `tgforge.testing` with its own `__all__` (DEC-033), not imported by
+    `import tgforge` (like `tgforge.state.redis`). Verified by tests for both bots: a call recorded with its snake_case
+    name and params, a shortcut recorded as its method, a default `parse_mode` in the recorded params, each synthesized
+    answer type, `set_answer` once / always / as a function, `set_error` raising the named error with its hint, the
+    `LookupError` for an unset answer, `split=True` recorded as several calls, and the no-network fixture.
+  - [ ] `MockBot`: feeding updates (DEC-115): `bot.feed_message(text, *, user_id=…, chat_id=…, chat_type="private", …)`,
+    `bot.feed_callback_query(data, *, message=None, user_id=…, …)` building plausible updates (increasing `update_id`, a
+    `bot_command` entity for a leading `/command`, as Telegram sends it) and `bot.feed_update(data)` for any update (the
+    types of `process_update`, DEC-064); each dispatches through middleware, filters, handlers and conveniences
+    (auto-answer, throttling, albums with an injectable clock) in the caller's thread / task and returns when the
+    handlers finished (awaited on `AsyncMockBot`). A handler exception with no `on_error` registered is raised out of
+    `feed_*` (a test fails loudly); with one it goes to `on_error` as usual. `bot.state(...)` works over the default
+    `MemoryStorage`. README section "Testing" (sync and async), executed by `tests/test_readme.py`. Verified by tests
+    for both bots: a `/start` handler replying (one recorded `send_message`), a callback query auto-answered, a two-step
+    dialog with `context.state`, `commands="start@MockBot"`, a raising handler raising out of `feed_message`, the same
+    with `on_error`, a middleware seeing the update, an `UndecodableUpdate` through `feed_update(b"{")`.
+  - [ ] Exceptions that say what to do: more named errors in `overrides.yaml` with a hint each, for the answers bots
+    meet most (the list fixed in a DEC entry, e.g. `PEER_ID_INVALID`, message thread not found, not enough rights to
+    send text messages, `BUTTON_URL_INVALID`, file is too big, message can't be forwarded, bots can't send messages to
+    bots), each description checked against a recorded answer or the docs; regenerate. The hand-written errors raised at
+    registration and call time (`TypeError` / `ValueError` of `filters`, `dispatcher`, `bot`, `utils`, `state`) name the
+    argument and the fix (`"on Bot a handler is a plain def; use AsyncBot for async def"`). A misspelt bot attribute
+    (`bot.sendMessage`, `bot.reply`) raises `AttributeError` naming the closest member (`"did you mean
+    bot.send_message?"`), defined only outside `TYPE_CHECKING` so type checkers still report the typo. Verified by
+    tests: each new error class picked from its description, `str(error)` ending in the hint; a table test of common
+    mistakes (async handler on `Bot` and the reverse, an unknown `content=`, a 65-byte `data=`, `split=True` with
+    MarkdownV2, `bot.sendMessage`, `bot.reply`) asserting the message names the fix; `dir(bot)` unchanged; the
+    reproducibility test.
+  - [ ] Generated usage examples for every method and shortcut (DEC-119): the generator writes an `Example::` block into
+    the docstring of every method and shortcut of `Methods` / `AsyncMethods` (awaited on the async one): one call with
+    the required parameters filled by a value table keyed by parameter name, then by type (`chat_id` → `123456789`,
+    `user_id`, `message_id`, `text` → `"Hello"`, `url`, a file parameter → a `file_id` string, a `Literal` alias → its
+    first value, a required struct or list built from its own required fields, a shortcut's object → `message` /
+    `callback_query`; the table in the DEC entry), full parameter names (DEC-081), a ruff-format-clean line. A required
+    parameter no rule covers fails generation naming the method and parameter, so a new Bot API method gets an example
+    or a new rule on the day it appears. Regenerate. Verified by table tests of the value rules, a test executing every
+    generated example (sync and async) against `MockBot` / `AsyncMockBot` with each method's answer set by a test helper
+    building the smallest valid value of its return type, checking that the example made exactly its own call,
+    `tests/test_docstring_calls.py` over the examples, the uncovered parameter failing generation, and the
+    reproducibility test.
+  - [ ] Hand-written examples for the common methods and shortcuts (DEC-119): an `examples` section in `overrides.yaml`
+    (method or shortcut name → a short code block, several lines allowed, e.g. a keyboard built with
+    `tgforge.utils.keyboards` before `send_message`) replacing the generated example; the generator checks each name
+    against the spec and the shortcuts, rejects an unknown name and an example that does not call its own method, and
+    renders the async variant with `await`. Examples for: `send_message`, `send_photo`, `send_document`,
+    `send_media_group`, `edit_message_text`, `delete_message`, `answer_callback_query`, `get_chat_member`,
+    `set_my_commands`, `ban_chat_member`, `reply_to`, `answer_to`, `edit_text`, `delete`, `answer_callback`,
+    `answer_inline`, `copy`, `forward` (the list in DEC-119 may grow later without a new DEC). Regenerate. Verified by
+    the example-execution test of the previous item covering them (files for `InputFile("photo.jpg")` created in a
+    temporary directory), schema tests of the new section (unknown name, an example not calling its method), and the
+    reproducibility test.
+  - [ ] Offline reference `python -m tgforge doc <name>`: `src/tgforge/__main__.py` (stdlib `argparse`), reading the
+    installed code only (signatures by `inspect`, docstrings), so it always matches the installed version. `<name>` is a
+    method or shortcut (`send_message`, also `sendMessage`), a bot member (`run_polling`, `broadcast`), a type
+    (`Message`), an enum alias (`ChatType`), an error (`ChatNotFound`), a decorator (`on_message`, listing its filter
+    arguments) or a `tgforge.utils` function (`html.bold`); prints the signature, the full docstring (every parameter
+    description and the example) and the docs link, plain text, no colours. An unknown name prints up to five close
+    matches and exits 2; `python -m tgforge doc` without a name prints the usage and `BOT_API_VERSION`. No console
+    script. DEC entry. Verified by tests calling `main(argv)` with captured output (each kind of name, `sendMessage`
+    resolved to `send_message`, a typo's suggestions and exit code 2) and one `subprocess` run of `python -m tgforge doc
+    send_message`.
+  - [ ] `examples/` and their CI: a harness and the first examples. Each example is one runnable script as a user would
+    write it (`bot = Bot(os.environ["BOT_TOKEN"])` at the top, `if __name__ == "__main__": bot.run_polling()` at the
+    end, full parameter names, typed handlers). `tests/test_examples.py` imports each example with `tgforge.Bot` /
+    `tgforge.AsyncBot` replaced by `MockBot` / `AsyncMockBot` (DEC-115) and drives it with `feed_*`, checking the
+    recorded calls; pyright strict covers `examples/` (the `typecheck` job). First examples: `echo.py`,
+    `commands_and_keyboard.py` (commands, an inline keyboard, callback queries, a safe edit), `dialog_with_state.py`
+    (`context.state` / `context.data`, `SqliteStorage`). Verified by the tests, pyright clean over `examples/`, and a
+    test that every file in `examples/` has a test.
+  - [ ] More examples: `async_bot.py` (the dialog on `AsyncBot`), `routers/` (a bot split into modules with
+    `bot.include`), `media_and_albums.py` (albums, `bot.download`, uploads), `webhook.py` (`run_webhook` and a
+    framework-agnostic `process_update` view), `admin_broadcast.py` (`admin_only=`, `bot.broadcast`, `throttle=`,
+    `run_in_background`), `inline_mode.py` (`answer_inline`). Verified by `tests/test_examples.py` driving each one and
+    pyright clean.
+  - [ ] Guide for agents writing bots with tgforge (DEC-117): `src/tgforge/AGENTS.md`, shipped in the wheel, printed by
+    `python -m tgforge agents` (into a bot project: `python -m tgforge agents > AGENTS.md`). Content: the mental model
+    (one `bot`, `Bot` vs `AsyncBot`, names = Bot API in snake_case, shortcuts on the bot), accepted patterns (handlers
+    with filters, `context.state`, keyboards, errors by class, `MockBot` tests), what not to do (no `message.reply()`,
+    no aiogram / pyTelegramBotAPI idioms, no `F` filters, no `ctx` / `msg` names, no token in logs, no blocking work in
+    an `AsyncBot` handler, `run_in_background` for long work), where to look things up (`python -m tgforge doc`,
+    `llms-full.txt`). Every list in it (bot options, filter arguments, named errors, convenience switches, the
+    shortcuts) is a generated block of DEC-120 filled by `python -m codegen`; only the explanations are hand-written.
+    The repository `AGENTS.md` keeps its role (agents working on tgforge) and points to the guide. Verified by a test
+    executing every `python` block of the guide against `MockBot` (like DEC-066), the DEC-081 name check over it, the
+    option / filter mention test of DEC-120 now covering the guide, the `agents` command printing the packaged file, the
+    built wheel containing it, and `python -m codegen` giving no diff.
+  - [ ] `llms.txt` and `llms-full.txt` (DEC-118): `codegen/llms.py`, a step of `python -m codegen` (DEC-120), writes
+    both to the repository root from the spec, `overrides.yaml`, the README and the guide. `llms.txt` in the llmstxt.org
+    format: title, one-paragraph summary, links to the guide, the README sections, `llms-full.txt` and `examples/`.
+    `llms-full.txt`: the guide, every README section, then the reference: every method and shortcut as a signature with
+    its one-line description, every type with its fields, every named error with its hint, the conveniences with their
+    options. Both start with the header line of DEC-118 ("full" = all documentation in one file, not the raw spec; full
+    per-parameter descriptions from `python -m tgforge doc <name>`). Deterministic bytes; the CI freshness check of
+    DEC-120 covers them. Every list in them comes from the spec or the code. Links point to the GitHub repository until
+    the docs site (stage 9). Not in the wheel. Verified by a reproducibility test, a test that every spec method,
+    shortcut, type, named error and README section appears in `llms-full.txt`, the header line in both files, the size
+    of `llms-full.txt` noted in DEC-118, and `python -m codegen` giving no diff.
+  - [ ] Stage closure: README ("Built for humans and AI agents" made true: links to the guide, `llms.txt`, the `doc`
+    CLI, "Testing" with `MockBot`, `examples/`), the "Not there yet" note and the `tgforge` docstring updated; ROADMAP
+    layout lines checked against the code; the repository `AGENTS.md` (its "comes in stage 8" line replaced by a pointer
+    to the guide; its `MockBot` rule now real); `tests/test_package.py` covering `tgforge.testing`; an end-to-end test
+    with public imports only: a bot written in the guide's style tested with `MockBot` and `AsyncMockBot` (`/start`, a
+    keyboard, a callback, a dialog step, a named error from `set_error` reaching `on_error`), the same file pyright
+    clean. Verified by the tests, pyright clean, and `git status` clean after `python -m codegen`.
 - [ ] Stage 9 — docs site.
   - [ ] Split stage 9 into items: read ROADMAP, DECISIONS and the code of the previous stages; replace this
     line with items (one focused change with tests each, ending in "Verified by …"), like stage 1 and 2.
