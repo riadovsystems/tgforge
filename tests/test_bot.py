@@ -209,7 +209,8 @@ def test_no_hand_written_attribute_shadows_a_method(bot_class: type[Bot] | type[
     hand_written = {name for cls in hand_written_classes for name in vars(cls) if not name.startswith("__")}
     hand_written |= set(vars(bot))
     Flavor(bot_class).close(bot)
-    assert hand_written & method_names == {"_call"}
+    # _call is implemented by the bots; _safe_edits is set from safe_edits= (DEC-086)
+    assert hand_written & method_names == {"_call", "_safe_edits"}
     assert "close" in method_names and "log_out" in method_names
 
 

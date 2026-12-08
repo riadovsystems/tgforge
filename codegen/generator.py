@@ -20,7 +20,7 @@ from typing import Literal, NamedTuple
 
 import msgspec
 
-from codegen.overrides import Overrides, OverridesError, PathFill, Shortcut, StructFill, fills, targets
+from codegen.overrides import Fill, Overrides, OverridesError, PathFill, Shortcut, StructFill, fills, targets
 from codegen.overrides import load as overrides_load
 from codegen.spec import ArrayOf, Field, Method, OneOf, Primitive, Spec, TypeDef, TypeName, TypeRef, decode
 
@@ -995,6 +995,18 @@ def _methods_class(spec: Spec, plans: list[ShortcutPlan], *, sync: bool) -> str:
             indent=4,
         ),
         "\n",
+    ]
+    if any(plan.ignore for plan in plans):
+        parts += [
+            f"    {SAFE_EDITS_ATTRIBUTE}: bool = True\n",
+            docstring(
+                "Whether the shortcuts treat the errors they ignore as success (``safe_edits=``, DEC-086); the bots "
+                "set it.",
+                indent=4,
+            ),
+            "\n",
+        ]
+    parts += [
         f"    {prefix}def _call(self, method: str, params: dict[str, Any], return_type: Any) -> Any:\n",
         docstring(call_doc, indent=8),
         "        raise NotImplementedError\n",
@@ -1186,10 +1198,17 @@ def _render_methods(spec: Spec, plans: list[ShortcutPlan]) -> str:
             used_types.update(_ref_names(item.type))
             if (method.name, item.name) in aliases:
                 used_aliases.add(aliases[method.name, item.name])
-    for plan in plans:  # the object's types and the structs built in the body
+    used_errors: set[str] = set()
+    for plan in plans:  # the object's types and the structs built in the body, the errors caught
         used_types.update(plan.targets)
-        for param in plan.params:
+        fallback_params = () if plan.fallback is None else plan.fallback.params
+        for param in (*plan.params, *fallback_params):
             used_types.update(source.struct for source in param.sources if isinstance(source, StructPlan))
+        used_errors.update(plan.ignore)
+        if plan.fallback is not None:
+            used_errors.update(plan.fallback.errors)
+    if clash := used_errors & (type_names | _METHODS_RESERVED):
+        raise GenerationError(f"error classes clash with names used by methods.py: {sorted(clash)}")
     body = _methods_class(spec, plans, sync=True) + "\n\n" + _methods_class(spec, plans, sync=False)
     uses_upload = UPLOAD_CLASS in used_types
     used_types -= HAND_WRITTEN_TYPES
@@ -1214,6 +1233,7 @@ def _render_methods(spec: Spec, plans: list[ShortcutPlan]) -> str:
         parts.append("from collections.abc import Sequence\n")
     parts.append(f"from typing import {', '.join(typing_names)}\n")
     first_party = _import_block("tgforge._generated.enums", used_aliases)
+    first_party += _import_block("tgforge._generated.errors", used_errors)
     first_party += _import_block("tgforge._generated.types", used_types)
     if uses_upload:
         first_party += f"from {INPUT_FILE_MODULE} import {UPLOAD_CLASS}\n"
@@ -1306,6 +1326,24 @@ class ParamPlan(NamedTuple):
     """One per target type, in target order; ``None`` where the source is missing on that type (passes ``None``)."""
 
 
+class FallbackPlan(NamedTuple):
+    """The ``fallback`` of a shortcut checked against the spec (DEC-086)."""
+
+    method: Method
+    errors: tuple[str, ...]
+    """The named errors that trigger it, in file order."""
+    params: tuple[ParamPlan, ...]
+    """The filled parameters of ``method``, in its parameter order."""
+    carry: tuple[str, ...]
+    """Python names of the shortcut's parameters passed on to ``method``, in ``method``'s parameter order."""
+    needed: tuple[str, ...]
+    """Carried parameters that are optional in the shortcut but required by ``method``: a call asking for the
+    fallback must give them."""
+    dropped: tuple[str, ...]
+    """Parameters the shortcut offers that ``method`` does not get: a call asking for the fallback must leave them
+    out."""
+
+
 class ShortcutPlan(NamedTuple):
     """A shortcut of ``overrides.yaml`` checked against the spec, ready to render."""
 
@@ -1317,6 +1355,12 @@ class ShortcutPlan(NamedTuple):
     doc: str
     omitted: tuple[str, ...] = ()
     """Python names of the optional parameters the shortcut does not offer (``omit``), in the method's order."""
+    ignore: tuple[str, ...] = ()
+    """Named errors treated as success when the bot's ``safe_edits`` is on (DEC-086)."""
+    returned: tuple[str, ...] = ()
+    """With ``ignore``: the target types returned as they are; the others return ``True``."""
+    fallback: FallbackPlan | None = None
+    """What ``fallback="send"`` calls instead (DEC-086)."""
 
 
 def _assignable(source: TypeRef, target: TypeRef, by_name: dict[str, TypeDef]) -> bool:
@@ -1437,22 +1481,12 @@ def _check_shortcut_name(shortcut: Shortcut, method_names: dict[str, str], decor
         raise GenerationError(f"{where}: the name is used by generated method bodies")
 
 
-def _shortcut_plan(shortcut: Shortcut, methods: dict[str, Method], by_name: dict[str, TypeDef]) -> ShortcutPlan:
-    where = f"shortcut {shortcut.name}"
-    method = methods.get(shortcut.method)
-    if method is None:
-        raise GenerationError(f"{where}: unknown Bot API method {shortcut.method}")
-    types = targets(shortcut)
-    for name in types:
-        typedef = by_name.get(name)
-        if typedef is None:
-            raise GenerationError(f"{where}: unknown Bot API type {name}")
-        if not typedef.fields:
-            hint = f"; list its members {list(typedef.members)}" if typedef.members else ""
-            raise GenerationError(f"{where}: target {name} has no fields{hint}")
+def _plan_fills(
+    where: str, method: Method, wanted: dict[str, Fill], types: tuple[str, ...], by_name: dict[str, TypeDef]
+) -> dict[str, ParamPlan]:
+    """The ``fill`` of a shortcut (or of its fallback) on ``method``, checked on every target type."""
     parameters = {item.name: item for item in method.parameters}
     pairs = dict(python_names(method.parameters, method.name))
-    wanted = dict(fills(shortcut))
     planned: dict[str, ParamPlan] = {}
     for wire, fill in wanted.items():
         at = f"{where}: fill.{wire}"
@@ -1476,6 +1510,95 @@ def _shortcut_plan(shortcut: Shortcut, methods: dict[str, Method], by_name: dict
             if any(source is not None and source.optional for source in sources):
                 raise GenerationError(f"{at}: the value may be None, but {wire} is a required parameter")
         planned[wire] = ParamPlan(param, pairs[wire], tuple(sources))
+    return planned
+
+
+FALLBACK_PARAMETER = "fallback"
+"""The keyword a shortcut with a ``fallback`` gains: ``fallback="send"`` asks for it (DEC-086)."""
+FALLBACK_VALUE = "send"
+"""The one value of :data:`FALLBACK_PARAMETER` that asks for the fallback."""
+SAFE_EDITS_ATTRIBUTE = "_safe_edits"
+"""The bot attribute (``safe_edits=``) that switches the ``ignore`` of the shortcuts on (DEC-086)."""
+
+
+def _fallback_plan(
+    where: str,
+    shortcut: Shortcut,
+    method: Method,
+    methods: dict[str, Method],
+    by_name: dict[str, TypeDef],
+) -> FallbackPlan | None:
+    fallback = shortcut.fallback
+    if fallback is None:
+        return None
+    at = f"{where}: fallback"
+    other = methods.get(fallback.method)
+    if other is None:
+        raise GenerationError(f"{at}: unknown Bot API method {fallback.method}")
+    if not _assignable(other.returns, method.returns, by_name):
+        raise GenerationError(
+            f"{at}: {other.name} returns {annotation(other.returns)}, not what {method.name} returns "
+            f"({annotation(method.returns)})"
+        )
+    planned = _plan_fills(at, other, dict(fills(fallback)), targets(shortcut), by_name)
+    own = {item.name: item for item in method.parameters}
+    theirs = {item.name: item for item in other.parameters}
+    own_names = dict(python_names(method.parameters, method.name))
+    their_names = dict(python_names(other.parameters, other.name))
+    needed: list[str] = []
+    for wire in fallback.carry:
+        source, target = own.get(wire), theirs.get(wire)
+        if source is None:
+            raise GenerationError(f"{at}: carry: {method.name} has no parameter {wire!r}")
+        if target is None:
+            raise GenerationError(f"{at}: carry: {other.name} has no parameter {wire!r}")
+        if own_names[wire] != their_names[wire]:  # pragma: no cover - one wire name maps to one Python name
+            raise GenerationError(f"{at}: carry: {wire} has different Python names")
+        reason = _mismatch(source, target, by_name)
+        if reason is not None:
+            raise GenerationError(
+                f"{at}: carry: {method.name}.{wire} is {annotation(source.type)}, not assignable to "
+                f"{other.name}.{wire}: {annotation(target.type)}{reason}"
+            )
+        if target.required and not source.required:
+            needed.append(own_names[wire])
+    if missing := [
+        item.name
+        for item in other.parameters
+        if item.required and item.name not in planned and item.name not in fallback.carry
+    ]:
+        raise GenerationError(f"{at}: required parameters of {other.name} neither filled nor carried: {missing}")
+    if FALLBACK_PARAMETER in own_names.values():
+        raise GenerationError(f"{at}: {method.name} has a parameter named {FALLBACK_PARAMETER!r}")
+    offered = [
+        item.name for item in method.parameters if item.name not in shortcut.fill and item.name not in shortcut.omit
+    ]
+    return FallbackPlan(
+        other,
+        fallback.errors,
+        tuple(planned[item.name] for item in other.parameters if item.name in planned),
+        tuple(own_names[name] for name in offered if name in fallback.carry),
+        tuple(needed),
+        tuple(own_names[name] for name in offered if name not in fallback.carry),
+    )
+
+
+def _shortcut_plan(shortcut: Shortcut, methods: dict[str, Method], by_name: dict[str, TypeDef]) -> ShortcutPlan:
+    where = f"shortcut {shortcut.name}"
+    method = methods.get(shortcut.method)
+    if method is None:
+        raise GenerationError(f"{where}: unknown Bot API method {shortcut.method}")
+    types = targets(shortcut)
+    for name in types:
+        typedef = by_name.get(name)
+        if typedef is None:
+            raise GenerationError(f"{where}: unknown Bot API type {name}")
+        if not typedef.fields:
+            hint = f"; list its members {list(typedef.members)}" if typedef.members else ""
+            raise GenerationError(f"{where}: target {name} has no fields{hint}")
+    parameters = {item.name: item for item in method.parameters}
+    pairs = dict(python_names(method.parameters, method.name))
+    planned = _plan_fills(where, method, dict(fills(shortcut)), types, by_name)
     for wire in shortcut.omit:
         param = parameters.get(wire)
         if param is None:
@@ -1484,7 +1607,18 @@ def _shortcut_plan(shortcut: Shortcut, methods: dict[str, Method], by_name: dict
             raise GenerationError(f"{where}: omit: {wire} is a required parameter of {method.name}")
     params = tuple(planned[item.name] for item in method.parameters if item.name in planned)
     omitted = tuple(pairs[item.name] for item in method.parameters if item.name in shortcut.omit)
-    return ShortcutPlan(shortcut.name, method, types, params, shortcut.doc, omitted)
+    returned: tuple[str, ...] = ()
+    if shortcut.ignore:
+        returned = tuple(name for name in types if _assignable(TypeName(name=name), method.returns, by_name))
+        if len(returned) < len(types) and not _assignable(Primitive(name="True"), method.returns, by_name):
+            raise GenerationError(
+                f"{where}: ignore: {method.name} returns {annotation(method.returns)}, which neither the target "
+                "nor True fits"
+            )
+    fallback = _fallback_plan(where, shortcut, method, methods, by_name)
+    return ShortcutPlan(
+        shortcut.name, method, types, params, shortcut.doc, omitted, shortcut.ignore, returned, fallback
+    )
 
 
 def shortcut_plans(spec: Spec, overrides: Overrides) -> list[ShortcutPlan]:
@@ -1566,12 +1700,15 @@ def _isinstance(obj: str, types: list[str]) -> str:
     return f"isinstance({obj}, {types[0]})" if len(types) == 1 else f"isinstance({obj}, ({', '.join(types)}))"
 
 
-def _shortcut_value(obj: str, plan: ShortcutPlan, param: ParamPlan) -> tuple[str, list[str], str]:
-    """The argument for ``param``, the statements computing it (none when it is a plain expression) and its
-    docstring text. Field reads, ``None`` checks, guards and ``isinstance`` branches are generated here (DEC-036)."""
+def _shortcut_value(
+    obj: str, target_types: tuple[str, ...], param: ParamPlan, prefix: str = ""
+) -> tuple[str, list[str], str]:
+    """The argument for ``param``, the statements computing it (none when it is a plain expression, else into a local
+    named ``prefix`` + the parameter) and its docstring text. Field reads, ``None`` checks, guards and ``isinstance``
+    branches are generated here (DEC-036)."""
     groups: dict[_Value, list[str]] = {}
     missing: list[str] = []
-    for target, source in zip(plan.targets, param.sources, strict=True):
+    for target, source in zip(target_types, param.sources, strict=True):
         if source is None:
             missing.append(target)
         else:
@@ -1585,7 +1722,7 @@ def _shortcut_value(obj: str, plan: ShortcutPlan, param: ParamPlan) -> tuple[str
             text += f"; ``None`` for {', '.join(missing)}"
     if not missing and len(values) == 1 and not values[0].conditions:
         return values[0].expression, [], text
-    local = param.python_name
+    local = prefix + param.python_name
     if not missing and not any(value.conditions for value in values):
         # Every target has an unconditional value, but not the same expression (a struct whose fields read optional
         # fields on some targets only): branch on the type with a final ``else``, never through ``None``, so a
@@ -1603,7 +1740,7 @@ def _shortcut_value(obj: str, plan: ShortcutPlan, param: ParamPlan) -> tuple[str
     lines = [f"        {local} = None\n"]
     for value, types in groups.items():
         conditions = list(value.conditions)
-        if len(types) < len(plan.targets):
+        if len(types) < len(param.sources):
             conditions.insert(0, _isinstance(obj, types))
         # Never empty: a group short of some targets gets an isinstance check, a lone group has conditions.
         lines.append(f"        if {' and '.join(conditions)}:\n")
@@ -1611,8 +1748,54 @@ def _shortcut_value(obj: str, plan: ShortcutPlan, param: ParamPlan) -> tuple[str
     return local, lines, text
 
 
+def _returned_expression(obj: str, plan: ShortcutPlan) -> str:
+    """What an ignored error returns: the object, ``True``, or the object where its type is returned (DEC-086)."""
+    if len(plan.returned) == len(plan.targets):
+        return obj
+    if not plan.returned:
+        return "True"
+    return f"{obj} if {_isinstance(obj, list(plan.returned))} else True"
+
+
+def _ignore_doc(obj: str, plan: ShortcutPlan) -> str:
+    errors = " or ".join(f"``{name}``" for name in plan.ignore)
+    if len(plan.returned) == len(plan.targets):
+        result = f"``{obj}``"
+    elif not plan.returned:
+        result = "``True``"
+    else:
+        others = [name for name in plan.targets if name not in plan.returned]
+        result = f"``{obj}`` (``True`` for {', '.join(others)})"
+    return (
+        f"With the bot's ``safe_edits`` on (the default), {errors} is not raised: the call returns {result} (DEC-086)."
+    )
+
+
+def _fallback_doc(obj: str, plan: ShortcutPlan, filled: list[tuple[str, str]]) -> list[str]:
+    fallback = plan.fallback
+    assert fallback is not None  # noqa: S101 - the caller checks
+    errors = " or ".join(f"``{name}``" for name in fallback.errors)
+    name = python_name(fallback.method.name)
+    lines = [
+        f'``{FALLBACK_PARAMETER}="{FALLBACK_VALUE}"`` (off unless passed): when the call fails with {errors}, '
+        f"call :meth:`{name}` ({fallback.method.name}) instead and return its result, with, from ``{obj}``:"
+    ]
+    lines += [f"- {param}: {text}" for param, text in filled]
+    if fallback.carry:
+        lines.append(f"and the given {', '.join(fallback.carry)}.")
+    if fallback.needed:
+        lines.append(f"It needs {', '.join(fallback.needed)}; ``ValueError`` without.")
+    if fallback.dropped:
+        lines.append(f"{name} has no {', '.join(fallback.dropped)}: ``ValueError`` with it.")
+    return lines
+
+
 def _shortcut_doc(
-    plan: ShortcutPlan, obj: str, filled: list[tuple[str, str]], unfilled: list[tuple[str, Field]]
+    plan: ShortcutPlan,
+    obj: str,
+    filled: list[tuple[str, str]],
+    unfilled: list[tuple[str, Field]],
+    fallback_filled: list[tuple[str, str]],
 ) -> str:
     method = plan.method
     lines = [plan.doc, "", f"From ``{obj}``:"]
@@ -1624,8 +1807,44 @@ def _shortcut_doc(
         for name, item in unfilled:
             text = " ".join(item.description.split()) or item.name
             lines.append(f"- {name}: {text}" if item.required else f"- {name}: Optional. {text}")
+        if plan.fallback is not None:
+            lines.append(f'- {FALLBACK_PARAMETER}: Optional. ``"{FALLBACK_VALUE}"`` to send instead (below).')
+    if plan.ignore:
+        lines += ["", _ignore_doc(obj, plan)]
+    if plan.fallback is not None:
+        lines += ["", *_fallback_doc(obj, plan, fallback_filled)]
     lines += ["", f"Calls :meth:`{python_name(method.name)}` ({method.name}): {docs_url(method.name)}"]
     return "\n".join(lines)
+
+
+def _guard_lines(plan: ShortcutPlan) -> list[str]:
+    """The argument checks of a shortcut with a fallback, before anything is sent (DEC-086)."""
+    fallback = plan.fallback
+    if fallback is None:
+        return []
+    name = FALLBACK_PARAMETER
+    value = string_literal(FALLBACK_VALUE)
+    lines = [
+        f"        if {name} is not None:\n",
+        f"            if {name} != {value}:\n",
+        f"                raise ValueError(f\"{name} must be '{FALLBACK_VALUE}' or None, not {{{name}!r}}\")\n",
+    ]
+    for param in fallback.needed:
+        lines += [
+            f"            if {param} is None:\n",
+            f"                raise ValueError(\"{name}='{FALLBACK_VALUE}' needs {param}\")\n",
+        ]
+    method = python_name(fallback.method.name)
+    for param in fallback.dropped:
+        lines += [
+            f"            if {param} is not None:\n",
+            f"                raise ValueError(\"{name}='{FALLBACK_VALUE}' cannot pass {param} to {method}\")\n",
+        ]
+    return lines
+
+
+def _except_clause(errors: tuple[str, ...]) -> str:
+    return f"        except {errors[0]}:\n" if len(errors) == 1 else f"        except ({', '.join(errors)}):\n"
 
 
 def _render_shortcut(plan: ShortcutPlan, aliases: dict[tuple[str, str], str], *, sync: bool) -> str:
@@ -1640,25 +1859,59 @@ def _render_shortcut(plan: ShortcutPlan, aliases: dict[tuple[str, str], str], *,
     ordered = [(py_name, item) for py_name, item in ordered if py_name not in plan.omitted]
     unfilled = [(py_name, item) for py_name, item in ordered if py_name not in filled]
     params = ["self", f"{obj}: {' | '.join(plan.targets)}", "/", *_parameter_entries(method, unfilled, aliases)]
+    if plan.fallback is not None:
+        if "*" not in params:
+            params.append("*")
+        params.append(f"{FALLBACK_PARAMETER}: Literal[{string_literal(FALLBACK_VALUE)}] | None = None")
     returns = annotation(method.returns)
-    statements: list[str] = []
+    statements: list[str] = _guard_lines(plan)
     arguments: dict[str, str] = {}
     texts: list[tuple[str, str]] = []
     for param in plan.params:
-        argument, lines, text = _shortcut_value(obj, plan, param)
+        argument, lines, text = _shortcut_value(obj, plan.targets, param)
         arguments[param.python_name] = argument
         statements += lines
         texts.append((param.python_name, text))
     call_args = [f"{py_name}={arguments.get(py_name, py_name)}" for py_name, _ in ordered]
-    call = f"return {'' if sync else 'await '}self.{python_name(method.name)}("
+    awaited = "" if sync else "await "
+    head = f"return {awaited}self.{python_name(method.name)}("
+    if plan.ignore or plan.fallback is not None:
+        call = "        try:\n" + _signature(head, call_args, ")", 12)
+    else:
+        call = _signature(head, call_args, ")", 8)
+    if plan.ignore:
+        call += _except_clause(plan.ignore)
+        call += f"            if not self.{SAFE_EDITS_ATTRIBUTE}:\n                raise\n"
+        call += f"            return {_returned_expression(obj, plan)}\n"
+    fallback_texts: list[tuple[str, str]] = []
+    if plan.fallback is not None:
+        fallback = plan.fallback
+        call += _except_clause(fallback.errors)
+        # The needed parameters were checked before the call; testing them again narrows their type for the call.
+        unsent = " or ".join(f"{name} is None" for name in (FALLBACK_PARAMETER, *fallback.needed))
+        call += f"            if {unsent}:\n                raise\n"
+        taken = {py_name for py_name, _ in ordered} | {FALLBACK_PARAMETER, obj}
+        fallback_args: dict[str, str] = {}
+        for param in fallback.params:
+            argument, lines, text = _shortcut_value(obj, plan.targets, param, f"{FALLBACK_PARAMETER}_")
+            if lines and argument in taken:
+                raise GenerationError(f"shortcut {plan.name}: local {argument!r} clashes with a parameter")
+            fallback_args[param.python_name] = argument
+            call += "".join(lines)
+            fallback_texts.append((param.python_name, text))
+        fallback_args.update({name: name for name in fallback.carry})
+        order = [py_name for py_name, _ in _ordered_parameters(fallback.method)]
+        entries = [f"{py_name}={fallback_args[py_name]}" for py_name in order if py_name in fallback_args]
+        call += _signature(f"return {awaited}self.{python_name(fallback.method.name)}(", entries, ")", 8)
     code = [
         _signature(f"{'' if sync else 'async '}def {plan.name}(", params, f") -> {returns}:", 4),
         *statements,
-        _signature(call, call_args, ")", 8),
+        call,
     ]
     if max(len(line) for part in code for line in part.splitlines()) > LINE_LENGTH:
         raise GenerationError(f"shortcut {plan.name}: generated line too long")
-    return code[0] + docstring(_shortcut_doc(plan, obj, texts, unfilled), indent=8) + "".join(code[1:])
+    doc = _shortcut_doc(plan, obj, texts, unfilled, fallback_texts)
+    return code[0] + docstring(doc, indent=8) + "".join(code[1:])
 
 
 # --- updates.py (DEC-019) -----------------------------------------------------------------------------------------

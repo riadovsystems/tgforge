@@ -25,6 +25,7 @@ from tgforge._generated.enums import (
     SetStickerSetThumbnailFormat,
     UploadStickerFileStickerFormat,
 )
+from tgforge._generated.errors import MessageCantBeEdited, MessageNotModified, MessageToEditNotFound
 from tgforge._generated.types import (
     AcceptedGiftTypes,
     BotAccessSettings,
@@ -281,6 +282,9 @@ class Methods:
     After them come the shortcuts of ``overrides.yaml``: methods that take a decoded object and call one of the methods
     above with parameters read from it (DEC-034, DEC-036).
     """
+
+    _safe_edits: bool = True
+    """Whether the shortcuts treat the errors they ignore as success (``safe_edits=``, DEC-086); the bots set it."""
 
     def _call(self, method: str, params: dict[str, Any], return_type: Any) -> Any:
         """Send ``method`` (the docs name) with ``params`` (wire names, ``None`` values already dropped) and decode the
@@ -6254,6 +6258,7 @@ class Methods:
         link_preview_options: LinkPreviewOptions | None = None,
         rich_message: InputRichMessage | None = None,
         reply_markup: InlineKeyboardMarkup | None = None,
+        fallback: Literal["send"] | None = None,
     ) -> Message | Literal[True]:
         """Edit the text of a message.
 
@@ -6274,21 +6279,73 @@ class Methods:
         - rich_message: Optional. New rich content of the message; required if text isn't specified. Direct upload of
           new files and explicit upload of files by a URL aren't supported when an inline message is edited.
         - reply_markup: Optional. A JSON-serialized object for an inline keyboard
+        - fallback: Optional. ``"send"`` to send instead (below).
+
+        With the bot's ``safe_edits`` on (the default), ``MessageNotModified`` is not raised: the call returns
+        ``message`` (``True`` for InaccessibleMessage) (DEC-086).
+
+        ``fallback="send"`` (off unless passed): when the call fails with ``MessageToEditNotFound`` or
+        ``MessageCantBeEdited``, call :meth:`send_message` (sendMessage) instead and return its result, with, from
+        ``message``:
+        - business_connection_id: ``message.business_connection_id`` for Message; ``None`` for InaccessibleMessage
+        - chat_id: ``message.chat.id``
+        - message_thread_id: ``message.message_thread_id`` if ``message.is_topic_message`` for Message; ``None`` for
+          InaccessibleMessage
+        - direct_messages_topic_id: ``message.direct_messages_topic.topic_id`` for Message; ``None`` for
+          InaccessibleMessage
+        and the given text, parse_mode, entities, link_preview_options, reply_markup.
+        It needs text; ``ValueError`` without.
+        send_message has no rich_message: ``ValueError`` with it.
 
         Calls :meth:`edit_message_text` (editMessageText): https://core.telegram.org/bots/api#editmessagetext
         """
+        if fallback is not None:
+            if fallback != "send":
+                raise ValueError(f"fallback must be 'send' or None, not {fallback!r}")
+            if text is None:
+                raise ValueError("fallback='send' needs text")
+            if rich_message is not None:
+                raise ValueError("fallback='send' cannot pass rich_message to send_message")
         business_connection_id = None
         if isinstance(message, Message):
             business_connection_id = message.business_connection_id
-        return self.edit_message_text(
-            business_connection_id=business_connection_id,
-            chat_id=message.chat.id,
-            message_id=message.message_id,
+        try:
+            return self.edit_message_text(
+                business_connection_id=business_connection_id,
+                chat_id=message.chat.id,
+                message_id=message.message_id,
+                text=text,
+                parse_mode=parse_mode,
+                entities=entities,
+                link_preview_options=link_preview_options,
+                rich_message=rich_message,
+                reply_markup=reply_markup,
+            )
+        except MessageNotModified:
+            if not self._safe_edits:
+                raise
+            return message if isinstance(message, Message) else True
+        except (MessageToEditNotFound, MessageCantBeEdited):
+            if fallback is None or text is None:
+                raise
+        fallback_business_connection_id = None
+        if isinstance(message, Message):
+            fallback_business_connection_id = message.business_connection_id
+        fallback_message_thread_id = None
+        if isinstance(message, Message) and message.is_topic_message:
+            fallback_message_thread_id = message.message_thread_id
+        fallback_direct_messages_topic_id = None
+        if isinstance(message, Message) and message.direct_messages_topic is not None:
+            fallback_direct_messages_topic_id = message.direct_messages_topic.topic_id
+        return self.send_message(
             text=text,
+            business_connection_id=fallback_business_connection_id,
+            chat_id=message.chat.id,
+            message_thread_id=fallback_message_thread_id,
+            direct_messages_topic_id=fallback_direct_messages_topic_id,
             parse_mode=parse_mode,
             entities=entities,
             link_preview_options=link_preview_options,
-            rich_message=rich_message,
             reply_markup=reply_markup,
         )
 
@@ -6322,21 +6379,29 @@ class Methods:
           only for animation, live photo, paid media, photo, video and widget messages.
         - reply_markup: Optional. A JSON-serialized object for an inline keyboard
 
+        With the bot's ``safe_edits`` on (the default), ``MessageNotModified`` is not raised: the call returns
+        ``message`` (``True`` for InaccessibleMessage) (DEC-086).
+
         Calls :meth:`edit_message_caption` (editMessageCaption): https://core.telegram.org/bots/api#editmessagecaption
         """
         business_connection_id = None
         if isinstance(message, Message):
             business_connection_id = message.business_connection_id
-        return self.edit_message_caption(
-            business_connection_id=business_connection_id,
-            chat_id=message.chat.id,
-            message_id=message.message_id,
-            caption=caption,
-            parse_mode=parse_mode,
-            caption_entities=caption_entities,
-            show_caption_above_media=show_caption_above_media,
-            reply_markup=reply_markup,
-        )
+        try:
+            return self.edit_message_caption(
+                business_connection_id=business_connection_id,
+                chat_id=message.chat.id,
+                message_id=message.message_id,
+                caption=caption,
+                parse_mode=parse_mode,
+                caption_entities=caption_entities,
+                show_caption_above_media=show_caption_above_media,
+                reply_markup=reply_markup,
+            )
+        except MessageNotModified:
+            if not self._safe_edits:
+                raise
+            return message if isinstance(message, Message) else True
 
     def edit_media(
         self,
@@ -6359,18 +6424,26 @@ class Methods:
         - media: A JSON-serialized object for the new media content of the message
         - reply_markup: Optional. A JSON-serialized object for a new inline keyboard
 
+        With the bot's ``safe_edits`` on (the default), ``MessageNotModified`` is not raised: the call returns
+        ``message`` (``True`` for InaccessibleMessage) (DEC-086).
+
         Calls :meth:`edit_message_media` (editMessageMedia): https://core.telegram.org/bots/api#editmessagemedia
         """
         business_connection_id = None
         if isinstance(message, Message):
             business_connection_id = message.business_connection_id
-        return self.edit_message_media(
-            media=media,
-            business_connection_id=business_connection_id,
-            chat_id=message.chat.id,
-            message_id=message.message_id,
-            reply_markup=reply_markup,
-        )
+        try:
+            return self.edit_message_media(
+                media=media,
+                business_connection_id=business_connection_id,
+                chat_id=message.chat.id,
+                message_id=message.message_id,
+                reply_markup=reply_markup,
+            )
+        except MessageNotModified:
+            if not self._safe_edits:
+                raise
+            return message if isinstance(message, Message) else True
 
     def edit_reply_markup(
         self, message: Message | InaccessibleMessage, /, *, reply_markup: InlineKeyboardMarkup | None = None
@@ -6387,18 +6460,26 @@ class Methods:
         Parameters:
         - reply_markup: Optional. A JSON-serialized object for an inline keyboard
 
+        With the bot's ``safe_edits`` on (the default), ``MessageNotModified`` is not raised: the call returns
+        ``message`` (``True`` for InaccessibleMessage) (DEC-086).
+
         Calls :meth:`edit_message_reply_markup` (editMessageReplyMarkup):
         https://core.telegram.org/bots/api#editmessagereplymarkup
         """
         business_connection_id = None
         if isinstance(message, Message):
             business_connection_id = message.business_connection_id
-        return self.edit_message_reply_markup(
-            business_connection_id=business_connection_id,
-            chat_id=message.chat.id,
-            message_id=message.message_id,
-            reply_markup=reply_markup,
-        )
+        try:
+            return self.edit_message_reply_markup(
+                business_connection_id=business_connection_id,
+                chat_id=message.chat.id,
+                message_id=message.message_id,
+                reply_markup=reply_markup,
+            )
+        except MessageNotModified:
+            if not self._safe_edits:
+                raise
+            return message if isinstance(message, Message) else True
 
     def delete(self, message: Message | InaccessibleMessage, /) -> Literal[True]:
         """Delete a message.
@@ -6758,6 +6839,9 @@ class AsyncMethods:
     After them come the shortcuts of ``overrides.yaml``: methods that take a decoded object and call one of the methods
     above with parameters read from it (DEC-034, DEC-036).
     """
+
+    _safe_edits: bool = True
+    """Whether the shortcuts treat the errors they ignore as success (``safe_edits=``, DEC-086); the bots set it."""
 
     async def _call(self, method: str, params: dict[str, Any], return_type: Any) -> Any:
         """Send ``method`` (the docs name) with ``params`` (wire names, ``None`` values already dropped) and decode the
@@ -12745,6 +12829,7 @@ class AsyncMethods:
         link_preview_options: LinkPreviewOptions | None = None,
         rich_message: InputRichMessage | None = None,
         reply_markup: InlineKeyboardMarkup | None = None,
+        fallback: Literal["send"] | None = None,
     ) -> Message | Literal[True]:
         """Edit the text of a message.
 
@@ -12765,21 +12850,73 @@ class AsyncMethods:
         - rich_message: Optional. New rich content of the message; required if text isn't specified. Direct upload of
           new files and explicit upload of files by a URL aren't supported when an inline message is edited.
         - reply_markup: Optional. A JSON-serialized object for an inline keyboard
+        - fallback: Optional. ``"send"`` to send instead (below).
+
+        With the bot's ``safe_edits`` on (the default), ``MessageNotModified`` is not raised: the call returns
+        ``message`` (``True`` for InaccessibleMessage) (DEC-086).
+
+        ``fallback="send"`` (off unless passed): when the call fails with ``MessageToEditNotFound`` or
+        ``MessageCantBeEdited``, call :meth:`send_message` (sendMessage) instead and return its result, with, from
+        ``message``:
+        - business_connection_id: ``message.business_connection_id`` for Message; ``None`` for InaccessibleMessage
+        - chat_id: ``message.chat.id``
+        - message_thread_id: ``message.message_thread_id`` if ``message.is_topic_message`` for Message; ``None`` for
+          InaccessibleMessage
+        - direct_messages_topic_id: ``message.direct_messages_topic.topic_id`` for Message; ``None`` for
+          InaccessibleMessage
+        and the given text, parse_mode, entities, link_preview_options, reply_markup.
+        It needs text; ``ValueError`` without.
+        send_message has no rich_message: ``ValueError`` with it.
 
         Calls :meth:`edit_message_text` (editMessageText): https://core.telegram.org/bots/api#editmessagetext
         """
+        if fallback is not None:
+            if fallback != "send":
+                raise ValueError(f"fallback must be 'send' or None, not {fallback!r}")
+            if text is None:
+                raise ValueError("fallback='send' needs text")
+            if rich_message is not None:
+                raise ValueError("fallback='send' cannot pass rich_message to send_message")
         business_connection_id = None
         if isinstance(message, Message):
             business_connection_id = message.business_connection_id
-        return await self.edit_message_text(
-            business_connection_id=business_connection_id,
-            chat_id=message.chat.id,
-            message_id=message.message_id,
+        try:
+            return await self.edit_message_text(
+                business_connection_id=business_connection_id,
+                chat_id=message.chat.id,
+                message_id=message.message_id,
+                text=text,
+                parse_mode=parse_mode,
+                entities=entities,
+                link_preview_options=link_preview_options,
+                rich_message=rich_message,
+                reply_markup=reply_markup,
+            )
+        except MessageNotModified:
+            if not self._safe_edits:
+                raise
+            return message if isinstance(message, Message) else True
+        except (MessageToEditNotFound, MessageCantBeEdited):
+            if fallback is None or text is None:
+                raise
+        fallback_business_connection_id = None
+        if isinstance(message, Message):
+            fallback_business_connection_id = message.business_connection_id
+        fallback_message_thread_id = None
+        if isinstance(message, Message) and message.is_topic_message:
+            fallback_message_thread_id = message.message_thread_id
+        fallback_direct_messages_topic_id = None
+        if isinstance(message, Message) and message.direct_messages_topic is not None:
+            fallback_direct_messages_topic_id = message.direct_messages_topic.topic_id
+        return await self.send_message(
             text=text,
+            business_connection_id=fallback_business_connection_id,
+            chat_id=message.chat.id,
+            message_thread_id=fallback_message_thread_id,
+            direct_messages_topic_id=fallback_direct_messages_topic_id,
             parse_mode=parse_mode,
             entities=entities,
             link_preview_options=link_preview_options,
-            rich_message=rich_message,
             reply_markup=reply_markup,
         )
 
@@ -12813,21 +12950,29 @@ class AsyncMethods:
           only for animation, live photo, paid media, photo, video and widget messages.
         - reply_markup: Optional. A JSON-serialized object for an inline keyboard
 
+        With the bot's ``safe_edits`` on (the default), ``MessageNotModified`` is not raised: the call returns
+        ``message`` (``True`` for InaccessibleMessage) (DEC-086).
+
         Calls :meth:`edit_message_caption` (editMessageCaption): https://core.telegram.org/bots/api#editmessagecaption
         """
         business_connection_id = None
         if isinstance(message, Message):
             business_connection_id = message.business_connection_id
-        return await self.edit_message_caption(
-            business_connection_id=business_connection_id,
-            chat_id=message.chat.id,
-            message_id=message.message_id,
-            caption=caption,
-            parse_mode=parse_mode,
-            caption_entities=caption_entities,
-            show_caption_above_media=show_caption_above_media,
-            reply_markup=reply_markup,
-        )
+        try:
+            return await self.edit_message_caption(
+                business_connection_id=business_connection_id,
+                chat_id=message.chat.id,
+                message_id=message.message_id,
+                caption=caption,
+                parse_mode=parse_mode,
+                caption_entities=caption_entities,
+                show_caption_above_media=show_caption_above_media,
+                reply_markup=reply_markup,
+            )
+        except MessageNotModified:
+            if not self._safe_edits:
+                raise
+            return message if isinstance(message, Message) else True
 
     async def edit_media(
         self,
@@ -12850,18 +12995,26 @@ class AsyncMethods:
         - media: A JSON-serialized object for the new media content of the message
         - reply_markup: Optional. A JSON-serialized object for a new inline keyboard
 
+        With the bot's ``safe_edits`` on (the default), ``MessageNotModified`` is not raised: the call returns
+        ``message`` (``True`` for InaccessibleMessage) (DEC-086).
+
         Calls :meth:`edit_message_media` (editMessageMedia): https://core.telegram.org/bots/api#editmessagemedia
         """
         business_connection_id = None
         if isinstance(message, Message):
             business_connection_id = message.business_connection_id
-        return await self.edit_message_media(
-            media=media,
-            business_connection_id=business_connection_id,
-            chat_id=message.chat.id,
-            message_id=message.message_id,
-            reply_markup=reply_markup,
-        )
+        try:
+            return await self.edit_message_media(
+                media=media,
+                business_connection_id=business_connection_id,
+                chat_id=message.chat.id,
+                message_id=message.message_id,
+                reply_markup=reply_markup,
+            )
+        except MessageNotModified:
+            if not self._safe_edits:
+                raise
+            return message if isinstance(message, Message) else True
 
     async def edit_reply_markup(
         self, message: Message | InaccessibleMessage, /, *, reply_markup: InlineKeyboardMarkup | None = None
@@ -12878,18 +13031,26 @@ class AsyncMethods:
         Parameters:
         - reply_markup: Optional. A JSON-serialized object for an inline keyboard
 
+        With the bot's ``safe_edits`` on (the default), ``MessageNotModified`` is not raised: the call returns
+        ``message`` (``True`` for InaccessibleMessage) (DEC-086).
+
         Calls :meth:`edit_message_reply_markup` (editMessageReplyMarkup):
         https://core.telegram.org/bots/api#editmessagereplymarkup
         """
         business_connection_id = None
         if isinstance(message, Message):
             business_connection_id = message.business_connection_id
-        return await self.edit_message_reply_markup(
-            business_connection_id=business_connection_id,
-            chat_id=message.chat.id,
-            message_id=message.message_id,
-            reply_markup=reply_markup,
-        )
+        try:
+            return await self.edit_message_reply_markup(
+                business_connection_id=business_connection_id,
+                chat_id=message.chat.id,
+                message_id=message.message_id,
+                reply_markup=reply_markup,
+            )
+        except MessageNotModified:
+            if not self._safe_edits:
+                raise
+            return message if isinstance(message, Message) else True
 
     async def delete(self, message: Message | InaccessibleMessage, /) -> Literal[True]:
         """Delete a message.

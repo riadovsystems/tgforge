@@ -196,6 +196,11 @@ def test_signature(bot_class: type[Bot] | type[AsyncBot], shortcut: str) -> None
     assert all(p.kind is inspect.Parameter.KEYWORD_ONLY for p in rest)
     if shortcut == "edit_text":
         assert params["text"].kind is inspect.Parameter.KEYWORD_ONLY
+        # DEC-086: the last parameter, off unless passed
+        assert rest[-1].name == "fallback"
+        assert (rest[-1].annotation.replace("'", '"'), rest[-1].default) == ('Literal["send"] | None', None)
+    else:
+        assert "fallback" not in params
     returns = "Literal[True]" if shortcut == "delete" else "Message | Literal[True]"
     assert inspect.signature(function).return_annotation == returns
     assert inspect.iscoroutinefunction(function) is (bot_class is AsyncBot)

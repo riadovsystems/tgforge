@@ -60,6 +60,11 @@ itself. A ``ServerError`` (5xx) is never retried: Telegram may have executed the
 an in-process limiter: at most 1 message per second per chat, 20 per minute per group or channel and 30 in any
 second across the bot (DEC-085, DEC-101). It does not coordinate several processes.
 
+``safe_edits=True`` (the default) makes the edit shortcuts (``edit_text``, ``edit_caption``, ``edit_media``,
+``edit_reply_markup``) return the message they were given instead of raising ``MessageNotModified``;
+``edit_text(..., fallback="send")`` sends the text as a new message when the message is gone or cannot be edited
+(DEC-086). The generated ``edit_message_*`` methods are never changed.
+
 The token is in every request URL, so it is kept out of what leaves the bot: exception messages and the ``request`` of
 chained ``httpx`` errors, and the ``httpx`` / ``httpcore`` log records (:func:`tgforge.transport.protect_token`). The
 library never returns or logs a URL that contains the token (DEC-032).
@@ -504,6 +509,7 @@ class _BotCore:
         flood_retries: int,
         max_retry_after: float,
         rate_limit: bool,
+        safe_edits: bool,
         defaults: dict[str, Any],
     ) -> None:
         if client is not None and transport is not None:
@@ -528,12 +534,15 @@ class _BotCore:
             raise ValueError(f"max_retry_after must be a number of seconds >= 0, not {max_retry_after!r}")
         if not isinstance(rate_limit, bool):
             raise TypeError(f"rate_limit= must be a bool, not {type(rate_limit).__name__}")
+        if not isinstance(safe_edits, bool):
+            raise TypeError(f"safe_edits= must be a bool, not {type(safe_edits).__name__}")
         self._connect_retries = connect_retries
         self._connect_backoff = float(connect_backoff)
         self._flood_retries = flood_retries
         self._max_retry_after = float(max_retry_after)
         self._rate_limit = rate_limit
         self._rate_limiter = _RateLimiter()
+        self._safe_edits = safe_edits
         self._defaults = defaults
         self._nested_defaults = {name: value for name, value in defaults.items() if name in _NESTED_DEFAULTS}
         self._bot_id = _bot_id(token)
@@ -864,6 +873,14 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
     limiter is per bot object and in this process only: several processes or bots with one token are not coordinated.
     A 429 that gets through is still retried as above.
 
+    ``safe_edits=True`` (the default) makes the edit shortcuts :meth:`edit_text`, :meth:`edit_caption`,
+    :meth:`edit_media` and :meth:`edit_reply_markup` treat ``MessageNotModified`` (a button pressed twice) as success:
+    they return the message they were given (``True`` for an ``InaccessibleMessage``); ``safe_edits=False`` lets it
+    through. ``edit_text(message, text=..., fallback="send")`` (off unless passed) sends the text as a new message into
+    the same chat (topic and business connection as :meth:`answer_to`) when the edit fails with
+    ``MessageToEditNotFound`` or ``MessageCantBeEdited``, and returns it. The generated ``edit_message_*`` methods
+    always raise (DEC-086).
+
     ``storage=`` keeps the state of :meth:`state` (a new :class:`~tgforge.state.MemoryStorage` by default); it takes a
     sync :class:`~tgforge.state.Storage` only, an :class:`~tgforge.state.AsyncStorage` is for :class:`AsyncBot`.
 
@@ -896,6 +913,7 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
         flood_retries: int = DEFAULT_FLOOD_RETRIES,
         max_retry_after: float = DEFAULT_MAX_RETRY_AFTER,
         rate_limit: bool = False,
+        safe_edits: bool = True,
         storage: Storage | None = None,
         parse_mode: str | None = None,
         link_preview: bool | None = None,
@@ -914,6 +932,7 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
             flood_retries=flood_retries,
             max_retry_after=max_retry_after,
             rate_limit=rate_limit,
+            safe_edits=safe_edits,
             defaults=_bot_defaults(
                 parse_mode, link_preview, link_preview_options, protect_content, disable_notification
             ),
@@ -1021,7 +1040,8 @@ class AsyncBot(_BotCore, _AsyncDispatcher, AsyncMethods, AsyncHandlers):
     ``BadResponse`` are never retried. A ``TooManyRequests`` answer is sent again after exactly its ``retry_after``, as
     on :class:`Bot` (``flood_retries=``, ``max_retry_after=``, DEC-085; not ``getUpdates``, never a ``ServerError``),
     pausing with ``asyncio.sleep``. ``rate_limit=True`` paces message sends exactly as on :class:`Bot`, the waiting task
-    sleeping with ``asyncio.sleep`` (other tasks run meanwhile).
+    sleeping with ``asyncio.sleep`` (other tasks run meanwhile). ``safe_edits=`` and ``edit_text(..., fallback="send")``
+    work as on :class:`Bot` (DEC-086).
 
     ``storage=`` takes an :class:`~tgforge.state.AsyncStorage`, called in the event loop, or a sync
     :class:`~tgforge.state.Storage`, called in a worker thread (``asyncio.to_thread``) unless it declares itself
@@ -1049,6 +1069,7 @@ class AsyncBot(_BotCore, _AsyncDispatcher, AsyncMethods, AsyncHandlers):
         flood_retries: int = DEFAULT_FLOOD_RETRIES,
         max_retry_after: float = DEFAULT_MAX_RETRY_AFTER,
         rate_limit: bool = False,
+        safe_edits: bool = True,
         storage: AsyncStorage | Storage | None = None,
         parse_mode: str | None = None,
         link_preview: bool | None = None,
@@ -1067,6 +1088,7 @@ class AsyncBot(_BotCore, _AsyncDispatcher, AsyncMethods, AsyncHandlers):
             flood_retries=flood_retries,
             max_retry_after=max_retry_after,
             rate_limit=rate_limit,
+            safe_edits=safe_edits,
             defaults=_bot_defaults(
                 parse_mode, link_preview, link_preview_options, protect_content, disable_notification
             ),

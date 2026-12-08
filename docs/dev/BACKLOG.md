@@ -481,7 +481,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     Verified by tests with an injected clock and patched sleeps, for both bots: two messages to one chat spaced, two
     chats independent, the group and global limits, `get_me` never waiting, off by default (no wait), concurrent senders
     from threads / tasks never exceeding the limits.
-  - [ ] Safe edits (DEC-086): with `safe_edits=True` (default, both bots) the edit shortcuts (`edit_text`,
+  - [x] Safe edits (DEC-086, DEC-102): with `safe_edits=True` (default, both bots) the edit shortcuts (`edit_text`,
     `edit_caption`, `edit_media`, `edit_reply_markup`, DEC-038) treat `MessageNotModified` as success, returning the
     given `Message` (`True` for an `InaccessibleMessage`); `edit_text(..., fallback="send")`, off unless passed, sends
     the text as a new message into the same chat (topic and business connection as `answer_to`, DEC-037) when the edit

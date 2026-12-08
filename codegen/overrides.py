@@ -7,7 +7,8 @@ added by the items that need them, each as a field with a default, so an older f
 - ``errors`` — named Bot API errors for ``errors.py``: class name, ``error_code``, description pattern and hint.
 - ``shortcuts`` — bot methods that take a decoded object and call one Bot API method with parameters read from its
   fields (DEC-034, DEC-035). Checks that need the spec (the method, types and fields exist, types fit, names do not
-  clash) are in ``codegen.generator.shortcut_plans``.
+  clash) are in ``codegen.generator.shortcut_plans``. A shortcut may also name errors it treats as success when the
+  bot's ``safe_edits`` is on (``ignore``) and a ``fallback`` method it calls instead on other errors (DEC-086).
 
 A key given twice in one mapping fails too (PyYAML would silently keep the last one).
 """
@@ -25,6 +26,7 @@ import yaml
 
 __all__ = [
     "ErrorDef",
+    "Fallback",
     "Fill",
     "FillSource",
     "Overrides",
@@ -79,6 +81,22 @@ class FillSource(_Base, frozen=True, kw_only=True):
     """Field of ``struct`` (docs name) → dotted field path of the target (``{message_id: message_id}``)."""
 
 
+class Fallback(_Base, frozen=True, kw_only=True):
+    """What a shortcut calls instead when its method fails with one of ``errors`` and the call passed
+    ``fallback="send"`` (DEC-086)."""
+
+    method: str
+    """The Bot API method called instead, as named in the docs (``sendMessage``)."""
+    errors: tuple[str, ...]
+    """Named errors of the ``errors`` section that trigger it (``MessageToEditNotFound``)."""
+    fill: dict[str, str | FillSource]
+    """Parameter of ``method`` (docs name) → source in the object, as :attr:`Shortcut.fill`."""
+    carry: tuple[str, ...]
+    """Parameters of the shortcut (docs names) passed on to ``method`` under the same name (``text``). Every other
+    parameter the shortcut offers must be left out when the fallback is asked for (a ``ValueError`` otherwise), so
+    nothing given is silently dropped."""
+
+
 class Shortcut(_Base, frozen=True, kw_only=True):
     """A bot method that takes a decoded object and calls one Bot API method (DEC-034, DEC-035).
 
@@ -103,6 +121,12 @@ class Shortcut(_Base, frozen=True, kw_only=True):
     object is (``inline_message_id`` when the object is a chat message, DEC-038); they are never sent."""
     doc: str
     """What the shortcut does, one line: the first line of its docstring."""
+    ignore: tuple[str, ...] = ()
+    """Named errors of the ``errors`` section the shortcut treats as success when the bot's ``safe_edits`` is on
+    (``MessageNotModified``, DEC-086): it returns the object, or ``True`` for a target type the method does not
+    return."""
+    fallback: Fallback | None = None
+    """A method called instead on some errors, when the call passes ``fallback="send"`` (DEC-086)."""
 
 
 class Overrides(_Base, frozen=True, kw_only=True):
@@ -141,8 +165,8 @@ def _path(text: str) -> tuple[str, ...]:
     return tuple(text.split("."))
 
 
-def fills(shortcut: Shortcut) -> list[tuple[str, Fill]]:
-    """``(parameter, source)`` pairs of a validated ``shortcut``, in file order."""
+def fills(shortcut: Shortcut | Fallback) -> list[tuple[str, Fill]]:
+    """``(parameter, source)`` pairs of a validated ``shortcut`` (or its ``fallback``), in file order."""
     result: list[tuple[str, Fill]] = []
     for param, source in shortcut.fill.items():
         if isinstance(source, str):
@@ -153,7 +177,7 @@ def fills(shortcut: Shortcut) -> list[tuple[str, Fill]]:
         elif source.path is not None:
             result.append((param, PathFill(_path(source.path), None if source.if_ is None else _path(source.if_))))
         else:  # pragma: no cover - _check_shortcuts rejects it
-            raise OverridesError(f"{shortcut.name}: fill.{param}: no source")
+            raise OverridesError(f"fill.{param}: no source")
     return result
 
 
@@ -211,7 +235,40 @@ def _check_source(where: str, source: str | FillSource) -> None:
         _check_path(f"{where}.if", source.if_)
 
 
-def _check_shortcuts(shortcuts: tuple[Shortcut, ...]) -> None:
+def _check_error_names(where: str, names: tuple[str, ...], known: set[str]) -> None:
+    for name in names:
+        if name not in known:
+            raise OverridesError(f"{where}: {name!r} is not a name of the errors section")
+    if len(set(names)) != len(names):
+        raise OverridesError(f"{where}: an error is listed twice")
+
+
+def _check_fallback(where: str, shortcut: Shortcut, fallback: Fallback, known: set[str]) -> None:
+    if not _METHOD_NAME.fullmatch(fallback.method):
+        raise OverridesError(f"{where}.method: a Bot API method name as in the docs (sendMessage)")
+    if not fallback.errors:
+        raise OverridesError(f"{where}.errors: name at least one error")
+    _check_error_names(f"{where}.errors", fallback.errors, known)
+    if overlap := set(fallback.errors) & set(shortcut.ignore):
+        raise OverridesError(f"{where}.errors: {sorted(overlap)} also in ignore")
+    if not fallback.fill:
+        raise OverridesError(f"{where}.fill: map at least one parameter")
+    for param, source in fallback.fill.items():
+        if not _WIRE_NAME.fullmatch(param):
+            raise OverridesError(f"{where}.fill: {param!r} is not a parameter name as in the docs")
+        _check_source(f"{where}.fill.{param}", source)
+    for param in fallback.carry:
+        if not _WIRE_NAME.fullmatch(param):
+            raise OverridesError(f"{where}.carry: {param!r} is not a parameter name as in the docs")
+        if param in shortcut.fill or param in shortcut.omit:
+            raise OverridesError(f"{where}.carry: {param!r} is not a parameter of the shortcut (filled or omitted)")
+        if param in fallback.fill:
+            raise OverridesError(f"{where}.carry: {param!r} is also in fallback.fill")
+    if len(set(fallback.carry)) != len(fallback.carry):
+        raise OverridesError(f"{where}.carry: a parameter is listed twice")
+
+
+def _check_shortcuts(shortcuts: tuple[Shortcut, ...], known: set[str]) -> None:
     names: set[str] = set()
     for index, shortcut in enumerate(shortcuts):
         where = f"shortcuts[{index}] ({shortcut.name})"
@@ -245,6 +302,9 @@ def _check_shortcuts(shortcuts: tuple[Shortcut, ...]) -> None:
             raise OverridesError(f"{where}: omit lists a parameter twice")
         if not _one_line(shortcut.doc):
             raise OverridesError(f"{where}: doc must be non-empty text on one line with single spaces")
+        _check_error_names(f"{where}: ignore", shortcut.ignore, known)
+        if shortcut.fallback is not None:
+            _check_fallback(f"{where}: fallback", shortcut, shortcut.fallback, known)
 
 
 def _check_duplicate_keys(node: yaml.Node) -> None:
@@ -272,7 +332,7 @@ def decode(data: bytes | str) -> Overrides:
     if root is not None:
         _check_duplicate_keys(root)
     _check_errors(overrides.errors)
-    _check_shortcuts(overrides.shortcuts)
+    _check_shortcuts(overrides.shortcuts, {error.name for error in overrides.errors})
     return overrides
 
 

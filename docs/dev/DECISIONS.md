@@ -3583,3 +3583,36 @@ answers those with 429); a GCRA bucket for the bot-wide limit (a backlog in one 
 window for every key (the per-chat and per-group keys only ever book in order, where GCRA is exact and keeps one number
 per key); holding the lock while sleeping (serializes unrelated chats); counting a media group as its item count (not
 documented by Telegram); limiting `sendChatAction` and the drafts (no message is sent).
+
+## DEC-102. Safe edits: `ignore` and `fallback` keys of a shortcut, a `_safe_edits` flag on the mixins — `active`
+
+Implements DEC-086 (backlog item "Safe edits").
+
+**Schema.** A shortcut in `overrides.yaml` may carry `ignore: [<named error>]` and `fallback: {method, errors, fill,
+carry}`; error names must be in the file's `errors` section (checked while decoding), so a renamed error class fails
+generation. `fallback.fill` is planned against `fallback.method` exactly like a shortcut's `fill` (same checks, same
+`isinstance` branches); `carry` lists parameters the shortcut offers (not filled, not omitted) that are passed on by
+name, each checked to exist in both methods with an assignable type. Generation fails when the fallback's return type
+does not fit the shortcut's, when a required parameter of the fallback method is neither filled nor carried, or, for
+`ignore`, when a target type is not in the method's return type and `True` is not either.
+
+**Generated code.** The shortcut's call goes into a `try`. `except <ignored>`: re-raised unless `self._safe_edits`,
+else returns the object for target types the method returns (`Message`) and `True` for the others
+(`InaccessibleMessage`). `except <fallback errors>`: re-raised unless `fallback` was passed; otherwise the fallback
+method is called after the `try` (not inside the handler, so an error of the fallback call is not chained to the edit
+error) with locals prefixed `fallback_`. The mixins declare `_safe_edits: bool = True` (only when a shortcut has
+`ignore`); `_BotCore` sets it from `safe_edits=` (keyword-only, `TypeError` for a non-`bool`).
+
+**`fallback=` argument.** `fallback: Literal["send"] | None = None`, the last keyword of `edit_text`. Checked before
+anything is sent: a value other than `"send"` is a `ValueError`; so is `fallback="send"` without a parameter the
+fallback method requires (`text`; `editMessageText` takes `rich_message` instead) or with a parameter the fallback
+cannot pass (`rich_message`, which `sendMessage` lacks): nothing given is silently dropped. The `except` clause tests
+the needed parameters again (`if fallback is None or text is None: raise`), which narrows their type for the call.
+The fallback `sendMessage` goes through `_call` like any call: bot defaults, flood retry and the rate limiter apply.
+`MessageNotModified` with `fallback="send"` is still the ignored error (no message is sent).
+
+**Rejected.** A hand-written wrapper in `tgforge.bot` around the generated shortcuts (two copies of each signature to
+keep in step, and the "Calls" docstring would lie); catching the errors inside the generated `edit_message_*` methods
+(API rule 1, DEC-086); `fallback=True` (a bool cannot grow another mode; `"send"` is what DEC-086 names); dropping
+`rich_message` silently on fallback; reading `safe_edits` through `getattr` with a default (the class attribute keeps
+the mixins usable alone and type-checkable).

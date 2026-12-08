@@ -153,6 +153,11 @@ errors:
 #   method stays in the signature with its own annotation and default.
 # - omit: optional method parameters the shortcut does not offer (never sent), e.g. inline_message_id (DEC-038).
 # - doc: one line for the docstring.
+# - ignore: named errors (errors section) treated as success while the bot's safe_edits is on: the call returns the
+#   object, or True for a target type the method does not return (DEC-086).
+# - fallback: {method, errors, fill, carry}: with fallback="send" in the call, the named errors call `method`
+#   instead, filled from the object like `fill`, with the shortcut's `carry` parameters passed on by name; any other
+#   parameter of the shortcut given together with the fallback is a ValueError (DEC-086).
 shortcuts:
   # --- Sending into a message's chat (DEC-037) --------------------------------------------------------------------
   - name: reply_to
@@ -186,6 +191,16 @@ shortcuts:
       message_id: message_id
     omit: [inline_message_id]
     doc: Edit the text of a message.
+    ignore: [MessageNotModified]
+    fallback:
+      method: sendMessage
+      errors: [MessageToEditNotFound, MessageCantBeEdited]
+      fill:
+        chat_id: chat.id
+        message_thread_id: {path: message_thread_id, if: is_topic_message}
+        direct_messages_topic_id: direct_messages_topic.topic_id
+        business_connection_id: business_connection_id
+      carry: [text, parse_mode, entities, link_preview_options, reply_markup]
   - name: edit_caption
     method: editMessageCaption
     target: [Message, InaccessibleMessage]
@@ -195,6 +210,7 @@ shortcuts:
       message_id: message_id
     omit: [inline_message_id]
     doc: Edit the caption of a message.
+    ignore: [MessageNotModified]
   - name: edit_media
     method: editMessageMedia
     target: [Message, InaccessibleMessage]
@@ -204,6 +220,7 @@ shortcuts:
       message_id: message_id
     omit: [inline_message_id]
     doc: Replace the media of a message (or turn a text message into a media one).
+    ignore: [MessageNotModified]
   - name: edit_reply_markup
     method: editMessageReplyMarkup
     target: [Message, InaccessibleMessage]
@@ -213,6 +230,7 @@ shortcuts:
       message_id: message_id
     omit: [inline_message_id]
     doc: Edit the inline keyboard of a message.
+    ignore: [MessageNotModified]
   - name: delete
     method: deleteMessage
     target: [Message, InaccessibleMessage]
