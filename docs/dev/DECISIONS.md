@@ -4650,3 +4650,54 @@ DEC-020; a two-level named hierarchy is a new rule for one case); patterns for e
 content kind, the same fix each); a `__dir__` listing Bot API names in camelCase (would change `dir(bot)` and invite
 the wrong names); relying on Python's own suggestion (3.12+ only, shown in a printed traceback but not in
 `str(error)`, which agents and logs read, and by edit distance only).
+
+## DEC-128. Generated examples: keyword arguments, conditionally required parameters, ruff's wrapping — `active`
+
+Stage 8 item "Generated usage examples for every method and shortcut" (DEC-119). Amends DEC-018 / DEC-036 on one
+point: the sync and async docstrings now differ in the example's `await`.
+
+**Shape.** Every method and shortcut docstring of `Methods` / `AsyncMethods` holds an `Example::` block before its last
+paragraph (the docs link, or the shortcut's "Calls :meth:" line): one call `bot.<name>(...)`, `await bot.<name>(...)`
+in `AsyncMethods`. The shortcut's object is passed positionally under its payload name (`bot.edit_text(message,
+text="Hello")`); every other argument is passed **by keyword**, required ones too (they are positional-or-keyword,
+DEC-051): with literal values, `bot.ban_chat_member(chat_id=123456789, user_id=987654321)` says what each number is,
+where `bot.ban_chat_member(123456789, 987654321)` does not. The struct classes an example builds
+(`ReplyParameters(...)`, `InputFile(b"example")`) are used without imports, as in the rest of the docstrings.
+
+**Which parameters.** The required ones, plus an optional one the docs make required in the example's case, so the
+example would be accepted by Telegram, not only by `MockBot` (`send_message` without `chat_id` is legal in the
+signature but rejected unless the message is an ephemeral reply). The phrasings are a closed list
+(`EXAMPLE_CONDITIONS`): "required unless <a case>" → passed (`sendMessage.chat_id`); "Required if <a and b> are not
+specified" → passed unless one of them is (`editMessageText.chat_id`, `message_id`, `text`; not `inline_message_id`
+or `rich_message`; `sendGift.user_id`, not `chat_id`); "Required if <flag> is True" → passed when the flag is a
+passed `Boolean` (`answerShippingQuery.shipping_options`). Any other condition leaves it out ("required if the message
+is sent to a direct messages chat", "Required if business_connection_id is specified").
+
+**Value rules: additions to DEC-119's table.** Name rules apply only where the type takes the value (a `chat_id` typed
+`String` gets `"example"`); suffix rules `_url` and `_query_id` follow the exact names. A field of a type that takes
+`attach://` (DEC-026, `InputMediaPhoto.media`) is a file and gets the `file_id`-like string. A parameter that takes
+only an upload (`uploadStickerFile.sticker`, `setChatPhoto.photo`) gets `InputFile(b"example")`: the contents, so the
+example runs without a file on disk. A tag field of a union member is a class variable (DEC-016) and is not passed; a
+field renamed in Python is passed under its Python name (`from_user=`). A type no rule covers, or a struct whose
+required fields lead back to itself (directly or through an array), raises `GenerationError` naming
+`<method>.<parameter>` (`codegen.generator.example_value`).
+
+**Formatting.** The example is formatted as ruff formats code at its column (12: docstring and block indent), i.e.
+`docstring-code-line-length = "dynamic"` at line length 120: one line; else the arguments on one indented line; else
+one per line with a trailing comma, each item wrapped the same way; a lone item in brackets (a one-element list) is
+wrapped itself, without a trailing comma. Values are kept as a small tree (`ExampleCode`) for this. `docstring()` keeps
+a line that starts with a space verbatim (never wrapped or stripped; too long is a `GenerationError`); spec text never
+starts a line with a space (DEC-009), so nothing else changed. A test runs `ruff format --diff` at width 108 over all
+examples.
+
+**Checks.** `tests/test_method_examples.py`: table tests of the value and parameter rules, the generation errors, and
+every example of both mixins executed against `MockBot` / `AsyncMockBot` with the method's answer set to the smallest
+valid value of its return type (required fields only, first member or option, `[]`; built from the spec) and a
+shortcut's object built the same way, asserting that the example made exactly one call, its own method's.
+`tests/test_docstring_calls.py` now binds the generated examples to the signatures too. The tests comparing the two
+mixins compare the docstrings without the example and the examples modulo `await`.
+
+**Rejected.** Positional required arguments (`bot.send_message("Hello", chat_id=123456789)`, the README's style): fine
+with names in variables, opaque with literal values; required parameters only (`bot.send_message(text="Hello")` and
+`bot.edit_message_text(text="Hello")` would be examples Telegram rejects); parsing every "required if" clause (most
+name a situation, not a parameter); a file path for uploads (`InputFile("photo.jpg")`, fails when run).

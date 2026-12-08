@@ -152,7 +152,9 @@ def test_rendered_docstring(module: ModuleType) -> None:
     ) in edit
     assert "\n\nNot offered (never sent): inline_message_id.\n\nParameters:\n- text: Optional." in edit
     assert "Not offered" not in doc
-    assert inspect.getdoc(module.Methods.reply_to) == inspect.getdoc(module.AsyncMethods.reply_to)
+    assert '\n\nExample::\n\n    bot.reply_to(message, text="Hello")\n\nCalls :meth:' in doc
+    awaited = inspect.getdoc(module.AsyncMethods.reply_to)
+    assert awaited == doc.replace("    bot.reply_to(", "    await bot.reply_to(")
 
 
 def test_rendered_module_is_ruff_clean(source: str, tmp_path: Path) -> None:

@@ -43,6 +43,14 @@ __all__ = [
     "DECORATOR_PREFIX",
     "DOCS_URL",
     "ERROR_PARAMETERS",
+    "EXAMPLE_CONDITIONS",
+    "EXAMPLE_FILE_ID",
+    "EXAMPLE_HEADING",
+    "EXAMPLE_INDENT",
+    "EXAMPLE_NAMES",
+    "EXAMPLE_SUFFIXES",
+    "EXAMPLE_TYPES",
+    "EXAMPLE_UPLOAD",
     "HANDLERS_CLASS",
     "HAND_WRITTEN_TYPES",
     "HEADER",
@@ -60,6 +68,8 @@ __all__ = [
     "VERSION_NAME",
     "BaseError",
     "EnumAlias",
+    "ExampleCode",
+    "ExampleContext",
     "GenerationError",
     "ParamPlan",
     "PathPlan",
@@ -77,6 +87,10 @@ __all__ = [
     "docstring",
     "enum_aliases",
     "error_parent",
+    "example_call",
+    "example_context",
+    "example_parameters",
+    "example_value",
     "main",
     "member_tags",
     "module_exports",
@@ -253,7 +267,8 @@ def docstring(text: str, *, indent: int = 0) -> str:
     """A ``\"\"\"`` docstring for ``text`` (DEC-009 plain text), wrapped to :data:`LINE_LENGTH`, ending in a newline.
 
     Lines of ``text`` are kept (blank lines separate paragraphs; ``- `` list items get a hanging indent); long lines
-    are wrapped at spaces only, so URLs stay whole. Backslashes and quote runs are escaped.
+    are wrapped at spaces only, so URLs stay whole. A line starting with a space is code (the block of an
+    ``Example::``, DEC-128): kept as it is, never wrapped. Backslashes and quote runs are escaped.
     """
     pad = " " * indent
     body = text.strip().replace("\\", "\\\\").replace('"""', '\\"\\"\\"')
@@ -264,6 +279,11 @@ def docstring(text: str, *, indent: int = 0) -> str:
         return one_line + "\n"
     lines: list[str] = []
     for number, line in enumerate(body.split("\n")):
+        if number and line.startswith(" ") and line.strip():
+            if display_width(pad + line.rstrip()) > LINE_LENGTH:
+                raise GenerationError(f"docstring code line too long: {line.strip()!r}")
+            lines.append(line.rstrip())
+            continue
         line = line.strip()
         if not line:
             lines.append("")
@@ -983,7 +1003,12 @@ def _parameter_entries(
 
 
 def _render_method(
-    method: Method, aliases: dict[tuple[str, str], str], *, sync: bool, split: SplitPlan | None = None
+    method: Method,
+    aliases: dict[tuple[str, str], str],
+    context: ExampleContext,
+    *,
+    sync: bool,
+    split: SplitPlan | None = None,
 ) -> str:
     """One method of the mixin; ``sync`` only drops ``async`` / ``await``, so both mixins share this code.
 
@@ -1021,7 +1046,237 @@ def _render_method(
     doc = _method_doc(method, ordered)
     if split is not None:
         doc = doc.replace(f"\n\n{docs_url(method.name)}", f"\n{_split_doc(split)}\n\n{docs_url(method.name)}")
+    doc = _with_example(doc, example_call(name, _example_arguments(method.name, ordered, context), sync=sync))
     return stubs + code[0] + docstring(doc, indent=8) + "".join(code[1:])
+
+
+# --- usage examples (DEC-119, DEC-128) ----------------------------------------------------------------------------
+
+EXAMPLE_HEADING = "Example::"
+"""The line before the indented code block of every method and shortcut docstring."""
+EXAMPLE_INDENT = 12
+"""Column of an example's code in the generated module: 8 for the docstring, 4 for the ``::`` block. The code is
+formatted to :data:`LINE_LENGTH` minus this, as ruff's ``docstring-code-line-length = "dynamic"`` would."""
+EXAMPLE_FILE_ID = "AgACAgIAAxkBAAIBOWZ"
+"""The ``file_id``-like string an example passes for a file (``InputFile or String``, ``attach://`` fields)."""
+_INTEGER = Primitive(name="Integer")
+EXAMPLE_NAMES: dict[str, tuple[TypeRef, str]] = {
+    "chat_id": (_INTEGER, "123456789"),
+    "from_chat_id": (_INTEGER, "123456789"),
+    "user_id": (_INTEGER, "987654321"),
+    "message_id": (_INTEGER, "42"),
+    "message_ids": (ArrayOf(item=_INTEGER), "[42, 43]"),
+    "text": (_STRING, '"Hello"'),
+    "caption": (_STRING, '"Hello"'),
+    "url": (_STRING, '"https://example.com"'),
+}
+"""Name rules of DEC-119: parameter or field name → ``(type it must accept, value)``. A rule applies only where the
+type is that type or a union with it as an option (``chat_id: Integer or String``); otherwise the type rules do."""
+EXAMPLE_SUFFIXES: dict[str, tuple[TypeRef, str]] = {
+    "_url": (_STRING, '"https://example.com"'),
+    "_query_id": (_STRING, '"4382bfdwdsb323b2d9"'),
+}
+"""Name rules by suffix, after the exact names: ``photo_url``, ``callback_query_id``, ``inline_query_id``, …"""
+EXAMPLE_TYPES: dict[str, str] = {
+    "Integer": "1",
+    "Float": "1.0",
+    "Boolean": "True",
+    "True": "True",
+    "String": '"example"',
+}
+"""Type rules of DEC-119 for the primitives."""
+EXAMPLE_UPLOAD = f'{UPLOAD_CLASS}(b"example")'
+"""The value of a parameter that takes only an upload (``uploadStickerFile.sticker``): a file's contents, so the
+example runs without a file on disk (DEC-128)."""
+_FILE = OneOf(options=(TypeName(name=UPLOAD_CLASS), _STRING))
+EXAMPLE_CONDITIONS: tuple[re.Pattern[str], ...] = (
+    re.compile(r"\brequired unless\b", re.IGNORECASE),
+    re.compile(r"\brequired if (?P<names>[a-z_]+(?: and [a-z_]+)*) (?:is not|are not|isn't|aren't) specified\b", re.I),
+    re.compile(r"\brequired if (?P<flag>[a-z_]+) is True\b", re.IGNORECASE),
+)
+"""The docs phrasings that make an optional parameter required in an example's case (:func:`example_parameters`)."""
+
+
+class ExampleContext(NamedTuple):
+    """What the value rules read from the spec: the types by name, the union tags and the ``attach://`` fields."""
+
+    by_name: dict[str, TypeDef]
+    tags: dict[str, tuple[str, str]]
+    attach: set[tuple[str, str]]
+
+
+def example_context(spec: Spec) -> ExampleContext:
+    """The :class:`ExampleContext` of ``spec``."""
+    return ExampleContext({t.name: t for t in spec.types}, member_tags(spec), attach_fields(spec))
+
+
+def _accepts(ref: TypeRef, wanted: TypeRef) -> bool:
+    return ref == wanted or (isinstance(ref, OneOf) and wanted in ref.options)
+
+
+def _name_rule(name: str, ref: TypeRef) -> str | None:
+    rule = EXAMPLE_NAMES.get(name)
+    if rule is None:
+        rule = next((r for suffix, r in EXAMPLE_SUFFIXES.items() if name.endswith(suffix)), None)
+    if rule is not None and _accepts(ref, rule[0]):
+        return rule[1]
+    return None
+
+
+class ExampleCode(NamedTuple):
+    """A bracketed expression of an example (a struct call or a list), kept as a tree so it can be wrapped the way
+    ruff wraps it: ``open`` (``ReplyParameters(``, with a ``name=`` prefix when it is a keyword argument), the
+    items, ``close``."""
+
+    open: str
+    items: tuple[ExampleCode | str, ...]
+    close: str
+
+
+def _flat(code: ExampleCode | str) -> str:
+    if isinstance(code, str):
+        return code
+    return f"{code.open}{', '.join(_flat(item) for item in code.items)}{code.close}"
+
+
+def _keyword(name: str, code: ExampleCode | str) -> ExampleCode | str:
+    return f"{name}={code}" if isinstance(code, str) else code._replace(open=f"{name}={code.open}")
+
+
+def _example_code(
+    ref: TypeRef,
+    name: str,
+    context: ExampleContext,
+    where: str,
+    values: tuple[str, ...] = (),
+    upload: bool = False,
+    stack: tuple[str, ...] = (),
+) -> ExampleCode | str:
+    named = _name_rule(name, ref)
+    if named is not None:
+        return named
+    if values and ref == _STRING:
+        return string_literal(values[0])
+    if values and ref == ArrayOf(item=_STRING):
+        return f"[{string_literal(values[0])}]"
+    if upload or (isinstance(ref, OneOf) and all(option in ref.options for option in _FILE.options)):
+        return string_literal(EXAMPLE_FILE_ID)
+    if isinstance(ref, Primitive):
+        return EXAMPLE_TYPES[ref.name]
+    if isinstance(ref, ArrayOf):
+        return ExampleCode("[", (_example_code(ref.item, "", context, where, stack=stack),), "]")
+    if isinstance(ref, OneOf):
+        return _example_code(ref.options[0], name, context, where, stack=stack)
+    if ref.name == UPLOAD_CLASS:
+        return EXAMPLE_UPLOAD
+    typedef = context.by_name.get(ref.name)
+    if typedef is None:
+        raise GenerationError(f"{where}: no example rule for type {ref.name}")
+    if ref.name in stack:
+        raise GenerationError(f"{where}: example struct {ref.name} needs itself ({' -> '.join([*stack, ref.name])})")
+    inner = (*stack, ref.name)
+    if typedef.members:
+        return _example_code(TypeName(name=typedef.members[0]), name, context, where, stack=inner)
+    tag = context.tags.get(ref.name)
+    items: list[ExampleCode | str] = []
+    for (py_name, _), item in zip(python_names(typedef.fields, ref.name), typedef.fields, strict=True):
+        if not item.required or (tag is not None and item.name == tag[0]):
+            continue
+        upload = (ref.name, item.name) in context.attach
+        items.append(_keyword(py_name, _example_code(item.type, item.name, context, where, item.values, upload, inner)))
+    return ExampleCode(f"{ref.name}(", tuple(items), ")")
+
+
+def example_value(ref: TypeRef, name: str, context: ExampleContext, *, where: str, values: tuple[str, ...] = ()) -> str:
+    """The example value of a parameter or field ``name`` of type ``ref`` with the closed list ``values``, as one
+    line (DEC-119): names first, then types; a struct built from its required fields by the same rules.
+
+    ``where`` (``sendMessage.chat_id``) names the parameter in the :class:`GenerationError` of a type no rule covers
+    or of a struct whose required fields lead back to itself.
+    """
+    return _flat(_example_code(ref, name, context, where, values))
+
+
+def example_parameters(ordered: list[tuple[str, Field]]) -> list[tuple[str, Field]]:
+    """The parameters an example passes, in ``ordered``'s order: the required ones, and the optional ones the docs
+    make required in the example's case (DEC-128), one of :data:`EXAMPLE_CONDITIONS` each:
+
+    - "required unless <a case>" (``sendMessage.chat_id``): passed;
+    - "Required if <a and b> are not specified" (``editMessageText.chat_id``): passed unless one of them is;
+    - "Required if <flag> is True" (``answerShippingQuery.shipping_options``): passed when the flag is, as the
+      example passes ``True`` for a ``Boolean``.
+
+    Any other condition ("required if the message is sent to a direct messages chat") leaves the parameter out.
+    """
+    chosen: dict[str, Field] = {}
+    picked: list[tuple[str, Field]] = []
+    for py_name, item in ordered:
+        if not item.required and not _conditionally_required(item.description, chosen):
+            continue
+        chosen[item.name] = item
+        picked.append((py_name, item))
+    return picked
+
+
+def _conditionally_required(description: str, chosen: dict[str, Field]) -> bool:
+    for pattern in EXAMPLE_CONDITIONS:
+        match = pattern.search(description)
+        if match is None:
+            continue
+        names = match.groupdict().get("names")
+        if names is not None:
+            return not set(names.split(" and ")) & chosen.keys()
+        flag = match.groupdict().get("flag")
+        if flag is not None:
+            item = chosen.get(flag)
+            return item is not None and item.type in _GUARD_TYPES
+        return True
+    return False
+
+
+def _example_lines(code: ExampleCode | str, indent: int, suffix: str, width: int) -> list[str]:
+    """``code`` at ``indent`` followed by ``suffix``, as ruff wraps it: on one line, else the items on one indented
+    line between the brackets, else one item per line with a trailing comma (each wrapped the same way; a lone item
+    gets no comma)."""
+    pad = " " * indent
+    flat = f"{pad}{_flat(code)}{suffix}"
+    if isinstance(code, str) or display_width(flat) <= width:
+        return [flat]
+    lines = [f"{pad}{code.open}", f"{pad}    {', '.join(_flat(item) for item in code.items)}", f"{pad}{code.close}"]
+    lines[-1] += suffix
+    if code.items and display_width(lines[1]) <= width:
+        return lines
+    # A lone item has no comma to split at: it is wrapped itself, without a trailing comma (as ruff does).
+    comma = "," if len(code.items) > 1 else ""
+    body = [line for item in code.items for line in _example_lines(item, indent + 4, comma, width)]
+    return [f"{pad}{code.open}", *body, f"{pad}{code.close}{suffix}"]
+
+
+def example_call(callee: str, arguments: list[ExampleCode | str], *, sync: bool) -> list[str]:
+    """``bot.<callee>(<arguments>)`` (``await``-ed unless ``sync``) as ruff formats it at the example's width
+    (:data:`EXAMPLE_INDENT`)."""
+    width = LINE_LENGTH - EXAMPLE_INDENT
+    lines = _example_lines(ExampleCode(f"{'' if sync else 'await '}bot.{callee}(", tuple(arguments), ")"), 0, "", width)
+    if max(display_width(line) for line in lines) > width:
+        raise GenerationError(f"{callee}: example line too long")
+    return lines
+
+
+def _example_arguments(
+    owner: str, ordered: list[tuple[str, Field]], context: ExampleContext, leading: tuple[str, ...] = ()
+) -> list[ExampleCode | str]:
+    arguments: list[ExampleCode | str] = list(leading)
+    for py_name, item in example_parameters(ordered):
+        code = _example_code(item.type, item.name, context, f"{owner}.{item.name}", item.values)
+        arguments.append(_keyword(py_name, code))
+    return arguments
+
+
+def _with_example(doc: str, lines: list[str]) -> str:
+    """``doc`` with the :data:`EXAMPLE_HEADING` block before its last paragraph (the docs link)."""
+    head, _, link = doc.rpartition("\n\n")
+    block = "\n".join(f"    {line}" for line in lines)
+    return f"{head}\n\n{EXAMPLE_HEADING}\n\n{block}\n\n{link}"
 
 
 def _isort_key(name: str) -> tuple[int, str]:
@@ -1085,6 +1340,7 @@ def _methods_class(spec: Spec, plans: list[ShortcutPlan], *, sync: bool) -> str:
         "        raise NotImplementedError\n",
     ]
     split = {plan.method: plan for plan in split_methods(spec)}
+    context = example_context(spec)
     if split:
         parts += [
             "\n",
@@ -1097,9 +1353,9 @@ def _methods_class(spec: Spec, plans: list[ShortcutPlan], *, sync: bool) -> str:
             "        raise NotImplementedError\n",
         ]
     for method in spec.methods:
-        parts += ["\n", _render_method(method, aliases, sync=sync, split=split.get(method.name))]
+        parts += ["\n", _render_method(method, aliases, context, sync=sync, split=split.get(method.name))]
     for plan in plans:
-        parts += ["\n", _render_shortcut(plan, aliases, sync=sync, split=split.get(plan.method.name))]
+        parts += ["\n", _render_shortcut(plan, aliases, context, sync=sync, split=split.get(plan.method.name))]
     return "".join(parts)
 
 
@@ -1434,7 +1690,8 @@ def _render_methods(spec: Spec, plans: list[ShortcutPlan]) -> str:
             f"``{ASYNC_METHODS_CLASS}`` of ``async`` methods for ``AsyncBot`` (DEC-017, DEC-018, DEC-031).\n\n"
             "Each method takes the parameters of the docs, builds the request with wire names, leaves out ``None`` "
             "values and returns ``_call(method, params, return_type)`` (awaited in the async mixin), which the "
-            "transport implements. Both mixins have the same methods, signatures and docstrings.\n\n"
+            "transport implements. Both mixins have the same methods, signatures and docstrings; each docstring "
+            "holds an ``Example::`` call, awaited in the async mixin (DEC-119).\n\n"
             "``DEFAULTABLE``, ``DEFAULTABLE_FIELDS`` and ``PARSE_MODE_ENTITIES`` say where the bot's defaults "
             "(``Bot(parse_mode=…)`` and the like) fill a parameter that a call leaves out (DEC-084); "
             "``RATE_LIMITED_METHODS`` are the calls ``rate_limit=True`` paces (DEC-085); ``SPLITTABLE`` and "
@@ -2073,7 +2330,12 @@ def _except_clause(errors: tuple[str, ...]) -> str:
 
 
 def _render_shortcut(
-    plan: ShortcutPlan, aliases: dict[tuple[str, str], str], *, sync: bool, split: SplitPlan | None = None
+    plan: ShortcutPlan,
+    aliases: dict[tuple[str, str], str],
+    context: ExampleContext,
+    *,
+    sync: bool,
+    split: SplitPlan | None = None,
 ) -> str:
     """One shortcut of a mixin (DEC-036): the object positional-only, then the method's parameters that are not
     filled (API rule 2, the method's annotations and defaults); the body calls the generated method by keyword.
@@ -2146,6 +2408,8 @@ def _render_shortcut(
     if max(len(line) for part in [stubs, *code] for line in part.splitlines()) > LINE_LENGTH:
         raise GenerationError(f"shortcut {plan.name}: generated line too long")
     doc = _shortcut_doc(plan, obj, texts, unfilled, fallback_texts, split)
+    arguments = _example_arguments(plan.name, unfilled, context, (obj,))
+    doc = _with_example(doc, example_call(plan.name, arguments, sync=sync))
     return stubs + code[0] + docstring(doc, indent=8) + "".join(code[1:])
 
 

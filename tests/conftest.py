@@ -3,12 +3,15 @@ records multipart requests (DEC-025, DEC-027)."""
 
 from __future__ import annotations
 
+import ast
 import asyncio
 import email.parser
 import email.policy
+import inspect
 import os
 import subprocess
 import sys
+import textwrap
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from email.message import EmailMessage
@@ -108,6 +111,35 @@ def record_errors(bot: Bot | AsyncBot) -> list[tuple[Exception, Any]]:
 
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def split_example(doc: str | None) -> tuple[str, str]:
+    """A generated method or shortcut docstring (DEC-119), cleaned as :func:`inspect.cleandoc` does, without its
+    ``Example::`` block, and the block's code dedented; ``""`` for the code when there is none."""
+    lines = inspect.cleandoc(doc or "").splitlines()
+    if "Example::" not in lines:
+        return "\n".join(lines), ""
+    start = lines.index("Example::")
+    end = start + 2
+    while end < len(lines) and lines[end].startswith("    "):
+        end += 1
+    code = "\n".join(line[4:] for line in lines[start + 2 : end])
+    return "\n".join(lines[:start] + lines[end + 1 :]), code
+
+
+def awaited_alike(sync_code: str, async_code: str) -> bool:
+    """Whether ``async_code`` is ``sync_code`` with each statement's call awaited (DEC-119), however either is
+    wrapped. Both empty (no example) count as alike."""
+    if not async_code:
+        return not sync_code
+    wrapped = ast.parse(f"async def _():\n{textwrap.indent(async_code, '    ')}").body[0]
+    assert isinstance(wrapped, ast.AsyncFunctionDef)
+    statements: list[ast.stmt] = []
+    for statement in wrapped.body:
+        if not (isinstance(statement, ast.Expr) and isinstance(statement.value, ast.Await)):
+            return False
+        statements.append(ast.Expr(statement.value.value))
+    return ast.dump(ast.Module(statements, [])) == ast.dump(ast.parse(sync_code))
 
 
 def run_pyright(*paths: Path) -> subprocess.CompletedProcess[str]:

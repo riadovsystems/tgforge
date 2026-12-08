@@ -702,7 +702,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     mistakes (async handler on `Bot` and the reverse, an unknown `content=`, a 65-byte `data=`, `split=True` with
     MarkdownV2, `bot.sendMessage`, `bot.reply`) asserting the message names the fix; `dir(bot)` unchanged; the
     reproducibility test. (DEC-127)
-  - [ ] Generated usage examples for every method and shortcut (DEC-119): the generator writes an `Example::` block into
+  - [x] Generated usage examples for every method and shortcut (DEC-119): the generator writes an `Example::` block into
     the docstring of every method and shortcut of `Methods` / `AsyncMethods` (awaited on the async one): one call with
     the required parameters filled by a value table of DEC-119 (names first, then types; structs built from their
     required fields), full parameter names (DEC-081), a ruff-format-clean line. A type no rule covers, or a
@@ -711,7 +711,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     generated example (sync and async) against `MockBot` / `AsyncMockBot` with each method's answer set by a test helper
     building the smallest valid value of its return type, checking that a generated example made exactly its own call
     and nothing else, `tests/test_docstring_calls.py` over the examples, the uncovered parameter failing generation, and
-    the reproducibility test.
+    the reproducibility test. (DEC-128)
   - [ ] Hand-written examples for the common methods and shortcuts (DEC-119): an `examples` section in `overrides.yaml`
     (method or shortcut name → a short code block, several lines allowed, e.g. a keyboard built with
     `tgforge.utils.keyboards` before `send_message`) replacing the generated example; the generator checks each name

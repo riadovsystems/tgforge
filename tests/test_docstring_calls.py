@@ -1,5 +1,6 @@
-"""Every ``bot.<method>(...)`` call written in the hand-written docstrings and the README binds to the method's real
-signature: right number of positional arguments, known keyword names. A wrong example is copied by people and agents.
+"""Every ``bot.<method>(...)`` call written in the hand-written docstrings, the generated examples (DEC-119) and the
+README binds to the method's real signature: right number of positional arguments, known keyword names. A wrong
+example is copied by people and agents.
 """
 
 from __future__ import annotations
@@ -38,6 +39,16 @@ def _docstrings() -> Iterator[tuple[str, str]]:
                     yield f"{path.relative_to(ROOT).as_posix()}:{name}", doc
 
 
+def _generated_docstrings() -> Iterator[tuple[str, str]]:
+    for name in ("methods.py", "handlers.py"):
+        path = ROOT / "src" / "tgforge" / "_generated" / name
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+                doc = ast.get_docstring(node)
+                if doc:
+                    yield f"_generated/{name}:{getattr(node, 'name', '')}", doc
+
+
 def _snippets(doc: str) -> Iterator[str]:
     """The inline ``code`` spans and the indented ``::`` blocks of a docstring."""
     yield from (span.replace("\n", " ") for span in INLINE.findall(doc))
@@ -65,6 +76,8 @@ def _parse(snippet: str) -> ast.AST | None:
 def _calls() -> list[tuple[str, str]]:
     found: list[tuple[str, str]] = []
     sources = list(_docstrings())
+    # The generated examples of every method and shortcut (DEC-119); their other inline spans hold no bot calls.
+    sources += [(where, doc) for where, doc in _generated_docstrings() if where.startswith("_generated/methods.py")]
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     sources.append(("README.md", "\n".join(f"``{block}``" for block in FENCED.findall(readme))))
     for where, doc in sources:
@@ -113,16 +126,6 @@ def test_example_call_binds(where: str, call: str) -> None:
 # DEC-081, DEC-121: handler parameters are spelled in full. Bare names and parameters only (AST ``Name`` / ``arg``
 # nodes), so the Bot API names ``inline_query.query`` and ``query=`` stay allowed.
 SHORT_NAMES = frozenset({"ctx", "msg", "cb", "query"})
-
-
-def _generated_docstrings() -> Iterator[tuple[str, str]]:
-    for name in ("methods.py", "handlers.py"):
-        path = ROOT / "src" / "tgforge" / "_generated" / name
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-            if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
-                doc = ast.get_docstring(node)
-                if doc:
-                    yield f"_generated/{name}:{getattr(node, 'name', '')}", doc
 
 
 def _short_names(snippet: str) -> set[str]:

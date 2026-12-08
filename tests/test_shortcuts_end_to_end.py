@@ -16,7 +16,7 @@ import pytest
 from codegen.generator import python_name
 from codegen.overrides import load as load_overrides
 from codegen.spec import decode as decode_spec
-from conftest import RESPONSES, TOKEN
+from conftest import RESPONSES, TOKEN, awaited_alike, split_example
 
 from tgforge import AsyncBot, Bot
 from tgforge.types import CallbackQuery, InaccessibleMessage, Message, Update, dec_hook
@@ -120,7 +120,10 @@ def test_shortcut_is_on_both_bots_alike(name: str) -> None:
     assert not inspect.iscoroutinefunction(sync_method)
     assert inspect.iscoroutinefunction(async_method)
     assert inspect.signature(sync_method) == inspect.signature(async_method)
-    assert sync_method.__doc__ == async_method.__doc__
+    sync_doc, sync_example = split_example(sync_method.__doc__)
+    async_doc, async_example = split_example(async_method.__doc__)
+    assert sync_doc == async_doc
+    assert awaited_alike(sync_example, async_example)
     namespace = vars(inspect.getmodule(sync_method))
     assert typing.get_type_hints(sync_method, namespace) == typing.get_type_hints(async_method, namespace)
     first = list(inspect.signature(sync_method).parameters.values())[1]

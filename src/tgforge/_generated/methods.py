@@ -4,7 +4,8 @@
 
 Each method takes the parameters of the docs, builds the request with wire names, leaves out ``None`` values and returns
 ``_call(method, params, return_type)`` (awaited in the async mixin), which the transport implements. Both mixins have
-the same methods, signatures and docstrings.
+the same methods, signatures and docstrings; each docstring holds an ``Example::`` call, awaited in the async mixin
+(DEC-119).
 
 ``DEFAULTABLE``, ``DEFAULTABLE_FIELDS`` and ``PARSE_MODE_ENTITIES`` say where the bot's defaults (``Bot(parse_mode=…)``
 and the like) fill a parameter that a call leaves out (DEC-084); ``RATE_LIMITED_METHODS`` are the calls
@@ -374,6 +375,10 @@ class Methods:
           setting will be used. Please note that this parameter doesn't affect updates created before the call to
           getUpdates, so unwanted updates may be received for a short period of time.
 
+        Example::
+
+            bot.get_updates()
+
         https://core.telegram.org/bots/api#getupdates
         """
         params = {"offset": offset, "limit": limit, "timeout": timeout, "allowed_updates": allowed_updates}
@@ -426,6 +431,10 @@ class Methods:
           webhook request, 1-256 characters. Only characters A-Z, a-z, 0-9, _ and - are allowed. The header is useful to
           ensure that the request comes from a webhook set by you.
 
+        Example::
+
+            bot.set_webhook(url="https://example.com")
+
         https://core.telegram.org/bots/api#setwebhook
         """
         params = {
@@ -446,6 +455,10 @@ class Methods:
         Parameters:
         - drop_pending_updates: Optional. Pass True to drop all pending updates
 
+        Example::
+
+            bot.delete_webhook()
+
         https://core.telegram.org/bots/api#deletewebhook
         """
         params = {"drop_pending_updates": drop_pending_updates}
@@ -455,6 +468,10 @@ class Methods:
         """Use this method to get the current webhook status. Requires no parameters. On success, returns a WebhookInfo
         object. If the bot is using getUpdates, it will return an object with the url field empty.
 
+        Example::
+
+            bot.get_webhook_info()
+
         https://core.telegram.org/bots/api#getwebhookinfo
         """
         return self._call("getWebhookInfo", {}, WebhookInfo)
@@ -462,6 +479,10 @@ class Methods:
     def get_me(self) -> BotFullInfo:
         """A simple method for testing your bot's authentication token. Requires no parameters. Returns information
         about the bot in the form of a BotFullInfo object.
+
+        Example::
+
+            bot.get_me()
 
         https://core.telegram.org/bots/api#getme
         """
@@ -473,6 +494,10 @@ class Methods:
         successful call, you can immediately log in on a local server, but will not be able to log back in to the cloud
         Bot API server for 10 minutes. Returns True on success. Requires no parameters.
 
+        Example::
+
+            bot.log_out()
+
         https://core.telegram.org/bots/api#logout
         """
         return self._call("logOut", {}, Literal[True])
@@ -482,6 +507,10 @@ class Methods:
         delete the webhook before calling this method to ensure that the bot isn't launched again after server restart.
         The method will return error 429 in the first 10 minutes after the bot is launched. Returns True on success.
         Requires no parameters.
+
+        Example::
+
+            bot.close()
 
         https://core.telegram.org/bots/api#close
         """
@@ -612,6 +641,10 @@ class Methods:
           messages (reply_parameters on the first, reply_markup on the last; HTML, plain text or entities, not
           Markdown); a failing part raises after the earlier ones were sent (DEC-088).
 
+        Example::
+
+            bot.send_message(text="Hello", chat_id=123456789)
+
         https://core.telegram.org/bots/api#sendmessage
         """
         params = {
@@ -671,6 +704,10 @@ class Methods:
         - suggested_post_parameters: Optional. A JSON-serialized object containing the parameters of the suggested post
           to send; for direct messages chats only
 
+        Example::
+
+            bot.forward_message(chat_id=123456789, from_chat_id=123456789, message_id=42)
+
         https://core.telegram.org/bots/api#forwardmessage
         """
         params = {
@@ -715,6 +752,10 @@ class Methods:
           forwarded; required if the messages are forwarded to a direct messages chat
         - disable_notification: Optional. Sends the messages silently. Users will receive a notification with no sound.
         - protect_content: Optional. Protects the contents of the forwarded messages from forwarding and saving
+
+        Example::
+
+            bot.forward_messages(chat_id=123456789, from_chat_id=123456789, message_ids=[42, 43])
 
         https://core.telegram.org/bots/api#forwardmessages
         """
@@ -788,6 +829,10 @@ class Methods:
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
 
+        Example::
+
+            bot.copy_message(chat_id=123456789, from_chat_id=123456789, message_id=42)
+
         https://core.telegram.org/bots/api#copymessage
         """
         params = {
@@ -844,6 +889,10 @@ class Methods:
         - disable_notification: Optional. Sends the messages silently. Users will receive a notification with no sound.
         - protect_content: Optional. Protects the contents of the sent messages from forwarding and saving
         - remove_caption: Optional. Pass True to copy the messages without their captions
+
+        Example::
+
+            bot.copy_messages(chat_id=123456789, from_chat_id=123456789, message_ids=[42, 43])
 
         https://core.telegram.org/bots/api#copymessages
         """
@@ -998,6 +1047,10 @@ class Methods:
           part on the media and the rest as text messages after it (reply_parameters on the first, reply_markup on the
           last; HTML, plain text or entities, not Markdown); a failing part raises after the earlier ones were sent
           (DEC-088).
+
+        Example::
+
+            bot.send_photo(photo="AgACAgIAAxkBAAIBOWZ", chat_id=123456789)
 
         https://core.telegram.org/bots/api#sendphoto
         """
@@ -1172,6 +1225,10 @@ class Methods:
           part on the media and the rest as text messages after it (reply_parameters on the first, reply_markup on the
           last; HTML, plain text or entities, not Markdown); a failing part raises after the earlier ones were sent
           (DEC-088).
+
+        Example::
+
+            bot.send_live_photo(live_photo="AgACAgIAAxkBAAIBOWZ", photo="AgACAgIAAxkBAAIBOWZ", chat_id=123456789)
 
         https://core.telegram.org/bots/api#sendlivephoto
         """
@@ -1357,6 +1414,10 @@ class Methods:
           last; HTML, plain text or entities, not Markdown); a failing part raises after the earlier ones were sent
           (DEC-088).
 
+        Example::
+
+            bot.send_audio(audio="AgACAgIAAxkBAAIBOWZ", chat_id=123456789)
+
         https://core.telegram.org/bots/api#sendaudio
         """
         params = {
@@ -1531,6 +1592,10 @@ class Methods:
           part on the media and the rest as text messages after it (reply_parameters on the first, reply_markup on the
           last; HTML, plain text or entities, not Markdown); a failing part raises after the earlier ones were sent
           (DEC-088).
+
+        Example::
+
+            bot.send_document(document="AgACAgIAAxkBAAIBOWZ", chat_id=123456789)
 
         https://core.telegram.org/bots/api#senddocument
         """
@@ -1742,6 +1807,10 @@ class Methods:
           last; HTML, plain text or entities, not Markdown); a failing part raises after the earlier ones were sent
           (DEC-088).
 
+        Example::
+
+            bot.send_video(video="AgACAgIAAxkBAAIBOWZ", chat_id=123456789)
+
         https://core.telegram.org/bots/api#sendvideo
         """
         params = {
@@ -1942,6 +2011,10 @@ class Methods:
           last; HTML, plain text or entities, not Markdown); a failing part raises after the earlier ones were sent
           (DEC-088).
 
+        Example::
+
+            bot.send_animation(animation="AgACAgIAAxkBAAIBOWZ", chat_id=123456789)
+
         https://core.telegram.org/bots/api#sendanimation
         """
         params = {
@@ -2109,6 +2182,10 @@ class Methods:
           last; HTML, plain text or entities, not Markdown); a failing part raises after the earlier ones were sent
           (DEC-088).
 
+        Example::
+
+            bot.send_voice(voice="AgACAgIAAxkBAAIBOWZ", chat_id=123456789)
+
         https://core.telegram.org/bots/api#sendvoice
         """
         params = {
@@ -2192,6 +2269,10 @@ class Methods:
         - reply_parameters: Optional. Description of the message to reply to
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
+
+        Example::
+
+            bot.send_video_note(video_note="AgACAgIAAxkBAAIBOWZ", chat_id=123456789)
 
         https://core.telegram.org/bots/api#sendvideonote
         """
@@ -2359,6 +2440,10 @@ class Methods:
           last; HTML, plain text or entities, not Markdown); a failing part raises after the earlier ones were sent
           (DEC-088).
 
+        Example::
+
+            bot.send_widget(chat_id=123456789, html="example")
+
         https://core.telegram.org/bots/api#sendwidget
         """
         params = {
@@ -2498,6 +2583,10 @@ class Methods:
           part on the media and the rest as text messages after it (reply_parameters on the first, reply_markup on the
           last; HTML, plain text or entities, not Markdown); a failing part raises after the earlier ones were sent
           (DEC-088).
+
+        Example::
+
+            bot.send_shared_widget(chat_id=123456789, widget_id="example")
 
         https://core.telegram.org/bots/api#sendsharedwidget
         """
@@ -2652,6 +2741,14 @@ class Methods:
           last; HTML, plain text or entities, not Markdown); a failing part raises after the earlier ones were sent
           (DEC-088).
 
+        Example::
+
+            bot.send_paid_media(
+                chat_id=123456789,
+                star_count=1,
+                media=[InputPaidMediaLivePhoto(media="AgACAgIAAxkBAAIBOWZ", photo="AgACAgIAAxkBAAIBOWZ")],
+            )
+
         https://core.telegram.org/bots/api#sendpaidmedia
         """
         params = {
@@ -2713,6 +2810,10 @@ class Methods:
         - message_effect_id: Optional. Unique identifier of the message effect to be added to the message; for private
           chats only
         - reply_parameters: Optional. Description of the message to reply to
+
+        Example::
+
+            bot.send_media_group(chat_id=123456789, media=[InputMediaAudio(media="AgACAgIAAxkBAAIBOWZ")])
 
         https://core.telegram.org/bots/api#sendmediagroup
         """
@@ -2788,6 +2889,10 @@ class Methods:
         - reply_parameters: Optional. Description of the message to reply to
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
+
+        Example::
+
+            bot.send_location(latitude=1.0, longitude=1.0, chat_id=123456789)
 
         https://core.telegram.org/bots/api#sendlocation
         """
@@ -2873,6 +2978,10 @@ class Methods:
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
 
+        Example::
+
+            bot.send_venue(latitude=1.0, longitude=1.0, title="example", address="example", chat_id=123456789)
+
         https://core.telegram.org/bots/api#sendvenue
         """
         params = {
@@ -2949,6 +3058,10 @@ class Methods:
         - reply_parameters: Optional. Description of the message to reply to
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
+
+        Example::
+
+            bot.send_contact(phone_number="example", first_name="example", chat_id=123456789)
 
         https://core.telegram.org/bots/api#sendcontact
         """
@@ -3072,6 +3185,10 @@ class Methods:
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
 
+        Example::
+
+            bot.send_poll(chat_id=123456789, question="example", options=[InputPollOption(text="Hello")])
+
         https://core.telegram.org/bots/api#sendpoll
         """
         params = {
@@ -3138,6 +3255,14 @@ class Methods:
         - reply_parameters: Optional. A JSON-serialized object for description of the message to reply to
         - reply_markup: Optional. A JSON-serialized object for an inline keyboard
 
+        Example::
+
+            bot.send_checklist(
+                business_connection_id="example",
+                chat_id=123456789,
+                checklist=InputChecklist(title="example", tasks=[InputChecklistTask(id=1, text="Hello")]),
+            )
+
         https://core.telegram.org/bots/api#sendchecklist
         """
         params = {
@@ -3197,6 +3322,10 @@ class Methods:
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
 
+        Example::
+
+            bot.send_dice(chat_id=123456789)
+
         https://core.telegram.org/bots/api#senddice
         """
         params = {
@@ -3247,6 +3376,10 @@ class Methods:
           still disappear after a short time or if the bot sends a message. To fully preserve the partial draft, the bot
           should send it as a new message.
 
+        Example::
+
+            bot.send_message_draft(chat_id=123456789, draft_id=1)
+
         https://core.telegram.org/bots/api#sendmessagedraft
         """
         params = {
@@ -3292,6 +3425,10 @@ class Methods:
         - message_thread_id: Optional. Unique identifier for the target message thread or topic of a forum; for
           supergroups and private chats of bots with forum topic mode enabled only
 
+        Example::
+
+            bot.send_chat_action(chat_id=123456789, action="example")
+
         https://core.telegram.org/bots/api#sendchataction
         """
         params = {
@@ -3325,6 +3462,10 @@ class Methods:
           bots.
         - is_big: Optional. Pass True to set the reaction with a big animation
 
+        Example::
+
+            bot.set_message_reaction(chat_id=123456789, message_id=42)
+
         https://core.telegram.org/bots/api#setmessagereaction
         """
         params = {"chat_id": chat_id, "message_id": message_id, "reaction": reaction, "is_big": is_big}
@@ -3341,6 +3482,10 @@ class Methods:
         - limit: Optional. Limits the number of photos to be retrieved. Values between 1-100 are accepted. Defaults to
           100.
 
+        Example::
+
+            bot.get_user_profile_photos(user_id=987654321)
+
         https://core.telegram.org/bots/api#getuserprofilephotos
         """
         params = {"user_id": user_id, "offset": offset, "limit": limit}
@@ -3356,6 +3501,10 @@ class Methods:
         - offset: Optional. Sequential number of the first audio to be returned. By default, all audios are returned.
         - limit: Optional. Limits the number of audios to be retrieved. Values between 1-100 are accepted. Defaults to
           100.
+
+        Example::
+
+            bot.get_user_profile_audios(user_id=987654321)
 
         https://core.telegram.org/bots/api#getuserprofileaudios
         """
@@ -3378,6 +3527,10 @@ class Methods:
           string to remove the status.
         - emoji_status_expiration_date: Optional. Expiration date of the emoji status, if any
 
+        Example::
+
+            bot.set_user_emoji_status(user_id=987654321)
+
         https://core.telegram.org/bots/api#setuseremojistatus
         """
         params = {
@@ -3399,6 +3552,10 @@ class Methods:
 
         Parameters:
         - file_id: File identifier to get information about
+
+        Example::
+
+            bot.get_file(file_id="example")
 
         https://core.telegram.org/bots/api#getfile
         """
@@ -3424,6 +3581,10 @@ class Methods:
           If False, the user will be able to see messages in the group that were sent before the user was removed.
           Always True for supergroups and channels.
 
+        Example::
+
+            bot.ban_chat_member(chat_id=123456789, user_id=987654321)
+
         https://core.telegram.org/bots/api#banchatmember
         """
         params = {"chat_id": chat_id, "user_id": user_id, "until_date": until_date, "revoke_messages": revoke_messages}
@@ -3443,6 +3604,10 @@ class Methods:
           @username
         - user_id: Unique identifier of the target user
         - only_if_banned: Optional. Do nothing if the user is not banned
+
+        Example::
+
+            bot.unban_chat_member(chat_id=123456789, user_id=987654321)
 
         https://core.telegram.org/bots/api#unbanchatmember
         """
@@ -3473,6 +3638,10 @@ class Methods:
         - until_date: Optional. Date when restrictions will be lifted for the user; Unix time. If the user is restricted
           for more than 366 days or less than 30 seconds from the current time, they are considered to be restricted
           forever.
+
+        Example::
+
+            bot.restrict_chat_member(chat_id=123456789, user_id=987654321, permissions=ChatPermissions())
 
         https://core.telegram.org/bots/api#restrictchatmember
         """
@@ -3548,6 +3717,10 @@ class Methods:
         - can_send_welcome_messages: Optional. Pass True if the administrator can manage chat welcome messages or
           directly send them in the case of bots
 
+        Example::
+
+            bot.promote_chat_member(chat_id=123456789, user_id=987654321)
+
         https://core.telegram.org/bots/api#promotechatmember
         """
         params = {
@@ -3583,6 +3756,10 @@ class Methods:
         - user_id: Unique identifier of the target user
         - custom_title: New custom title for the administrator; 0-16 characters, emoji are not allowed
 
+        Example::
+
+            bot.set_chat_administrator_custom_title(chat_id=123456789, user_id=987654321, custom_title="example")
+
         https://core.telegram.org/bots/api#setchatadministratorcustomtitle
         """
         params = {"chat_id": chat_id, "user_id": user_id, "custom_title": custom_title}
@@ -3597,6 +3774,10 @@ class Methods:
         - chat_id: Unique identifier for the target chat or username of the target supergroup in the format @username
         - user_id: Unique identifier of the target user
         - tag: Optional. New tag for the member; 0-16 characters, emoji are not allowed
+
+        Example::
+
+            bot.set_chat_member_tag(chat_id=123456789, user_id=987654321)
 
         https://core.telegram.org/bots/api#setchatmembertag
         """
@@ -3613,6 +3794,10 @@ class Methods:
         - chat_id: Unique identifier for the target chat or username of the target channel in the format @username
         - sender_chat_id: Unique identifier of the target sender chat
 
+        Example::
+
+            bot.ban_chat_sender_chat(chat_id=123456789, sender_chat_id=1)
+
         https://core.telegram.org/bots/api#banchatsenderchat
         """
         params = {"chat_id": chat_id, "sender_chat_id": sender_chat_id}
@@ -3625,6 +3810,10 @@ class Methods:
         Parameters:
         - chat_id: Unique identifier for the target chat or username of the target channel in the format @username
         - sender_chat_id: Unique identifier of the target sender chat
+
+        Example::
+
+            bot.unban_chat_sender_chat(chat_id=123456789, sender_chat_id=1)
 
         https://core.telegram.org/bots/api#unbanchatsenderchat
         """
@@ -3645,6 +3834,10 @@ class Methods:
           the can_send_other_messages and can_add_web_page_previews permissions will imply the can_send_messages,
           can_send_audios, can_send_documents, can_send_photos, can_send_videos, can_send_video_notes, and
           can_send_voice_notes permissions; the can_send_polls permission will imply the can_send_messages permission.
+
+        Example::
+
+            bot.set_chat_permissions(chat_id=123456789, permissions=ChatPermissions())
 
         https://core.telegram.org/bots/api#setchatpermissions
         """
@@ -3667,6 +3860,10 @@ class Methods:
 
         Parameters:
         - chat_id: Unique identifier for the target chat or username of the target channel in the format @username
+
+        Example::
+
+            bot.export_chat_invite_link(chat_id=123456789)
 
         https://core.telegram.org/bots/api#exportchatinvitelink
         """
@@ -3694,6 +3891,10 @@ class Methods:
           joining the chat via this invite link; 1-99999
         - creates_join_request: Optional. True, if users joining the chat via the link need to be approved by chat
           administrators. If True, member_limit can't be specified.
+
+        Example::
+
+            bot.create_chat_invite_link(chat_id=123456789)
 
         https://core.telegram.org/bots/api#createchatinvitelink
         """
@@ -3730,6 +3931,10 @@ class Methods:
         - creates_join_request: Optional. True, if users joining the chat via the link need to be approved by chat
           administrators. If True, member_limit can't be specified.
 
+        Example::
+
+            bot.edit_chat_invite_link(chat_id=123456789, invite_link="example")
+
         https://core.telegram.org/bots/api#editchatinvitelink
         """
         params = {
@@ -3758,6 +3963,10 @@ class Methods:
           subscription period to be a member of the chat; 1-10000
         - name: Optional. Invite link name; 0-32 characters
 
+        Example::
+
+            bot.create_chat_subscription_invite_link(chat_id=123456789, subscription_period=1, subscription_price=1)
+
         https://core.telegram.org/bots/api#createchatsubscriptioninvitelink
         """
         params = {
@@ -3779,6 +3988,10 @@ class Methods:
         - invite_link: The invite link to edit
         - name: Optional. Invite link name; 0-32 characters
 
+        Example::
+
+            bot.edit_chat_subscription_invite_link(chat_id=123456789, invite_link="example")
+
         https://core.telegram.org/bots/api#editchatsubscriptioninvitelink
         """
         params = {"chat_id": chat_id, "invite_link": invite_link, "name": name}
@@ -3793,6 +4006,10 @@ class Methods:
         - chat_id: Unique identifier of the target chat or username of the target channel in the format @username
         - invite_link: The invite link to revoke
 
+        Example::
+
+            bot.revoke_chat_invite_link(chat_id=123456789, invite_link="example")
+
         https://core.telegram.org/bots/api#revokechatinvitelink
         """
         params = {"chat_id": chat_id, "invite_link": invite_link}
@@ -3806,6 +4023,10 @@ class Methods:
         - chat_id: Unique identifier for the target chat or username of the target channel in the format @username
         - user_id: Unique identifier of the target user
 
+        Example::
+
+            bot.approve_chat_join_request(chat_id=123456789, user_id=987654321)
+
         https://core.telegram.org/bots/api#approvechatjoinrequest
         """
         params = {"chat_id": chat_id, "user_id": user_id}
@@ -3818,6 +4039,10 @@ class Methods:
         Parameters:
         - chat_id: Unique identifier for the target chat or username of the target channel in the format @username
         - user_id: Unique identifier of the target user
+
+        Example::
+
+            bot.decline_chat_join_request(chat_id=123456789, user_id=987654321)
 
         https://core.telegram.org/bots/api#declinechatjoinrequest
         """
@@ -3834,6 +4059,10 @@ class Methods:
         - result: Result of the query. Must be either “approve” to allow the user to join the chat, “decline” to
           disallow the user to join the chat, or “queue” to leave the decision to other administrators.
 
+        Example::
+
+            bot.answer_chat_join_request_query(chat_join_request_query_id="4382bfdwdsb323b2d9", result="approve")
+
         https://core.telegram.org/bots/api#answerchatjoinrequestquery
         """
         params = {"chat_join_request_query_id": chat_join_request_query_id, "result": result}
@@ -3847,6 +4076,12 @@ class Methods:
         Parameters:
         - chat_join_request_query_id: Unique identifier of the join request query
         - web_app_url: An HTTPS URL of a Web App to be opened with additional data as specified in Initializing Web Apps
+
+        Example::
+
+            bot.send_chat_join_request_web_app(
+                chat_join_request_query_id="4382bfdwdsb323b2d9", web_app_url="https://example.com"
+            )
 
         https://core.telegram.org/bots/api#sendchatjoinrequestwebapp
         """
@@ -3862,6 +4097,10 @@ class Methods:
         - chat_id: Unique identifier for the target chat or username of the target channel in the format @username
         - photo: New chat photo, uploaded using multipart/form-data
 
+        Example::
+
+            bot.set_chat_photo(chat_id=123456789, photo=InputFile(b"example"))
+
         https://core.telegram.org/bots/api#setchatphoto
         """
         params = {"chat_id": chat_id, "photo": photo}
@@ -3874,6 +4113,10 @@ class Methods:
 
         Parameters:
         - chat_id: Unique identifier for the target chat or username of the target channel in the format @username
+
+        Example::
+
+            bot.delete_chat_photo(chat_id=123456789)
 
         https://core.telegram.org/bots/api#deletechatphoto
         """
@@ -3889,6 +4132,10 @@ class Methods:
         - chat_id: Unique identifier for the target chat or username of the target channel in the format @username
         - title: New chat title, 1-128 characters
 
+        Example::
+
+            bot.set_chat_title(chat_id=123456789, title="example")
+
         https://core.telegram.org/bots/api#setchattitle
         """
         params = {"chat_id": chat_id, "title": title}
@@ -3902,6 +4149,10 @@ class Methods:
         Parameters:
         - chat_id: Unique identifier for the target chat or username of the target channel in the format @username
         - description: Optional. New chat description, 0-255 characters
+
+        Example::
+
+            bot.set_chat_description(chat_id=123456789)
 
         https://core.telegram.org/bots/api#setchatdescription
         """
@@ -3929,6 +4180,10 @@ class Methods:
         - disable_notification: Optional. Pass True if it is not necessary to send a notification to all chat members
           about the new pinned message. Notifications are always disabled in channels and private chats.
 
+        Example::
+
+            bot.pin_chat_message(chat_id=123456789, message_id=42)
+
         https://core.telegram.org/bots/api#pinchatmessage
         """
         params = {
@@ -3954,6 +4209,10 @@ class Methods:
         - message_id: Optional. Identifier of the message to unpin. Required if business_connection_id is specified. If
           not specified, the most recent pinned message (by sending date) will be unpinned.
 
+        Example::
+
+            bot.unpin_chat_message(chat_id=123456789)
+
         https://core.telegram.org/bots/api#unpinchatmessage
         """
         params = {"business_connection_id": business_connection_id, "chat_id": chat_id, "message_id": message_id}
@@ -3968,6 +4227,10 @@ class Methods:
         Parameters:
         - chat_id: Unique identifier for the target chat or username of the target channel in the format @username
 
+        Example::
+
+            bot.unpin_all_chat_messages(chat_id=123456789)
+
         https://core.telegram.org/bots/api#unpinallchatmessages
         """
         params = {"chat_id": chat_id}
@@ -3980,6 +4243,10 @@ class Methods:
         - chat_id: Unique identifier for the target chat or username of the target supergroup or channel in the format
           @username. Channel direct messages chats aren't supported; leave the corresponding channel instead.
 
+        Example::
+
+            bot.leave_chat(chat_id=123456789)
+
         https://core.telegram.org/bots/api#leavechat
         """
         params = {"chat_id": chat_id}
@@ -3991,6 +4258,10 @@ class Methods:
         Parameters:
         - chat_id: Unique identifier for the target chat or username of the target supergroup or channel in the format
           @username
+
+        Example::
+
+            bot.get_chat(chat_id=123456789)
 
         https://core.telegram.org/bots/api#getchat
         """
@@ -4006,6 +4277,10 @@ class Methods:
         - return_bots: Optional. Pass True to additionally receive all bots that are administrators of the chat. By
           default, bots other than the current bot are omitted.
 
+        Example::
+
+            bot.get_chat_administrators(chat_id=123456789)
+
         https://core.telegram.org/bots/api#getchatadministrators
         """
         params = {"chat_id": chat_id, "return_bots": return_bots}
@@ -4017,6 +4292,10 @@ class Methods:
         Parameters:
         - chat_id: Unique identifier for the target chat or username of the target supergroup or channel in the format
           @username
+
+        Example::
+
+            bot.get_chat_member_count(chat_id=123456789)
 
         https://core.telegram.org/bots/api#getchatmembercount
         """
@@ -4032,6 +4311,10 @@ class Methods:
           @username
         - user_id: Unique identifier of the target user
 
+        Example::
+
+            bot.get_chat_member(chat_id=123456789, user_id=987654321)
+
         https://core.telegram.org/bots/api#getchatmember
         """
         params = {"chat_id": chat_id, "user_id": user_id}
@@ -4040,6 +4323,10 @@ class Methods:
     def get_chat_share_theme_backdrops(self) -> ChatShareThemeBackdrops:
         """Use this method to get the list of backdrops, which can be used as the background of a theme of the screen
         for sharing a link to a user or a chat. Requires no parameters. Returns a ChatShareThemeBackdrops object.
+
+        Example::
+
+            bot.get_chat_share_theme_backdrops()
 
         https://core.telegram.org/bots/api#getchatsharethemebackdrops
         """
@@ -4052,6 +4339,10 @@ class Methods:
         Parameters:
         - user_id: Unique identifier for the target user
         - limit: The maximum number of messages to return; 1-20
+
+        Example::
+
+            bot.get_user_personal_chat_messages(user_id=987654321, limit=1)
 
         https://core.telegram.org/bots/api#getuserpersonalchatmessages
         """
@@ -4067,6 +4358,10 @@ class Methods:
         - chat_id: Unique identifier for the target chat or username of the target supergroup in the format @username
         - sticker_set_name: Name of the sticker set to be set as the group sticker set
 
+        Example::
+
+            bot.set_chat_sticker_set(chat_id=123456789, sticker_set_name="example")
+
         https://core.telegram.org/bots/api#setchatstickerset
         """
         params = {"chat_id": chat_id, "sticker_set_name": sticker_set_name}
@@ -4080,6 +4375,10 @@ class Methods:
         Parameters:
         - chat_id: Unique identifier for the target chat or username of the target supergroup in the format @username
 
+        Example::
+
+            bot.delete_chat_sticker_set(chat_id=123456789)
+
         https://core.telegram.org/bots/api#deletechatstickerset
         """
         params = {"chat_id": chat_id}
@@ -4088,6 +4387,10 @@ class Methods:
     def get_forum_topic_icon_stickers(self) -> list[Sticker]:
         """Use this method to get custom emoji stickers, which can be used as a forum topic icon by any user. Requires
         no parameters. Returns an Array of Sticker objects.
+
+        Example::
+
+            bot.get_forum_topic_icon_stickers()
 
         https://core.telegram.org/bots/api#getforumtopiciconstickers
         """
@@ -4109,6 +4412,10 @@ class Methods:
           16766590 (0xFFD67E), 13338331 (0xCB86DB), 9367192 (0x8EEE98), 16749490 (0xFF93B2), or 16478047 (0xFB6F5F).
         - icon_custom_emoji_id: Optional. Unique identifier of the custom emoji shown as the topic icon. Use
           getForumTopicIconStickers to get all allowed custom emoji identifiers.
+
+        Example::
+
+            bot.create_forum_topic(chat_id=123456789, name="example")
 
         https://core.telegram.org/bots/api#createforumtopic
         """
@@ -4141,6 +4448,10 @@ class Methods:
           getForumTopicIconStickers to get all allowed custom emoji identifiers. Pass an empty string to remove the
           icon. If not specified, the current icon will be kept.
 
+        Example::
+
+            bot.edit_forum_topic(chat_id=123456789, message_thread_id=1)
+
         https://core.telegram.org/bots/api#editforumtopic
         """
         params = {
@@ -4160,6 +4471,10 @@ class Methods:
         - chat_id: Unique identifier for the target chat or username of the target supergroup in the format @username
         - message_thread_id: Unique identifier for the target message thread of the forum topic
 
+        Example::
+
+            bot.close_forum_topic(chat_id=123456789, message_thread_id=1)
+
         https://core.telegram.org/bots/api#closeforumtopic
         """
         params = {"chat_id": chat_id, "message_thread_id": message_thread_id}
@@ -4173,6 +4488,10 @@ class Methods:
         Parameters:
         - chat_id: Unique identifier for the target chat or username of the target supergroup in the format @username
         - message_thread_id: Unique identifier for the target message thread of the forum topic
+
+        Example::
+
+            bot.reopen_forum_topic(chat_id=123456789, message_thread_id=1)
 
         https://core.telegram.org/bots/api#reopenforumtopic
         """
@@ -4188,6 +4507,10 @@ class Methods:
         - chat_id: Unique identifier for the target chat or username of the target supergroup in the format @username
         - message_thread_id: Unique identifier for the target message thread of the forum topic
 
+        Example::
+
+            bot.delete_forum_topic(chat_id=123456789, message_thread_id=1)
+
         https://core.telegram.org/bots/api#deleteforumtopic
         """
         params = {"chat_id": chat_id, "message_thread_id": message_thread_id}
@@ -4201,6 +4524,10 @@ class Methods:
         Parameters:
         - chat_id: Unique identifier for the target chat or username of the target supergroup in the format @username
         - message_thread_id: Unique identifier for the target message thread of the forum topic
+
+        Example::
+
+            bot.unpin_all_forum_topic_messages(chat_id=123456789, message_thread_id=1)
 
         https://core.telegram.org/bots/api#unpinallforumtopicmessages
         """
@@ -4216,6 +4543,10 @@ class Methods:
         - chat_id: Unique identifier for the target chat or username of the target supergroup in the format @username
         - name: New topic name, 1-128 characters
 
+        Example::
+
+            bot.edit_general_forum_topic(chat_id=123456789, name="example")
+
         https://core.telegram.org/bots/api#editgeneralforumtopic
         """
         params = {"chat_id": chat_id, "name": name}
@@ -4227,6 +4558,10 @@ class Methods:
 
         Parameters:
         - chat_id: Unique identifier for the target chat or username of the target supergroup in the format @username
+
+        Example::
+
+            bot.close_general_forum_topic(chat_id=123456789)
 
         https://core.telegram.org/bots/api#closegeneralforumtopic
         """
@@ -4241,6 +4576,10 @@ class Methods:
         Parameters:
         - chat_id: Unique identifier for the target chat or username of the target supergroup in the format @username
 
+        Example::
+
+            bot.reopen_general_forum_topic(chat_id=123456789)
+
         https://core.telegram.org/bots/api#reopengeneralforumtopic
         """
         params = {"chat_id": chat_id}
@@ -4254,6 +4593,10 @@ class Methods:
         Parameters:
         - chat_id: Unique identifier for the target chat or username of the target supergroup in the format @username
 
+        Example::
+
+            bot.hide_general_forum_topic(chat_id=123456789)
+
         https://core.telegram.org/bots/api#hidegeneralforumtopic
         """
         params = {"chat_id": chat_id}
@@ -4265,6 +4608,10 @@ class Methods:
 
         Parameters:
         - chat_id: Unique identifier for the target chat or username of the target supergroup in the format @username
+
+        Example::
+
+            bot.unhide_general_forum_topic(chat_id=123456789)
 
         https://core.telegram.org/bots/api#unhidegeneralforumtopic
         """
@@ -4278,6 +4625,10 @@ class Methods:
 
         Parameters:
         - chat_id: Unique identifier for the target chat or username of the target supergroup in the format @username
+
+        Example::
+
+            bot.unpin_all_general_forum_topic_messages(chat_id=123456789)
 
         https://core.telegram.org/bots/api#unpinallgeneralforumtopicmessages
         """
@@ -4314,6 +4665,10 @@ class Methods:
         - cache_time: Optional. The maximum amount of time in seconds that the result of the callback query may be
           cached client-side. Defaults to 0.
 
+        Example::
+
+            bot.answer_callback_query(callback_query_id="4382bfdwdsb323b2d9")
+
         https://core.telegram.org/bots/api#answercallbackquery
         """
         params = {
@@ -4334,6 +4689,10 @@ class Methods:
         - widget_query_id: Unique identifier for the query to be answered
         - data: Optional. Data to be returned to the widget, 0-1024 bytes
 
+        Example::
+
+            bot.answer_widget_query(widget_query_id="4382bfdwdsb323b2d9")
+
         https://core.telegram.org/bots/api#answerwidgetquery
         """
         params = {"widget_query_id": widget_query_id, "data": data}
@@ -4345,6 +4704,13 @@ class Methods:
         Parameters:
         - guest_query_id: Unique identifier for the query to be answered
         - result: A JSON-serialized object describing the message to be sent
+
+        Example::
+
+            bot.answer_guest_query(
+                guest_query_id="4382bfdwdsb323b2d9",
+                result=InlineQueryResultCachedAudio(id="example", audio_file_id="example"),
+            )
 
         https://core.telegram.org/bots/api#answerguestquery
         """
@@ -4359,6 +4725,10 @@ class Methods:
         - chat_id: Unique identifier for the chat or username of the channel in the format @username
         - user_id: Unique identifier of the target user
 
+        Example::
+
+            bot.get_user_chat_boosts(chat_id=123456789, user_id=987654321)
+
         https://core.telegram.org/bots/api#getuserchatboosts
         """
         params = {"chat_id": chat_id, "user_id": user_id}
@@ -4371,6 +4741,10 @@ class Methods:
         Parameters:
         - business_connection_id: Unique identifier of the business connection
 
+        Example::
+
+            bot.get_business_connection(business_connection_id="example")
+
         https://core.telegram.org/bots/api#getbusinessconnection
         """
         params = {"business_connection_id": business_connection_id}
@@ -4381,6 +4755,10 @@ class Methods:
 
         Parameters:
         - user_id: User identifier of the managed bot whose token will be returned
+
+        Example::
+
+            bot.get_managed_bot_token(user_id=987654321)
 
         https://core.telegram.org/bots/api#getmanagedbottoken
         """
@@ -4394,6 +4772,10 @@ class Methods:
         Parameters:
         - user_id: User identifier of the managed bot whose token will be replaced
 
+        Example::
+
+            bot.replace_managed_bot_token(user_id=987654321)
+
         https://core.telegram.org/bots/api#replacemanagedbottoken
         """
         params = {"user_id": user_id}
@@ -4404,6 +4786,10 @@ class Methods:
 
         Parameters:
         - user_id: User identifier of the managed bot whose access settings will be returned
+
+        Example::
+
+            bot.get_managed_bot_access_settings(user_id=987654321)
 
         https://core.telegram.org/bots/api#getmanagedbotaccesssettings
         """
@@ -4421,6 +4807,10 @@ class Methods:
           it.
         - added_user_ids: Optional. A JSON-serialized list of up to 10 identifiers of users who will have access to the
           bot in addition to its owner. Ignored if is_access_restricted is False.
+
+        Example::
+
+            bot.set_managed_bot_access_settings(user_id=987654321, is_access_restricted=True)
 
         https://core.telegram.org/bots/api#setmanagedbotaccesssettings
         """
@@ -4483,6 +4873,10 @@ class Methods:
           if the message has just been deleted), or “inline” (the field inline_message_id is always used instead of the
           field message).
 
+        Example::
+
+            bot.set_my_settings()
+
         https://core.telegram.org/bots/api#setmysettings
         """
         params = {
@@ -4518,6 +4912,10 @@ class Methods:
         - language_code: Optional. A two-letter ISO 639-1 language code. If empty, commands will be applied to all users
           from the given scope, for whose language there are no dedicated commands.
 
+        Example::
+
+            bot.set_my_commands(commands=[BotCommand(command="example", description="example")])
+
         https://core.telegram.org/bots/api#setmycommands
         """
         params = {"commands": commands, "scope": scope, "language_code": language_code}
@@ -4535,6 +4933,10 @@ class Methods:
         - language_code: Optional. A two-letter ISO 639-1 language code. If empty, commands will be applied to all users
           from the given scope, for whose language there are no dedicated commands.
 
+        Example::
+
+            bot.delete_my_commands()
+
         https://core.telegram.org/bots/api#deletemycommands
         """
         params = {"scope": scope, "language_code": language_code}
@@ -4550,6 +4952,10 @@ class Methods:
         - scope: Optional. A JSON-serialized object, describing scope of users. Defaults to BotCommandScopeDefault.
         - language_code: Optional. A two-letter ISO 639-1 language code or an empty string
 
+        Example::
+
+            bot.get_my_commands()
+
         https://core.telegram.org/bots/api#getmycommands
         """
         params = {"scope": scope, "language_code": language_code}
@@ -4564,6 +4970,10 @@ class Methods:
         - language_code: Optional. A two-letter ISO 639-1 language code. If empty, the name will be shown to all users
           for whose language there is no dedicated name.
 
+        Example::
+
+            bot.set_my_name()
+
         https://core.telegram.org/bots/api#setmyname
         """
         params = {"name": name, "language_code": language_code}
@@ -4574,6 +4984,10 @@ class Methods:
 
         Parameters:
         - language_code: Optional. A two-letter ISO 639-1 language code or an empty string
+
+        Example::
+
+            bot.get_my_name()
 
         https://core.telegram.org/bots/api#getmyname
         """
@@ -4590,6 +5004,10 @@ class Methods:
         - language_code: Optional. A two-letter ISO 639-1 language code. If empty, the description will be applied to
           all users for whose language there is no dedicated description.
 
+        Example::
+
+            bot.set_my_description()
+
         https://core.telegram.org/bots/api#setmydescription
         """
         params = {"description": description, "language_code": language_code}
@@ -4601,6 +5019,10 @@ class Methods:
 
         Parameters:
         - language_code: Optional. A two-letter ISO 639-1 language code or an empty string
+
+        Example::
+
+            bot.get_my_description()
 
         https://core.telegram.org/bots/api#getmydescription
         """
@@ -4619,6 +5041,10 @@ class Methods:
         - language_code: Optional. A two-letter ISO 639-1 language code. If empty, the short description will be applied
           to all users for whose language there is no dedicated short description.
 
+        Example::
+
+            bot.set_my_short_description()
+
         https://core.telegram.org/bots/api#setmyshortdescription
         """
         params = {"short_description": short_description, "language_code": language_code}
@@ -4631,6 +5057,10 @@ class Methods:
         Parameters:
         - language_code: Optional. A two-letter ISO 639-1 language code or an empty string
 
+        Example::
+
+            bot.get_my_short_description()
+
         https://core.telegram.org/bots/api#getmyshortdescription
         """
         params = {"language_code": language_code}
@@ -4642,6 +5072,10 @@ class Methods:
         Parameters:
         - photo: The new profile photo to set
 
+        Example::
+
+            bot.set_my_profile_photo(photo=InputProfilePhotoStatic(photo="AgACAgIAAxkBAAIBOWZ"))
+
         https://core.telegram.org/bots/api#setmyprofilephoto
         """
         params = {"photo": photo}
@@ -4649,6 +5083,10 @@ class Methods:
 
     def remove_my_profile_photo(self) -> Literal[True]:
         """Removes the profile photo of the bot. Requires no parameters. Returns True on success.
+
+        Example::
+
+            bot.remove_my_profile_photo()
 
         https://core.telegram.org/bots/api#removemyprofilephoto
         """
@@ -4665,6 +5103,10 @@ class Methods:
           button will be changed.
         - menu_button: Optional. A JSON-serialized object for the bot's new menu button. Defaults to MenuButtonDefault.
 
+        Example::
+
+            bot.set_chat_menu_button()
+
         https://core.telegram.org/bots/api#setchatmenubutton
         """
         params = {"chat_id": chat_id, "menu_button": menu_button}
@@ -4677,6 +5119,10 @@ class Methods:
         Parameters:
         - chat_id: Optional. Unique identifier for the target private chat. If not specified, the bot's default menu
           button will be returned.
+
+        Example::
+
+            bot.get_chat_menu_button()
 
         https://core.telegram.org/bots/api#getchatmenubutton
         """
@@ -4696,6 +5142,10 @@ class Methods:
         - for_channels: Optional. Pass True to change the default administrator rights of the bot in channels.
           Otherwise, the default administrator rights of the bot for groups and supergroups will be changed.
 
+        Example::
+
+            bot.set_my_default_administrator_rights()
+
         https://core.telegram.org/bots/api#setmydefaultadministratorrights
         """
         params = {"rights": rights, "for_channels": for_channels}
@@ -4709,6 +5159,10 @@ class Methods:
         - for_channels: Optional. Pass True to get the default administrator rights of the bot in channels. Otherwise,
           the default administrator rights of the bot for groups and supergroups will be returned.
 
+        Example::
+
+            bot.get_my_default_administrator_rights()
+
         https://core.telegram.org/bots/api#getmydefaultadministratorrights
         """
         params = {"for_channels": for_channels}
@@ -4717,6 +5171,10 @@ class Methods:
     def get_available_gifts(self) -> Gifts:
         """Returns the list of gifts that can be sent by the bot to users and channel chats. Requires no parameters.
         Returns a Gifts object.
+
+        Example::
+
+            bot.get_available_gifts()
 
         https://core.telegram.org/bots/api#getavailablegifts
         """
@@ -4751,6 +5209,10 @@ class Methods:
         - text_entities: Optional. A JSON-serialized list of special entities that appear in the gift text. It can be
           specified instead of text_parse_mode. Entities other than “bold”, “italic”, “underline”, “strikethrough”,
           “spoiler”, “custom_emoji”, and “date_time” are ignored.
+
+        Example::
+
+            bot.send_gift(gift_id="example", user_id=987654321)
 
         https://core.telegram.org/bots/api#sendgift
         """
@@ -4792,6 +5254,10 @@ class Methods:
           specified instead of text_parse_mode. Entities other than “bold”, “italic”, “underline”, “strikethrough”,
           “spoiler”, “custom_emoji”, and “date_time” are ignored.
 
+        Example::
+
+            bot.gift_premium_subscription(user_id=987654321, month_count=1, star_count=1)
+
         https://core.telegram.org/bots/api#giftpremiumsubscription
         """
         params = {
@@ -4824,6 +5290,10 @@ class Methods:
           description, which can be specified instead of custom_description_parse_mode. Only “text_link” entities are
           supported.
 
+        Example::
+
+            bot.verify_user(user_id=987654321)
+
         https://core.telegram.org/bots/api#verifyuser
         """
         params = {
@@ -4855,6 +5325,10 @@ class Methods:
           description, which can be specified instead of custom_description_parse_mode. Only “text_link” entities are
           supported.
 
+        Example::
+
+            bot.verify_chat(chat_id=123456789)
+
         https://core.telegram.org/bots/api#verifychat
         """
         params = {
@@ -4872,6 +5346,10 @@ class Methods:
         Parameters:
         - user_id: Unique identifier of the target user
 
+        Example::
+
+            bot.remove_user_verification(user_id=987654321)
+
         https://core.telegram.org/bots/api#removeuserverification
         """
         params = {"user_id": user_id}
@@ -4884,6 +5362,10 @@ class Methods:
         Parameters:
         - chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the
           format @username
+
+        Example::
+
+            bot.remove_chat_verification(chat_id=123456789)
 
         https://core.telegram.org/bots/api#removechatverification
         """
@@ -4900,6 +5382,10 @@ class Methods:
           the last 24 hours.
         - message_id: Unique identifier of the message to mark as read
 
+        Example::
+
+            bot.read_business_message(business_connection_id="example", chat_id=123456789, message_id=42)
+
         https://core.telegram.org/bots/api#readbusinessmessage
         """
         params = {"business_connection_id": business_connection_id, "chat_id": chat_id, "message_id": message_id}
@@ -4914,6 +5400,10 @@ class Methods:
         - business_connection_id: Unique identifier of the business connection on behalf of which to delete the messages
         - message_ids: A JSON-serialized list of 1-100 identifiers of messages to delete. All messages must be from the
           same chat. See deleteMessage for limitations on which messages can be deleted.
+
+        Example::
+
+            bot.delete_business_messages(business_connection_id="example", message_ids=[42, 43])
 
         https://core.telegram.org/bots/api#deletebusinessmessages
         """
@@ -4931,6 +5421,10 @@ class Methods:
         - first_name: The new value of the first name for the business account; 1-64 characters
         - last_name: Optional. The new value of the last name for the business account; 0-64 characters
 
+        Example::
+
+            bot.set_business_account_name(business_connection_id="example", first_name="example")
+
         https://core.telegram.org/bots/api#setbusinessaccountname
         """
         params = {"business_connection_id": business_connection_id, "first_name": first_name, "last_name": last_name}
@@ -4946,6 +5440,10 @@ class Methods:
         - business_connection_id: Unique identifier of the business connection
         - username: Optional. The new value of the username for the business account; 0-32 characters
 
+        Example::
+
+            bot.set_business_account_username(business_connection_id="example")
+
         https://core.telegram.org/bots/api#setbusinessaccountusername
         """
         params = {"business_connection_id": business_connection_id, "username": username}
@@ -4958,6 +5456,10 @@ class Methods:
         Parameters:
         - business_connection_id: Unique identifier of the business connection
         - bio: Optional. The new value of the bio for the business account; 0-140 characters
+
+        Example::
+
+            bot.set_business_account_bio(business_connection_id="example")
 
         https://core.telegram.org/bots/api#setbusinessaccountbio
         """
@@ -4976,6 +5478,12 @@ class Methods:
         - is_public: Optional. Pass True to set the public photo, which will be visible even if the main photo is hidden
           by the business account's privacy settings. An account can have only one public photo.
 
+        Example::
+
+            bot.set_business_account_profile_photo(
+                business_connection_id="example", photo=InputProfilePhotoStatic(photo="AgACAgIAAxkBAAIBOWZ")
+            )
+
         https://core.telegram.org/bots/api#setbusinessaccountprofilephoto
         """
         params = {"business_connection_id": business_connection_id, "photo": photo, "is_public": is_public}
@@ -4992,6 +5500,10 @@ class Methods:
         - is_public: Optional. Pass True to remove the public photo, which is visible even if the main photo is hidden
           by the business account's privacy settings. After the main photo is removed, the previous profile photo (if
           present) becomes the main photo.
+
+        Example::
+
+            bot.remove_business_account_profile_photo(business_connection_id="example")
 
         https://core.telegram.org/bots/api#removebusinessaccountprofilephoto
         """
@@ -5010,6 +5522,20 @@ class Methods:
           be shown in the input field
         - accepted_gift_types: Types of gifts accepted by the business account
 
+        Example::
+
+            bot.set_business_account_gift_settings(
+                business_connection_id="example",
+                show_gift_button=True,
+                accepted_gift_types=AcceptedGiftTypes(
+                    unlimited_gifts=True,
+                    limited_gifts=True,
+                    unique_gifts=True,
+                    premium_subscription=True,
+                    gifts_from_channels=True,
+                ),
+            )
+
         https://core.telegram.org/bots/api#setbusinessaccountgiftsettings
         """
         params = {
@@ -5026,6 +5552,10 @@ class Methods:
         Parameters:
         - business_connection_id: Unique identifier of the business connection
 
+        Example::
+
+            bot.get_business_account_star_balance(business_connection_id="example")
+
         https://core.telegram.org/bots/api#getbusinessaccountstarbalance
         """
         params = {"business_connection_id": business_connection_id}
@@ -5038,6 +5568,10 @@ class Methods:
         Parameters:
         - business_connection_id: Unique identifier of the business connection
         - star_count: Number of Telegram Stars to transfer; 1-10000
+
+        Example::
+
+            bot.transfer_business_account_stars(business_connection_id="example", star_count=1)
 
         https://core.telegram.org/bots/api#transferbusinessaccountstars
         """
@@ -5079,6 +5613,10 @@ class Methods:
         - offset: Optional. Offset of the first entry to return as received from the previous request; use an empty
           string to get the first chunk of results
         - limit: Optional. The maximum number of gifts to be returned; 1-100. Defaults to 100.
+
+        Example::
+
+            bot.get_business_account_gifts(business_connection_id="example")
 
         https://core.telegram.org/bots/api#getbusinessaccountgifts
         """
@@ -5127,6 +5665,10 @@ class Methods:
         - offset: Optional. Offset of the first entry to return as received from the previous request; use an empty
           string to get the first chunk of results
         - limit: Optional. The maximum number of gifts to be returned; 1-100. Defaults to 100.
+
+        Example::
+
+            bot.get_user_gifts(user_id=987654321)
 
         https://core.telegram.org/bots/api#getusergifts
         """
@@ -5180,6 +5722,10 @@ class Methods:
           string to get the first chunk of results
         - limit: Optional. The maximum number of gifts to be returned; 1-100. Defaults to 100.
 
+        Example::
+
+            bot.get_chat_gifts(chat_id=123456789)
+
         https://core.telegram.org/bots/api#getchatgifts
         """
         params = {
@@ -5203,6 +5749,10 @@ class Methods:
         Parameters:
         - name: Unique name of the gift
 
+        Example::
+
+            bot.get_unique_gift(name="example")
+
         https://core.telegram.org/bots/api#getuniquegift
         """
         params = {"name": name}
@@ -5215,6 +5765,10 @@ class Methods:
         Parameters:
         - business_connection_id: Unique identifier of the business connection
         - owned_gift_id: Unique identifier of the regular gift that should be converted to Telegram Stars
+
+        Example::
+
+            bot.convert_gift_to_stars(business_connection_id="example", owned_gift_id="example")
 
         https://core.telegram.org/bots/api#convertgifttostars
         """
@@ -5242,6 +5796,10 @@ class Methods:
           balance. If gift.prepaid_upgrade_star_count > 0, then pass 0; otherwise, the can_transfer_stars business bot
           right is required and gift.upgrade_star_count must be passed.
 
+        Example::
+
+            bot.upgrade_gift(business_connection_id="example", owned_gift_id="example")
+
         https://core.telegram.org/bots/api#upgradegift
         """
         params = {
@@ -5266,6 +5824,10 @@ class Methods:
         - star_count: Optional. The amount of Telegram Stars that will be paid for the transfer from the business
           account balance. If positive, then the can_transfer_stars business bot right is required.
 
+        Example::
+
+            bot.transfer_gift(business_connection_id="example", owned_gift_id="example", new_owner_chat_id=1)
+
         https://core.telegram.org/bots/api#transfergift
         """
         params = {
@@ -5284,6 +5846,10 @@ class Methods:
         Parameters:
         - business_connection_id: Unique identifier of the business connection
         - owned_gift_id: Unique identifier of the regular gift that should be deleted
+
+        Example::
+
+            bot.delete_business_account_gift(business_connection_id="example", owned_gift_id="example")
 
         https://core.telegram.org/bots/api#deletebusinessaccountgift
         """
@@ -5319,6 +5885,14 @@ class Methods:
         - post_to_chat_page: Optional. Pass True to keep the story accessible after it expires
         - protect_content: Optional. Pass True if the content of the story must be protected from forwarding and
           screenshotting
+
+        Example::
+
+            bot.post_story(
+                business_connection_id="example",
+                content=InputStoryContentPhoto(photo="AgACAgIAAxkBAAIBOWZ"),
+                active_period=1,
+            )
 
         https://core.telegram.org/bots/api#poststory
         """
@@ -5359,6 +5933,10 @@ class Methods:
         - protect_content: Optional. Pass True if the content of the story must be protected from forwarding and
           screenshotting
 
+        Example::
+
+            bot.repost_story(business_connection_id="example", from_chat_id=123456789, from_story_id=1, active_period=1)
+
         https://core.telegram.org/bots/api#repoststory
         """
         params = {
@@ -5395,6 +5973,14 @@ class Methods:
           be specified instead of parse_mode
         - areas: Optional. A JSON-serialized list of clickable areas to be shown on the story
 
+        Example::
+
+            bot.edit_story(
+                business_connection_id="example",
+                story_id=1,
+                content=InputStoryContentPhoto(photo="AgACAgIAAxkBAAIBOWZ"),
+            )
+
         https://core.telegram.org/bots/api#editstory
         """
         params = {
@@ -5416,6 +6002,10 @@ class Methods:
         - business_connection_id: Unique identifier of the business connection
         - story_id: Unique identifier of the story to delete
 
+        Example::
+
+            bot.delete_story(business_connection_id="example", story_id=1)
+
         https://core.telegram.org/bots/api#deletestory
         """
         params = {"business_connection_id": business_connection_id, "story_id": story_id}
@@ -5428,6 +6018,13 @@ class Methods:
         Parameters:
         - web_app_query_id: Unique identifier for the query to be answered
         - result: A JSON-serialized object describing the message to be sent
+
+        Example::
+
+            bot.answer_web_app_query(
+                web_app_query_id="4382bfdwdsb323b2d9",
+                result=InlineQueryResultCachedAudio(id="example", audio_file_id="example"),
+            )
 
         https://core.telegram.org/bots/api#answerwebappquery
         """
@@ -5454,6 +6051,12 @@ class Methods:
         - allow_group_chats: Optional. Pass True if the message can be sent to group and supergroup chats
         - allow_channel_chats: Optional. Pass True if the message can be sent to channel chats
 
+        Example::
+
+            bot.save_prepared_inline_message(
+                user_id=987654321, result=InlineQueryResultCachedAudio(id="example", audio_file_id="example")
+            )
+
         https://core.telegram.org/bots/api#savepreparedinlinemessage
         """
         params = {
@@ -5474,6 +6077,10 @@ class Methods:
         - user_id: Unique identifier of the target user that can use the button
         - button: A JSON-serialized object describing the button to be saved. The button must be of the type
           request_users, request_chat, or request_managed_bot.
+
+        Example::
+
+            bot.save_prepared_keyboard_button(user_id=987654321, button=KeyboardButton(text="Hello"))
 
         https://core.telegram.org/bots/api#savepreparedkeyboardbutton
         """
@@ -5516,6 +6123,10 @@ class Methods:
         - rich_message: Optional. New rich content of the message; required if text isn't specified. Direct upload of
           new files and explicit upload of files by a URL aren't supported when an inline message is edited.
         - reply_markup: Optional. A JSON-serialized object for an inline keyboard
+
+        Example::
+
+            bot.edit_message_text(chat_id=123456789, message_id=42, text="Hello")
 
         https://core.telegram.org/bots/api#editmessagetext
         """
@@ -5567,6 +6178,10 @@ class Methods:
           only for animation, live photo, paid media, photo, video and widget messages.
         - reply_markup: Optional. A JSON-serialized object for an inline keyboard
 
+        Example::
+
+            bot.edit_message_caption(chat_id=123456789, message_id=42)
+
         https://core.telegram.org/bots/api#editmessagecaption
         """
         params = {
@@ -5610,6 +6225,12 @@ class Methods:
         - inline_message_id: Optional. Required if chat_id and message_id are not specified. Identifier of the inline
           message.
         - reply_markup: Optional. A JSON-serialized object for a new inline keyboard
+
+        Example::
+
+            bot.edit_message_media(
+                media=InputMediaAnimation(media="AgACAgIAAxkBAAIBOWZ"), chat_id=123456789, message_id=42
+            )
 
         https://core.telegram.org/bots/api#editmessagemedia
         """
@@ -5662,6 +6283,10 @@ class Methods:
           member, in meters. Must be between 1 and 100000 if specified.
         - reply_markup: Optional. A JSON-serialized object for a new inline keyboard
 
+        Example::
+
+            bot.edit_message_live_location(latitude=1.0, longitude=1.0, chat_id=123456789, message_id=42)
+
         https://core.telegram.org/bots/api#editmessagelivelocation
         """
         params = {
@@ -5702,6 +6327,10 @@ class Methods:
           message.
         - reply_markup: Optional. A JSON-serialized object for a new inline keyboard
 
+        Example::
+
+            bot.stop_message_live_location(chat_id=123456789, message_id=42)
+
         https://core.telegram.org/bots/api#stopmessagelivelocation
         """
         params = {
@@ -5732,6 +6361,15 @@ class Methods:
         - message_id: Unique identifier for the target message
         - checklist: A JSON-serialized object for the new checklist
         - reply_markup: Optional. A JSON-serialized object for the new inline keyboard for the message
+
+        Example::
+
+            bot.edit_message_checklist(
+                business_connection_id="example",
+                chat_id=123456789,
+                message_id=42,
+                checklist=InputChecklist(title="example", tasks=[InputChecklistTask(id=1, text="Hello")]),
+            )
 
         https://core.telegram.org/bots/api#editmessagechecklist
         """
@@ -5768,6 +6406,10 @@ class Methods:
         - chat_data: Optional. New data of the widget, which is specific to the message, 0-1024 bytes; pass an empty
           string to remove the data. If omitted, then the data isn't changed.
 
+        Example::
+
+            bot.edit_message_widget_data(chat_id=123456789, message_id=42)
+
         https://core.telegram.org/bots/api#editmessagewidgetdata
         """
         params = {
@@ -5790,6 +6432,10 @@ class Methods:
         - public_data: New public data of the widget, 0-1024 bytes; pass an empty string to remove the public data
         - cache_time: Optional. The maximum amount of time in seconds that the public data of the widget may be cached
           client-side; 5-3600. If omitted, then the current value is kept, which is 30 by default.
+
+        Example::
+
+            bot.edit_shared_widget_data(widget_id="example", public_data="example")
 
         https://core.telegram.org/bots/api#editsharedwidgetdata
         """
@@ -5820,6 +6466,10 @@ class Methods:
           message.
         - reply_markup: Optional. A JSON-serialized object for an inline keyboard
 
+        Example::
+
+            bot.edit_message_reply_markup(chat_id=123456789, message_id=42)
+
         https://core.telegram.org/bots/api#editmessagereplymarkup
         """
         params = {
@@ -5848,6 +6498,10 @@ class Methods:
         - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
           to be edited was sent
         - reply_markup: Optional. A JSON-serialized object for a new message inline keyboard
+
+        Example::
+
+            bot.stop_poll(chat_id=123456789, message_id=42)
 
         https://core.telegram.org/bots/api#stoppoll
         """
@@ -5888,6 +6542,10 @@ class Methods:
         - link_preview_options: Optional. Link preview generation options for the message
         - reply_markup: Optional. A JSON-serialized object for an inline keyboard
 
+        Example::
+
+            bot.edit_ephemeral_message_text(chat_id=123456789, receiver_user_id=1, ephemeral_message_id=1, text="Hello")
+
         https://core.telegram.org/bots/api#editephemeralmessagetext
         """
         params = {
@@ -5921,6 +6579,15 @@ class Methods:
         - ephemeral_message_id: Identifier of the ephemeral message to edit
         - media: A JSON-serialized object for the new media content of the message
         - reply_markup: Optional. A JSON-serialized object for an inline keyboard
+
+        Example::
+
+            bot.edit_ephemeral_message_media(
+                chat_id=123456789,
+                receiver_user_id=1,
+                ephemeral_message_id=1,
+                media=InputMediaAnimation(media="AgACAgIAAxkBAAIBOWZ"),
+            )
 
         https://core.telegram.org/bots/api#editephemeralmessagemedia
         """
@@ -5961,6 +6628,10 @@ class Methods:
           only for animation, live photo, photo and video messages.
         - reply_markup: Optional. A JSON-serialized object for an inline keyboard
 
+        Example::
+
+            bot.edit_ephemeral_message_caption(chat_id=123456789, receiver_user_id=1, ephemeral_message_id=1)
+
         https://core.telegram.org/bots/api#editephemeralmessagecaption
         """
         params = {
@@ -5992,6 +6663,10 @@ class Methods:
         - ephemeral_message_id: Identifier of the ephemeral message to edit
         - reply_markup: Optional. A JSON-serialized object for an inline keyboard
 
+        Example::
+
+            bot.edit_ephemeral_message_reply_markup(chat_id=123456789, receiver_user_id=1, ephemeral_message_id=1)
+
         https://core.telegram.org/bots/api#editephemeralmessagereplymarkup
         """
         params = {
@@ -6013,6 +6688,10 @@ class Methods:
           date has already been specified when the suggested post was created. If specified, then the date must not be
           more than 2678400 seconds (30 days) in the future.
 
+        Example::
+
+            bot.approve_suggested_post(chat_id=123456789, message_id=42)
+
         https://core.telegram.org/bots/api#approvesuggestedpost
         """
         params = {"chat_id": chat_id, "message_id": message_id, "send_date": send_date}
@@ -6026,6 +6705,10 @@ class Methods:
         - chat_id: Unique identifier for the target direct messages chat
         - message_id: Identifier of a suggested post message to decline
         - comment: Optional. Comment for the creator of the suggested post; 0-128 characters
+
+        Example::
+
+            bot.decline_suggested_post(chat_id=123456789, message_id=42)
 
         https://core.telegram.org/bots/api#declinesuggestedpost
         """
@@ -6052,6 +6735,10 @@ class Methods:
           format @username
         - message_id: Identifier of the message to delete
 
+        Example::
+
+            bot.delete_message(chat_id=123456789, message_id=42)
+
         https://core.telegram.org/bots/api#deletemessage
         """
         params = {"chat_id": chat_id, "message_id": message_id}
@@ -6066,6 +6753,10 @@ class Methods:
           format @username
         - message_ids: A JSON-serialized list of 1-100 identifiers of messages to delete. See deleteMessage for
           limitations on which messages can be deleted.
+
+        Example::
+
+            bot.delete_messages(chat_id=123456789, message_ids=[42, 43])
 
         https://core.telegram.org/bots/api#deletemessages
         """
@@ -6082,6 +6773,10 @@ class Methods:
         - chat_id: Unique identifier for the target chat or username of the target supergroup in the format @username
         - receiver_user_id: Identifier of the user who received the message
         - ephemeral_message_id: Identifier of the ephemeral message to delete
+
+        Example::
+
+            bot.delete_ephemeral_message(chat_id=123456789, receiver_user_id=1, ephemeral_message_id=1)
 
         https://core.telegram.org/bots/api#deleteephemeralmessage
         """
@@ -6105,6 +6800,10 @@ class Methods:
         - actor_chat_id: Optional. Identifier of the chat whose reaction will be removed, if the reaction was added by a
           chat
 
+        Example::
+
+            bot.delete_message_reaction(chat_id=123456789, message_id=42)
+
         https://core.telegram.org/bots/api#deletemessagereaction
         """
         params = {"chat_id": chat_id, "message_id": message_id, "user_id": user_id, "actor_chat_id": actor_chat_id}
@@ -6122,6 +6821,10 @@ class Methods:
           user
         - actor_chat_id: Optional. Identifier of the chat whose reactions will be removed, if the reactions were added
           by a chat
+
+        Example::
+
+            bot.delete_all_message_reactions(chat_id=123456789)
 
         https://core.telegram.org/bots/api#deleteallmessagereactions
         """
@@ -6179,6 +6882,10 @@ class Methods:
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
 
+        Example::
+
+            bot.send_sticker(sticker="AgACAgIAAxkBAAIBOWZ", chat_id=123456789)
+
         https://core.telegram.org/bots/api#sendsticker
         """
         params = {
@@ -6205,6 +6912,10 @@ class Methods:
         Parameters:
         - name: Name of the sticker set
 
+        Example::
+
+            bot.get_sticker_set(name="example")
+
         https://core.telegram.org/bots/api#getstickerset
         """
         params = {"name": name}
@@ -6217,6 +6928,10 @@ class Methods:
         Parameters:
         - custom_emoji_ids: A JSON-serialized list of custom emoji identifiers. At most 200 custom emoji identifiers can
           be specified.
+
+        Example::
+
+            bot.get_custom_emoji_stickers(custom_emoji_ids=["example"])
 
         https://core.telegram.org/bots/api#getcustomemojistickers
         """
@@ -6234,6 +6949,10 @@ class Methods:
         - sticker: A file with the sticker in .WEBP, .PNG, .TGS, or .WEBM format. See https://core.telegram.org/stickers
           for technical requirements. More information on Sending Files »
         - sticker_format: Format of the sticker, must be one of “static”, “animated”, “video”
+
+        Example::
+
+            bot.upload_sticker_file(user_id=987654321, sticker=InputFile(b"example"), sticker_format="static")
 
         https://core.telegram.org/bots/api#uploadstickerfile
         """
@@ -6266,6 +6985,15 @@ class Methods:
           when used in messages, the accent color if used as emoji status, white on chat photos, or another appropriate
           color based on context; for custom emoji sticker sets only
 
+        Example::
+
+            bot.create_new_sticker_set(
+                user_id=987654321,
+                name="example",
+                title="example",
+                stickers=[InputSticker(sticker="AgACAgIAAxkBAAIBOWZ", format="static", emoji_list=["example"])],
+            )
+
         https://core.telegram.org/bots/api#createnewstickerset
         """
         params = {
@@ -6288,6 +7016,14 @@ class Methods:
         - sticker: A JSON-serialized object with information about the added sticker. If exactly the same sticker had
           already been added to the set, then the set isn't changed.
 
+        Example::
+
+            bot.add_sticker_to_set(
+                user_id=987654321,
+                name="example",
+                sticker=InputSticker(sticker="AgACAgIAAxkBAAIBOWZ", format="static", emoji_list=["example"]),
+            )
+
         https://core.telegram.org/bots/api#addstickertoset
         """
         params = {"user_id": user_id, "name": name, "sticker": sticker}
@@ -6301,6 +7037,10 @@ class Methods:
         - sticker: File identifier of the sticker
         - position: New sticker position in the set, zero-based
 
+        Example::
+
+            bot.set_sticker_position_in_set(sticker="example", position=1)
+
         https://core.telegram.org/bots/api#setstickerpositioninset
         """
         params = {"sticker": sticker, "position": position}
@@ -6311,6 +7051,10 @@ class Methods:
 
         Parameters:
         - sticker: File identifier of the sticker
+
+        Example::
+
+            bot.delete_sticker_from_set(sticker="example")
 
         https://core.telegram.org/bots/api#deletestickerfromset
         """
@@ -6328,6 +7072,15 @@ class Methods:
         - sticker: A JSON-serialized object with information about the added sticker. If exactly the same sticker had
           already been added to the set, then the set remains unchanged.
 
+        Example::
+
+            bot.replace_sticker_in_set(
+                user_id=987654321,
+                name="example",
+                old_sticker="example",
+                sticker=InputSticker(sticker="AgACAgIAAxkBAAIBOWZ", format="static", emoji_list=["example"]),
+            )
+
         https://core.telegram.org/bots/api#replacestickerinset
         """
         params = {"user_id": user_id, "name": name, "old_sticker": old_sticker, "sticker": sticker}
@@ -6340,6 +7093,10 @@ class Methods:
         Parameters:
         - sticker: File identifier of the sticker
         - emoji_list: A JSON-serialized list of 1-20 emoji associated with the sticker
+
+        Example::
+
+            bot.set_sticker_emoji_list(sticker="example", emoji_list=["example"])
 
         https://core.telegram.org/bots/api#setstickeremojilist
         """
@@ -6355,6 +7112,10 @@ class Methods:
         - keywords: Optional. A JSON-serialized list of 0-20 search keywords for the sticker with a total length of up
           to 64 characters
 
+        Example::
+
+            bot.set_sticker_keywords(sticker="example")
+
         https://core.telegram.org/bots/api#setstickerkeywords
         """
         params = {"sticker": sticker, "keywords": keywords}
@@ -6369,6 +7130,10 @@ class Methods:
         - mask_position: Optional. A JSON-serialized object with the position where the mask should be placed on faces.
           Omit the parameter to remove the mask position.
 
+        Example::
+
+            bot.set_sticker_mask_position(sticker="example")
+
         https://core.telegram.org/bots/api#setstickermaskposition
         """
         params = {"sticker": sticker, "mask_position": mask_position}
@@ -6380,6 +7145,10 @@ class Methods:
         Parameters:
         - name: Sticker set name
         - title: Sticker set title, 1-64 characters
+
+        Example::
+
+            bot.set_sticker_set_title(name="example", title="example")
 
         https://core.telegram.org/bots/api#setstickersettitle
         """
@@ -6407,6 +7176,10 @@ class Methods:
           Sending Files ». Animated and video sticker set thumbnails can't be uploaded via HTTP URL. If omitted, then
           the thumbnail is dropped and the first sticker is used as the thumbnail.
 
+        Example::
+
+            bot.set_sticker_set_thumbnail(name="example", user_id=987654321, format="static")
+
         https://core.telegram.org/bots/api#setstickersetthumbnail
         """
         params = {"name": name, "user_id": user_id, "thumbnail": thumbnail, "format": format}
@@ -6420,6 +7193,10 @@ class Methods:
         - custom_emoji_id: Optional. Custom emoji identifier of a sticker from the sticker set; pass an empty string to
           drop the thumbnail and use the first sticker as the thumbnail
 
+        Example::
+
+            bot.set_custom_emoji_sticker_set_thumbnail(name="example")
+
         https://core.telegram.org/bots/api#setcustomemojistickersetthumbnail
         """
         params = {"name": name, "custom_emoji_id": custom_emoji_id}
@@ -6430,6 +7207,10 @@ class Methods:
 
         Parameters:
         - name: Sticker set name
+
+        Example::
+
+            bot.delete_sticker_set(name="example")
 
         https://core.telegram.org/bots/api#deletestickerset
         """
@@ -6483,6 +7264,10 @@ class Methods:
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
 
+        Example::
+
+            bot.send_rich_message(rich_message=InputRichMessage(), chat_id=123456789)
+
         https://core.telegram.org/bots/api#sendrichmessage
         """
         params = {
@@ -6529,6 +7314,10 @@ class Methods:
           still disappear after a short time or if the bot sends a message. To fully preserve the partial draft, the bot
           should send it as a new message.
 
+        Example::
+
+            bot.send_rich_message_draft(chat_id=123456789, draft_id=1, rich_message=InputRichMessage())
+
         https://core.telegram.org/bots/api#sendrichmessagedraft
         """
         params = {
@@ -6565,6 +7354,13 @@ class Methods:
           receive more results. Pass an empty string if there are no more results or if you don't support pagination.
           Offset length can't exceed 64 bytes.
         - button: Optional. A JSON-serialized object describing a button to be shown above inline query results
+
+        Example::
+
+            bot.answer_inline_query(
+                inline_query_id="4382bfdwdsb323b2d9",
+                results=[InlineQueryResultCachedAudio(id="example", audio_file_id="example")],
+            )
 
         https://core.telegram.org/bots/api#answerinlinequery
         """
@@ -6678,6 +7474,17 @@ class Methods:
         - reply_markup: Optional. A JSON-serialized object for an inline keyboard. If empty, one 'Pay total price'
           button will be shown. If not empty, the first button must be a Pay button.
 
+        Example::
+
+            bot.send_invoice(
+                chat_id=123456789,
+                title="example",
+                description="example",
+                payload="example",
+                currency="example",
+                prices=[LabeledPrice(label="example", amount=1)],
+            )
+
         https://core.telegram.org/bots/api#sendinvoice
         """
         params = {
@@ -6790,6 +7597,16 @@ class Methods:
         - is_flexible: Optional. Pass True if the final price depends on the shipping method. Ignored for payments in
           Telegram Stars.
 
+        Example::
+
+            bot.create_invoice_link(
+                title="example",
+                description="example",
+                payload="example",
+                currency="example",
+                prices=[LabeledPrice(label="example", amount=1)],
+            )
+
         https://core.telegram.org/bots/api#createinvoicelink
         """
         params = {
@@ -6839,6 +7656,16 @@ class Methods:
           impossible to complete the order (e.g. “Sorry, delivery to your desired address is unavailable”). Telegram
           will display this message to the user.
 
+        Example::
+
+            bot.answer_shipping_query(
+                shipping_query_id="4382bfdwdsb323b2d9",
+                ok=True,
+                shipping_options=[
+                    ShippingOption(id="example", title="example", prices=[LabeledPrice(label="example", amount=1)])
+                ],
+            )
+
         https://core.telegram.org/bots/api#answershippingquery
         """
         params = {
@@ -6866,6 +7693,10 @@ class Methods:
           black T-shirts while you were busy filling out your payment details. Please choose a different color or
           garment!"). Telegram will display this message to the user.
 
+        Example::
+
+            bot.answer_pre_checkout_query(pre_checkout_query_id="4382bfdwdsb323b2d9", ok=True)
+
         https://core.telegram.org/bots/api#answerprecheckoutquery
         """
         params = {"pre_checkout_query_id": pre_checkout_query_id, "ok": ok, "error_message": error_message}
@@ -6874,6 +7705,10 @@ class Methods:
     def get_my_star_balance(self) -> StarAmount:
         """A method to get the current Telegram Stars balance of the bot. Requires no parameters. On success, returns a
         StarAmount object.
+
+        Example::
+
+            bot.get_my_star_balance()
 
         https://core.telegram.org/bots/api#getmystarbalance
         """
@@ -6888,6 +7723,10 @@ class Methods:
         - limit: Optional. The maximum number of transactions to be retrieved. Values between 1-100 are accepted.
           Defaults to 100.
 
+        Example::
+
+            bot.get_star_transactions()
+
         https://core.telegram.org/bots/api#getstartransactions
         """
         params = {"offset": offset, "limit": limit}
@@ -6899,6 +7738,10 @@ class Methods:
         Parameters:
         - user_id: Identifier of the user whose payment will be refunded
         - telegram_payment_charge_id: Telegram payment identifier
+
+        Example::
+
+            bot.refund_star_payment(user_id=987654321, telegram_payment_charge_id="example")
 
         https://core.telegram.org/bots/api#refundstarpayment
         """
@@ -6917,6 +7760,10 @@ class Methods:
         - is_canceled: Pass True to cancel extension of the user subscription; the subscription must be active up to the
           end of the current subscription period. Pass False to allow the user to re-enable a subscription that was
           previously canceled by the bot.
+
+        Example::
+
+            bot.edit_user_star_subscription(user_id=987654321, telegram_payment_charge_id="example", is_canceled=True)
 
         https://core.telegram.org/bots/api#edituserstarsubscription
         """
@@ -6939,6 +7786,17 @@ class Methods:
         Parameters:
         - user_id: User identifier
         - errors: A JSON-serialized Array describing the errors
+
+        Example::
+
+            bot.set_passport_data_errors(
+                user_id=987654321,
+                errors=[
+                    PassportElementErrorDataField(
+                        type="personal_details", field_name="example", data_hash="example", message="example"
+                    )
+                ],
+            )
 
         https://core.telegram.org/bots/api#setpassportdataerrors
         """
@@ -6980,6 +7838,10 @@ class Methods:
         - reply_parameters: Optional. Description of the message to reply to
         - reply_markup: Optional. A JSON-serialized object for an inline keyboard. If empty, one 'Play game_title'
           button will be shown. If not empty, the first button must launch the game.
+
+        Example::
+
+            bot.send_game(chat_id=123456789, game_short_name="example")
 
         https://core.telegram.org/bots/api#sendgame
         """
@@ -7024,6 +7886,10 @@ class Methods:
         - inline_message_id: Optional. Required if chat_id and message_id are not specified. Identifier of the inline
           message.
 
+        Example::
+
+            bot.set_game_score(user_id=987654321, score=1, chat_id=123456789, message_id=42)
+
         https://core.telegram.org/bots/api#setgamescore
         """
         params = {
@@ -7058,6 +7924,10 @@ class Methods:
         - message_id: Optional. Required if inline_message_id is not specified. Identifier of the sent message.
         - inline_message_id: Optional. Required if chat_id and message_id are not specified. Identifier of the inline
           message.
+
+        Example::
+
+            bot.get_game_high_scores(user_id=987654321, chat_id=123456789, message_id=42)
 
         https://core.telegram.org/bots/api#getgamehighscores
         """
@@ -7179,6 +8049,10 @@ class Methods:
         - split: ``True`` returns the list of messages sent: a text longer than 4096 characters goes out as several
           messages (reply_parameters on the first, reply_markup on the last; HTML, plain text or entities, not
           Markdown); a failing part raises after the earlier ones were sent (DEC-088).
+
+        Example::
+
+            bot.reply_to(message, text="Hello")
 
         Calls :meth:`send_message` (sendMessage): https://core.telegram.org/bots/api#sendmessage
         """
@@ -7323,6 +8197,10 @@ class Methods:
           messages (reply_parameters on the first, reply_markup on the last; HTML, plain text or entities, not
           Markdown); a failing part raises after the earlier ones were sent (DEC-088).
 
+        Example::
+
+            bot.answer_to(message, text="Hello")
+
         Calls :meth:`send_message` (sendMessage): https://core.telegram.org/bots/api#sendmessage
         """
         message_thread_id = None
@@ -7400,6 +8278,10 @@ class Methods:
         and the given text, parse_mode, entities, link_preview_options, reply_markup.
         It needs text; ``ValueError`` without.
         send_message has no rich_message: ``ValueError`` with it.
+
+        Example::
+
+            bot.edit_text(message, text="Hello")
 
         Calls :meth:`edit_message_text` (editMessageText): https://core.telegram.org/bots/api#editmessagetext
         """
@@ -7486,6 +8368,10 @@ class Methods:
         With the bot's ``safe_edits`` on (the default), ``MessageNotModified`` is not raised: the call returns
         ``message`` (``True`` for InaccessibleMessage) (DEC-086).
 
+        Example::
+
+            bot.edit_caption(message)
+
         Calls :meth:`edit_message_caption` (editMessageCaption): https://core.telegram.org/bots/api#editmessagecaption
         """
         business_connection_id = None
@@ -7531,6 +8417,10 @@ class Methods:
         With the bot's ``safe_edits`` on (the default), ``MessageNotModified`` is not raised: the call returns
         ``message`` (``True`` for InaccessibleMessage) (DEC-086).
 
+        Example::
+
+            bot.edit_media(message, media=InputMediaAnimation(media="AgACAgIAAxkBAAIBOWZ"))
+
         Calls :meth:`edit_message_media` (editMessageMedia): https://core.telegram.org/bots/api#editmessagemedia
         """
         business_connection_id = None
@@ -7567,6 +8457,10 @@ class Methods:
         With the bot's ``safe_edits`` on (the default), ``MessageNotModified`` is not raised: the call returns
         ``message`` (``True`` for InaccessibleMessage) (DEC-086).
 
+        Example::
+
+            bot.edit_reply_markup(message)
+
         Calls :meth:`edit_message_reply_markup` (editMessageReplyMarkup):
         https://core.telegram.org/bots/api#editmessagereplymarkup
         """
@@ -7591,6 +8485,10 @@ class Methods:
         From ``message``:
         - chat_id: ``message.chat.id``
         - message_id: ``message.message_id``
+
+        Example::
+
+            bot.delete(message)
 
         Calls :meth:`delete_message` (deleteMessage): https://core.telegram.org/bots/api#deletemessage
         """
@@ -7622,6 +8520,10 @@ class Methods:
           bot with a parameter.
         - cache_time: Optional. The maximum amount of time in seconds that the result of the callback query may be
           cached client-side. Defaults to 0.
+
+        Example::
+
+            bot.answer_callback(callback_query)
 
         Calls :meth:`answer_callback_query` (answerCallbackQuery):
         https://core.telegram.org/bots/api#answercallbackquery
@@ -7657,6 +8559,12 @@ class Methods:
           Offset length can't exceed 64 bytes.
         - button: Optional. A JSON-serialized object describing a button to be shown above inline query results
 
+        Example::
+
+            bot.answer_inline(
+                inline_query, results=[InlineQueryResultCachedAudio(id="example", audio_file_id="example")]
+            )
+
         Calls :meth:`answer_inline_query` (answerInlineQuery): https://core.telegram.org/bots/api#answerinlinequery
         """
         return self.answer_inline_query(
@@ -7690,6 +8598,16 @@ class Methods:
           impossible to complete the order (e.g. “Sorry, delivery to your desired address is unavailable”). Telegram
           will display this message to the user.
 
+        Example::
+
+            bot.answer_shipping(
+                shipping_query,
+                ok=True,
+                shipping_options=[
+                    ShippingOption(id="example", title="example", prices=[LabeledPrice(label="example", amount=1)])
+                ],
+            )
+
         Calls :meth:`answer_shipping_query` (answerShippingQuery):
         https://core.telegram.org/bots/api#answershippingquery
         """
@@ -7713,6 +8631,10 @@ class Methods:
           black T-shirts while you were busy filling out your payment details. Please choose a different color or
           garment!"). Telegram will display this message to the user.
 
+        Example::
+
+            bot.answer_pre_checkout(pre_checkout_query, ok=True)
+
         Calls :meth:`answer_pre_checkout_query` (answerPreCheckoutQuery):
         https://core.telegram.org/bots/api#answerprecheckoutquery
         """
@@ -7730,6 +8652,10 @@ class Methods:
 
         Parameters:
         - data: Optional. Data to be returned to the widget, 0-1024 bytes
+
+        Example::
+
+            bot.answer_widget(widget_query)
 
         Calls :meth:`answer_widget_query` (answerWidgetQuery): https://core.telegram.org/bots/api#answerwidgetquery
         """
@@ -7769,6 +8695,10 @@ class Methods:
           available when forwarding to private chats
         - suggested_post_parameters: Optional. A JSON-serialized object containing the parameters of the suggested post
           to send; for direct messages chats only
+
+        Example::
+
+            bot.forward(message, chat_id=123456789)
 
         Calls :meth:`forward_message` (forwardMessage): https://core.telegram.org/bots/api#forwardmessage
         """
@@ -7841,6 +8771,10 @@ class Methods:
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
 
+        Example::
+
+            bot.copy(message, chat_id=123456789)
+
         Calls :meth:`copy_message` (copyMessage): https://core.telegram.org/bots/api#copymessage
         """
         return self.copy_message(
@@ -7877,6 +8811,10 @@ class Methods:
         - disable_notification: Optional. Pass True if it is not necessary to send a notification to all chat members
           about the new pinned message. Notifications are always disabled in channels and private chats.
 
+        Example::
+
+            bot.pin(message)
+
         Calls :meth:`pin_chat_message` (pinChatMessage): https://core.telegram.org/bots/api#pinchatmessage
         """
         business_connection_id = None
@@ -7896,6 +8834,10 @@ class Methods:
         - business_connection_id: ``message.business_connection_id`` for Message; ``None`` for InaccessibleMessage
         - chat_id: ``message.chat.id``
         - message_id: ``message.message_id``
+
+        Example::
+
+            bot.unpin(message)
 
         Calls :meth:`unpin_chat_message` (unpinChatMessage): https://core.telegram.org/bots/api#unpinchatmessage
         """
@@ -7926,6 +8868,10 @@ class Methods:
           already present on the message or explicitly allowed by chat administrators. Paid reactions can't be used by
           bots.
         - is_big: Optional. Pass True to set the reaction with a big animation
+
+        Example::
+
+            bot.react(message)
 
         Calls :meth:`set_message_reaction` (setMessageReaction): https://core.telegram.org/bots/api#setmessagereaction
         """
@@ -7994,6 +8940,10 @@ class AsyncMethods:
           setting will be used. Please note that this parameter doesn't affect updates created before the call to
           getUpdates, so unwanted updates may be received for a short period of time.
 
+        Example::
+
+            await bot.get_updates()
+
         https://core.telegram.org/bots/api#getupdates
         """
         params = {"offset": offset, "limit": limit, "timeout": timeout, "allowed_updates": allowed_updates}
@@ -8046,6 +8996,10 @@ class AsyncMethods:
           webhook request, 1-256 characters. Only characters A-Z, a-z, 0-9, _ and - are allowed. The header is useful to
           ensure that the request comes from a webhook set by you.
 
+        Example::
+
+            await bot.set_webhook(url="https://example.com")
+
         https://core.telegram.org/bots/api#setwebhook
         """
         params = {
@@ -8066,6 +9020,10 @@ class AsyncMethods:
         Parameters:
         - drop_pending_updates: Optional. Pass True to drop all pending updates
 
+        Example::
+
+            await bot.delete_webhook()
+
         https://core.telegram.org/bots/api#deletewebhook
         """
         params = {"drop_pending_updates": drop_pending_updates}
@@ -8075,6 +9033,10 @@ class AsyncMethods:
         """Use this method to get the current webhook status. Requires no parameters. On success, returns a WebhookInfo
         object. If the bot is using getUpdates, it will return an object with the url field empty.
 
+        Example::
+
+            await bot.get_webhook_info()
+
         https://core.telegram.org/bots/api#getwebhookinfo
         """
         return await self._call("getWebhookInfo", {}, WebhookInfo)
@@ -8082,6 +9044,10 @@ class AsyncMethods:
     async def get_me(self) -> BotFullInfo:
         """A simple method for testing your bot's authentication token. Requires no parameters. Returns information
         about the bot in the form of a BotFullInfo object.
+
+        Example::
+
+            await bot.get_me()
 
         https://core.telegram.org/bots/api#getme
         """
@@ -8093,6 +9059,10 @@ class AsyncMethods:
         successful call, you can immediately log in on a local server, but will not be able to log back in to the cloud
         Bot API server for 10 minutes. Returns True on success. Requires no parameters.
 
+        Example::
+
+            await bot.log_out()
+
         https://core.telegram.org/bots/api#logout
         """
         return await self._call("logOut", {}, Literal[True])
@@ -8102,6 +9072,10 @@ class AsyncMethods:
         delete the webhook before calling this method to ensure that the bot isn't launched again after server restart.
         The method will return error 429 in the first 10 minutes after the bot is launched. Returns True on success.
         Requires no parameters.
+
+        Example::
+
+            await bot.close()
 
         https://core.telegram.org/bots/api#close
         """
@@ -8232,6 +9206,10 @@ class AsyncMethods:
           messages (reply_parameters on the first, reply_markup on the last; HTML, plain text or entities, not
           Markdown); a failing part raises after the earlier ones were sent (DEC-088).
 
+        Example::
+
+            await bot.send_message(text="Hello", chat_id=123456789)
+
         https://core.telegram.org/bots/api#sendmessage
         """
         params = {
@@ -8291,6 +9269,10 @@ class AsyncMethods:
         - suggested_post_parameters: Optional. A JSON-serialized object containing the parameters of the suggested post
           to send; for direct messages chats only
 
+        Example::
+
+            await bot.forward_message(chat_id=123456789, from_chat_id=123456789, message_id=42)
+
         https://core.telegram.org/bots/api#forwardmessage
         """
         params = {
@@ -8335,6 +9317,10 @@ class AsyncMethods:
           forwarded; required if the messages are forwarded to a direct messages chat
         - disable_notification: Optional. Sends the messages silently. Users will receive a notification with no sound.
         - protect_content: Optional. Protects the contents of the forwarded messages from forwarding and saving
+
+        Example::
+
+            await bot.forward_messages(chat_id=123456789, from_chat_id=123456789, message_ids=[42, 43])
 
         https://core.telegram.org/bots/api#forwardmessages
         """
@@ -8408,6 +9394,10 @@ class AsyncMethods:
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
 
+        Example::
+
+            await bot.copy_message(chat_id=123456789, from_chat_id=123456789, message_id=42)
+
         https://core.telegram.org/bots/api#copymessage
         """
         params = {
@@ -8464,6 +9454,10 @@ class AsyncMethods:
         - disable_notification: Optional. Sends the messages silently. Users will receive a notification with no sound.
         - protect_content: Optional. Protects the contents of the sent messages from forwarding and saving
         - remove_caption: Optional. Pass True to copy the messages without their captions
+
+        Example::
+
+            await bot.copy_messages(chat_id=123456789, from_chat_id=123456789, message_ids=[42, 43])
 
         https://core.telegram.org/bots/api#copymessages
         """
@@ -8618,6 +9612,10 @@ class AsyncMethods:
           part on the media and the rest as text messages after it (reply_parameters on the first, reply_markup on the
           last; HTML, plain text or entities, not Markdown); a failing part raises after the earlier ones were sent
           (DEC-088).
+
+        Example::
+
+            await bot.send_photo(photo="AgACAgIAAxkBAAIBOWZ", chat_id=123456789)
 
         https://core.telegram.org/bots/api#sendphoto
         """
@@ -8792,6 +9790,10 @@ class AsyncMethods:
           part on the media and the rest as text messages after it (reply_parameters on the first, reply_markup on the
           last; HTML, plain text or entities, not Markdown); a failing part raises after the earlier ones were sent
           (DEC-088).
+
+        Example::
+
+            await bot.send_live_photo(live_photo="AgACAgIAAxkBAAIBOWZ", photo="AgACAgIAAxkBAAIBOWZ", chat_id=123456789)
 
         https://core.telegram.org/bots/api#sendlivephoto
         """
@@ -8977,6 +9979,10 @@ class AsyncMethods:
           last; HTML, plain text or entities, not Markdown); a failing part raises after the earlier ones were sent
           (DEC-088).
 
+        Example::
+
+            await bot.send_audio(audio="AgACAgIAAxkBAAIBOWZ", chat_id=123456789)
+
         https://core.telegram.org/bots/api#sendaudio
         """
         params = {
@@ -9151,6 +10157,10 @@ class AsyncMethods:
           part on the media and the rest as text messages after it (reply_parameters on the first, reply_markup on the
           last; HTML, plain text or entities, not Markdown); a failing part raises after the earlier ones were sent
           (DEC-088).
+
+        Example::
+
+            await bot.send_document(document="AgACAgIAAxkBAAIBOWZ", chat_id=123456789)
 
         https://core.telegram.org/bots/api#senddocument
         """
@@ -9362,6 +10372,10 @@ class AsyncMethods:
           last; HTML, plain text or entities, not Markdown); a failing part raises after the earlier ones were sent
           (DEC-088).
 
+        Example::
+
+            await bot.send_video(video="AgACAgIAAxkBAAIBOWZ", chat_id=123456789)
+
         https://core.telegram.org/bots/api#sendvideo
         """
         params = {
@@ -9562,6 +10576,10 @@ class AsyncMethods:
           last; HTML, plain text or entities, not Markdown); a failing part raises after the earlier ones were sent
           (DEC-088).
 
+        Example::
+
+            await bot.send_animation(animation="AgACAgIAAxkBAAIBOWZ", chat_id=123456789)
+
         https://core.telegram.org/bots/api#sendanimation
         """
         params = {
@@ -9729,6 +10747,10 @@ class AsyncMethods:
           last; HTML, plain text or entities, not Markdown); a failing part raises after the earlier ones were sent
           (DEC-088).
 
+        Example::
+
+            await bot.send_voice(voice="AgACAgIAAxkBAAIBOWZ", chat_id=123456789)
+
         https://core.telegram.org/bots/api#sendvoice
         """
         params = {
@@ -9812,6 +10834,10 @@ class AsyncMethods:
         - reply_parameters: Optional. Description of the message to reply to
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
+
+        Example::
+
+            await bot.send_video_note(video_note="AgACAgIAAxkBAAIBOWZ", chat_id=123456789)
 
         https://core.telegram.org/bots/api#sendvideonote
         """
@@ -9979,6 +11005,10 @@ class AsyncMethods:
           last; HTML, plain text or entities, not Markdown); a failing part raises after the earlier ones were sent
           (DEC-088).
 
+        Example::
+
+            await bot.send_widget(chat_id=123456789, html="example")
+
         https://core.telegram.org/bots/api#sendwidget
         """
         params = {
@@ -10118,6 +11148,10 @@ class AsyncMethods:
           part on the media and the rest as text messages after it (reply_parameters on the first, reply_markup on the
           last; HTML, plain text or entities, not Markdown); a failing part raises after the earlier ones were sent
           (DEC-088).
+
+        Example::
+
+            await bot.send_shared_widget(chat_id=123456789, widget_id="example")
 
         https://core.telegram.org/bots/api#sendsharedwidget
         """
@@ -10272,6 +11306,14 @@ class AsyncMethods:
           last; HTML, plain text or entities, not Markdown); a failing part raises after the earlier ones were sent
           (DEC-088).
 
+        Example::
+
+            await bot.send_paid_media(
+                chat_id=123456789,
+                star_count=1,
+                media=[InputPaidMediaLivePhoto(media="AgACAgIAAxkBAAIBOWZ", photo="AgACAgIAAxkBAAIBOWZ")],
+            )
+
         https://core.telegram.org/bots/api#sendpaidmedia
         """
         params = {
@@ -10333,6 +11375,10 @@ class AsyncMethods:
         - message_effect_id: Optional. Unique identifier of the message effect to be added to the message; for private
           chats only
         - reply_parameters: Optional. Description of the message to reply to
+
+        Example::
+
+            await bot.send_media_group(chat_id=123456789, media=[InputMediaAudio(media="AgACAgIAAxkBAAIBOWZ")])
 
         https://core.telegram.org/bots/api#sendmediagroup
         """
@@ -10408,6 +11454,10 @@ class AsyncMethods:
         - reply_parameters: Optional. Description of the message to reply to
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
+
+        Example::
+
+            await bot.send_location(latitude=1.0, longitude=1.0, chat_id=123456789)
 
         https://core.telegram.org/bots/api#sendlocation
         """
@@ -10493,6 +11543,10 @@ class AsyncMethods:
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
 
+        Example::
+
+            await bot.send_venue(latitude=1.0, longitude=1.0, title="example", address="example", chat_id=123456789)
+
         https://core.telegram.org/bots/api#sendvenue
         """
         params = {
@@ -10569,6 +11623,10 @@ class AsyncMethods:
         - reply_parameters: Optional. Description of the message to reply to
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
+
+        Example::
+
+            await bot.send_contact(phone_number="example", first_name="example", chat_id=123456789)
 
         https://core.telegram.org/bots/api#sendcontact
         """
@@ -10692,6 +11750,10 @@ class AsyncMethods:
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
 
+        Example::
+
+            await bot.send_poll(chat_id=123456789, question="example", options=[InputPollOption(text="Hello")])
+
         https://core.telegram.org/bots/api#sendpoll
         """
         params = {
@@ -10758,6 +11820,14 @@ class AsyncMethods:
         - reply_parameters: Optional. A JSON-serialized object for description of the message to reply to
         - reply_markup: Optional. A JSON-serialized object for an inline keyboard
 
+        Example::
+
+            await bot.send_checklist(
+                business_connection_id="example",
+                chat_id=123456789,
+                checklist=InputChecklist(title="example", tasks=[InputChecklistTask(id=1, text="Hello")]),
+            )
+
         https://core.telegram.org/bots/api#sendchecklist
         """
         params = {
@@ -10817,6 +11887,10 @@ class AsyncMethods:
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
 
+        Example::
+
+            await bot.send_dice(chat_id=123456789)
+
         https://core.telegram.org/bots/api#senddice
         """
         params = {
@@ -10867,6 +11941,10 @@ class AsyncMethods:
           still disappear after a short time or if the bot sends a message. To fully preserve the partial draft, the bot
           should send it as a new message.
 
+        Example::
+
+            await bot.send_message_draft(chat_id=123456789, draft_id=1)
+
         https://core.telegram.org/bots/api#sendmessagedraft
         """
         params = {
@@ -10912,6 +11990,10 @@ class AsyncMethods:
         - message_thread_id: Optional. Unique identifier for the target message thread or topic of a forum; for
           supergroups and private chats of bots with forum topic mode enabled only
 
+        Example::
+
+            await bot.send_chat_action(chat_id=123456789, action="example")
+
         https://core.telegram.org/bots/api#sendchataction
         """
         params = {
@@ -10945,6 +12027,10 @@ class AsyncMethods:
           bots.
         - is_big: Optional. Pass True to set the reaction with a big animation
 
+        Example::
+
+            await bot.set_message_reaction(chat_id=123456789, message_id=42)
+
         https://core.telegram.org/bots/api#setmessagereaction
         """
         params = {"chat_id": chat_id, "message_id": message_id, "reaction": reaction, "is_big": is_big}
@@ -10961,6 +12047,10 @@ class AsyncMethods:
         - limit: Optional. Limits the number of photos to be retrieved. Values between 1-100 are accepted. Defaults to
           100.
 
+        Example::
+
+            await bot.get_user_profile_photos(user_id=987654321)
+
         https://core.telegram.org/bots/api#getuserprofilephotos
         """
         params = {"user_id": user_id, "offset": offset, "limit": limit}
@@ -10976,6 +12066,10 @@ class AsyncMethods:
         - offset: Optional. Sequential number of the first audio to be returned. By default, all audios are returned.
         - limit: Optional. Limits the number of audios to be retrieved. Values between 1-100 are accepted. Defaults to
           100.
+
+        Example::
+
+            await bot.get_user_profile_audios(user_id=987654321)
 
         https://core.telegram.org/bots/api#getuserprofileaudios
         """
@@ -10998,6 +12092,10 @@ class AsyncMethods:
           string to remove the status.
         - emoji_status_expiration_date: Optional. Expiration date of the emoji status, if any
 
+        Example::
+
+            await bot.set_user_emoji_status(user_id=987654321)
+
         https://core.telegram.org/bots/api#setuseremojistatus
         """
         params = {
@@ -11019,6 +12117,10 @@ class AsyncMethods:
 
         Parameters:
         - file_id: File identifier to get information about
+
+        Example::
+
+            await bot.get_file(file_id="example")
 
         https://core.telegram.org/bots/api#getfile
         """
@@ -11044,6 +12146,10 @@ class AsyncMethods:
           If False, the user will be able to see messages in the group that were sent before the user was removed.
           Always True for supergroups and channels.
 
+        Example::
+
+            await bot.ban_chat_member(chat_id=123456789, user_id=987654321)
+
         https://core.telegram.org/bots/api#banchatmember
         """
         params = {"chat_id": chat_id, "user_id": user_id, "until_date": until_date, "revoke_messages": revoke_messages}
@@ -11063,6 +12169,10 @@ class AsyncMethods:
           @username
         - user_id: Unique identifier of the target user
         - only_if_banned: Optional. Do nothing if the user is not banned
+
+        Example::
+
+            await bot.unban_chat_member(chat_id=123456789, user_id=987654321)
 
         https://core.telegram.org/bots/api#unbanchatmember
         """
@@ -11093,6 +12203,10 @@ class AsyncMethods:
         - until_date: Optional. Date when restrictions will be lifted for the user; Unix time. If the user is restricted
           for more than 366 days or less than 30 seconds from the current time, they are considered to be restricted
           forever.
+
+        Example::
+
+            await bot.restrict_chat_member(chat_id=123456789, user_id=987654321, permissions=ChatPermissions())
 
         https://core.telegram.org/bots/api#restrictchatmember
         """
@@ -11168,6 +12282,10 @@ class AsyncMethods:
         - can_send_welcome_messages: Optional. Pass True if the administrator can manage chat welcome messages or
           directly send them in the case of bots
 
+        Example::
+
+            await bot.promote_chat_member(chat_id=123456789, user_id=987654321)
+
         https://core.telegram.org/bots/api#promotechatmember
         """
         params = {
@@ -11205,6 +12323,10 @@ class AsyncMethods:
         - user_id: Unique identifier of the target user
         - custom_title: New custom title for the administrator; 0-16 characters, emoji are not allowed
 
+        Example::
+
+            await bot.set_chat_administrator_custom_title(chat_id=123456789, user_id=987654321, custom_title="example")
+
         https://core.telegram.org/bots/api#setchatadministratorcustomtitle
         """
         params = {"chat_id": chat_id, "user_id": user_id, "custom_title": custom_title}
@@ -11219,6 +12341,10 @@ class AsyncMethods:
         - chat_id: Unique identifier for the target chat or username of the target supergroup in the format @username
         - user_id: Unique identifier of the target user
         - tag: Optional. New tag for the member; 0-16 characters, emoji are not allowed
+
+        Example::
+
+            await bot.set_chat_member_tag(chat_id=123456789, user_id=987654321)
 
         https://core.telegram.org/bots/api#setchatmembertag
         """
@@ -11235,6 +12361,10 @@ class AsyncMethods:
         - chat_id: Unique identifier for the target chat or username of the target channel in the format @username
         - sender_chat_id: Unique identifier of the target sender chat
 
+        Example::
+
+            await bot.ban_chat_sender_chat(chat_id=123456789, sender_chat_id=1)
+
         https://core.telegram.org/bots/api#banchatsenderchat
         """
         params = {"chat_id": chat_id, "sender_chat_id": sender_chat_id}
@@ -11247,6 +12377,10 @@ class AsyncMethods:
         Parameters:
         - chat_id: Unique identifier for the target chat or username of the target channel in the format @username
         - sender_chat_id: Unique identifier of the target sender chat
+
+        Example::
+
+            await bot.unban_chat_sender_chat(chat_id=123456789, sender_chat_id=1)
 
         https://core.telegram.org/bots/api#unbanchatsenderchat
         """
@@ -11267,6 +12401,10 @@ class AsyncMethods:
           the can_send_other_messages and can_add_web_page_previews permissions will imply the can_send_messages,
           can_send_audios, can_send_documents, can_send_photos, can_send_videos, can_send_video_notes, and
           can_send_voice_notes permissions; the can_send_polls permission will imply the can_send_messages permission.
+
+        Example::
+
+            await bot.set_chat_permissions(chat_id=123456789, permissions=ChatPermissions())
 
         https://core.telegram.org/bots/api#setchatpermissions
         """
@@ -11289,6 +12427,10 @@ class AsyncMethods:
 
         Parameters:
         - chat_id: Unique identifier for the target chat or username of the target channel in the format @username
+
+        Example::
+
+            await bot.export_chat_invite_link(chat_id=123456789)
 
         https://core.telegram.org/bots/api#exportchatinvitelink
         """
@@ -11316,6 +12458,10 @@ class AsyncMethods:
           joining the chat via this invite link; 1-99999
         - creates_join_request: Optional. True, if users joining the chat via the link need to be approved by chat
           administrators. If True, member_limit can't be specified.
+
+        Example::
+
+            await bot.create_chat_invite_link(chat_id=123456789)
 
         https://core.telegram.org/bots/api#createchatinvitelink
         """
@@ -11352,6 +12498,10 @@ class AsyncMethods:
         - creates_join_request: Optional. True, if users joining the chat via the link need to be approved by chat
           administrators. If True, member_limit can't be specified.
 
+        Example::
+
+            await bot.edit_chat_invite_link(chat_id=123456789, invite_link="example")
+
         https://core.telegram.org/bots/api#editchatinvitelink
         """
         params = {
@@ -11380,6 +12530,12 @@ class AsyncMethods:
           subscription period to be a member of the chat; 1-10000
         - name: Optional. Invite link name; 0-32 characters
 
+        Example::
+
+            await bot.create_chat_subscription_invite_link(
+                chat_id=123456789, subscription_period=1, subscription_price=1
+            )
+
         https://core.telegram.org/bots/api#createchatsubscriptioninvitelink
         """
         params = {
@@ -11401,6 +12557,10 @@ class AsyncMethods:
         - invite_link: The invite link to edit
         - name: Optional. Invite link name; 0-32 characters
 
+        Example::
+
+            await bot.edit_chat_subscription_invite_link(chat_id=123456789, invite_link="example")
+
         https://core.telegram.org/bots/api#editchatsubscriptioninvitelink
         """
         params = {"chat_id": chat_id, "invite_link": invite_link, "name": name}
@@ -11415,6 +12575,10 @@ class AsyncMethods:
         - chat_id: Unique identifier of the target chat or username of the target channel in the format @username
         - invite_link: The invite link to revoke
 
+        Example::
+
+            await bot.revoke_chat_invite_link(chat_id=123456789, invite_link="example")
+
         https://core.telegram.org/bots/api#revokechatinvitelink
         """
         params = {"chat_id": chat_id, "invite_link": invite_link}
@@ -11428,6 +12592,10 @@ class AsyncMethods:
         - chat_id: Unique identifier for the target chat or username of the target channel in the format @username
         - user_id: Unique identifier of the target user
 
+        Example::
+
+            await bot.approve_chat_join_request(chat_id=123456789, user_id=987654321)
+
         https://core.telegram.org/bots/api#approvechatjoinrequest
         """
         params = {"chat_id": chat_id, "user_id": user_id}
@@ -11440,6 +12608,10 @@ class AsyncMethods:
         Parameters:
         - chat_id: Unique identifier for the target chat or username of the target channel in the format @username
         - user_id: Unique identifier of the target user
+
+        Example::
+
+            await bot.decline_chat_join_request(chat_id=123456789, user_id=987654321)
 
         https://core.telegram.org/bots/api#declinechatjoinrequest
         """
@@ -11456,6 +12628,10 @@ class AsyncMethods:
         - result: Result of the query. Must be either “approve” to allow the user to join the chat, “decline” to
           disallow the user to join the chat, or “queue” to leave the decision to other administrators.
 
+        Example::
+
+            await bot.answer_chat_join_request_query(chat_join_request_query_id="4382bfdwdsb323b2d9", result="approve")
+
         https://core.telegram.org/bots/api#answerchatjoinrequestquery
         """
         params = {"chat_join_request_query_id": chat_join_request_query_id, "result": result}
@@ -11469,6 +12645,12 @@ class AsyncMethods:
         Parameters:
         - chat_join_request_query_id: Unique identifier of the join request query
         - web_app_url: An HTTPS URL of a Web App to be opened with additional data as specified in Initializing Web Apps
+
+        Example::
+
+            await bot.send_chat_join_request_web_app(
+                chat_join_request_query_id="4382bfdwdsb323b2d9", web_app_url="https://example.com"
+            )
 
         https://core.telegram.org/bots/api#sendchatjoinrequestwebapp
         """
@@ -11484,6 +12666,10 @@ class AsyncMethods:
         - chat_id: Unique identifier for the target chat or username of the target channel in the format @username
         - photo: New chat photo, uploaded using multipart/form-data
 
+        Example::
+
+            await bot.set_chat_photo(chat_id=123456789, photo=InputFile(b"example"))
+
         https://core.telegram.org/bots/api#setchatphoto
         """
         params = {"chat_id": chat_id, "photo": photo}
@@ -11496,6 +12682,10 @@ class AsyncMethods:
 
         Parameters:
         - chat_id: Unique identifier for the target chat or username of the target channel in the format @username
+
+        Example::
+
+            await bot.delete_chat_photo(chat_id=123456789)
 
         https://core.telegram.org/bots/api#deletechatphoto
         """
@@ -11511,6 +12701,10 @@ class AsyncMethods:
         - chat_id: Unique identifier for the target chat or username of the target channel in the format @username
         - title: New chat title, 1-128 characters
 
+        Example::
+
+            await bot.set_chat_title(chat_id=123456789, title="example")
+
         https://core.telegram.org/bots/api#setchattitle
         """
         params = {"chat_id": chat_id, "title": title}
@@ -11524,6 +12718,10 @@ class AsyncMethods:
         Parameters:
         - chat_id: Unique identifier for the target chat or username of the target channel in the format @username
         - description: Optional. New chat description, 0-255 characters
+
+        Example::
+
+            await bot.set_chat_description(chat_id=123456789)
 
         https://core.telegram.org/bots/api#setchatdescription
         """
@@ -11551,6 +12749,10 @@ class AsyncMethods:
         - disable_notification: Optional. Pass True if it is not necessary to send a notification to all chat members
           about the new pinned message. Notifications are always disabled in channels and private chats.
 
+        Example::
+
+            await bot.pin_chat_message(chat_id=123456789, message_id=42)
+
         https://core.telegram.org/bots/api#pinchatmessage
         """
         params = {
@@ -11576,6 +12778,10 @@ class AsyncMethods:
         - message_id: Optional. Identifier of the message to unpin. Required if business_connection_id is specified. If
           not specified, the most recent pinned message (by sending date) will be unpinned.
 
+        Example::
+
+            await bot.unpin_chat_message(chat_id=123456789)
+
         https://core.telegram.org/bots/api#unpinchatmessage
         """
         params = {"business_connection_id": business_connection_id, "chat_id": chat_id, "message_id": message_id}
@@ -11590,6 +12796,10 @@ class AsyncMethods:
         Parameters:
         - chat_id: Unique identifier for the target chat or username of the target channel in the format @username
 
+        Example::
+
+            await bot.unpin_all_chat_messages(chat_id=123456789)
+
         https://core.telegram.org/bots/api#unpinallchatmessages
         """
         params = {"chat_id": chat_id}
@@ -11602,6 +12812,10 @@ class AsyncMethods:
         - chat_id: Unique identifier for the target chat or username of the target supergroup or channel in the format
           @username. Channel direct messages chats aren't supported; leave the corresponding channel instead.
 
+        Example::
+
+            await bot.leave_chat(chat_id=123456789)
+
         https://core.telegram.org/bots/api#leavechat
         """
         params = {"chat_id": chat_id}
@@ -11613,6 +12827,10 @@ class AsyncMethods:
         Parameters:
         - chat_id: Unique identifier for the target chat or username of the target supergroup or channel in the format
           @username
+
+        Example::
+
+            await bot.get_chat(chat_id=123456789)
 
         https://core.telegram.org/bots/api#getchat
         """
@@ -11628,6 +12846,10 @@ class AsyncMethods:
         - return_bots: Optional. Pass True to additionally receive all bots that are administrators of the chat. By
           default, bots other than the current bot are omitted.
 
+        Example::
+
+            await bot.get_chat_administrators(chat_id=123456789)
+
         https://core.telegram.org/bots/api#getchatadministrators
         """
         params = {"chat_id": chat_id, "return_bots": return_bots}
@@ -11639,6 +12861,10 @@ class AsyncMethods:
         Parameters:
         - chat_id: Unique identifier for the target chat or username of the target supergroup or channel in the format
           @username
+
+        Example::
+
+            await bot.get_chat_member_count(chat_id=123456789)
 
         https://core.telegram.org/bots/api#getchatmembercount
         """
@@ -11654,6 +12880,10 @@ class AsyncMethods:
           @username
         - user_id: Unique identifier of the target user
 
+        Example::
+
+            await bot.get_chat_member(chat_id=123456789, user_id=987654321)
+
         https://core.telegram.org/bots/api#getchatmember
         """
         params = {"chat_id": chat_id, "user_id": user_id}
@@ -11662,6 +12892,10 @@ class AsyncMethods:
     async def get_chat_share_theme_backdrops(self) -> ChatShareThemeBackdrops:
         """Use this method to get the list of backdrops, which can be used as the background of a theme of the screen
         for sharing a link to a user or a chat. Requires no parameters. Returns a ChatShareThemeBackdrops object.
+
+        Example::
+
+            await bot.get_chat_share_theme_backdrops()
 
         https://core.telegram.org/bots/api#getchatsharethemebackdrops
         """
@@ -11674,6 +12908,10 @@ class AsyncMethods:
         Parameters:
         - user_id: Unique identifier for the target user
         - limit: The maximum number of messages to return; 1-20
+
+        Example::
+
+            await bot.get_user_personal_chat_messages(user_id=987654321, limit=1)
 
         https://core.telegram.org/bots/api#getuserpersonalchatmessages
         """
@@ -11689,6 +12927,10 @@ class AsyncMethods:
         - chat_id: Unique identifier for the target chat or username of the target supergroup in the format @username
         - sticker_set_name: Name of the sticker set to be set as the group sticker set
 
+        Example::
+
+            await bot.set_chat_sticker_set(chat_id=123456789, sticker_set_name="example")
+
         https://core.telegram.org/bots/api#setchatstickerset
         """
         params = {"chat_id": chat_id, "sticker_set_name": sticker_set_name}
@@ -11702,6 +12944,10 @@ class AsyncMethods:
         Parameters:
         - chat_id: Unique identifier for the target chat or username of the target supergroup in the format @username
 
+        Example::
+
+            await bot.delete_chat_sticker_set(chat_id=123456789)
+
         https://core.telegram.org/bots/api#deletechatstickerset
         """
         params = {"chat_id": chat_id}
@@ -11710,6 +12956,10 @@ class AsyncMethods:
     async def get_forum_topic_icon_stickers(self) -> list[Sticker]:
         """Use this method to get custom emoji stickers, which can be used as a forum topic icon by any user. Requires
         no parameters. Returns an Array of Sticker objects.
+
+        Example::
+
+            await bot.get_forum_topic_icon_stickers()
 
         https://core.telegram.org/bots/api#getforumtopiciconstickers
         """
@@ -11731,6 +12981,10 @@ class AsyncMethods:
           16766590 (0xFFD67E), 13338331 (0xCB86DB), 9367192 (0x8EEE98), 16749490 (0xFF93B2), or 16478047 (0xFB6F5F).
         - icon_custom_emoji_id: Optional. Unique identifier of the custom emoji shown as the topic icon. Use
           getForumTopicIconStickers to get all allowed custom emoji identifiers.
+
+        Example::
+
+            await bot.create_forum_topic(chat_id=123456789, name="example")
 
         https://core.telegram.org/bots/api#createforumtopic
         """
@@ -11763,6 +13017,10 @@ class AsyncMethods:
           getForumTopicIconStickers to get all allowed custom emoji identifiers. Pass an empty string to remove the
           icon. If not specified, the current icon will be kept.
 
+        Example::
+
+            await bot.edit_forum_topic(chat_id=123456789, message_thread_id=1)
+
         https://core.telegram.org/bots/api#editforumtopic
         """
         params = {
@@ -11782,6 +13040,10 @@ class AsyncMethods:
         - chat_id: Unique identifier for the target chat or username of the target supergroup in the format @username
         - message_thread_id: Unique identifier for the target message thread of the forum topic
 
+        Example::
+
+            await bot.close_forum_topic(chat_id=123456789, message_thread_id=1)
+
         https://core.telegram.org/bots/api#closeforumtopic
         """
         params = {"chat_id": chat_id, "message_thread_id": message_thread_id}
@@ -11795,6 +13057,10 @@ class AsyncMethods:
         Parameters:
         - chat_id: Unique identifier for the target chat or username of the target supergroup in the format @username
         - message_thread_id: Unique identifier for the target message thread of the forum topic
+
+        Example::
+
+            await bot.reopen_forum_topic(chat_id=123456789, message_thread_id=1)
 
         https://core.telegram.org/bots/api#reopenforumtopic
         """
@@ -11810,6 +13076,10 @@ class AsyncMethods:
         - chat_id: Unique identifier for the target chat or username of the target supergroup in the format @username
         - message_thread_id: Unique identifier for the target message thread of the forum topic
 
+        Example::
+
+            await bot.delete_forum_topic(chat_id=123456789, message_thread_id=1)
+
         https://core.telegram.org/bots/api#deleteforumtopic
         """
         params = {"chat_id": chat_id, "message_thread_id": message_thread_id}
@@ -11823,6 +13093,10 @@ class AsyncMethods:
         Parameters:
         - chat_id: Unique identifier for the target chat or username of the target supergroup in the format @username
         - message_thread_id: Unique identifier for the target message thread of the forum topic
+
+        Example::
+
+            await bot.unpin_all_forum_topic_messages(chat_id=123456789, message_thread_id=1)
 
         https://core.telegram.org/bots/api#unpinallforumtopicmessages
         """
@@ -11838,6 +13112,10 @@ class AsyncMethods:
         - chat_id: Unique identifier for the target chat or username of the target supergroup in the format @username
         - name: New topic name, 1-128 characters
 
+        Example::
+
+            await bot.edit_general_forum_topic(chat_id=123456789, name="example")
+
         https://core.telegram.org/bots/api#editgeneralforumtopic
         """
         params = {"chat_id": chat_id, "name": name}
@@ -11849,6 +13127,10 @@ class AsyncMethods:
 
         Parameters:
         - chat_id: Unique identifier for the target chat or username of the target supergroup in the format @username
+
+        Example::
+
+            await bot.close_general_forum_topic(chat_id=123456789)
 
         https://core.telegram.org/bots/api#closegeneralforumtopic
         """
@@ -11863,6 +13145,10 @@ class AsyncMethods:
         Parameters:
         - chat_id: Unique identifier for the target chat or username of the target supergroup in the format @username
 
+        Example::
+
+            await bot.reopen_general_forum_topic(chat_id=123456789)
+
         https://core.telegram.org/bots/api#reopengeneralforumtopic
         """
         params = {"chat_id": chat_id}
@@ -11876,6 +13162,10 @@ class AsyncMethods:
         Parameters:
         - chat_id: Unique identifier for the target chat or username of the target supergroup in the format @username
 
+        Example::
+
+            await bot.hide_general_forum_topic(chat_id=123456789)
+
         https://core.telegram.org/bots/api#hidegeneralforumtopic
         """
         params = {"chat_id": chat_id}
@@ -11887,6 +13177,10 @@ class AsyncMethods:
 
         Parameters:
         - chat_id: Unique identifier for the target chat or username of the target supergroup in the format @username
+
+        Example::
+
+            await bot.unhide_general_forum_topic(chat_id=123456789)
 
         https://core.telegram.org/bots/api#unhidegeneralforumtopic
         """
@@ -11900,6 +13194,10 @@ class AsyncMethods:
 
         Parameters:
         - chat_id: Unique identifier for the target chat or username of the target supergroup in the format @username
+
+        Example::
+
+            await bot.unpin_all_general_forum_topic_messages(chat_id=123456789)
 
         https://core.telegram.org/bots/api#unpinallgeneralforumtopicmessages
         """
@@ -11936,6 +13234,10 @@ class AsyncMethods:
         - cache_time: Optional. The maximum amount of time in seconds that the result of the callback query may be
           cached client-side. Defaults to 0.
 
+        Example::
+
+            await bot.answer_callback_query(callback_query_id="4382bfdwdsb323b2d9")
+
         https://core.telegram.org/bots/api#answercallbackquery
         """
         params = {
@@ -11956,6 +13258,10 @@ class AsyncMethods:
         - widget_query_id: Unique identifier for the query to be answered
         - data: Optional. Data to be returned to the widget, 0-1024 bytes
 
+        Example::
+
+            await bot.answer_widget_query(widget_query_id="4382bfdwdsb323b2d9")
+
         https://core.telegram.org/bots/api#answerwidgetquery
         """
         params = {"widget_query_id": widget_query_id, "data": data}
@@ -11967,6 +13273,13 @@ class AsyncMethods:
         Parameters:
         - guest_query_id: Unique identifier for the query to be answered
         - result: A JSON-serialized object describing the message to be sent
+
+        Example::
+
+            await bot.answer_guest_query(
+                guest_query_id="4382bfdwdsb323b2d9",
+                result=InlineQueryResultCachedAudio(id="example", audio_file_id="example"),
+            )
 
         https://core.telegram.org/bots/api#answerguestquery
         """
@@ -11981,6 +13294,10 @@ class AsyncMethods:
         - chat_id: Unique identifier for the chat or username of the channel in the format @username
         - user_id: Unique identifier of the target user
 
+        Example::
+
+            await bot.get_user_chat_boosts(chat_id=123456789, user_id=987654321)
+
         https://core.telegram.org/bots/api#getuserchatboosts
         """
         params = {"chat_id": chat_id, "user_id": user_id}
@@ -11993,6 +13310,10 @@ class AsyncMethods:
         Parameters:
         - business_connection_id: Unique identifier of the business connection
 
+        Example::
+
+            await bot.get_business_connection(business_connection_id="example")
+
         https://core.telegram.org/bots/api#getbusinessconnection
         """
         params = {"business_connection_id": business_connection_id}
@@ -12003,6 +13324,10 @@ class AsyncMethods:
 
         Parameters:
         - user_id: User identifier of the managed bot whose token will be returned
+
+        Example::
+
+            await bot.get_managed_bot_token(user_id=987654321)
 
         https://core.telegram.org/bots/api#getmanagedbottoken
         """
@@ -12016,6 +13341,10 @@ class AsyncMethods:
         Parameters:
         - user_id: User identifier of the managed bot whose token will be replaced
 
+        Example::
+
+            await bot.replace_managed_bot_token(user_id=987654321)
+
         https://core.telegram.org/bots/api#replacemanagedbottoken
         """
         params = {"user_id": user_id}
@@ -12026,6 +13355,10 @@ class AsyncMethods:
 
         Parameters:
         - user_id: User identifier of the managed bot whose access settings will be returned
+
+        Example::
+
+            await bot.get_managed_bot_access_settings(user_id=987654321)
 
         https://core.telegram.org/bots/api#getmanagedbotaccesssettings
         """
@@ -12043,6 +13376,10 @@ class AsyncMethods:
           it.
         - added_user_ids: Optional. A JSON-serialized list of up to 10 identifiers of users who will have access to the
           bot in addition to its owner. Ignored if is_access_restricted is False.
+
+        Example::
+
+            await bot.set_managed_bot_access_settings(user_id=987654321, is_access_restricted=True)
 
         https://core.telegram.org/bots/api#setmanagedbotaccesssettings
         """
@@ -12105,6 +13442,10 @@ class AsyncMethods:
           if the message has just been deleted), or “inline” (the field inline_message_id is always used instead of the
           field message).
 
+        Example::
+
+            await bot.set_my_settings()
+
         https://core.telegram.org/bots/api#setmysettings
         """
         params = {
@@ -12140,6 +13481,10 @@ class AsyncMethods:
         - language_code: Optional. A two-letter ISO 639-1 language code. If empty, commands will be applied to all users
           from the given scope, for whose language there are no dedicated commands.
 
+        Example::
+
+            await bot.set_my_commands(commands=[BotCommand(command="example", description="example")])
+
         https://core.telegram.org/bots/api#setmycommands
         """
         params = {"commands": commands, "scope": scope, "language_code": language_code}
@@ -12157,6 +13502,10 @@ class AsyncMethods:
         - language_code: Optional. A two-letter ISO 639-1 language code. If empty, commands will be applied to all users
           from the given scope, for whose language there are no dedicated commands.
 
+        Example::
+
+            await bot.delete_my_commands()
+
         https://core.telegram.org/bots/api#deletemycommands
         """
         params = {"scope": scope, "language_code": language_code}
@@ -12172,6 +13521,10 @@ class AsyncMethods:
         - scope: Optional. A JSON-serialized object, describing scope of users. Defaults to BotCommandScopeDefault.
         - language_code: Optional. A two-letter ISO 639-1 language code or an empty string
 
+        Example::
+
+            await bot.get_my_commands()
+
         https://core.telegram.org/bots/api#getmycommands
         """
         params = {"scope": scope, "language_code": language_code}
@@ -12186,6 +13539,10 @@ class AsyncMethods:
         - language_code: Optional. A two-letter ISO 639-1 language code. If empty, the name will be shown to all users
           for whose language there is no dedicated name.
 
+        Example::
+
+            await bot.set_my_name()
+
         https://core.telegram.org/bots/api#setmyname
         """
         params = {"name": name, "language_code": language_code}
@@ -12196,6 +13553,10 @@ class AsyncMethods:
 
         Parameters:
         - language_code: Optional. A two-letter ISO 639-1 language code or an empty string
+
+        Example::
+
+            await bot.get_my_name()
 
         https://core.telegram.org/bots/api#getmyname
         """
@@ -12214,6 +13575,10 @@ class AsyncMethods:
         - language_code: Optional. A two-letter ISO 639-1 language code. If empty, the description will be applied to
           all users for whose language there is no dedicated description.
 
+        Example::
+
+            await bot.set_my_description()
+
         https://core.telegram.org/bots/api#setmydescription
         """
         params = {"description": description, "language_code": language_code}
@@ -12225,6 +13590,10 @@ class AsyncMethods:
 
         Parameters:
         - language_code: Optional. A two-letter ISO 639-1 language code or an empty string
+
+        Example::
+
+            await bot.get_my_description()
 
         https://core.telegram.org/bots/api#getmydescription
         """
@@ -12243,6 +13612,10 @@ class AsyncMethods:
         - language_code: Optional. A two-letter ISO 639-1 language code. If empty, the short description will be applied
           to all users for whose language there is no dedicated short description.
 
+        Example::
+
+            await bot.set_my_short_description()
+
         https://core.telegram.org/bots/api#setmyshortdescription
         """
         params = {"short_description": short_description, "language_code": language_code}
@@ -12255,6 +13628,10 @@ class AsyncMethods:
         Parameters:
         - language_code: Optional. A two-letter ISO 639-1 language code or an empty string
 
+        Example::
+
+            await bot.get_my_short_description()
+
         https://core.telegram.org/bots/api#getmyshortdescription
         """
         params = {"language_code": language_code}
@@ -12266,6 +13643,10 @@ class AsyncMethods:
         Parameters:
         - photo: The new profile photo to set
 
+        Example::
+
+            await bot.set_my_profile_photo(photo=InputProfilePhotoStatic(photo="AgACAgIAAxkBAAIBOWZ"))
+
         https://core.telegram.org/bots/api#setmyprofilephoto
         """
         params = {"photo": photo}
@@ -12273,6 +13654,10 @@ class AsyncMethods:
 
     async def remove_my_profile_photo(self) -> Literal[True]:
         """Removes the profile photo of the bot. Requires no parameters. Returns True on success.
+
+        Example::
+
+            await bot.remove_my_profile_photo()
 
         https://core.telegram.org/bots/api#removemyprofilephoto
         """
@@ -12289,6 +13674,10 @@ class AsyncMethods:
           button will be changed.
         - menu_button: Optional. A JSON-serialized object for the bot's new menu button. Defaults to MenuButtonDefault.
 
+        Example::
+
+            await bot.set_chat_menu_button()
+
         https://core.telegram.org/bots/api#setchatmenubutton
         """
         params = {"chat_id": chat_id, "menu_button": menu_button}
@@ -12301,6 +13690,10 @@ class AsyncMethods:
         Parameters:
         - chat_id: Optional. Unique identifier for the target private chat. If not specified, the bot's default menu
           button will be returned.
+
+        Example::
+
+            await bot.get_chat_menu_button()
 
         https://core.telegram.org/bots/api#getchatmenubutton
         """
@@ -12320,6 +13713,10 @@ class AsyncMethods:
         - for_channels: Optional. Pass True to change the default administrator rights of the bot in channels.
           Otherwise, the default administrator rights of the bot for groups and supergroups will be changed.
 
+        Example::
+
+            await bot.set_my_default_administrator_rights()
+
         https://core.telegram.org/bots/api#setmydefaultadministratorrights
         """
         params = {"rights": rights, "for_channels": for_channels}
@@ -12333,6 +13730,10 @@ class AsyncMethods:
         - for_channels: Optional. Pass True to get the default administrator rights of the bot in channels. Otherwise,
           the default administrator rights of the bot for groups and supergroups will be returned.
 
+        Example::
+
+            await bot.get_my_default_administrator_rights()
+
         https://core.telegram.org/bots/api#getmydefaultadministratorrights
         """
         params = {"for_channels": for_channels}
@@ -12341,6 +13742,10 @@ class AsyncMethods:
     async def get_available_gifts(self) -> Gifts:
         """Returns the list of gifts that can be sent by the bot to users and channel chats. Requires no parameters.
         Returns a Gifts object.
+
+        Example::
+
+            await bot.get_available_gifts()
 
         https://core.telegram.org/bots/api#getavailablegifts
         """
@@ -12375,6 +13780,10 @@ class AsyncMethods:
         - text_entities: Optional. A JSON-serialized list of special entities that appear in the gift text. It can be
           specified instead of text_parse_mode. Entities other than “bold”, “italic”, “underline”, “strikethrough”,
           “spoiler”, “custom_emoji”, and “date_time” are ignored.
+
+        Example::
+
+            await bot.send_gift(gift_id="example", user_id=987654321)
 
         https://core.telegram.org/bots/api#sendgift
         """
@@ -12416,6 +13825,10 @@ class AsyncMethods:
           specified instead of text_parse_mode. Entities other than “bold”, “italic”, “underline”, “strikethrough”,
           “spoiler”, “custom_emoji”, and “date_time” are ignored.
 
+        Example::
+
+            await bot.gift_premium_subscription(user_id=987654321, month_count=1, star_count=1)
+
         https://core.telegram.org/bots/api#giftpremiumsubscription
         """
         params = {
@@ -12448,6 +13861,10 @@ class AsyncMethods:
           description, which can be specified instead of custom_description_parse_mode. Only “text_link” entities are
           supported.
 
+        Example::
+
+            await bot.verify_user(user_id=987654321)
+
         https://core.telegram.org/bots/api#verifyuser
         """
         params = {
@@ -12479,6 +13896,10 @@ class AsyncMethods:
           description, which can be specified instead of custom_description_parse_mode. Only “text_link” entities are
           supported.
 
+        Example::
+
+            await bot.verify_chat(chat_id=123456789)
+
         https://core.telegram.org/bots/api#verifychat
         """
         params = {
@@ -12496,6 +13917,10 @@ class AsyncMethods:
         Parameters:
         - user_id: Unique identifier of the target user
 
+        Example::
+
+            await bot.remove_user_verification(user_id=987654321)
+
         https://core.telegram.org/bots/api#removeuserverification
         """
         params = {"user_id": user_id}
@@ -12508,6 +13933,10 @@ class AsyncMethods:
         Parameters:
         - chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the
           format @username
+
+        Example::
+
+            await bot.remove_chat_verification(chat_id=123456789)
 
         https://core.telegram.org/bots/api#removechatverification
         """
@@ -12524,6 +13953,10 @@ class AsyncMethods:
           the last 24 hours.
         - message_id: Unique identifier of the message to mark as read
 
+        Example::
+
+            await bot.read_business_message(business_connection_id="example", chat_id=123456789, message_id=42)
+
         https://core.telegram.org/bots/api#readbusinessmessage
         """
         params = {"business_connection_id": business_connection_id, "chat_id": chat_id, "message_id": message_id}
@@ -12538,6 +13971,10 @@ class AsyncMethods:
         - business_connection_id: Unique identifier of the business connection on behalf of which to delete the messages
         - message_ids: A JSON-serialized list of 1-100 identifiers of messages to delete. All messages must be from the
           same chat. See deleteMessage for limitations on which messages can be deleted.
+
+        Example::
+
+            await bot.delete_business_messages(business_connection_id="example", message_ids=[42, 43])
 
         https://core.telegram.org/bots/api#deletebusinessmessages
         """
@@ -12555,6 +13992,10 @@ class AsyncMethods:
         - first_name: The new value of the first name for the business account; 1-64 characters
         - last_name: Optional. The new value of the last name for the business account; 0-64 characters
 
+        Example::
+
+            await bot.set_business_account_name(business_connection_id="example", first_name="example")
+
         https://core.telegram.org/bots/api#setbusinessaccountname
         """
         params = {"business_connection_id": business_connection_id, "first_name": first_name, "last_name": last_name}
@@ -12570,6 +14011,10 @@ class AsyncMethods:
         - business_connection_id: Unique identifier of the business connection
         - username: Optional. The new value of the username for the business account; 0-32 characters
 
+        Example::
+
+            await bot.set_business_account_username(business_connection_id="example")
+
         https://core.telegram.org/bots/api#setbusinessaccountusername
         """
         params = {"business_connection_id": business_connection_id, "username": username}
@@ -12582,6 +14027,10 @@ class AsyncMethods:
         Parameters:
         - business_connection_id: Unique identifier of the business connection
         - bio: Optional. The new value of the bio for the business account; 0-140 characters
+
+        Example::
+
+            await bot.set_business_account_bio(business_connection_id="example")
 
         https://core.telegram.org/bots/api#setbusinessaccountbio
         """
@@ -12600,6 +14049,12 @@ class AsyncMethods:
         - is_public: Optional. Pass True to set the public photo, which will be visible even if the main photo is hidden
           by the business account's privacy settings. An account can have only one public photo.
 
+        Example::
+
+            await bot.set_business_account_profile_photo(
+                business_connection_id="example", photo=InputProfilePhotoStatic(photo="AgACAgIAAxkBAAIBOWZ")
+            )
+
         https://core.telegram.org/bots/api#setbusinessaccountprofilephoto
         """
         params = {"business_connection_id": business_connection_id, "photo": photo, "is_public": is_public}
@@ -12616,6 +14071,10 @@ class AsyncMethods:
         - is_public: Optional. Pass True to remove the public photo, which is visible even if the main photo is hidden
           by the business account's privacy settings. After the main photo is removed, the previous profile photo (if
           present) becomes the main photo.
+
+        Example::
+
+            await bot.remove_business_account_profile_photo(business_connection_id="example")
 
         https://core.telegram.org/bots/api#removebusinessaccountprofilephoto
         """
@@ -12634,6 +14093,20 @@ class AsyncMethods:
           be shown in the input field
         - accepted_gift_types: Types of gifts accepted by the business account
 
+        Example::
+
+            await bot.set_business_account_gift_settings(
+                business_connection_id="example",
+                show_gift_button=True,
+                accepted_gift_types=AcceptedGiftTypes(
+                    unlimited_gifts=True,
+                    limited_gifts=True,
+                    unique_gifts=True,
+                    premium_subscription=True,
+                    gifts_from_channels=True,
+                ),
+            )
+
         https://core.telegram.org/bots/api#setbusinessaccountgiftsettings
         """
         params = {
@@ -12650,6 +14123,10 @@ class AsyncMethods:
         Parameters:
         - business_connection_id: Unique identifier of the business connection
 
+        Example::
+
+            await bot.get_business_account_star_balance(business_connection_id="example")
+
         https://core.telegram.org/bots/api#getbusinessaccountstarbalance
         """
         params = {"business_connection_id": business_connection_id}
@@ -12662,6 +14139,10 @@ class AsyncMethods:
         Parameters:
         - business_connection_id: Unique identifier of the business connection
         - star_count: Number of Telegram Stars to transfer; 1-10000
+
+        Example::
+
+            await bot.transfer_business_account_stars(business_connection_id="example", star_count=1)
 
         https://core.telegram.org/bots/api#transferbusinessaccountstars
         """
@@ -12703,6 +14184,10 @@ class AsyncMethods:
         - offset: Optional. Offset of the first entry to return as received from the previous request; use an empty
           string to get the first chunk of results
         - limit: Optional. The maximum number of gifts to be returned; 1-100. Defaults to 100.
+
+        Example::
+
+            await bot.get_business_account_gifts(business_connection_id="example")
 
         https://core.telegram.org/bots/api#getbusinessaccountgifts
         """
@@ -12751,6 +14236,10 @@ class AsyncMethods:
         - offset: Optional. Offset of the first entry to return as received from the previous request; use an empty
           string to get the first chunk of results
         - limit: Optional. The maximum number of gifts to be returned; 1-100. Defaults to 100.
+
+        Example::
+
+            await bot.get_user_gifts(user_id=987654321)
 
         https://core.telegram.org/bots/api#getusergifts
         """
@@ -12804,6 +14293,10 @@ class AsyncMethods:
           string to get the first chunk of results
         - limit: Optional. The maximum number of gifts to be returned; 1-100. Defaults to 100.
 
+        Example::
+
+            await bot.get_chat_gifts(chat_id=123456789)
+
         https://core.telegram.org/bots/api#getchatgifts
         """
         params = {
@@ -12827,6 +14320,10 @@ class AsyncMethods:
         Parameters:
         - name: Unique name of the gift
 
+        Example::
+
+            await bot.get_unique_gift(name="example")
+
         https://core.telegram.org/bots/api#getuniquegift
         """
         params = {"name": name}
@@ -12839,6 +14336,10 @@ class AsyncMethods:
         Parameters:
         - business_connection_id: Unique identifier of the business connection
         - owned_gift_id: Unique identifier of the regular gift that should be converted to Telegram Stars
+
+        Example::
+
+            await bot.convert_gift_to_stars(business_connection_id="example", owned_gift_id="example")
 
         https://core.telegram.org/bots/api#convertgifttostars
         """
@@ -12866,6 +14367,10 @@ class AsyncMethods:
           balance. If gift.prepaid_upgrade_star_count > 0, then pass 0; otherwise, the can_transfer_stars business bot
           right is required and gift.upgrade_star_count must be passed.
 
+        Example::
+
+            await bot.upgrade_gift(business_connection_id="example", owned_gift_id="example")
+
         https://core.telegram.org/bots/api#upgradegift
         """
         params = {
@@ -12890,6 +14395,10 @@ class AsyncMethods:
         - star_count: Optional. The amount of Telegram Stars that will be paid for the transfer from the business
           account balance. If positive, then the can_transfer_stars business bot right is required.
 
+        Example::
+
+            await bot.transfer_gift(business_connection_id="example", owned_gift_id="example", new_owner_chat_id=1)
+
         https://core.telegram.org/bots/api#transfergift
         """
         params = {
@@ -12908,6 +14417,10 @@ class AsyncMethods:
         Parameters:
         - business_connection_id: Unique identifier of the business connection
         - owned_gift_id: Unique identifier of the regular gift that should be deleted
+
+        Example::
+
+            await bot.delete_business_account_gift(business_connection_id="example", owned_gift_id="example")
 
         https://core.telegram.org/bots/api#deletebusinessaccountgift
         """
@@ -12943,6 +14456,14 @@ class AsyncMethods:
         - post_to_chat_page: Optional. Pass True to keep the story accessible after it expires
         - protect_content: Optional. Pass True if the content of the story must be protected from forwarding and
           screenshotting
+
+        Example::
+
+            await bot.post_story(
+                business_connection_id="example",
+                content=InputStoryContentPhoto(photo="AgACAgIAAxkBAAIBOWZ"),
+                active_period=1,
+            )
 
         https://core.telegram.org/bots/api#poststory
         """
@@ -12983,6 +14504,12 @@ class AsyncMethods:
         - protect_content: Optional. Pass True if the content of the story must be protected from forwarding and
           screenshotting
 
+        Example::
+
+            await bot.repost_story(
+                business_connection_id="example", from_chat_id=123456789, from_story_id=1, active_period=1
+            )
+
         https://core.telegram.org/bots/api#repoststory
         """
         params = {
@@ -13019,6 +14546,14 @@ class AsyncMethods:
           be specified instead of parse_mode
         - areas: Optional. A JSON-serialized list of clickable areas to be shown on the story
 
+        Example::
+
+            await bot.edit_story(
+                business_connection_id="example",
+                story_id=1,
+                content=InputStoryContentPhoto(photo="AgACAgIAAxkBAAIBOWZ"),
+            )
+
         https://core.telegram.org/bots/api#editstory
         """
         params = {
@@ -13040,6 +14575,10 @@ class AsyncMethods:
         - business_connection_id: Unique identifier of the business connection
         - story_id: Unique identifier of the story to delete
 
+        Example::
+
+            await bot.delete_story(business_connection_id="example", story_id=1)
+
         https://core.telegram.org/bots/api#deletestory
         """
         params = {"business_connection_id": business_connection_id, "story_id": story_id}
@@ -13052,6 +14591,13 @@ class AsyncMethods:
         Parameters:
         - web_app_query_id: Unique identifier for the query to be answered
         - result: A JSON-serialized object describing the message to be sent
+
+        Example::
+
+            await bot.answer_web_app_query(
+                web_app_query_id="4382bfdwdsb323b2d9",
+                result=InlineQueryResultCachedAudio(id="example", audio_file_id="example"),
+            )
 
         https://core.telegram.org/bots/api#answerwebappquery
         """
@@ -13078,6 +14624,12 @@ class AsyncMethods:
         - allow_group_chats: Optional. Pass True if the message can be sent to group and supergroup chats
         - allow_channel_chats: Optional. Pass True if the message can be sent to channel chats
 
+        Example::
+
+            await bot.save_prepared_inline_message(
+                user_id=987654321, result=InlineQueryResultCachedAudio(id="example", audio_file_id="example")
+            )
+
         https://core.telegram.org/bots/api#savepreparedinlinemessage
         """
         params = {
@@ -13098,6 +14650,10 @@ class AsyncMethods:
         - user_id: Unique identifier of the target user that can use the button
         - button: A JSON-serialized object describing the button to be saved. The button must be of the type
           request_users, request_chat, or request_managed_bot.
+
+        Example::
+
+            await bot.save_prepared_keyboard_button(user_id=987654321, button=KeyboardButton(text="Hello"))
 
         https://core.telegram.org/bots/api#savepreparedkeyboardbutton
         """
@@ -13140,6 +14696,10 @@ class AsyncMethods:
         - rich_message: Optional. New rich content of the message; required if text isn't specified. Direct upload of
           new files and explicit upload of files by a URL aren't supported when an inline message is edited.
         - reply_markup: Optional. A JSON-serialized object for an inline keyboard
+
+        Example::
+
+            await bot.edit_message_text(chat_id=123456789, message_id=42, text="Hello")
 
         https://core.telegram.org/bots/api#editmessagetext
         """
@@ -13191,6 +14751,10 @@ class AsyncMethods:
           only for animation, live photo, paid media, photo, video and widget messages.
         - reply_markup: Optional. A JSON-serialized object for an inline keyboard
 
+        Example::
+
+            await bot.edit_message_caption(chat_id=123456789, message_id=42)
+
         https://core.telegram.org/bots/api#editmessagecaption
         """
         params = {
@@ -13234,6 +14798,12 @@ class AsyncMethods:
         - inline_message_id: Optional. Required if chat_id and message_id are not specified. Identifier of the inline
           message.
         - reply_markup: Optional. A JSON-serialized object for a new inline keyboard
+
+        Example::
+
+            await bot.edit_message_media(
+                media=InputMediaAnimation(media="AgACAgIAAxkBAAIBOWZ"), chat_id=123456789, message_id=42
+            )
 
         https://core.telegram.org/bots/api#editmessagemedia
         """
@@ -13286,6 +14856,10 @@ class AsyncMethods:
           member, in meters. Must be between 1 and 100000 if specified.
         - reply_markup: Optional. A JSON-serialized object for a new inline keyboard
 
+        Example::
+
+            await bot.edit_message_live_location(latitude=1.0, longitude=1.0, chat_id=123456789, message_id=42)
+
         https://core.telegram.org/bots/api#editmessagelivelocation
         """
         params = {
@@ -13326,6 +14900,10 @@ class AsyncMethods:
           message.
         - reply_markup: Optional. A JSON-serialized object for a new inline keyboard
 
+        Example::
+
+            await bot.stop_message_live_location(chat_id=123456789, message_id=42)
+
         https://core.telegram.org/bots/api#stopmessagelivelocation
         """
         params = {
@@ -13356,6 +14934,15 @@ class AsyncMethods:
         - message_id: Unique identifier for the target message
         - checklist: A JSON-serialized object for the new checklist
         - reply_markup: Optional. A JSON-serialized object for the new inline keyboard for the message
+
+        Example::
+
+            await bot.edit_message_checklist(
+                business_connection_id="example",
+                chat_id=123456789,
+                message_id=42,
+                checklist=InputChecklist(title="example", tasks=[InputChecklistTask(id=1, text="Hello")]),
+            )
 
         https://core.telegram.org/bots/api#editmessagechecklist
         """
@@ -13392,6 +14979,10 @@ class AsyncMethods:
         - chat_data: Optional. New data of the widget, which is specific to the message, 0-1024 bytes; pass an empty
           string to remove the data. If omitted, then the data isn't changed.
 
+        Example::
+
+            await bot.edit_message_widget_data(chat_id=123456789, message_id=42)
+
         https://core.telegram.org/bots/api#editmessagewidgetdata
         """
         params = {
@@ -13414,6 +15005,10 @@ class AsyncMethods:
         - public_data: New public data of the widget, 0-1024 bytes; pass an empty string to remove the public data
         - cache_time: Optional. The maximum amount of time in seconds that the public data of the widget may be cached
           client-side; 5-3600. If omitted, then the current value is kept, which is 30 by default.
+
+        Example::
+
+            await bot.edit_shared_widget_data(widget_id="example", public_data="example")
 
         https://core.telegram.org/bots/api#editsharedwidgetdata
         """
@@ -13444,6 +15039,10 @@ class AsyncMethods:
           message.
         - reply_markup: Optional. A JSON-serialized object for an inline keyboard
 
+        Example::
+
+            await bot.edit_message_reply_markup(chat_id=123456789, message_id=42)
+
         https://core.telegram.org/bots/api#editmessagereplymarkup
         """
         params = {
@@ -13472,6 +15071,10 @@ class AsyncMethods:
         - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
           to be edited was sent
         - reply_markup: Optional. A JSON-serialized object for a new message inline keyboard
+
+        Example::
+
+            await bot.stop_poll(chat_id=123456789, message_id=42)
 
         https://core.telegram.org/bots/api#stoppoll
         """
@@ -13512,6 +15115,12 @@ class AsyncMethods:
         - link_preview_options: Optional. Link preview generation options for the message
         - reply_markup: Optional. A JSON-serialized object for an inline keyboard
 
+        Example::
+
+            await bot.edit_ephemeral_message_text(
+                chat_id=123456789, receiver_user_id=1, ephemeral_message_id=1, text="Hello"
+            )
+
         https://core.telegram.org/bots/api#editephemeralmessagetext
         """
         params = {
@@ -13545,6 +15154,15 @@ class AsyncMethods:
         - ephemeral_message_id: Identifier of the ephemeral message to edit
         - media: A JSON-serialized object for the new media content of the message
         - reply_markup: Optional. A JSON-serialized object for an inline keyboard
+
+        Example::
+
+            await bot.edit_ephemeral_message_media(
+                chat_id=123456789,
+                receiver_user_id=1,
+                ephemeral_message_id=1,
+                media=InputMediaAnimation(media="AgACAgIAAxkBAAIBOWZ"),
+            )
 
         https://core.telegram.org/bots/api#editephemeralmessagemedia
         """
@@ -13585,6 +15203,10 @@ class AsyncMethods:
           only for animation, live photo, photo and video messages.
         - reply_markup: Optional. A JSON-serialized object for an inline keyboard
 
+        Example::
+
+            await bot.edit_ephemeral_message_caption(chat_id=123456789, receiver_user_id=1, ephemeral_message_id=1)
+
         https://core.telegram.org/bots/api#editephemeralmessagecaption
         """
         params = {
@@ -13616,6 +15238,10 @@ class AsyncMethods:
         - ephemeral_message_id: Identifier of the ephemeral message to edit
         - reply_markup: Optional. A JSON-serialized object for an inline keyboard
 
+        Example::
+
+            await bot.edit_ephemeral_message_reply_markup(chat_id=123456789, receiver_user_id=1, ephemeral_message_id=1)
+
         https://core.telegram.org/bots/api#editephemeralmessagereplymarkup
         """
         params = {
@@ -13639,6 +15265,10 @@ class AsyncMethods:
           date has already been specified when the suggested post was created. If specified, then the date must not be
           more than 2678400 seconds (30 days) in the future.
 
+        Example::
+
+            await bot.approve_suggested_post(chat_id=123456789, message_id=42)
+
         https://core.telegram.org/bots/api#approvesuggestedpost
         """
         params = {"chat_id": chat_id, "message_id": message_id, "send_date": send_date}
@@ -13654,6 +15284,10 @@ class AsyncMethods:
         - chat_id: Unique identifier for the target direct messages chat
         - message_id: Identifier of a suggested post message to decline
         - comment: Optional. Comment for the creator of the suggested post; 0-128 characters
+
+        Example::
+
+            await bot.decline_suggested_post(chat_id=123456789, message_id=42)
 
         https://core.telegram.org/bots/api#declinesuggestedpost
         """
@@ -13680,6 +15314,10 @@ class AsyncMethods:
           format @username
         - message_id: Identifier of the message to delete
 
+        Example::
+
+            await bot.delete_message(chat_id=123456789, message_id=42)
+
         https://core.telegram.org/bots/api#deletemessage
         """
         params = {"chat_id": chat_id, "message_id": message_id}
@@ -13694,6 +15332,10 @@ class AsyncMethods:
           format @username
         - message_ids: A JSON-serialized list of 1-100 identifiers of messages to delete. See deleteMessage for
           limitations on which messages can be deleted.
+
+        Example::
+
+            await bot.delete_messages(chat_id=123456789, message_ids=[42, 43])
 
         https://core.telegram.org/bots/api#deletemessages
         """
@@ -13710,6 +15352,10 @@ class AsyncMethods:
         - chat_id: Unique identifier for the target chat or username of the target supergroup in the format @username
         - receiver_user_id: Identifier of the user who received the message
         - ephemeral_message_id: Identifier of the ephemeral message to delete
+
+        Example::
+
+            await bot.delete_ephemeral_message(chat_id=123456789, receiver_user_id=1, ephemeral_message_id=1)
 
         https://core.telegram.org/bots/api#deleteephemeralmessage
         """
@@ -13733,6 +15379,10 @@ class AsyncMethods:
         - actor_chat_id: Optional. Identifier of the chat whose reaction will be removed, if the reaction was added by a
           chat
 
+        Example::
+
+            await bot.delete_message_reaction(chat_id=123456789, message_id=42)
+
         https://core.telegram.org/bots/api#deletemessagereaction
         """
         params = {"chat_id": chat_id, "message_id": message_id, "user_id": user_id, "actor_chat_id": actor_chat_id}
@@ -13750,6 +15400,10 @@ class AsyncMethods:
           user
         - actor_chat_id: Optional. Identifier of the chat whose reactions will be removed, if the reactions were added
           by a chat
+
+        Example::
+
+            await bot.delete_all_message_reactions(chat_id=123456789)
 
         https://core.telegram.org/bots/api#deleteallmessagereactions
         """
@@ -13807,6 +15461,10 @@ class AsyncMethods:
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
 
+        Example::
+
+            await bot.send_sticker(sticker="AgACAgIAAxkBAAIBOWZ", chat_id=123456789)
+
         https://core.telegram.org/bots/api#sendsticker
         """
         params = {
@@ -13833,6 +15491,10 @@ class AsyncMethods:
         Parameters:
         - name: Name of the sticker set
 
+        Example::
+
+            await bot.get_sticker_set(name="example")
+
         https://core.telegram.org/bots/api#getstickerset
         """
         params = {"name": name}
@@ -13845,6 +15507,10 @@ class AsyncMethods:
         Parameters:
         - custom_emoji_ids: A JSON-serialized list of custom emoji identifiers. At most 200 custom emoji identifiers can
           be specified.
+
+        Example::
+
+            await bot.get_custom_emoji_stickers(custom_emoji_ids=["example"])
 
         https://core.telegram.org/bots/api#getcustomemojistickers
         """
@@ -13862,6 +15528,10 @@ class AsyncMethods:
         - sticker: A file with the sticker in .WEBP, .PNG, .TGS, or .WEBM format. See https://core.telegram.org/stickers
           for technical requirements. More information on Sending Files »
         - sticker_format: Format of the sticker, must be one of “static”, “animated”, “video”
+
+        Example::
+
+            await bot.upload_sticker_file(user_id=987654321, sticker=InputFile(b"example"), sticker_format="static")
 
         https://core.telegram.org/bots/api#uploadstickerfile
         """
@@ -13894,6 +15564,15 @@ class AsyncMethods:
           when used in messages, the accent color if used as emoji status, white on chat photos, or another appropriate
           color based on context; for custom emoji sticker sets only
 
+        Example::
+
+            await bot.create_new_sticker_set(
+                user_id=987654321,
+                name="example",
+                title="example",
+                stickers=[InputSticker(sticker="AgACAgIAAxkBAAIBOWZ", format="static", emoji_list=["example"])],
+            )
+
         https://core.telegram.org/bots/api#createnewstickerset
         """
         params = {
@@ -13916,6 +15595,14 @@ class AsyncMethods:
         - sticker: A JSON-serialized object with information about the added sticker. If exactly the same sticker had
           already been added to the set, then the set isn't changed.
 
+        Example::
+
+            await bot.add_sticker_to_set(
+                user_id=987654321,
+                name="example",
+                sticker=InputSticker(sticker="AgACAgIAAxkBAAIBOWZ", format="static", emoji_list=["example"]),
+            )
+
         https://core.telegram.org/bots/api#addstickertoset
         """
         params = {"user_id": user_id, "name": name, "sticker": sticker}
@@ -13929,6 +15616,10 @@ class AsyncMethods:
         - sticker: File identifier of the sticker
         - position: New sticker position in the set, zero-based
 
+        Example::
+
+            await bot.set_sticker_position_in_set(sticker="example", position=1)
+
         https://core.telegram.org/bots/api#setstickerpositioninset
         """
         params = {"sticker": sticker, "position": position}
@@ -13939,6 +15630,10 @@ class AsyncMethods:
 
         Parameters:
         - sticker: File identifier of the sticker
+
+        Example::
+
+            await bot.delete_sticker_from_set(sticker="example")
 
         https://core.telegram.org/bots/api#deletestickerfromset
         """
@@ -13958,6 +15653,15 @@ class AsyncMethods:
         - sticker: A JSON-serialized object with information about the added sticker. If exactly the same sticker had
           already been added to the set, then the set remains unchanged.
 
+        Example::
+
+            await bot.replace_sticker_in_set(
+                user_id=987654321,
+                name="example",
+                old_sticker="example",
+                sticker=InputSticker(sticker="AgACAgIAAxkBAAIBOWZ", format="static", emoji_list=["example"]),
+            )
+
         https://core.telegram.org/bots/api#replacestickerinset
         """
         params = {"user_id": user_id, "name": name, "old_sticker": old_sticker, "sticker": sticker}
@@ -13970,6 +15674,10 @@ class AsyncMethods:
         Parameters:
         - sticker: File identifier of the sticker
         - emoji_list: A JSON-serialized list of 1-20 emoji associated with the sticker
+
+        Example::
+
+            await bot.set_sticker_emoji_list(sticker="example", emoji_list=["example"])
 
         https://core.telegram.org/bots/api#setstickeremojilist
         """
@@ -13984,6 +15692,10 @@ class AsyncMethods:
         - sticker: File identifier of the sticker
         - keywords: Optional. A JSON-serialized list of 0-20 search keywords for the sticker with a total length of up
           to 64 characters
+
+        Example::
+
+            await bot.set_sticker_keywords(sticker="example")
 
         https://core.telegram.org/bots/api#setstickerkeywords
         """
@@ -14001,6 +15713,10 @@ class AsyncMethods:
         - mask_position: Optional. A JSON-serialized object with the position where the mask should be placed on faces.
           Omit the parameter to remove the mask position.
 
+        Example::
+
+            await bot.set_sticker_mask_position(sticker="example")
+
         https://core.telegram.org/bots/api#setstickermaskposition
         """
         params = {"sticker": sticker, "mask_position": mask_position}
@@ -14012,6 +15728,10 @@ class AsyncMethods:
         Parameters:
         - name: Sticker set name
         - title: Sticker set title, 1-64 characters
+
+        Example::
+
+            await bot.set_sticker_set_title(name="example", title="example")
 
         https://core.telegram.org/bots/api#setstickersettitle
         """
@@ -14039,6 +15759,10 @@ class AsyncMethods:
           Sending Files ». Animated and video sticker set thumbnails can't be uploaded via HTTP URL. If omitted, then
           the thumbnail is dropped and the first sticker is used as the thumbnail.
 
+        Example::
+
+            await bot.set_sticker_set_thumbnail(name="example", user_id=987654321, format="static")
+
         https://core.telegram.org/bots/api#setstickersetthumbnail
         """
         params = {"name": name, "user_id": user_id, "thumbnail": thumbnail, "format": format}
@@ -14054,6 +15778,10 @@ class AsyncMethods:
         - custom_emoji_id: Optional. Custom emoji identifier of a sticker from the sticker set; pass an empty string to
           drop the thumbnail and use the first sticker as the thumbnail
 
+        Example::
+
+            await bot.set_custom_emoji_sticker_set_thumbnail(name="example")
+
         https://core.telegram.org/bots/api#setcustomemojistickersetthumbnail
         """
         params = {"name": name, "custom_emoji_id": custom_emoji_id}
@@ -14064,6 +15792,10 @@ class AsyncMethods:
 
         Parameters:
         - name: Sticker set name
+
+        Example::
+
+            await bot.delete_sticker_set(name="example")
 
         https://core.telegram.org/bots/api#deletestickerset
         """
@@ -14117,6 +15849,10 @@ class AsyncMethods:
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
 
+        Example::
+
+            await bot.send_rich_message(rich_message=InputRichMessage(), chat_id=123456789)
+
         https://core.telegram.org/bots/api#sendrichmessage
         """
         params = {
@@ -14163,6 +15899,10 @@ class AsyncMethods:
           still disappear after a short time or if the bot sends a message. To fully preserve the partial draft, the bot
           should send it as a new message.
 
+        Example::
+
+            await bot.send_rich_message_draft(chat_id=123456789, draft_id=1, rich_message=InputRichMessage())
+
         https://core.telegram.org/bots/api#sendrichmessagedraft
         """
         params = {
@@ -14199,6 +15939,13 @@ class AsyncMethods:
           receive more results. Pass an empty string if there are no more results or if you don't support pagination.
           Offset length can't exceed 64 bytes.
         - button: Optional. A JSON-serialized object describing a button to be shown above inline query results
+
+        Example::
+
+            await bot.answer_inline_query(
+                inline_query_id="4382bfdwdsb323b2d9",
+                results=[InlineQueryResultCachedAudio(id="example", audio_file_id="example")],
+            )
 
         https://core.telegram.org/bots/api#answerinlinequery
         """
@@ -14312,6 +16059,17 @@ class AsyncMethods:
         - reply_markup: Optional. A JSON-serialized object for an inline keyboard. If empty, one 'Pay total price'
           button will be shown. If not empty, the first button must be a Pay button.
 
+        Example::
+
+            await bot.send_invoice(
+                chat_id=123456789,
+                title="example",
+                description="example",
+                payload="example",
+                currency="example",
+                prices=[LabeledPrice(label="example", amount=1)],
+            )
+
         https://core.telegram.org/bots/api#sendinvoice
         """
         params = {
@@ -14424,6 +16182,16 @@ class AsyncMethods:
         - is_flexible: Optional. Pass True if the final price depends on the shipping method. Ignored for payments in
           Telegram Stars.
 
+        Example::
+
+            await bot.create_invoice_link(
+                title="example",
+                description="example",
+                payload="example",
+                currency="example",
+                prices=[LabeledPrice(label="example", amount=1)],
+            )
+
         https://core.telegram.org/bots/api#createinvoicelink
         """
         params = {
@@ -14473,6 +16241,16 @@ class AsyncMethods:
           impossible to complete the order (e.g. “Sorry, delivery to your desired address is unavailable”). Telegram
           will display this message to the user.
 
+        Example::
+
+            await bot.answer_shipping_query(
+                shipping_query_id="4382bfdwdsb323b2d9",
+                ok=True,
+                shipping_options=[
+                    ShippingOption(id="example", title="example", prices=[LabeledPrice(label="example", amount=1)])
+                ],
+            )
+
         https://core.telegram.org/bots/api#answershippingquery
         """
         params = {
@@ -14500,6 +16278,10 @@ class AsyncMethods:
           black T-shirts while you were busy filling out your payment details. Please choose a different color or
           garment!"). Telegram will display this message to the user.
 
+        Example::
+
+            await bot.answer_pre_checkout_query(pre_checkout_query_id="4382bfdwdsb323b2d9", ok=True)
+
         https://core.telegram.org/bots/api#answerprecheckoutquery
         """
         params = {"pre_checkout_query_id": pre_checkout_query_id, "ok": ok, "error_message": error_message}
@@ -14508,6 +16290,10 @@ class AsyncMethods:
     async def get_my_star_balance(self) -> StarAmount:
         """A method to get the current Telegram Stars balance of the bot. Requires no parameters. On success, returns a
         StarAmount object.
+
+        Example::
+
+            await bot.get_my_star_balance()
 
         https://core.telegram.org/bots/api#getmystarbalance
         """
@@ -14522,6 +16308,10 @@ class AsyncMethods:
         - limit: Optional. The maximum number of transactions to be retrieved. Values between 1-100 are accepted.
           Defaults to 100.
 
+        Example::
+
+            await bot.get_star_transactions()
+
         https://core.telegram.org/bots/api#getstartransactions
         """
         params = {"offset": offset, "limit": limit}
@@ -14533,6 +16323,10 @@ class AsyncMethods:
         Parameters:
         - user_id: Identifier of the user whose payment will be refunded
         - telegram_payment_charge_id: Telegram payment identifier
+
+        Example::
+
+            await bot.refund_star_payment(user_id=987654321, telegram_payment_charge_id="example")
 
         https://core.telegram.org/bots/api#refundstarpayment
         """
@@ -14551,6 +16345,12 @@ class AsyncMethods:
         - is_canceled: Pass True to cancel extension of the user subscription; the subscription must be active up to the
           end of the current subscription period. Pass False to allow the user to re-enable a subscription that was
           previously canceled by the bot.
+
+        Example::
+
+            await bot.edit_user_star_subscription(
+                user_id=987654321, telegram_payment_charge_id="example", is_canceled=True
+            )
 
         https://core.telegram.org/bots/api#edituserstarsubscription
         """
@@ -14573,6 +16373,17 @@ class AsyncMethods:
         Parameters:
         - user_id: User identifier
         - errors: A JSON-serialized Array describing the errors
+
+        Example::
+
+            await bot.set_passport_data_errors(
+                user_id=987654321,
+                errors=[
+                    PassportElementErrorDataField(
+                        type="personal_details", field_name="example", data_hash="example", message="example"
+                    )
+                ],
+            )
 
         https://core.telegram.org/bots/api#setpassportdataerrors
         """
@@ -14614,6 +16425,10 @@ class AsyncMethods:
         - reply_parameters: Optional. Description of the message to reply to
         - reply_markup: Optional. A JSON-serialized object for an inline keyboard. If empty, one 'Play game_title'
           button will be shown. If not empty, the first button must launch the game.
+
+        Example::
+
+            await bot.send_game(chat_id=123456789, game_short_name="example")
 
         https://core.telegram.org/bots/api#sendgame
         """
@@ -14658,6 +16473,10 @@ class AsyncMethods:
         - inline_message_id: Optional. Required if chat_id and message_id are not specified. Identifier of the inline
           message.
 
+        Example::
+
+            await bot.set_game_score(user_id=987654321, score=1, chat_id=123456789, message_id=42)
+
         https://core.telegram.org/bots/api#setgamescore
         """
         params = {
@@ -14692,6 +16511,10 @@ class AsyncMethods:
         - message_id: Optional. Required if inline_message_id is not specified. Identifier of the sent message.
         - inline_message_id: Optional. Required if chat_id and message_id are not specified. Identifier of the inline
           message.
+
+        Example::
+
+            await bot.get_game_high_scores(user_id=987654321, chat_id=123456789, message_id=42)
 
         https://core.telegram.org/bots/api#getgamehighscores
         """
@@ -14813,6 +16636,10 @@ class AsyncMethods:
         - split: ``True`` returns the list of messages sent: a text longer than 4096 characters goes out as several
           messages (reply_parameters on the first, reply_markup on the last; HTML, plain text or entities, not
           Markdown); a failing part raises after the earlier ones were sent (DEC-088).
+
+        Example::
+
+            await bot.reply_to(message, text="Hello")
 
         Calls :meth:`send_message` (sendMessage): https://core.telegram.org/bots/api#sendmessage
         """
@@ -14957,6 +16784,10 @@ class AsyncMethods:
           messages (reply_parameters on the first, reply_markup on the last; HTML, plain text or entities, not
           Markdown); a failing part raises after the earlier ones were sent (DEC-088).
 
+        Example::
+
+            await bot.answer_to(message, text="Hello")
+
         Calls :meth:`send_message` (sendMessage): https://core.telegram.org/bots/api#sendmessage
         """
         message_thread_id = None
@@ -15034,6 +16865,10 @@ class AsyncMethods:
         and the given text, parse_mode, entities, link_preview_options, reply_markup.
         It needs text; ``ValueError`` without.
         send_message has no rich_message: ``ValueError`` with it.
+
+        Example::
+
+            await bot.edit_text(message, text="Hello")
 
         Calls :meth:`edit_message_text` (editMessageText): https://core.telegram.org/bots/api#editmessagetext
         """
@@ -15120,6 +16955,10 @@ class AsyncMethods:
         With the bot's ``safe_edits`` on (the default), ``MessageNotModified`` is not raised: the call returns
         ``message`` (``True`` for InaccessibleMessage) (DEC-086).
 
+        Example::
+
+            await bot.edit_caption(message)
+
         Calls :meth:`edit_message_caption` (editMessageCaption): https://core.telegram.org/bots/api#editmessagecaption
         """
         business_connection_id = None
@@ -15165,6 +17004,10 @@ class AsyncMethods:
         With the bot's ``safe_edits`` on (the default), ``MessageNotModified`` is not raised: the call returns
         ``message`` (``True`` for InaccessibleMessage) (DEC-086).
 
+        Example::
+
+            await bot.edit_media(message, media=InputMediaAnimation(media="AgACAgIAAxkBAAIBOWZ"))
+
         Calls :meth:`edit_message_media` (editMessageMedia): https://core.telegram.org/bots/api#editmessagemedia
         """
         business_connection_id = None
@@ -15201,6 +17044,10 @@ class AsyncMethods:
         With the bot's ``safe_edits`` on (the default), ``MessageNotModified`` is not raised: the call returns
         ``message`` (``True`` for InaccessibleMessage) (DEC-086).
 
+        Example::
+
+            await bot.edit_reply_markup(message)
+
         Calls :meth:`edit_message_reply_markup` (editMessageReplyMarkup):
         https://core.telegram.org/bots/api#editmessagereplymarkup
         """
@@ -15225,6 +17072,10 @@ class AsyncMethods:
         From ``message``:
         - chat_id: ``message.chat.id``
         - message_id: ``message.message_id``
+
+        Example::
+
+            await bot.delete(message)
 
         Calls :meth:`delete_message` (deleteMessage): https://core.telegram.org/bots/api#deletemessage
         """
@@ -15256,6 +17107,10 @@ class AsyncMethods:
           bot with a parameter.
         - cache_time: Optional. The maximum amount of time in seconds that the result of the callback query may be
           cached client-side. Defaults to 0.
+
+        Example::
+
+            await bot.answer_callback(callback_query)
 
         Calls :meth:`answer_callback_query` (answerCallbackQuery):
         https://core.telegram.org/bots/api#answercallbackquery
@@ -15291,6 +17146,12 @@ class AsyncMethods:
           Offset length can't exceed 64 bytes.
         - button: Optional. A JSON-serialized object describing a button to be shown above inline query results
 
+        Example::
+
+            await bot.answer_inline(
+                inline_query, results=[InlineQueryResultCachedAudio(id="example", audio_file_id="example")]
+            )
+
         Calls :meth:`answer_inline_query` (answerInlineQuery): https://core.telegram.org/bots/api#answerinlinequery
         """
         return await self.answer_inline_query(
@@ -15324,6 +17185,16 @@ class AsyncMethods:
           impossible to complete the order (e.g. “Sorry, delivery to your desired address is unavailable”). Telegram
           will display this message to the user.
 
+        Example::
+
+            await bot.answer_shipping(
+                shipping_query,
+                ok=True,
+                shipping_options=[
+                    ShippingOption(id="example", title="example", prices=[LabeledPrice(label="example", amount=1)])
+                ],
+            )
+
         Calls :meth:`answer_shipping_query` (answerShippingQuery):
         https://core.telegram.org/bots/api#answershippingquery
         """
@@ -15347,6 +17218,10 @@ class AsyncMethods:
           black T-shirts while you were busy filling out your payment details. Please choose a different color or
           garment!"). Telegram will display this message to the user.
 
+        Example::
+
+            await bot.answer_pre_checkout(pre_checkout_query, ok=True)
+
         Calls :meth:`answer_pre_checkout_query` (answerPreCheckoutQuery):
         https://core.telegram.org/bots/api#answerprecheckoutquery
         """
@@ -15364,6 +17239,10 @@ class AsyncMethods:
 
         Parameters:
         - data: Optional. Data to be returned to the widget, 0-1024 bytes
+
+        Example::
+
+            await bot.answer_widget(widget_query)
 
         Calls :meth:`answer_widget_query` (answerWidgetQuery): https://core.telegram.org/bots/api#answerwidgetquery
         """
@@ -15403,6 +17282,10 @@ class AsyncMethods:
           available when forwarding to private chats
         - suggested_post_parameters: Optional. A JSON-serialized object containing the parameters of the suggested post
           to send; for direct messages chats only
+
+        Example::
+
+            await bot.forward(message, chat_id=123456789)
 
         Calls :meth:`forward_message` (forwardMessage): https://core.telegram.org/bots/api#forwardmessage
         """
@@ -15475,6 +17358,10 @@ class AsyncMethods:
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
 
+        Example::
+
+            await bot.copy(message, chat_id=123456789)
+
         Calls :meth:`copy_message` (copyMessage): https://core.telegram.org/bots/api#copymessage
         """
         return await self.copy_message(
@@ -15511,6 +17398,10 @@ class AsyncMethods:
         - disable_notification: Optional. Pass True if it is not necessary to send a notification to all chat members
           about the new pinned message. Notifications are always disabled in channels and private chats.
 
+        Example::
+
+            await bot.pin(message)
+
         Calls :meth:`pin_chat_message` (pinChatMessage): https://core.telegram.org/bots/api#pinchatmessage
         """
         business_connection_id = None
@@ -15530,6 +17421,10 @@ class AsyncMethods:
         - business_connection_id: ``message.business_connection_id`` for Message; ``None`` for InaccessibleMessage
         - chat_id: ``message.chat.id``
         - message_id: ``message.message_id``
+
+        Example::
+
+            await bot.unpin(message)
 
         Calls :meth:`unpin_chat_message` (unpinChatMessage): https://core.telegram.org/bots/api#unpinchatmessage
         """
@@ -15560,6 +17455,10 @@ class AsyncMethods:
           already present on the message or explicitly allowed by chat administrators. Paid reactions can't be used by
           bots.
         - is_big: Optional. Pass True to set the reaction with a big animation
+
+        Example::
+
+            await bot.react(message)
 
         Calls :meth:`set_message_reaction` (setMessageReaction): https://core.telegram.org/bots/api#setmessagereaction
         """

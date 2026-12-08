@@ -28,6 +28,7 @@ from codegen.generator import (
 )
 from codegen.overrides import load as load_overrides
 from codegen.spec import ArrayOf, Field, Method, OneOf, Primitive, Spec, TypeName, decode
+from conftest import awaited_alike, split_example
 
 from tgforge._generated import enums, methods
 from tgforge._generated import types as t
@@ -174,7 +175,10 @@ def test_sync_mixin_mirrors_the_async_one() -> None:
         assert inspect.iscoroutinefunction(async_method), name
         assert not inspect.iscoroutinefunction(sync_method), name
         assert inspect.signature(sync_method) == inspect.signature(async_method), name
-        assert sync_method.__doc__ == async_method.__doc__, name
+        sync_doc, sync_example = split_example(sync_method.__doc__)
+        async_doc, async_example = split_example(async_method.__doc__)
+        assert sync_doc == async_doc, name
+        assert awaited_alike(sync_example, async_example), name
         hints = typing.get_type_hints(sync_method, vars(methods))
         assert hints == typing.get_type_hints(async_method, vars(methods)), name
 
