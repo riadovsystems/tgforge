@@ -3,6 +3,7 @@
 Every file under ``docs/site/`` is rendered by the step, and the committed pages must be exactly that (the command
 itself is run twice in ``tests/test_regenerate.py``). ``mkdocs.yml`` is the only hand-written site file: its ``nav``
 lists every page and nothing else, because the strict build of the pinned Zensical checks neither (DEC-139). The
+reference pages show the entries of ``python -m tgforge doc`` in the sections of ``llms-full.txt``. The
 offline link checker here (:func:`link_problems`) checks every relative link of the site, by the anchor rule of
 :func:`codegen.site.anchors`. The engine is in the ``docs`` dependency group, not in ``dev``: the tests that run it
 skip when it is not installed.
@@ -16,6 +17,7 @@ import re
 import shutil
 import subprocess
 import sys
+import textwrap
 import tomllib
 from collections import Counter
 from pathlib import Path
@@ -24,10 +26,30 @@ from typing import Any
 import pytest
 import yaml
 from codegen import site
-from codegen.llms import BLOB, GUIDE, REPOSITORY, headings
-from codegen.site import SITE_DIR, SiteError, anchors, map_links, page_name, render, render_pages, slugify, write
+from codegen.generator import python_name
+from codegen.llms import BLOB, GUIDE, REPOSITORY, headings, hint, reference_sections
+from codegen.overrides import load as load_overrides
+from codegen.rest import markdown
+from codegen.site import (
+    REFERENCE_DIR,
+    SITE_DIR,
+    SiteError,
+    anchors,
+    map_links,
+    page_name,
+    reference_pages,
+    render,
+    render_pages,
+    slugify,
+    write,
+)
+from codegen.spec import decode
+
+from tgforge.__main__ import _docstring, _entries, _signature_text
+from tgforge._generated.errors import NAMED_ERRORS
 
 ROOT = Path(__file__).resolve().parents[1]
+SPEC = decode((ROOT / "spec" / "bot_api.json").read_bytes())
 MKDOCS = yaml.safe_load((ROOT / "mkdocs.yml").read_text(encoding="utf-8"))
 BUILD = "uv run --group docs zensical build --strict"
 """The strict build command of DEC-139, used by the ``docs`` job and the deploy script."""
@@ -182,8 +204,13 @@ def test_a_github_file_link_becomes_a_site_link_once_the_site_has_the_file() -> 
     assert pages["for-ai-agents.md"] == "# For AI agents\n\nThe [`AGENTS.md`](guide.md) and [`llms.txt`](llms.txt).\n"
 
 
+def readme_pages() -> dict[str, str]:
+    """The pages from the README and the guide (every page but the reference)."""
+    return {name: text for name, text in render(ROOT).items() if not name.startswith(f"{REFERENCE_DIR}/")}
+
+
 def test_the_readme_split_into_pages() -> None:
-    pages = render(ROOT)
+    pages = readme_pages()
     assert list(pages) == [
         "index.md",
         "calling-the-api.md",
@@ -209,7 +236,7 @@ def test_the_readme_split_into_pages() -> None:
 
 
 def test_every_heading_and_python_block_appears_once() -> None:
-    pages = render(ROOT)
+    pages = readme_pages()
     sources = _source("README.md") + "\n" + _source(GUIDE)
     assert Counter(title for text in pages.values() for _, title in headings(text)) == Counter(
         title for _, title in headings(sources)
@@ -282,6 +309,9 @@ def test_write_removes_files_it_did_not_write(tmp_path: Path) -> None:
 
 def _fixture_repository(root: Path, readme: str) -> None:
     (root / "README.md").write_bytes(readme.encode())
+    (root / "spec").mkdir()
+    for name in ("spec/bot_api.json", "spec/overrides.yaml"):
+        (root / name).write_bytes((ROOT / name).read_bytes())
     (root / GUIDE).parent.mkdir(parents=True)
     (root / GUIDE).write_bytes(FIXTURE_GUIDE.encode())
 
@@ -290,7 +320,7 @@ def test_main_writes_the_pages(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
     _fixture_repository(tmp_path, FIXTURE_README)
     monkeypatch.setattr(site, "ROOT", tmp_path)
     assert site.main([]) == 0
-    assert site_files(tmp_path) == FIXTURE_PAGES
+    assert site_files(tmp_path) == {**FIXTURE_PAGES, **reference_pages(reference_sections(ROOT))}
 
 
 def test_main_fails_on_a_bad_readme(
@@ -325,6 +355,7 @@ def link_problems(files: dict[str, str]) -> list[str]:
     on the same page) must be one of :func:`codegen.site.anchors` of the target page. Links in code are not links.
     """
     problems: list[str] = []
+    ids: dict[str, set[str]] = {}  # each page's anchors, computed once
     for name, text in files.items():
         if not name.endswith(".md"):
             continue
@@ -335,7 +366,9 @@ def link_problems(files: dict[str, str]) -> list[str]:
             target = posixpath.normpath(posixpath.join(posixpath.dirname(name), path)) if path else name
             if target not in files:
                 problems.append(f"{name}: {url}: no such file")
-            elif anchor and (not target.endswith(".md") or anchor not in anchors(files[target])):
+            elif anchor and (
+                not target.endswith(".md") or anchor not in ids.setdefault(target, set(anchors(files[target])))
+            ):
                 problems.append(f"{name}: {url}: no such anchor")
     return problems
 
@@ -385,6 +418,157 @@ def test_links_in_code_spans_are_not_rewritten() -> None:
     assert render_pages(readme, FIXTURE_GUIDE)["testing.md"] == (
         "# Testing\n\nNeither `[x](#why)` nor ``[y](#a-call)``, but [z](index.md#why).\n"
     )
+
+
+# --- The reference ----------------------------------------------------------------------------------------------------
+
+ENTRY_HEADING = re.compile(r"^### `([^`]+)` \{ #([^ }]+) \}$", re.M)
+
+
+def reference() -> dict[str, str]:
+    """The reference pages: page path → text."""
+    return {name: text for name, text in render(ROOT).items() if name.startswith(f"{REFERENCE_DIR}/")}
+
+
+def reference_entries() -> dict[str, str]:
+    """Every entry of the reference pages: its name → its text (the heading to the next entry)."""
+    found: dict[str, str] = {}
+    for text in reference().values():
+        parts = ENTRY_HEADING.split(text)
+        for name, anchor, body in zip(parts[1::3], parts[2::3], parts[3::3], strict=True):
+            assert anchor == name and name not in found, name
+            found[name] = body
+    return found
+
+
+def test_reference_pages_are_the_sections_of_llms_full() -> None:
+    full = _source("llms-full.txt")
+    reference_part = full[full.index("\n# Reference\n") :]
+    sections = re.findall(r"^## (.+)$", reference_part, re.M)
+    assert list(reference()) == [f"{REFERENCE_DIR}/{page_name(title)}" for title in sections]
+    assert nav_pages(MKDOCS["nav"])[-len(sections) :] == list(reference())
+    names = re.findall(r"^### `([^`]+)`$", reference_part, re.M)
+    assert [name for text in reference().values() for name in ENTRY_HEADING.findall(text)] == [
+        (name, name) for name in names
+    ]
+
+
+def test_every_name_has_exactly_one_entry() -> None:
+    entries = _entries()
+    headings_found = [name for text in reference().values() for name, _ in ENTRY_HEADING.findall(text)]
+    assert sorted(headings_found) == sorted({entry.name for entry in entries.values()})
+    assert len(headings_found) == len(set(headings_found))
+    names = set(headings_found)
+    assert {python_name(method.name) for method in SPEC.methods} <= names
+    assert {typedef.name for typedef in SPEC.types} <= names
+    assert {shortcut.name for shortcut in load_overrides(ROOT / "spec" / "overrides.yaml").shortcuts} <= names
+    assert {cls.__name__ for _, _, cls in NAMED_ERRORS} <= names
+
+
+def test_reference_anchors_are_the_names_unique_over_the_site() -> None:
+    explicit = Counter()
+    for name, text in render(ROOT).items():
+        if name.endswith(".md"):
+            page_anchors = anchors(text)
+            explicit.update(anchor for _, anchor in ENTRY_HEADING.findall(text))
+            if name.startswith(f"{REFERENCE_DIR}/"):
+                assert page_anchors == [
+                    slugify(text.split("\n", 1)[0][2:]),
+                    *(a for _, a in ENTRY_HEADING.findall(text)),
+                ]
+    assert explicit and max(explicit.values()) == 1
+
+
+def test_an_entry_shows_what_doc_shows() -> None:
+    found = reference_entries()
+    for entry in {entry.name: entry for entry in _entries().values()}.values():
+        body = found[entry.name]
+        kind, signature = body.strip("\n").split("\n\n", 2)[:2]
+        assert kind == f"{entry.kind[:1].upper()}{entry.kind[1:]}.", entry.name
+        assert signature == f"```python\n{_signature_text(entry)}\n```", entry.name
+        link = f"[Bot API docs]({entry.link})"
+        assert (link in body) is entry.link.startswith("https://core.telegram.org/bots/api#"), entry.name
+        if hint(entry):
+            assert "\n\nWhat to do: " in body, entry.name
+        assert "DEC-" not in body, entry.name
+
+
+def test_send_message_entry() -> None:
+    body = reference_entries()["send_message"]
+    assert body.startswith("\n\nBot API method sendMessage; awaited on AsyncBot.\n\n```python\nbot.send_message(\n")
+    assert "\n\nUse this method to send text messages." in body
+    assert "\n\nParameters:\n\n- `text`: Text of the message to be sent" in body
+    assert "\n- `split`: `True` returns the list of messages sent" in body
+    assert body.endswith("\n\n[Bot API docs](https://core.telegram.org/bots/api#sendmessage)\n\n")
+
+
+def test_named_error_entry_has_its_hint() -> None:
+    found = reference_entries()
+    for _, _, cls in NAMED_ERRORS:
+        assert f"\n\nWhat to do: {markdown(cls.hint)}\n" in found[cls.__name__], cls.__name__
+
+
+def test_every_example_is_the_python_block_of_its_entry() -> None:
+    found = reference_entries()
+    examples = 0
+    for entry in {entry.name: entry for entry in _entries().values()}.values():
+        doc = _docstring(entry)
+        for match in re.finditer(r"^Example::\n\n((?:(?: {4}.*)?\n)+)", doc + "\n", re.M):
+            block = textwrap.dedent(match[1]).strip("\n")
+            assert f"\n\nExample:\n\n```python\n{block}\n```" in found[entry.name], entry.name
+            examples += 1
+    assert examples > 100
+
+
+def test_roles_and_names_link_their_entries() -> None:
+    found = reference_entries()
+    assert "Calls [`send_message`](bot-api-methods.md#send_message) (sendMessage)" in found["reply_to"]
+    assert "[`Message`](types.md#Message)" in found["broadcast"]
+    assert "[`TooManyRequests`](errors.md#TooManyRequests)" in found["broadcast"]
+    assert "[`call`](other-bot-members-and-decorators.md#call)" in found["Bot"]  # Bot's members are the bot's
+    assert "[`join`](#html.join)" in found["html.Html"]  # a helper's module
+    assert "`close`" in found["SqliteStorage"] and "[`close`]" not in found["SqliteStorage"]  # its own member
+    assert "`state`" in found["Context"] and "[`state`]" not in found["Context"]
+    assert "](#send_message)" not in found["send_message"]  # never to itself
+    links = [url for text in reference().values() for url in link_targets(text) if "://" not in url]
+    assert len(links) > 500
+
+
+@pytest.mark.parametrize(
+    ("owner", "name", "role", "url"),
+    [
+        ("reply_to", "send_message", True, "bot-api-methods.md#send_message"),
+        ("reply_to", "Bot.send_message", True, "bot-api-methods.md#send_message"),
+        ("reply_to", "tgforge.bot.Bot", True, "other-classes-and-functions.md#Bot"),
+        ("reply_to", "tgforge.types.Message", False, "types.md#Message"),
+        ("reply_to", "Message", False, "types.md#Message"),
+        ("reply_to", "bot.send_message", False, "bot-api-methods.md#send_message"),
+        ("reply_to", "data", False, None),  # a plain word as a literal
+        ("reply_to", "data", True, "other-bot-members-and-decorators.md#data"),
+        ("reply_to", "reply_to", True, None),  # itself
+        ("reply_to", "Message.text", True, None),  # not an entry
+        ("Context", "state", True, None),  # its own member
+        ("Context", "Message", True, "types.md#Message"),
+        ("html.Html", "join", True, "#html.join"),
+        ("Bot", "call", True, "other-bot-members-and-decorators.md#call"),
+    ],
+)
+def test_linker(owner: str, name: str, role: bool, url: str | None) -> None:
+    entries = _entries()
+    pages = {
+        entry.name: f"{REFERENCE_DIR}/{page_name(section.title)}"
+        for section in reference_sections(ROOT)
+        for entry in section.entries
+    }
+    link = site._linker(entries[owner], pages[owner], entries, pages)
+    assert link(name, role) == url
+
+
+def test_every_link_of_the_reference_resolves() -> None:
+    pages = render(ROOT)
+    assert link_problems(pages) == []
+    broken = {**pages, "reference/shortcuts.md": pages["reference/shortcuts.md"] + "\n[x](types.md#NoSuchType)\n"}
+    assert link_problems(broken) == ["reference/shortcuts.md: types.md#NoSuchType: no such anchor"]
 
 
 # --- mkdocs.yml -------------------------------------------------------------------------------------------------------

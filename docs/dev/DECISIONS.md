@@ -5219,6 +5219,50 @@ without a scheme on a Markdown page names an existing file of the site relative 
 title, `<url>`, images), reference definitions (`[r]: url`), and angle-bracket links (`<https://…>`, or a path with an
 extension, `<c.txt>`), never inside fenced code or code spans.
 
+**Reference pages** (reference item). One page per section of the `# Reference` of `llms-full.txt`, in a directory
+of their own, `reference/<slug of the title>.md` (`reference/bot-api-methods.md` …
+`reference/other-classes-and-functions.md`, listed under "Reference" in `nav`), so no name can collide with a README
+page. Both files take their sections and
+entries from one function, `codegen.llms.reference_sections(root)` (the `Section`s: title, intro, entries of
+`tgforge.__main__._entries`), so the site, `llms-full.txt` and `doc` show the same names in the same order. An entry:
+`### \`name\` { #name }`, the kind line (`Bot API method sendMessage; awaited on AsyncBot.`), `doc`'s signature in a
+`python` block, the docstring as `doc` prints it (`tgforge.__main__._docstring`: a final line that is the docs link
+dropped) converted to Markdown, `What to do: <hint>` for an error, `[Bot API docs](…)` when `doc`'s link is a
+`core.telegram.org` one (the hand-written names get their site link with the next item).
+
+The conversion is `codegen.rest.markdown(doc, link=..., first_sentence=...)`, one function; `llms-full.txt` calls it
+with `first_sentence=True` (no linker), the site without. Blocks: paragraphs (lines joined), `- ` lists (an item's
+indented lines joined; a list right under its label line, `Parameters:`, gets the blank line Python-Markdown needs; a
+`- name: text` item shows `name` as code), a paragraph ending in `::` as `:` (`text ::` and a bare `::` drop it, as in
+reST) followed by its indented literal block as a fenced block, `python` for `Example::` and for any block that
+parses, else `text` (today every block parses). Inline: double-backquoted literals and single-backquoted text as code
+spans, roles as code spans (with `~` the last dotted part), bare URLs as `<url>`, DEC references dropped (`(DEC-n)`,
+`, DEC-n)` and now `, DEC-n;`), and plain text escaped so it renders as written: `\`, `*`, `[`, `]`, `{`, `}` and a
+non-intraword `_` backslash-escaped, `<` as `&lt;`, `&` before an entity name as `&amp;`, a block starting with `#`,
+`>`, `+` or `1.` escaped. The escaping applies to `llms-full.txt` as well (it is Markdown too): its only change was
+`<p>`-style tag names in some type descriptions now written `&lt;p>`, which a Markdown reader would otherwise swallow.
+
+Links between entries (`codegen.site._linker`): a role links to the entry of any name `doc` knows for it
+(`send_message`, `Bot.send_message`, `tgforge.types.Message`), a `tgforge.` path also by its last part
+(`tgforge.bot.Bot`), and inside a `tgforge.utils` helper by its module (`join` in `html.Html` → `html.join`). A
+literal links only when it is exactly such a name and reads as one: capitalised, dotted or with an underscore
+(``` ``Message`` ```, ``` ``bot.send_message`` ```, ``` ``get_file`` ```); single lower-case words (``` ``data`` ```,
+``` ``close`` ```, ``` ``delete`` ```) are as often plain words and stay code. In the docstring of a class other than
+`Bot` / `AsyncBot`, an undotted lower-case name is that class's own member (`:meth:\`close\`` of `SqliteStorage`,
+`:attr:\`state\`` of `Context`), never the bot member of that name. No entry links to itself; a name that is not an
+entry (`:attr:\`Message.text\``, `:meth:\`set_answer\`` of `MockBot`) stays code. A link is `#name` on the same page,
+`page.md#name` otherwise; the link checker covers them all.
+
+Size (Zensical 0.1.6): the methods page is ~290 KB of Markdown and ~0.9 MB of HTML, the types page ~220 KB and ~1.2 MB
+(~100 KB each gzipped: the highlighted signatures), `search.json` ~0.95 MB; the strict build of the whole site takes
+about 4 s. One page per name was rejected above; splitting the two large sections further would break "one page per
+section" for no measured need.
+
+`docs/site/` is excluded from ruff (`extend-exclude` in `pyproject.toml`): ruff 0.17 formats the `python` blocks of
+Markdown files and would reflow the docstring examples (wrapped for a docstring's indentation), so the pages would no
+longer equal what `python -m codegen` writes nor the docstrings (`tests/test_site.py` requires every `Example::` byte
+for byte). Derived files are formatted by their generator, not by ruff.
+
 **Rejected.** Hand-written site pages (a second copy of the README and the guide that drifts); `mkdocstrings`
 (DEC-137); generating the pages only at build time, uncommitted (a site change would be invisible in review, and the
 stage 10 update PR would not show it; DEC-120 commits every derived file); a page per name (~800 files for what an

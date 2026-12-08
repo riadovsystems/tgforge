@@ -87,10 +87,11 @@ def test_an_example_without_docstring_fails(tmp_path: Path) -> None:
         llms._example_summaries(tmp_path)
 
 
-def test_a_spec_method_missing_from_the_package_fails() -> None:
+def test_a_spec_method_missing_from_the_package_fails(monkeypatch: pytest.MonkeyPatch) -> None:
     spec = msgspec.structs.replace(SPEC, methods=(msgspec.structs.replace(SPEC.methods[0], name="noSuchMethod"),))
+    monkeypatch.setattr(llms, "_load_spec", lambda root: spec)
     with pytest.raises(llms.LlmsError, match="Bot API method 'no_such_method' is not a public name"):
-        llms._reference(spec, [])
+        llms.reference_sections(ROOT)
 
 
 # --- Header lines -----------------------------------------------------------------------------------------------------
@@ -214,23 +215,6 @@ def test_conveniences_with_their_options(reference: str) -> None:
     assert "| `safe_edits` | `True` |" in conveniences  # the switches with their off value
     assert "| `token` | required |" in conveniences  # every bot option
     assert "### `html.bold`" in conveniences
-
-
-@pytest.mark.parametrize(
-    ("doc", "line"),
-    [
-        ("Send it. Then more.", "Send it."),
-        ("Call it, e.g. a new one. More.", "Call it, e.g. a new one."),
-        ("Use ``x.y`` and :meth:`stop` (DEC-046). More.", "Use `x.y` and `stop`."),
-        ("The link::\n\n    code", "The link:"),
-        ("One\nparagraph. Two.\n\nOther.", "One paragraph."),
-        ("Keep ``a. b`` whole. Next.", "Keep `a. b` whole."),
-        ("A :class:`~tgforge.types.Message` or :class:`tgforge.Bot`.", "A `Message` or `tgforge.Bot`."),
-        ("One key (a user in a chat, DEC-068), returned.", "One key (a user in a chat), returned."),
-    ],
-)
-def test_one_line(doc: str, line: str) -> None:
-    assert llms._one_line(doc) == line
 
 
 def test_no_dec_reference_outside_the_hand_written_docs() -> None:

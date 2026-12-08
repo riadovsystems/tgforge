@@ -22,7 +22,8 @@ spec/
 codegen/              fetch_docs.py records the docs page; parser.py (with html_tree.py) → bot_api.json, its
                       schema in spec.py; generator.py (with overrides.py, type_expr.py) → src/tgforge/_generated/;
                       docs.py → generated blocks of the README and the guide; llms.py → llms.txt /
-                      llms-full.txt (DEC-118, DEC-120); site.py → docs/site/ (DEC-139)
+                      llms-full.txt (DEC-118, DEC-120); site.py → docs/site/ (DEC-139); rest.py docstrings →
+                      Markdown for both
 src/tgforge/
   _generated/         types.py, methods.py (API methods + shortcuts), enums.py, errors.py, updates.py,
                       handlers.py (on_<kind> decorators for Bot / AsyncBot / Router and per-kind filter

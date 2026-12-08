@@ -61,6 +61,9 @@ pythonpath = ["."]
 target-version = "py311"
 line-length = 120
 src = ["src"]
+# The site's pages are written by `python -m codegen` (DEC-139): the docstring examples on them stay as in the
+# docstrings, not reflowed by ruff's Markdown code-block formatting.
+extend-exclude = ["docs/site"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "S"]

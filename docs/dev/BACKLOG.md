@@ -817,7 +817,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     page, and every `#anchor` a heading or explicit anchor of it, by the rule fixed in DEC-139). Verified by tests:
     every heading and every `python` block of the README and the guide appears once on the site, a README anchor link
     rewritten to its page, an unknown anchor failing the link checker, and the reproducibility test.
-  - [ ] Reference pages from the docstrings (DEC-139): one page per section of the `# Reference` of `llms-full.txt`
+  - [x] Reference pages from the docstrings (DEC-139): one page per section of the `# Reference` of `llms-full.txt`
     (DEC-134: Bot API methods, shortcuts, other bot members and decorators, types, enums and other aliases, errors,
     conveniences, other classes and functions), from the same `tgforge.__main__` entries, so the site, `llms-full.txt`
     and `python -m tgforge doc` show the same names, kinds and signatures. Each name is a `### name` heading with the

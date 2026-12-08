@@ -41,3 +41,12 @@ nav:
   - Guide for agents: guide.md
   - Package layout: package-layout.md
   - Versioning: versioning.md
+  - Reference:
+      - Bot API methods: reference/bot-api-methods.md
+      - Shortcuts: reference/shortcuts.md
+      - Other bot members and decorators: reference/other-bot-members-and-decorators.md
+      - Types: reference/types.md
+      - Enums and other type aliases: reference/enums-and-other-type-aliases.md
+      - Errors: reference/errors.md
+      - Conveniences: reference/conveniences.md
+      - Other classes and functions: reference/other-classes-and-functions.md

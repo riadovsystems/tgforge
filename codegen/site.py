@@ -1,7 +1,7 @@
 """The docs site's pages (DEC-139): ``python -m codegen.site``, the fourth step of ``python -m codegen``.
 
 Every file under ``docs/site/`` (the ``docs_dir`` of the hand-written ``mkdocs.yml``) is written here, from the
-README and the guide, later the docstrings and ``examples/``; a file there that this step did not write is removed,
+README, the guide and the docstrings, later ``examples/``; a file there that this step did not write is removed,
 so a renamed page leaves nothing behind. The pages are committed and covered by the CI freshness check (DEC-120);
 the ``docs`` job of ``ci.yml`` builds them with Zensical's strict build (DEC-137, DEC-139) and publishes nothing.
 
@@ -11,6 +11,12 @@ section's heading its title (each heading one level up). The guide (``src/tgforg
 is. The ``<!-- generated -->`` marker lines are dropped, the blocks kept. A README link to one of its headings
 (``#long-texts``) points to the page that now holds it (``conveniences.md#long-texts``, or ``testing.md`` for a page's
 own title), and a GitHub link to a file that is a page of the site (the guide) points to that page.
+
+The reference is one page per section of the ``# Reference`` of ``llms-full.txt`` (``reference/types.md``), with the
+same entries (:func:`codegen.llms.reference_sections`, the names of ``python -m tgforge doc``): each a ``###`` heading
+with the name as its explicit anchor (``{ #send_message }``), `doc`'s kind line and signature, the whole docstring as
+Markdown (:func:`codegen.rest.markdown`, the conversion ``llms-full.txt`` uses too) with links between entries, the
+hint of an error and the Bot API docs link.
 
 Anchors follow the engine's rule (:func:`anchors`, DEC-139), so the offline link checker of ``tests/test_site.py``
 sees the same ids as the build.
@@ -22,16 +28,21 @@ from __future__ import annotations
 
 import argparse
 import html
+import inspect
+import posixpath
 import re
 import sys
 import unicodedata
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from codegen.llms import BLOB, GUIDE, RAW, README, without_markers
+from codegen.llms import BLOB, GUIDE, RAW, README, LlmsError, Section, hint, reference_sections, without_markers
+from codegen.rest import markdown
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+    from tgforge.__main__ import _Entry
 
 __all__ = [
     "SITE_DIR",
@@ -40,6 +51,8 @@ __all__ = [
     "main",
     "map_links",
     "page_name",
+    "reference_page",
+    "reference_pages",
     "render",
     "render_pages",
     "slugify",
@@ -55,6 +68,11 @@ INDEX_SECTIONS = ("Why", "License")
 """The README sections that stay on the index, after its top (title, tagline, note)."""
 
 GUIDE_PAGE = "guide.md"
+
+REFERENCE_DIR = "reference"
+"""The directory of the reference pages, one per section of the reference (DEC-139)."""
+
+BOT_API = "https://core.telegram.org/bots/api"
 
 FILE_PAGES = {
     f"{BLOB}/{GUIDE}": GUIDE_PAGE,
@@ -282,11 +300,89 @@ def render_pages(readme: str, guide: str, extra: frozenset[str] = frozenset()) -
     return pages
 
 
+def reference_page(title: str) -> str:
+    """The page of a reference section (``Bot API methods`` → ``reference/bot-api-methods.md``)."""
+    return f"{REFERENCE_DIR}/{page_name(title)}"
+
+
+def _linker(
+    entry: _Entry, page: str, keys: dict[str, _Entry], pages: dict[str, str]
+) -> Callable[[str, bool], str | None]:
+    """The links of ``entry``'s docstring on ``page``: a name → the URL of its entry, or ``None`` (DEC-139).
+
+    A role (``:meth:`` and the like) names an entry by any name `doc` knows (``Bot.run_polling``,
+    ``tgforge.types.Message``), a dotted ``tgforge.`` path also by its last part (``tgforge.bot.Bot``), and in a
+    ``tgforge.utils`` helper by its module's short name too (``join`` in ``html.Html`` → ``html.join``). A reST
+    literal links only when it is exactly such a name and reads as one: capitalised, dotted or with an underscore
+    (``Message``, ``bot.send_message``; not ``data`` or ``close``, as often plain words). In the docstring of a class
+    other than ``Bot`` / ``AsyncBot``, an undotted lower-case name is that class's own member (``close`` of
+    ``SqliteStorage``, ``state`` of ``Context``), never a bot member. An entry never links to itself.
+    """
+    prefix = entry.name.rpartition(".")[0]
+    own_members = inspect.isclass(entry.obj) and entry.name not in ("Bot", "AsyncBot")
+
+    def link(name: str, role: bool) -> str | None:
+        member = "." not in name and name[:1].islower()
+        candidates = [] if member and own_members else [name]
+        if role:
+            if name.startswith("tgforge."):
+                candidates.append(name.rpartition(".")[2])
+            if prefix:
+                candidates.append(f"{prefix}.{name}")
+        elif not (name[:1].isupper() or "." in name or "_" in name):
+            return None
+        for candidate in candidates:
+            target = keys.get(candidate)
+            if target is not None and target.name in pages:
+                if target.name == entry.name:
+                    return None
+                where = pages[target.name]
+                return f"#{target.name}" if where == page else f"{posixpath.basename(where)}#{target.name}"
+        return None
+
+    return link
+
+
+def _reference_entry(entry: _Entry, page: str, keys: dict[str, _Entry], pages: dict[str, str]) -> str:
+    """One entry of a reference page: the heading with its explicit anchor, `doc`'s kind line and signature, the
+    docstring as Markdown, the hint of an error and the Bot API docs link."""
+    from tgforge.__main__ import _docstring, _signature_text
+
+    link = _linker(entry, page, keys, pages)
+    parts = [
+        f"### `{entry.name}` {{ #{entry.name} }}",
+        f"{entry.kind[:1].upper()}{entry.kind[1:]}.",
+        f"```python\n{_signature_text(entry)}\n```",
+    ]
+    if doc := markdown(_docstring(entry), link=link):
+        parts.append(doc)
+    if what := hint(entry):
+        parts.append(f"What to do: {markdown(what, link=link)}")
+    if entry.link.startswith(BOT_API):
+        parts.append(f"[Bot API docs]({entry.link})")
+    return "\n\n".join(parts)
+
+
+def reference_pages(sections: list[Section]) -> dict[str, str]:
+    """Page path → text for the reference: one page per section of the ``# Reference`` of ``llms-full.txt``."""
+    from tgforge.__main__ import _entries
+
+    pages = {entry.name: reference_page(section.title) for section in sections for entry in section.entries}
+    keys = {key: entry for key, entry in _entries().items() if entry.name in pages}
+    texts: dict[str, str] = {}
+    for section in sections:
+        page = reference_page(section.title)
+        entries = [_reference_entry(entry, page, keys, pages) for entry in section.entries]
+        texts[page] = "\n\n".join([f"# {section.title}", section.intro, *entries]) + "\n"
+    return texts
+
+
 def render(root: Path = ROOT) -> dict[str, str]:
     """Page path relative to :data:`SITE_DIR` → its text, for every file of the site."""
     readme = (root / README).read_bytes().decode("utf-8")
     guide = (root / GUIDE).read_bytes().decode("utf-8")
-    return render_pages(readme, guide)
+    reference = reference_pages(reference_sections(root))
+    return {**render_pages(readme, guide, extra=frozenset(reference)), **reference}
 
 
 def write(root: Path, files: dict[str, str]) -> None:
@@ -312,7 +408,7 @@ def main(argv: list[str] | None = None) -> int:
     cli.parse_args(argv)
     try:
         write(ROOT, render(ROOT))
-    except (OSError, SiteError) as error:
+    except (OSError, SiteError, LlmsError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
     return 0

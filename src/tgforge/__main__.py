@@ -174,15 +174,21 @@ examples:
 def render(entry: _Entry) -> str:
     """The text `doc` prints for ``entry``."""
     parts = [f"{entry.name} - {entry.kind}", _signature_text(entry)]
-    doc = entry.doc or inspect.getdoc(entry.obj) or ""
-    lines = doc.rstrip().splitlines()
-    if lines and lines[-1].strip() == entry.link:
-        lines.pop()  # the generated docstrings end in their link; it is printed once, last
-    doc = "\n".join(lines).strip()
+    doc = _docstring(entry)
     if doc:
         parts.append(doc)
     parts.append(f"Docs: {entry.link}")
     return "\n\n".join(parts) + "\n"
+
+
+def _docstring(entry: _Entry) -> str:
+    """The docstring `doc` prints for ``entry``: without the final line when that is its docs link (the generated
+    docstrings end in it; the link is printed once, last)."""
+    doc = entry.doc or inspect.getdoc(entry.obj) or ""
+    lines = doc.rstrip().splitlines()
+    if lines and lines[-1].strip() == entry.link:
+        lines.pop()
+    return "\n".join(lines).strip()
 
 
 # --- Names ---

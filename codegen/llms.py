@@ -21,6 +21,7 @@ import inspect
 import re
 import sys
 from collections.abc import Iterable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -30,6 +31,7 @@ from codegen.docs import BLOCKS
 from codegen.generator import python_name
 from codegen.overrides import OverridesError
 from codegen.overrides import load as load_overrides
+from codegen.rest import markdown
 from codegen.spec import Spec, decode
 
 if TYPE_CHECKING:
@@ -42,9 +44,12 @@ __all__ = [
     "INDEX_HEADER",
     "LlmsError",
     "README",
+    "Section",
     "REPOSITORY",
     "headings",
+    "hint",
     "main",
+    "reference_sections",
     "render",
     "slug",
 ]
@@ -84,9 +89,6 @@ _MARKER_OPEN = re.compile(r"<!-- generated: [a-z0-9-]+ -->\n\n")
 _MARKER_CLOSE = "\n\n<!-- /generated -->"
 _HEADING = re.compile(r"^(#{1,6}) (.+)$")
 _FENCE = re.compile(r"^\s*(```|~~~)")
-_ROLE = re.compile(r":\w+:`(~)?([^`]+)`")
-_DEC_REFERENCE = re.compile(r" \(DEC-\d+(?:, DEC-\d+)*\)|,? DEC-\d+(?=\))")
-_ABBREVIATIONS = ("e.g", "i.e", "etc")
 
 
 class LlmsError(ValueError):
@@ -227,59 +229,54 @@ def render_index(root: Path = ROOT) -> str:
 # --- llms-full.txt ----------------------------------------------------------------------------------------------------
 
 
-def _role(match: re.Match[str]) -> str:
-    """A reST role as a code span; with ``~`` only the last dotted part, as Sphinx shows it."""
-    return f"`{match[2].rpartition('.')[2] if match[1] else match[2]}`"
+@dataclass(frozen=True)
+class Section:
+    """A section of the reference: ``## title`` in ``llms-full.txt``, a page of the site (DEC-139)."""
+
+    title: str
+    intro: str
+    """The Markdown before the entries."""
+    entries: list[_Entry]
 
 
-def _one_line(doc: str) -> str:
-    """The first sentence of a docstring's first paragraph, on one line, reST roles and DEC references dropped."""
-    paragraph = " ".join(line.strip() for line in doc.strip().split("\n\n", 1)[0].splitlines())
-    paragraph = _DEC_REFERENCE.sub("", _ROLE.sub(_role, paragraph)).replace("``", "`")
-    inside = False
-    for index, char in enumerate(paragraph):
-        if char == "`":
-            inside = not inside
-        elif not inside and paragraph.startswith(". ", index) and not paragraph[:index].endswith(_ABBREVIATIONS):
-            paragraph = paragraph[: index + 1]
-            break
-    # A paragraph introducing a reST literal block ends in "::"; in plain text one colon reads right.
-    if paragraph.endswith("::"):
-        return paragraph[:-1]
-    return paragraph
+def hint(entry: _Entry) -> str:
+    """The ``What to do`` hint of an error entry, else ``""``."""
+    value = getattr(entry.obj, "hint", "") if inspect.isclass(entry.obj) else ""
+    return value if isinstance(value, str) else ""
 
 
 def _entry_text(entry: _Entry) -> str:
-    from tgforge.__main__ import _signature_text
+    from tgforge.__main__ import _docstring, _signature_text
 
-    doc = entry.doc or inspect.getdoc(entry.obj) or ""
     lines = [f"### `{entry.name}`", ""]
-    description = _one_line(doc)
+    description = markdown(_docstring(entry), first_sentence=True)
     lines.append(f"{entry.kind[:1].upper()}{entry.kind[1:]}." + (f" {description}" if description else ""))
-    hint = getattr(entry.obj, "hint", "") if inspect.isclass(entry.obj) else ""
-    if isinstance(hint, str) and hint:
-        lines += ["", f"What to do: {hint}"]
+    if what := hint(entry):
+        lines += ["", f"What to do: {what}"]
     lines += ["", "```python", _signature_text(entry), "```", ""]
     return "\n".join(lines)
 
 
-def _reference(spec: Spec, shortcuts: list[str]) -> str:
+def reference_sections(root: Path = ROOT) -> list[Section]:
+    """The sections of the reference, each with its entries in order: the names of ``python -m tgforge doc`` (the
+    order from the spec and ``overrides.yaml`` of ``root``)."""
     from tgforge.__main__ import _entries
 
+    spec, shortcuts = _load_spec(root), _shortcut_names(root)
     entries = {entry.name: entry for entry in _entries().values()}  # first key of each entry: its own name
     done: set[str] = set()
 
-    def take(names: Iterable[str], what: str) -> list[str]:
-        texts = []
+    def take(names: Iterable[str], what: str) -> list[_Entry]:
+        taken = []
         for name in names:
             if name not in entries:
                 raise LlmsError(f"{what} {name!r} is not a public name of tgforge (python -m tgforge doc {name})")
             if name not in done:
                 done.add(name)
-                texts.append(_entry_text(entries[name]))
-        return texts
+                taken.append(entries[name])
+        return taken
 
-    def rest(accept: Iterable[str] | None = None, *, kinds: tuple[str, ...] = ()) -> list[str]:
+    def rest(accept: Iterable[str] | None = None, *, kinds: tuple[str, ...] = ()) -> list[_Entry]:
         names = [
             name
             for name, entry in entries.items()
@@ -288,72 +285,71 @@ def _reference(spec: Spec, shortcuts: list[str]) -> str:
         return take(names, "name")
 
     bot_members = [name for name, entry in entries.items() if entry.shown_as.startswith("bot.")]
-    sections: list[tuple[str, str, list[str]]] = [
-        (
+    sections = [
+        Section(
             "Bot API methods",
             "Every method of the Bot API in the order of the official docs, on `Bot`; on `AsyncBot` the same methods "
             "take the same parameters and are awaited. Each is the Bot API name in snake_case.",
             take((python_name(method.name) for method in spec.methods), "Bot API method"),
         ),
-        (
+        Section(
             "Shortcuts",
             "Methods that take a received object (a `Message`, a `CallbackQuery`, …) and call one Bot API method with "
             "the chat, message or query read from it.",
             take(shortcuts, "shortcut"),
         ),
-        (
+        Section(
             "Other bot members and decorators",
             "The handler decorators, running the bot, routers, state and the conveniences on `Bot` / `AsyncBot`.",
             rest(bot_members),
         ),
-        (
+        Section(
             "Types",
             "Every type of the Bot API in the order of the official docs, as its constructor: the fields with their "
             "types (`from` is `from_user`). Import them from `tgforge.types`.",
             take((typedef.name for typedef in spec.types), "type") + rest(kinds=("type (",)),
         ),
-        (
+        Section(
             "Enums and other type aliases",
             "The `Literal` values of enum fields (`tgforge.enums`) and the update aliases (`tgforge.updates`).",
             rest(kinds=("type alias (",)),
         ),
-        (
+        Section(
             "Errors",
             "Every exception of `tgforge.errors`; a Bot API error answer is raised as the most specific one.",
             rest(kinds=("error (", "function (tgforge.errors)")),
         ),
     ]
     utils = rest(kinds=("function (tgforge.utils.", "class (tgforge.utils."))
-    other = rest(kinds=("",))
+    conveniences = "\n".join(
+        [
+            "The options of `Bot(...)` / `AsyncBot(...)`:",
+            "",
+            BLOCKS["bot-options"](),
+            "",
+            "The conveniences that are on by default and the value of the option that switches each off:",
+            "",
+            BLOCKS["switches"](),
+            "",
+            "The helpers of `tgforge.utils` (`from tgforge.utils import html, keyboards`):",
+        ]
+    )
+    other = "The context of a handler, routers, storages, the webhook, the testing bots and the other public names."
+    sections.append(Section("Conveniences", conveniences, utils))
+    sections.append(Section("Other classes and functions", other, rest(kinds=("",))))
+    return sections
+
+
+def _reference(root: Path) -> str:
     lines = ["# Reference", ""]
-    for title, intro, texts in sections:
-        lines += [f"## {title}", "", intro, "", *texts]
-    lines += [
-        "## Conveniences",
-        "",
-        "The options of `Bot(...)` / `AsyncBot(...)`:",
-        "",
-        BLOCKS["bot-options"](),
-        "",
-        "The conveniences that are on by default and the value of the option that switches each off:",
-        "",
-        BLOCKS["switches"](),
-        "",
-        "The helpers of `tgforge.utils` (`from tgforge.utils import html, keyboards`):",
-        "",
-        *utils,
-        "## Other classes and functions",
-        "",
-        "The context of a handler, routers, storages, the webhook, the testing bots and the other public names.",
-        "",
-        *other,
-    ]
+    for section in reference_sections(root):
+        lines += [f"## {section.title}", "", section.intro, "", *(_entry_text(entry) for entry in section.entries)]
     return "\n".join(lines)
 
 
 def render_full(root: Path = ROOT) -> str:
     """The text of ``llms-full.txt``."""
-    spec = _load_spec(root)
+    reference = _reference(root)
     parts = [
         "# tgforge: all the documentation in one file",
         "",
@@ -363,7 +359,7 @@ def render_full(root: Path = ROOT) -> str:
         "",
         without_markers(_read(root, README)).rstrip("\n"),
         "",
-        _reference(spec, _shortcut_names(root)).rstrip("\n"),
+        reference.rstrip("\n"),
         "",
     ]
     return "\n".join(parts)
