@@ -559,7 +559,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     one chat interleaved, `content="photo"` not matching a photo + video album and the next handler taking it, a
     single photo, shutdown flushing a pending album, a raising handler reaching `on_error`, `process_update` collecting
     the same way, the switch off.
-  - [ ] Deep links (DEC-090): `message.start_payload`, a read-only property generated on `Message` from a new
+  - [x] Deep links (DEC-090, DEC-110): `message.start_payload`, a read-only property generated on `Message` from a new
     `overrides.yaml` section (generator change; regenerate): the payload of a `/start <payload>` text, read from the
     leading `bot_command` entity like DEC-054 (`/start@name payload` included), `None` otherwise;
     `bot.deep_link(payload=None, *, group=False)` (awaited on `AsyncBot`) → `https://t.me/<username>?start=<payload>`

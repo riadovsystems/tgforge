@@ -3907,3 +3907,35 @@ moves the clock first waits until the parts are held, and `tick` holds the timer
 part in time, splitting every album); collecting in the polling thread only (`process_update` would need a second
 path); holding the polling offset for held parts (redelivery within the run, duplicates); a sweep of stale albums
 (every album already has a deadline).
+
+## DEC-110. Deep links: a `properties` section calling `tgforge._properties`, one cached `get_me()`, `?startgroup` — `active`
+
+Implements DEC-090 (backlog item "Deep links").
+
+**Generated properties.** `overrides.yaml` gains `properties`: a list of `{type, name, returns, doc}`. The generator
+adds to the struct `type` a read-only `@property` `name` annotated `returns` whose body is
+`return _properties.<name>(self)`, and `types.py` imports `from tgforge import _properties` only when the section is
+not empty. The logic lives in the hand-written leaf module `tgforge._properties` (it imports no generated module at
+runtime, so `types.py` can import it), where it is tested like any code; the generated part is a fixed one-line body,
+so nothing generated is edited by hand and the YAML carries no Python code. Checks: `overrides.py` (snake_case name,
+`CamelCase` type, a simple annotation, one-line doc, no duplicate) and `generator.property_plans` (the type is a
+generated struct, not a union or `InputFile`; the name is not one of its fields). A property is a class attribute of
+the `msgspec` struct: it is not a field, so it is never encoded or decoded.
+
+**`start_payload`.** `tgforge._properties.leading_command` is the one parser of the leading `bot_command` entity
+(UTF-16 units), shared with `commands=`: `(command, username, rest)`. `start_payload` is `rest.strip()` when the
+command is `start` (case-insensitive), `None` when the rest is empty, the command is another one, or there is no
+leading entity. `/start@name payload` gives the payload whatever `name` is: the message has no bot to compare with
+(DEC-034); `commands="start"` already keeps commands for other bots away. The payload is returned as sent, not checked
+against the link alphabet: a user may type `/start` with anything after it.
+
+**`deep_link`.** The payload is checked first (`TypeError` for a non-`str`, `ValueError` outside `[A-Za-z0-9_-]{1,64}`),
+so a bad call makes no request. The username comes from `_bot_me()`: the dispatcher now caches the `BotFullInfo` of the
+one `get_me()` (`_me`, under the former usernames lock) and `commands=` derives its usernames from it, so a bot that
+uses both makes one `getMe`. `username` (the primary one), not an `active_usernames` entry, is used. Without a payload
+the link is `https://t.me/<username>` (opens the bot), or `?startgroup` with `group=True` (picks a group). A bot without
+a username (never for a real bot) is a `RuntimeError`.
+
+**Rejected.** Python code for the property body in YAML (unchecked code in a data file); a closed list of property
+kinds in the generator (the logic would live in the generator, untestable as library code); a second `get_me()` cache
+for `deep_link`; checking the payload in `start_payload` (it reads what was sent, it does not judge it).

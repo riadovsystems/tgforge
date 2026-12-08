@@ -79,6 +79,9 @@ them once, the first part as the payload and all of them in ``context.album`` (D
 The token is in every request URL, so it is kept out of what leaves the bot: exception messages and the ``request`` of
 chained ``httpx`` errors, and the ``httpx`` / ``httpcore`` log records (:func:`tgforge.transport.protect_token`). The
 library never returns or logs a URL that contains the token (DEC-032).
+
+``bot.deep_link(payload)`` (awaited on ``AsyncBot``) builds a ``https://t.me/<username>?start=<payload>`` link from the
+cached ``get_me()``; the payload comes back as ``message.start_payload`` of the ``/start`` message (DEC-090, DEC-110).
 """
 
 from __future__ import annotations
@@ -88,6 +91,7 @@ import bisect
 import functools
 import logging
 import math
+import re
 import threading
 import time
 from types import TracebackType
@@ -500,6 +504,35 @@ def _bot_defaults(
         "disable_notification": disable_notification,
     }
     return {name: value for name, value in defaults.items() if value is not None}
+
+
+_DEEP_LINK_PAYLOAD: Final = re.compile(r"[A-Za-z0-9_-]{1,64}")
+"""A deep-link payload as Telegram takes it: 1-64 characters of ``A-Z``, ``a-z``, ``0-9``, ``_`` and ``-``."""
+
+
+def _check_deep_link_payload(payload: str | None) -> None:
+    """``payload`` is ``None`` or a valid deep-link payload; checked before any request (DEC-110)."""
+    if payload is None:
+        return
+    if not isinstance(payload, str):
+        raise TypeError(f"payload must be a str or None, not {type(payload).__name__}")
+    if not _DEEP_LINK_PAYLOAD.fullmatch(payload):
+        raise ValueError(
+            f"payload {payload!r} is not a deep-link payload: 1-64 characters of A-Z, a-z, 0-9, _ and - "
+            "(store longer data and pass its key, or encode it with base64.urlsafe_b64encode without '=')"
+        )
+
+
+def _deep_link(username: str | None, payload: str | None, group: bool) -> str:
+    """The ``t.me`` link of the bot ``username`` (DEC-110): ``?start=`` / ``?startgroup=`` with a payload, the bare
+    link without one (``?startgroup`` with ``group=True``)."""
+    if not username:
+        raise RuntimeError("get_me() returned no username for this bot, so it has no t.me link")
+    link = f"https://t.me/{username}"
+    parameter = "startgroup" if group else "start"
+    if payload is not None:
+        return f"{link}?{parameter}={payload}"
+    return f"{link}?{parameter}" if group else link
 
 
 def _bot_id(token: object) -> int:
@@ -1160,6 +1193,25 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
         """
         return self._call(_method_name(method), _drop_none(params), Any)
 
+    def deep_link(self, payload: str | None = None, *, group: bool = False) -> str:
+        """The ``t.me`` link that opens this bot with ``/start <payload>`` (DEC-090, DEC-110)::
+
+            link = bot.deep_link("ref_42")  # https://t.me/<username>?start=ref_42
+
+            @bot.on_message(commands="start")
+            def start(message):
+                if message.start_payload == "ref_42":
+                    ...
+
+        ``group=True`` makes a link that adds the bot to a group (``?startgroup=``); the group then gets
+        ``/start@<username> <payload>``. Without ``payload`` the link opens the bot (or, with ``group=True``, picks a
+        group) with no payload. ``payload`` is 1-64 characters of ``A-Z``, ``a-z``, ``0-9``, ``_`` and ``-``
+        (``ValueError`` otherwise). The username comes from one ``get_me()``, made on the first call that needs it and
+        cached for the bot's lifetime (the same one ``commands=`` uses, DEC-054).
+        """
+        _check_deep_link_payload(payload)
+        return _deep_link(self._bot_me().username, payload, group)
+
     def state(self, obj: object = None, /, *, user_id: int | None = None, chat_id: int | None = None) -> StateHandle:
         """The state and data of one user in one chat (DEC-068, DEC-070): a handle whose methods read and write the
         bot's storage directly, usable anywhere (handlers, admin tools, schedulers, other threads).
@@ -1324,6 +1376,15 @@ class AsyncBot(_BotCore, _AsyncDispatcher, AsyncMethods, AsyncHandlers):
             result = await bot.call("sendMessage", chat_id=chat_id, text="Hi")
         """
         return await self._call(_method_name(method), _drop_none(params), Any)
+
+    async def deep_link(self, payload: str | None = None, *, group: bool = False) -> str:
+        """The ``t.me`` link that opens this bot with ``/start <payload>``: :meth:`Bot.deep_link`, awaited (the first
+        call may make the one ``get_me()``)::
+
+            link = await bot.deep_link("ref_42")
+        """
+        _check_deep_link_payload(payload)
+        return _deep_link((await self._bot_me()).username, payload, group)
 
     def state(
         self, obj: object = None, /, *, user_id: int | None = None, chat_id: int | None = None

@@ -20,7 +20,17 @@ from typing import Literal, NamedTuple
 
 import msgspec
 
-from codegen.overrides import Fill, Overrides, OverridesError, PathFill, Shortcut, StructFill, fills, targets
+from codegen.overrides import (
+    Fill,
+    Overrides,
+    OverridesError,
+    PathFill,
+    Property,
+    Shortcut,
+    StructFill,
+    fills,
+    targets,
+)
 from codegen.overrides import load as overrides_load
 from codegen.spec import ArrayOf, Field, Method, OneOf, Primitive, Spec, TypeDef, TypeName, TypeRef, decode
 
@@ -40,6 +50,7 @@ __all__ = [
     "LINE_LENGTH",
     "METHODS_CLASS",
     "METHOD_LOCALS",
+    "PROPERTIES_MODULE",
     "RENAMES",
     "RESPONSE_PARAMETERS",
     "ROUTER_HANDLERS_CLASS",
@@ -71,6 +82,7 @@ __all__ = [
     "module_exports",
     "named_errors",
     "parameter_annotation",
+    "property_plans",
     "python_name",
     "python_names",
     "received_types",
@@ -95,6 +107,9 @@ UPLOAD_CLASS = "InputFile"
 """The hand-written upload class that ``InputFile`` type refs map to."""
 HAND_WRITTEN_TYPES: frozenset[str] = frozenset({"InputFile"})
 """Spec types that are not generated as structs: ``InputFile`` has no fields and is the upload class."""
+
+PROPERTIES_MODULE = "tgforge._properties"
+"""The hand-written module whose functions the generated properties of ``overrides.yaml`` call (DEC-110)."""
 
 RENAMES: dict[str, str] = {"from": "from_user"}
 """Wire names that clash with Python keywords and have a name chosen by hand; other hard keywords get a ``_``."""
@@ -659,11 +674,44 @@ def _field_annotation(
     raise GenerationError(f"{owner}.{item.name}: values on a non-string field")
 
 
+def property_plans(spec: Spec, overrides: Overrides) -> dict[str, list[Property]]:
+    """The ``properties`` of ``overrides.yaml`` checked against ``spec``, by type name, in file order (DEC-110).
+
+    The type must be a generated struct (not a union or a hand-written type) and the name must not be one of its
+    fields.
+    """
+    by_name = {t.name: t for t in spec.types}
+    plans: dict[str, list[Property]] = {}
+    for item in overrides.properties:
+        where = f"properties: {item.type}.{item.name}"
+        typedef = by_name.get(item.type)
+        if typedef is None:
+            raise GenerationError(f"{where}: no type {item.type} in the spec")
+        if typedef.members or typedef.name in HAND_WRITTEN_TYPES:
+            raise GenerationError(f"{where}: {item.type} is not a generated struct")
+        if item.name in {name for name, _ in python_names(typedef.fields, typedef.name)}:
+            raise GenerationError(f"{where}: {item.type} has a field {item.name}")
+        plans.setdefault(item.type, []).append(item)
+    return plans
+
+
+def _render_property(item: Property) -> str:
+    """A read-only property returning the function of the same name in :data:`PROPERTIES_MODULE` (DEC-110)."""
+    module = PROPERTIES_MODULE.rpartition(".")[2]
+    head = f"    def {item.name}(self) -> {item.returns}:\n"
+    if len(head) - 1 > LINE_LENGTH:
+        raise GenerationError(f"{item.type}.{item.name}: property line too long")
+    return "".join(
+        ["\n", "    @property\n", head, docstring(item.doc, indent=8), f"        return {module}.{item.name}(self)\n"]
+    )
+
+
 def _render_struct(
     typedef: TypeDef,
     tag: tuple[str, str] | None,
     aliases: dict[tuple[str, str], str],
     attach: set[tuple[str, str]],
+    properties: list[Property] | None = None,
 ) -> str:
     config = "" if tag is None else f", tag_field={string_literal(tag[0])}, tag={string_literal(tag[1])}"
     bases = f"_Struct, frozen=True, kw_only=True{config}"
@@ -695,10 +743,12 @@ def _render_struct(
         parts.append(line)
         description = item.description if item.required else f"Optional. {item.description}"
         parts.append(docstring(description.strip() or wire, indent=4))
+    parts.extend(_render_property(item) for item in properties or ())
     return "".join(parts)
 
 
-def _render_types(spec: Spec) -> str:
+def _render_types(spec: Spec, properties: dict[str, list[Property]] | None = None) -> str:
+    properties = properties or {}
     plans = union_plans(spec)
     by_name = {t.name: t for t in spec.types}
     tags = member_tags(spec)
@@ -730,6 +780,9 @@ def _render_types(spec: Spec) -> str:
         "import msgspec\n",
         "\n",
     ]
+    if properties:  # ``from tgforge import`` sorts before ``from tgforge._generated...``
+        package, _, module = PROPERTIES_MODULE.rpartition(".")
+        parts.append(f"from {package} import {module}\n")
     if used_aliases:
         line = f"from tgforge._generated.enums import {', '.join(used_aliases)}\n"
         if len(line) - 1 <= LINE_LENGTH:
@@ -757,7 +810,8 @@ def _render_types(spec: Spec) -> str:
         "        return isinstance(instance, cls._members)\n",
     ]
     for typedef in structs:
-        parts += ["\n\n", _render_struct(typedef, tags.get(typedef.name), aliases, attach)]
+        struct = _render_struct(typedef, tags.get(typedef.name), aliases, attach, properties.get(typedef.name))
+        parts += ["\n\n", struct]
     gap = "\n\n"  # two blank lines after a class, one between aliases
     for plan in plans:
         if plan.strategy in _HOOKED:
@@ -1420,6 +1474,7 @@ BOT_MEMBERS = frozenset(
         "call",
         "close_client",
         "data",
+        "deep_link",
         "include",
         "middleware",
         "on_error",
@@ -3102,7 +3157,7 @@ def render(spec: Spec, overrides: Overrides | None = None) -> dict[str, bytes]:
     modules = {
         "enums.py": _render_enums(spec),
         "methods.py": _render_methods(spec, shortcut_plans(spec, overrides)),
-        "types.py": _render_types(spec),
+        "types.py": _render_types(spec, property_plans(spec, overrides)),
     }
     if any(t.name == UPDATE_TYPE for t in spec.types):  # small test specs may have no Update; the real one has
         modules["updates.py"] = _render_updates(spec)

@@ -311,3 +311,14 @@ shortcuts:
       chat_id: chat.id
       message_id: message_id
     doc: Set (or, with no reaction, remove) the bot's reaction on a message.
+
+# Read-only properties of generated types, computed from the object's own fields (DEC-090, DEC-110).
+# - type: the Bot API type. name: the property, snake_case; it returns tgforge._properties.<name>(self).
+# - returns: the return annotation. doc: one line for the docstring.
+properties:
+  - type: Message
+    name: start_payload
+    returns: str | None
+    doc: >-
+      The payload of a /start <payload> text (/start@name <payload> too), as sent and stripped; None for any other
+      message, a /start without a payload included. A link with a payload is made by bot.deep_link().

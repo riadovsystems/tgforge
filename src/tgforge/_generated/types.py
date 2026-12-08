@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Literal, TypeAlias
 
 import msgspec
 
+from tgforge import _properties
 from tgforge._generated.enums import (
     BotSubscriptionUpdatedState,
     ChatFullInfoType,
@@ -1229,6 +1230,13 @@ class Message(_Struct, frozen=True, kw_only=True):
     """Optional. Service message: data sent by a Web App"""
     reply_markup: InlineKeyboardMarkup | None = None
     """Optional. Inline keyboard attached to the message. login_url buttons are represented as ordinary url buttons."""
+
+    @property
+    def start_payload(self) -> str | None:
+        """The payload of a /start <payload> text (/start@name <payload> too), as sent and stripped; None for any other
+        message, a /start without a payload included. A link with a payload is made by bot.deep_link().
+        """
+        return _properties.start_payload(self)
 
 
 class MessageId(_Struct, frozen=True, kw_only=True):

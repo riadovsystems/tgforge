@@ -9,6 +9,9 @@ added by the items that need them, each as a field with a default, so an older f
   fields (DEC-034, DEC-035). Checks that need the spec (the method, types and fields exist, types fit, names do not
   clash) are in ``codegen.generator.shortcut_plans``. A shortcut may also name errors it treats as success when the
   bot's ``safe_edits`` is on (``ignore``) and a ``fallback`` method it calls instead on other errors (DEC-086).
+- ``properties`` — read-only properties of a generated type computed from its own fields (DEC-090, DEC-110): each
+  returns the function of the same name in ``tgforge._properties`` called with the object. Checks that need the spec
+  (the type exists, the name is not a field) are in ``codegen.generator.property_plans``.
 
 A key given twice in one mapping fails too (PyYAML would silently keep the last one).
 """
@@ -32,6 +35,7 @@ __all__ = [
     "Overrides",
     "OverridesError",
     "PathFill",
+    "Property",
     "Shortcut",
     "StructFill",
     "decode",
@@ -45,6 +49,7 @@ _SNAKE_NAME = re.compile(r"[a-z][a-z0-9]*(?:_[a-z0-9]+)*")
 _METHOD_NAME = re.compile(r"[a-z][A-Za-z0-9]*")
 _WIRE_NAME = re.compile(r"[a-z][a-z0-9_]*")
 _PATH = re.compile(r"[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*")
+_ANNOTATION = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(?:\[[A-Za-z0-9_, |\[\]]+\])?(?: \| [A-Za-z_][A-Za-z0-9_]*)*")
 
 
 class OverridesError(ValueError):
@@ -129,11 +134,29 @@ class Shortcut(_Base, frozen=True, kw_only=True):
     """A method called instead on some errors, when the call passes ``fallback="send"`` (DEC-086)."""
 
 
+class Property(_Base, frozen=True, kw_only=True):
+    """A read-only property of a generated type, computed from the object's own fields (DEC-034, DEC-090, DEC-110).
+
+    The generated property returns ``_properties.<name>(self)``: the logic is hand-written and tested in
+    ``tgforge._properties``, the generated code only attaches it, so nothing generated is edited by hand.
+    """
+
+    type: str
+    """The Bot API type that gets the property (``Message``)."""
+    name: str
+    """The property name, snake_case; also the name of the function in ``tgforge._properties`` (``start_payload``)."""
+    returns: str
+    """The return annotation (``str | None``)."""
+    doc: str
+    """What the property is, one line: its docstring."""
+
+
 class Overrides(_Base, frozen=True, kw_only=True):
     """The whole file. Every section is optional."""
 
     errors: tuple[ErrorDef, ...] = ()
     shortcuts: tuple[Shortcut, ...] = ()
+    properties: tuple[Property, ...] = ()
 
 
 class PathFill(NamedTuple):
@@ -307,6 +330,23 @@ def _check_shortcuts(shortcuts: tuple[Shortcut, ...], known: set[str]) -> None:
             _check_fallback(f"{where}: fallback", shortcut, shortcut.fallback, known)
 
 
+def _check_properties(properties: tuple[Property, ...]) -> None:
+    seen: set[tuple[str, str]] = set()
+    for index, item in enumerate(properties):
+        where = f"properties[{index}] ({item.type}.{item.name})"
+        if not _CLASS_NAME.fullmatch(item.type):
+            raise OverridesError(f"{where}: type must be a Bot API type name")
+        if not _SNAKE_NAME.fullmatch(item.name) or keyword.iskeyword(item.name):
+            raise OverridesError(f"{where}: name must be a snake_case identifier")
+        if (item.type, item.name) in seen:
+            raise OverridesError(f"{where}: duplicate property")
+        seen.add((item.type, item.name))
+        if not _ANNOTATION.fullmatch(item.returns):
+            raise OverridesError(f"{where}: returns {item.returns!r} is not a simple annotation (str | None)")
+        if not _one_line(item.doc):
+            raise OverridesError(f"{where}: doc must be non-empty text on one line with single spaces")
+
+
 def _check_duplicate_keys(node: yaml.Node) -> None:
     if isinstance(node, yaml.MappingNode):
         seen: set[object] = set()
@@ -333,6 +373,7 @@ def decode(data: bytes | str) -> Overrides:
         _check_duplicate_keys(root)
     _check_errors(overrides.errors)
     _check_shortcuts(overrides.shortcuts, {error.name for error in overrides.errors})
+    _check_properties(overrides.properties)
     return overrides
 
 

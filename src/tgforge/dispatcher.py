@@ -573,6 +573,7 @@ class _Dispatcher:
     def __init__(self) -> None:
         self._handlers: dict[str, list[_Handler]] = {}
         self._routers: set[Router] = set()  # every router included, nested ones too (DEC-058)
+        self._me: BotFullInfo | None = None  # the one get_me() of _bot_me, cached (DEC-054, DEC-110)
         self._usernames: frozenset[str] | None = None  # filled by the first _bot_usernames (DEC-054)
         self._middlewares: list[_Wrapper] = []  # registration order, the first outermost (DEC-043)
         self._error_handler: Callable[..., Any] | None = None  # set once by on_error (DEC-044)
@@ -1141,17 +1142,23 @@ class _SyncDispatcher(_Dispatcher):
 
     def __init__(self) -> None:
         super().__init__()
-        self._usernames_lock = threading.Lock()  # handlers run in a thread pool (DEC-047): one getMe for all
+        self._me_lock = threading.Lock()  # handlers run in a thread pool (DEC-047): one getMe for all
         self._state_locks = SyncKeyLocks()  # one update of a state key at a time (DEC-072)
         self._polling_stop = threading.Event()  # set by stop_polling (DEC-046)
         self._webhook_stop: threading.Event | None = None  # set by stop_webhook while run_webhook runs (DEC-065)
 
+    def _bot_me(self) -> BotFullInfo:
+        """The bot itself from one ``get_me()``, made on first use and cached for the bot's lifetime (DEC-054)."""
+        if self._me is None:
+            with self._me_lock:
+                if self._me is None:
+                    self._me = self.get_me()  # type: ignore[attr-defined]  # Methods
+        return self._me
+
     def _bot_usernames(self) -> frozenset[str]:
         """The bot's lowercased usernames from one cached ``get_me()`` (DEC-054)."""
         if self._usernames is None:
-            with self._usernames_lock:
-                if self._usernames is None:
-                    self._usernames = _usernames_of(self.get_me())  # type: ignore[attr-defined]  # Methods
+            self._usernames = _usernames_of(self._bot_me())
         return self._usernames
 
     def _is_chat_admin(self, chat_id: int, user_id: int) -> bool:
@@ -1611,7 +1618,7 @@ class _AsyncDispatcher(_Dispatcher):
 
     def __init__(self) -> None:
         super().__init__()
-        self._usernames_lock = asyncio.Lock()  # concurrent handler tasks (DEC-047): one getMe for all
+        self._me_lock = asyncio.Lock()  # concurrent handler tasks (DEC-047): one getMe for all
         self._state_locks = AsyncKeyLocks()  # one update of a state key at a time (DEC-072)
         self._polling_stopping = False  # set by stop_polling, from any thread (DEC-046)
         self._polling_stop: asyncio.Event | None = None  # wakes a backoff pause; made by run_polling in its loop
@@ -1632,10 +1639,16 @@ class _AsyncDispatcher(_Dispatcher):
         return self._fetch_usernames()
 
     async def _fetch_usernames(self) -> frozenset[str]:
-        async with self._usernames_lock:
-            if self._usernames is None:
-                self._usernames = _usernames_of(await self.get_me())  # type: ignore[attr-defined]  # AsyncMethods
+        self._usernames = _usernames_of(await self._bot_me())
         return self._usernames
+
+    async def _bot_me(self) -> BotFullInfo:
+        """The bot itself from one ``get_me()``, made on first use and cached for the bot's lifetime (DEC-054)."""
+        if self._me is None:
+            async with self._me_lock:
+                if self._me is None:
+                    self._me = await self.get_me()  # type: ignore[attr-defined]  # AsyncMethods
+        return self._me
 
     async def _is_chat_admin(self, chat_id: int, user_id: int) -> bool:
         """The user is the creator or an administrator of the chat: one ``get_chat_member()`` per dispatch (DEC-057,

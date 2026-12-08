@@ -27,6 +27,7 @@ from tgforge._generated.enums import MessageContent
 from tgforge._generated.handlers import CHAT_TYPE_PATHS, CHAT_TYPE_VALUES, KIND_FILTERS
 from tgforge._generated.types import CallbackQuery, Chat, Message
 from tgforge._generated.updates import UPDATE_KIND_TYPES, UpdateKind
+from tgforge._properties import leading_command
 
 __all__: list[str] = []
 
@@ -171,17 +172,8 @@ def _leading_command(payload: object) -> tuple[str, str] | None:
     """``(command, username)`` of the ``bot_command`` entity at offset 0 of the text, lowercased; ``username`` is
     ``""`` for ``/start``. ``None`` when the text does not start with a command entity (no text, a caption, or a
     command later in the text)."""
-    text = getattr(payload, "text", None)
-    entities = getattr(payload, "entities", None)
-    if not text or not entities:
-        return None
-    for entity in entities:
-        if entity.offset == 0 and entity.type == "bot_command":
-            # Entity offsets and lengths count UTF-16 code units, not Python characters.
-            raw = text.encode("utf-16-le")[: entity.length * 2].decode("utf-16-le", errors="replace")
-            command, _, username = raw.removeprefix("/").partition("@")
-            return command.lower(), username.lower()
-    return None
+    found = leading_command(payload)
+    return None if found is None else found[:2]
 
 
 @_builder("commands")
