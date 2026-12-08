@@ -389,6 +389,8 @@ class _Attachments:
         return parts
 
     def _enc_hook(self, obj: Any) -> str:
+        if isinstance(obj, str):  # a str subclass msgspec does not encode itself, e.g. tgforge.utils.html.Html
+            return str.__str__(obj)
         if not isinstance(obj, InputFile):
             raise TypeError(f"Encoding objects of type {type(obj).__name__} is unsupported")
         name = self._names.get(id(obj))

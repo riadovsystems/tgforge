@@ -3655,3 +3655,33 @@ api.telegram.org; dispatch tests that are not about auto-answering create their 
 they start; a shared dict keyed by query id covers them); marking a query answered when the request is sent rather
 than when it succeeds (a failed handler answer would leave the spinner); answering inside `_handle` right after the
 handler (the error handler could no longer answer itself); routing a failed auto-answer to `on_error` (DEC-087).
+
+## DEC-104. HTML helpers: escape `&`, `<`, `>` in text and also `"` in attributes; requests encode `str` subclasses — `active`
+
+Orchestrator decision (2026-12-08), item "HTML helpers" of stage 7. Details of DEC-095's `html`.
+
+**Escaping.** Text gets exactly what the Bot API's "HTML style" asks: `&` → `&amp;`, `<` → `&lt;`, `>` → `&gt;`
+(`&` first). Quotes stay as they are in text (not `html.escape(quote=True)`, whose `&#x27;` is valid but needless), so
+the escaped text parses back to the text itself. Attribute values (`link`'s URL, `pre`'s language, `custom_emoji`'s id)
+are always in `"…"` and are escaped like text plus `"` → `&quot;` (a named entity the API supports), even when passed as
+`Html`: an attribute is never markup. `mention` takes an `int` id (not `bool`) and writes it as digits.
+
+**Tags.** One helper per entity, emitting the short tag of the docs list (`b`, `i`, `u`, `s`, `tg-spoiler`, `code`,
+`pre`, `pre > code class="language-…"`, `a href`, `blockquote [expandable]`, `tg-emoji emoji-id`); the aliases
+(`strong`, `em`, `ins`, `strike`, `del`, `span class="tg-spoiler"`) get no helper. `tg-time` (date-time entities) is in
+the docs but not in the stage 7 list and has no helper yet; the test that reads the docs' tag list names it as the one
+uncovered tag, so a new tag in a future Bot API version fails the test.
+
+**`Html`.** A `str` subclass with `__slots__ = ()` and a `Html('…')` repr; no operator overrides, so `+`, `.format` and
+f-strings return a plain `str` (documented: combine with `join(parts, separator="")`, which escapes the plain parts and
+the separator). `escape(Html)` returns the same object; a non-`str` argument raises `TypeError` (no silent `str(42)`),
+and `join("abc")` raises rather than joining characters. `Html("<b>x</b>")` marks hand-written markup.
+
+**Encoding.** msgspec refuses `str` subclasses, so the request encoder's `enc_hook` (`_Attachments`) turns any `str`
+subclass into a plain `str`: `Html` works as `text=`, `caption=` and inside structs; multipart form fields already pass
+any `str` through. State data (DEC-069) is unchanged.
+
+**Rejected.** `html.escape` from the standard library (escapes quotes in text too); overriding `__add__` / `__radd__`
+on `Html` to escape the other side (`"a<" + bold(x)` silently escaping is surprising, and `str.join` / f-strings would
+still bypass it); escaping inside `bot.send_message` when the text is not `Html` (the library would have to guess the
+parse mode); helpers for the aliases (two names for one entity, ROADMAP "API rules").

@@ -501,7 +501,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     recorded callback queries: a handler that does not answer (one empty answer), one that answers with `text=` (no
     second), a raising handler (answered), no matching handler (nothing), the switch off, the auto-answer failing
     (logged, dispatch continues), two concurrent queries with `workers=2`.
-  - [ ] HTML helpers `tgforge.utils.html` (DEC-095): `escape(text)`; `bold`, `italic`, `underline`, `strikethrough`,
+  - [x] HTML helpers `tgforge.utils.html` (DEC-095, DEC-104): `escape(text)`; `bold`, `italic`, `underline`, `strikethrough`,
     `spoiler`, `code`, `pre(text, *, language=None)`, `link(text, url)`, `mention(text, user_id)`,
     `blockquote(text, *, expandable=False)`, `custom_emoji(text, emoji_id)` and `join`; each escapes plain `str`
     arguments and returns the `str` subclass `Html`, which the helpers do not escape again (`bold(italic("<x>"))`

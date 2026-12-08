@@ -33,7 +33,8 @@ gets when it declares a second positional parameter, with ``ctx.state`` / ``ctx.
 ``tgforge.state`` (the storage protocols :class:`~tgforge.state.Storage` / :class:`~tgforge.state.AsyncStorage`,
 :class:`~tgforge.state.MemoryStorage` and :class:`~tgforge.state.SqliteStorage`, and the handles ``bot.state(...)``
 returns, DEC-071, DEC-075) and ``tgforge.state.redis`` (``RedisStorage`` / ``AsyncRedisStorage``, not imported by the
-package: it needs ``pip install "tgforge[redis]"``, DEC-080).
+package: it needs ``pip install "tgforge[redis]"``, DEC-080) and ``tgforge.utils`` (``tgforge.utils.html``: markup for
+``parse_mode="HTML"`` with escaping, DEC-095).
 See https://github.com/riadovsystems/tgforge for the roadmap.
 """
 
@@ -44,6 +45,7 @@ from tgforge import router as router
 from tgforge import state as state
 from tgforge import types as types
 from tgforge import updates as updates
+from tgforge import utils as utils
 from tgforge import webhook as webhook
 from tgforge.bot import AsyncBot, Bot
 from tgforge.input_file import InputFile

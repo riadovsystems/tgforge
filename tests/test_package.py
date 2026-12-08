@@ -42,6 +42,7 @@ PUBLIC_SUBMODULES = {
         "tgforge.state._sqlite",
         "tgforge.state._handle",
     ],
+    "tgforge.utils.html": ["tgforge.utils.html"],
 }
 
 
@@ -50,8 +51,10 @@ def test_top_level_exports_exactly_the_agreed_names() -> None:
     assert tgforge.Bot is tgforge.bot.Bot
     assert tgforge.AsyncBot is tgforge.bot.AsyncBot
     assert tgforge.InputFile is tgforge.input_file.InputFile
-    for name in ("types", "errors", "enums", "updates", "router", "webhook", "context", "state"):
+    for name in ("types", "errors", "enums", "updates", "router", "webhook", "context", "state", "utils"):
         assert getattr(tgforge, name) is importlib.import_module(f"tgforge.{name}")
+    assert tgforge.utils.html is importlib.import_module("tgforge.utils.html")
+    assert tgforge.utils.__all__ == []
 
 
 @pytest.mark.parametrize("module_name", sorted(PUBLIC_SUBMODULES))
