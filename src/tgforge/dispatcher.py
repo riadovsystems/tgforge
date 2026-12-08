@@ -92,6 +92,18 @@ With ``auto_answer_callbacks=True`` (DEC-087, DEC-103), once a ``callback_query`
 (the chain returned or raised, the write-back and the error handler included), an empty ``answerCallbackQuery`` is sent
 unless the query was answered successfully during the update, however it was called (tracked by ``_BotCore._call``).
 No matching handler: nothing is sent. A failed auto-answer is a ``WARNING`` on this module's logger.
+
+With ``collect_albums=True`` (DEC-089, DEC-109) an update whose payload is a ``message``, ``channel_post``,
+``business_message`` or ``guest_message`` with a ``media_group_id`` (an album part) is not dispatched when it arrives:
+``_collect`` holds it per ``(kind, chat id, media_group_id)`` in the bot's ``_Albums``. An album is flushed 1 s after
+its last part arrived (by a timer: a daemon thread on ``Bot``, a task on ``AsyncBot``, running while albums are held),
+at once when its tenth part arrives, and at the graceful shutdown of ``run_polling`` / ``run_webhook``; its parts are
+sorted by ``message_id`` and dispatched once as the first part's update, ``ctx.album`` holding all of them, a handler
+matching only when every part passes its filters. The timer only hands the album over: to the workers of the running
+``run_polling`` / ``run_webhook``, otherwise (``process_update`` in a framework's view) to a thread or task of its own.
+An album completed by the part in hand (the tenth part, or a part arriving after its album's second was up) is
+dispatched right there, by the worker or the ``process_update`` call that received that part. The clock is
+``_album_clock``, looked up at call time so tests can replace it.
 """
 
 from __future__ import annotations
@@ -103,6 +115,7 @@ import inspect
 import logging
 import queue
 import threading
+import time
 from collections.abc import Awaitable, Callable, Coroutine, Iterator, Sequence
 from typing import TYPE_CHECKING, Any, ClassVar, Final, NamedTuple, TypeVar
 
@@ -110,7 +123,7 @@ import msgspec
 
 from tgforge._generated.errors import ServerError, TooManyRequests
 from tgforge._generated.handlers import CHAT_PATHS, SENDER_CHAT_PATHS, USER_PATHS
-from tgforge._generated.types import BotFullInfo, ChatMember, Update
+from tgforge._generated.types import BotFullInfo, ChatMember, Message, Update
 from tgforge._generated.updates import UPDATE_KIND_TYPES, UpdateKind, update_kind_payload
 from tgforge.context import Context
 from tgforge.filters import Check, build_checks, is_async, qualified_name
@@ -196,6 +209,26 @@ _WEBHOOK_PORT: Final = 8080
 _TICK: Final = 0.5
 """Seconds between checks for Ctrl+C while ``Bot.run_polling`` waits for its workers (a bare lock wait may not see it
 on Windows); a wait ends as soon as what it waits for happens, not at the next tick."""
+
+
+_ALBUM_DELAY: Final = 1.0
+"""Seconds an album waits after its last part arrived before it is dispatched (DEC-089)."""
+
+_ALBUM_SIZE: Final = 10
+"""The most parts an album has (Telegram's limit): the tenth part flushes it at once (DEC-089)."""
+
+_ALBUM_KINDS: Final = frozenset(
+    kind for kind, payload in UPDATE_KIND_TYPES.items() if payload is Message and not kind.startswith("edited_")
+)
+"""The update kinds whose album parts are collected: the ``Message`` kinds that are not edits (DEC-089)."""
+
+_AlbumParts = list[tuple[Update, Message]]
+"""The parts of a flushed album, sorted by ``message_id``: each part's update and message."""
+
+
+def _album_clock() -> float:
+    """The clock of album collection, in seconds (DEC-089); looked up at call time so that tests can replace it."""
+    return time.monotonic()
 
 
 # The pauses of run_polling are looked up at call time: tests replace them so that nothing really waits.
@@ -306,13 +339,18 @@ def _first(payload: object, paths: tuple[tuple[str, ...], ...]) -> Any:
     return None
 
 
-def _build_context(bot: Any, update: Update) -> Context[Any]:
-    """The :class:`~tgforge.context.Context` of ``update``: its author and chat from the generated tables (DEC-067)."""
+def _build_context(bot: Any, update: Update, album: list[Message] | None = None) -> Context[Any]:
+    """The :class:`~tgforge.context.Context` of ``update``: its author and chat from the generated tables (DEC-067);
+    ``album`` the parts of a collected album, otherwise ``[message]`` for a message payload (DEC-089)."""
     found = update_kind_payload(update)
     if found is None:  # a kind this version does not know: nothing to read the author from
-        return Context(bot, update, None, None)
+        return Context(bot, update, None, None, None)
     kind, payload = found
-    return Context(bot, update, _first(payload, USER_PATHS.get(kind, ())), _first(payload, CHAT_PATHS.get(kind, ())))
+    if album is None and isinstance(payload, Message):
+        album = [payload]
+    return Context(
+        bot, update, _first(payload, USER_PATHS.get(kind, ())), _first(payload, CHAT_PATHS.get(kind, ())), album
+    )
 
 
 def _state_key_parts(update: Update) -> tuple[int, int] | None:
@@ -360,11 +398,19 @@ class _ContextSlot:
     The session is made on its own when a ``state=`` filter needs it before any ``ctx`` (DEC-077); a ``Context`` built
     later gets that same session, so the record is read once per update."""
 
-    __slots__ = ("_bot", "_context", "_session_class", "_update", "answer_query", "session")
+    __slots__ = ("_bot", "_context", "_session_class", "_update", "album", "answer_query", "session")
 
-    def __init__(self, bot: Any, update: Update, session_class: type[SyncSession] | type[AsyncSession]) -> None:
+    def __init__(
+        self,
+        bot: Any,
+        update: Update,
+        session_class: type[SyncSession] | type[AsyncSession],
+        album: list[Message] | None = None,
+    ) -> None:
         self._bot = bot
         self._update = update
+        # the parts of a collected album, the first one the update's payload (DEC-089); None for a single update
+        self.album = album
         self._session_class = session_class
         self._context: Context[Any] | None = None
         # a SyncSession on Bot, an AsyncSession on AsyncBot: made by get_session(), for a state= check (DEC-077)
@@ -396,7 +442,7 @@ class _ContextSlot:
 
     def get(self) -> Context[Any]:
         if self._context is None:
-            context = _build_context(self._bot, self._update)
+            context = _build_context(self._bot, self._update, self.album)
             context._session = self.get_session()
             self._context = context
         return self._context
@@ -430,6 +476,77 @@ async def _async_error_context(slot: _ContextSlot | None) -> Context[Any] | None
     return context
 
 
+class _PendingAlbum:
+    """The parts of one album received so far, by ``message_id``, and when it is due (DEC-089)."""
+
+    __slots__ = ("deadline", "parts")
+
+    def __init__(self) -> None:
+        self.parts: dict[int, tuple[Update, Message]] = {}
+        self.deadline = 0.0
+
+    def sorted(self) -> _AlbumParts:
+        return [self.parts[message_id] for message_id in sorted(self.parts)]
+
+
+class _Albums:
+    """The album parts a bot holds (DEC-089, DEC-109), shared by the paths that receive updates and the timer.
+
+    :attr:`condition` guards every attribute; :meth:`add`, :meth:`due` and :meth:`next_deadline` are called with it
+    held, and ``Bot``'s timer thread waits on it. ``held`` stops the timer from handing albums over during a graceful
+    shutdown, ``delivering`` counts the timer's hand-overs in progress (``Bot``), and ``timer_running`` tells whether
+    ``Bot``'s timer thread runs. Memory stays bounded by the albums of the last second or so: every album is flushed
+    1 s after its last part, or at its tenth.
+    """
+
+    __slots__ = ("condition", "delivering", "held", "pending", "timer_running")
+
+    def __init__(self) -> None:
+        self.condition = threading.Condition()
+        self.pending: dict[tuple[str, int, str], _PendingAlbum] = {}
+        self.held = False
+        self.delivering = 0
+        self.timer_running = False
+
+    def add(self, key: tuple[str, int, str], update: Update, message: Message, now: float) -> list[_AlbumParts]:
+        """Hold a part; the albums to dispatch at once: the part's album when the part makes ten, and before it the
+        album of the same key whose second was already up (the timer has not flushed it yet: the part starts a new
+        album). A part already held (the same ``message_id``: a webhook request sent again) is kept once."""
+        ready: list[_AlbumParts] = []
+        album = self.pending.get(key)
+        if album is not None and album.deadline <= now:
+            ready.append(self.pending.pop(key).sorted())
+            album = None
+        if album is None:
+            album = self.pending[key] = _PendingAlbum()
+        album.parts.setdefault(message.message_id, (update, message))
+        album.deadline = now + _ALBUM_DELAY
+        if len(album.parts) >= _ALBUM_SIZE:
+            ready.append(self.pending.pop(key).sorted())
+        return ready
+
+    def due(self, now: float) -> list[_AlbumParts]:
+        """Take the albums whose second after the last part is up, oldest first."""
+        keys = [key for key, album in self.pending.items() if album.deadline <= now]
+        return [self.pending.pop(key).sorted() for key in keys]
+
+    def next_deadline(self) -> float | None:
+        """When the next album is due, or ``None`` when none is held."""
+        return min((album.deadline for album in self.pending.values()), default=None)
+
+    def drain(self) -> list[_AlbumParts]:
+        """Take every album held, due or not (a graceful shutdown); takes :attr:`condition` itself."""
+        with self.condition:
+            albums = [album.sorted() for album in self.pending.values()]
+            self.pending.clear()
+        return albums
+
+
+def _album_update(parts: _AlbumParts) -> tuple[Update, list[Message]]:
+    """The update an album is dispatched as (its first part's) and the album's messages."""
+    return parts[0][0], [message for _, message in parts]
+
+
 class _Dispatcher:
     """The registry of handlers by kind, shared by both bots; :meth:`_dispatch` is defined per flavour."""
 
@@ -445,6 +562,9 @@ class _Dispatcher:
         self._polling = False  # run_polling is running (DEC-046)
         self._webhook = False  # run_webhook is running (DEC-065)
         self._webhook_address: tuple[str, int] | None = None  # where run_webhook listens, once bound (tests read it)
+        self._albums = _Albums()  # album parts held until their flush (DEC-089)
+        # where the timer hands a flushed album: the workers' submit while run_polling / run_webhook runs, else None
+        self._album_sink: Callable[[Callable[[], Any]], Any] | None = None
 
     def _check_kind(self, handler: Callable[..., Any], where: str = "", role: str = "handler") -> None:
         """``handler`` is of the kind this bot takes (DEC-041); ``where`` names its router in the error."""
@@ -696,12 +816,30 @@ class _Dispatcher:
         _logger.warning("getUpdates returned only updates without a readable update_id; polling again in %.1f s", delay)
         return delay
 
+    def _collect(self, update: Update) -> list[tuple[Update, list[Message] | None]]:
+        """What to dispatch now for a received ``update`` (DEC-089): ``[(update, None)]``, or for an album part
+        nothing while its album waits, else each album the part completed, as ``(first part's update, parts)``."""
+        found = update_kind_payload(update) if self._collect_albums else None  # type: ignore[attr-defined]  # _BotCore
+        if found is None or found[0] not in _ALBUM_KINDS:
+            return [(update, None)]
+        kind, message = found
+        group = message.media_group_id  # type: ignore[union-attr]  # an _ALBUM_KINDS payload is a Message
+        if group is None:
+            return [(update, None)]
+        albums = self._albums
+        with albums.condition:
+            ready = albums.add((kind, message.chat.id, group), update, message, _album_clock())  # type: ignore[union-attr, arg-type]
+            if albums.pending:
+                self._ensure_album_timer()  # type: ignore[attr-defined]  # per flavour
+        _logger.debug("update %d is a part of album %s, held", update.update_id, group)
+        return [_album_update(parts) for parts in ready]
+
     def _batch_work(self, updates: list[Update]) -> Iterator[tuple[int | None, Callable[[], Any]]]:
         """The work of a ``getUpdates`` batch in order: ``(update_id, dispatch)`` per update, then
         ``(None, report)`` per undecodable update (DEC-060). Calls return ``None`` on ``Bot``, a coroutine on
         ``AsyncBot``.
         """
-        dispatch: Callable[[Update], Any] = self._dispatch  # type: ignore[attr-defined]  # per flavour
+        dispatch: Callable[[Update], Any] = self._receive  # type: ignore[attr-defined]  # per flavour
         report: Callable[..., Any] = self._report  # type: ignore[attr-defined]  # per flavour
         for update in updates:
             yield update.update_id, functools.partial(dispatch, update)
@@ -800,6 +938,13 @@ class _WorkerPool:
         """Return once a worker is free (without taking it)."""
         _acquire(self._slots)
         self._slots.release()
+
+    def wait_idle(self) -> None:
+        """Return once no worker runs a call (all of them free at the same time); the workers stay."""
+        for _ in self._threads:
+            _acquire(self._slots)
+        for _ in self._threads:
+            self._slots.release()
 
     def submit(self, call: Callable[[], object]) -> None:
         """Hand ``call`` to a worker, waiting for a free one."""
@@ -1012,13 +1157,15 @@ class _SyncDispatcher(_Dispatcher):
         from here and ends polling once the handlers in flight are done: ``Unauthorized`` (the token is wrong or
         revoked), ``Conflict`` (another instance is polling, or a webhook is set) and other error answers.
 
+        Album parts are held and each album is handed to the workers once (``collect_albums=True``, DEC-089).
+
         Graceful shutdown (DEC-047): after :meth:`stop_polling` the batch in hand is handed out, a ``getUpdates`` in
         progress is waited for (at most ``timeout`` seconds; what it brings is left for the next run), the handlers in
-        flight run to completion, and a last ``getUpdates(timeout=0)`` confirms the handled updates so they are not
-        delivered again; then this returns. ``KeyboardInterrupt`` (Ctrl+C) does the same without handing out the rest
-        of the batch and is raised afterwards; a second one stops the waiting. A ``KeyboardInterrupt`` or
-        ``SystemExit`` raised by a handler stops polling the same way and is raised here. Running it twice at a time on
-        one bot is a ``RuntimeError``.
+        flight and the albums still held run to completion, and a last ``getUpdates(timeout=0)`` confirms the handled
+        updates so they are not delivered again; then this returns. ``KeyboardInterrupt`` (Ctrl+C) does the same without
+        handing out the rest of the batch and is raised afterwards; a second one stops the waiting. A
+        ``KeyboardInterrupt`` or ``SystemExit`` raised by a handler stops polling the same way and is raised here.
+        Running it twice at a time on one bot is a ``RuntimeError``.
         """
         kinds = self._polling_options(timeout, allowed_updates, workers)
         self._polling_stop.clear()
@@ -1026,12 +1173,14 @@ class _SyncDispatcher(_Dispatcher):
         try:
             offset = _Offset()
             pool = _WorkerPool(workers, self._polling_stop.set)
+            self._album_sink = pool.submit
             interrupt: KeyboardInterrupt | None = None
             try:
                 self._poll(pool, offset, timeout, kinds)
             except KeyboardInterrupt as error:
                 interrupt = error
             finally:
+                self._flush_albums(pool)  # the albums of updates already taken are dispatched before the confirmation
                 pool.join()  # an error raised by polling leaves after the handlers in flight, too
             self._confirm(offset, kinds)
             failure = interrupt or pool.failure
@@ -1039,6 +1188,7 @@ class _SyncDispatcher(_Dispatcher):
                 raise failure
         finally:
             self._polling = False
+            self._release_albums()
 
     def _poll(self, pool: _WorkerPool, offset: _Offset, timeout: int, kinds: list[str]) -> None:
         """The polling loop of :meth:`run_polling`, up to a stop; every update taken is handed to ``pool``."""
@@ -1120,7 +1270,8 @@ class _SyncDispatcher(_Dispatcher):
 
         Graceful shutdown (DEC-047): after :meth:`stop_webhook` the server stops listening, requests still being read
         are dropped and requests waiting for a worker are answered 503 (Telegram sends them again), the handlers in
-        flight run to completion; then this returns. ``KeyboardInterrupt`` (Ctrl+C) does the same and is raised
+        flight and the albums still held (DEC-089) run to completion; then this returns. ``KeyboardInterrupt`` (Ctrl+C)
+        does the same and is raised
         afterwards; a ``KeyboardInterrupt`` or ``SystemExit`` raised by a handler stops the server the same way and is
         raised here. The webhook is not deleted (DEC-048): Telegram keeps the updates until the server is back; call
         ``delete_webhook()`` to switch to polling. Errors of ``setWebhook`` and of binding the port are raised. Running
@@ -1133,6 +1284,7 @@ class _SyncDispatcher(_Dispatcher):
         self._webhook = True
         try:
             pool = _WorkerPool(workers, stop.set)
+            self._album_sink = pool.submit
 
             def accept(body: bytes) -> bool:
                 return not stop.is_set() and pool.offer(functools.partial(self.process_update, body), stop)
@@ -1151,6 +1303,7 @@ class _SyncDispatcher(_Dispatcher):
                 stop.set()  # no update is taken any more, whatever ended the loop
                 if server is not None:
                     server.close()
+                self._flush_albums(pool)
                 pool.join()
             failure = interrupt or pool.failure
             if failure is not None:
@@ -1159,6 +1312,7 @@ class _SyncDispatcher(_Dispatcher):
             self._webhook = False
             self._webhook_stop = None
             self._webhook_address = None
+            self._release_albums()
 
     def stop_webhook(self) -> None:
         """Make a running :meth:`run_webhook` return (DEC-065); callable from a handler or another thread.
@@ -1183,6 +1337,10 @@ class _SyncDispatcher(_Dispatcher):
         (DEC-044), so the view can always answer 200 and Telegram does not send the update again. Any other type of
         ``data`` is a ``TypeError``.
 
+        An album part (``collect_albums=True``, DEC-089) is held and this returns at once; the call that brings the
+        tenth part dispatches the album here, otherwise it is dispatched 1 s after its last part in a thread of its own
+        (or by the workers of :meth:`run_webhook`). Parts that reach other processes are not seen here.
+
         Check the ``X-Telegram-Bot-Api-Secret-Token`` header with :func:`tgforge.webhook.check_secret_token` before
         calling this::
 
@@ -1193,7 +1351,7 @@ class _SyncDispatcher(_Dispatcher):
         """
         update, undecodable = self._webhook_update(data)
         if update is not None:
-            self._dispatch(update)
+            self._receive(update)
         if undecodable is not None:
             self._report(undecodable, update)
 
@@ -1202,12 +1360,88 @@ class _SyncDispatcher(_Dispatcher):
         for _, work in self._batch_work(updates):
             work()
 
-    def _dispatch(self, update: Update) -> bool:
+    def _receive(self, update: Update) -> None:
+        """Dispatch a received ``update``, or hold it as an album part; an album it completes is dispatched here
+        (DEC-089)."""
+        for first, album in self._collect(update):
+            self._dispatch(first, album)
+
+    def _dispatch_parts(self, parts: _AlbumParts) -> None:
+        """Dispatch a flushed album as its first part's update (DEC-089)."""
+        self._dispatch(*_album_update(parts))
+
+    def _ensure_album_timer(self) -> None:
+        """Start the timer thread unless it runs; called with the albums' condition held (DEC-109)."""
+        albums = self._albums
+        if not albums.timer_running:
+            threading.Thread(target=self._album_timer, name="tgforge-albums", daemon=True).start()
+            albums.timer_running = True
+
+    def _album_timer(self) -> None:
+        """The timer thread: hands each album over when it is due; ends when no album is held (DEC-109)."""
+        albums = self._albums
+        condition = albums.condition
+        try:
+            while True:
+                with condition:
+                    while not (ready := [] if albums.held else albums.due(_album_clock())):
+                        deadline = albums.next_deadline()
+                        if deadline is None:  # decided under the condition: a part added next starts a new timer
+                            albums.timer_running = False
+                            return
+                        condition.wait(None if albums.held else max(deadline - _album_clock(), 0.0))
+                    albums.delivering += 1
+                try:
+                    for parts in ready:
+                        self._deliver_album(parts)
+                finally:
+                    with condition:
+                        albums.delivering -= 1
+                        condition.notify_all()
+        except BaseException:  # never expected; the next part held starts a new timer
+            with condition:
+                albums.timer_running = False
+            raise
+
+    def _deliver_album(self, parts: _AlbumParts) -> None:
+        """Hand a due album to the workers of ``run_polling`` / ``run_webhook``, else to a thread of its own."""
+        work = functools.partial(self._dispatch_parts, parts)
+        sink = self._album_sink
+        try:
+            if sink is not None:
+                sink(work)
+            else:
+                threading.Thread(target=work, name="tgforge-album", daemon=True).start()
+        except Exception:
+            _logger.exception("could not hand over the album of %s; it is lost", _which(parts[0][0]))
+
+    def _flush_albums(self, pool: _WorkerPool) -> None:
+        """Graceful shutdown (DEC-089): the timer stops handing albums over, the calls in hand finish (they may still
+        add parts), then every album held is handed to the workers."""
+        albums = self._albums
+        with albums.condition:
+            albums.held = True
+            while albums.delivering:
+                albums.condition.wait(_TICK)
+        pool.wait_idle()
+        for parts in albums.drain():
+            pool.submit(functools.partial(self._dispatch_parts, parts))
+
+    def _release_albums(self) -> None:
+        """After ``run_polling`` / ``run_webhook``: albums go to threads of their own again, the timer runs again."""
+        albums = self._albums
+        with albums.condition:
+            albums.held = False
+            self._album_sink = None
+            albums.condition.notify_all()
+
+    def _dispatch(self, update: Update, album: list[Message] | None = None) -> bool:
         """Pass ``update`` through the middleware to its first matching handler; ``True`` if a handler ran (DEC-043).
 
-        An ``Exception`` escaping the chain goes to the error handler, or is logged (DEC-044); ``False`` then.
+        ``album`` holds the parts of a collected album, ``update`` being the first part's (DEC-089). An ``Exception``
+        escaping the chain goes to the error handler, or is logged (DEC-044); ``False`` then.
         """
-        slot = _ContextSlot(self, update, SyncSession)
+        slot = _ContextSlot(self, update, SyncSession, album)
         try:
             handled = self._run_chain(update, slot)
             if slot.session is not None:
@@ -1280,9 +1514,12 @@ class _SyncDispatcher(_Dispatcher):
         if found is None:
             return False
         kind, payload, handlers = found
+        parts = (payload,) if slot.album is None else slot.album
         for handler in handlers:
             if not all(
-                _sync_result(check.test(slot.get_session() if check.takes_state else payload), check.name)
+                _sync_result(check.test(slot.get_session()), check.name)
+                if check.takes_state
+                else all(_sync_result(check.test(part), check.name) for part in parts)
                 for check in handler.checks
             ):
                 continue
@@ -1300,15 +1537,17 @@ async def _in_own_task(awaitable: Coroutine[Any, Any, None]) -> None:
     await asyncio.ensure_future(awaitable)
 
 
-async def _passes(checks: tuple[Check, ...], payload: Any, slot: _ContextSlot) -> bool:
-    """All ``checks`` pass (``AsyncBot``): tried in order up to the first that fails, awaitable results awaited; a
-    ``state=`` check gets the update's session, read first when it cannot be read lazily (DEC-077)."""
+async def _passes(checks: tuple[Check, ...], parts: Sequence[Any], slot: _ContextSlot) -> bool:
+    """All ``checks`` pass for every one of ``parts`` (the payload, or the parts of an album, DEC-089) on ``AsyncBot``:
+    tried in order up to the first that fails, awaitable results awaited; a ``state=`` check gets the update's session
+    once, read first when it cannot be read lazily (DEC-077)."""
     for check in checks:
-        passed = check.test(await slot.aget_session() if check.takes_state else payload)
-        if inspect.isawaitable(passed):
-            passed = await passed
-        if not passed:
-            return False
+        for part in [await slot.aget_session()] if check.takes_state else parts:
+            passed = check.test(part)
+            if inspect.isawaitable(passed):
+                passed = await passed
+            if not passed:
+                return False
     return True
 
 
@@ -1327,6 +1566,10 @@ class _AsyncDispatcher(_Dispatcher):
         self._webhook_stopping = False  # set by stop_webhook, from any thread (DEC-065)
         self._webhook_stop: asyncio.Event | None = None  # ends run_webhook's wait; made in its loop
         self._webhook_loop: asyncio.AbstractEventLoop | None = None
+        self._album_task: asyncio.Task[None] | None = None  # the timer task while albums are held (DEC-109)
+        self._album_wake = asyncio.Event()  # wakes the timer task; made again with each task
+        self._album_delivery: asyncio.Future[None] | None = None  # the timer's hand-over in progress, done at its end
+        self._album_tasks: set[asyncio.Task[None]] = set()  # albums dispatched outside the workers (process_update)
 
     def _bot_usernames(self) -> frozenset[str] | Awaitable[frozenset[str]]:
         """The bot's lowercased usernames: the cached set, or an awaitable of the one ``get_me()`` (DEC-054)."""
@@ -1368,11 +1611,12 @@ class _AsyncDispatcher(_Dispatcher):
 
         Graceful shutdown (DEC-047): :meth:`stop_polling` interrupts a ``getUpdates`` in progress (what it would have
         brought is left for the next run) or lets the batch in hand be handed out, waits for the handlers in flight and
-        confirms the handled updates with a last ``getUpdates(timeout=0)``; then this returns. Cancelling the task that
-        runs it (``asyncio.run`` does so on Ctrl+C, then raises ``KeyboardInterrupt``) does the same without handing out
-        the rest of the batch and re-raises the cancellation; a second cancellation cancels the handlers in flight. A
-        ``KeyboardInterrupt`` or ``SystemExit`` raised by a handler stops polling the same way and is raised here.
-        Running it twice at a time on one bot is a ``RuntimeError``.
+        the albums still held (DEC-089) and confirms the handled updates with a last ``getUpdates(timeout=0)``; then
+        this returns. Cancelling the task that runs it (``asyncio.run`` does so on Ctrl+C, then raises
+        ``KeyboardInterrupt``) does the same without handing out the rest of the batch and re-raises the cancellation; a
+        second cancellation cancels the handlers in flight. A ``KeyboardInterrupt`` or ``SystemExit`` raised by a
+        handler stops polling the same way and is raised here. Running it twice at a time on one bot is a
+        ``RuntimeError``.
         """
         kinds = self._polling_options(timeout, allowed_updates, workers)
         stop = asyncio.Event()
@@ -1382,13 +1626,14 @@ class _AsyncDispatcher(_Dispatcher):
         try:
             offset = _Offset()
             pool = _AsyncWorkers(workers, self.stop_polling)
+            self._album_sink = pool.submit
             cancelled: asyncio.CancelledError | None = None
             try:
                 await self._poll(pool, offset, timeout, kinds, stop)
             except asyncio.CancelledError as error:
                 cancelled = error
             except BaseException:
-                await _in_own_task(pool.join())  # the error leaves after the handlers in flight
+                await _in_own_task(self._flush_albums(pool))  # the error leaves after the handlers in flight
                 raise
             # A task of its own: the cancelled polling task may be cancelled again (then the handlers are), and the
             # last getUpdates must not inherit its pending cancellation.
@@ -1399,6 +1644,7 @@ class _AsyncDispatcher(_Dispatcher):
         finally:
             self._polling = False
             self._polling_stop = self._polling_loop = None
+            self._release_albums()
 
     async def _poll(
         self, pool: _AsyncWorkers, offset: _Offset, timeout: int, kinds: list[str], stop: asyncio.Event
@@ -1447,8 +1693,9 @@ class _AsyncDispatcher(_Dispatcher):
             stopped.cancel()
 
     async def _finish(self, pool: _AsyncWorkers, offset: _Offset, kinds: list[str]) -> None:
-        """Wait for the handlers in flight, then confirm the updates handed out with a last ``getUpdates``."""
-        await pool.join()
+        """Wait for the handlers in flight and the albums held, then confirm the updates handed out with a last
+        ``getUpdates``."""
+        await self._flush_albums(pool)
         unconfirmed = offset.unconfirmed()
         if unconfirmed is None:
             return
@@ -1516,6 +1763,7 @@ class _AsyncDispatcher(_Dispatcher):
         self._webhook = True
         try:
             pool = _AsyncWorkers(workers, self.stop_webhook)
+            self._album_sink = pool.submit
             connections = _Connections()
             endpoint = _Endpoint(path, secret, self._token)  # type: ignore[attr-defined]  # _BotCore
 
@@ -1555,6 +1803,7 @@ class _AsyncDispatcher(_Dispatcher):
             self._webhook = False
             self._webhook_stop = self._webhook_loop = None
             self._webhook_address = None
+            self._release_albums()
 
     async def _close_webhook(self, server: asyncio.Server, connections: _Connections, pool: _AsyncWorkers) -> None:
         """Stop listening, drop the requests still being read, answer the rest, wait for the handlers in flight."""
@@ -1563,7 +1812,7 @@ class _AsyncDispatcher(_Dispatcher):
             self._webhook_stop.set()
         server.close()
         await connections.close()
-        await pool.join()
+        await self._flush_albums(pool)
 
     def stop_webhook(self) -> None:
         """Make a running :meth:`run_webhook` return (DEC-065); a plain method, callable from a handler, another task
@@ -1593,8 +1842,9 @@ class _AsyncDispatcher(_Dispatcher):
         ``str``), the decoded JSON (a ``dict``) or an :class:`~tgforge.types.Update`; the update goes through
         middleware, the first matching handler and the error handler in the calling task (no workers), and this
         returns when the handler is done. An undecodable body reaches the error handler as an
-        :class:`~tgforge.errors.UndecodableUpdate`; handler exceptions do not leave here. Check the secret header with
-        :func:`tgforge.webhook.check_secret_token` first::
+        :class:`~tgforge.errors.UndecodableUpdate`; handler exceptions do not leave here. An album part is held as on
+        ``Bot`` (DEC-089), its album dispatched by the tenth part's call or, 1 s after the last part, in a task of its
+        own. Check the secret header with :func:`tgforge.webhook.check_secret_token` first::
 
             if not check_secret_token(request.headers.get(SECRET_TOKEN_HEADER), SECRET):
                 return Response(status_code=403)
@@ -1603,7 +1853,7 @@ class _AsyncDispatcher(_Dispatcher):
         """
         update, undecodable = self._webhook_update(data)
         if update is not None:
-            await self._dispatch(update)
+            await self._receive(update)
         if undecodable is not None:
             await self._report(undecodable, update)
 
@@ -1612,12 +1862,88 @@ class _AsyncDispatcher(_Dispatcher):
         for _, work in self._batch_work(updates):
             await work()
 
-    async def _dispatch(self, update: Update) -> bool:
+    async def _receive(self, update: Update) -> None:
+        """Dispatch a received ``update``, or hold it as an album part; an album it completes is dispatched here
+        (DEC-089)."""
+        for first, album in self._collect(update):
+            await self._dispatch(first, album)
+
+    async def _dispatch_parts(self, parts: _AlbumParts) -> None:
+        """Dispatch a flushed album as its first part's update (DEC-089)."""
+        await self._dispatch(*_album_update(parts))
+
+    def _ensure_album_timer(self) -> None:
+        """Start the timer task in the running loop unless one runs there (DEC-109)."""
+        task, loop = self._album_task, asyncio.get_running_loop()
+        if task is not None and not task.done() and task.get_loop() is loop:
+            return
+        self._album_wake = asyncio.Event()
+        self._album_task = loop.create_task(self._album_timer())
+
+    async def _album_timer(self) -> None:
+        """The timer task: hands each album over when it is due; ends when no album is held (DEC-109)."""
+        albums = self._albums
+        wake = self._album_wake
+        while True:
+            with albums.condition:
+                ready = [] if albums.held else albums.due(_album_clock())
+                deadline = albums.next_deadline()
+            if ready:
+                delivery = self._album_delivery = asyncio.get_running_loop().create_future()
+                try:
+                    for parts in ready:
+                        await self._deliver_album(parts)
+                finally:
+                    self._album_delivery = None
+                    delivery.set_result(None)
+                continue
+            if deadline is None:
+                return
+            wake.clear()
+            with contextlib.suppress(TimeoutError):
+                await asyncio.wait_for(wake.wait(), None if albums.held else max(deadline - _album_clock(), 0.0))
+
+    async def _deliver_album(self, parts: _AlbumParts) -> None:
+        """Hand a due album to the workers of ``run_polling`` / ``run_webhook``, else to a task of its own."""
+        work = functools.partial(self._dispatch_parts, parts)
+        sink = self._album_sink
+        if sink is not None:
+            await sink(work)
+        else:
+            task = asyncio.ensure_future(work())
+            self._album_tasks.add(task)
+            task.add_done_callback(self._album_tasks.discard)
+
+    async def _flush_albums(self, pool: _AsyncWorkers) -> None:
+        """Graceful shutdown (DEC-089): the timer stops handing albums over, the handlers in flight finish (they may
+        still add parts), every album held is handed to the workers, and those finish too."""
+        with self._albums.condition:
+            self._albums.held = True
+        delivery = self._album_delivery
+        if delivery is not None:
+            await asyncio.wait((delivery,))
+        await pool.join()
+        for parts in self._albums.drain():
+            await pool.submit(functools.partial(self._dispatch_parts, parts))
+        await pool.join()
+
+    def _release_albums(self) -> None:
+        """After ``run_polling`` / ``run_webhook``: albums go to tasks of their own again, the timer runs again."""
+        with self._albums.condition:
+            self._albums.held = False
+            self._album_sink = None
+        task = self._album_task
+        if task is not None and not task.done():
+            with contextlib.suppress(RuntimeError):  # its loop is closed: nothing to wake
+                task.get_loop().call_soon_threadsafe(self._album_wake.set)
+
+    async def _dispatch(self, update: Update, album: list[Message] | None = None) -> bool:
         """Pass ``update`` through the middleware to its first matching handler; ``True`` if a handler ran (DEC-043).
 
-        An ``Exception`` escaping the chain goes to the error handler, or is logged (DEC-044); ``False`` then.
+        ``album`` holds the parts of a collected album, ``update`` being the first part's (DEC-089). An ``Exception``
+        escaping the chain goes to the error handler, or is logged (DEC-044); ``False`` then.
         """
-        slot = _ContextSlot(self, update, AsyncSession)
+        slot = _ContextSlot(self, update, AsyncSession, album)
         try:
             handled = await self._run_chain(update, slot)
             if slot.session is not None:
@@ -1691,8 +2017,9 @@ class _AsyncDispatcher(_Dispatcher):
         if found is None:
             return False
         kind, payload, handlers = found
+        parts = (payload,) if slot.album is None else slot.album
         for handler in handlers:
-            if not await _passes(handler.checks, payload, slot):
+            if not await _passes(handler.checks, parts, slot):
                 continue
             self._expect_answer_of(kind, payload, slot)
             if handler.takes_ctx:

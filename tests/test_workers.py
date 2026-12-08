@@ -96,20 +96,27 @@ def handler(flavor: Flavor, body: Callable[[Any], None], wait: Callable[[Any], b
 
 @pytest.fixture
 def joining(monkeypatch: pytest.MonkeyPatch) -> threading.Event:
-    """Set when ``run_polling`` starts waiting for the handlers in flight."""
+    """Set when ``run_polling`` starts waiting for the handlers in flight (on ``Bot`` that is ``wait_idle``, before the
+    albums held are handed out, DEC-109, and then ``join``)."""
     event = threading.Event()
     pool_join = tgforge.dispatcher._WorkerPool.join
+    pool_wait_idle = tgforge.dispatcher._WorkerPool.wait_idle
     async_join = tgforge.dispatcher._AsyncWorkers.join
 
     def join(self: Any) -> None:
         event.set()
         pool_join(self)
 
+    def wait_idle(self: Any) -> None:
+        event.set()
+        pool_wait_idle(self)
+
     async def join_async(self: Any) -> None:
         event.set()
         await async_join(self)
 
     monkeypatch.setattr(tgforge.dispatcher._WorkerPool, "join", join)
+    monkeypatch.setattr(tgforge.dispatcher._WorkerPool, "wait_idle", wait_idle)
     monkeypatch.setattr(tgforge.dispatcher._AsyncWorkers, "join", join_async)
     return event
 

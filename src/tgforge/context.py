@@ -35,7 +35,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, Generic, TypeVar
 
 if TYPE_CHECKING:
-    from tgforge._generated.types import Chat, Update, User
+    from tgforge._generated.types import Chat, Message, Update, User
     from tgforge.bot import AsyncBot, Bot
     from tgforge.state._session import _Session
 
@@ -58,13 +58,22 @@ class Context(Generic[_BotT]):
     does not declare ``ctx``. On ``Bot`` the lock is taken only at the first state access.
     """
 
-    __slots__ = ("_bot", "_chat", "_session", "_update", "_user")
+    __slots__ = ("_album", "_bot", "_chat", "_session", "_update", "_user")
 
-    def __init__(self, bot: _BotT, update: Update, user: User | None, chat: Chat | None, /) -> None:
+    def __init__(
+        self,
+        bot: _BotT,
+        update: Update,
+        user: User | None,
+        chat: Chat | None,
+        album: list[Message] | None = None,
+        /,
+    ) -> None:
         self._bot = bot
         self._update = update
         self._user = user
         self._chat = chat
+        self._album = album
         self._session: _Session | None = None  # set by the dispatcher (DEC-076)
 
     @property
@@ -90,6 +99,22 @@ class Context(Generic[_BotT]):
         """The chat the update belongs to: ``chat`` of the payload, or of the message a callback query came from;
         ``None`` when it has none (an inline query, a callback query from an inline message, a poll answer)."""
         return self._chat
+
+    @property
+    def album(self) -> list[Message] | None:
+        """The messages this update stands for (DEC-089): every part of an album, sorted by ``message_id``, when the
+        bot collected one (``collect_albums=True``, the default), the handler's payload being the first part;
+        ``[message]`` for any other message; ``None`` for an update that is not a message (a callback query, a poll).
+
+        Telegram sends each part of an album (a media group) as an update of its own. The bot holds the parts of a
+        ``message``, ``channel_post``, ``business_message`` or ``guest_message`` with a ``media_group_id`` until 1 s
+        passed after the last one (or 10 arrived) and dispatches them once::
+
+            @bot.on_message(content=["photo", "video"])
+            def album(message, context):
+                bot.reply_to(message, f"{len(context.album)} files received")
+        """
+        return self._album
 
     @property
     def state(self) -> str | None:

@@ -2706,7 +2706,7 @@ registration); a defaulted `ctx` meaning "pass it" (above); the author as the fi
 message's `via_bot` or `new_chat_members` would win for some kinds); `ctx.chat` falling back to `InlineQuery.chat_type`
 (a string, not a `Chat`); the tables in `updates.py` (they serve the dispatcher, like `CHAT_TYPE_PATHS`).
 
-→ `Context` gains `album`, the parts of a collected album (DEC-089).
+→ `Context` gains `album`, the parts of a collected album (DEC-089, DEC-109).
 
 ## DEC-074. `tgforge.state`: three-method storage protocols, a versioned JSON record, `MemoryStorage` — `active`
 
@@ -3278,6 +3278,8 @@ way to handle messages, and "every part passes" keeps filters honest for mixed a
 **Rejected.** A separate `@bot.on_album` (a second decorator for the same messages); a filter that sees only the first
 part (a mixed album would reach a photo-only handler); no collection by default (every bot repeats the timer logic).
 
+→ Implemented by DEC-109.
+
 ## DEC-090. `message.start_payload`: a read-only property generated on `Message` — `active`
 
 Maintainer decision (2026-12-08). Refines DEC-034: decoded types may carry read-only properties computed from their
@@ -3829,3 +3831,58 @@ division.
 **Rejected.** Returning an `InlineKeyboardMarkup` (could not be combined with item buttons); a no-op middle button
 without data (impossible: one action required); dropping first/last when they repeat previous/next (layout jumps
 between pages); 0-based pages (the label shows `1/5`).
+
+## DEC-109. Albums: held where a part is received, a timer that only hands over, drained before the shutdown's confirmation — `active`
+
+Orchestrator decision (2026-12-08), item "Album collection on `on_message`" of stage 7. Implements DEC-089.
+
+**Option and kinds.** `collect_albums: bool = True`, keyword-only on both bots (`TypeError` for a non-`bool`), stored
+on `_BotCore`. Collected kinds (`_ALBUM_KINDS`): the kinds whose payload is `Message` and whose name does not start with
+`edited_` — `message`, `channel_post`, `business_message`, `guest_message` at 10.5 — read off `UPDATE_KIND_TYPES`, so a
+new `Message` kind is collected without a hand edit. The key is `(kind, chat.id, media_group_id)`: the kind is added to
+DEC-089's pair so that one dispatch never mixes kinds (the first part's kind picks the handlers).
+
+**Holding (`_Albums`).** One `threading.Condition` guards the parts of every pending album (by `message_id`, so a part
+sent twice — a webhook request Telegram repeats — is kept once) and its deadline, the last arrival plus 1.0 s. The tenth
+part flushes the album at once. A part that finds its album overdue (the timer has not run yet) flushes that album and
+starts a new one: what is grouped depends on the clock, never on thread scheduling. Every album leaves at its deadline
+or tenth part, so memory is bounded by the albums of about the last second.
+
+**Where a part is held.** `_receive(update)` replaces `_dispatch` as the entry point of `_batch_work` (the polling
+workers) and `process_update` (the webhook workers and framework views); `_dispatch(update, album=None)` dispatches one
+update or one album. A part is held by the worker or call that received it, and an album completed by that part (tenth,
+overdue) is dispatched right there: the worker already holds its slot (handing it to its own pool would deadlock with
+`workers=1`), and `process_update` keeps DEC-064's "in the caller's thread". Polling offsets are unchanged (DEC-063):
+a held part counts as taken, and the next `getUpdates` confirms it; holding the offset back would make Telegram send the
+parts again in the same run. As for updates in flight (DEC-063), killing the process loses a held album.
+
+**The timer.** `Bot`: one daemon thread (`tgforge-albums`) per bot, started when a part is held and none runs, waiting on
+the condition until the earliest deadline and ending when nothing is held (decided under the condition, so a part held
+next starts a new one). `AsyncBot`: a task in the running loop with the same lifetime, woken by an `asyncio.Event`. It
+only hands a due album over: to `submit` of the workers of the running `run_polling` / `run_webhook` (bounded by
+`workers`, DEC-063), otherwise — `process_update` in a framework's view, where tgforge has no workers — to a daemon
+thread (`tgforge-album`) or a task of its own. The clock is the module global `_album_clock` (tests replace it).
+
+**Shutdown.** On every exit of `run_polling` / `run_webhook` (stop, Ctrl+C, an error ending polling), before the
+workers are joined: the timer is held (no more hand-overs; one in progress is waited for), the workers finish what they
+run (`_WorkerPool.wait_idle`, `_AsyncWorkers.join`; they may still hold parts), every album held is handed to them, and
+they finish. Then DEC-063's confirming `getUpdates` runs, so a clean stop confirms only handled albums. Afterwards the
+timer is released and hands albums to threads or tasks again. A bare `process_update` has no shutdown hook: an album
+still held when the process exits (or its event loop closes) is lost, at most a second after its last part.
+
+**Dispatch.** The album goes through middleware once, as the first part's update. Filters are tried check by check,
+each over every part before the next check (the cheap ones reject a mixed album before `func=` sees a part), a `state=`
+check once (it reads the session, not a part). `admin_only=` therefore asks once per part (at most 10, same chat and
+user); accepted rather than giving filters a "per author" flag. `Context` takes the parts as a fifth positional argument
+(default `None`); `ctx.album` is the parts, `[message]` for any other `Message` payload (edited, not collected,
+`collect_albums=False`) and `None` for other kinds. Errors reach `on_error` with the first part's update.
+
+**Tests.** A fake `_album_clock`; `advance` moves it, wakes the timer and waits until no album is due and no hand-over
+is in progress (the condition on `Bot`, a loop of `asyncio.sleep(0)` on `AsyncBot`), then for the albums' threads or
+tasks. No real sleep.
+
+**Rejected.** The timer running handlers itself (a slow handler would delay every other album's flush); the last
+`process_update` call waiting out the second and dispatching (a single-threaded web server would never see the next
+part in time, splitting every album); collecting in the polling thread only (`process_update` would need a second
+path); holding the polling offset for held parts (redelivery within the run, duplicates); a sweep of stale albums
+(every album already has a deadline).

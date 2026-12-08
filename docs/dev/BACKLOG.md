@@ -544,7 +544,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     back with the existing `prefix=` filter, and `page_of(items, number, *, per_page)` slicing a sequence. Verified by
     unit tests: first, middle, last page, one page only (no row), an out-of-range page rejected, the data of each
     button, a dispatch test with `prefix=` reaching the handler.
-  - [ ] Album collection on `on_message` (DEC-089): `collect_albums=True` on both bots. Messages of the non-edited
+  - [x] Album collection on `on_message` (DEC-089, DEC-109): `collect_albums=True` on both bots. Messages of the non-edited
     `Message` kinds with a `media_group_id` are collected per `(chat_id, media_group_id)` before dispatch: flushed 1.0 s
     after the last part arrived, at once at 10 parts, and at graceful shutdown (DEC-063); sorted by `message_id`; then
     dispatched once through middleware and handlers as the first part's update: the handler's payload is the first

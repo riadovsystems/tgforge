@@ -73,6 +73,9 @@ entities), each part one call with the defaults, limiter and retries (DEC-088, D
 ``auto_answer_callbacks=True`` (the default) sends an empty ``answerCallbackQuery`` after a matched handler of a
 callback query that did not answer it; no matching handler, nothing is sent (DEC-087).
 
+``collect_albums=True`` (the default) holds the parts of an album (messages with a ``media_group_id``) and dispatches
+them once, the first part as the payload and all of them in ``context.album`` (DEC-089, :mod:`tgforge.dispatcher`).
+
 The token is in every request URL, so it is kept out of what leaves the bot: exception messages and the ``request`` of
 chained ``httpx`` errors, and the ``httpx`` / ``httpcore`` log records (:func:`tgforge.transport.protect_token`). The
 library never returns or logs a URL that contains the token (DEC-032).
@@ -536,6 +539,7 @@ class _BotCore:
         rate_limit: bool,
         safe_edits: bool,
         auto_answer_callbacks: bool,
+        collect_albums: bool,
         defaults: dict[str, Any],
     ) -> None:
         if client is not None and transport is not None:
@@ -571,7 +575,10 @@ class _BotCore:
         self._rate_limit = rate_limit
         self._rate_limiter = _RateLimiter()
         self._safe_edits = safe_edits
+        if not isinstance(collect_albums, bool):
+            raise TypeError(f"collect_albums= must be a bool, not {type(collect_albums).__name__}")
         self._auto_answer_callbacks = auto_answer_callbacks
+        self._collect_albums = collect_albums
         # callback query id -> answered, for the queries whose handler is running (DEC-087, DEC-103)
         self._pending_answers: dict[str, bool] = {}
         self._pending_answers_lock = threading.Lock()
@@ -1004,6 +1011,19 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
         def track(callback_query):
             bot.edit_text(callback_query.message, text="Tracking")  # answered after the handler
 
+    ``collect_albums=True`` (the default) handles an album once (DEC-089): Telegram sends each part of an album as an
+    update of its own, and the bot holds the parts of a message, channel post, business or guest message that carry a
+    ``media_group_id`` until 1 second passed after the last one arrived (or the tenth, Telegram's maximum, arrived, or
+    polling or the webhook server stops), sorts them by ``message_id`` and dispatches them as one update: the first
+    part's, through middleware and the first handler whose filters pass for every part. The handler gets the first part
+    and, when it declares the context, all of them in ``context.album`` (``[message]`` for a message outside an album).
+    Edited messages are not collected. Parts that reach different processes (several webhook servers behind a load
+    balancer) are collected apart; ``collect_albums=False`` dispatches every part on its own::
+
+        @bot.on_message(content="photo")  # every part is a photo
+        def photos(message, context):
+            bot.reply_to(message, f"{len(context.album)} photos")
+
     ``storage=`` keeps the state of :meth:`state` (a new :class:`~tgforge.state.MemoryStorage` by default); it takes a
     sync :class:`~tgforge.state.Storage` only, an :class:`~tgforge.state.AsyncStorage` is for :class:`AsyncBot`.
 
@@ -1038,6 +1058,7 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
         rate_limit: bool = False,
         safe_edits: bool = True,
         auto_answer_callbacks: bool = True,
+        collect_albums: bool = True,
         storage: Storage | None = None,
         parse_mode: str | None = None,
         link_preview: bool | None = None,
@@ -1058,6 +1079,7 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
             rate_limit=rate_limit,
             safe_edits=safe_edits,
             auto_answer_callbacks=auto_answer_callbacks,
+            collect_albums=collect_albums,
             defaults=_bot_defaults(
                 parse_mode, link_preview, link_preview_options, protect_content, disable_notification
             ),
@@ -1175,7 +1197,7 @@ class AsyncBot(_BotCore, _AsyncDispatcher, AsyncMethods, AsyncHandlers):
     pausing with ``asyncio.sleep``. ``rate_limit=True`` paces message sends exactly as on :class:`Bot`, the waiting task
     sleeping with ``asyncio.sleep`` (other tasks run meanwhile). ``safe_edits=`` and ``edit_text(..., fallback="send")``
     work as on :class:`Bot` (DEC-086), and so does ``auto_answer_callbacks=`` (DEC-087), the answer awaited after the
-    handler.
+    handler. ``collect_albums=`` collects albums as on :class:`Bot` (DEC-089), the timer a task in the event loop.
 
     ``storage=`` takes an :class:`~tgforge.state.AsyncStorage`, called in the event loop, or a sync
     :class:`~tgforge.state.Storage`, called in a worker thread (``asyncio.to_thread``) unless it declares itself
@@ -1205,6 +1227,7 @@ class AsyncBot(_BotCore, _AsyncDispatcher, AsyncMethods, AsyncHandlers):
         rate_limit: bool = False,
         safe_edits: bool = True,
         auto_answer_callbacks: bool = True,
+        collect_albums: bool = True,
         storage: AsyncStorage | Storage | None = None,
         parse_mode: str | None = None,
         link_preview: bool | None = None,
@@ -1225,6 +1248,7 @@ class AsyncBot(_BotCore, _AsyncDispatcher, AsyncMethods, AsyncHandlers):
             rate_limit=rate_limit,
             safe_edits=safe_edits,
             auto_answer_callbacks=auto_answer_callbacks,
+            collect_albums=collect_albums,
             defaults=_bot_defaults(
                 parse_mode, link_preview, link_preview_options, protect_content, disable_notification
             ),
