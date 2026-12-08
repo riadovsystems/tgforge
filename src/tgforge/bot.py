@@ -195,14 +195,15 @@ class _RateLimiter:
 
     Each chat, and each group or channel, is a GCRA ("virtual scheduling") bucket: a key's *theoretical arrival time*
     moves ``interval`` later per message, and a message may go once it is at most ``(burst - 1) * interval`` ahead of
-    the clock. The bot-wide limit is a sorted list of the booked moments of the last second and the future: a message
-    takes the earliest moment its chat allows at which every one-second window around it still has room, so a backlog
-    in one chat never delays another chat. :meth:`reserve` books that moment and returns how long to wait; the caller
-    waits outside the lock (``time.sleep`` or ``asyncio.sleep``), so waiting holds nothing others need, and callers
-    from many threads or tasks are booked one after another. The lock is held only to book (no I/O, no await), so it
-    is a ``threading.Lock`` on both bots. A booked moment is not given back if the caller then gives up (a task
-    cancelled while waiting): the limiter errs on the slow side. Chats idle again are forgotten, so memory follows the
-    chats active in the last seconds, not every chat ever seen. Nothing is shared between processes.
+    the clock. The bot-wide limit is a sorted list of the booked moments of the last second and the future, with the
+    open intervals that full one-second windows block: a message takes the earliest moment its chat allows at which
+    every one-second window around it still has room, so a backlog in one chat never delays another chat.
+    :meth:`reserve` books that moment and returns how long to wait; the caller waits outside the lock (``time.sleep``
+    or ``asyncio.sleep``), so waiting holds nothing others need, and callers from many threads or tasks are booked one
+    after another. The lock is held only to book (no I/O, no await, ``O(log n)``), so it is a ``threading.Lock`` on
+    both bots. A booked moment is not given back if the caller then gives up (a task cancelled while waiting): the
+    limiter errs on the slow side. Chats idle again are forgotten, so memory follows the chats active in the last
+    seconds, not every chat ever seen. Nothing is shared between processes.
     """
 
     def __init__(self, clock: Any = None) -> None:
@@ -210,6 +211,8 @@ class _RateLimiter:
         self._lock = threading.Lock()
         self._next: dict[tuple[str, int | str], float] = {}
         self._booked: list[float] = []
+        self._blocked_lows: list[float] = []
+        self._blocked_highs: list[float] = []
         self._prune_at = _PRUNE_AT
 
     def reserve(self, chat_id: object) -> float:
@@ -235,25 +238,43 @@ class _RateLimiter:
 
     def _bot_moment(self, now: float, start: float) -> float:
         """Books and returns the earliest moment from ``start`` on at which no window ``[s, s + 1)`` holding it has
-        :data:`_BOT_PER_SECOND` booked messages yet.
+        :data:`_BOT_PER_SECOND` booked messages yet, in ``O(log n)`` plus the list inserts (DEC-101).
 
-        A window holding ``t`` starts in ``(t - 1, t]``; its count only drops when its start passes a booked moment, so
-        the fullest such window starts at ``t`` or at a booked moment in ``(t - 1, t]``. A full window moves the answer
-        to one second after its start, so the candidates are ``start`` and ``x + 1`` for each booked ``x``.
+        A window holding ``t`` starts in ``(t - 1, t]``. It is full exactly when it holds ``_BOT_PER_SECOND``
+        consecutive booked moments ``x[i] … x[i + 29]`` with ``x[i + 29] - x[i] < 1``, and such a run lies in some
+        window holding ``t`` exactly when ``x[i + 29] - 1 < t < x[i] + 1``. So every full run blocks one open interval
+        of moments; the limiter keeps the union of those intervals, merged where they overlap (intervals that only
+        touch stay apart: their common end is free). The answer is ``start``, or the end of the blocked interval that
+        holds it. Booking a moment can only make the runs that contain it full, so at most ``_BOT_PER_SECOND``
+        intervals are added per booking.
         """
-        booked = self._booked
-        del booked[: bisect.bisect_right(booked, now - _BOT_WINDOW)]  # no window holding a moment >= now sees them
-        candidates = [start] + [x + _BOT_WINDOW for x in booked if x + _BOT_WINDOW > start]
-        for moment in candidates:
-            first = bisect.bisect_right(booked, moment - _BOT_WINDOW)
-            starts = [moment, *booked[first : bisect.bisect_right(booked, moment)]]
-            if all(
-                bisect.bisect_left(booked, s + _BOT_WINDOW) - bisect.bisect_left(booked, s) < _BOT_PER_SECOND
-                for s in starts
-            ):
-                bisect.insort(booked, moment)
-                return moment
-        raise AssertionError("unreachable: the moment after the last booking always has room")  # pragma: no cover
+        booked, lows, highs = self._booked, self._blocked_lows, self._blocked_highs
+        # Nothing at or before now - 1 is in a window holding a moment >= now, and no interval ending by now matters.
+        del booked[: bisect.bisect_right(booked, now - _BOT_WINDOW)]
+        gone = bisect.bisect_right(highs, now)
+        del lows[:gone], highs[:gone]
+        moment = start
+        index = bisect.bisect_right(highs, moment)  # the first interval ending after the moment
+        if index < len(lows) and lows[index] < moment:
+            moment = highs[index]  # the next interval starts at or after this end: merged ones never touch inside
+        position = bisect.bisect_right(booked, moment)
+        booked.insert(position, moment)
+        run = _BOT_PER_SECOND - 1
+        for first in range(max(0, position - run), min(position, len(booked) - 1 - run) + 1):
+            if booked[first + run] < booked[first] + _BOT_WINDOW:  # not a difference: x + 1 - x may be < 1
+                self._block(booked[first + run] - _BOT_WINDOW, booked[first] + _BOT_WINDOW)
+        return moment
+
+    def _block(self, low: float, high: float) -> None:
+        """Adds the open interval ``(low, high)`` to the blocked ones, merging those it overlaps."""
+        lows, highs = self._blocked_lows, self._blocked_highs
+        first = bisect.bisect_right(highs, low)  # intervals ending after low …
+        last = bisect.bisect_left(lows, high, lo=first)  # … and starting before high overlap it
+        if first < last:
+            low = min(low, lows[first])
+            high = max(high, highs[last - 1])
+        lows[first:last] = [low]
+        highs[first:last] = [high]
 
 
 class _Envelope(msgspec.Struct):

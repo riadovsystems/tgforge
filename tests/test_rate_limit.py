@@ -7,9 +7,12 @@ each pause, the concurrent ones keep it still and check the moments the limiter 
 from __future__ import annotations
 
 import asyncio
+import bisect
 import contextvars
 import json
+import random
 import threading
+import time
 from pathlib import Path
 from typing import Any
 
@@ -291,6 +294,77 @@ def test_out_of_order_bookings_never_exceed_the_bot_limit() -> None:
         moments.append(clock.now + limiter.reserve(chat) - 1000.0)
         clock.now += 0.01
     assert most_in_window(moments, 1.0) <= 30
+
+
+def reference_bot_moment(limiter: _RateLimiter, now: float, start: float) -> float:
+    """The bot-wide booking by brute force: every candidate moment (``start``, ``x + 1``) checked window by window."""
+    booked = limiter._booked
+    del booked[: bisect.bisect_right(booked, now - 1.0)]
+    for moment in [start] + [x + 1.0 for x in booked if x + 1.0 > start]:
+        first = bisect.bisect_right(booked, moment - 1.0)
+        starts = [moment, *booked[first : bisect.bisect_right(booked, moment)]]
+        if all(bisect.bisect_left(booked, s + 1.0) - bisect.bisect_left(booked, s) < 30 for s in starts):
+            bisect.insort(booked, moment)
+            return moment
+    raise AssertionError("no moment found")
+
+
+def fullest_window(moments: list[float], window: float) -> int:
+    ordered = sorted(moments)
+    return max(bisect.bisect_left(ordered, t + window - EPSILON) - i for i, t in enumerate(ordered))
+
+
+RANDOM_CHATS: list[Any] = [-1, -2, -3, 1, 2, 3, "-1", "@group", None, *range(10, 60)]
+
+
+def random_moments(seed: int, steps: Any, monkeypatch: pytest.MonkeyPatch, reference: bool) -> list[Any]:
+    rng = random.Random(seed)  # noqa: S311 (reproducible test data)
+    clock = Clock()
+    limiter = _RateLimiter(clock)
+    if reference:
+        monkeypatch.setattr(limiter, "_bot_moment", lambda now, start: reference_bot_moment(limiter, now, start))
+    booked = []
+    for _ in range(1500):
+        clock.now += steps(rng)
+        chat = rng.choice(RANDOM_CHATS)
+        booked.append((chat, clock.now + limiter.reserve(chat)))
+    return booked
+
+
+@pytest.mark.parametrize("seed", range(5))
+def test_bot_wide_booking_matches_brute_force(monkeypatch: pytest.MonkeyPatch, seed: int) -> None:
+    # Moments in 1/1024 s and a group interval of 4 s keep the float arithmetic exact, so both must agree exactly.
+    monkeypatch.setattr(bot_module, "_GROUP_LIMIT", bot_module._Limit(4.0, 3))
+
+    def steps(rng: random.Random) -> float:
+        return rng.randint(0, 10) / 1024
+
+    fast = random_moments(seed, steps, monkeypatch, reference=False)
+    slow = random_moments(seed, steps, monkeypatch, reference=True)
+    assert fast == slow
+
+
+@pytest.mark.parametrize("seed", range(5))
+def test_random_senders_never_exceed_the_limits(monkeypatch: pytest.MonkeyPatch, seed: int) -> None:
+    booked = random_moments(seed, lambda rng: rng.random() * 0.01, monkeypatch, reference=False)
+    moments = [moment for _, moment in booked]
+    assert fullest_window(moments, 1.0) <= 30
+    assert max(moments) - 1000.0 > 30.0  # the limits held senders back
+    for chat in {-1, -2, -3, 1, 2, 3, "@group", *range(10, 60)}:
+        times = [moment for c, moment in booked if c == chat or (chat == -1 and c == "-1")]
+        if times:
+            assert fullest_window(times, 1.0) <= 1
+            if isinstance(chat, str) or chat < 0:
+                assert fullest_window(times, 60.0) <= 20
+
+
+def test_booking_stays_fast_under_a_backlog() -> None:
+    limiter = _RateLimiter(Clock())
+    began = time.perf_counter()
+    delays = [limiter.reserve(chat) for chat in range(1, 10_001)]  # a mass send, all booked at once
+    elapsed = time.perf_counter() - began
+    assert delays[-1] == pytest.approx(10_000 // 30)
+    assert elapsed < 2.0
 
 
 # --- the generated table ------------------------------------------------------------------------------------------

@@ -3554,10 +3554,16 @@ channel.
 **Bot-wide window, not a bucket.** A single bot-wide next-free time would book every message after the latest one, so a
 backlog in one group (booked up to minutes ahead) would push every other chat behind it. The limiter keeps the sorted
 moments booked in the last second and the future instead, and a message takes the earliest moment, from the one its
-chat allows on, at which every one-second window holding it has room. Only `start` and `x + 1` for a booked `x` can be
-that moment (a full window stops being in the way one second after its start), and the fullest window holding `t`
-starts at `t` or at a booked moment in `(t - 1, t]`, so a candidate is checked with a few bisections. Moments older
-than a second are dropped on every booking; the list holds at most the last second plus the future backlog.
+chat allows on, at which every one-second window `[s, s + 1)` holding it has room. Such a window is full exactly when it
+holds 30 consecutive booked moments `x[i] … x[i + 29]` with `x[i + 29] < x[i] + 1`, and that run lies in a window
+holding `t` exactly when `x[i + 29] - 1 < t < x[i] + 1`. So each full run blocks one open interval; the limiter keeps
+their union as sorted, merged intervals (intervals that only touch stay apart: the common end is free). The answer is
+`start`, or the end of the blocked interval holding it: one bisection. A new moment can only fill the at most 30 runs
+that contain it, so a booking adds at most 30 intervals. Each booking costs `O(log n)` plus list inserts, so a mass
+send of 10 000 messages books in milliseconds (the first version tried every `x + 1` from `start` on: quadratic, 19 s
+for 6000 back-to-back sends, under the lock and in the event loop). Run ends are compared as `x[i + 29] < x[i] + 1`,
+not as a difference: `(x + 1) - x` may round below 1. Moments older than a second and intervals ending by now are
+dropped on every booking. A test checks the result against a brute-force search in exact (dyadic) arithmetic.
 
 **Algorithm per key.** GCRA ("virtual scheduling"): a key keeps the moment it is next free; a message may go when that
 moment is at most `(burst - 1) * interval` ahead, and moves it `interval` later. A message is booked at the earliest
