@@ -65,6 +65,9 @@ second across the bot (DEC-085, DEC-101). It does not coordinate several process
 ``edit_text(..., fallback="send")`` sends the text as a new message when the message is gone or cannot be edited
 (DEC-086). The generated ``edit_message_*`` methods are never changed.
 
+``auto_answer_callbacks=True`` (the default) sends an empty ``answerCallbackQuery`` after a matched handler of a
+callback query that did not answer it; no matching handler, nothing is sent (DEC-087).
+
 The token is in every request URL, so it is kept out of what leaves the bot: exception messages and the ``request`` of
 chained ``httpx`` errors, and the ``httpx`` / ``httpcore`` log records (:func:`tgforge.transport.protect_token`). The
 library never returns or logs a URL that contains the token (DEC-032).
@@ -510,6 +513,7 @@ class _BotCore:
         max_retry_after: float,
         rate_limit: bool,
         safe_edits: bool,
+        auto_answer_callbacks: bool,
         defaults: dict[str, Any],
     ) -> None:
         if client is not None and transport is not None:
@@ -536,6 +540,8 @@ class _BotCore:
             raise TypeError(f"rate_limit= must be a bool, not {type(rate_limit).__name__}")
         if not isinstance(safe_edits, bool):
             raise TypeError(f"safe_edits= must be a bool, not {type(safe_edits).__name__}")
+        if not isinstance(auto_answer_callbacks, bool):
+            raise TypeError(f"auto_answer_callbacks= must be a bool, not {type(auto_answer_callbacks).__name__}")
         self._connect_retries = connect_retries
         self._connect_backoff = float(connect_backoff)
         self._flood_retries = flood_retries
@@ -543,6 +549,10 @@ class _BotCore:
         self._rate_limit = rate_limit
         self._rate_limiter = _RateLimiter()
         self._safe_edits = safe_edits
+        self._auto_answer_callbacks = auto_answer_callbacks
+        # callback query id -> answered, for the queries whose handler is running (DEC-087, DEC-103)
+        self._pending_answers: dict[str, bool] = {}
+        self._pending_answers_lock = threading.Lock()
         self._defaults = defaults
         self._nested_defaults = {name: value for name, value in defaults.items() if name in _NESTED_DEFAULTS}
         self._bot_id = _bot_id(token)
@@ -555,6 +565,26 @@ class _BotCore:
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}(base_url={self._base_url!r})"
+
+    def _expect_answer(self, query_id: str) -> None:
+        """Track ``query_id`` while its handler runs: a successful ``answerCallbackQuery`` for it marks it answered."""
+        with self._pending_answers_lock:
+            self._pending_answers[query_id] = False
+
+    def _take_answer(self, query_id: str) -> bool:
+        """Stop tracking ``query_id``; whether it was answered meanwhile (DEC-087)."""
+        with self._pending_answers_lock:
+            return self._pending_answers.pop(query_id, False)
+
+    def _note_answer(self, method: str, params: dict[str, Any]) -> None:
+        """Mark a tracked callback query answered after a successful ``answerCallbackQuery`` (any way of calling it)."""
+        if method != "answerCallbackQuery" or not self._pending_answers:
+            return
+        query_id = params.get("callback_query_id")
+        if isinstance(query_id, str):
+            with self._pending_answers_lock:
+                if query_id in self._pending_answers:
+                    self._pending_answers[query_id] = True
 
     @property
     def data(self) -> dict[str, Any]:
@@ -881,6 +911,17 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
     ``MessageToEditNotFound`` or ``MessageCantBeEdited``, and returns it. The generated ``edit_message_*`` methods
     always raise (DEC-086).
 
+    ``auto_answer_callbacks=True`` (the default) stops the button's loading spinner for you: when a handler matched a
+    callback query and finished (returned or raised, the error handler included) without answering it (by
+    :meth:`answer_callback`, :meth:`answer_callback_query` or :meth:`call`), the bot sends an empty
+    ``answerCallbackQuery``. A handler that answers keeps its own ``text=`` / ``show_alert=``; a callback query that
+    no handler matched gets no answer. A failed automatic answer is a ``WARNING`` on the ``tgforge.dispatcher`` logger,
+    never raised or sent to ``on_error``. ``auto_answer_callbacks=False`` switches it off (DEC-087)::
+
+        @bot.on_callback_query(data="track")
+        def track(callback_query):
+            bot.edit_text(callback_query.message, text="Tracking")  # answered after the handler
+
     ``storage=`` keeps the state of :meth:`state` (a new :class:`~tgforge.state.MemoryStorage` by default); it takes a
     sync :class:`~tgforge.state.Storage` only, an :class:`~tgforge.state.AsyncStorage` is for :class:`AsyncBot`.
 
@@ -914,6 +955,7 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
         max_retry_after: float = DEFAULT_MAX_RETRY_AFTER,
         rate_limit: bool = False,
         safe_edits: bool = True,
+        auto_answer_callbacks: bool = True,
         storage: Storage | None = None,
         parse_mode: str | None = None,
         link_preview: bool | None = None,
@@ -933,6 +975,7 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
             max_retry_after=max_retry_after,
             rate_limit=rate_limit,
             safe_edits=safe_edits,
+            auto_answer_callbacks=auto_answer_callbacks,
             defaults=_bot_defaults(
                 parse_mode, link_preview, link_preview_options, protect_content, disable_notification
             ),
@@ -968,12 +1011,15 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
         while True:
             response = self._send(method, request)
             try:
-                return self._parse(method, response, return_type)
+                result = self._parse(method, response, return_type)
             except TooManyRequests as exc:
                 retry += 1
                 delay = self._flood_delay(method, exc, retry)
                 if delay is None:
                     raise
+            else:
+                self._note_answer(method, params)
+                return result
             _sleep(delay)
 
     def _send(self, method: str, request: httpx.Request) -> httpx.Response:
@@ -1041,7 +1087,8 @@ class AsyncBot(_BotCore, _AsyncDispatcher, AsyncMethods, AsyncHandlers):
     on :class:`Bot` (``flood_retries=``, ``max_retry_after=``, DEC-085; not ``getUpdates``, never a ``ServerError``),
     pausing with ``asyncio.sleep``. ``rate_limit=True`` paces message sends exactly as on :class:`Bot`, the waiting task
     sleeping with ``asyncio.sleep`` (other tasks run meanwhile). ``safe_edits=`` and ``edit_text(..., fallback="send")``
-    work as on :class:`Bot` (DEC-086).
+    work as on :class:`Bot` (DEC-086), and so does ``auto_answer_callbacks=`` (DEC-087), the answer awaited after the
+    handler.
 
     ``storage=`` takes an :class:`~tgforge.state.AsyncStorage`, called in the event loop, or a sync
     :class:`~tgforge.state.Storage`, called in a worker thread (``asyncio.to_thread``) unless it declares itself
@@ -1070,6 +1117,7 @@ class AsyncBot(_BotCore, _AsyncDispatcher, AsyncMethods, AsyncHandlers):
         max_retry_after: float = DEFAULT_MAX_RETRY_AFTER,
         rate_limit: bool = False,
         safe_edits: bool = True,
+        auto_answer_callbacks: bool = True,
         storage: AsyncStorage | Storage | None = None,
         parse_mode: str | None = None,
         link_preview: bool | None = None,
@@ -1089,6 +1137,7 @@ class AsyncBot(_BotCore, _AsyncDispatcher, AsyncMethods, AsyncHandlers):
             max_retry_after=max_retry_after,
             rate_limit=rate_limit,
             safe_edits=safe_edits,
+            auto_answer_callbacks=auto_answer_callbacks,
             defaults=_bot_defaults(
                 parse_mode, link_preview, link_preview_options, protect_content, disable_notification
             ),
@@ -1124,12 +1173,15 @@ class AsyncBot(_BotCore, _AsyncDispatcher, AsyncMethods, AsyncHandlers):
         while True:
             response = await self._send(method, request)
             try:
-                return self._parse(method, response, return_type)
+                result = self._parse(method, response, return_type)
             except TooManyRequests as exc:
                 retry += 1
                 delay = self._flood_delay(method, exc, retry)
                 if delay is None:
                     raise
+            else:
+                self._note_answer(method, params)
+                return result
             await _async_sleep(delay)
 
     async def _send(self, method: str, request: httpx.Request) -> httpx.Response:

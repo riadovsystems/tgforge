@@ -102,6 +102,21 @@ def record_errors(bot: Bot | AsyncBot) -> list[tuple[Exception, Any]]:
     return reported
 
 
+@pytest.fixture(autouse=True)
+def no_network(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Tests never touch the network: a bot made without ``transport=`` / ``client=`` that sends a request fails."""
+
+    def refuse(self: Any, request: httpx.Request) -> httpx.Response:
+        raise RuntimeError(f"a test sent {request.method} {request.url.path.rsplit('/', 1)[-1]} to the network")
+
+    async def async_refuse(self: Any, request: httpx.Request) -> httpx.Response:
+        refuse(self, request)
+        raise AssertionError  # unreachable
+
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", refuse)
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", async_refuse)
+
+
 @pytest.fixture(params=[Bot, AsyncBot], ids=["Bot", "AsyncBot"])
 def flavor(request: pytest.FixtureRequest) -> Flavor:
     return Flavor(request.param)

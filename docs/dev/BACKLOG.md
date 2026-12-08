@@ -492,7 +492,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `safe_edits=False`, any other error raised, `fallback="send"` on a deleted message sending once with `parse_mode` /
     `reply_markup` carried over, no fallback without the argument, `fallback` absent from the other edit shortcuts, the
     shortcut-signature test of stage 4, the reproducibility test.
-  - [ ] Auto-answered callback queries (DEC-087): `auto_answer_callbacks=True` on both bots. When a handler matched a
+  - [x] Auto-answered callback queries (DEC-087, DEC-103): `auto_answer_callbacks=True` on both bots. When a handler matched a
     `callback_query` update and its chain ended (returned or raised), the bot sends an empty `answerCallbackQuery`
     unless the query was answered during the update (`answer_callback`, the generated method or
     `call("answerCallbackQuery", …)`: tracked in `_call` by query id, thread- and task-safe, cleared per update). No

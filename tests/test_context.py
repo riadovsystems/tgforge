@@ -40,7 +40,7 @@ def _sample(name: str) -> Update:
 
 @pytest.fixture
 def bot(flavor: Flavor) -> Iterator[Bot | AsyncBot]:
-    made = flavor.make()
+    made = flavor.make(auto_answer_callbacks=False)  # dispatch only: no automatic answers (DEC-087)
     yield made
     flavor.close(made)
 
@@ -114,7 +114,7 @@ def test_one_and_two_argument_handlers_over_recorded_samples(flavor: Flavor, bot
     seen: list[tuple[Any, ...]] = []
     register(bot, kind, of_kind(flavor, lambda payload, ctx: seen.append((payload, ctx))))
     assert dispatch(bot, update) is True
-    other = flavor.make()
+    other = flavor.make(auto_answer_callbacks=False)
     register(other, kind, of_kind(flavor, lambda payload: seen.append((payload,))))
     assert dispatch(other, update) is True
     flavor.close(other)

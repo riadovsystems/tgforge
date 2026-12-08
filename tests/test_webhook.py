@@ -54,7 +54,7 @@ def _forms(name: str) -> dict[str, Any]:
 
 @pytest.fixture
 def bot(flavor: Flavor) -> Iterator[Bot | AsyncBot]:
-    made = flavor.make()
+    made = flavor.make(auto_answer_callbacks=False)  # dispatch only: no automatic answers (DEC-087)
     yield made
     flavor.close(made)
 
@@ -114,7 +114,7 @@ def test_each_form_of_a_recorded_update_reaches_the_same_handler(flavor: Flavor,
     expected = update_kind_payload(msgspec.json.decode(_body(name), type=Update, dec_hook=dec_hook))
     assert expected is not None
     for form, data in _forms(name).items():
-        bot = flavor.make()
+        bot = flavor.make(auto_answer_callbacks=False)
         calls = every_kind(bot, flavor)
         errors = record_errors(bot)
         process(bot, data)

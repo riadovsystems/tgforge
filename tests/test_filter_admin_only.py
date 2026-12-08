@@ -66,7 +66,7 @@ def api() -> FakeApi:
 
 @pytest.fixture
 def bot(flavor: Flavor, api: FakeApi) -> Iterator[Bot | AsyncBot]:
-    made = flavor.make(transport=httpx.MockTransport(api))
+    made = flavor.make(transport=httpx.MockTransport(api), auto_answer_callbacks=False)  # DEC-087 off here
     yield made
     flavor.close(made)
 

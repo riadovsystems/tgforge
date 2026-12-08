@@ -87,6 +87,11 @@ handler as an :class:`UndecodableUpdate`.
 (:mod:`tgforge.webhook`), calls ``setWebhook`` with a secret and the computed ``allowed_updates``, and hands each
 accepted request body to the workers as ``process_update(body)``, answering 200 once a worker has taken it.
 ``stop_webhook()`` (a plain method) stops it like ``stop_polling()``; the webhook itself is not deleted.
+
+With ``auto_answer_callbacks=True`` (DEC-087, DEC-103), once a ``callback_query`` update whose handler matched is done
+(the chain returned or raised, the write-back and the error handler included), an empty ``answerCallbackQuery`` is sent
+unless the query was answered successfully during the update, however it was called (tracked by ``_BotCore._call``).
+No matching handler: nothing is sent. A failed auto-answer is a ``WARNING`` on this module's logger.
 """
 
 from __future__ import annotations
@@ -355,7 +360,7 @@ class _ContextSlot:
     The session is made on its own when a ``state=`` filter needs it before any ``ctx`` (DEC-077); a ``Context`` built
     later gets that same session, so the record is read once per update."""
 
-    __slots__ = ("_bot", "_context", "_session_class", "_update", "session")
+    __slots__ = ("_bot", "_context", "_session_class", "_update", "answer_query", "session")
 
     def __init__(self, bot: Any, update: Update, session_class: type[SyncSession] | type[AsyncSession]) -> None:
         self._bot = bot
@@ -365,6 +370,8 @@ class _ContextSlot:
         # a SyncSession on Bot, an AsyncSession on AsyncBot: made by get_session(), for a state= check (DEC-077)
         # or with the Context
         self.session: Any = None
+        # the id of the callback query whose matched handler runs, to auto-answer after the update (DEC-087)
+        self.answer_query: str | None = None
 
     def get_session(self) -> Any:
         """The update's session, made on first use (no storage access yet)."""
@@ -552,6 +559,29 @@ class _Dispatcher:
         record = _logger.makeRecord(_logger.name, logging.ERROR, filename, line, message, args, exc_info, function)
         record.exc_text = redact_token(_TRACEBACK_FORMATTER.formatException(exc_info), token)
         _logger.handle(record)
+
+    def _expect_answer_of(self, kind: str, payload: Any, slot: _ContextSlot) -> None:
+        """A handler matched ``payload``: with ``auto_answer_callbacks=True`` a callback query is tracked (DEC-087)."""
+        if kind == "callback_query" and self._auto_answer_callbacks:  # type: ignore[attr-defined]  # _BotCore
+            slot.answer_query = payload.id
+            self._expect_answer(payload.id)  # type: ignore[attr-defined]  # _BotCore
+
+    def _unanswered(self, slot: _ContextSlot) -> str | None:
+        """The id of the update's callback query to auto-answer: tracked and not answered during the update."""
+        query_id, slot.answer_query = slot.answer_query, None
+        if query_id is None or self._take_answer(query_id):  # type: ignore[attr-defined]  # _BotCore
+            return None
+        return query_id
+
+    def _log_failed_answer(self, error: Exception, query_id: str, update: Update) -> None:
+        """A failed auto-answer: a ``WARNING``, token redacted; never raised or sent to the error handler (DEC-087)."""
+        _logger.warning(
+            "auto-answer of callback query %s of %s failed with %s: %s; dispatching continues",
+            query_id,
+            _which(update),
+            type(error).__name__,
+            redact_token(str(error), self._token),  # type: ignore[attr-defined]  # _BotCore
+        )
 
     def _register(self, kind: UpdateKind, /, **filters: Any) -> Callable[[Any], Any]:
         """Build the filters of ``kind`` now; return the decorator that checks and registers a handler (DEC-041)."""
@@ -1182,12 +1212,22 @@ class _SyncDispatcher(_Dispatcher):
             handled = self._run_chain(update, slot)
             if slot.session is not None:
                 slot.session.save()  # once, after the chain returned (DEC-070)
-            return handled
         except Exception as error:
+            handled = False
             self._report(error, update, slot)
-            return False
         finally:
             slot.release()  # held since the first state read, write-back and error handler included (DEC-072)
+            query_id = self._unanswered(slot)
+        if query_id is not None:
+            self._auto_answer(query_id, update)
+        return handled
+
+    def _auto_answer(self, query_id: str, update: Update) -> None:
+        """Send the empty ``answerCallbackQuery`` of DEC-087; a failure is logged, never raised."""
+        try:
+            self._call("answerCallbackQuery", {"callback_query_id": query_id}, bool)  # type: ignore[attr-defined]
+        except Exception as error:
+            self._log_failed_answer(error, query_id, update)
 
     def _report(self, error: Exception, update: Update | None, slot: _ContextSlot | None = None) -> None:
         """Hand ``error`` to the error handler, or log it; an error handler's own exception is logged (DEC-044).
@@ -1246,6 +1286,7 @@ class _SyncDispatcher(_Dispatcher):
                 for check in handler.checks
             ):
                 continue
+            self._expect_answer_of(kind, payload, slot)
             result = handler.callback(payload, slot.get()) if handler.takes_ctx else handler.callback(payload)
             _sync_result(result, f"handler {qualified_name(handler.callback)}")
             return True
@@ -1581,12 +1622,22 @@ class _AsyncDispatcher(_Dispatcher):
             handled = await self._run_chain(update, slot)
             if slot.session is not None:
                 await slot.session.save()  # once, after the chain returned (DEC-070)
-            return handled
         except Exception as error:
+            handled = False
             await self._report(error, update, slot)
-            return False
         finally:
             slot.release()  # held since ctx or state= first needed it, write-back and error handler included (DEC-078)
+            query_id = self._unanswered(slot)
+        if query_id is not None:
+            await self._auto_answer(query_id, update)
+        return handled
+
+    async def _auto_answer(self, query_id: str, update: Update) -> None:
+        """Send the empty ``answerCallbackQuery`` of DEC-087; a failure is logged, never raised."""
+        try:
+            await self._call("answerCallbackQuery", {"callback_query_id": query_id}, bool)  # type: ignore[attr-defined]
+        except Exception as error:
+            self._log_failed_answer(error, query_id, update)
 
     async def _report(self, error: Exception, update: Update | None, slot: _ContextSlot | None = None) -> None:
         """Hand ``error`` to the error handler, or log it; an error handler's own exception is logged (DEC-044).
@@ -1643,6 +1694,7 @@ class _AsyncDispatcher(_Dispatcher):
         for handler in handlers:
             if not await _passes(handler.checks, payload, slot):
                 continue
+            self._expect_answer_of(kind, payload, slot)
             if handler.takes_ctx:
                 await handler.callback(payload, await slot.aget())
             else:

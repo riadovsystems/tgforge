@@ -39,7 +39,7 @@ KINDLESS = Update(update_id=77)
 
 @pytest.fixture
 def bot(flavor: Flavor) -> Iterator[Bot | AsyncBot]:
-    made = flavor.make()
+    made = flavor.make(auto_answer_callbacks=False)  # dispatch only: no automatic answers (DEC-087)
     yield made
     flavor.close(made)
 

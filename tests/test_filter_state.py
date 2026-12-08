@@ -38,7 +38,7 @@ def storage() -> CountingStorage:
 
 @pytest.fixture
 def bot(flavor: Flavor, storage: CountingStorage) -> Iterator[Bot | AsyncBot]:
-    made = flavor.make(storage=storage)
+    made = flavor.make(storage=storage, auto_answer_callbacks=False)  # no automatic answers (DEC-087)
     yield made
     flavor.close(made)
 

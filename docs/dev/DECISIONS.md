@@ -3616,3 +3616,41 @@ keep in step, and the "Calls" docstring would lie); catching the errors inside t
 (API rule 1, DEC-086); `fallback=True` (a bool cannot grow another mode; `"send"` is what DEC-086 names); dropping
 `rich_message` silently on fallback; reading `safe_edits` through `getattr` with a default (the class attribute keeps
 the mixins usable alone and type-checkable).
+
+## DEC-103. Auto-answer: tracked in `_call` by query id while the handler runs, sent after the error handler — `active`
+
+Implements DEC-087 (backlog item "Auto-answered callback queries").
+
+**Option.** `auto_answer_callbacks: bool = True`, keyword-only on both bots (`TypeError` for a non-`bool`), stored on
+`_BotCore` next to `safe_edits`.
+
+**Tracking.** When `_handle` has found the handler that will run for a `callback_query` update (all its filters
+passed) and the option is on, the query id is stored on the update's `_ContextSlot` and registered in
+`_BotCore._pending_answers` (`dict[str, bool]`, guarded by a `threading.Lock`, so worker threads of `Bot` and the tasks
+of `AsyncBot` share it safely). Every `_call` that returns a result for `answerCallbackQuery` (the shortcut, the
+generated method and `call()` all end there) marks its `callback_query_id` answered when that id is registered;
+nothing is recorded for ids that are not, so calls outside dispatch leave nothing behind. Only a successful answer
+counts: when the handler's own answer fails, the automatic one is still tried (after a network failure it may be the
+one that stops the spinner; otherwise it fails too and is only logged). At the end of `_dispatch` the entry is popped
+(in `finally`, so a `BaseException` leaves nothing behind either) and, unless it was answered, the empty
+`answerCallbackQuery` is sent.
+
+**Order.** The answer is sent after the middleware chain, the session write-back, the error handler and the release of
+the state lock, outside them: an error handler may answer itself (`show_alert` with an apology) and then no second
+answer is sent; a waiting update of the same user is not held up by the request. It is skipped when a `BaseException`
+(cancellation, `KeyboardInterrupt`) ends the dispatch. "Matched" means a handler was called: an update that a middleware
+skips, or whose filters raised before a handler was chosen, is not answered (DEC-087: nothing without a handler).
+
+**Failure.** Any `Exception` from the automatic call is a `WARNING` on `tgforge.dispatcher` (`auto-answer of callback
+query <id> of update <id> failed with <Type>: <message>; dispatching continues`, token redacted), never raised or sent
+to `on_error`. The call goes through `_call`, so flood and connect retries apply as to any call.
+
+**Tests.** `tests/conftest.py` now blocks real network access for every test (`httpx.HTTPTransport` and
+`AsyncHTTPTransport` raise), since a bot without `transport=` would otherwise send the automatic answer to
+api.telegram.org; dispatch tests that are not about auto-answering create their bots with
+`auto_answer_callbacks=False`.
+
+**Rejected.** Recording answers per update through a context variable (`Bot` handlers may call the API from threads
+they start; a shared dict keyed by query id covers them); marking a query answered when the request is sent rather
+than when it succeeds (a failed handler answer would leave the spinner); answering inside `_handle` right after the
+handler (the error handler could no longer answer itself); routing a failed auto-answer to `on_error` (DEC-087).
