@@ -2,24 +2,32 @@
 
 from __future__ import annotations
 
+import asyncio
 import inspect
 import json
+from pathlib import Path
 
 import httpx
+import msgspec
 import pytest
-from conftest import RESPONSES, TOKEN
+from conftest import RESPONSES, TOKEN, Flavor
 
 from tgforge import Bot
+from tgforge._generated.types import dec_hook
 from tgforge.types import (
     CallbackGame,
+    CallbackQuery,
     CopyTextButton,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
     KeyboardButton,
     ReplyKeyboardMarkup,
+    Update,
 )
 from tgforge.utils import keyboards
-from tgforge.utils.keyboards import button, inline_keyboard, reply_keyboard
+from tgforge.utils.keyboards import button, inline_keyboard, page_of, pagination, reply_keyboard
+
+UPDATES = Path(__file__).resolve().parent / "fixtures" / "updates"
 
 
 def _buttons(count: int) -> list[InlineKeyboardButton]:
@@ -140,7 +148,7 @@ def test_data_limit_in_utf8_bytes() -> None:
 
 
 def test_public_names() -> None:
-    assert sorted(keyboards.__all__) == ["button", "inline_keyboard", "reply_keyboard"]
+    assert sorted(keyboards.__all__) == ["button", "inline_keyboard", "page_of", "pagination", "reply_keyboard"]
 
 
 def test_built_keyboard_is_sent() -> None:
@@ -169,3 +177,105 @@ def test_built_keyboard_is_sent() -> None:
         "keyboard": [[{"text": "A"}], [{"text": "B"}]],
         "resize_keyboard": True,
     }
+
+
+# --- pagination ---------------------------------------------------------------------------------------------------
+
+
+def _row(row: list[InlineKeyboardButton]) -> list[tuple[str, str | None]]:
+    return [(b.text, b.callback_data) for b in row]
+
+
+@pytest.mark.parametrize(
+    ("page", "expected"),
+    [
+        (1, [("1/5", "p:1"), ("›", "p:2"), ("»", "p:5")]),
+        (3, [("«", "p:1"), ("‹", "p:2"), ("3/5", "p:3"), ("›", "p:4"), ("»", "p:5")]),
+        (5, [("«", "p:1"), ("‹", "p:4"), ("5/5", "p:5")]),
+    ],
+    ids=["first", "middle", "last"],
+)
+def test_pagination_row(page: int, expected: list[tuple[str, str]]) -> None:
+    row = pagination(page, 5, prefix="p:")
+    assert all(type(b) is InlineKeyboardButton for b in row)
+    assert _row(row) == expected
+
+
+def test_pagination_one_page_gives_no_row() -> None:
+    assert pagination(1, 1, prefix="p:") == []
+
+
+@pytest.mark.parametrize(
+    ("call", "error"),
+    [
+        (lambda: pagination(0, 5, prefix="p:"), ValueError),
+        (lambda: pagination(6, 5, prefix="p:"), ValueError),
+        (lambda: pagination(1, 0, prefix="p:"), ValueError),
+        (lambda: pagination(2, 1, prefix="p:"), ValueError),
+        (lambda: pagination(1, 5, prefix=""), ValueError),
+        (lambda: pagination(True, 5, prefix="p:"), TypeError),
+        (lambda: pagination(1, 5.0, prefix="p:"), TypeError),
+        (lambda: pagination(1, 9, prefix="я" * 32), ValueError),  # 64 bytes of prefix + one digit
+    ],
+)
+def test_pagination_rejects(call, error: type[Exception]) -> None:
+    with pytest.raises(error):
+        call()
+
+
+def test_pagination_data_up_to_64_bytes() -> None:
+    row = pagination(1, 9, prefix="я" * 31 + "x")  # 63 bytes + one digit
+    assert {len(b.callback_data.encode()) for b in row if b.callback_data} == {64}
+
+
+@pytest.mark.parametrize(
+    ("items", "number", "expected"),
+    [
+        (list(range(1, 8)), 1, [1, 2, 3]),
+        (list(range(1, 8)), 3, [7]),
+        (list(range(1, 8)), 4, []),
+        ((1, 2, 3), 1, (1, 2, 3)),
+        ("abcdef", 2, "def"),
+    ],
+)
+def test_page_of(items, number: int, expected) -> None:
+    assert page_of(items, number, per_page=3) == expected
+
+
+@pytest.mark.parametrize(
+    ("number", "per_page", "error"),
+    [(0, 3, ValueError), (1, 0, ValueError), (True, 3, TypeError), (1, 2.5, TypeError)],
+)
+def test_page_of_rejects(number, per_page, error: type[Exception]) -> None:
+    with pytest.raises(error):
+        page_of([1, 2, 3], number, per_page=per_page)
+
+
+def test_pagination_dispatch_reaches_prefix_handler(flavor: Flavor) -> None:
+    def no_requests(request: httpx.Request) -> httpx.Response:  # pragma: no cover - reached only on a bug
+        raise AssertionError(f"unexpected request {request.url.path}")
+
+    pages: list[int] = []
+
+    def record(callback_query: CallbackQuery) -> None:
+        pages.append(int(callback_query.data.removeprefix("page:")))
+
+    bot = flavor.make(transport=httpx.MockTransport(no_requests))
+    try:
+        if flavor.is_async:
+
+            async def turn(callback_query: CallbackQuery) -> None:
+                record(callback_query)
+
+            bot.on_callback_query(prefix="page:")(turn)
+        else:
+            bot.on_callback_query(prefix="page:")(record)
+        for nav in pagination(3, 7, prefix="page:"):
+            raw = json.loads((UPDATES / "callback_query.json").read_bytes())
+            raw["callback_query"]["data"] = nav.callback_data
+            update = msgspec.convert(raw, Update, dec_hook=dec_hook)
+            matched = asyncio.run(bot._dispatch(update)) if flavor.is_async else bot._dispatch(update)
+            assert matched
+    finally:
+        flavor.close(bot)
+    assert pages == [1, 2, 3, 4, 7]

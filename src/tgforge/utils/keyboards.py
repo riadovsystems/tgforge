@@ -12,6 +12,23 @@
     )
     bot.send_message("Vote:", chat_id=chat_id, reply_markup=markup)
 
+A list split into pages, with a row of page buttons routed back by ``prefix=``::
+
+    PER_PAGE = 5
+
+    def show(chat_id, number):
+        pages = max(1, -(-len(ITEMS) // PER_PAGE))  # rounded up; one empty page for no items
+        number = min(number, pages)  # a stale button after the list shrank
+        shown = keyboards.page_of(ITEMS, number, per_page=PER_PAGE)
+        rows = [[keyboards.button(item, data=f"item:{item}")] for item in shown]
+        nav = keyboards.pagination(number, pages, prefix="page:")
+        markup = keyboards.inline_keyboard([*rows, nav] if nav else rows)
+        bot.send_message(f"Page {number}", chat_id=chat_id, reply_markup=markup)
+
+    @bot.on_callback_query(prefix="page:")
+    def turn(callback_query):
+        show(callback_query.message.chat.id, int(callback_query.data.removeprefix("page:")))
+
 A flat list of buttons is cut into rows of ``columns`` buttons (the last row may be shorter); a list of lists is kept
 as the rows you wrote. The results are the ordinary :class:`~tgforge.types.InlineKeyboardMarkup`,
 :class:`~tgforge.types.ReplyKeyboardMarkup` and :class:`~tgforge.types.InlineKeyboardButton`, nothing to learn on top.
@@ -20,6 +37,7 @@ as the rows you wrote. The results are the ordinary :class:`~tgforge.types.Inlin
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
+from typing import TypeVar
 
 from tgforge._generated.enums import InlineKeyboardButtonStyle
 from tgforge._generated.types import (
@@ -35,7 +53,9 @@ from tgforge._generated.types import (
     WebAppInfo,
 )
 
-__all__ = ["button", "inline_keyboard", "reply_keyboard"]
+__all__ = ["button", "inline_keyboard", "page_of", "pagination", "reply_keyboard"]
+
+_T = TypeVar("_T")
 
 _MAX_DATA_BYTES = 64
 """The Bot API's limit on ``callback_data``: 1-64 bytes."""
@@ -145,3 +165,47 @@ def _rows(buttons: Iterable[object], columns: int, kind: type | tuple[type, ...]
             if not isinstance(item, kind):
                 raise TypeError(f"a row holds {type(item).__name__}, not a button of this keyboard")
     return rows
+
+
+def pagination(page: int, pages: int, *, prefix: str) -> list[InlineKeyboardButton]:
+    """A row of page buttons: ``«`` first, ``‹`` previous, ``page/pages``, ``›`` next, ``»`` last.
+
+    Pages count from 1. Each button's ``data`` is ``f"{prefix}{n}"``, the page it leads to (the middle button: the
+    current page), read back with the ``prefix=`` filter. Buttons leading nowhere are left out: no first and previous
+    on the first page, no next and last on the last one; one page only gives an empty row (``[]``), which you leave
+    out of the keyboard. ``page`` outside ``1..pages``, ``pages`` below 1, an empty ``prefix`` or data over 64 bytes
+    is a ``ValueError``.
+    """
+    for name, value in (("page", page), ("pages", pages)):
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise TypeError(f"{name} must be an int, not {value!r}")
+    if pages < 1:
+        raise ValueError(f"pages must be at least 1, not {pages}")
+    if not 1 <= page <= pages:
+        raise ValueError(f"page {page} is outside 1..{pages}")
+    if not isinstance(prefix, str) or not prefix:
+        raise ValueError("prefix must be a non-empty str (the prefix= filter routes the buttons by it)")
+    if pages == 1:
+        return []
+    targets: list[tuple[str, int]] = []
+    if page > 1:
+        targets += [("«", 1), ("‹", page - 1)]
+    targets.append((f"{page}/{pages}", page))
+    if page < pages:
+        targets += [("›", page + 1), ("»", pages)]
+    return [button(text, data=f"{prefix}{n}") for text, n in targets]
+
+
+def page_of(items: Sequence[_T], number: int, *, per_page: int) -> Sequence[_T]:
+    """Page ``number`` (from 1) of ``items``, ``per_page`` items a page: a slice of the same type (a list gives a list).
+
+    A page past the end is empty (a stale button after the list shrank); ``number`` or ``per_page`` below 1 is a
+    ``ValueError``.
+    """
+    for name, value in (("number", number), ("per_page", per_page)):
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise TypeError(f"{name} must be an int, not {value!r}")
+        if value < 1:
+            raise ValueError(f"{name} must be at least 1, not {value}")
+    start = (number - 1) * per_page
+    return items[start : start + per_page]

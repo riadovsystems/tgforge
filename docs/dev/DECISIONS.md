@@ -3806,3 +3806,26 @@ the struct's fields.
 **Rejected.** `resize_keyboard=True` by default (popular, but a value the user did not pass and the API does not
 default to); `copy_text="…"` or `web_app="https://…"` as strings (a second shape per field); `columns=` reflowing
 explicit rows; counting `None` / `False` alike for every action (`switch_inline_query=""` would be lost).
+
+## DEC-108. Pagination: a 1-based row of `«` `‹` `page/pages` `›` `»`, `[]` for one page, `page_of` slices — `active`
+
+Orchestrator decision (2026-12-08), item "Pagination" of stage 7. Details of DEC-095's `pagination` and `page_of`.
+
+**`pagination(page, pages, *, prefix)`.** Returns a row (`list[InlineKeyboardButton]`) to put into
+`inline_keyboard([...rows, row])`, not a markup, so it joins the item buttons. Pages count from 1. Labels are `«`
+(first), `‹` (previous), `page/pages`, `›` (next), `»` (last): no words, so no language to choose. Each button's data
+is `f"{prefix}{n}"`, the page it leads to; the middle one carries the current page (every inline button needs an
+action, DEC-107). "Leading nowhere" is taken literally: first and previous are left out on page 1, next and last on
+the last page; on page 2 first and previous both lead to page 1 and both stay (a stable layout). One page gives `[]`
+(the caller leaves the row out). `page` outside `1..pages` and `pages < 1` are `ValueError`; non-`int` (or `bool`)
+is a `TypeError`; an empty `prefix` is a `ValueError` (the `prefix=` filter needs 1-64 bytes, DEC-056); data over 64
+bytes fails in `button()` with its message.
+
+**`page_of(items, number, *, per_page)`.** `items[(number - 1) * per_page : number * per_page]`, so the result has
+the sequence's own type. A page past the end is empty rather than an error (a stale button after the list shrank);
+`number` or `per_page` below 1 is a `ValueError`. No page-count helper: the module docstring shows the rounded-up
+division.
+
+**Rejected.** Returning an `InlineKeyboardMarkup` (could not be combined with item buttons); a no-op middle button
+without data (impossible: one action required); dropping first/last when they repeat previous/next (layout jumps
+between pages); 0-based pages (the label shows `1/5`).

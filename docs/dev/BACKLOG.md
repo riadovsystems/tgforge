@@ -539,7 +539,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     flat list by `columns=`, a nested list kept as given rows. Plain generated types out. Verified by unit tests (columns
     1/2/3 with a short last row, explicit rows, no or two actions rejected, 64 and 65 bytes of Cyrillic data) and a
     request-body test sending a built keyboard.
-  - [ ] Pagination (DEC-095): `pagination(page, pages, *, prefix)` in `tgforge.utils.keyboards` → a row of buttons
+  - [x] Pagination (DEC-095, DEC-108): `pagination(page, pages, *, prefix)` in `tgforge.utils.keyboards` → a row of buttons
     (first / previous / `page/pages` / next / last, those leading nowhere left out) whose data is `f"{prefix}{n}"`, read
     back with the existing `prefix=` filter, and `page_of(items, number, *, per_page)` slicing a sequence. Verified by
     unit tests: first, middle, last page, one page only (no row), an out-of-range page rejected, the data of each
