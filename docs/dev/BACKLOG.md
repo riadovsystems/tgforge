@@ -679,7 +679,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     recorded params, each synthesized answer type, `set_answer` with `once=True` before a standing answer / always / as
     a function, `set_error` raising the named error with its hint, the `LookupError` for an unset answer, `split=True`
     recorded as several calls, and the no-network fixture.
-  - [ ] `MockBot`: feeding updates (DEC-115): `bot.feed_message(text, *, user_id=…, chat_id=…, chat_type="private", …)`,
+  - [x] `MockBot`: feeding updates (DEC-115, DEC-126): `bot.feed_message(text, *, user_id=…, chat_id=…, chat_type="private", …)`,
     `bot.feed_callback_query(data, *, message=None, user_id=…, …)` building plausible updates (increasing `update_id`, a
     `bot_command` entity for a leading `/command`, as Telegram sends it) and `bot.feed_update(data)` for any update (the
     types of `process_update`, DEC-064); each dispatches through middleware, filters, handlers and conveniences

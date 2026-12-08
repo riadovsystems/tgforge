@@ -34,3 +34,19 @@ async def mock_bots(message: Message) -> None:
     assert_type(await async_base.send_message("Hi", chat_id=1), Message)
     assert_type(async_bot.calls, list[Call])
     assert_type(async_bot.set_answer("get_me", None), None)
+
+
+async def feeding(message: Message) -> None:
+    bot = MockBot()
+    assert_type(bot.feed_message("/start", user_id=1), None)
+    assert_type(bot.feed_message("hi", user_id=1, chat_id=-100, chat_type="group", username="taras"), None)
+    assert_type(bot.feed_callback_query("order:42", message=message, user_id=1), None)
+    assert_type(bot.feed_update(b"{}"), None)
+    assert_type(bot.feed_update({"update_id": 1}), None)
+    bot.feed_message("hi", chat_type="channel")  # pyright: ignore[reportArgumentType]  # a channel post: feed_update
+    bot.feed_message("hi", "group")  # pyright: ignore[reportCallIssue]  # options are keyword-only
+
+    async_bot = AsyncMockBot()
+    assert_type(await async_bot.feed_message("/start", user_id=1), None)
+    assert_type(await async_bot.feed_callback_query("order:42", user_id=1), None)
+    assert_type(await async_bot.feed_update(b"{}"), None)

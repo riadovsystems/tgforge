@@ -4177,7 +4177,7 @@ by replacing `tgforge.Bot` with `MockBot`.
 **Rejected.** (b) a separate fake Telegram passed as `transport=` (two objects and a token in every test); (c) a
 call recorder only (every test builds update JSON by hand).
 
-→ Calls, answers and the synthesized answers: DEC-125.
+→ Calls, answers and the synthesized answers: DEC-125. Feeding updates: DEC-126.
 
 ## DEC-116. Typing: `pyright[nodejs]` in `dev`, strict over `src/` and `examples/`, a `typecheck` job — `active`
 
@@ -4517,3 +4517,61 @@ user, `date` the current time, `chat` from `chat_id` (positive: `private`; `-100
 **Rejected.** Answering in `_call` without the transport (the decoding, `call()`'s plain JSON and `_note_answer` would
 be re-implemented); recording in the transport (`InputFile` objects and defaults-as-sent are lost on the wire); a
 silent placeholder for unknown return types (DEC-115).
+
+## DEC-126. `MockBot` feeding updates: built as JSON, through `process_update`, uncaught errors collected and raised — `active`
+
+Stage 8 item "`MockBot`: feeding updates" (DEC-115).
+
+**Shape.** `feed_message(text, *, user_id=42, chat_id=None, chat_type="private", first_name="User", username=None)`,
+`feed_callback_query(data, *, message=None, user_id=42, chat_id=None, chat_type="private", first_name="User",
+username=None)` and `feed_update(data, /)` on `MockBot`, the same awaited on `AsyncMockBot`; all return `None`, like
+`process_update` (DEC-064): a test reads what happened from `bot.calls`. `text` / `data` are required and positional,
+the rest keyword-only (DEC-051). `chat_type` is `Literal["private", "group", "supergroup"]` (a private alias): a
+channel post has no author and is a `channel_post` update, fed with `feed_update`; any other value is a `ValueError`
+saying so. Wrong argument types (`text` / `data` not a `str`, a `bool` or non-`int` id, `message=` not a `Message`)
+are `TypeError`s naming the argument, before anything is dispatched; an empty text is a `ValueError` (Telegram never
+sends one, and `text=""` is rejected by the filter, DEC-055).
+
+**Synthesized updates** are built as plain JSON and handed to `process_update` as a `dict`, so they go through the one
+decoding path of polled and webhook updates (DEC-064) and a malformed synthesized update could never pass silently.
+`update_id` counts from 1 per bot; a fed message takes its `message_id` from the bot's shared counter (DEC-125), so
+fed and sent messages never share an id; `date` is the current time. `from` is a user (`is_bot` false, `first_name`,
+`username` when given). The chat is the user's private chat (`id` = `user_id` unless `chat_id=` is given, with the
+user's `first_name` / `username`) or, for `group` / `supergroup`, a chat titled `"Group"` / `"Supergroup"` with the
+default id `-123456789` / `-1001234567890` (the shapes the synthesized replies of DEC-125 give back for these ids).
+A leading `/command` or `/command@name` (`/[A-Za-z0-9_]{1,32}(@[A-Za-z0-9_]{1,32})?`) gets a `bot_command` entity at
+offset 0, as Telegram adds; a command later in the text gets none (the `commands=` filter only reads a leading one,
+DEC-054). A callback query has an increasing `id` (`"1"`, `"2"`, …), `chat_instance` the chat id as a string, `data`,
+and `message`: the `Message` given (e.g. what `bot.send_message` returned; encoded with `msgspec.to_builtins`), else a
+message of the bot user `MockBot` in the chat described by `chat_id` / `chat_type` with one inline button carrying
+`data` (so `edit_text(callback_query.message, …)` and keyboards read naturally).
+
+**Uncaught errors are raised out of `feed_*`.** `feed_update` sets a context variable holding a list for the duration
+of `process_update`; the mock bots override `_report` (sync and async), and when that list is set, no `on_error` is
+registered and the error comes from an update (`source` is `None`; background work of DEC-112 is still logged), the
+error is appended instead of logged. After `process_update` returns, the first collected error is raised. So the
+dispatch completes exactly as in production first — the state session is not saved, the per-key lock is released, the
+auto-answer of a matched callback query is still sent (DEC-103) — and only then does the test see the exception. An
+`UndecodableUpdate` (`feed_update(b"{")`) is raised the same way, after its `WARNING` (DEC-029). With `on_error` the
+error goes there as usual, and an error handler's own exception is logged as usual (DEC-060). `process_update` called
+directly on a mock bot behaves as on a real one (contained, logged). Raising from `_report` directly was rejected: it
+would skip the auto-answer and could leave the dispatch half-done.
+
+**Albums and the timer.** While a `feed_*` call runs, the mock bots do not start the album timer (thread or task,
+DEC-109): nothing a test fed runs in the background. A held album is dispatched in the caller's thread / task by the
+`feed_*` call that brings its tenth part, or by the first `feed_*` call after its second is up on the album clock
+(`_collect` dispatches overdue albums first, DEC-109); tests move that clock as the album tests do. Throttling
+(DEC-114) needs nothing: it runs in the dispatch, on its own clock.
+
+**A default-answer fix.** The auto-answer calls `_call("answerCallbackQuery", …, bool)` (DEC-103), not the generated
+method with `Literal[True]`, so DEC-125's defaults gave it a `LookupError` and a logged warning; `bool` now also
+answers `True`.
+
+**README.** A "Testing" section shows the pattern for both bots: handlers registered by a function that takes the
+bot, given a `MockBot` / `AsyncMockBot` in `test_*` functions; `tests/test_readme.py` calls those functions after the
+blocks run (async ones in their own loop).
+
+**Rejected.** Returning the built `Update` from `feed_*` (a second way to read results besides `bot.calls`, and
+`feed_update(b"{")` would have none); building `Update` structs directly (skips the real decoding); a fake album clock
+on the mock bot (a second clock beside DEC-109's; not needed for the stated contract); keeping the album timer
+(handlers would run in another thread after `feed_*` returned, their errors logged rather than raised).

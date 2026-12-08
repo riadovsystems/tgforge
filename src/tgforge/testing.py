@@ -15,6 +15,17 @@ in-process fake transport and a fixed fake token: no request ever leaves the pro
     bot.set_error("send_message", ChatNotFound, once=True)  # the next send_message raises ChatNotFound
     bot.set_answer("get_chat", lambda params: ChatFullInfo(id=params["chat_id"], ...))
 
+Updates are fed with ``bot.feed_message(text, user_id=…)``, ``bot.feed_callback_query(data, user_id=…)`` and
+``bot.feed_update(data)`` (DEC-126): dispatched through middleware, filters and handlers in the calling thread or task,
+done when the call returns, a handler's exception raised out of it unless ``on_error`` takes it::
+
+    @bot.on_message(commands="start")
+    def start(message):
+        bot.reply_to(message, "Hi")
+
+    bot.feed_message("/start", user_id=1)
+    assert bot.calls[-1].params["text"] == "Hi"
+
 Not imported by ``import tgforge``: ``from tgforge.testing import MockBot``.
 """
 
@@ -31,8 +42,9 @@ from typing import Any, Final, Literal, NamedTuple, NoReturn, cast
 import httpx
 import msgspec
 
+from tgforge._checks import is_instance, is_int
 from tgforge._generated.errors import ERROR_CLASSES, NAMED_ERRORS, ServerError, TelegramError
-from tgforge._generated.types import BotFullInfo, LinkPreviewOptions, Message, MessageId
+from tgforge._generated.types import BotFullInfo, LinkPreviewOptions, Message, MessageId, Update
 from tgforge.bot import (
     DEFAULT_BASE_URL,
     DEFAULT_CONNECT_BACKOFF,
@@ -92,6 +104,26 @@ _STATUS: Final = {
 """The start of an error ``description`` per ``error_code``, as Telegram writes it."""
 
 _SNAKE_NAME: Final = re.compile(r"[a-z][a-z0-9_]*")
+
+_COMMAND: Final = re.compile(r"/[A-Za-z0-9_]{1,32}(?:@[A-Za-z0-9_]{1,32})?")
+"""A leading ``/command`` or ``/command@username``: a ``bot_command`` entity in a fed message."""
+
+_USER_ID: Final = 42
+"""The default author of fed updates (and so the id of their private chat)."""
+
+_GROUP_CHATS: Final[dict[str, tuple[int, str]]] = {
+    "group": (-123456789, "Group"),
+    "supergroup": (-1001234567890, "Supergroup"),
+}
+"""The default id and the title of a fed group / supergroup chat."""
+
+_ChatType = Literal["private", "group", "supergroup"]
+"""The chats a fed update can come from; a channel post goes through ``feed_update``."""
+
+_CHAT_TYPES: Final = ("private", "group", "supergroup")
+
+_fed_errors: contextvars.ContextVar[list[Exception] | None] = contextvars.ContextVar("tgforge_mock_fed", default=None)
+"""While a ``feed_*`` call runs in this thread / task: the errors that no error handler took, raised when it ends."""
 
 _answer_body: contextvars.ContextVar[bytes | None] = contextvars.ContextVar("tgforge_mock_answer", default=None)
 """The encoded answer of the request being sent in this thread / task, read by the fake transport."""
@@ -192,6 +224,59 @@ def _chat(chat_id: object) -> dict[str, object]:
     return {"id": chat_id, "type": "supergroup" if str(chat_id).startswith("-100") else "group"}
 
 
+def _fed_user(user_id: int, first_name: str, username: str | None) -> dict[str, object]:
+    """``from`` of a fed update: a user, not a bot."""
+    user: dict[str, object] = {"id": user_id, "is_bot": False, "first_name": first_name}
+    if username is not None:
+        user["username"] = username
+    return user
+
+
+def _fed_chat(
+    function: str, chat_type: str, chat_id: int | None, user_id: int, first_name: str, username: str | None
+) -> dict[str, object]:
+    """The ``chat`` of a fed update: the user's private chat, or a group / supergroup (a default id unless given)."""
+    if chat_type not in _CHAT_TYPES:
+        raise ValueError(
+            f"{function}() takes chat_type='private', 'group' or 'supergroup', not {chat_type!r}; "
+            "feed a channel post with feed_update()"
+        )
+    if chat_type == "private":
+        chat: dict[str, object] = {"id": user_id if chat_id is None else chat_id, "type": "private"}
+        chat["first_name"] = first_name
+        if username is not None:
+            chat["username"] = username
+        return chat
+    default_id, title = _GROUP_CHATS[chat_type]
+    return {"id": default_id if chat_id is None else chat_id, "type": chat_type, "title": title}
+
+
+def _check_ids(function: str, user_id: int, chat_id: int | None) -> None:
+    if not is_int(user_id):
+        raise TypeError(f"{function}() takes user_id= as an int, not {type(user_id).__name__}")
+    if chat_id is not None and not is_int(chat_id):
+        raise TypeError(f"{function}() takes chat_id= as an int, not {type(chat_id).__name__}")
+
+
+def _text_fields(text: str) -> dict[str, object]:
+    """``text`` of a fed message, with the ``bot_command`` entity Telegram adds for a leading ``/command``."""
+    if not is_instance(text, str):
+        raise TypeError(f"feed_message() takes the message text as a str, not {type(text).__name__}")
+    if not text:
+        raise ValueError("feed_message() takes a non-empty text: Telegram never sends an empty message text")
+    fields: dict[str, object] = {"text": text}
+    command = _COMMAND.match(text)
+    if command is not None:
+        fields["entities"] = [{"type": "bot_command", "offset": 0, "length": command.end()}]
+    return fields
+
+
+def _raise_fed(errors: list[Exception]) -> None:
+    """Raise the first error a ``feed_*`` call collected (DEC-126)."""
+    if errors:
+        raise errors[0]
+
+
 def _enc_hook(obj: Any) -> object:
     if isinstance(obj, str):  # a str subclass msgspec does not encode itself, e.g. tgforge.utils.html.Html
         return str.__str__(obj)
@@ -233,6 +318,8 @@ class _MockCore:
         self._standing: dict[str, _Answer] = {}
         self._queued: dict[str, collections.deque[_Answer]] = {}
         self._last_message_id = 0
+        self._last_update_id = 0
+        self._last_query_id = 0
 
     def set_answer(
         self, method: str, result: Callable[[dict[str, Any]], object] | object, *, once: bool = False
@@ -296,7 +383,7 @@ class _MockCore:
 
     def _default(self, name: str, params: dict[str, Any], return_type: Any) -> object:
         """The answer of a call nothing was set for (DEC-125)."""
-        if return_type == Literal[True]:
+        if return_type == Literal[True] or return_type is bool:  # bool: the auto-answer's own call (DEC-126)
             return True
         if return_type is BotFullInfo:
             return _ME
@@ -330,6 +417,69 @@ class _MockCore:
             self._last_message_id += 1
             return self._last_message_id
 
+    def _next_update_id(self) -> int:
+        with self._mock_lock:
+            self._last_update_id += 1
+            return self._last_update_id
+
+    def _message_update(
+        self, text: str, user_id: int, chat_id: int | None, chat_type: str, first_name: str, username: str | None
+    ) -> dict[str, object]:
+        """The update of ``feed_message`` (DEC-126)."""
+        fields = _text_fields(text)
+        _check_ids("feed_message", user_id, chat_id)
+        chat = _fed_chat("feed_message", chat_type, chat_id, user_id, first_name, username)
+        message: dict[str, object] = {
+            "message_id": self._next_message_id(),
+            "from": _fed_user(user_id, first_name, username),
+            "date": int(time.time()),
+            "chat": chat,
+            **fields,
+        }
+        return {"update_id": self._next_update_id(), "message": message}
+
+    def _callback_query_update(
+        self,
+        data: str,
+        message: Message | None,
+        user_id: int,
+        chat_id: int | None,
+        chat_type: str,
+        first_name: str,
+        username: str | None,
+    ) -> dict[str, object]:
+        """The update of ``feed_callback_query`` (DEC-126)."""
+        if not is_instance(data, str):
+            raise TypeError(f"feed_callback_query() takes the callback data as a str, not {type(data).__name__}")
+        _check_ids("feed_callback_query", user_id, chat_id)
+        if message is None:
+            chat = _fed_chat("feed_callback_query", chat_type, chat_id, user_id, first_name, username)
+            shown: object = {
+                "message_id": self._next_message_id(),
+                "from": _BOT_USER,
+                "date": int(time.time()),
+                "chat": chat,
+                "reply_markup": {"inline_keyboard": [[{"text": data, "callback_data": data}]]},
+            }
+            chat_instance = chat["id"]
+        elif is_instance(message, Message):
+            shown = msgspec.to_builtins(message)
+            chat_instance = message.chat.id
+        else:
+            kind = type(message).__name__
+            raise TypeError(f"feed_callback_query() takes message= as a Message (e.g. one the bot sent), not {kind}")
+        with self._mock_lock:
+            self._last_query_id += 1
+            query_id = str(self._last_query_id)
+        query: dict[str, object] = {
+            "id": query_id,
+            "from": _fed_user(user_id, first_name, username),
+            "message": shown,
+            "chat_instance": str(chat_instance),
+            "data": data,
+        }
+        return {"update_id": self._next_update_id(), "callback_query": query}
+
 
 def _wrong_answer(method: str, return_type: Any, exc: msgspec.ValidationError) -> TypeError:
     name = _snake_case(method)
@@ -345,7 +495,8 @@ class MockBot(_MockCore, Bot):
     answered by :meth:`set_answer` / :meth:`set_error`, or by default: ``True`` for a method that returns ``True``, a
     ``Message`` for one that sends or edits a message (the chat and the text or caption from the params, an
     increasing ``message_id``), a ``MessageId`` for ``copy_message``, the bot user ``MockBot`` for ``get_me()``;
-    any other method raises ``LookupError`` until an answer is set::
+    any other method raises ``LookupError`` until an answer is set. Updates reach the handlers through
+    :meth:`feed_message`, :meth:`feed_callback_query` and :meth:`feed_update`::
 
         bot = MockBot()
         bot.send_message("Hi", chat_id=42)
@@ -393,6 +544,81 @@ class MockBot(_MockCore, Bot):
             protect_content=protect_content,
             disable_notification=disable_notification,
         )
+
+    def feed_message(
+        self,
+        text: str,
+        *,
+        user_id: int = _USER_ID,
+        chat_id: int | None = None,
+        chat_type: _ChatType = "private",
+        first_name: str = "User",
+        username: str | None = None,
+    ) -> None:
+        """Dispatch a ``message`` update with ``text`` from the user ``user_id``, as Telegram would send it (DEC-126).
+
+        The chat is the user's private chat by default; ``chat_type="group"`` / ``"supergroup"`` puts the message in a
+        group (``chat_id=`` sets its id). A leading ``/command`` (``/start``, ``/start@MockBot``) gets the
+        ``bot_command`` entity Telegram adds, so ``commands=`` matches. The update goes through middleware, filters,
+        the handler and the conveniences right here, and this returns when the handler is done; an exception of a
+        handler is raised out of here unless ``on_error`` takes it::
+
+            bot.feed_message("/start", user_id=1)
+            assert bot.calls[-1].method == "send_message"
+        """
+        self.feed_update(self._message_update(text, user_id, chat_id, chat_type, first_name, username))
+
+    def feed_callback_query(
+        self,
+        data: str,
+        *,
+        message: Message | None = None,
+        user_id: int = _USER_ID,
+        chat_id: int | None = None,
+        chat_type: _ChatType = "private",
+        first_name: str = "User",
+        username: str | None = None,
+    ) -> None:
+        """Dispatch a ``callback_query`` update: the user ``user_id`` pressed a button with callback ``data``
+        (DEC-126).
+
+        ``message`` is the message with the button (one the bot sent, e.g. returned by ``bot.send_message``); without
+        it, a message of the bot in the chat of ``chat_id`` / ``chat_type`` (as on :meth:`feed_message`) holding that
+        one button. Dispatched like :meth:`feed_message`; a matched handler that does not answer the query gets the
+        auto-answer (``auto_answer_callbacks=True``), recorded as ``answer_callback_query``::
+
+            bot.feed_callback_query("order:42:confirm", user_id=1)
+        """
+        update = self._callback_query_update(data, message, user_id, chat_id, chat_type, first_name, username)
+        self.feed_update(update)
+
+    def feed_update(self, data: bytes | bytearray | str | dict[str, Any] | Update, /) -> None:
+        """Dispatch any update: what :meth:`~tgforge.bot.Bot.process_update` takes (the JSON as ``bytes`` / ``str``,
+        a ``dict``, or an :class:`~tgforge.types.Update`), in the calling thread (DEC-126).
+
+        Unlike ``process_update``, an exception no error handler takes is raised out of here, so a failing handler
+        fails the test; a body that cannot be decoded raises its :class:`~tgforge.errors.UndecodableUpdate` the same
+        way. An album part is held (``collect_albums=True``): its album is dispatched by the ``feed_*`` call that
+        brings its tenth part, or by the first ``feed_*`` call after its second is up; nothing runs in the background.
+        """
+        errors: list[Exception] = []
+        token = _fed_errors.set(errors)
+        try:
+            self.process_update(data)
+        finally:
+            _fed_errors.reset(token)
+        _raise_fed(errors)
+
+    def _report(self, error: Exception, update: Update | None, slot: Any = None, source: str | None = None) -> None:
+        errors = _fed_errors.get()
+        if errors is not None and source is None and self._error_handler is None:
+            errors.append(error)  # raised by the feed_* call when the dispatch is over (DEC-126)
+            return
+        super()._report(error, update, slot, source)
+
+    def _ensure_album_timer(self) -> None:
+        if _fed_errors.get() is None:  # a fed album waits for the next feed_* call (DEC-126)
+            super()._ensure_album_timer()
 
     def _call(self, method: str, params: dict[str, Any], return_type: Any) -> Any:
         body = self._prepare(method, self._with_defaults(method, params), return_type)
@@ -457,6 +683,57 @@ class AsyncMockBot(_MockCore, AsyncBot):
             protect_content=protect_content,
             disable_notification=disable_notification,
         )
+
+    async def feed_message(
+        self,
+        text: str,
+        *,
+        user_id: int = _USER_ID,
+        chat_id: int | None = None,
+        chat_type: _ChatType = "private",
+        first_name: str = "User",
+        username: str | None = None,
+    ) -> None:
+        """:meth:`MockBot.feed_message`, awaited: returns when the handler is done (DEC-126)."""
+        await self.feed_update(self._message_update(text, user_id, chat_id, chat_type, first_name, username))
+
+    async def feed_callback_query(
+        self,
+        data: str,
+        *,
+        message: Message | None = None,
+        user_id: int = _USER_ID,
+        chat_id: int | None = None,
+        chat_type: _ChatType = "private",
+        first_name: str = "User",
+        username: str | None = None,
+    ) -> None:
+        """:meth:`MockBot.feed_callback_query`, awaited: returns when the handler is done (DEC-126)."""
+        update = self._callback_query_update(data, message, user_id, chat_id, chat_type, first_name, username)
+        await self.feed_update(update)
+
+    async def feed_update(self, data: bytes | bytearray | str | dict[str, Any] | Update, /) -> None:
+        """:meth:`MockBot.feed_update`, awaited: dispatched in the calling task (DEC-126)."""
+        errors: list[Exception] = []
+        token = _fed_errors.set(errors)
+        try:
+            await self.process_update(data)
+        finally:
+            _fed_errors.reset(token)
+        _raise_fed(errors)
+
+    async def _report(
+        self, error: Exception, update: Update | None, slot: Any = None, source: str | None = None
+    ) -> None:
+        errors = _fed_errors.get()
+        if errors is not None and source is None and self._error_handler is None:
+            errors.append(error)  # raised by the feed_* call when the dispatch is over (DEC-126)
+            return
+        await super()._report(error, update, slot, source)
+
+    def _ensure_album_timer(self) -> None:
+        if _fed_errors.get() is None:  # a fed album waits for the next feed_* call (DEC-126)
+            super()._ensure_album_timer()
 
     async def _call(self, method: str, params: dict[str, Any], return_type: Any) -> Any:
         body = self._prepare(method, self._with_defaults(method, params), return_type)

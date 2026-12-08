@@ -7,8 +7,8 @@
 > `bot.reply_to(message, …)`, the dispatcher (handlers with filters, routers, middleware, error handling, long polling
 > and webhooks), the update's context and per-user state in memory, SQLite or Redis, and the conveniences (bot-wide
 > defaults, flood retry, safe edits, auto-answered callbacks, long texts split, HTML and keyboard helpers, albums,
-> deep links, downloads, background work, broadcasts, throttling). Not there yet: `MockBot`, `llms.txt`, the `doc` CLI
-> and the daily auto-update.
+> deep links, downloads, background work, broadcasts, throttling), and `MockBot` for tests. Not there yet: `llms.txt`,
+> the `doc` CLI and the daily auto-update.
 > Roadmap: [docs/dev/ROADMAP.md](https://github.com/riadovsystems/tgforge/blob/main/docs/dev/ROADMAP.md).
 
 ## Why
@@ -745,13 +745,88 @@ async def evening_news() -> None:
 asyncio.run(evening_news())
 ```
 
+## Testing
+
+`tgforge.testing.MockBot` is a `Bot` that never leaves the process: every call is recorded in `bot.calls` as
+`Call(method, params)` and answered with a plausible result (`True`, a `Message` in the chat it was sent to, the bot
+user `MockBot` for `get_me()`); `bot.set_answer(method, result)` and `bot.set_error(method, error)` choose the answer.
+`bot.feed_message(text, user_id=…)`, `bot.feed_callback_query(data, user_id=…)` and `bot.feed_update(data)` hand
+it an update as Telegram would send it (a leading `/command` is a command): it goes through middleware, filters,
+handlers and the conveniences, and the call returns when the handler is done. A handler that raises makes `feed_*`
+raise, so the test fails, unless an `on_error` handler takes the error. Write the handlers in a function that takes
+the bot, and give it a `MockBot` in tests:
+
+```python
+from tgforge import Bot
+from tgforge.context import Context
+from tgforge.errors import BotBlocked
+from tgforge.testing import MockBot
+from tgforge.types import Message
+
+
+def register(bot: Bot) -> None:
+    @bot.on_message(commands="order")
+    def order(message: Message, context: Context[Bot]) -> None:
+        context.state = "ask_address"
+        bot.reply_to(message, "Where should we deliver it?")
+
+    @bot.on_message(state="ask_address")
+    def address(message: Message, context: Context[Bot]) -> None:
+        context.state = None
+        bot.reply_to(message, f"Delivering to {message.text}")
+
+
+def test_order_dialog() -> None:
+    bot = MockBot()
+    register(bot)
+    bot.feed_message("/order", user_id=USER_ID)
+    bot.feed_message("221B Baker Street", user_id=USER_ID)
+    replies = [call.params["text"] for call in bot.calls]
+    assert replies == ["Where should we deliver it?", "Delivering to 221B Baker Street"]
+    assert bot.state(user_id=USER_ID).get() is None
+
+
+def test_blocked_user() -> None:
+    bot = MockBot()
+    register(bot)
+    bot.set_error("send_message", BotBlocked)
+    try:
+        bot.feed_message("/order", user_id=USER_ID)
+    except BotBlocked:
+        pass  # no on_error handler: the error leaves feed_message
+    else:
+        raise AssertionError("BotBlocked was not raised")
+```
+
+`AsyncMockBot` is the same for `AsyncBot`, its `feed_*` awaited:
+
+```python
+from tgforge import AsyncBot
+from tgforge.testing import AsyncMockBot
+from tgforge.types import CallbackQuery
+
+
+def register_buttons(bot: AsyncBot) -> None:
+    @bot.on_callback_query(prefix="cancel:")
+    async def cancel(callback_query: CallbackQuery) -> None:
+        if callback_query.message is not None:
+            await bot.edit_text(callback_query.message, text="Order cancelled")
+
+
+async def test_cancel_button() -> None:
+    bot = AsyncMockBot()
+    register_buttons(bot)
+    await bot.feed_callback_query("cancel:17", user_id=USER_ID)
+    assert [call.method for call in bot.calls] == ["edit_message_text", "answer_callback_query"]  # auto-answered
+```
+
 ## Package layout
 
 The top level holds only `Bot`, `AsyncBot`, `InputFile` and the version; everything else is in `tgforge.types`,
 `tgforge.errors`, `tgforge.enums`, `tgforge.updates`, `tgforge.router`, `tgforge.webhook`, `tgforge.context`
 (`Context`), `tgforge.state` (the storages and the `bot.state(...)` handles), `tgforge.state.redis` (with the
-`redis` extra), `tgforge.utils.html`, `tgforge.utils.keyboards` and `tgforge.utils.broadcast` (`BroadcastReport`). A
-method that tgforge does not know yet is one call away: `bot.call("newMethod", chat_id=CHAT_ID)` returns the plain
+`redis` extra), `tgforge.utils.html`, `tgforge.utils.keyboards`, `tgforge.utils.broadcast` (`BroadcastReport`) and
+`tgforge.testing` (`MockBot`, `AsyncMockBot`). A method that tgforge does not know yet is one call away: `bot.call("newMethod", chat_id=CHAT_ID)` returns the plain
 decoded JSON.
 
 ## Versioning

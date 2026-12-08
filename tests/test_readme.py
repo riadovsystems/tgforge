@@ -7,14 +7,16 @@ handlers; a sync bot then gets the second step of the README's dialog once the f
 no ordering otherwise), and the bot is stopped, so ``run_polling()`` returns; ``run_webhook`` only records its
 arguments (no port is bound). ``redis`` is replaced by an in-memory stand-in (redis-py is not a dev dependency). The
 handlers of the "Conveniences" section, registered after polling stopped, get their updates through
-``bot.process_update``; an album is flushed by the bot's own timer (1 s). A wrong name, parameter or filter in the
-README fails here, and so does any error a handler logs.
+``bot.process_update``; an album is flushed by the bot's own timer (1 s). The ``test_*`` functions of the "Testing"
+section are called at the end, against ``MockBot`` / ``AsyncMockBot``. A wrong name, parameter or filter in the README
+fails here, and so does any error a handler logs.
 """
 
 from __future__ import annotations
 
 import ast
 import asyncio
+import inspect
 import json
 import logging
 import re
@@ -311,6 +313,7 @@ def test_readme_examples_run(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, ca
         }
         assert bot.data == {"menu": ["tea", "coffee"]}
         run_conveniences(namespace, sync_bot)
+        run_tests(namespace)
     finally:
         namespace["storage"].close()
         for fake in fakes:
@@ -376,6 +379,22 @@ def test_readme_examples_run(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, ca
         ("sendMessage", {"chat_id": chat_id, **news_body}) for chat_id in (384719265, 528193746, BLOCKED_ID)
     ]
     assert any("evening news: 2 sent, 1 blocked" in record.getMessage() for record in caplog.records)
+
+
+def test_readme_has_the_testing_examples() -> None:
+    code = "\n".join(blocks())
+    for name in ("MockBot()", "AsyncMockBot()", ".feed_message(", ".feed_callback_query(", "bot.calls", ".set_error("):
+        assert name in code, name
+
+
+def run_tests(namespace: dict[str, Any]) -> None:
+    """Runs the ``test_*`` functions of the README's "Testing" section (``async def`` ones in their own loop)."""
+    tests = {name: value for name, value in namespace.items() if name.startswith("test_") and callable(value)}
+    assert sorted(tests) == ["test_blocked_user", "test_cancel_button", "test_order_dialog"]
+    for test in tests.values():
+        result = test()
+        if inspect.iscoroutine(result):
+            asyncio.run(result)
 
 
 def message_update(update_id: int, text: str) -> dict[str, Any]:
