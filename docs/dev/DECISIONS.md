@@ -3876,8 +3876,10 @@ workers are joined: the timer is held (no more hand-overs; one in progress is wa
 run (`_WorkerPool.wait_idle`, `_AsyncWorkers.join`; they may still hold parts), every album held is handed to them, and
 they finish. Then DEC-063's confirming `getUpdates` runs, so a clean stop confirms only handled albums. A second
 interruption during this (Ctrl+C on `Bot`, a second cancellation on `AsyncBot`) keeps DEC-047's promise: on `AsyncBot`
-the handler tasks are cancelled (`_AsyncWorkers.cancel()`) and awaited before the cancellation is re-raised; on both,
-the albums drained or held but not handed to a worker yet are named in one `WARNING` ("shutdown interrupted: N
+the timer task is cancelled first when a hand-over is in progress (blocked in `submit` while every worker is busy, it
+would start a handler as soon as a slot frees), then the handler tasks are cancelled (`_AsyncWorkers.cancel()`) and
+awaited, again until none is left, before the cancellation is re-raised; on both, the albums the timer took but did not
+hand over (`_album_ready`), drained or still held are named in one `WARNING` ("shutdown interrupted: N
 album(s) held were not dispatched (update …)") instead of vanishing. Afterwards the
 timer is released and hands albums to threads or tasks again. A bare `process_update` has no shutdown hook: an album
 still held when the process exits (or its event loop closes) is lost, at most a second after its last part.
@@ -3895,8 +3897,10 @@ handler and other updates never see it): the parts of an album share chat and se
 **Tests.** A fake `_album_clock`; `advance` moves it, wakes the timer and waits until no album is due and no hand-over
 is in progress (the condition on `Bot`, a loop of `asyncio.sleep(0)` on `AsyncBot`), then for the albums' threads or
 tasks. No real sleep. The shutdown drain is tested through `run_polling` and through `run_webhook` on both bots, and a
-second cancellation during the drain on `AsyncBot` (`workers=1`, two held albums: the first cancelled, the second
-logged).
+second cancellation on `AsyncBot` during the drain (`workers=1`, two held albums: the first cancelled, the second
+logged) and while the timer waits in `submit` for the only worker (no album handler starts afterwards). A test that
+moves the clock first waits until the parts are held, and `tick` holds the timer, so no outcome depends on when the
+`Bot` timer thread, which waits in real time against the fake clock, happens to wake.
 
 **Rejected.** The timer running handlers itself (a slow handler would delay every other album's flush); the last
 `process_update` call waiting out the second and dispatching (a single-threaded web server would never see the next

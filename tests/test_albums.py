@@ -114,6 +114,11 @@ def raiser(flavor: Flavor, error: Exception) -> Any:
     return fail
 
 
+def held_parts(bot: Bot | AsyncBot) -> int:
+    """How many parts the bot holds; read with the albums' condition held on ``Bot``."""
+    return sum(len(album.parts) for album in bot._albums.pending.values())
+
+
 def due(bot: Bot | AsyncBot, clock: Clock) -> bool:
     return any(album.deadline <= clock.now for album in bot._albums.pending.values())
 
@@ -154,8 +159,16 @@ def wait(seconds: float) -> Step:
 
 
 def tick(seconds: float) -> Step:
-    """Move the clock without waking the timer."""
+    """Hold the timer (as a graceful shutdown does), then move the clock: albums become overdue, and only the next
+    ``process_update`` can dispatch them, whatever the scheduler does with the timer meanwhile. The next ``wait`` (or
+    the end of the scenario) releases the timer."""
     return ("tick", seconds)
+
+
+def hold_and_move(bot: Bot | AsyncBot, clock: Clock, seconds: float) -> None:
+    with bot._albums.condition:
+        bot._albums.held = True
+        clock.now += seconds
 
 
 def scenario(bot: Bot | AsyncBot, clock: Clock, seen: list[Any], *steps: Step) -> list[list[Any]]:
@@ -171,8 +184,9 @@ def scenario(bot: Bot | AsyncBot, clock: Clock, seen: list[Any], *steps: Step) -
                 if action == "send":
                     await bot.process_update(argument)
                 elif action == "tick":
-                    clock.now += argument
+                    hold_and_move(bot, clock, argument)
                 else:
+                    bot._release_albums()
                     await async_advance(bot, clock, argument)
                 snapshots.append(list(seen))
             return snapshots
@@ -188,12 +202,14 @@ def scenario(bot: Bot | AsyncBot, clock: Clock, seen: list[Any], *steps: Step) -
             if action == "send":
                 bot.process_update(argument)
             elif action == "tick":
-                clock.now += argument
+                hold_and_move(bot, clock, argument)
             else:
+                bot._release_albums()
                 advance(bot, clock, argument)
             snapshots.append(list(seen))
         return snapshots
     finally:
+        bot._release_albums()  # a timer held by a tick ends (nothing is held any more)
         assert not bot._albums.pending
         bot.close_client()
 
@@ -296,7 +312,7 @@ def test_a_part_after_its_albums_second_starts_a_new_album(flavor: Flavor, clock
     bot = make(flavor)
     seen: list[Seen] = []
     bot.on_message()(recorder(flavor, seen, "album"))
-    # The clock moves without waking the timer: the second part finds the first one's album overdue.
+    # The timer is held while the clock moves: the second part finds the first one's album overdue.
     scenario(bot, clock, seen, send(part(1, 1)), tick(1.5), send(part(2, 2)), wait(1.0))
     assert seen == [("album", 1, [1]), ("album", 2, [2])]
 
@@ -525,6 +541,9 @@ def test_polling_the_timer_hands_the_album_to_the_workers(flavor: Flavor, clock:
     if flavor.is_async:
 
         async def flush(request: httpx.Request) -> httpx.Response:
+            async with asyncio.timeout(WAIT):
+                while held_parts(bots[0]) < 2:  # both parts held before the clock moves
+                    await asyncio.sleep(0)
             await async_advance(bots[0], clock, 1.0)
             assert await asyncio.to_thread(handled.wait, WAIT)
             log.append("flushed")
@@ -534,6 +553,9 @@ def test_polling_the_timer_hands_the_album_to_the_workers(flavor: Flavor, clock:
     else:
 
         def sync_flush(request: httpx.Request) -> httpx.Response:
+            albums = bots[0]._albums
+            with albums.condition:  # both parts held before the clock moves
+                assert albums.condition.wait_for(lambda: held_parts(bots[0]) == 2, WAIT)
             advance(bots[0], clock, 1.0)
             assert handled.wait(WAIT)
             log.append("flushed")
@@ -670,3 +692,62 @@ def test_async_an_event_loop_per_request_does_not_strand_albums(clock: Clock) ->
     assert seen == [("message", 1, [1, 2]), ("message", 999, [999])]
     assert not bot._albums.pending
     asyncio.run(bot.close_client())
+
+
+def test_polling_a_second_cancellation_while_the_timer_waits_for_a_worker(
+    clock: Clock, caplog: pytest.LogCaptureFixture
+) -> None:
+    """``AsyncBot``, ``workers=1``: a handler blocks the only worker, the timer has taken two due albums and waits in
+    ``submit``. The first cancellation waits for that hand-over; the second cancels the handler and the timer, so no
+    album handler starts afterwards, and both albums are logged as dropped (DEC-047, DEC-109)."""
+    outcomes: list[str] = []
+    block = {**stopper(12)}
+    block["message"] = {**block["message"], "text": "block"}
+    script = Script(batch(part(10, 1, "a"), part(11, 2, "b"), block))
+    bot = AsyncBot(TOKEN, transport=httpx.MockTransport(script), connect_retries=0)
+    script.bot = bot
+
+    async def main() -> None:
+        blocking = asyncio.Event()
+
+        async def handler(message: Any) -> None:
+            if message.text != "block":
+                outcomes.append(f"album {message.message_id}")
+                return
+            blocking.set()
+            try:
+                await asyncio.Event().wait()  # never set: holds the only worker until cancelled
+            except asyncio.CancelledError:
+                outcomes.append("cancelled")
+                raise
+
+        bot.on_message()(handler)
+        task = asyncio.ensure_future(bot.run_polling(workers=1))
+        async with asyncio.timeout(WAIT):
+            await blocking.wait()
+            clock.now += 1.0
+            bot._album_wake.set()
+            while bot._album_delivery is None:  # the timer took both albums and waits for the worker
+                await asyncio.sleep(0)
+            task.cancel()  # first: the shutdown waits for the timer's hand-over
+            while not bot._albums.held:
+                await asyncio.sleep(0)
+            await asyncio.sleep(0)
+        assert not task.done()
+        task.cancel()  # second
+        with pytest.raises(asyncio.CancelledError):
+            await task
+        assert outcomes == ["cancelled"]
+        assert bot._album_task is not None
+        assert bot._album_task.done()
+        for _ in range(10):  # nothing left to start a handler later
+            await asyncio.sleep(0)
+        assert outcomes == ["cancelled"]
+        assert not bot._album_tasks
+
+    try:
+        asyncio.run(main())
+    finally:
+        asyncio.run(bot.close_client())
+    assert not bot._albums.pending
+    assert "shutdown interrupted: 2 album(s) held were not dispatched (update 10, update 11)" in caplog.text

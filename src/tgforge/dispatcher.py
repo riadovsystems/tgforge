@@ -1622,6 +1622,7 @@ class _AsyncDispatcher(_Dispatcher):
         self._album_task: asyncio.Task[None] | None = None  # the timer task while albums are held (DEC-109)
         self._album_wake = asyncio.Event()  # wakes the timer task; made again with each task
         self._album_delivery: asyncio.Future[None] | None = None  # the timer's hand-over in progress, done at its end
+        self._album_ready: list[_AlbumParts] = []  # albums the timer took and has not handed over yet
         self._album_tasks: set[asyncio.Task[None]] = set()  # albums dispatched outside the workers (process_update)
 
     def _bot_usernames(self) -> frozenset[str] | Awaitable[frozenset[str]]:
@@ -1952,9 +1953,11 @@ class _AsyncDispatcher(_Dispatcher):
                 deadline = albums.next_deadline()
             if ready:
                 delivery = self._album_delivery = asyncio.get_running_loop().create_future()
+                self._album_ready = ready  # what is left of it is logged if the timer is cancelled (_flush_albums)
                 try:
-                    for parts in ready:
-                        await self._deliver_album(parts)
+                    while ready:
+                        await self._deliver_album(ready[0])
+                        del ready[0]
                 finally:
                     self._album_delivery = None
                     delivery.set_result(None)
@@ -1993,10 +1996,23 @@ class _AsyncDispatcher(_Dispatcher):
                 del waiting[0]
             await pool.join()
         except asyncio.CancelledError:  # a second cancellation (DEC-047): the handlers are cancelled, the rest dropped
-            pool.cancel()
-            _log_dropped(waiting + self._albums.drain())
-            await pool.join()  # the cancelled handlers end before the shutdown does
+            await self._cancel_albums(pool, waiting)
             raise
+
+    async def _cancel_albums(self, pool: _AsyncWorkers, waiting: list[_AlbumParts]) -> None:
+        """A shutdown cancelled a second time: the timer stops even in the middle of a hand-over (blocked in
+        ``submit`` while every worker is busy, it would start a handler as soon as a slot frees), every handler task is
+        cancelled and awaited until none is left, and the albums not dispatched are logged (DEC-109)."""
+        timer = self._album_task
+        delivery = self._album_delivery
+        if delivery is not None and not delivery.done() and timer is not None and not timer.done():
+            timer.cancel()
+            await asyncio.wait((timer,))
+        undelivered, self._album_ready = self._album_ready, []
+        while pool._tasks:
+            pool.cancel()
+            await pool.join()
+        _log_dropped(undelivered + waiting + self._albums.drain())
 
     def _release_albums(self) -> None:
         """After ``run_polling`` / ``run_webhook``: albums go to tasks of their own again, the timer runs again."""
