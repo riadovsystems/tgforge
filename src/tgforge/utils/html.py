@@ -54,14 +54,14 @@ def escape(text: str) -> Html:
     if isinstance(text, Html):
         return text
     if not is_instance(text, str):
-        raise TypeError(f"expected a str, not {type(text).__name__}")
+        raise TypeError(f"html helpers take text as a str, not {type(text).__name__}; convert it with str() first")
     return Html(text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
 
 
 def _attribute(value: str) -> str:
     """An attribute value for ``"…"``: escaped like text, plus ``"`` as ``&quot;`` (an ``Html`` value too)."""
     if not is_instance(value, str):
-        raise TypeError(f"expected a str, not {type(value).__name__}")
+        raise TypeError(f"html helpers take attribute values as a str, not {type(value).__name__}; use str()")
     return str.__str__(value).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
 
 

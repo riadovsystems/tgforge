@@ -8,7 +8,27 @@ keeps the annotated type.
 
 from __future__ import annotations
 
+import difflib
+import re
+from collections.abc import Iterable
+
 __all__: list[str] = []
+
+_CAMEL_HUMP = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
+
+
+def closest(name: str, candidates: Iterable[str]) -> str | None:
+    """The candidate ``name`` was most likely meant to be, for a "did you mean" hint, or ``None`` (DEC-127).
+
+    A camelCase name whose snake_case form is a candidate gives that form (``sendMessage`` -> ``send_message``);
+    otherwise the closest candidate by :func:`difflib.get_close_matches`.
+    """
+    known = sorted(set(candidates))
+    snake = _CAMEL_HUMP.sub("_", name).lower()
+    if snake != name and snake in known:
+        return snake
+    matches = difflib.get_close_matches(name, known, n=1)
+    return matches[0] if matches else None
 
 
 def is_instance(value: object, kind: type | tuple[type, ...]) -> bool:

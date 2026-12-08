@@ -102,6 +102,88 @@ errors:
     hint: >-
       The bot lacks a right this call needs: make it an administrator with that right, or relax the chat's member
       permissions.
+  # The rest of the 400s: DEC-127 (the answers bots meet most).
+  - name: PeerIdInvalid
+    error_code: 400
+    description: "peer_id_invalid"
+    hint: >-
+      The chat_id is not a chat the bot can reach: take it from an update the bot received; a user must start the
+      bot first, and the bot must be a member of a group or channel.
+  - name: MessageThreadNotFound
+    error_code: 400
+    description: "message thread not found"
+    hint: >-
+      message_thread_id names no topic of this chat (deleted, or from another chat): take it from a message in the
+      topic, or leave it out to send to the General topic.
+  - name: NotEnoughRightsToSend
+    error_code: 400
+    description: "not enough rights to send"
+    hint: >-
+      The chat's permissions forbid the bot this kind of message (text, photos, ...): ask an administrator to allow
+      it, or make the bot an administrator.
+  - name: NoRightsToSendMessage
+    error_code: 400
+    description: "have no rights to send a message"
+    hint: >-
+      The bot may not write in this chat (it is restricted, or only administrators may post): make it an
+      administrator or lift the restriction.
+  - name: ChatAdminRequired
+    error_code: 400
+    description: "chat_admin_required"
+    hint: >-
+      This call needs the bot to be an administrator of the chat: promote it with the right the method's docs name.
+  - name: UserIsAdministrator
+    error_code: 400
+    description: "user is an administrator of the chat"
+    hint: >-
+      Administrators cannot be restricted or banned: demote the user first (a bot can demote only administrators it
+      promoted).
+  - name: MethodForSupergroupsOnly
+    error_code: 400
+    description: "method is available only for supergroups"
+    hint: >-
+      This method works in supergroups only, not in basic groups: upgrade the group to a supergroup and use its new
+      chat id.
+  - name: ButtonUrlInvalid
+    error_code: 400
+    description: "button_url_invalid"
+    hint: >-
+      An inline button's url is not a valid link: use an absolute http://, https:// or tg:// URL without spaces.
+  - name: MessageIdInvalid
+    error_code: 400
+    description: "message_id_invalid"
+    hint: >-
+      The message_id is not a message of this chat: take message ids from updates of that same chat.
+  - name: MessageCantBeForwarded
+    error_code: 400
+    description: "can't be forwarded"
+    hint: >-
+      The message has protected content or is a service message, so it cannot be forwarded or copied: send its
+      content as a new message instead.
+  - name: NoTextToEdit
+    error_code: 400
+    description: "there is no text in the message to edit"
+    hint: >-
+      The message has no text (a photo, a document, ...): edit its caption with edit_message_caption, or its media
+      with edit_message_media.
+  - name: MediaCaptionTooLong
+    error_code: 400
+    description: "media_caption_too_long"
+    hint: >-
+      A caption is limited to 1024 characters after entity parsing: shorten it, or send the rest as a separate text
+      message.
+  - name: FileIsTooBig
+    error_code: 400
+    description: "file is too big"
+    hint: >-
+      getFile serves files up to 20 MB, so the bot cannot download this one from Telegram's servers: a local Bot API
+      server (base_url=) has no such limit.
+  - name: FailedToGetUrlContent
+    error_code: 400
+    description: "failed to get http url content"
+    hint: >-
+      Telegram could not download the URL passed as a file: make it publicly reachable over HTTP(S), or upload the
+      file itself with InputFile.
   # --- 403 Forbidden ---------------------------------------------------------------------------------------------
   - name: BotBlocked
     error_code: 403
@@ -131,6 +213,11 @@ errors:
     description: "user is deactivated"
     hint: >-
       The user's account was deleted: remove them from your recipients.
+  - name: CantSendToBots
+    error_code: 403
+    description: "bot can't send messages to bots"
+    hint: >-
+      Bots cannot message other bots: skip chat ids of bots (User.is_bot) when sending.
   # --- 409 Conflict ----------------------------------------------------------------------------------------------
   - name: TerminatedByOtherGetUpdates
     error_code: 409

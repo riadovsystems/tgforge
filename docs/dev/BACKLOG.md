@@ -690,7 +690,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     for both bots: a `/start` handler replying (one recorded `send_message`), a callback query auto-answered, a two-step
     dialog with `context.state`, `commands="start@MockBot"`, a raising handler raising out of `feed_message`, the same
     with `on_error`, a middleware seeing the update, an `UndecodableUpdate` through `feed_update(b"{")`.
-  - [ ] Exceptions that say what to do: more named errors in `overrides.yaml` with a hint each, for the answers bots
+  - [x] Exceptions that say what to do: more named errors in `overrides.yaml` with a hint each, for the answers bots
     meet most (the list fixed in a DEC entry, e.g. `PEER_ID_INVALID`, message thread not found, not enough rights to
     send text messages, `BUTTON_URL_INVALID`, file is too big, message can't be forwarded, bots can't send messages to
     bots), each description checked against a recorded answer or the docs; regenerate. The hand-written errors raised at
@@ -701,7 +701,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     tests: each new error class picked from its description, `str(error)` ending in the hint; a table test of common
     mistakes (async handler on `Bot` and the reverse, an unknown `content=`, a 65-byte `data=`, `split=True` with
     MarkdownV2, `bot.sendMessage`, `bot.reply`) asserting the message names the fix; `dir(bot)` unchanged; the
-    reproducibility test.
+    reproducibility test. (DEC-127)
   - [ ] Generated usage examples for every method and shortcut (DEC-119): the generator writes an `Example::` block into
     the docstring of every method and shortcut of `Methods` / `AsyncMethods` (awaited on the async one): one call with
     the required parameters filled by a value table of DEC-119 (names first, then types; structs built from their

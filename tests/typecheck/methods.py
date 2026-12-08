@@ -1,4 +1,5 @@
-"""Return types of the bots' methods (DEC-088, DEC-106, DEC-111, DEC-116, DEC-123): checked by pyright, never run."""
+"""Return types of the bots' methods (DEC-088, DEC-106, DEC-111, DEC-116, DEC-123, DEC-127): checked by pyright,
+never run."""
 
 from __future__ import annotations
 
@@ -54,3 +55,10 @@ async def broadcasts(bot: Bot, async_bot: AsyncBot, user_ids: list[int], post: M
     assert_type(bot.broadcast(user_ids, copy=post), BroadcastReport)
     assert_type(await async_bot.broadcast(user_ids, async_send), BroadcastReport)
     bot.broadcast(["@channel"], send)  # pyright: ignore[reportArgumentType]  # send takes int ids only
+
+
+def misspelt_names(bot: Bot, async_bot: AsyncBot) -> None:
+    # The runtime __getattr__ that suggests the closest name stays invisible to pyright (DEC-127).
+    bot.sendMessage("Hi", chat_id=1)  # pyright: ignore[reportAttributeAccessIssue, reportUnknownMemberType]
+    bot.reply(1)  # pyright: ignore[reportAttributeAccessIssue, reportUnknownMemberType]
+    async_bot.answerCallbackQuery("1")  # pyright: ignore[reportAttributeAccessIssue, reportUnknownMemberType]

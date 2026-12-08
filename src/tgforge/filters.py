@@ -30,6 +30,7 @@ from collections import OrderedDict
 from collections.abc import Awaitable, Callable, Sequence
 from typing import Any, Final, Literal, NamedTuple, Protocol, cast, get_args
 
+from tgforge._checks import closest
 from tgforge._generated.enums import MessageContent
 from tgforge._generated.handlers import CHAT_TYPE_PATHS, CHAT_TYPE_VALUES, KIND_FILTERS
 from tgforge._generated.types import CallbackQuery, Chat, Message
@@ -101,7 +102,12 @@ def build_checks(owner: Owner, kind: UpdateKind, filters: dict[str, Any]) -> tup
     """The checks of one handler of ``kind`` from the decorator's filter arguments (``None`` means not given)."""
     accepted = KIND_FILTERS[kind]
     if unknown := sorted(name for name in filters if name not in accepted):
-        raise TypeError(f"on_{kind} takes no filter {', '.join(f'{name}=' for name in unknown)}")
+        guess = closest(unknown[0], accepted)
+        hint = f"; did you mean {guess}=?" if guess else ""
+        raise TypeError(
+            f"on_{kind} takes no filter {', '.join(f'{name}=' for name in unknown)}{hint} "
+            f"(its filters: {', '.join(f'{name}=' for name in accepted)})"
+        )
     built = (build(owner, kind, filters[name]) for name, build in _BUILDERS.items() if filters.get(name) is not None)
     return tuple(check for check in built if check is not None)
 
@@ -133,7 +139,9 @@ def string_values(name: str, value: object, allowed: Sequence[str], where: str |
     for item in values:
         if item not in allowed:
             known = f"one of the values of {where}" if where else f"one of: {', '.join(allowed)}"
-            raise ValueError(f"{name}={item!r} is not {known}")
+            guess = closest(item, allowed)
+            hint = f"; did you mean {name}={guess!r}?" if guess else ""
+            raise ValueError(f"{name}={item!r} is not {known}{hint}")
     return frozenset(values)
 
 
@@ -304,7 +312,7 @@ def _callback_strings(name: str, value: object) -> frozenset[str]:
         if len(item.encode()) > _CALLBACK_DATA_BYTES:
             raise ValueError(
                 f"{name}={item[:20]!r}... is longer than {_CALLBACK_DATA_BYTES} bytes in UTF-8, and callback data "
-                "never is"
+                "never is: give buttons short data (a key; keep the payload in state or a database) and match that"
             )
     return values
 

@@ -124,13 +124,13 @@ import time
 from collections.abc import Awaitable, Callable, Iterable
 from pathlib import PureWindowsPath
 from types import TracebackType
-from typing import IO, Any, Final, NamedTuple, NoReturn, Protocol, TypeVar, cast, overload
+from typing import IO, TYPE_CHECKING, Any, Final, NamedTuple, NoReturn, Protocol, TypeVar, cast, overload
 from urllib.parse import quote
 
 import httpx
 import msgspec
 
-from tgforge._checks import is_instance, is_int, is_number
+from tgforge._checks import closest, is_instance, is_int, is_number
 from tgforge._generated import types as _types
 from tgforge._generated.errors import (
     BotBlocked,
@@ -820,6 +820,17 @@ class _BotCore:
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}(base_url={self._base_url!r})"
+
+    if not TYPE_CHECKING:  # a type checker keeps reporting the misspelt name itself (DEC-127)
+
+        def __getattr__(self, name: str) -> NoReturn:
+            """Called only for a missing attribute: a misspelt public name gets the closest member in the message."""
+            message = f"{type(self).__name__!r} object has no attribute {name!r}"
+            if not name.startswith("_"):
+                guess = closest(name, (member for member in dir(self) if not member.startswith("_")))
+                if guess is not None:
+                    message += f"; did you mean bot.{guess}?"
+            raise AttributeError(message)
 
     def _expect_answer(self, query_id: str) -> None:
         """Track ``query_id`` while its handler runs: a successful ``answerCallbackQuery`` for it marks it answered."""

@@ -20,23 +20,37 @@ __all__ = [
     "BotKicked",
     "BotNotMember",
     "ButtonDataInvalid",
+    "ButtonUrlInvalid",
     "CantInitiateConversation",
     "CantParseEntities",
+    "CantSendToBots",
+    "ChatAdminRequired",
     "ChatMigrated",
     "ChatNotFound",
     "Conflict",
     "ERROR_CLASSES",
+    "FailedToGetUrlContent",
+    "FileIsTooBig",
     "Forbidden",
+    "MediaCaptionTooLong",
     "MessageCantBeDeleted",
     "MessageCantBeEdited",
+    "MessageCantBeForwarded",
+    "MessageIdInvalid",
     "MessageIsTooLong",
     "MessageNotModified",
     "MessageTextIsEmpty",
+    "MessageThreadNotFound",
     "MessageToDeleteNotFound",
     "MessageToEditNotFound",
+    "MethodForSupergroupsOnly",
     "NAMED_ERRORS",
+    "NoRightsToSendMessage",
+    "NoTextToEdit",
     "NotEnoughRights",
+    "NotEnoughRightsToSend",
     "NotFound",
+    "PeerIdInvalid",
     "QueryIsTooOld",
     "ReplyMessageNotFound",
     "ServerError",
@@ -45,6 +59,7 @@ __all__ = [
     "TooManyRequests",
     "Unauthorized",
     "UserDeactivated",
+    "UserIsAdministrator",
     "UserNotFound",
     "WebhookActive",
     "WrongFileIdentifier",
@@ -355,6 +370,182 @@ class NotEnoughRights(BadRequest):
     )
 
 
+class PeerIdInvalid(BadRequest):
+    """``error_code`` 400 with a description containing “peer_id_invalid”.
+
+    Hint: The chat_id is not a chat the bot can reach: take it from an update the bot received; a user must start the
+    bot first, and the bot must be a member of a group or channel.
+    """
+
+    hint: ClassVar[str] = (
+        "The chat_id is not a chat the bot can reach: take it from an update the bot received; a user must start the "
+        "bot first, and the bot must be a member of a group or channel."
+    )
+
+
+class MessageThreadNotFound(BadRequest):
+    """``error_code`` 400 with a description containing “message thread not found”.
+
+    Hint: message_thread_id names no topic of this chat (deleted, or from another chat): take it from a message in the
+    topic, or leave it out to send to the General topic.
+    """
+
+    hint: ClassVar[str] = (
+        "message_thread_id names no topic of this chat (deleted, or from another chat): take it from a message in the "
+        "topic, or leave it out to send to the General topic."
+    )
+
+
+class NotEnoughRightsToSend(BadRequest):
+    """``error_code`` 400 with a description containing “not enough rights to send”.
+
+    Hint: The chat's permissions forbid the bot this kind of message (text, photos, ...): ask an administrator to allow
+    it, or make the bot an administrator.
+    """
+
+    hint: ClassVar[str] = (
+        "The chat's permissions forbid the bot this kind of message (text, photos, ...): ask an administrator to allow "
+        "it, or make the bot an administrator."
+    )
+
+
+class NoRightsToSendMessage(BadRequest):
+    """``error_code`` 400 with a description containing “have no rights to send a message”.
+
+    Hint: The bot may not write in this chat (it is restricted, or only administrators may post): make it an
+    administrator or lift the restriction.
+    """
+
+    hint: ClassVar[str] = (
+        "The bot may not write in this chat (it is restricted, or only administrators may post): make it an "
+        "administrator or lift the restriction."
+    )
+
+
+class ChatAdminRequired(BadRequest):
+    """``error_code`` 400 with a description containing “chat_admin_required”.
+
+    Hint: This call needs the bot to be an administrator of the chat: promote it with the right the method's docs name.
+    """
+
+    hint: ClassVar[str] = (
+        "This call needs the bot to be an administrator of the chat: promote it with the right the method's docs name."
+    )
+
+
+class UserIsAdministrator(BadRequest):
+    """``error_code`` 400 with a description containing “user is an administrator of the chat”.
+
+    Hint: Administrators cannot be restricted or banned: demote the user first (a bot can demote only administrators it
+    promoted).
+    """
+
+    hint: ClassVar[str] = (
+        "Administrators cannot be restricted or banned: demote the user first (a bot can demote only administrators it "
+        "promoted)."
+    )
+
+
+class MethodForSupergroupsOnly(BadRequest):
+    """``error_code`` 400 with a description containing “method is available only for supergroups”.
+
+    Hint: This method works in supergroups only, not in basic groups: upgrade the group to a supergroup and use its new
+    chat id.
+    """
+
+    hint: ClassVar[str] = (
+        "This method works in supergroups only, not in basic groups: upgrade the group to a supergroup and use its new "
+        "chat id."
+    )
+
+
+class ButtonUrlInvalid(BadRequest):
+    """``error_code`` 400 with a description containing “button_url_invalid”.
+
+    Hint: An inline button's url is not a valid link: use an absolute http://, https:// or tg:// URL without spaces.
+    """
+
+    hint: ClassVar[str] = (
+        "An inline button's url is not a valid link: use an absolute http://, https:// or tg:// URL without spaces."
+    )
+
+
+class MessageIdInvalid(BadRequest):
+    """``error_code`` 400 with a description containing “message_id_invalid”.
+
+    Hint: The message_id is not a message of this chat: take message ids from updates of that same chat.
+    """
+
+    hint: ClassVar[str] = (
+        "The message_id is not a message of this chat: take message ids from updates of that same chat."
+    )
+
+
+class MessageCantBeForwarded(BadRequest):
+    """``error_code`` 400 with a description containing “can't be forwarded”.
+
+    Hint: The message has protected content or is a service message, so it cannot be forwarded or copied: send its
+    content as a new message instead.
+    """
+
+    hint: ClassVar[str] = (
+        "The message has protected content or is a service message, so it cannot be forwarded or copied: send its "
+        "content as a new message instead."
+    )
+
+
+class NoTextToEdit(BadRequest):
+    """``error_code`` 400 with a description containing “there is no text in the message to edit”.
+
+    Hint: The message has no text (a photo, a document, ...): edit its caption with edit_message_caption, or its media
+    with edit_message_media.
+    """
+
+    hint: ClassVar[str] = (
+        "The message has no text (a photo, a document, ...): edit its caption with edit_message_caption, or its media "
+        "with edit_message_media."
+    )
+
+
+class MediaCaptionTooLong(BadRequest):
+    """``error_code`` 400 with a description containing “media_caption_too_long”.
+
+    Hint: A caption is limited to 1024 characters after entity parsing: shorten it, or send the rest as a separate text
+    message.
+    """
+
+    hint: ClassVar[str] = (
+        "A caption is limited to 1024 characters after entity parsing: shorten it, or send the rest as a separate text "
+        "message."
+    )
+
+
+class FileIsTooBig(BadRequest):
+    """``error_code`` 400 with a description containing “file is too big”.
+
+    Hint: getFile serves files up to 20 MB, so the bot cannot download this one from Telegram's servers: a local Bot API
+    server (base_url=) has no such limit.
+    """
+
+    hint: ClassVar[str] = (
+        "getFile serves files up to 20 MB, so the bot cannot download this one from Telegram's servers: a local Bot "
+        "API server (base_url=) has no such limit."
+    )
+
+
+class FailedToGetUrlContent(BadRequest):
+    """``error_code`` 400 with a description containing “failed to get http url content”.
+
+    Hint: Telegram could not download the URL passed as a file: make it publicly reachable over HTTP(S), or upload the
+    file itself with InputFile.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram could not download the URL passed as a file: make it publicly reachable over HTTP(S), or upload the "
+        "file itself with InputFile."
+    )
+
+
 class BotBlocked(Forbidden):
     """``error_code`` 403 with a description containing “bot was blocked by the user”.
 
@@ -412,6 +603,15 @@ class UserDeactivated(Forbidden):
     hint: ClassVar[str] = "The user's account was deleted: remove them from your recipients."
 
 
+class CantSendToBots(Forbidden):
+    """``error_code`` 403 with a description containing “bot can't send messages to bots”.
+
+    Hint: Bots cannot message other bots: skip chat ids of bots (User.is_bot) when sending.
+    """
+
+    hint: ClassVar[str] = "Bots cannot message other bots: skip chat ids of bots (User.is_bot) when sending."
+
+
 class TerminatedByOtherGetUpdates(Conflict):
     """``error_code`` 409 with a description containing “terminated by other getupdates request”.
 
@@ -450,22 +650,37 @@ ERROR_CLASSES: Final[Mapping[int, type[TelegramError]]] = {
 
 NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "group chat was upgraded to a supergroup chat", ChatMigrated),
+    (400, "method is available only for supergroups", MethodForSupergroupsOnly),
     (400, "wrong file identifier/http url specified", WrongFileIdentifier),
+    (400, "there is no text in the message to edit", NoTextToEdit),
+    (400, "user is an administrator of the chat", UserIsAdministrator),
+    (400, "have no rights to send a message", NoRightsToSendMessage),
     (400, "message to be replied not found", ReplyMessageNotFound),
+    (400, "failed to get http url content", FailedToGetUrlContent),
     (400, "message to delete not found", MessageToDeleteNotFound),
     (400, "message to edit not found", MessageToEditNotFound),
+    (400, "not enough rights to send", NotEnoughRightsToSend),
     (400, "message can't be deleted", MessageCantBeDeleted),
+    (400, "message thread not found", MessageThreadNotFound),
     (400, "message can't be edited", MessageCantBeEdited),
     (400, "message is not modified", MessageNotModified),
+    (400, "media_caption_too_long", MediaCaptionTooLong),
     (400, "message text is empty", MessageTextIsEmpty),
     (400, "can't parse entities", CantParseEntities),
     (400, "button_data_invalid", ButtonDataInvalid),
+    (400, "chat_admin_required", ChatAdminRequired),
     (400, "message is too long", MessageIsTooLong),
+    (400, "button_url_invalid", ButtonUrlInvalid),
+    (400, "can't be forwarded", MessageCantBeForwarded),
+    (400, "message_id_invalid", MessageIdInvalid),
     (400, "not enough rights", NotEnoughRights),
     (400, "query is too old", QueryIsTooOld),
+    (400, "file is too big", FileIsTooBig),
+    (400, "peer_id_invalid", PeerIdInvalid),
     (400, "chat not found", ChatNotFound),
     (400, "user not found", UserNotFound),
     (403, "bot can't initiate conversation with a user", CantInitiateConversation),
+    (403, "bot can't send messages to bots", CantSendToBots),
     (403, "bot was blocked by the user", BotBlocked),
     (403, "bot is not a member of", BotNotMember),
     (403, "bot was kicked from", BotKicked),

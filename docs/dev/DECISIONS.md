@@ -571,7 +571,7 @@ library itself never parses YAML, so it is not a runtime dependency.
 (500–599). `Unauthorized` is added to the stage 2 list: a revoked token answers 401, the most common start-up error.
 A named error from `overrides.yaml` subclasses the class for its code (`ChatNotFound(BadRequest)`); a code without
 one (`418`), a name used by the module itself, or a name of a Bot API type of the spec (`ChatMember`; it would
-clash in re-exports) fails generation. At 10.5: 23 named errors (`ChatNotFound`,
+clash in re-exports) fails generation. At 10.5: 23 named errors (38 after DEC-127) (`ChatNotFound`,
 `MessageNotModified`, `BotBlocked`, `ChatMigrated`, `TerminatedByOtherGetUpdates`, …), each a well-known
 description with a hint.
 
@@ -4583,3 +4583,63 @@ blocks run (async ones in their own loop).
 `feed_update(b"{")` would have none); building `Update` structs directly (skips the real decoding); a clock on the mock
 bot moved by the test (above: `flush_albums()` says the same in one call); keeping the album timer (handlers would run
 in another thread after `feed_*` returned, their errors logged rather than raised).
+
+## DEC-127. Errors that say what to do: 15 more named errors, hand-written messages with the fix, "did you mean" — `active`
+
+Stage 8 item "Exceptions that say what to do" (ROADMAP "For AI agents"). Extends DEC-020; its hierarchy and lookup are
+unchanged.
+
+**The list (38 named errors at 10.5).** Added to `spec/overrides.yaml`, each with a hint naming the fix, for the
+answers bots meet most:
+
+| Class | Code | Pattern (substring of the lower-cased description) |
+| --- | --- | --- |
+| `PeerIdInvalid` | 400 | `peer_id_invalid` |
+| `MessageThreadNotFound` | 400 | `message thread not found` |
+| `NotEnoughRightsToSend` | 400 | `not enough rights to send` ("… text messages / photos / … to the chat") |
+| `NoRightsToSendMessage` | 400 | `have no rights to send a message` |
+| `ChatAdminRequired` | 400 | `chat_admin_required` |
+| `UserIsAdministrator` | 400 | `user is an administrator of the chat` |
+| `MethodForSupergroupsOnly` | 400 | `method is available only for supergroups` |
+| `ButtonUrlInvalid` | 400 | `button_url_invalid` |
+| `MessageIdInvalid` | 400 | `message_id_invalid` |
+| `MessageCantBeForwarded` | 400 | `can't be forwarded` ("message can't be forwarded", "message has protected content and can't be forwarded") |
+| `NoTextToEdit` | 400 | `there is no text in the message to edit` |
+| `MediaCaptionTooLong` | 400 | `media_caption_too_long` |
+| `FileIsTooBig` | 400 | `file is too big` (getFile over 20 MB) |
+| `FailedToGetUrlContent` | 400 | `failed to get http url content` |
+| `CantSendToBots` | 403 | `bot can't send messages to bots` |
+
+**Where the descriptions come from.** The Bot API docs do not list error descriptions and no recorded answer of these
+exists in `tests/fixtures/responses/`; each pattern is a description Telegram is widely reported to send (library
+issue trackers, the same source as DEC-020's list), kept to the stable core of the text so a changed suffix still
+matches. `NoRightsToSendMessage`, `MethodForSupergroupsOnly` and `UserIsAdministrator` are the least certain; a wrong
+pattern only means the answer falls back to `BadRequest` with the generic hint. A recorded answer that disagrees
+replaces the pattern without a new DEC.
+
+**`NotEnoughRightsToSend` takes the sending case from `NotEnoughRights`.** The longer pattern wins (DEC-020), so
+"not enough rights to send text messages to the chat" now raises `NotEnoughRightsToSend`, a `BadRequest` beside
+`NotEnoughRights`, not a subclass of it (named errors subclass the class of their code only). Code catching
+`NotEnoughRights` for a send no longer catches it; `BadRequest` still does. Accepted before the first generated release:
+the fix differs (chat permissions for members vs. an administrator right).
+
+**Hand-written messages.** Every `TypeError` / `ValueError` raised at registration and call time names the argument
+and the fix; most already did (async handler on `Bot` and the reverse, `split=True` with MarkdownV2, …). Changed: an
+unknown filter of `build_checks` names the closest filter and lists the ones the kind takes (the generated decorators
+reject unknown keywords first, Python's own message; `build_checks` guards router registrations); an unknown value of
+a string filter (`content="photos"`) names the closest value; `data=` / `prefix=` over 64 bytes and `button(data=…)`
+over 64 bytes say to put a short key into the data and keep the payload elsewhere; the `html` helpers and keyboard
+rows say what they take.
+
+**"Did you mean" on the bots.** `_BotCore.__getattr__` (called only for a missing attribute) raises `AttributeError`
+with the closest public member: the snake_case form of a camelCase name if it is a member (`bot.sendMessage` → "did
+you mean bot.send_message?"), else `difflib.get_close_matches` over the public names of `dir(bot)` (`bot.reply` →
+`bot.reply_to`). Names starting with `_` get the plain message at once, so `copy`, `pickle` and `hasattr` probes of
+dunders cost nothing. It is defined under `if not TYPE_CHECKING:`, so pyright still reports the typo (pinned in
+`tests/typecheck/methods.py`); `dir(bot)` is unchanged. The helper `closest()` lives in `tgforge._checks`.
+
+**Rejected.** A subclass of `NotEnoughRights` for the send case (named errors subclass their code's class only,
+DEC-020; a two-level named hierarchy is a new rule for one case); patterns for every rights message (one class per
+content kind, the same fix each); a `__dir__` listing Bot API names in camelCase (would change `dir(bot)` and invite
+the wrong names); relying on Python's own suggestion (3.12+ only, shown in a printed traceback but not in
+`str(error)`, which agents and logs read, and by edit distance only).

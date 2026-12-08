@@ -114,7 +114,8 @@ def button(
         size = len(data.encode("utf-8"))
         if not 1 <= size <= _MAX_DATA_BYTES:
             raise ValueError(
-                f"button {text!r}: data is {size} bytes in UTF-8, Telegram allows 1-{_MAX_DATA_BYTES} bytes"
+                f"button {text!r}: data is {size} bytes in UTF-8, Telegram allows 1-{_MAX_DATA_BYTES} bytes; "
+                "put a short key into data= and keep the payload elsewhere (state, a database)"
             )
     return InlineKeyboardButton(
         text=text,
@@ -197,7 +198,10 @@ def _rows(buttons: Iterable[object], columns: int, is_button: Callable[[object],
         kept: list[_B] = []
         for item in cast("Sequence[object]", row):  # a list or a tuple, checked above
             if not is_button(item):
-                raise TypeError(f"a row holds {type(item).__name__}, not a button of this keyboard")
+                raise TypeError(
+                    f"a row holds {type(item).__name__}, not a button of this keyboard "
+                    "(inline_keyboard takes button(...), reply_keyboard a KeyboardButton or a str)"
+                )
             kept.append(item)
         rows.append(kept)
     return rows
