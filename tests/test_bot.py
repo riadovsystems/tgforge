@@ -40,9 +40,9 @@ PLAIN_MEMBERS = frozenset(
 """Members that do no I/O: plain methods on both bots (DEC-031, DEC-041, DEC-043, DEC-044, DEC-058); ``state`` returns
 a handle whose methods are awaited on ``AsyncBot`` (DEC-070)."""
 
-TYPED_BY_KIND = frozenset({"run_in_background"})
-"""Plain members whose parameter annotations name the bot's kind of function (``def`` / ``async def``, DEC-112): their
-parameters match in name, kind and default only."""
+TYPED_BY_KIND = frozenset({"broadcast", "run_in_background"})
+"""Members whose parameter annotations name the bot's kind of function (``def`` / ``async def``, DEC-112, DEC-113):
+their parameters match in name, kind and default only."""
 
 PROPERTIES = frozenset({"data"})
 """Plain attributes of both bots (DEC-070): ``bot.data``."""
@@ -250,6 +250,11 @@ def test_bot_and_async_bot_have_the_same_public_api() -> None:
                 assert sync_params == async_params, name
             continue
         assert inspect.iscoroutinefunction(async_member), name
+        if name in TYPED_BY_KIND:
+            assert [(p.name, p.kind, p.default) for p in inspect.signature(sync_member).parameters.values()] == [
+                (p.name, p.kind, p.default) for p in inspect.signature(async_member).parameters.values()
+            ], name
+            continue
         assert inspect.signature(sync_member) == inspect.signature(async_member), name
     for name in PROPERTIES:
         assert isinstance(getattr(Bot, name), property) and getattr(Bot, name) is getattr(AsyncBot, name), name

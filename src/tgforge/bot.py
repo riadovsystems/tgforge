@@ -86,6 +86,11 @@ cached ``get_me()``; the payload comes back as ``message.start_payload`` of the 
 ``bot.download(file)`` (awaited on ``AsyncBot``) returns the bytes of a received file; ``save_to=`` streams it to a path
 or a binary file object instead. The file URL, which contains the token, is built and used inside the bot only
 (DEC-091, DEC-111).
+
+``bot.broadcast(chat_ids, send)`` or ``bot.broadcast(chat_ids, copy=message)`` (awaited on ``AsyncBot``) sends to
+many chats one after another, paced by the rate limiter whatever ``rate_limit=`` says, waits out each 429 in full and
+retries that chat, and returns a :class:`~tgforge.utils.broadcast.BroadcastReport` of the chats sent to, blocked and
+failed (DEC-092, DEC-113).
 """
 
 from __future__ import annotations
@@ -93,6 +98,7 @@ from __future__ import annotations
 import asyncio
 import bisect
 import contextlib
+import contextvars
 import functools
 import io
 import logging
@@ -102,6 +108,7 @@ import re
 import secrets
 import threading
 import time
+from collections.abc import Awaitable, Callable, Iterable
 from pathlib import PureWindowsPath
 from types import TracebackType
 from typing import IO, Any, Final, NamedTuple, NoReturn, Protocol, overload
@@ -111,7 +118,16 @@ import httpx
 import msgspec
 
 from tgforge._generated import types as _types
-from tgforge._generated.errors import TooManyRequests, error_for
+from tgforge._generated.errors import (
+    BotBlocked,
+    BotKicked,
+    CantInitiateConversation,
+    ChatNotFound,
+    TelegramError,
+    TooManyRequests,
+    UserDeactivated,
+    error_for,
+)
 from tgforge._generated.handlers import AsyncHandlers, Handlers
 from tgforge._generated.methods import (
     DEFAULTABLE,
@@ -131,14 +147,25 @@ from tgforge.dispatcher import (
     _AsyncDispatcher,
     _payload_kind,
     _payload_state_key_parts,
+    _sync_result,
     _SyncDispatcher,
 )
+from tgforge.filters import qualified_name
 from tgforge.input_file import InputFile
 from tgforge.state._handle import AsyncStateHandle, StateHandle, _async_storage, _sync_storage
 from tgforge.state._memory import MemoryStorage
 from tgforge.state._record import state_key
 from tgforge.state._storage import AsyncStorage, Storage
-from tgforge.transport import BadResponse, NetworkError, TimedOut, protect_token, redact_exception, redact_token
+from tgforge.transport import (
+    BadResponse,
+    NetworkError,
+    TimedOut,
+    TransportError,
+    protect_token,
+    redact_exception,
+    redact_token,
+)
+from tgforge.utils.broadcast import BroadcastReport
 
 __all__ = [
     "DEFAULT_BASE_URL",
@@ -171,6 +198,14 @@ DEFAULT_MAX_RETRY_AFTER: Final = 60.0
 
 _NOT_FLOOD_RETRIED: Final = frozenset({"getUpdates"})
 """Methods whose ``TooManyRequests`` is raised at once: polling retries ``getUpdates`` itself (DEC-062, DEC-085)."""
+
+_GONE: Final = (BotBlocked, UserDeactivated, BotKicked, ChatNotFound, CantInitiateConversation)
+"""Errors that put a chat in ``BroadcastReport.blocked``: the user blocked the bot or is gone, or the bot cannot write
+there (DEC-092)."""
+
+_broadcasting: contextvars.ContextVar[object] = contextvars.ContextVar("tgforge_broadcasting", default=None)
+"""The bot whose ``broadcast()`` runs in this context: its requests are paced and skip the flood retry of ``_call``
+(DEC-092, DEC-113). A context variable, so the ``send`` function's own calls are covered and nothing else is."""
 
 _MAX_CONNECT_DELAY: Final = 30.0
 """The longest pause before a retry of a request that never left the bot."""
@@ -660,6 +695,15 @@ def _bot_id(token: object) -> int:
     return int(bot_id)
 
 
+def _record_failure(report: BroadcastReport, chat_id: int | str, exc: TelegramError | TransportError) -> None:
+    """Puts a chat a broadcast could not send to in ``blocked`` (a gone or blocking user, :data:`_GONE`) or, with the
+    error, in ``failed`` (DEC-092)."""
+    if isinstance(exc, _GONE):
+        report.blocked.append(chat_id)
+    else:
+        report.failed.append((chat_id, exc))
+
+
 class _BotCore:
     """Request building and answer parsing shared by :class:`Bot` and :class:`AsyncBot`; no I/O here (DEC-024).
 
@@ -1071,9 +1115,10 @@ class _BotCore:
         return delay
 
     def _rate_delay(self, method: str, params: dict[str, Any]) -> float:
-        """The pause before sending ``method``: booked in the rate limiter when ``rate_limit=True`` and the method sends
-        a message into a chat (``RATE_LIMITED_METHODS``), else ``0`` (DEC-085)."""
-        if not self._rate_limit or method not in RATE_LIMITED_METHODS:
+        """The pause before sending ``method``: booked in the rate limiter when the method sends a message into a chat
+        (``RATE_LIMITED_METHODS``) and ``rate_limit=True`` or this bot's ``broadcast()`` makes the call, else ``0``
+        (DEC-085, DEC-092)."""
+        if method not in RATE_LIMITED_METHODS or not (self._rate_limit or _broadcasting.get() is self):
             return 0.0
         return self._rate_limiter.reserve(params.get("chat_id"))
 
@@ -1083,12 +1128,14 @@ class _BotCore:
 
         The pause is exactly ``retry_after``. ``exc`` is raised instead on ``getUpdates`` (polling retries it), when
         the retries are used up (``flood_retries``, ``0`` = off), when the answer has no ``retry_after`` and when it is
-        above ``max_retry_after``. Each retry is logged as a warning on ``tgforge.bot``; the description is already
+        above ``max_retry_after``, and always inside this bot's ``broadcast()``, which retries the chat itself
+        (DEC-092: one retry layer). Each retry is logged as a warning on ``tgforge.bot``; the description is already
         token-redacted (``_parse``).
         """
         retry_after = exc.retry_after
         if (
             method in _NOT_FLOOD_RETRIED
+            or _broadcasting.get() is self
             or retry > self._flood_retries
             or retry_after is None
             or retry_after < 0
@@ -1098,6 +1145,32 @@ class _BotCore:
         _logger.warning(
             "%s: flood control (%s); retry %d of %d in %d s",
             method,
+            exc.description,
+            retry,
+            self._flood_retries,
+            retry_after,
+        )
+        return float(retry_after)
+
+    def _check_broadcast(self, send: object, copy: object) -> None:
+        """``broadcast()`` got exactly one of a ``send`` function and a ``copy=`` ``Message`` (the function's kind is
+        checked by the bot)."""
+        if (send is None) == (copy is None):
+            raise TypeError("broadcast() takes a send function or copy=<message>, exactly one of them")
+        if copy is not None and not isinstance(copy, Message):
+            raise TypeError(f"broadcast(copy=...) takes a Message, not {type(copy).__name__}")
+        if send is not None and not callable(send):
+            raise TypeError(f"broadcast() takes a function of chat_id, not {type(send).__name__}")
+
+    def _broadcast_delay(self, exc: TooManyRequests, retry: int) -> float | None:
+        """The pause before ``broadcast()`` sends to the same chat again after ``exc``, as retry number ``retry``, or
+        ``None`` when the chat goes to ``failed``: the full ``retry_after``, no ``max_retry_after`` cap, at most
+        ``flood_retries`` times (DEC-092)."""
+        retry_after = exc.retry_after
+        if retry > self._flood_retries or retry_after is None or retry_after < 0:
+            return None
+        _logger.warning(
+            "broadcast: flood control (%s); retry %d of %d in %d s",
             exc.description,
             retry,
             self._flood_retries,
@@ -1324,6 +1397,72 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
             result["message_id"]
         """
         return self._call(_method_name(method), _drop_none(params), Any)
+
+    def broadcast(
+        self,
+        chat_ids: Iterable[int | str],
+        send: Callable[[Any], object] | None = None,
+        /,
+        *,
+        copy: Message | None = None,
+    ) -> BroadcastReport:
+        """Send to many chats, one after another, and report who got it (DEC-092)::
+
+            report = bot.broadcast(user_ids, copy=post)  # post: a Message, copied with its media and buttons
+
+            def send(chat_id):
+                bot.send_photo(photo, chat_id=chat_id, caption="New in stock")
+
+            report = bot.broadcast(user_ids, send)
+            forget(report.blocked)
+
+        Pass exactly one of ``send``, a plain ``def`` called with each chat id that makes any send, and ``copy=``, a
+        :class:`~tgforge.types.Message` sent to each chat with ``copy_message`` (media, caption and buttons kept).
+        The messages are paced by the bot's rate limiter (1 per second per chat, 20 per minute per group, 30 per
+        second in all, DEC-085) whether or not ``rate_limit=`` is on. A ``TooManyRequests`` waits its full
+        ``retry_after`` (no ``max_retry_after`` cap: a broadcast is a background job) and the chat is tried again, up
+        to ``flood_retries`` times; then it goes to ``failed``. These are the only flood retries: the calls the
+        broadcast makes, ``send``'s included, skip the bot's usual ones. A retry calls ``send`` again from the start,
+        so a ``send`` of several messages may repeat the ones before the refused one.
+
+        A chat whose user blocked the bot or is gone, or where the bot cannot write (``BotBlocked``,
+        ``UserDeactivated``, ``BotKicked``, ``ChatNotFound``, ``CantInitiateConversation``), goes to ``blocked``; any
+        other ``TelegramError`` or ``TransportError`` to ``failed`` with the error; either way the broadcast goes on.
+        Any other exception stops it and is raised. Returns a :class:`~tgforge.utils.broadcast.BroadcastReport`.
+
+        A broadcast to many chats takes minutes (1 000 chats: at least 34 s). From a handler, run it with
+        ``bot.run_in_background(bot.broadcast, user_ids, copy=post)`` so the handler returns at once.
+        """
+        self._check_broadcast(send, copy)
+        if send is not None:
+            self._check_kind(send, role="broadcast function")
+        report = BroadcastReport()
+        token = _broadcasting.set(self)
+        try:
+            for chat_id in chat_ids:
+                retry = 0
+                while True:
+                    try:
+                        if copy is not None:
+                            self.copy_message(chat_id, copy.chat.id, copy.message_id)
+                        elif send is not None:
+                            _sync_result(send(chat_id), f"broadcast function {qualified_name(send)}")
+                    except TooManyRequests as exc:
+                        retry += 1
+                        delay = self._broadcast_delay(exc, retry)
+                        if delay is None:
+                            report.failed.append((chat_id, exc))
+                            break
+                        _sleep(delay)
+                    except (TelegramError, TransportError) as exc:
+                        _record_failure(report, chat_id, exc)
+                        break
+                    else:
+                        report.sent.append(chat_id)
+                        break
+        finally:
+            _broadcasting.reset(token)
+        return report
 
     def deep_link(self, payload: str | None = None, *, group: bool = False) -> str:
         """The ``t.me`` link that opens this bot with ``/start <payload>`` (DEC-090, DEC-110)::
@@ -1573,6 +1712,57 @@ class AsyncBot(_BotCore, _AsyncDispatcher, AsyncMethods, AsyncHandlers):
             result = await bot.call("sendMessage", chat_id=chat_id, text="Hi")
         """
         return await self._call(_method_name(method), _drop_none(params), Any)
+
+    async def broadcast(
+        self,
+        chat_ids: Iterable[int | str],
+        send: Callable[[Any], Awaitable[object]] | None = None,
+        /,
+        *,
+        copy: Message | None = None,
+    ) -> BroadcastReport:
+        """Send to many chats, one after another, and report who got it: :meth:`Bot.broadcast`, awaited, with an
+        ``async def`` ``send``::
+
+            report = await bot.broadcast(user_ids, copy=post)
+
+            async def send(chat_id):
+                await bot.send_photo(photo, chat_id=chat_id, caption="New in stock")
+
+            report = await bot.broadcast(user_ids, send)
+
+        From a handler, ``bot.run_in_background(bot.broadcast, user_ids, copy=post)`` runs it as a task of its own.
+        """
+        self._check_broadcast(send, copy)
+        if send is not None:
+            self._check_kind(send, role="broadcast function")
+        report = BroadcastReport()
+        token = _broadcasting.set(self)
+        try:
+            for chat_id in chat_ids:
+                retry = 0
+                while True:
+                    try:
+                        if copy is not None:
+                            await self.copy_message(chat_id, copy.chat.id, copy.message_id)
+                        elif send is not None:
+                            await send(chat_id)
+                    except TooManyRequests as exc:
+                        retry += 1
+                        delay = self._broadcast_delay(exc, retry)
+                        if delay is None:
+                            report.failed.append((chat_id, exc))
+                            break
+                        await _async_sleep(delay)
+                    except (TelegramError, TransportError) as exc:
+                        _record_failure(report, chat_id, exc)
+                        break
+                    else:
+                        report.sent.append(chat_id)
+                        break
+        finally:
+            _broadcasting.reset(token)
+        return report
 
     async def deep_link(self, payload: str | None = None, *, group: bool = False) -> str:
         """The ``t.me`` link that opens this bot with ``/start <payload>``: :meth:`Bot.deep_link`, awaited (the first

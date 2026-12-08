@@ -1471,6 +1471,7 @@ def _render_methods(spec: Spec, plans: list[ShortcutPlan]) -> str:
 
 BOT_MEMBERS = frozenset(
     {
+        "broadcast",
         "call",
         "close_client",
         "data",

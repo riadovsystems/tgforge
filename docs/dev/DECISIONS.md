@@ -4017,3 +4017,42 @@ and default.
 **Rejected.** The update workers (DEC-094); a `ThreadPoolExecutor` (non-daemon threads, above); a module-wide pool
 shared by bots (one bot's shutdown would wait for another's work); an `update=` placeholder in the error handler's call
 for background errors (DEC-094 says no update).
+
+## DEC-113. `broadcast()`: a context variable switches pacing on and the `_call` flood retry off; `blocked` holds ids — `active`
+
+Implements DEC-092 (backlog item "`bot.broadcast()`").
+
+**One retry layer, one booking.** While a bot's `broadcast()` runs, a private `contextvars.ContextVar` in `tgforge.bot`
+holds that bot. `_call` reads it: `_rate_delay` books every `RATE_LIMITED_METHODS` call in the bot's own
+`_RateLimiter` even with `rate_limit=False`, and `_flood_delay` raises a `TooManyRequests` at once, so the broadcast's
+loop is the only one that waits and retries. A context variable reaches exactly the calls the broadcast makes:
+`copy_message` and whatever the `send` function sends, by any method, shortcut or `call()`, and on `AsyncBot` the tasks
+it starts (they copy the context); calls from other threads, handlers or tasks running meanwhile keep the bot's usual
+behaviour, and the variable is reset when the broadcast ends, raised or not. Pacing per request (not one booking per
+chat) means a `send` of a photo and a text is paced as two messages, and with `rate_limit=True` a message is still
+booked once. Calls that send no message (`getChat` inside `send`) are not paced, as with `rate_limit=True`.
+
+**The loop.** Chats are sent one after another, in the order of `chat_ids` (any iterable, read once). A
+`TooManyRequests` with a `retry_after` is waited in full (`_sleep` / `_async_sleep`), logged as a `WARNING` on
+`tgforge.bot` (`broadcast: flood control (<description>); retry 1 of 3 in 120 s`), and the same chat is tried again,
+calling `send` again from the start (documented: a `send` of several messages may repeat the ones before the refused
+one); after `flood_retries` retries, or at once without `retry_after`, the chat goes to `failed`. `flood_retries=0`
+means no retry. `_GONE` errors (`BotBlocked`, `UserDeactivated`, `BotKicked`, `ChatNotFound`,
+`CantInitiateConversation`) go to `blocked`; any other `TelegramError` or `TransportError` to `failed`; any other
+exception propagates and the partial report is lost (it is a bug in `send` or a cancellation, which must not be
+swallowed). On `Bot`, a `send` returning an awaitable is the `TypeError` of `_sync_result`; the function's kind is
+checked by `_check_kind` (DEC-041) before anything is sent.
+
+**Report.** `tgforge.utils.broadcast.BroadcastReport`, a plain mutable `dataclass` (a public submodule, DEC-033):
+`sent` and `blocked` are lists of chat ids, `failed` a list of `(chat_id, error)` pairs. `blocked` holds ids only: what
+to do with them is the same for all five errors (stop sending), and a plain list goes straight to a database update;
+`failed` needs the error to decide on a resend. Each chat id given is in exactly one list, a repeated id once per time.
+
+**API checks.** `broadcast`'s `send` annotation names the bot's kind of function, so DEC-031's identical-API test
+compares it by parameter name, kind and default, as `run_in_background` (DEC-112). The docstring points to
+`bot.run_in_background(bot.broadcast, ...)` for a broadcast started from a handler.
+
+**Rejected.** Booking one limiter slot per chat in the loop (a `send` of two messages would go through at twice the
+limit, and with `rate_limit=True` every message would be booked twice); a flag argument passed down to `_call` (the
+`send` function's calls do not go through the broadcast's code); concurrent sends (not asked for by DEC-092; one chat
+at a time keeps the order, the retry and the report simple); `blocked` as `(chat_id, error)` pairs (above).

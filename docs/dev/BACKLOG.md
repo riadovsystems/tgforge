@@ -585,7 +585,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     bots: a result through the future / task, an error reaching `on_error`, a handler returning while its background
     work runs on (no state lock held: a second update of the same key proceeds), shutdown waiting for it, the wrong kind
     rejected.
-  - [ ] `bot.broadcast()` (DEC-092): `bot.broadcast(chat_ids, send=None, /, *, copy=None)` (awaited on `AsyncBot`),
+  - [x] `bot.broadcast()` (DEC-092, DEC-113): `bot.broadcast(chat_ids, send=None, /, *, copy=None)` (awaited on `AsyncBot`),
     exactly one of `send` (a function of `chat_id` doing any send: plain `def` on `Bot`, `async def` on `AsyncBot`) and
     `copy` (a `Message`, sent with `copy_message` to each chat: media and buttons kept). Paced by itself with the
     limiter of DEC-085 whether or not `rate_limit=` is on; a 429 waits the full `retry_after` (no `max_retry_after`

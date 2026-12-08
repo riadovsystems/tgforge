@@ -42,6 +42,7 @@ PUBLIC_SUBMODULES = {
         "tgforge.state._sqlite",
         "tgforge.state._handle",
     ],
+    "tgforge.utils.broadcast": ["tgforge.utils.broadcast"],
     "tgforge.utils.html": ["tgforge.utils.html"],
     "tgforge.utils.keyboards": ["tgforge.utils.keyboards"],
 }
@@ -56,6 +57,7 @@ def test_top_level_exports_exactly_the_agreed_names() -> None:
         assert getattr(tgforge, name) is importlib.import_module(f"tgforge.{name}")
     assert tgforge.utils.html is importlib.import_module("tgforge.utils.html")
     assert tgforge.utils.keyboards is importlib.import_module("tgforge.utils.keyboards")
+    assert tgforge.utils.broadcast is importlib.import_module("tgforge.utils.broadcast")
     assert tgforge.utils.__all__ == []
 
 
