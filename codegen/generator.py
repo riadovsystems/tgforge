@@ -1069,6 +1069,8 @@ EXAMPLE_NAMES: dict[str, tuple[TypeRef, str]] = {
     "text": (_STRING, '"Hello"'),
     "caption": (_STRING, '"Hello"'),
     "url": (_STRING, '"https://example.com"'),
+    "action": (_STRING, '"typing"'),
+    "currency": (_STRING, '"XTR"'),
 }
 """Name rules of DEC-119: parameter or field name → ``(type it must accept, value)``. A rule applies only where the
 type is that type or a union with it as an option (``chat_id: Integer or String``); otherwise the type rules do."""

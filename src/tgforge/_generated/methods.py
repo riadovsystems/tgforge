@@ -3427,7 +3427,7 @@ class Methods:
 
         Example::
 
-            bot.send_chat_action(chat_id=123456789, action="example")
+            bot.send_chat_action(chat_id=123456789, action="typing")
 
         https://core.telegram.org/bots/api#sendchataction
         """
@@ -7481,7 +7481,7 @@ class Methods:
                 title="example",
                 description="example",
                 payload="example",
-                currency="example",
+                currency="XTR",
                 prices=[LabeledPrice(label="example", amount=1)],
             )
 
@@ -7603,7 +7603,7 @@ class Methods:
                 title="example",
                 description="example",
                 payload="example",
-                currency="example",
+                currency="XTR",
                 prices=[LabeledPrice(label="example", amount=1)],
             )
 
@@ -11992,7 +11992,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_chat_action(chat_id=123456789, action="example")
+            await bot.send_chat_action(chat_id=123456789, action="typing")
 
         https://core.telegram.org/bots/api#sendchataction
         """
@@ -16066,7 +16066,7 @@ class AsyncMethods:
                 title="example",
                 description="example",
                 payload="example",
-                currency="example",
+                currency="XTR",
                 prices=[LabeledPrice(label="example", amount=1)],
             )
 
@@ -16188,7 +16188,7 @@ class AsyncMethods:
                 title="example",
                 description="example",
                 payload="example",
-                currency="example",
+                currency="XTR",
                 prices=[LabeledPrice(label="example", amount=1)],
             )
 

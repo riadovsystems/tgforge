@@ -516,6 +516,8 @@ docstrings), not as text, because the wrapping may differ.
 ROADMAP layout); deriving the sync class at runtime by wrapping the async methods (loses static signatures for type
 checkers and editors, needs an event loop per call); `MethodsSync` (reads worse next to `SyncBot`).
 
+→ The two mixins' docstrings differ in the example's `await` (DEC-128).
+
 ## DEC-019. `updates.py`: kinds are the optional `Update` fields; unknown kind → `None` — `active`
 
 **Shape.** `updates.py` defines, from the optional fields of `Update` in docs order (`update_id`, the only required
@@ -1238,6 +1240,8 @@ conditional expressions keep lines short and narrow cleanly under pyright strict
 runtime (no static signature, unchecked); one call per `isinstance` branch (repeats the long argument list); naming a
 union-target object after the union (`maybe_inaccessible_message`) or a fixed `obj` (less readable than the first
 target's name).
+
+→ The two mixins' docstrings differ in the example's `await` (DEC-128).
 
 ## DEC-037. `reply_to` and `answer_to`: `sendMessage` into a message's chat, topic and business connection — `active`
 
@@ -4665,8 +4669,10 @@ where `bot.ban_chat_member(123456789, 987654321)` does not. The struct classes a
 (`ReplyParameters(...)`, `InputFile(b"example")`) are used without imports, as in the rest of the docstrings.
 
 **Which parameters.** The required ones, plus an optional one the docs make required in the example's case, so the
-example would be accepted by Telegram, not only by `MockBot` (`send_message` without `chat_id` is legal in the
-signature but rejected unless the message is an ephemeral reply). The phrasings are a closed list
+call has the shape Telegram expects, not only one `MockBot` takes (`send_message` without `chat_id` is legal in the
+signature but rejected unless the message is an ephemeral reply). The values are placeholders: a generated call is
+not always valid as is (`send_media_group` with a one-item list, ids that exist nowhere); the hand-written examples of
+the next item replace the generated one where that matters. The phrasings are a closed list
 (`EXAMPLE_CONDITIONS`): "required unless <a case>" → passed (`sendMessage.chat_id`); "Required if <a and b> are not
 specified" → passed unless one of them is (`editMessageText.chat_id`, `message_id`, `text`; not `inline_message_id`
 or `rich_message`; `sendGift.user_id`, not `chat_id`); "Required if <flag> is True" → passed when the flag is a
@@ -4674,7 +4680,8 @@ passed `Boolean` (`answerShippingQuery.shipping_options`). Any other condition l
 is sent to a direct messages chat", "Required if business_connection_id is specified").
 
 **Value rules: additions to DEC-119's table.** Name rules apply only where the type takes the value (a `chat_id` typed
-`String` gets `"example"`); suffix rules `_url` and `_query_id` follow the exact names. A field of a type that takes
+`String` gets `"example"`); name rows `action` → `"typing"` (`sendChatAction` lists its values in prose only) and
+`currency` → `"XTR"` (an ISO 4217 code or `XTR`, so not `"example"`); suffix rules `_url` and `_query_id` follow the exact names. A field of a type that takes
 `attach://` (DEC-026, `InputMediaPhoto.media`) is a file and gets the `file_id`-like string. A parameter that takes
 only an upload (`uploadStickerFile.sticker`, `setChatPhoto.photo`) gets `InputFile(b"example")`: the contents, so the
 example runs without a file on disk. A tag field of a union member is a class variable (DEC-016) and is not passed; a

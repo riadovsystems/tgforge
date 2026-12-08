@@ -77,6 +77,8 @@ VALUES: list[tuple[str, TypeRef, tuple[str, ...], str]] = [
     ("text", STRING, (), '"Hello"'),
     ("caption", STRING, (), '"Hello"'),
     ("url", STRING, (), '"https://example.com"'),
+    ("action", STRING, (), '"typing"'),
+    ("currency", STRING, (), '"XTR"'),
     ("photo_url", STRING, (), '"https://example.com"'),
     ("callback_query_id", STRING, (), '"4382bfdwdsb323b2d9"'),
     ("inline_query_id", STRING, (), '"4382bfdwdsb323b2d9"'),
