@@ -1,0 +1,34 @@
+"""Types of ``tgforge.testing`` (DEC-115, DEC-125): checked by pyright, never run."""
+
+from __future__ import annotations
+
+from typing import Any, assert_type
+
+from tgforge import AsyncBot, Bot
+from tgforge.errors import ChatNotFound
+from tgforge.testing import AsyncMockBot, Call, MockBot
+from tgforge.types import Message
+
+
+def takes_bot(bot: Bot) -> None: ...
+
+
+async def mock_bots(message: Message) -> None:
+    bot = MockBot(parse_mode="HTML")
+    takes_bot(bot)  # a MockBot is a Bot
+    assert_type(bot.send_message("Hi", chat_id=1), Message)
+    assert_type(bot.calls, list[Call])
+    assert_type(bot.calls[-1].method, str)
+    assert_type(bot.calls[-1].params, dict[str, Any])
+    assert_type(bot.set_answer("get_chat_member_count", 5), None)
+    assert_type(bot.set_answer("send_message", lambda params: message, once=True), None)
+    assert_type(bot.set_error("send_message", ChatNotFound), None)
+    assert_type(bot.set_error("send_message", ChatNotFound(400, "Bad Request: chat not found"), once=True), None)
+    bot.set_error("send_message", "chat not found")  # pyright: ignore[reportArgumentType]  # not an exception
+    MockBot(client=None)  # pyright: ignore[reportCallIssue]  # no client=: nothing leaves the process
+
+    async_bot = AsyncMockBot()
+    async_base: AsyncBot = async_bot
+    assert_type(await async_base.send_message("Hi", chat_id=1), Message)
+    assert_type(async_bot.calls, list[Call])
+    assert_type(async_bot.set_answer("get_me", None), None)

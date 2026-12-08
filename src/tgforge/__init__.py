@@ -39,7 +39,9 @@ gets when it declares a second positional parameter, with ``context.state`` / ``
 ``tgforge.state.redis`` (``RedisStorage`` / ``AsyncRedisStorage``, not imported by the package: it needs
 ``pip install "tgforge[redis]"``, DEC-080) and ``tgforge.utils`` (DEC-095): ``tgforge.utils.html`` (markup for
 ``parse_mode="HTML"`` with escaping), ``tgforge.utils.keyboards`` (inline and reply keyboards, pagination) and
-``tgforge.utils.broadcast`` (``BroadcastReport``, what ``bot.broadcast(...)`` returns).
+``tgforge.utils.broadcast`` (``BroadcastReport``, what ``bot.broadcast(...)`` returns). ``tgforge.testing``
+(``MockBot`` / ``AsyncMockBot``, bots for tests that record their calls and never reach the network, DEC-115) is not
+imported by the package either.
 See https://github.com/riadovsystems/tgforge for the roadmap.
 """
 

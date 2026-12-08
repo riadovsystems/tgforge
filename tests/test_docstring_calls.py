@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 
 from tgforge import AsyncBot, Bot
+from tgforge.testing import AsyncMockBot, MockBot
 
 ROOT = Path(__file__).resolve().parents[1]
 # Methods the docs already name and a later stage 7 item adds (BACKLOG); remove a name when its item lands.
@@ -96,7 +97,9 @@ def test_example_call_binds(where: str, call: str) -> None:
         return
     if node.func.attr in PLANNED:
         return
-    for bot in (Bot, AsyncBot):
+    # set_answer() / set_error() exist on the mock bots only (DEC-115)
+    bots = (Bot, AsyncBot) if hasattr(Bot, node.func.attr) else (MockBot, AsyncMockBot)
+    for bot in bots:
         method = getattr(bot, node.func.attr, None)
         assert method is not None, f"{where}: {bot.__name__} has no {node.func.attr}"
         args = [object()] * len(node.args)

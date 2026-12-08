@@ -4177,6 +4177,8 @@ by replacing `tgforge.Bot` with `MockBot`.
 **Rejected.** (b) a separate fake Telegram passed as `transport=` (two objects and a token in every test); (c) a
 call recorder only (every test builds update JSON by hand).
 
+→ Calls, answers and the synthesized answers: DEC-125.
+
 ## DEC-116. Typing: `pyright[nodejs]` in `dev`, strict over `src/` and `examples/`, a `typecheck` job — `active`
 
 Maintainer decision (2026-12-08, option (a)). Replaces DEC-106's "no type checker is a dev dependency".
@@ -4465,3 +4467,50 @@ it only with `reportDeprecated` on, off even under strict). The guard stays the 
 **Rejected.** Turning `reportPrivateUsage` / `reportUnnecessaryIsInstance` off (they catch real mistakes in user code
 and `examples/`); dropping the runtime checks; `cast("Bot", self)` in the dispatcher (still a protected access from
 outside `_BotCore`); redis-py as a dev dependency (DEC-080).
+
+## DEC-125. `MockBot` calls and answers: recorded in `_call`, answered through a fake transport, defaults by return type — `active`
+
+Stage 8 item "`tgforge.testing.MockBot`, calls and answers" (DEC-115).
+
+**Construction.** `MockBot(**options)` / `AsyncMockBot(**options)` take every keyword option of `Bot` / `AsyncBot`
+except `client=` and `transport=`, and no token: the fixed fake token `1234567890:MockBot-fake-token` (bot id
+`1234567890`). The bot's own `httpx` client gets an in-process transport (`httpx.BaseTransport` /
+`AsyncBaseTransport`) that answers from the prepared answer and never opens a socket; a request it has no answer for
+(the file GET of `download()`) raises `LookupError`. Both share a plain mixin `_MockCore` (`calls`, `set_answer`,
+`set_error`) placed before the bot class in the MRO.
+
+**Recording.** The mock bots override `_call` (the one place every generated method, shortcut, `call()`, `split=True`
+part and convenience sends through): the call is appended to `bot.calls` as `Call(method, params)` (a `NamedTuple`,
+so `method, params = bot.calls[-1]` works) before it is answered, so a call that raises is recorded too. `method` is
+the docs name in snake_case (`call("anyNewMethod")` → `"any_new_method"`); `params` is a copy of
+`_with_defaults(...)`: what `_request` encodes, the bot defaults filled in, a nested struct that got a default as the
+dict that is sent, an `InputFile` as the object.
+
+**Answers go through the real path.** The answer is encoded as a `{"ok": true, "result": …}` envelope and handed to the
+fake transport through a context variable (per thread and per task, so concurrent handlers do not mix answers); the
+real `Bot._call` then parses and decodes it into the method's return type, so a set answer may be a typed object or
+the same JSON as a `dict`, `call()` returns plain JSON as against Telegram, and `_note_answer` (auto-answer), the rate
+limiter and `split=True` run as in production. An answer that does not decode into the return type raises `TypeError`
+naming the method; one that cannot be encoded too. `set_answer(method, result)` takes a value or a function of the
+params (a plain `def` on both bots); `set_error(method, error)` an exception instance (raised as it is) or class: a
+`TelegramError` class is built as from an answer, `error_code` from `NAMED_ERRORS` / `ERROR_CLASSES` and the
+description `"<status>: <pattern>"` (`ChatNotFound` → 400, `"Bad Request: chat not found"`), any other class is
+created without arguments (checked when set: `TypeError` asking for an instance otherwise). Errors are raised before
+the send, so they are never flood- or connect-retried. Method names must be snake_case (`ValueError` suggesting it for
+`"sendMessage"`); unknown names are allowed for `call()`. `once=True` answers wait in a per-method queue used before
+the standing answer. `Call.params` and the params an answer function gets are `dict[str, Any]`: the parameters as sent,
+the JSON boundary of DEC-124; `tests/typecheck/testing.py` pins the types (a `MockBot` is a `Bot`, no `client=`).
+
+**Defaults by return type** of the call (`return_type` passed to `_call`): `Literal[True]` → `True`; `Message` → a
+synthesized message; `Message | Literal[True]` (the edits) → `True` with `inline_message_id`, else a message;
+`MessageId` → a new id; `BotFullInfo` (`get_me()`) → the bot user `MockBot` (id `1234567890`, `can_join_groups` on,
+every other capability off), so `commands=` matching `/start@MockBot` and `deep_link()` work. Anything else, `Any` of
+`call()` included, raises `LookupError` naming `bot.set_answer('<method>', result)`. A synthesized message has an
+increasing `message_id` per bot (shared with `MessageId`; an edit keeps the `message_id` of its params), `from` the bot
+user, `date` the current time, `chat` from `chat_id` (positive: `private`; `-100…`: `supergroup`; other negative:
+`group`; `"@name"`: a `channel` with that username and the id `-1001000000000`; none: id 0), and `message_thread_id`,
+`text` and `caption` copied from the params as sent (markup not parsed, no entities).
+
+**Rejected.** Answering in `_call` without the transport (the decoding, `call()`'s plain JSON and `_note_answer` would
+be re-implemented); recording in the transport (`InputFile` objects and defaults-as-sent are lost on the wire); a
+silent placeholder for unknown return types (DEC-115).

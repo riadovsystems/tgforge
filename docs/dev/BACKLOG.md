@@ -663,7 +663,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     overloads, `bot.download` overloads, `tgforge.utils` return types, `bot.call` returning `Any`. A `typecheck` job in
     `ci.yml` runs pyright on one Python version (`tests/` other than `tests/typecheck/` is not under strict). Verified by a
     test running pyright over `src/` and `tests/typecheck/` with zero errors, and the job in `ci.yml`.
-  - [ ] `tgforge.testing.MockBot`, calls and answers (DEC-115): `MockBot` / `AsyncMockBot` subclass `Bot` / `AsyncBot`
+  - [x] `tgforge.testing.MockBot`, calls and answers (DEC-115, DEC-125): `MockBot` / `AsyncMockBot` subclass `Bot` / `AsyncBot`
     (same methods, decorators and options; a fixed fake token, `bot_id` from it) over an in-process fake transport; no
     request ever leaves the process. Every request made through `_call` (generated methods, shortcuts, `call()`,
     conveniences) is recorded in order in `bot.calls` as `Call(method, params)`: `method` the snake_case name
