@@ -6,6 +6,9 @@ from __future__ import annotations
 import asyncio
 import email.parser
 import email.policy
+import os
+import subprocess
+import sys
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from email.message import EmailMessage
@@ -102,6 +105,23 @@ def record_errors(bot: Bot | AsyncBot) -> list[tuple[Exception, Any]]:
 
         bot.on_error(record)
     return reported
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def run_pyright(*paths: Path) -> subprocess.CompletedProcess[str]:
+    """Run the ``dev`` group's pinned pyright (DEC-116) with the repository's ``[tool.pyright]`` config.
+
+    ``python -m pyright`` of the running interpreter, not ``PATH``: the same pyright under ``uv run`` and in the
+    environment of another Python. ``--pythonpath`` points it at this interpreter's packages (``tgforge`` included);
+    ``PYRIGHT_PYTHON_IGNORE_WARNINGS`` keeps the wrapper from asking PyPI for a newer version (no network in tests).
+    """
+    environment = {**os.environ, "PYRIGHT_PYTHON_IGNORE_WARNINGS": "1"}
+    command = [sys.executable, "-m", "pyright", "--pythonpath", sys.executable, *map(str, paths)]
+    return subprocess.run(  # noqa: S603 - fixed arguments
+        command, capture_output=True, text=True, check=False, cwd=ROOT, env=environment
+    )
 
 
 @pytest.fixture(autouse=True)

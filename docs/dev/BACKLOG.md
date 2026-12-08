@@ -647,7 +647,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     "regenerate with `python -m codegen`") and in `docs/dev/ROADMAP.md`. Verified by tests: the command run twice giving
     identical bytes, a stale README block rewritten, an unknown block name failing, the mention test failing for an
     option removed from a fixture README, `tests/test_readme.py` still green, and the CI step.
-  - [ ] pyright strict over the generated package (DEC-116): `pyright[nodejs]` in the `dev` group (pinned to an exact
+  - [x] pyright strict over the generated package (DEC-116): `pyright[nodejs]` in the `dev` group (pinned to an exact
     version, DEC-116), a `[tool.pyright]` section in `pyproject.toml` (`strict` over `src/` and, once it exists,
     `examples/`; `pythonVersion = "3.11"`), and every file of `src/tgforge/_generated/` clean under it by generator
     changes only (no `# type: ignore` in generated code unless the DEC entry names the pyright rule and why);

@@ -5,8 +5,6 @@ from __future__ import annotations
 
 import json
 import re
-import shutil
-import subprocess
 import typing
 from pathlib import Path
 from typing import Any, Literal
@@ -16,7 +14,7 @@ import msgspec
 import pytest
 from codegen.generator import SPLIT_PARAMETER, GenerationError, render, split_methods
 from codegen.spec import Field, Primitive, decode
-from conftest import RESPONSES, TOKEN, Flavor
+from conftest import RESPONSES, TOKEN, Flavor, run_pyright
 
 from tgforge._generated import methods
 from tgforge._generated import types as t
@@ -392,11 +390,12 @@ def test_rate_limiter_paces_each_part(flavor: Flavor, retry_sleeps: list[float])
 @pytest.mark.parametrize("name", ["send_message", "send_photo", "send_paid_media", "reply_to", "answer_to"])
 def test_overloads_type_split(mixin: type, name: str) -> None:
     overloads = typing.get_overloads(getattr(mixin, name))
-    assert len(overloads) == 2
+    assert len(overloads) == 3
     hints = [typing.get_type_hints(overload, vars(methods)) for overload in overloads]
     assert [(hint[SPLIT_PARAMETER], hint["return"]) for hint in hints] == [
         (Literal[False], t.Message),
         (Literal[True], list[t.Message]),
+        (bool, t.Message | list[t.Message]),  # pyright's bool expansion stops at its limit (DEC-123)
     ]
     assert typing.get_type_hints(getattr(mixin, name), vars(methods))["return"] == t.Message | list[t.Message]
 
@@ -444,22 +443,25 @@ def test_a_changed_limit_fails_generation() -> None:
         render(spec)
 
 
-@pytest.mark.skipif(shutil.which("pyright") is None, reason="pyright is not installed")
-def test_pyright_sees_message_or_list(tmp_path: Path) -> None:  # pragma: no cover - needs pyright
+def test_pyright_sees_message_or_list(tmp_path: Path) -> None:
     source = tmp_path / "check.py"
     source.write_text(
         "from typing import assert_type\n"
         "from tgforge import Bot, types\n"
-        "def check(bot: Bot, message: types.Message) -> None:\n"
+        "def check(bot: Bot, message: types.Message, split: bool, thread: int | None, silent: bool | None) -> None:\n"
         "    assert_type(bot.send_message('x', chat_id=1), types.Message)\n"
         "    assert_type(bot.send_message('x', chat_id=1, split=True), list[types.Message])\n"
         "    assert_type(bot.reply_to(message, 'x', split=True), list[types.Message])\n"
-        "    assert_type(bot.send_photo('id', chat_id=1, split=False), types.Message)\n",
+        "    assert_type(bot.send_photo('id', chat_id=1, split=False), types.Message)\n"
+        "    assert_type(\n"
+        "        bot.send_message('x', chat_id=1, message_thread_id=thread, direct_messages_topic_id=thread,\n"
+        "                         disable_notification=silent, protect_content=silent, allow_paid_broadcast=silent,\n"
+        "                         split=split),\n"
+        "        types.Message | list[types.Message],\n"
+        "    )\n",
         encoding="utf-8",
     )
-    result = subprocess.run(  # noqa: S603 - fixed arguments
-        [shutil.which("pyright") or "pyright", str(source)], capture_output=True, text=True, check=False, cwd=ROOT
-    )
+    result = run_pyright(source)
     assert result.returncode == 0, result.stdout
 
 

@@ -876,9 +876,10 @@ def _render_dec_hook(hooked: list[UnionPlan]) -> str:
         declare = "target: Any" if number == 0 else "target"
         if plan.strategy == "inaccessible_date":
             (other,) = [member for member in plan.members if member != plan.special]
-            lines.append(
-                f'        {declare} = {plan.special} if isinstance(obj, dict) and obj.get("date") == 0 else {other}\n'
-            )
+            # ``in`` and ``[]``, not ``.get``: strict pyright reports ``get`` of the unparameterised ``dict`` narrowed
+            # from ``Any`` as partially unknown.
+            test = 'isinstance(obj, dict) and "date" in obj and obj["date"] == 0'
+            lines.append(f"        {declare} = {plan.special} if {test} else {other}\n")
         else:
             lines.append(f"        {declare} = {_runtime_union(plan.name)}\n")
     # A ValidationError raised inside the hook would carry only the inner path; re-raised as ValueError, msgspec
@@ -1376,14 +1377,19 @@ def _split_doc(plan: SplitPlan) -> str:
 
 
 def _split_signatures(head: str, params: list[str], returns: str) -> tuple[str, str]:
-    """The two ``@overload`` stubs (``split`` ``False`` → ``returns``, ``True`` → a list) and the implementation's
-    ``def`` line(s), ``params`` ending in a keyword-only section."""
+    """The three ``@overload`` stubs (``split`` ``False`` → ``returns``, ``True`` → a list, a plain ``bool`` → the
+    union) and the implementation's ``def`` line(s), ``params`` ending in a keyword-only section.
+
+    The ``bool`` stub is needed by pyright: it expands a ``bool`` argument to both literals only while the expansion of
+    the other union-typed arguments stays under its limit, so a call passing several optional values fails without it
+    (DEC-123)."""
     keyword = params if "*" in params else [*params, "*"]
     stubs = "".join(
         "    @overload\n" + _signature(head, [*keyword, entry], f") -> {result}: ...", 4) + "\n"
         for entry, result in (
             (f"{SPLIT_PARAMETER}: Literal[False] = False", returns),
             (f"{SPLIT_PARAMETER}: Literal[True]", f"list[{returns}]"),
+            (f"{SPLIT_PARAMETER}: bool = False", f"{returns} | list[{returns}]"),
         )
     )
     implementation = _signature(

@@ -3807,6 +3807,7 @@ several paid posts, several replies to one message); carrying the media's own pa
 not `sendMessage` parameters).
 
 → pyright becomes a `dev` dependency with strict CI in stage 8, and the pyright test always runs (DEC-116).
+→ A third `split: bool` overload after all: pyright's `bool` expansion stops at its limit (DEC-123).
 
 ## DEC-107. Keyboard helpers: keywords are the Bot API fields, `data` checked for 1-64 bytes, rows or a flat list — `active`
 
@@ -4361,3 +4362,29 @@ attributes (`<!-- generated: errors columns=… -->`): nothing needs them yet.
 `on_<kind>` docstring that has the filter (the step fails naming both kinds otherwise); kind-specific details go in a
 later sentence. `func=` now reads "A callable taking the handler's payload (never `context`)…", the payload type in
 the second sentence.
+
+## DEC-123. pyright over the generated package: pinned `1.1.414`, a third `split: bool` overload, `"date" in obj` — `active`
+
+Stage 8 item "pyright strict over the generated package" (DEC-116).
+
+**Setup.** `pyright[nodejs]==1.1.414` in the `dev` group (the wheel bundles the pyright npm package and Node.js, so
+it runs offline). `[tool.pyright]`: `include = ["src"]`, `strict = ["src"]`, `pythonVersion = "3.11"`; `examples/`
+joins both when it exists. Tests run it as `python -m pyright --pythonpath <sys.executable>` of the running
+interpreter (`tests/conftest.py::run_pyright`), not from `PATH`, so it is the pinned pyright under `uv run` and in the
+3.11 environment alike, with `PYRIGHT_PYTHON_IGNORE_WARNINGS=1` (the wrapper's version check would ask PyPI).
+`tests/test_pyright.py` checks `src/tgforge/_generated/` with zero errors; the hand-written modules are the next item.
+
+**Generator fixes.** No `# type: ignore` was needed.
+- Splittable methods get a third `@overload`, `split: bool = False` → `Message | list[Message]`, after the two
+  literal ones. pyright expands a `bool` argument to `Literal[True]` / `Literal[False]` only while the expansion of
+  the call's other union-typed arguments stays under its limit; `reply_to` / `answer_to` pass about a dozen optional
+  values and a plain `bool` `split` on, and failed with "No overloads match". A user's call with several `X | None`
+  variables fails the same way, so the stub is part of the public typing, not a workaround for generated code. This
+  reverses DEC-106's rejection of the third stub.
+- `dec_hook` tests `isinstance(obj, dict) and "date" in obj and obj["date"] == 0`: `obj.get(...)` on the `dict`
+  narrowed from `Any` is partially unknown under strict (`reportUnknownMemberType`); `in` and `[]` are not, and
+  the result is the same.
+
+**Rejected.** An `if split: … split=True … else: … split=False` branch in each shortcut (two copies of every long call
+and still the user-side failure); `cast("dict[str, Any]", obj)` (one more import for one line); running pyright via
+`uv run pyright` from a test (spawns `uv`, which may sync another environment).

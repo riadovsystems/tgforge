@@ -533,6 +533,29 @@ class Methods:
         split: Literal[True],
     ) -> list[Message]: ...
 
+    @overload
+    def send_message(
+        self,
+        text: str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        parse_mode: str | None = None,
+        entities: Sequence[MessageEntity] | None = None,
+        link_preview_options: LinkPreviewOptions | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: bool = False,
+    ) -> Message | list[Message]: ...
+
     def send_message(
         self,
         text: str,
@@ -886,6 +909,31 @@ class Methods:
         split: Literal[True],
     ) -> list[Message]: ...
 
+    @overload
+    def send_photo(
+        self,
+        photo: InputFile | str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        has_spoiler: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: bool = False,
+    ) -> Message | list[Message]: ...
+
     def send_photo(
         self,
         photo: InputFile | str,
@@ -1028,6 +1076,32 @@ class Methods:
         reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
         split: Literal[True],
     ) -> list[Message]: ...
+
+    @overload
+    def send_live_photo(
+        self,
+        live_photo: InputFile | str,
+        photo: InputFile | str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        has_spoiler: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: bool = False,
+    ) -> Message | list[Message]: ...
 
     def send_live_photo(
         self,
@@ -1179,6 +1253,33 @@ class Methods:
         reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
         split: Literal[True],
     ) -> list[Message]: ...
+
+    @overload
+    def send_audio(
+        self,
+        audio: InputFile | str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        duration: int | None = None,
+        performer: str | None = None,
+        title: str | None = None,
+        thumbnail: InputFile | str | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: bool = False,
+    ) -> Message | list[Message]: ...
 
     def send_audio(
         self,
@@ -1333,6 +1434,31 @@ class Methods:
         reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
         split: Literal[True],
     ) -> list[Message]: ...
+
+    @overload
+    def send_document(
+        self,
+        document: InputFile | str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        thumbnail: InputFile | str | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        disable_content_type_detection: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: bool = False,
+    ) -> Message | list[Message]: ...
 
     def send_document(
         self,
@@ -1495,6 +1621,38 @@ class Methods:
         reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
         split: Literal[True],
     ) -> list[Message]: ...
+
+    @overload
+    def send_video(
+        self,
+        video: InputFile | str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        duration: int | None = None,
+        width: int | None = None,
+        height: int | None = None,
+        thumbnail: InputFile | str | None = None,
+        cover: InputFile | str | None = None,
+        start_timestamp: int | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        has_spoiler: bool | None = None,
+        supports_streaming: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: bool = False,
+    ) -> Message | list[Message]: ...
 
     def send_video(
         self,
@@ -1675,6 +1833,35 @@ class Methods:
         split: Literal[True],
     ) -> list[Message]: ...
 
+    @overload
+    def send_animation(
+        self,
+        animation: InputFile | str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        duration: int | None = None,
+        width: int | None = None,
+        height: int | None = None,
+        thumbnail: InputFile | str | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        has_spoiler: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: bool = False,
+    ) -> Message | list[Message]: ...
+
     def send_animation(
         self,
         animation: InputFile | str,
@@ -1832,6 +2019,30 @@ class Methods:
         reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
         split: Literal[True],
     ) -> list[Message]: ...
+
+    @overload
+    def send_voice(
+        self,
+        voice: InputFile | str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        duration: int | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: bool = False,
+    ) -> Message | list[Message]: ...
 
     def send_voice(
         self,
@@ -2056,6 +2267,32 @@ class Methods:
         split: Literal[True],
     ) -> list[Message]: ...
 
+    @overload
+    def send_widget(
+        self,
+        chat_id: int | str,
+        html: str,
+        *,
+        message_thread_id: int | None = None,
+        width: int | None = None,
+        height: int | None = None,
+        public_data: str | None = None,
+        chat_data: str | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        allow_queries: bool | None = None,
+        is_shared: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: bool = False,
+    ) -> Message | list[Message]: ...
+
     def send_widget(
         self,
         chat_id: int | str,
@@ -2191,6 +2428,27 @@ class Methods:
         split: Literal[True],
     ) -> list[Message]: ...
 
+    @overload
+    def send_shared_widget(
+        self,
+        chat_id: int | str,
+        widget_id: str,
+        *,
+        message_thread_id: int | None = None,
+        chat_data: str | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: bool = False,
+    ) -> Message | list[Message]: ...
+
     def send_shared_widget(
         self,
         chat_id: int | str,
@@ -2310,6 +2568,30 @@ class Methods:
         reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
         split: Literal[True],
     ) -> list[Message]: ...
+
+    @overload
+    def send_paid_media(
+        self,
+        chat_id: int | str,
+        star_count: int,
+        media: Sequence[InputPaidMedia],
+        *,
+        business_connection_id: str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        payload: str | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: bool = False,
+    ) -> Message | list[Message]: ...
 
     def send_paid_media(
         self,
@@ -6827,6 +7109,26 @@ class Methods:
         split: Literal[True],
     ) -> list[Message]: ...
 
+    @overload
+    def reply_to(
+        self,
+        message: Message,
+        /,
+        text: str,
+        *,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        parse_mode: str | None = None,
+        entities: Sequence[MessageEntity] | None = None,
+        link_preview_options: LinkPreviewOptions | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: bool = False,
+    ) -> Message | list[Message]: ...
+
     def reply_to(
         self,
         message: Message,
@@ -6947,6 +7249,27 @@ class Methods:
         reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
         split: Literal[True],
     ) -> list[Message]: ...
+
+    @overload
+    def answer_to(
+        self,
+        message: Message,
+        /,
+        text: str,
+        *,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        parse_mode: str | None = None,
+        entities: Sequence[MessageEntity] | None = None,
+        link_preview_options: LinkPreviewOptions | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: bool = False,
+    ) -> Message | list[Message]: ...
 
     def answer_to(
         self,
@@ -7830,6 +8153,29 @@ class AsyncMethods:
         split: Literal[True],
     ) -> list[Message]: ...
 
+    @overload
+    async def send_message(
+        self,
+        text: str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        parse_mode: str | None = None,
+        entities: Sequence[MessageEntity] | None = None,
+        link_preview_options: LinkPreviewOptions | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: bool = False,
+    ) -> Message | list[Message]: ...
+
     async def send_message(
         self,
         text: str,
@@ -8183,6 +8529,31 @@ class AsyncMethods:
         split: Literal[True],
     ) -> list[Message]: ...
 
+    @overload
+    async def send_photo(
+        self,
+        photo: InputFile | str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        has_spoiler: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: bool = False,
+    ) -> Message | list[Message]: ...
+
     async def send_photo(
         self,
         photo: InputFile | str,
@@ -8325,6 +8696,32 @@ class AsyncMethods:
         reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
         split: Literal[True],
     ) -> list[Message]: ...
+
+    @overload
+    async def send_live_photo(
+        self,
+        live_photo: InputFile | str,
+        photo: InputFile | str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        has_spoiler: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: bool = False,
+    ) -> Message | list[Message]: ...
 
     async def send_live_photo(
         self,
@@ -8476,6 +8873,33 @@ class AsyncMethods:
         reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
         split: Literal[True],
     ) -> list[Message]: ...
+
+    @overload
+    async def send_audio(
+        self,
+        audio: InputFile | str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        duration: int | None = None,
+        performer: str | None = None,
+        title: str | None = None,
+        thumbnail: InputFile | str | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: bool = False,
+    ) -> Message | list[Message]: ...
 
     async def send_audio(
         self,
@@ -8630,6 +9054,31 @@ class AsyncMethods:
         reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
         split: Literal[True],
     ) -> list[Message]: ...
+
+    @overload
+    async def send_document(
+        self,
+        document: InputFile | str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        thumbnail: InputFile | str | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        disable_content_type_detection: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: bool = False,
+    ) -> Message | list[Message]: ...
 
     async def send_document(
         self,
@@ -8792,6 +9241,38 @@ class AsyncMethods:
         reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
         split: Literal[True],
     ) -> list[Message]: ...
+
+    @overload
+    async def send_video(
+        self,
+        video: InputFile | str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        duration: int | None = None,
+        width: int | None = None,
+        height: int | None = None,
+        thumbnail: InputFile | str | None = None,
+        cover: InputFile | str | None = None,
+        start_timestamp: int | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        has_spoiler: bool | None = None,
+        supports_streaming: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: bool = False,
+    ) -> Message | list[Message]: ...
 
     async def send_video(
         self,
@@ -8972,6 +9453,35 @@ class AsyncMethods:
         split: Literal[True],
     ) -> list[Message]: ...
 
+    @overload
+    async def send_animation(
+        self,
+        animation: InputFile | str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        duration: int | None = None,
+        width: int | None = None,
+        height: int | None = None,
+        thumbnail: InputFile | str | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        has_spoiler: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: bool = False,
+    ) -> Message | list[Message]: ...
+
     async def send_animation(
         self,
         animation: InputFile | str,
@@ -9129,6 +9639,30 @@ class AsyncMethods:
         reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
         split: Literal[True],
     ) -> list[Message]: ...
+
+    @overload
+    async def send_voice(
+        self,
+        voice: InputFile | str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        duration: int | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: bool = False,
+    ) -> Message | list[Message]: ...
 
     async def send_voice(
         self,
@@ -9353,6 +9887,32 @@ class AsyncMethods:
         split: Literal[True],
     ) -> list[Message]: ...
 
+    @overload
+    async def send_widget(
+        self,
+        chat_id: int | str,
+        html: str,
+        *,
+        message_thread_id: int | None = None,
+        width: int | None = None,
+        height: int | None = None,
+        public_data: str | None = None,
+        chat_data: str | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        allow_queries: bool | None = None,
+        is_shared: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: bool = False,
+    ) -> Message | list[Message]: ...
+
     async def send_widget(
         self,
         chat_id: int | str,
@@ -9488,6 +10048,27 @@ class AsyncMethods:
         split: Literal[True],
     ) -> list[Message]: ...
 
+    @overload
+    async def send_shared_widget(
+        self,
+        chat_id: int | str,
+        widget_id: str,
+        *,
+        message_thread_id: int | None = None,
+        chat_data: str | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: bool = False,
+    ) -> Message | list[Message]: ...
+
     async def send_shared_widget(
         self,
         chat_id: int | str,
@@ -9607,6 +10188,30 @@ class AsyncMethods:
         reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
         split: Literal[True],
     ) -> list[Message]: ...
+
+    @overload
+    async def send_paid_media(
+        self,
+        chat_id: int | str,
+        star_count: int,
+        media: Sequence[InputPaidMedia],
+        *,
+        business_connection_id: str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        payload: str | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: bool = False,
+    ) -> Message | list[Message]: ...
 
     async def send_paid_media(
         self,
@@ -14138,6 +14743,26 @@ class AsyncMethods:
         split: Literal[True],
     ) -> list[Message]: ...
 
+    @overload
+    async def reply_to(
+        self,
+        message: Message,
+        /,
+        text: str,
+        *,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        parse_mode: str | None = None,
+        entities: Sequence[MessageEntity] | None = None,
+        link_preview_options: LinkPreviewOptions | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: bool = False,
+    ) -> Message | list[Message]: ...
+
     async def reply_to(
         self,
         message: Message,
@@ -14258,6 +14883,27 @@ class AsyncMethods:
         reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
         split: Literal[True],
     ) -> list[Message]: ...
+
+    @overload
+    async def answer_to(
+        self,
+        message: Message,
+        /,
+        text: str,
+        *,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        parse_mode: str | None = None,
+        entities: Sequence[MessageEntity] | None = None,
+        link_preview_options: LinkPreviewOptions | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: bool = False,
+    ) -> Message | list[Message]: ...
 
     async def answer_to(
         self,

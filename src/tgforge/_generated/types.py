@@ -9493,7 +9493,7 @@ def dec_hook(type_: Any, obj: Any) -> Any:
     Pass it to every decoder of Bot API types: ``msgspec.json.decode(data, type=Update, dec_hook=dec_hook)``.
     """
     if type_ is MaybeInaccessibleMessage:
-        target: Any = InaccessibleMessage if isinstance(obj, dict) and obj.get("date") == 0 else Message
+        target: Any = InaccessibleMessage if isinstance(obj, dict) and "date" in obj and obj["date"] == 0 else Message
     elif type_ is RichText:
         target = _RICH_TEXT
     else:
