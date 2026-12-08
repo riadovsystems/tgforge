@@ -1,5 +1,6 @@
 import importlib
 import importlib.util
+import subprocess
 import sys
 import tomllib
 import types
@@ -45,6 +46,7 @@ PUBLIC_SUBMODULES = {
     "tgforge.utils.broadcast": ["tgforge.utils.broadcast"],
     "tgforge.utils.html": ["tgforge.utils.html"],
     "tgforge.utils.keyboards": ["tgforge.utils.keyboards"],
+    "tgforge.testing": ["tgforge.testing"],
 }
 
 
@@ -106,3 +108,19 @@ def test_redis_storages_module_exports_only_the_storages() -> None:
     assert not set(module.__all__) & set(tgforge.state.__all__)
     assert tgforge.state.__doc__ is not None and "tgforge.state.redis" in tgforge.state.__doc__
     assert tgforge.__doc__ is not None and 'pip install "tgforge[redis]"' in tgforge.__doc__
+
+
+def test_testing_module_is_public_but_not_imported_by_the_package() -> None:
+    # tgforge.testing (DEC-115) is a public module with its own __all__ (in PUBLIC_SUBMODULES above), imported only by
+    # name like tgforge.state.redis: a bot that never runs tests does not load it.
+    import tgforge.testing
+
+    assert sorted(tgforge.testing.__all__) == ["AsyncMockBot", "Call", "MockBot"]
+    assert issubclass(tgforge.testing.MockBot, tgforge.Bot)
+    assert issubclass(tgforge.testing.AsyncMockBot, tgforge.AsyncBot)
+    assert not set(tgforge.testing.__all__) & set(tgforge.__all__)
+    code = "import sys, tgforge; assert 'tgforge.testing' not in sys.modules; assert not hasattr(tgforge, 'testing')"
+    subprocess.run([sys.executable, "-c", code], check=True)  # noqa: S603 - fixed arguments
+    assert tgforge.__doc__ is not None and "``tgforge.testing``" in tgforge.__doc__
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "`tgforge.testing` (`MockBot`, `AsyncMockBot`)" in readme

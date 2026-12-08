@@ -19,29 +19,42 @@ Current work queue: [BACKLOG.md](BACKLOG.md).
 spec/
   bot_api.json        pinned Bot API spec (version + release date inside), produced by codegen/parser
   overrides.yaml      human edits: shortcuts, enums, constraints, examples, error names
-codegen/              docs parser → bot_api.json; generator → src/tgforge/_generated/; docs.py → generated
-                      blocks of the README and the guide (DEC-120)
+codegen/              fetch_docs.py + parser.py: docs → bot_api.json; generator.py (with overrides.py,
+                      type_expr.py) → src/tgforge/_generated/; docs.py → generated blocks of the README and the
+                      guide; llms.py → llms.txt / llms-full.txt (DEC-118, DEC-120)
 src/tgforge/
   _generated/         types.py, methods.py (API methods + shortcuts), enums.py, errors.py, updates.py,
                       handlers.py (on_<kind> decorators for Bot / AsyncBot / Router and per-kind filter
                       tables, DEC-052, DEC-053, DEC-058)
-  bot.py              Bot / AsyncBot: transport, retries, rate limits, uploads, call()
+  types.py enums.py updates.py errors.py
+                      public re-exports of the generated modules (errors.py adds the transport and dispatch
+                      errors, DEC-033)
+  bot.py              Bot / AsyncBot: transport, retries, rate limits, uploads, call(), the conveniences on the
+                      bot (deep_link, download, broadcast, run_in_background; DEC-090 … DEC-092, DEC-094)
+  transport.py        TransportError, NetworkError, TimedOut, BadResponse (DEC-023)
+  input_file.py       InputFile — uploads (DEC-025)
   dispatcher.py       handler registry, middleware, on_error and dispatch behind the on_<kind> decorators,
                       run_polling / stop_polling, workers, process_update, run_webhook / stop_webhook
                       (DEC-052, DEC-059, DEC-060, DEC-062 … DEC-065)
   router.py           Router — optional reusable handler set: bot.include(router) (DEC-058)
-  webhook.py          webhook building blocks: SECRET_TOKEN_HEADER, check_secret_token; the private
-                      stdlib server of run_webhook (DEC-048, DEC-064, DEC-065)
-  context.py          Context (ctx) — optional extra positional argument (DEC-067)
+  webhook.py          webhook building blocks: SECRET_TOKEN_HEADER, check_secret_token (DEC-048, DEC-064);
+                      the stdlib server of run_webhook is the internal _webhook_server.py (DEC-065, DEC-124)
+  context.py          Context — optional second positional argument, `context` (DEC-067, DEC-081)
   state/              bot.state(who); storages: memory / sqlite / redis (DEC-068 … DEC-072)
   filters.py          filter engine behind the decorator arguments (DEC-053)
   utils/              html, keyboards and pagination, broadcast report (DEC-095); initData later
+  _checks.py _properties.py _split.py
+                      internal: argument checks (DEC-124), generated properties' logic (DEC-110),
+                      split=True (DEC-105)
   testing.py          MockBot / AsyncMockBot (DEC-115)
   AGENTS.md           guide for agents writing bots, printed by python -m tgforge agents (DEC-117)
   __main__.py         CLI: python -m tgforge doc <name> | agents
 codegen/__main__.py   python -m codegen: regenerates every derived file (DEC-120)
 llms.txt  llms-full.txt   generated index and all documentation in one file (DEC-118)
-tests/  examples/  docs/
+tests/                pytest, no network; tests/typecheck/: pyright snippets of the public types (DEC-124)
+examples/             runnable bots, each driven by tests/test_examples.py with MockBot (DEC-131)
+docs/dev/             ROADMAP, DECISIONS, BACKLOG
+.github/workflows/    ci.yml (lint + codegen freshness, typecheck, tests), release.yml
 ```
 
 ## API rules

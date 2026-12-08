@@ -620,7 +620,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     requests equal stage 6's (ROADMAP requirement 7); an end-to-end test with public imports only: `Bot` and `AsyncBot`
     with defaults, a keyboard with pagination, an auto-answered callback, a safe edit, an album, a split reply, through
     `run_polling` over scripted `getUpdates` answers. Verified by the tests and `git status` clean after regenerating.
-- [ ] Stage 8 — agent experience (DEC-115 … DEC-121; ROADMAP "For AI agents"; no docs site, no release).
+- [x] Stage 8 — agent experience (DEC-115 … DEC-121; ROADMAP "For AI agents"; no docs site, no release).
   - [x] Split stage 8 into items: maintainer decisions recorded in DEC-115 … DEC-121 and ROADMAP.
   - [x] Full parameter names in the docstrings (DEC-081 leftover): the examples and prose of every hand-written module
     (`tgforge.context`, `tgforge.dispatcher`, `tgforge.bot`, `tgforge.router`, `tgforge.state`, `tgforge.utils`, …) and
@@ -769,13 +769,13 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     the GitHub repository until the docs site (stage 9). Not in the wheel. Verified by a reproducibility test, a test
     that every spec method, shortcut, type, named error and README section appears in `llms-full.txt`, the header line
     in both files, the size of `llms-full.txt` noted in DEC-118, and `python -m codegen` giving no diff.
-  - [ ] Stage closure: README ("Built for humans and AI agents" made true: links to the guide, `llms.txt`, the `doc`
+  - [x] Stage closure: README ("Built for humans and AI agents" made true: links to the guide, `llms.txt`, the `doc`
     CLI, "Testing" with `MockBot`, `examples/`), the "Not there yet" note and the `tgforge` docstring updated; ROADMAP
     layout lines checked against the code; the repository `AGENTS.md` (its "comes in stage 8" line replaced by a pointer
     to the guide; its `MockBot` rule now real); `tests/test_package.py` covering `tgforge.testing`; an end-to-end test
     with public imports only: a bot written in the guide's style tested with `MockBot` and `AsyncMockBot` (`/start`, a
     keyboard, a callback, a dialog step, a named error from `set_error` reaching `on_error`), the same file pyright
-    clean. Verified by the tests, pyright clean, and `git status` clean after `python -m codegen`.
+    clean. Verified by the tests, pyright clean, and `git status` clean after `python -m codegen`. (DEC-135)
 - [ ] Stage 9 — docs site.
   - [ ] Split stage 9 into items: read ROADMAP, DECISIONS and the code of the previous stages; replace this
     line with items (one focused change with tests each, ending in "Verified by …"), like stage 1 and 2.

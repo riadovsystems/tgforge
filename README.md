@@ -7,8 +7,9 @@
 > `bot.reply_to(message, …)`, the dispatcher (handlers with filters, routers, middleware, error handling, long polling
 > and webhooks), the update's context and per-user state in memory, SQLite or Redis, and the conveniences (bot-wide
 > defaults, flood retry, safe edits, auto-answered callbacks, long texts split, HTML and keyboard helpers, albums,
-> deep links, downloads, background work, broadcasts, throttling), and `MockBot` for tests. Not there yet: `llms.txt`,
-> the `doc` CLI and the daily auto-update.
+> deep links, downloads, background work, broadcasts, throttling), `MockBot` for tests, and the help for AI agents (a
+> guide shipped in the package, `llms.txt`, the offline `doc` reference, tested examples). Not there yet: the docs
+> site and the daily auto-update.
 > Roadmap: [docs/dev/ROADMAP.md](https://github.com/riadovsystems/tgforge/blob/main/docs/dev/ROADMAP.md).
 
 ## Why
@@ -19,8 +20,11 @@
 - **Names you already know.** `sendMessage` → `bot.send_message`, parameters exactly as in the
   [official docs](https://core.telegram.org/bots/api). Conveniences live on top and never rename the base API.
 - **Simple.** One `bot` object, sync or async with the same names, filters as decorator arguments, no magic.
-- **Built for humans and AI agents.** Full type hints, docstrings from the official docs, `py.typed`, `llms.txt`,
-  an offline `python -m tgforge doc <method>` reference and a `MockBot` for tests.
+- **Built for humans and AI agents.** Full type hints checked by pyright strict, `py.typed`, docstrings from the
+  official docs with an example for every method, a [guide for agents writing bots](#for-ai-agents) shipped in the
+  package, [`llms.txt`](https://github.com/riadovsystems/tgforge/blob/main/llms.txt), an offline
+  `python -m tgforge doc <name>` reference, [`MockBot`](#testing) for tests without the network and
+  [`examples/`](https://github.com/riadovsystems/tgforge/tree/main/examples) tested in CI.
 
 ## Calling the API
 
@@ -853,6 +857,25 @@ async def test_cancel_button() -> None:
     await bot.feed_callback_query("cancel:17", user_id=USER_ID)
     assert [call.method for call in bot.calls] == ["edit_message_text", "answer_callback_query"]  # auto-answered
 ```
+
+## For AI agents
+
+An agent writing a bot (or a person new to tgforge) has everything offline, for the installed version:
+
+- `python -m tgforge agents -o AGENTS.md` writes the guide for agents writing bots into a bot project
+  ([`src/tgforge/AGENTS.md`](https://github.com/riadovsystems/tgforge/blob/main/src/tgforge/AGENTS.md)): the mental
+  model, a complete bot, the accepted patterns and what not to do. `python -m tgforge agents` prints it.
+- `python -m tgforge doc <name>` prints the signature, every parameter, an example and the Bot API docs link of a
+  method (`send_message`, also `sendMessage`), shortcut, bot member, decorator, type, enum, error or helper; a typo
+  gets the closest names.
+- [`llms.txt`](https://github.com/riadovsystems/tgforge/blob/main/llms.txt) is the index of the docs (llmstxt.org);
+  [`llms-full.txt`](https://raw.githubusercontent.com/riadovsystems/tgforge/main/llms-full.txt) is the guide, this
+  README and the reference of every method, shortcut, type, error and convenience in one file.
+- [`examples/`](https://github.com/riadovsystems/tgforge/tree/main/examples) holds complete bots (commands and
+  keyboards, dialogs with state, `AsyncBot`, routers, albums and downloads, webhooks, broadcasts, inline mode), each
+  driven by a test with `MockBot` and type-checked by pyright strict in CI.
+- An error answer says what to do (`ChatNotFound`: "The chat_id is wrong, or the bot is not in that chat; …"), and a
+  misspelt member names the right one (`bot.sendMessage` → "did you mean bot.send_message?").
 
 ## Package layout
 

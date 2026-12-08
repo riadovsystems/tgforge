@@ -19,7 +19,8 @@ the package and printed by `python -m tgforge agents` (DEC-117).
   without changes must produce no diff. A new derived file is one entry in `STEPS` of `codegen/__main__.py`; a new
   generated list one entry in `BLOCKS` of `codegen/docs.py`.
 - Public names follow the Bot API docs in snake_case (ROADMAP, "API rules"). Do not invent synonyms.
-- Every change comes with tests. Tests never touch the network: use recorded fixtures and `MockBot`.
+- Every change comes with tests. Tests never touch the network: use recorded fixtures, `httpx.MockTransport` and
+  `MockBot` / `AsyncMockBot` (`tgforge.testing`, DEC-115).
 - Before committing: `uv run --group dev ruff check --fix .`, `uv run --group dev ruff format .`,
   `uv run --group dev pytest -q` — all green.
 - Mark the item done in `docs/dev/BACKLOG.md`; record non-obvious choices in `docs/dev/DECISIONS.md`.

@@ -4997,3 +4997,21 @@ both files too; `tests/test_guide.py` checks the wheel holds no `llms` file.
 `from_user` rename); one-line signatures (unreadable with ~20 parameters, and not what `doc` prints);
 the Bot API link per entry (~45 KB for what `doc` prints); the header line before the title (not llmstxt.org);
 `examples/` sources in `llms-full.txt` (DEC-118 lists the guide, the README and the reference; the index links them).
+
+## DEC-135. Stage 8 closure: the end-to-end test is written as a user would and checked by pyright strict — `active`
+
+Stage 8 item "Stage closure".
+
+**The test.** `tests/test_agent_style_end_to_end.py` is a bot in the guide's style (DEC-133): the handlers in
+`register(bot)` / `register_async(bot)` taking `Bot` / `AsyncBot`, typed parameters with full names (DEC-081), public
+imports only (DEC-033). Each test gives the function a `MockBot` / `AsyncMockBot` and goes through `/start` (a reply
+with an inline keyboard from `tgforge.utils.keyboards`), a button press (a safe edit, then the auto-answer), a dialog
+step (`context.state` / `context.data`, read back with `bot.state(user_id=…)`), and `set_error("send_message",
+BotBlocked, once=True)` reaching `on_error` with the named error and its hint, after which sending works again.
+
+**Strict.** The file joins `include` and `strict` of `[tool.pyright]` by name, so the `typecheck` job and
+`tests/test_pyright.py` check it like `examples/`: it shows that a bot and its tests written the guide's way are clean
+under strict. The rest of `tests/` stays outside strict (DEC-124): fixtures and helpers use `Any` on purpose.
+
+**Rejected.** A `# pyright: strict` comment in the file (the CI `typecheck` job, which runs the config's `include`,
+would not see it); moving the test into `tests/typecheck/` (that directory holds snippets that are checked, never run).

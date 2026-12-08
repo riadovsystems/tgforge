@@ -42,6 +42,11 @@ gets when it declares a second positional parameter, with ``context.state`` / ``
 ``tgforge.utils.broadcast`` (``BroadcastReport``, what ``bot.broadcast(...)`` returns). ``tgforge.testing``
 (``MockBot`` / ``AsyncMockBot``, bots for tests that record their calls and never reach the network, DEC-115) is not
 imported by the package either.
+
+Offline help for the installed version (DEC-117, DEC-118): ``python -m tgforge agents`` prints the guide for AI agents
+(and people) writing bots with tgforge, ``python -m tgforge doc <name>`` the signature, parameters, example and docs
+link of a method, type, error, decorator or helper; ``llms.txt`` / ``llms-full.txt`` in the repository hold all the
+documentation for language models, and ``examples/`` complete bots tested with ``MockBot``.
 See https://github.com/riadovsystems/tgforge for the roadmap.
 """
 
