@@ -21,14 +21,30 @@ The bytes are deterministic (no dates) and LF-terminated.
 from __future__ import annotations
 
 import argparse
+import html
 import re
 import sys
 import unicodedata
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from codegen.llms import BLOB, GUIDE, RAW, README, without_markers
 
-__all__ = ["SITE_DIR", "SiteError", "anchors", "main", "page_name", "render", "render_pages", "slugify", "write"]
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+__all__ = [
+    "SITE_DIR",
+    "SiteError",
+    "anchors",
+    "main",
+    "map_links",
+    "page_name",
+    "render",
+    "render_pages",
+    "slugify",
+    "write",
+]
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -49,9 +65,18 @@ FILE_PAGES = {
 
 _FENCE = re.compile(r"^\s*(```|~~~)")
 _SECTION = re.compile(r"^## (.+)$")
-_HEADING = re.compile(r"^(#{1,6}) (.+?)\s*$")
-_EXPLICIT = re.compile(r"\s*\{\s*#([^\s}]+)[^}]*\}$")
-_LINK = re.compile(r"\]\(([^)\s]+)\)")
+_QUOTE = re.compile(r"^(?: {0,3}> ?)+")
+_ATX = re.compile(r"^#{1,6}((?:\\.|[^\\])*?)#*\s*$")
+_SETEXT = re.compile(r"^[=-]+ *$")
+_ATTR_LIST = re.compile(r" +\{:? *([^}\n ][^\n]*?) *\} *$")
+_EXPLICIT = re.compile(r" +\{:? *(?:[^}\n]* )?#([^\s}]+)[^}\n]*\} *$")
+_IDCOUNT = re.compile(r"^(.*)_([0-9]+)$")
+_CODE_SPAN = re.compile(r"(?<!\\)(`+)(.+?)(?<!`)\1(?!`)")
+_INLINE_LINK = re.compile(r"""\]\(\s*<?(?P<url>[^)\s<>]+)>?(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*\)""")
+_REFERENCE = re.compile(r"^ {0,3}\[[^\]]+\]:\s*<?(?P<url>[^\s<>]+)>?(?:\s+.*)?$")
+_AUTOLINK = re.compile(  # <https://…>, or a path with an extension: <c.txt>, not an HTML tag
+    r"(?<!\]\()<(?P<url>[a-zA-Z][a-zA-Z0-9+.-]*:[^\s<>]+|[\w.-]+(?:/[\w.-]+)*\.[A-Za-z0-9]+(?:#[^\s<>]*)?)>"
+)
 
 
 class SiteError(ValueError):
@@ -81,36 +106,89 @@ def _sections(text: str) -> list[tuple[str | None, str]]:
     return [(title, "\n".join(lines).strip("\n")) for title, lines in sections]
 
 
+def _code_split(text: str) -> list[tuple[bool, str]]:
+    """``text`` cut into (is a code span, the piece); a code span's piece is its content, without the backticks."""
+    pieces: list[tuple[bool, str]] = []
+    position = 0
+    for match in _CODE_SPAN.finditer(text):
+        pieces.append((False, text[position : match.start()]))
+        pieces.append((True, match[2].strip()))
+        position = match.end()
+    pieces.append((False, text[position:]))
+    return pieces
+
+
+def _plain(text: str) -> str:
+    """The text a Markdown piece outside code spans renders to: links, inline HTML, emphasis and escapes resolved."""
+    text = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", text)
+    text = text.replace("\\_", "\0")  # an escaped underscore is no emphasis
+    text = re.sub(r"(?<!\w)(_{1,3})(?!_)(.+?)(?<!_)\1(?!\w)", r"\2", text)
+    text = re.sub(r"<[^>]*>", "", text)
+    text = re.sub(r"\\([!-/:-@\[-`{-~])", r"\1", text).replace("\0", "_")
+    return html.unescape(text)
+
+
 def slugify(title: str) -> str:
     """The id the engine gives a heading (Python-Markdown's ``toc`` default, DEC-139), from its Markdown title.
 
-    The title's text is taken without code-span backticks and link targets, then: NFKD, ASCII only, every character
+    The title's rendered text (code spans' content as written; elsewhere links as their text, inline HTML tags,
+    underscore emphasis and backslash escapes resolved, entities decoded), then: NFKD, ASCII only, every character
     but word characters, spaces and ``-`` dropped, lower case, runs of spaces and ``-`` one ``-``.
     """
-    text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", title).replace("`", "")
+    text = "".join(piece if code else _plain(piece) for code, piece in _code_split(title))
     text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii")
     text = re.sub(r"[^\w\s-]", "", text).strip().lower()
     return re.sub(r"[-\s]+", "-", text)
 
 
-def anchors(text: str) -> list[str]:
-    """Every anchor of a page, in order: its headings' ids, a repeated id suffixed ``_1``, ``_2``… as the engine does.
+def _headings(text: str) -> list[str]:
+    """The Markdown titles of the headings of a page, in order, as the engine finds them.
 
-    A heading ending in an explicit ``{ #name }`` (``attr_list``) has the id ``name``.
+    Outside fenced code, after any blockquote ``>`` prefix: a line starting with ``#`` to ``######`` (trailing ``#``
+    dropped), or a non-blank line followed by a line of ``=`` or ``-`` (setext).
     """
-    found: list[str] = []
+    titles: list[str] = []
+    previous = ""
     for outside, line in _outside_fences(text):
-        if not outside or not (match := _HEADING.match(line)):
-            continue
-        if explicit := _EXPLICIT.search(match[2]):
-            found.append(explicit[1])
-            continue
-        anchor = base = slugify(match[2])
-        count = 0
-        while anchor in found:
+        line = _QUOTE.sub("", line) if outside else ""
+        if match := _ATX.match(line):
+            titles.append(match[1].strip())
+            line = ""
+        elif _SETEXT.match(line) and previous.strip() and not _ATX.match(previous):
+            titles.append(previous.strip())
+            line = ""
+        previous = line
+    return titles
+
+
+def _unique(anchor: str, taken: set[str]) -> str:
+    """Python-Markdown's ``toc.unique``: a taken or empty id gets the next free ``_n`` (``foo_1`` → ``foo_2``)."""
+    if anchor in taken or not anchor:
+        match = _IDCOUNT.match(anchor)
+        base, count = (match[1], int(match[2])) if match else (anchor, 0)
+        count += 1
+        while f"{base}_{count}" in taken:
             count += 1
-            anchor = f"{base}_{count}"
-        found.append(anchor)
+        anchor = f"{base}_{count}"
+    taken.add(anchor)
+    return anchor
+
+
+def anchors(text: str) -> list[str]:
+    """Every anchor of a page, in order: its headings' ids, as the engine gives them (DEC-139).
+
+    A heading ending in an ``attr_list`` with ``#name`` (``{ #name }``) has the id ``name``; these are reserved
+    first, then every other heading gets :func:`slugify` of its title, made unique by :func:`_unique`.
+    """
+    titles = _headings(text)
+    explicit = [match[1] if (match := _EXPLICIT.search(title)) else None for title in titles]
+    taken = {anchor for anchor in explicit if anchor}
+    found: list[str] = []
+    for title, anchor in zip(titles, explicit, strict=True):
+        if anchor:
+            found.append(anchor)
+        else:
+            found.append(_unique(slugify(_ATTR_LIST.sub("", title)), taken))
     return found
 
 
@@ -121,15 +199,45 @@ def page_name(title: str) -> str:
 
 def _promoted(section: str) -> str:
     """A README section as a page: every heading outside code blocks one level up (``## Testing`` → ``# Testing``)."""
-    lines = [line[1:] if outside and _HEADING.match(line) else line for outside, line in _outside_fences(section)]
+    lines = [line[1:] if outside and _ATX.match(line) else line for outside, line in _outside_fences(section)]
+    return "\n".join(lines)
+
+
+def map_links(text: str, change: Callable[[str], str]) -> str:
+    """``text`` with ``change`` applied to every link target outside fenced code and code spans.
+
+    The link forms: inline ``[x](url)`` / ``[x](url "title")`` / ``[x](<url>)`` (images too), a reference definition
+    ``[r]: url``, and an angle-bracket link ``<url>`` (a URL with a scheme, or a path with an extension, ``<c.txt>``).
+    The site step rewrites links with it and the link checker of ``tests/test_site.py`` reads them, so both see the
+    same links.
+    """
+
+    def replace(match: re.Match[str]) -> str:
+        start, end = match.span("url")
+        return match[0][: start - match.start()] + change(match["url"]) + match[0][end - match.start() :]
+
+    lines: list[str] = []
+    for outside, line in _outside_fences(text):
+        if outside:
+            parts: list[str] = []
+            position = 0
+            for span in [*_CODE_SPAN.finditer(line), None]:
+                piece = line[position : span.start() if span else len(line)]
+                if position == 0:
+                    piece = _REFERENCE.sub(replace, piece)
+                parts.append(_AUTOLINK.sub(replace, _INLINE_LINK.sub(replace, piece)))
+                if span:
+                    parts.append(span[0])
+                    position = span.end()
+            line = "".join(parts)
+        lines.append(line)
     return "\n".join(lines)
 
 
 def _rewrite_links(page: str, text: str, owners: dict[str, tuple[str, bool]], files: set[str]) -> str:
     """``text`` of ``page`` with README anchor links pointing to their page and GitHub file links to site files."""
 
-    def target(match: re.Match[str]) -> str:
-        url = match[1]
+    def target(url: str) -> str:
         if url.startswith("#"):
             anchor = url[1:]
             if anchor not in owners:
@@ -139,10 +247,9 @@ def _rewrite_links(page: str, text: str, owners: dict[str, tuple[str, bool]], fi
                 url = owner if is_title else f"{owner}#{anchor}"
         elif FILE_PAGES.get(url) in files:
             url = FILE_PAGES[url]
-        return f"]({url})"
+        return url
 
-    lines = [_LINK.sub(target, line) if outside else line for outside, line in _outside_fences(text)]
-    return "\n".join(lines)
+    return map_links(text, target)
 
 
 def render_pages(readme: str, guide: str, extra: frozenset[str] = frozenset()) -> dict[str, str]:

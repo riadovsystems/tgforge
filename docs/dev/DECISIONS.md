@@ -5157,8 +5157,10 @@ engine's slug rule. Hand-written names get their site anchor as their docs link 
 Bot API names keep the `core.telegram.org` link.
 
 **Checks.** An own offline link checker in `tests/test_site.py` (relative links name a page, anchors a heading or an
-explicit anchor of it), because the tests do not install the engine; the `docs` job of `ci.yml` runs the strict build,
-which fails on a broken link or an unknown anchor (see "Build" below: not on a page outside `nav`).
+explicit anchor of it), because the test jobs do not install the engine; the `docs` job of `ci.yml` runs the strict
+build, which fails on a broken link or an unknown anchor (see "Build" below: not on a page outside `nav`), and then
+`uv run --group dev --group docs pytest -q tests/test_site.py` with `TGFORGE_REQUIRE_ZENSICAL=1`, under which the
+engine tests fail instead of skipping, so the engine's findings and anchor rule are checked in CI, not only locally.
 
 **Build** (skeleton item, checked against the pinned Zensical 0.1.6). The command, for the `docs` job and the deploy
 script alike, run in the repository root: `uv run --group docs zensical build --strict` (it finds `mkdocs.yml` in the
@@ -5170,8 +5172,8 @@ issues). It fails on: a link to a missing `.md` page; an unknown `#anchor` on th
 a `nav` entry naming a missing page; a link to a missing non-Markdown file (`missing.txt`). So the `nav` test of
 `tests/test_site.py` checks both directions of `nav`, and the link checker must cover non-page links too. A failed
 strict build still leaves a (partial) `build/site/`: only the exit code says it failed, and the deploy script must
-check it. `tests/test_site.py` pins these findings with the real engine where the `docs` group is installed and skips
-otherwise, so a Zensical upgrade that changes them shows up as a failing test.
+check it. `tests/test_site.py` pins these findings with the real engine where the `docs` group is installed (always
+in the `docs` job, see "Checks"; skipped in the test jobs), so a Zensical upgrade that changes them fails CI.
 
 **Site settings.** English (DEC-004); the engine's default theme with a light / dark toggle and its built-in search;
 no external fonts, analytics or other third-party requests (a static site that tracks nobody). With Zensical 0.1.6
@@ -5196,16 +5198,26 @@ and `llms-full.txt` take effect the moment the site has them), so no link points
 exist yet. The nav lists the README pages in order, the guide after "For AI agents".
 
 **Anchor rule.** `codegen.site.anchors` is the engine's: Python-Markdown's `toc` with its default `slugify` (Zensical
-0.1.6 enables `toc` with `permalink` and `attr_list` by default). A heading's id is its title's text (code-span
-backticks and link targets dropped), NFKD, ASCII only, every character but word characters, spaces and `-` dropped,
-lower case, runs of spaces and `-` one `-` (`` `send_message` — the call `` → `send_message-the-call`); a repeated id
-on a page gets `_1`, `_2`…; a heading ending in `{ #name }` has the id `name`. This is not GitHub's rule
+0.1.6 enables `toc` with `permalink` and `attr_list` by default). Headings are found as Python-Markdown finds them:
+outside fenced code and after any blockquote `>` prefix, a line starting with `#` to `######` (trailing `#` dropped) or
+a setext heading (a non-blank line over a line of `=` or `-`); an indented line is code. Ids given explicitly by
+`attr_list` (`{ #name }` at the end of a heading) are reserved first, as `toc` collects every existing id before
+slugging. Every other heading's id is its rendered text (code spans' content as written; elsewhere links as their
+text, inline HTML tags dropped, `_emphasis_` and backslash escapes resolved, entities decoded), NFKD, ASCII only,
+every character but word characters, spaces and `-` dropped, lower case, runs of spaces and `-` one `-`
+(`` `send_message` — the call `` → `send_message-the-call`), made unique by `toc.unique`: an id that is taken or empty
+gets the next free `_n`, counting on from an `_n` it already ends in (`foo_1` again → `foo_2`, a heading of no ASCII
+letters → `_1`), so an explicit `{ #state }` later on the page pushes an earlier `## State` to `state_1`. This is not
+GitHub's rule
 (`codegen.llms.slug`, which keeps every `-` and numbers repeats `-1`); the README's own anchors are the same under
 both for its headings. `tests/test_site.py` builds the site with the real engine (where the `docs` group is installed)
 and requires the built heading ids of every page and of a page of tricky headings to equal `anchors`, so a Zensical
 upgrade that changes the rule fails a test. The link checker (`link_problems` in `tests/test_site.py`): every link
-without a scheme on a Markdown page, outside code, names an existing file of the site relative to its page (any file,
-so `missing.txt` fails too), and its `#anchor` one of `anchors` of the target Markdown page.
+without a scheme on a Markdown page names an existing file of the site relative to its page (any file, so
+`missing.txt` fails too), and its `#anchor` one of `anchors` of the target Markdown page. It reads the links with
+`codegen.site.map_links`, the function the step rewrites them with, so both see the same links: inline links (with a
+title, `<url>`, images), reference definitions (`[r]: url`), and angle-bracket links (`<https://…>`, or a path with an
+extension, `<c.txt>`), never inside fenced code or code spans.
 
 **Rejected.** Hand-written site pages (a second copy of the README and the guide that drifts); `mkdocstrings`
 (DEC-137); generating the pages only at build time, uncommitted (a site change would be invisible in review, and the

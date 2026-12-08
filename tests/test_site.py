@@ -25,12 +25,16 @@ import pytest
 import yaml
 from codegen import site
 from codegen.llms import BLOB, GUIDE, REPOSITORY, headings
-from codegen.site import SITE_DIR, SiteError, anchors, page_name, render, render_pages, slugify, write
+from codegen.site import SITE_DIR, SiteError, anchors, map_links, page_name, render, render_pages, slugify, write
 
 ROOT = Path(__file__).resolve().parents[1]
 MKDOCS = yaml.safe_load((ROOT / "mkdocs.yml").read_text(encoding="utf-8"))
 BUILD = "uv run --group docs zensical build --strict"
 """The strict build command of DEC-139, used by the ``docs`` job and the deploy script."""
+ENGINE_TESTS = "uv run --group dev --group docs pytest -q tests/test_site.py"
+"""How the ``docs`` job runs this file with the engine installed, so the engine's findings are checked in CI."""
+REQUIRE_ENGINE = "TGFORGE_REQUIRE_ZENSICAL"
+"""Set to ``1`` (by the ``docs`` job): the engine tests fail instead of skipping when Zensical is missing."""
 
 FIXTURE_README = f"""\
 # tgforge
@@ -301,8 +305,17 @@ def test_main_fails_on_a_bad_readme(
 
 # --- The link checker -------------------------------------------------------------------------------------------------
 
-_LINK = re.compile(r"\]\(([^)\s]+)\)")
-_FENCE = re.compile(r"^\s*(```|~~~)")
+
+def link_targets(text: str) -> list[str]:
+    """Every link target of a page, read as the site step rewrites them (:func:`codegen.site.map_links`)."""
+    targets: list[str] = []
+
+    def record(url: str) -> str:
+        targets.append(url)
+        return url
+
+    map_links(text, record)
+    return targets
 
 
 def link_problems(files: dict[str, str]) -> list[str]:
@@ -315,28 +328,22 @@ def link_problems(files: dict[str, str]) -> list[str]:
     for name, text in files.items():
         if not name.endswith(".md"):
             continue
-        fenced = False
-        for line in text.split("\n"):
-            if _FENCE.match(line):
-                fenced = not fenced
-            if fenced or _FENCE.match(line):
+        for url in link_targets(text):
+            if re.match(r"[a-zA-Z][a-zA-Z0-9+.-]*:|//", url):
                 continue
-            for url in _LINK.findall(re.sub(r"`[^`]*`", "", line)):
-                if re.match(r"[a-z][a-z0-9+.-]*:|//", url):
-                    continue
-                path, _, anchor = url.partition("#")
-                target = posixpath.normpath(posixpath.join(posixpath.dirname(name), path)) if path else name
-                if target not in files:
-                    problems.append(f"{name}: {url}: no such file")
-                elif anchor and (not target.endswith(".md") or anchor not in anchors(files[target])):
-                    problems.append(f"{name}: {url}: no such anchor")
+            path, _, anchor = url.partition("#")
+            target = posixpath.normpath(posixpath.join(posixpath.dirname(name), path)) if path else name
+            if target not in files:
+                problems.append(f"{name}: {url}: no such file")
+            elif anchor and (not target.endswith(".md") or anchor not in anchors(files[target])):
+                problems.append(f"{name}: {url}: no such anchor")
     return problems
 
 
 def test_every_link_of_the_site_resolves() -> None:
     pages = render(ROOT)
     assert link_problems(pages) == []
-    assert sum(text.count("](") for text in pages.values()) > 10
+    assert sum(len(link_targets(text)) for text in pages.values()) > 10
 
 
 def test_link_checker_fails() -> None:
@@ -344,6 +351,11 @@ def test_link_checker_fails() -> None:
         "index.md": "# Home\n\n## Why `this`\n\n[a](#why-this) [b](#gone) [c](page.md#top) [d](page.md#nope)\n",
         "sub/page.md": "# Top\n\n[e](../index.md#why-this) [f](../missing.md) [g](../llms.txt) [h](notes.txt#x)\n",
         "page.md": "# Top\n\n`[i](#in-code)` [j](https://example.com/#x) [k](mailto:a@b.c)\n\n```\n[l](#fenced)\n```\n",
+        "forms.md": (
+            "# Forms\n\n[n](b.txt \"a title\") [o](<c.txt>) ![p](d.png) [q](llms.txt 'ok')\n\n"
+            "<e.txt> <https://example.com> <llms.txt> [y][r] `<f.txt>`\n\n"
+            '[r]: missing.txt\n[s]: <index.md#why-this> "title"\n   [t]: #forms\n'
+        ),
         "llms.txt": "[m](#not-markdown)\n",
     }
     assert link_problems(files) == [
@@ -351,7 +363,28 @@ def test_link_checker_fails() -> None:
         "index.md: page.md#nope: no such anchor",
         "sub/page.md: ../missing.md: no such file",
         "sub/page.md: notes.txt#x: no such file",
+        "forms.md: b.txt: no such file",
+        "forms.md: c.txt: no such file",
+        "forms.md: d.png: no such file",
+        "forms.md: e.txt: no such file",
+        "forms.md: missing.txt: no such file",
     ]
+
+
+def test_map_links_changes_only_link_targets() -> None:
+    text = (
+        '[a](x.md "t") `[b](x.md)` ``[c](x.md) ` `` <x.md> [d](<x.md>)\n[r]: x.md\n`[s]: x.md`\n\n```\n[e](x.md)\n```\n'
+    )
+    assert map_links(text, lambda url: url.replace("x", "y")) == (
+        '[a](y.md "t") `[b](x.md)` ``[c](x.md) ` `` <y.md> [d](<y.md>)\n[r]: y.md\n`[s]: x.md`\n\n```\n[e](x.md)\n```\n'
+    )
+
+
+def test_links_in_code_spans_are_not_rewritten() -> None:
+    readme = FIXTURE_README.replace("Neither.", "Neither `[x](#why)` nor ``[y](#a-call)``, but [z](#why).")
+    assert render_pages(readme, FIXTURE_GUIDE)["testing.md"] == (
+        "# Testing\n\nNeither `[x](#why)` nor ``[y](#a-call)``, but [z](index.md#why).\n"
+    )
 
 
 # --- mkdocs.yml -------------------------------------------------------------------------------------------------------
@@ -427,6 +460,8 @@ def test_ci_builds_the_site_and_publishes_nothing() -> None:
     runs = [step.get("run", "") for step in docs["steps"]]
     assert BUILD in runs
     assert "test -f build/site/index.html" in runs
+    engine_steps = [step for step in docs["steps"] if step.get("run") == ENGINE_TESTS]
+    assert [step.get("env") for step in engine_steps] == [{REQUIRE_ENGINE: "1"}]
     assert "matrix" not in docs.get("strategy", {})
     assert "--group docs" not in "\n".join(
         step.get("run", "") for name, job in workflow["jobs"].items() if name != "docs" for step in job["steps"]
@@ -456,7 +491,8 @@ def build(root: Path) -> subprocess.CompletedProcess[str]:
 
 @pytest.fixture
 def project(tmp_path: Path) -> Path:
-    pytest.importorskip("zensical", reason="the docs group is not installed (uv sync --group docs)")
+    if os.environ.get(REQUIRE_ENGINE) != "1":  # the docs job sets it: there a missing engine fails, never skips
+        pytest.importorskip("zensical", reason="the docs group is not installed (uv sync --group docs)")
     shutil.copyfile(ROOT / "mkdocs.yml", tmp_path / "mkdocs.yml")
     shutil.copytree(ROOT / SITE_DIR, tmp_path / SITE_DIR)
     return tmp_path
@@ -493,12 +529,13 @@ def test_what_strict_build_does_not_catch(project: Path) -> None:
     assert result.returncode == 0, result.stdout + result.stderr
 
 
-TRICKY_PAGE = """\
-# Tricky
+TRICKY_PAGE = r"""# Tricky
 
 ## State
 
 ## State
+
+## Later { #state }
 
 ## `AsyncBot` and long work
 
@@ -508,10 +545,67 @@ TRICKY_PAGE = """\
 
 ### `send_message` { #send_message }
 
+## Привіт
+
+## — —
+
+## foo_1
+
+## foo_1
+
+## _Emphasis_ and *star* and **bold** and snake_case_name
+
+## <span>Inline</span> HTML
+
+## Escaped a\_b \*c\* and \_d\_
+
+## Fish &amp; chips
+
+## `a <b> &amp;` code
+
+## Closed ##
+
+Setext one
+==========
+
+Setext two
+----------
+
+> ## Quoted
+
+> Quoted setext
+> -------------
+
 ```python
 # not a heading
 ```
+
+    # not a heading either, indented code
 """
+
+TRICKY_ANCHORS = [
+    "state_1",  # the explicit { #state } below is reserved first
+    "state_2",
+    "state",
+    "asyncbot-and-long-work",
+    "callback-queries-auto-answer-and-safe-edits",
+    "a-link-unicode",
+    "send_message",
+    "_1",  # no ASCII word character left
+    "_2",
+    "foo_1",
+    "foo_2",  # a repeated foo_1 counts on, not foo_1_1
+    "emphasis-and-star-and-bold-and-snake_case_name",
+    "inline-html",
+    "escaped-a_b-c-and-_d_",
+    "fish-chips",
+    "a-b-amp-code",
+    "closed",
+    "setext-one",
+    "setext-two",
+    "quoted",
+    "quoted-setext",
+]
 
 
 def test_anchors_are_the_engines_ids(project: Path) -> None:
@@ -524,11 +618,4 @@ def test_anchors_are_the_engines_ids(project: Path) -> None:
         html_path = "index.html" if name == "index.md" else f"{name.removesuffix('.md')}/index.html"
         html = (project / "build" / "site" / html_path).read_text(encoding="utf-8")
         assert re.findall(r'<h[1-6] id="([^"]+)"', html) == anchors(text), name
-    assert anchors(TRICKY_PAGE)[1:] == [
-        "state",
-        "state_1",
-        "asyncbot-and-long-work",
-        "callback-queries-auto-answer-and-safe-edits",
-        "a-link-unicode",
-        "send_message",
-    ]
+    assert anchors(TRICKY_PAGE)[1:] == TRICKY_ANCHORS
