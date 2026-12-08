@@ -776,7 +776,8 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     with public imports only: a bot written in the guide's style tested with `MockBot` and `AsyncMockBot` (`/start`, a
     keyboard, a callback, a dialog step, a named error from `set_error` reaching `on_error`), the same file pyright
     clean. Verified by the tests, pyright clean, and `git status` clean after `python -m codegen`. (DEC-135)
-- [ ] Stage 9 — docs site.
+- [ ] Stage 9 — docs site (DEC-136 … DEC-139; ROADMAP stage 9; nothing is published by an agent: deploys are the
+  maintainer's, by hand).
   - [x] Download flood retry and `MockBot.set_file` (maintainer decisions of 2026-12-08, DEC-136): `bot.download` on
     `Bot` and `AsyncBot` honours the global flood handling of API calls: a 429 answer to the file GET is waited out
     (`retry_after` from the JSON body, else the `Retry-After` header; capped by `max_retry_after`, at most
@@ -789,8 +790,85 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `httpx.MockTransport` tests on both bots (retry then success, giving up after `flood_retries`, a `retry_after`
     over `max_retry_after` raised at once, the header, no leftover `.part` file), `MockBot` / `AsyncMockBot` tests of
     `set_file`, the README and guide blocks running, pyright strict clean, and `python -m codegen` giving no diff.
-  - [ ] Split stage 9 into items: read ROADMAP, DECISIONS and the code of the previous stages; replace this
-    line with items (one focused change with tests each, ending in "Verified by …"), like stage 1 and 2.
+  - [x] Split stage 9 into items: maintainer decisions recorded in DEC-137 and DEC-138 and ROADMAP; site sources in
+    DEC-139.
+  - [ ] Site skeleton and its build (DEC-137, DEC-139): a `docs` dependency group in `pyproject.toml` with Zensical
+    pinned to an exact version (`uv.lock` the same), not in `dev`, so the test jobs do not install it; a hand-written
+    `mkdocs.yml` at the root (`site_name`, `site_url: https://tgforge.riadov.app/`, `repo_url`, `docs_dir: docs/site`,
+    `site_dir: build/site`, the theme with a light / dark toggle, built-in search, no external fonts, analytics or
+    other third-party requests, English) and its `nav`; `codegen/site.py`, the fourth entry of `STEPS` (`python -m
+    codegen.site`), writing `docs/site/index.md` from the README's title, tagline and "Why" (the warning note
+    included). Every file under `docs/site/` is written by the step (DEC-139): the step removes a file it did not
+    write, so a renamed page leaves nothing behind. A `docs` job in `ci.yml` runs the strict build (the exact command
+    fixed in DEC-139) on one Python version; it only builds, it publishes nothing. Verified by `tests/test_site.py`: the
+    index page equals its rendering from a fixture README, the step deterministic, a stray file under `docs/site/`
+    removed, every `nav` entry of `mkdocs.yml` an existing page and every page in `nav`, the reproducibility test of
+    `tests/test_regenerate.py` covering `docs/site/`, and the `docs` job in `ci.yml`.
+  - [ ] Pages from the README and the guide (DEC-139): the README split at its `##` headings into one page each
+    (`calling-the-api.md`, `handling-updates.md`, `conveniences.md`, `testing.md`, `for-ai-agents.md`, …; "Why" stays on
+    the index, "License" goes to the index footer), the guide (`src/tgforge/AGENTS.md`) one page `guide.md`, the
+    `<!-- generated -->` marker lines dropped and the blocks kept; README-internal links (`#testing`) rewritten to the
+    page and anchor that now hold the heading (`testing.md`, `conveniences.md#long-texts`), GitHub links to files that
+    become pages (the guide, `llms.txt`) rewritten to the pages. The README and the guide stay the only sources. A
+    link checker in `tests/test_site.py` (offline, our own: every relative link of `docs/site/` names an existing
+    page, and every `#anchor` a heading or explicit anchor of it, by the rule fixed in DEC-139). Verified by tests:
+    every heading and every `python` block of the README and the guide appears once on the site, a README anchor link
+    rewritten to its page, an unknown anchor failing the link checker, and the reproducibility test.
+  - [ ] Reference pages from the docstrings (DEC-139): one page per section of the `# Reference` of `llms-full.txt`
+    (DEC-134: Bot API methods, shortcuts, other bot members and decorators, types, enums and other aliases, errors,
+    conveniences, other classes and functions), from the same `tgforge.__main__` entries, so the site, `llms-full.txt`
+    and `python -m tgforge doc` show the same names, kinds and signatures. Each name is a `### name` heading with the
+    explicit anchor `name` (unique over the site), `doc`'s kind line and signature (a `python` block), the whole
+    docstring as Markdown (reST literals as code spans, the `Parameters:` list as a list, `Example::` as a `python`
+    block, `:meth:` / `:class:` / a backquoted public name as a link to its entry, DEC references dropped), `What to
+    do:` for an error, and the Bot API docs link where `doc` prints one. The reST-to-Markdown conversion is shared
+    with `codegen/llms.py` (one function, not two). Verified by tests: every spec method and type, shortcut, named
+    error and `doc` name has exactly one entry; table tests of the conversion; every `Example::` of a docstring equal
+    to the `python` block of its entry; the link checker over the reference (a `:meth:` link resolving); and the
+    reproducibility test.
+  - [ ] Examples pages (DEC-139): `examples/index.md` listing every example with the first line of its docstring (as
+    `llms.txt` does, DEC-134), and one page per example (a directory example one page with each of its files, `main.py`
+    first, DEC-132) with its docstring as prose and its source byte for byte in a `python` block, and a link to the
+    file on GitHub. Verified by tests: every file of `examples/` on a page with its exact source, a new example file in
+    a fixture getting a page and the `nav` check failing until it is listed, and the reproducibility test.
+  - [ ] `llms.txt` and `llms-full.txt` on the site (DEC-118, DEC-139): the step copies both to the site root
+    (`docs/site/llms.txt`, `docs/site/llms-full.txt`, served as text at `https://tgforge.riadov.app/llms.txt`), byte
+    for byte equal to the root files, which stay where they are. Verified by tests: the copies equal the root files,
+    the strict build keeps them at the site root (checked by the `docs` job: `build/site/llms.txt` exists), and the
+    reproducibility test.
+  - [ ] Links move to the site (DEC-130, DEC-134, DEC-137, DEC-139): one `SITE_URL` constant
+    (`https://tgforge.riadov.app`, equal to `site_url` of `mkdocs.yml`, checked by a test) used by `codegen/llms.py`
+    and `tgforge.__main__`. `python -m tgforge doc` prints the reference anchor on the site for a name that has no Bot
+    API link (hand-written bot members, errors, utils, other classes) instead of the repository; `llms.txt` links the
+    site pages (the guide, the README pages, the examples, `llms-full.txt` at the site root); the guide's and README's
+    "where to look things up" links point to the site. Links to source files (`examples/` on GitHub, `docs/dev/`) stay
+    on GitHub. Verified by tests: every `doc` name's link is a Bot API link or `SITE_URL` plus an anchor that exists on
+    the generated reference pages, every link of `llms.txt` that starts with `SITE_URL` resolving to a generated page
+    or anchor, `tests/test_cli_doc.py` and `tests/test_llms.py` updated, and `python -m codegen` giving no diff.
+  - [ ] Manual deploy script for the maintainer's VPS (DEC-138): `scripts/deploy_site.py`, stdlib only, run by hand on
+    the VPS from the repository checkout (`python3 scripts/deploy_site.py [--ref REF] [--root DIR] [--rollback]`):
+    refuses a dirty checkout (`git status --porcelain` not empty); `git fetch --tags origin`, then `git checkout
+    --detach` of `--ref` or by default the newest `v*` tag (version order; none → an error asking for `--ref`); builds
+    with `uv run --group docs` and the build command of DEC-139 into `<root>/releases/<commit>/`; a failed build
+    deploys nothing and removes its half-built directory; the served path `<root>/current` is a symlink switched
+    atomically (a new symlink renamed over it with `os.replace`); the previous release is kept for `--rollback`
+    (which points `current` back at it), older ones removed. Idempotent: a ref whose commit is already `current` is
+    reported and left alone. No network beyond `git fetch` and `uv`, no secrets, nothing in GitHub. The one-time VPS
+    setup (the checkout, `uv`, the root directory, the static server and the Cloudflare tunnel pointing at
+    `<root>/current`) is written in `docs/dev/DEPLOY.md`. Agents never run the script on the VPS. Verified by
+    `tests/test_deploy_site.py` offline (skipped on Windows, where symlinks need privileges): a temporary bare repo as
+    `origin` with two `v*` tags, the build command replaced by a test hook writing a file: the newest tag deployed,
+    `--ref` deploying another, a second run a no-op, `--rollback` restoring the previous release, a dirty checkout and
+    a failing build refused with `current` unchanged, no tag and no `--ref` an error.
+  - [ ] Stage closure: README ("Not there yet" without the docs site; a "Documentation" link to `SITE_URL` near the
+    top), the root `AGENTS.md` (Rules: `docs/site/` is derived, never edited by hand; `mkdocs.yml` is; the deploy
+    script is the maintainer's), ROADMAP layout lines (`mkdocs.yml`, `docs/site/`, `codegen/site.py`,
+    `scripts/deploy_site.py`, `docs/dev/DEPLOY.md`) checked against the code, the sdist `include` unchanged (the site
+    is not in the sdist) and a test that the wheel holds no site file; an end-to-end test on a copy of the repository:
+    a stale reference page and a deleted examples page restored by `python -m codegen`, the link checker green over
+    the whole site. The maintainer's steps to publish (the VPS setup of `docs/dev/DEPLOY.md`, then the script) listed
+    in the final report, not done. Verified by the tests, the `docs` job, and `git status` clean after `python -m
+    codegen`.
 - [ ] Stage 10 — auto-update and first generated release.
   - [ ] Split stage 10 into items: read ROADMAP, DECISIONS and the code of the previous stages; replace this
     line with items (one focused change with tests each, ending in "Verified by …"), like stage 1 and 2.
