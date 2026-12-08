@@ -19,9 +19,10 @@ Current work queue: [BACKLOG.md](BACKLOG.md).
 spec/
   bot_api.json        pinned Bot API spec (version + release date inside), produced by codegen/parser
   overrides.yaml      human edits: shortcuts, enums, constraints, examples, error names
-codegen/              fetch_docs.py + parser.py: docs → bot_api.json; generator.py (with overrides.py,
-                      type_expr.py) → src/tgforge/_generated/; docs.py → generated blocks of the README and the
-                      guide; llms.py → llms.txt / llms-full.txt (DEC-118, DEC-120)
+codegen/              fetch_docs.py records the docs page; parser.py (with html_tree.py) → bot_api.json, its
+                      schema in spec.py; generator.py (with overrides.py, type_expr.py) → src/tgforge/_generated/;
+                      docs.py → generated blocks of the README and the guide; llms.py → llms.txt /
+                      llms-full.txt (DEC-118, DEC-120)
 src/tgforge/
   _generated/         types.py, methods.py (API methods + shortcuts), enums.py, errors.py, updates.py,
                       handlers.py (on_<kind> decorators for Bot / AsyncBot / Router and per-kind filter
@@ -30,12 +31,13 @@ src/tgforge/
                       public re-exports of the generated modules (errors.py adds the transport and dispatch
                       errors, DEC-033)
   bot.py              Bot / AsyncBot: transport, retries, rate limits, uploads, call(), the conveniences on the
-                      bot (deep_link, download, broadcast, run_in_background; DEC-090 … DEC-092, DEC-094)
+                      bot (deep_link, download, broadcast; DEC-090 … DEC-092)
   transport.py        TransportError, NetworkError, TimedOut, BadResponse (DEC-023)
   input_file.py       InputFile — uploads (DEC-025)
   dispatcher.py       handler registry, middleware, on_error and dispatch behind the on_<kind> decorators,
-                      run_polling / stop_polling, workers, process_update, run_webhook / stop_webhook
-                      (DEC-052, DEC-059, DEC-060, DEC-062 … DEC-065)
+                      run_polling / stop_polling, workers, process_update, run_webhook / stop_webhook,
+                      albums, throttle= / on_throttled, run_in_background (DEC-052, DEC-059, DEC-060,
+                      DEC-062 … DEC-065, DEC-089, DEC-093, DEC-094)
   router.py           Router — optional reusable handler set: bot.include(router) (DEC-058)
   webhook.py          webhook building blocks: SECRET_TOKEN_HEADER, check_secret_token (DEC-048, DEC-064);
                       the stdlib server of run_webhook is the internal _webhook_server.py (DEC-065, DEC-124)
@@ -49,6 +51,7 @@ src/tgforge/
   testing.py          MockBot / AsyncMockBot (DEC-115)
   AGENTS.md           guide for agents writing bots, printed by python -m tgforge agents (DEC-117)
   __main__.py         CLI: python -m tgforge doc <name> | agents
+  py.typed            PEP 561 marker: the package ships its types
 codegen/__main__.py   python -m codegen: regenerates every derived file (DEC-120)
 llms.txt  llms-full.txt   generated index and all documentation in one file (DEC-118)
 tests/                pytest, no network; tests/typecheck/: pyright snippets of the public types (DEC-124)

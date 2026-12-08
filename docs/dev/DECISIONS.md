@@ -4202,6 +4202,7 @@ before a commit).
 
 → The snippet directory is `tests/typecheck/` (not `tests/typing/`, which would shadow the stdlib `typing` if `tests/`
 lands on `sys.path`), and an `async def` handler on `Bot` is not a type error: DEC-124.
+→ `tests/test_agent_style_end_to_end.py` also joins `include` and `strict`: DEC-135.
 
 ## DEC-117. The guide for agents writing bots ships in the package: `python -m tgforge agents` — `active`
 
@@ -4415,6 +4416,8 @@ package-internal access to a protected member of a public class: `InputFile._rea
 `Context._session` set by the dispatcher (DEC-076), and `Router._tree` / `_registrations` / `_close` read by
 `bot.include` (DEC-058). Making these public would add names to public classes; a constructor argument for the
 session would too.
+
+→ `tests/test_agent_style_end_to_end.py` also joins `include` and `strict`: DEC-135.
 
 **Module-level internals have plain names in internal modules.** `reportPrivateUsage` also flags `from m import _x`
 across modules (and `reportUnusedFunction` the definition). The package already names internals plainly in internal
