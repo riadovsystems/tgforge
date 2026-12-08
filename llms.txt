@@ -1,0 +1,73 @@
+# tgforge
+
+> This is llms.txt of tgforge (llmstxt.org), an index of links. All the documentation in one file is [llms-full.txt](https://raw.githubusercontent.com/riadovsystems/tgforge/main/llms-full.txt): the guide for agents writing bots, the README and the reference. "Full" means all docs, not the raw Bot API spec: the full description of every parameter is `python -m tgforge doc <name>`, offline, for the installed version.
+
+tgforge is a Python library for the Telegram Bot API: all 194 methods and 426 types of Bot API 10.5, generated from the official docs and fully typed, on a sync `Bot` and an async `AsyncBot` with the same names as the docs in snake_case (`sendMessage` → `bot.send_message`). Handlers take their filters as decorator arguments (`@bot.on_message(commands=...)`); routers, middleware, per-user state in memory, SQLite or Redis, long polling and webhooks are built in, and so are conveniences that are on by default (flood retry, safe edits, auto-answered callbacks, long texts split, HTML and keyboard helpers, albums, deep links, downloads, broadcasts, throttling). `MockBot` tests a bot without the network. `python -m tgforge agents` prints the guide for agents writing bots and `python -m tgforge doc <name>` the reference of a name, both for the installed version.
+
+## Docs
+
+- [Guide for agents writing bots](https://github.com/riadovsystems/tgforge/blob/main/src/tgforge/AGENTS.md): how to write a bot with tgforge, the conventions and what not to do; shipped in the package, `python -m tgforge agents -o AGENTS.md` writes it into a project.
+- [llms-full.txt](https://raw.githubusercontent.com/riadovsystems/tgforge/main/llms-full.txt): all the documentation in one file: the guide, the README and the reference of every method, shortcut, type, error and convenience.
+- [README](https://github.com/riadovsystems/tgforge/blob/main/README.md): the overview with an example per feature.
+- [Examples](https://github.com/riadovsystems/tgforge/tree/main/examples): complete bots, each tested with `MockBot`.
+
+## Guide
+
+- [The mental model](https://github.com/riadovsystems/tgforge/blob/main/src/tgforge/AGENTS.md#the-mental-model)
+- [A complete bot](https://github.com/riadovsystems/tgforge/blob/main/src/tgforge/AGENTS.md#a-complete-bot)
+- [Handlers and filters](https://github.com/riadovsystems/tgforge/blob/main/src/tgforge/AGENTS.md#handlers-and-filters)
+- [State](https://github.com/riadovsystems/tgforge/blob/main/src/tgforge/AGENTS.md#state)
+- [Keyboards and HTML](https://github.com/riadovsystems/tgforge/blob/main/src/tgforge/AGENTS.md#keyboards-and-html)
+- [Errors](https://github.com/riadovsystems/tgforge/blob/main/src/tgforge/AGENTS.md#errors)
+- [Shortcuts](https://github.com/riadovsystems/tgforge/blob/main/src/tgforge/AGENTS.md#shortcuts)
+- [Long texts, mass sends, albums, throttling](https://github.com/riadovsystems/tgforge/blob/main/src/tgforge/AGENTS.md#long-texts-mass-sends-albums-throttling)
+- [Bot options](https://github.com/riadovsystems/tgforge/blob/main/src/tgforge/AGENTS.md#bot-options)
+- [AsyncBot and long work](https://github.com/riadovsystems/tgforge/blob/main/src/tgforge/AGENTS.md#asyncbot-and-long-work)
+- [Testing](https://github.com/riadovsystems/tgforge/blob/main/src/tgforge/AGENTS.md#testing)
+- [What not to do](https://github.com/riadovsystems/tgforge/blob/main/src/tgforge/AGENTS.md#what-not-to-do)
+- [Where to look things up](https://github.com/riadovsystems/tgforge/blob/main/src/tgforge/AGENTS.md#where-to-look-things-up)
+
+## README
+
+- [Why](https://github.com/riadovsystems/tgforge/blob/main/README.md#why)
+- [Calling the API](https://github.com/riadovsystems/tgforge/blob/main/README.md#calling-the-api)
+- [Handling updates](https://github.com/riadovsystems/tgforge/blob/main/README.md#handling-updates)
+  - [Routers](https://github.com/riadovsystems/tgforge/blob/main/README.md#routers)
+  - [Middleware](https://github.com/riadovsystems/tgforge/blob/main/README.md#middleware)
+  - [Errors](https://github.com/riadovsystems/tgforge/blob/main/README.md#errors)
+  - [Context](https://github.com/riadovsystems/tgforge/blob/main/README.md#context)
+  - [State](https://github.com/riadovsystems/tgforge/blob/main/README.md#state)
+  - [Storages](https://github.com/riadovsystems/tgforge/blob/main/README.md#storages)
+  - [Long polling](https://github.com/riadovsystems/tgforge/blob/main/README.md#long-polling)
+  - [AsyncBot](https://github.com/riadovsystems/tgforge/blob/main/README.md#asyncbot)
+  - [Webhook](https://github.com/riadovsystems/tgforge/blob/main/README.md#webhook)
+- [Conveniences](https://github.com/riadovsystems/tgforge/blob/main/README.md#conveniences)
+  - [Bot options: defaults, retries, rate limit](https://github.com/riadovsystems/tgforge/blob/main/README.md#bot-options-defaults-retries-rate-limit)
+  - [Switching conveniences off](https://github.com/riadovsystems/tgforge/blob/main/README.md#switching-conveniences-off)
+  - [HTML](https://github.com/riadovsystems/tgforge/blob/main/README.md#html)
+  - [Long texts](https://github.com/riadovsystems/tgforge/blob/main/README.md#long-texts)
+  - [Keyboards and pagination](https://github.com/riadovsystems/tgforge/blob/main/README.md#keyboards-and-pagination)
+  - [Callback queries: auto-answer and safe edits](https://github.com/riadovsystems/tgforge/blob/main/README.md#callback-queries-auto-answer-and-safe-edits)
+  - [Downloads](https://github.com/riadovsystems/tgforge/blob/main/README.md#downloads)
+  - [Background work](https://github.com/riadovsystems/tgforge/blob/main/README.md#background-work)
+  - [Albums](https://github.com/riadovsystems/tgforge/blob/main/README.md#albums)
+  - [Deep links](https://github.com/riadovsystems/tgforge/blob/main/README.md#deep-links)
+  - [Broadcasts](https://github.com/riadovsystems/tgforge/blob/main/README.md#broadcasts)
+  - [Throttling](https://github.com/riadovsystems/tgforge/blob/main/README.md#throttling)
+  - [On AsyncBot](https://github.com/riadovsystems/tgforge/blob/main/README.md#on-asyncbot)
+- [Testing](https://github.com/riadovsystems/tgforge/blob/main/README.md#testing)
+- [Package layout](https://github.com/riadovsystems/tgforge/blob/main/README.md#package-layout)
+- [Versioning](https://github.com/riadovsystems/tgforge/blob/main/README.md#versioning)
+- [License](https://github.com/riadovsystems/tgforge/blob/main/README.md#license)
+
+## Examples
+
+- [admin_broadcast.py](https://github.com/riadovsystems/tgforge/blob/main/examples/admin_broadcast.py): Announcements: users subscribe in private, administrators of a staff group broadcast a post to all of them.
+- [async_bot.py](https://github.com/riadovsystems/tgforge/blob/main/examples/async_bot.py): A dialog on `AsyncBot`: `async def` handlers, every call awaited, `context.state` / `context.data` as on `Bot`.
+- [commands_and_keyboard.py](https://github.com/riadovsystems/tgforge/blob/main/examples/commands_and_keyboard.py): Commands, an inline keyboard and callback queries.
+- [dialog_with_state.py](https://github.com/riadovsystems/tgforge/blob/main/examples/dialog_with_state.py): A dialog in steps: `context.state` names the step, `context.data` keeps the answers.
+- [echo.py](https://github.com/riadovsystems/tgforge/blob/main/examples/echo.py): Echo bot: sends every text message back to its chat.
+- [inline_mode.py](https://github.com/riadovsystems/tgforge/blob/main/examples/inline_mode.py): Inline mode: type `@your_bot green` in any chat and pick a tea card to send there.
+- [media_and_albums.py](https://github.com/riadovsystems/tgforge/blob/main/examples/media_and_albums.py): Albums, downloads and uploads: a photo inbox.
+- [routers/](https://github.com/riadovsystems/tgforge/tree/main/examples/routers): A bot split into modules: each module holds a `Router`, this entry point builds the bot and includes them.
+- [webhook.py](https://github.com/riadovsystems/tgforge/blob/main/examples/webhook.py): Receiving updates with a webhook: the built-in server, or a view in your own web framework.

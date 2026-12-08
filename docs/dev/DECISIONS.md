@@ -4238,6 +4238,9 @@ site (stage 9), which publishes the same files. Not in the wheel (the guide and 
 **Rejected.** (b) every parameter description inline (~1 MB, a copy of the spec that does not fit a context window);
 (c) waiting for the docs site (agents need it before stage 9).
 
+→ Size (first version, Bot API 10.5): `llms-full.txt` is ~396 KB (~11,900 lines: the guide ~34 KB, the README ~50 KB,
+the reference ~310 KB, most of it the 426 types with their fields), `llms.txt` ~8 KB. Format details: DEC-134.
+
 ## DEC-119. A usage example for every method and shortcut: generated, overridden for common ones — `active`
 
 Maintainer decision (2026-12-08, option (b): all methods, not only the common ones). Implements ROADMAP "API rules" 3
@@ -4939,3 +4942,58 @@ says why they build `bot` at module level and that a project uses `register(bot)
 module); executing each block alone (the sections build on the first block's imports and `register`, as in the
 README); checking the wheel by listing `src/tgforge` (the item asks for the built wheel); wrong code in `python`
 blocks for "what not to do" (it would be executed and name-checked; it is prose with code spans).
+
+## DEC-134. `llms.txt` / `llms-full.txt`: the reference is `doc`'s names and signatures, raw link, header under the title — `active`
+
+Stage 8 item "`llms.txt` and `llms-full.txt`" (DEC-118).
+
+**Step.** `codegen/llms.py`, the third entry of `STEPS` (`python -m codegen.llms`), after the generator and the docs
+blocks, in its own process: it reads the regenerated package and the filled README and guide. It writes `llms.txt` and
+`llms-full.txt` at the repository root (UTF-8, LF, one final newline, only when the bytes change); a spec method or
+type that is not a public name of the package, or an example without a docstring, fails the step.
+
+**Header line.** llmstxt.org requires the `# title` first, so in both files the header line of DEC-118 is the line
+right under the title, a blockquote: what the file is, and that "full" means all docs, not the raw spec, with
+`python -m tgforge doc <name>` for every parameter's description. In `llms.txt` the one-paragraph summary follows it
+(hand-written in `codegen/llms.py`; the counts of methods and types and the Bot API version come from the spec).
+
+**`llms.txt`.** Sections `Docs` (the guide, `llms-full.txt`, the README, `examples/`), `Guide` (a link per `##` of the
+guide), `README` (a link per `##`, its `###` indented under it) and `Examples` (a link per example with the first line
+of its docstring; a directory example by its `main.py`, DEC-132), only link lists, as llmstxt.org describes. Anchors
+are GitHub's (lower case, punctuation dropped, spaces as `-`, a repeated heading numbered `-1`, `-2`), headings inside
+code blocks skipped.
+
+**`llms-full.txt`.** The title and header, the guide, the README (both as committed, the `<!-- generated -->` marker
+lines dropped, the blocks kept), then `# Reference`: `## Bot API methods` in spec order, `## Shortcuts` in
+`overrides.yaml` order, `## Other bot members and decorators`, `## Types` in spec order (then any other public type),
+`## Enums and other type aliases`, `## Errors` (every class of `tgforge.errors` and its functions), `## Conveniences`
+(the `bot-options` and `switches` tables of DEC-122, then the `tgforge.utils` helpers) and `## Other classes and
+functions`. Each name is a `### \`name\`` entry: `doc`'s kind line and the first sentence of the docstring's first
+paragraph (reST roles and literals as Markdown code, DEC references dropped, no cut after `e.g.` / `i.e.`, a closing
+`::` as `:`), `What to do: <hint>` for an error, and `doc`'s signature in a `python` block (a long one one parameter
+per line; a type's constructor is its fields). The names, kinds and signatures are those of `tgforge.__main__`
+(`_entries`, `_signature_text`), so the reference and `python -m tgforge doc` always agree; no per-entry docs link (the
+header points to `doc`, which prints it).
+
+**Same bytes on every Python.** The signatures of the types are evaluated annotations (msgspec), which Python before
+3.14 prints as `Optional[X]` / `Union[X, Y]` and 3.14 as `X | None`, and a dataclass on 3.11 as `ForwardRef('str')`.
+`tgforge.__main__._annotation` now formats them itself (unions as `|`, `Literal[...]`, a generic's arguments alike,
+a forward reference as its string), so `llms-full.txt` and `doc` print the same on 3.11 and 3.15
+(`tests/test_cli_doc.py`; the committed file is checked on both).
+
+**Links.** Pages on GitHub (`blob/main/...`, `tree/main/examples`); `llms-full.txt` itself as the raw file
+(`https://raw.githubusercontent.com/riadovsystems/tgforge/main/llms-full.txt`), in `llms.txt` and in the guide, since
+an agent fetches it as text and GitHub does not render a ~400 KB file in its page.
+
+**Checks.** `tests/test_llms.py`: the committed files equal the rendering, which is deterministic; `main` writes both
+into a copy; the header line under the title in both; `llms.txt` has only link lists, links to the guide, every README
+`##` / `###` section, `llms-full.txt` and every example; `llms-full.txt` contains the guide and README and every
+heading of both, no marker, every spec method (first, in spec order), every shortcut (next, in order), every spec type
+and every named error with its hint; the conveniences tables; the guide's link. `tests/test_regenerate.py` runs
+`python -m codegen` twice on a copy (with `examples/`, `llms.txt` stale and `llms-full.txt` missing) and compares
+both files too; `tests/test_guide.py` checks the wheel holds no `llms` file.
+
+**Rejected.** Signatures from the spec (they would differ from the installed code: overloads, `split=`, the
+`from_user` rename); one-line signatures (unreadable with ~20 parameters, and not what `doc` prints);
+the Bot API link per entry (~45 KB for what `doc` prints); the header line before the title (not llmstxt.org);
+`examples/` sources in `llms-full.txt` (DEC-118 lists the guide, the README and the reference; the index links them).

@@ -1,7 +1,8 @@
 """``python -m codegen``: regenerate every derived file of the repository, without network (DEC-120).
 
 Runs the :data:`STEPS` in order, each in a fresh Python process started in the repository root, so a later step
-imports what an earlier one wrote (the docs blocks read the regenerated package). Stops at the first failing step.
+imports what an earlier one wrote (the docs blocks read the regenerated package; ``llms.txt`` / ``llms-full.txt``
+read the filled docs). Stops at the first failing step.
 Fetching and parsing the Bot API docs page stay separate commands (``codegen.fetch_docs``, ``codegen.parser``).
 
 A new derived file is one entry in :data:`STEPS` (a module run with ``python -m`` and its arguments).
@@ -20,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 STEPS: tuple[tuple[str, ...], ...] = (
     ("codegen.generator", "--spec", "spec/bot_api.json", "--out", "src/tgforge/_generated"),
     ("codegen.docs",),
+    ("codegen.llms",),
 )
 """Module and arguments of each step, paths relative to the repository root."""
 

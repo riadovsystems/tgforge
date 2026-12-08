@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import collections.abc
 import os
 import subprocess
 import sys
+import typing
 from pathlib import Path
 
 import pytest
@@ -201,3 +203,18 @@ def test_error_helper_function(capsys: pytest.CaptureFixture[str], name: str) ->
 @pytest.mark.parametrize("name", ["", "  "])
 def test_blank_name_prints_the_help(capsys: pytest.CaptureFixture[str], name: str) -> None:
     assert doc(capsys, name) == doc(capsys)
+
+
+@pytest.mark.parametrize(
+    ("annotation", "text"),
+    [
+        (typing.Optional[typing.Literal[True]], "Literal[True] | None"),  # noqa: UP045 - the form this test is about
+        (typing.Union[typing.Literal["a", "b"], str], "Literal['a', 'b'] | str"),  # noqa: UP007
+        (list[typing.Optional[int]], "list[int | None]"),  # noqa: UP045
+        (collections.abc.Callable[[int], object], "Callable[[int], object]"),
+        (typing.ForwardRef("dict[str, Any]"), "dict[str, Any]"),
+        (None, "None"),
+    ],
+)
+def test_annotations_print_the_same_on_every_python(annotation: object, text: str) -> None:
+    assert cli._annotation(annotation) == text

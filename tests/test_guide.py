@@ -238,3 +238,4 @@ def test_wheel_contains_the_guide(tmp_path: Path) -> None:
     (wheel,) = tmp_path.glob("*.whl")
     with zipfile.ZipFile(wheel) as archive:
         assert archive.read("tgforge/AGENTS.md") == GUIDE.read_bytes()
+        assert not [name for name in archive.namelist() if "llms" in name]  # DEC-118: not in the wheel

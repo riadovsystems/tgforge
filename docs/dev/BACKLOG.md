@@ -758,7 +758,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     executing every `python` block of the guide against `MockBot` (like DEC-066), the DEC-081 name check over it, the
     option / filter mention test of DEC-120 now covering the guide, the `agents` command printing the packaged file, the
     built wheel containing it, and `python -m codegen` giving no diff.
-  - [ ] `llms.txt` and `llms-full.txt` (DEC-118): `codegen/llms.py`, a step of `python -m codegen` (DEC-120), writes
+  - [x] `llms.txt` and `llms-full.txt` (DEC-118, DEC-134): `codegen/llms.py`, a step of `python -m codegen` (DEC-120), writes
     both to the repository root from the spec, `overrides.yaml`, the README and the guide. `llms.txt` in the llmstxt.org
     format: title, one-paragraph summary, links to the guide, the README sections, `llms-full.txt` and `examples/`.
     `llms-full.txt`: the guide, every README section, then the reference: every method and shortcut as a signature with

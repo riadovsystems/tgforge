@@ -426,8 +426,32 @@ def _returns(function: Callable[..., object]) -> str:
 
 def _annotation(annotation: object) -> str:
     """An annotation as written in the source: the string itself (postponed annotations) or its short form."""
-    text = annotation if isinstance(annotation, str) else inspect.formatannotation(annotation)
+    text = annotation if isinstance(annotation, str) else _format_annotation(annotation)
     return _QUALIFIER.sub("", text)
+
+
+def _format_annotation(annotation: object) -> str:
+    """An evaluated annotation written the same on every Python version: unions as ``X | None`` (Python before 3.14
+    prints ``typing.Union`` as ``Optional[X]`` / ``Union[X, Y]``), the arguments of a generic formatted alike."""
+    if annotation is None or annotation is type(None):
+        return "None"
+    if annotation is Ellipsis:
+        return "..."
+    if isinstance(annotation, typing.ForwardRef):  # a postponed annotation some versions wrap (a dataclass on 3.11)
+        return annotation.__forward_arg__
+    if isinstance(annotation, list):  # the parameters of Callable[[X], Y]
+        items = typing.cast("list[object]", annotation)
+        return "[" + ", ".join(_format_annotation(item) for item in items) + "]"
+    origin = typing.get_origin(annotation)
+    arguments = typing.get_args(annotation)
+    if origin is typing.Union or origin is types.UnionType:
+        return " | ".join(_format_annotation(argument) for argument in arguments)
+    if origin is typing.Literal:
+        return "Literal[" + ", ".join(repr(argument) for argument in arguments) + "]"
+    if origin is not None and arguments and isinstance(origin, type):
+        inner = ", ".join(_format_annotation(argument) for argument in arguments)
+        return f"{inspect.formatannotation(origin)}[{inner}]"
+    return inspect.formatannotation(annotation)
 
 
 if __name__ == "__main__":

@@ -13,11 +13,11 @@ the package and printed by `python -m tgforge agents` (DEC-117).
 ## Rules
 
 - Regenerate with `uv run --group dev python -m codegen`: it rewrites every derived file (`src/tgforge/_generated/`, the
-  `<!-- generated: name -->` blocks of the docs, later `llms.txt`) from the committed spec, overrides and code, without
-  network; CI fails on any diff (DEC-120). Derived files are never edited by hand: change the generator,
-  `spec/overrides.yaml`, the parser, a docstring or `codegen/docs.py`, then regenerate. Regenerating without changes
-  must produce no diff. A new derived file is one entry in `STEPS` of `codegen/__main__.py`; a new generated list one
-  entry in `BLOCKS` of `codegen/docs.py`.
+  `<!-- generated: name -->` blocks of the docs, `llms.txt` / `llms-full.txt`) from the committed spec, overrides and
+  code, without network; CI fails on any diff (DEC-120). Derived files are never edited by hand: change the generator,
+  `spec/overrides.yaml`, the parser, a docstring, `codegen/docs.py` or `codegen/llms.py`, then regenerate. Regenerating
+  without changes must produce no diff. A new derived file is one entry in `STEPS` of `codegen/__main__.py`; a new
+  generated list one entry in `BLOCKS` of `codegen/docs.py`.
 - Public names follow the Bot API docs in snake_case (ROADMAP, "API rules"). Do not invent synonyms.
 - Every change comes with tests. Tests never touch the network: use recorded fixtures and `MockBot`.
 - Before committing: `uv run --group dev ruff check --fix .`, `uv run --group dev ruff format .`,
