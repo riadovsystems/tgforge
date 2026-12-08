@@ -2,33 +2,37 @@
 
 Every file under ``docs/site/`` is rendered by the step, and the committed pages must be exactly that (the command
 itself is run twice in ``tests/test_regenerate.py``). ``mkdocs.yml`` is the only hand-written site file: its ``nav``
-lists every page and nothing else, because the strict build of the pinned Zensical checks neither (DEC-139). The engine
-is in the ``docs`` dependency group, not in ``dev``: the tests that run it skip when it is not installed.
+lists every page and nothing else, because the strict build of the pinned Zensical checks neither (DEC-139). The
+offline link checker here (:func:`link_problems`) checks every relative link of the site, by the anchor rule of
+:func:`codegen.site.anchors`. The engine is in the ``docs`` dependency group, not in ``dev``: the tests that run it
+skip when it is not installed.
 """
 
 from __future__ import annotations
 
 import os
+import posixpath
 import re
 import shutil
 import subprocess
 import sys
 import tomllib
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
 import pytest
 import yaml
 from codegen import site
-from codegen.llms import REPOSITORY
-from codegen.site import SITE_DIR, SiteError, render, render_index, write
+from codegen.llms import BLOB, GUIDE, REPOSITORY, headings
+from codegen.site import SITE_DIR, SiteError, anchors, page_name, render, render_pages, slugify, write
 
 ROOT = Path(__file__).resolve().parents[1]
 MKDOCS = yaml.safe_load((ROOT / "mkdocs.yml").read_text(encoding="utf-8"))
 BUILD = "uv run --group docs zensical build --strict"
 """The strict build command of DEC-139, used by the ``docs`` job and the deploy script."""
 
-FIXTURE_README = """\
+FIXTURE_README = f"""\
 # tgforge
 
 **The tagline.**
@@ -51,29 +55,93 @@ A generated block.
 
 ## Calling the API
 
-Not on the index.
+See [long texts](#long-texts), [why](#why) and [below](#a-call).
+
+### A call
+
+```python
+bot.send_message(CHAT_ID, "[not](#a-link)")
+```
+
+## Conveniences
+
+### Long texts
+
+Split. Back to [a call](#a-call), [here](#long-texts).
+
+## For AI agents
+
+The [`AGENTS.md`]({BLOB}/{GUIDE}) and [`llms.txt`]({BLOB}/llms.txt).
 
 ## Testing
 
 Neither.
+
+## License
+
+[MIT]({BLOB}/LICENSE)
 """
-FIXTURE_INDEX = f"""\
+FIXTURE_GUIDE = """\
+# Writing bots
+
+<!-- generated: shortcuts -->
+
+A list.
+
+<!-- /generated -->
+
+## Testing
+
+See [above](#writing-bots).
+"""
+FIXTURE_PAGES = {
+    "index.md": f"""\
 # tgforge
 
 **The tagline.**
 
-> ⚠️ A note, see [Testing]({REPOSITORY}#testing).
+> ⚠️ A note, see [Testing](testing.md).
 
 ## Why
 
-- **One.** A [guide]({REPOSITORY}#for-ai-agents) and [the docs](https://core.telegram.org/bots/api).
+- **One.** A [guide](for-ai-agents.md) and [the docs](https://core.telegram.org/bots/api).
 
 ```python
 ## not a heading
 ```
 
 A generated block.
-"""
+
+## License
+
+[MIT]({BLOB}/LICENSE)
+""",
+    "calling-the-api.md": """\
+# Calling the API
+
+See [long texts](conveniences.md#long-texts), [why](index.md#why) and [below](#a-call).
+
+## A call
+
+```python
+bot.send_message(CHAT_ID, "[not](#a-link)")
+```
+""",
+    "conveniences.md": """\
+# Conveniences
+
+## Long texts
+
+Split. Back to [a call](calling-the-api.md#a-call), [here](#long-texts).
+""",
+    "for-ai-agents.md": f"""\
+# For AI agents
+
+The [`AGENTS.md`](guide.md) and [`llms.txt`]({BLOB}/llms.txt).
+""",
+    "testing.md": "# Testing\n\nNeither.\n",
+    "guide.md": "# Writing bots\n\nA list.\n\n## Testing\n\nSee [above](#writing-bots).\n",
+}
 
 
 def site_files(root: Path) -> dict[str, str]:
@@ -84,6 +152,10 @@ def site_files(root: Path) -> dict[str, str]:
         for path in sorted(directory.rglob("*"))
         if path.is_file()
     }
+
+
+def _source(name: str) -> str:
+    return (ROOT / name).read_bytes().decode("utf-8")
 
 
 # --- The pages --------------------------------------------------------------------------------------------------------
@@ -97,24 +169,100 @@ def test_rendering_is_deterministic() -> None:
     assert render(ROOT) == render(ROOT)
 
 
-def test_index_from_a_fixture_readme() -> None:
-    assert render_index(FIXTURE_README) == FIXTURE_INDEX
+def test_pages_from_a_fixture_readme_and_guide() -> None:
+    assert render_pages(FIXTURE_README, FIXTURE_GUIDE) == FIXTURE_PAGES
 
 
-def test_index_is_the_readme_top_and_why() -> None:
-    index = render(ROOT)["index.md"]
-    readme = (ROOT / "README.md").read_bytes().decode("utf-8")
+def test_a_github_file_link_becomes_a_site_link_once_the_site_has_the_file() -> None:
+    pages = render_pages(FIXTURE_README, FIXTURE_GUIDE, extra=frozenset({"llms.txt"}))
+    assert pages["for-ai-agents.md"] == "# For AI agents\n\nThe [`AGENTS.md`](guide.md) and [`llms.txt`](llms.txt).\n"
+
+
+def test_the_readme_split_into_pages() -> None:
+    pages = render(ROOT)
+    assert list(pages) == [
+        "index.md",
+        "calling-the-api.md",
+        "handling-updates.md",
+        "conveniences.md",
+        "testing.md",
+        "for-ai-agents.md",
+        "package-layout.md",
+        "versioning.md",
+        "guide.md",
+    ]
+    index = pages["index.md"]
     assert index.startswith("# tgforge\n\n**Telegram Bot API for Python")
     assert "> ⚠️ Early development" in index
-    assert [line for line in index.splitlines() if line.startswith("## ")] == ["## Why"]
-    assert "](#" not in index
-    assert index.endswith("tested in CI.\n")
-    assert "tested in CI." in readme
+    assert [line for line in index.splitlines() if line.startswith("## ")] == ["## Why", "## License"]
+    assert index.endswith("/LICENSE)\n")
+    assert pages["guide.md"].startswith("# Writing Telegram bots with tgforge\n")
+    for name, text in pages.items():
+        assert "<!-- generated" not in text and "<!-- /generated" not in text, name
+        assert text.endswith("\n") and not text.endswith("\n\n"), name
+        if name not in {"index.md", "guide.md"}:
+            assert page_name(text.split("\n", 1)[0].removeprefix("# ")) == name
+
+
+def test_every_heading_and_python_block_appears_once() -> None:
+    pages = render(ROOT)
+    sources = _source("README.md") + "\n" + _source(GUIDE)
+    assert Counter(title for text in pages.values() for _, title in headings(text)) == Counter(
+        title for _, title in headings(sources)
+    )
+    python_blocks = re.compile(r"^```python\n.*?^```$", re.M | re.S)
+    blocks = Counter(python_blocks.findall(sources))
+    assert blocks and Counter(block for text in pages.values() for block in python_blocks.findall(text)) == blocks
+
+
+def test_readme_links_point_to_the_site() -> None:
+    pages = render(ROOT)
+    assert "a [guide for agents writing bots](for-ai-agents.md)" in pages["index.md"]
+    assert "[`MockBot`](testing.md)" in pages["index.md"]
+    assert "[`src/tgforge/AGENTS.md`](guide.md)" in pages["for-ai-agents.md"]
+    text = "\n".join(pages.values())
+    assert "](#" not in pages["index.md"]
+    assert f"{BLOB}/{GUIDE}" not in text
+    assert f"{REPOSITORY}#" not in text
+
+
+def test_an_unknown_readme_anchor_fails() -> None:
+    with pytest.raises(SiteError, match="README.md: a link to #nowhere, which no heading has"):
+        render_pages(FIXTURE_README + "\n[x](#nowhere)\n", FIXTURE_GUIDE)
+    with pytest.raises(SiteError, match="AGENTS.md: a link to #testing-1"):
+        render_pages(FIXTURE_README, FIXTURE_GUIDE + "\n[x](#testing-1)\n")
+
+
+@pytest.mark.parametrize("title", ["Guide", "Index", "Testing"])
+def test_a_section_whose_page_is_taken_fails(title: str) -> None:
+    with pytest.raises(SiteError, match=f"'## {title}' would be the page {title.lower()}.md"):
+        render_pages(FIXTURE_README + f"\n## {title}\n", FIXTURE_GUIDE)
 
 
 def test_a_readme_without_why_fails() -> None:
     with pytest.raises(SiteError, match="no '## Why' section"):
-        render_index("# tgforge\n\n## Calling the API\n")
+        render_pages("# tgforge\n\n## Calling the API\n", FIXTURE_GUIDE)
+
+
+@pytest.mark.parametrize(
+    ("title", "anchor"),
+    [
+        ("Calling the API", "calling-the-api"),
+        ("Bot options: defaults, retries, rate limit", "bot-options-defaults-retries-rate-limit"),
+        ("Callback queries: auto-answer and safe edits", "callback-queries-auto-answer-and-safe-edits"),
+        ("`AsyncBot` and long work", "asyncbot-and-long-work"),
+        ("`send_message` — the call", "send_message-the-call"),
+        ("A [link](https://example.com) here", "a-link-here"),
+        ("Ünïcode  spaces -- and dashes", "unicode-spaces-and-dashes"),
+    ],
+)
+def test_slugify_is_the_engines_rule(title: str, anchor: str) -> None:
+    assert slugify(title) == anchor
+
+
+def test_anchors_number_repeats_and_take_explicit_ones() -> None:
+    text = "# State\n\n## State\n\n```python\n# State\n```\n\n## State\n\n### `send_message` { #send_message }\n"
+    assert anchors(text) == ["state", "state_1", "state_2", "send_message"]
 
 
 def test_write_removes_files_it_did_not_write(tmp_path: Path) -> None:
@@ -128,21 +276,82 @@ def test_write_removes_files_it_did_not_write(tmp_path: Path) -> None:
     assert (directory / "index.md").read_bytes() == b"# Index\n"  # LF, no BOM
 
 
+def _fixture_repository(root: Path, readme: str) -> None:
+    (root / "README.md").write_bytes(readme.encode())
+    (root / GUIDE).parent.mkdir(parents=True)
+    (root / GUIDE).write_bytes(FIXTURE_GUIDE.encode())
+
+
 def test_main_writes_the_pages(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    (tmp_path / "README.md").write_bytes(FIXTURE_README.encode())
+    _fixture_repository(tmp_path, FIXTURE_README)
     monkeypatch.setattr(site, "ROOT", tmp_path)
     assert site.main([]) == 0
-    assert site_files(tmp_path) == {"index.md": FIXTURE_INDEX}
+    assert site_files(tmp_path) == FIXTURE_PAGES
 
 
 def test_main_fails_on_a_bad_readme(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    (tmp_path / "README.md").write_bytes(b"# tgforge\n")
+    _fixture_repository(tmp_path, "# tgforge\n")
     monkeypatch.setattr(site, "ROOT", tmp_path)
     assert site.main([]) == 1
     assert "no '## Why' section" in capsys.readouterr().err
     assert not (tmp_path / SITE_DIR).exists()
+
+
+# --- The link checker -------------------------------------------------------------------------------------------------
+
+_LINK = re.compile(r"\]\(([^)\s]+)\)")
+_FENCE = re.compile(r"^\s*(```|~~~)")
+
+
+def link_problems(files: dict[str, str]) -> list[str]:
+    """Every broken relative link of the site's Markdown pages (DEC-139).
+
+    A relative link (no scheme) must name an existing file of the site, relative to its page; its ``#anchor`` (also
+    on the same page) must be one of :func:`codegen.site.anchors` of the target page. Links in code are not links.
+    """
+    problems: list[str] = []
+    for name, text in files.items():
+        if not name.endswith(".md"):
+            continue
+        fenced = False
+        for line in text.split("\n"):
+            if _FENCE.match(line):
+                fenced = not fenced
+            if fenced or _FENCE.match(line):
+                continue
+            for url in _LINK.findall(re.sub(r"`[^`]*`", "", line)):
+                if re.match(r"[a-z][a-z0-9+.-]*:|//", url):
+                    continue
+                path, _, anchor = url.partition("#")
+                target = posixpath.normpath(posixpath.join(posixpath.dirname(name), path)) if path else name
+                if target not in files:
+                    problems.append(f"{name}: {url}: no such file")
+                elif anchor and (not target.endswith(".md") or anchor not in anchors(files[target])):
+                    problems.append(f"{name}: {url}: no such anchor")
+    return problems
+
+
+def test_every_link_of_the_site_resolves() -> None:
+    pages = render(ROOT)
+    assert link_problems(pages) == []
+    assert sum(text.count("](") for text in pages.values()) > 10
+
+
+def test_link_checker_fails() -> None:
+    files = {
+        "index.md": "# Home\n\n## Why `this`\n\n[a](#why-this) [b](#gone) [c](page.md#top) [d](page.md#nope)\n",
+        "sub/page.md": "# Top\n\n[e](../index.md#why-this) [f](../missing.md) [g](../llms.txt) [h](notes.txt#x)\n",
+        "page.md": "# Top\n\n`[i](#in-code)` [j](https://example.com/#x) [k](mailto:a@b.c)\n\n```\n[l](#fenced)\n```\n",
+        "llms.txt": "[m](#not-markdown)\n",
+    }
+    assert link_problems(files) == [
+        "index.md: #gone: no such anchor",
+        "index.md: page.md#nope: no such anchor",
+        "sub/page.md: ../missing.md: no such file",
+        "sub/page.md: notes.txt#x: no such file",
+    ]
 
 
 # --- mkdocs.yml -------------------------------------------------------------------------------------------------------
@@ -282,3 +491,44 @@ def test_what_strict_build_does_not_catch(project: Path) -> None:
     config.write_bytes(config.read_bytes() + b"  - Gone: gone.md\n")
     result = build(project)
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+TRICKY_PAGE = """\
+# Tricky
+
+## State
+
+## State
+
+## `AsyncBot` and long work
+
+## Callback queries: auto-answer and safe edits
+
+## A [link](index.md) — Ünïcode
+
+### `send_message` { #send_message }
+
+```python
+# not a heading
+```
+"""
+
+
+def test_anchors_are_the_engines_ids(project: Path) -> None:
+    """:func:`codegen.site.anchors` gives exactly the heading ids of the built pages (the link checker's rule)."""
+    (project / SITE_DIR / "tricky.md").write_bytes(TRICKY_PAGE.encode())
+    result = build(project)
+    assert result.returncode == 0, result.stdout + result.stderr
+    pages = {**render(ROOT), "tricky.md": TRICKY_PAGE}
+    for name, text in pages.items():
+        html_path = "index.html" if name == "index.md" else f"{name.removesuffix('.md')}/index.html"
+        html = (project / "build" / "site" / html_path).read_text(encoding="utf-8")
+        assert re.findall(r'<h[1-6] id="([^"]+)"', html) == anchors(text), name
+    assert anchors(TRICKY_PAGE)[1:] == [
+        "state",
+        "state_1",
+        "asyncbot-and-long-work",
+        "callback-queries-auto-answer-and-safe-edits",
+        "a-link-unicode",
+        "send_message",
+    ]

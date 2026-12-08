@@ -33,3 +33,11 @@ extra:
 
 nav:
   - Home: index.md
+  - Calling the API: calling-the-api.md
+  - Handling updates: handling-updates.md
+  - Conveniences: conveniences.md
+  - Testing: testing.md
+  - For AI agents: for-ai-agents.md
+  - Guide for agents: guide.md
+  - Package layout: package-layout.md
+  - Versioning: versioning.md

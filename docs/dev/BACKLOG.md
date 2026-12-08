@@ -807,7 +807,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     index page equals its rendering from a fixture README, the step deterministic, a stray file under `docs/site/`
     removed, every `nav` entry of `mkdocs.yml` an existing page and every page in `nav`, the reproducibility test of
     `tests/test_regenerate.py` covering `docs/site/`, and the `docs` job in `ci.yml`.
-  - [ ] Pages from the README and the guide (DEC-139): the README split at its `##` headings into one page each
+  - [x] Pages from the README and the guide (DEC-139): the README split at its `##` headings into one page each
     (`calling-the-api.md`, `handling-updates.md`, `conveniences.md`, `testing.md`, `for-ai-agents.md`, …; "Why" stays on
     the index, "License" goes to the index footer), the guide (`src/tgforge/AGENTS.md`) one page `guide.md`, the
     `<!-- generated -->` marker lines dropped and the blocks kept; README-internal links (`#testing`) rewritten to the

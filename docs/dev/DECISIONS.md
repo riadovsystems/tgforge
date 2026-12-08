@@ -5180,8 +5180,32 @@ the theme's repository widget fetches stars, forks and the latest release from `
 browser, so the repository is a plain link in the footer (`extra.social`) instead. `extra.generator: false` drops the
 "Made with Zensical" line. The theme's script loads polyfills, Mermaid, a lightbox or Pyodide from CDNs only when a page
 uses those features; our pages do not, and a test of the built index finds no third-party `src` / `href` on `link`,
-`script`, `img` or `iframe`. Until the README has its own pages, the index's links to README headings (`#testing`) point
-to the README on GitHub; the pages item rewrites them to the site.
+`script`, `img` or `iframe`.
+
+**Pages from the README and the guide** (pages item). The README is split at its `##` headings outside code blocks. The
+index is the top (title, tagline, the note under it), "Why" and "License" (its last section: the theme's footer is
+`mkdocs.yml`'s `copyright`, which would be a hand-written copy of the README line). Every other section is a page named
+after its heading's id (`## Calling the API` → `calling-the-api.md`), with every heading one level up, so the section
+heading is the page's `#` title; the heading ids do not change with the level. A section whose page name is taken
+(`index.md`, `guide.md`, a repeated title) is an error, as is a README link to an anchor no heading has. The guide is
+`guide.md` as it is. The `<!-- generated -->` marker lines are dropped (`without_markers`, as in `llms-full.txt`). A
+README link `#x` points to the first page, in README order, with a heading of id `x`: the bare page when it is that
+page's title (`testing.md`), `page.md#x` otherwise (`conveniences.md#long-texts`), `#x` on the same page. A GitHub link
+to a repository file the site holds becomes the site file (`FILE_PAGES` of `codegen/site.py`: the guide now; `llms.txt`
+and `llms-full.txt` take effect the moment the site has them), so no link points to a page of the site that does not
+exist yet. The nav lists the README pages in order, the guide after "For AI agents".
+
+**Anchor rule.** `codegen.site.anchors` is the engine's: Python-Markdown's `toc` with its default `slugify` (Zensical
+0.1.6 enables `toc` with `permalink` and `attr_list` by default). A heading's id is its title's text (code-span
+backticks and link targets dropped), NFKD, ASCII only, every character but word characters, spaces and `-` dropped,
+lower case, runs of spaces and `-` one `-` (`` `send_message` — the call `` → `send_message-the-call`); a repeated id
+on a page gets `_1`, `_2`…; a heading ending in `{ #name }` has the id `name`. This is not GitHub's rule
+(`codegen.llms.slug`, which keeps every `-` and numbers repeats `-1`); the README's own anchors are the same under
+both for its headings. `tests/test_site.py` builds the site with the real engine (where the `docs` group is installed)
+and requires the built heading ids of every page and of a page of tricky headings to equal `anchors`, so a Zensical
+upgrade that changes the rule fails a test. The link checker (`link_problems` in `tests/test_site.py`): every link
+without a scheme on a Markdown page, outside code, names an existing file of the site relative to its page (any file,
+so `missing.txt` fails too), and its `#anchor` one of `anchors` of the target Markdown page.
 
 **Rejected.** Hand-written site pages (a second copy of the README and the guide that drifts); `mkdocstrings`
 (DEC-137); generating the pages only at build time, uncommitted (a site change would be invisible in review, and the
