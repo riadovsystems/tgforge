@@ -723,7 +723,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     Regenerate. Verified by the example-execution test of the previous item covering them (each makes its own call,
     among any others) (files for `InputFile("photo.jpg")` created in a temporary directory), schema tests of the new
     section (unknown name, an example not calling its method), and the reproducibility test. (DEC-129)
-  - [ ] Offline reference `python -m tgforge doc <name>`: `src/tgforge/__main__.py` (stdlib `argparse`), reading the
+  - [x] Offline reference `python -m tgforge doc <name>`: `src/tgforge/__main__.py` (stdlib `argparse`), reading the
     installed code only (signatures by `inspect`, docstrings), so it always matches the installed version. `<name>` is a
     method or shortcut (`send_message`, also `sendMessage`), a bot member (`run_polling`, `broadcast`), a type
     (`Message`), an enum alias (`ChatType`), an error (`ChatNotFound`), a decorator (`on_message`, listing its filter
@@ -732,7 +732,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     matches and exits 2; `python -m tgforge doc` without a name prints the usage and `BOT_API_VERSION`. No console
     script. DEC entry. Verified by tests calling `main(argv)` with captured output (each kind of name, `sendMessage`
     resolved to `send_message`, a typo's suggestions and exit code 2) and one `subprocess` run of `python -m tgforge doc
-    send_message`.
+    send_message`. (DEC-130)
   - [ ] `examples/` and their CI: a harness and the first examples. Each example is one runnable script as a user would
     write it (`bot = Bot(os.environ["BOT_TOKEN"])` at the top, `if __name__ == "__main__": bot.run_polling()` at the
     end, full parameter names, typed handlers). `tests/test_examples.py` imports each example with `tgforge.Bot` /

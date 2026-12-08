@@ -4754,3 +4754,56 @@ the methods' hand-written examples.
 replacement (would hit strings and comments); running ruff inside the generator (the generator stays free of
 subprocesses; the test catches a format difference); names without imports for `tgforge.utils` (`keyboards`
 unexplained).
+
+## DEC-130. `python -m tgforge doc`: names from the public modules, Bot API links from the docstrings, plain text — `active`
+
+Stage 8 item "Offline reference `python -m tgforge doc <name>`" (ROADMAP "For AI agents").
+
+**Command.** `src/tgforge/__main__.py`, stdlib `argparse` with a required subcommand (`doc` now, `agents` with the
+guide item); `main(argv) -> int` is the entry point, `python -m tgforge` its only door (no console script). Everything
+is read from the imported package with `inspect`: nothing generated for it, so no `python -m codegen` step.
+
+**Names.** In lookup order, the first owner of a name wins: the public members of `Bot` / `AsyncBot` (methods,
+shortcuts, decorators, properties, also as `bot.x`, `Bot.x`, `AsyncBot.x`), then the `__all__` of `tgforge.types`
+(types), `tgforge.enums` and `tgforge.updates` (type aliases: objects with a `typing.get_origin`), `tgforge.errors`,
+the classes and functions of `tgforge`, `tgforge.context`, `tgforge.router`, `tgforge.state`, `tgforge.webhook`,
+`tgforge.testing` and `tgforge.updates`, and `tgforge.utils.html` / `keyboards` / `broadcast` as `html.bold` (each also
+by its full dotted name, `tgforge.types.Message`). Module constants are not names. A name not found as given is tried
+in snake_case when it starts lower-case (`sendMessage` → `send_message`). A member of the generated `Methods` is a
+"Bot API method" when its docstring's Bot API anchor is its own name without underscores, otherwise a "shortcut"; the
+first line says so, with `awaited on AsyncBot` for a coroutine on `AsyncBot` and `on Bot only` / `on AsyncBot only`
+where it applies. An unknown name prints `difflib`'s up to five close matches of the name and of its snake_case form on
+stderr and exits 2; `doc` without a name prints its help (with one example per kind) and `tgforge <version>, Bot API
+<version>` and exits 0; no subcommand is argparse's usage error (exit 2).
+
+**Bot API version.** The help prints the generated code's version, `tgforge._generated.BOT_API_VERSION`:
+`tgforge.BOT_API_VERSION` is `None` until the first generated release (DEC-002), and the spec version is what the
+installed methods follow.
+
+**Output.** `<name> - <kind>`, the signature, the docstring (`inspect.getdoc`, unchanged) and `Docs: <link>`, blocks
+separated by a blank line, plain text, no colours. A signature longer than 120 characters goes one parameter per line,
+like ruff; `self` is dropped and a bot member is shown as `bot.name(...)`. Annotations are printed as written in the
+source (postponed annotations are strings) or, for evaluated ones (msgspec types), without their `tgforge.…`,
+`typing.` and `collections.abc.` qualifiers. A class shows `class Name(Bases)` with only bases `doc` itself knows
+(not `SyncDispatcher` or `msgspec.Struct`), then its constructor; an error only the class line (users catch errors,
+they do not build them); a property `bot.name: type`; an alias `Name = value`, a long union one member per line. The
+docstring of an alias is the string literal after its assignment in `tgforge._generated.enums` / `updates`, read with
+`ast` from the installed source (none when the source is missing). Characters the console cannot encode are written
+as backslash escapes instead of failing.
+
+**Links.** A method, shortcut, type or generated decorator: the last `https://core.telegram.org/bots/api#…` of its
+docstring (a generated docstring ending in it alone loses that line, so the link is printed once, last); an enum
+alias: the anchor of the first ``` ``Owner.field`` ``` its docstring names (`ChatType` → `#chat`, `SendPollType` →
+`#sendpoll`); everything else (hand-written bot members, errors, utils, other classes): the repository,
+`https://github.com/riadovsystems/tgforge`, until the docs site (stage 9) gives each name a page.
+
+**Checks.** `tests/test_cli_doc.py` calls `main(argv)` with captured output for each kind of name, `sendMessage` and
+`bot.send_message` giving the `send_message` output, the filter arguments of `on_message` (from `KIND_FILTERS`) in its
+signature and docstring, every known name rendering, the suggestions and exit code 2, the help with the versions, and
+runs `python -m tgforge doc send_message` once in a subprocess.
+
+**Rejected.** A console script (`tgforge doc`; the ROADMAP and the item say `python -m`, which also picks the
+interpreter of the project); reading the spec or a generated reference file (could differ from the installed code,
+and the spec is not in the wheel); colours or Markdown (agents read the output); printing `None` for
+`tgforge.BOT_API_VERSION`; bare `tgforge.utils` names (`bold`): `html.bold` is how the code calls them and leaves no
+collision with bot members; constants (`SECRET_TOKEN_HEADER`, `UPDATE_KIND_TYPES`): a value is not a reference page.

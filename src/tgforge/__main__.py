@@ -1,0 +1,381 @@
+"""Command line: ``python -m tgforge doc <name>``, the offline reference of the installed version (DEC-130).
+
+``doc`` prints the signature, the full docstring and the docs link of a name, read from the installed code with
+:mod:`inspect`, so it always matches the version in use. A name is a Bot API method or a shortcut (``send_message``,
+also ``sendMessage``), another bot member (``run_polling``, ``broadcast``), a decorator (``on_message``), a type
+(``Message``), an enum alias (``ChatType``), an error (``ChatNotFound``), a ``tgforge.utils`` function (``html.bold``)
+or another public class (``Context``, ``Router``, ``MockBot``). An unknown name prints up to five close matches and
+exits with 2. Plain text, no colours; no console script, only ``python -m tgforge``.
+"""
+
+from __future__ import annotations
+
+import argparse
+import ast
+import difflib
+import importlib
+import inspect
+import re
+import sys
+import types
+import typing
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, replace
+
+import tgforge
+from tgforge._generated import BOT_API_VERSION
+from tgforge._generated.handlers import Handlers
+from tgforge._generated.methods import Methods
+from tgforge.bot import AsyncBot, Bot
+
+__all__ = ["main"]
+
+REPOSITORY = "https://github.com/riadovsystems/tgforge"
+"""The docs link of a name that is not part of the Bot API, until the docs site (stage 9)."""
+
+LINE_WIDTH = 120
+"""A signature longer than this goes one parameter per line."""
+
+_BOT_API_LINK = re.compile(r"https://core\.telegram\.org/bots/api#[\w-]+")
+_OWNER_FIELD = re.compile(r"``([A-Za-z]\w*)\.\w+``")
+_CAMEL_HUMP = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
+_QUALIFIER = re.compile(r"\b(?:tgforge|typing|collections\.abc)(?:\.\w+)*\.(?=\w)")
+
+# Public modules whose names `doc` knows besides the bot members, in lookup order: the first module with a name wins.
+_TYPE_MODULES = ("tgforge.types",)
+_ALIAS_MODULES = ("tgforge.enums", "tgforge.updates")
+_ERROR_MODULES = ("tgforge.errors",)
+_CLASS_MODULES = (
+    "tgforge",
+    "tgforge.context",
+    "tgforge.router",
+    "tgforge.state",
+    "tgforge.webhook",
+    "tgforge.testing",
+    "tgforge.updates",
+)
+_UTILS_MODULES = ("tgforge.utils.html", "tgforge.utils.keyboards", "tgforge.utils.broadcast")
+# Modules holding the source of aliases (their docstrings are string literals after the assignment).
+_ALIAS_SOURCES = ("tgforge._generated.enums", "tgforge._generated.updates")
+
+
+@dataclass(frozen=True)
+class _Entry:
+    """A name `doc` can print."""
+
+    name: str
+    """The name as looked up and suggested (``send_message``, ``html.bold``)."""
+    kind: str
+    """What it is, for the first line (``Bot API method sendMessage``)."""
+    obj: object
+    """The function, class, property or alias object."""
+    shown_as: str
+    """The name in the signature line (``bot.send_message``, ``html.bold``)."""
+    link: str
+    """The docs link."""
+    doc: str = ""
+    """The docstring when ``obj`` cannot carry one (an alias)."""
+    bases: tuple[str, ...] = ()
+    """The public base classes of a class, by the names `doc` knows them."""
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Run the command line with ``argv`` (``sys.argv[1:]`` when ``None``); returns the exit code."""
+    parser = argparse.ArgumentParser(prog="python -m tgforge", description="tgforge command line.")
+    commands = parser.add_subparsers(dest="command", required=True, metavar="command")
+    doc = commands.add_parser(
+        "doc",
+        help="print the reference of a name: signature, docstring, docs link",
+        description=_DOC_DESCRIPTION,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    doc.add_argument("name", nargs="?", help="a method, shortcut, bot member, decorator, type, enum alias or error")
+    arguments = parser.parse_args(argv)
+    name: str | None = arguments.name
+    if name is None:
+        print(doc.format_help(), end="")
+        print()
+        print(f"tgforge {tgforge.__version__}, Bot API {BOT_API_VERSION}")
+        return 0
+    entries = _entries()
+    entry = _lookup(name, entries)
+    if entry is None:
+        matches = _suggestions(name, entries)
+        print(f"python -m tgforge doc: unknown name {name!r}", file=sys.stderr)
+        if matches:
+            print("Close matches: " + ", ".join(matches), file=sys.stderr)
+        return 2
+    # A console that cannot show a character (a curly quote on a legacy code page) still gets the rest.
+    encoding = sys.stdout.encoding or "utf-8"
+    print(render(entry).encode(encoding, "backslashreplace").decode(encoding), end="")
+    return 0
+
+
+_DOC_DESCRIPTION = """\
+Print the signature, the full docstring and the docs link of a name of the installed tgforge.
+
+examples:
+  python -m tgforge doc send_message     a Bot API method (sendMessage works too)
+  python -m tgforge doc reply_to         a shortcut
+  python -m tgforge doc run_polling      another bot member
+  python -m tgforge doc on_message       a decorator and its filter arguments
+  python -m tgforge doc Message          a type
+  python -m tgforge doc ChatType         an enum alias
+  python -m tgforge doc ChatNotFound     an error
+  python -m tgforge doc html.bold        a tgforge.utils function"""
+
+
+def render(entry: _Entry) -> str:
+    """The text `doc` prints for ``entry``."""
+    parts = [f"{entry.name} - {entry.kind}", _signature_text(entry)]
+    doc = entry.doc or inspect.getdoc(entry.obj) or ""
+    lines = doc.rstrip().splitlines()
+    if lines and lines[-1].strip() == entry.link:
+        lines.pop()  # the generated docstrings end in their link; it is printed once, last
+    doc = "\n".join(lines).strip()
+    if doc:
+        parts.append(doc)
+    parts.append(f"Docs: {entry.link}")
+    return "\n\n".join(parts) + "\n"
+
+
+# --- Names ---
+
+
+def _entries() -> dict[str, _Entry]:
+    """Every name `doc` knows, by its lookup name and its qualified forms (``tgforge.types.Message``)."""
+    entries: dict[str, _Entry] = {}
+
+    def add(entry: _Entry, *aliases: str) -> None:
+        for key in (entry.name, *aliases):
+            entries.setdefault(key, entry)
+
+    for name in sorted({*_public(Bot), *_public(AsyncBot)}):
+        entry = _bot_member(name)
+        add(entry, f"Bot.{name}", f"AsyncBot.{name}", f"bot.{name}")
+    aliases_docs = _alias_docstrings()
+    for module_name in _TYPE_MODULES:
+        for name, obj in _module_names(module_name):
+            if inspect.isclass(obj):
+                add(_Entry(name, f"type ({module_name})", obj, name, _bot_api_link(obj)), f"{module_name}.{name}")
+    for module_name in _ALIAS_MODULES:
+        for name, obj in _module_names(module_name):
+            if typing.get_origin(obj) is not None:
+                doc = aliases_docs.get(name, "")
+                owner = _OWNER_FIELD.search(doc)
+                link = f"https://core.telegram.org/bots/api#{owner.group(1).lower()}" if owner else REPOSITORY
+                add(_Entry(name, f"type alias ({module_name})", obj, name, link, doc), f"{module_name}.{name}")
+    for module_name in _ERROR_MODULES:
+        for name, obj in _module_names(module_name):
+            if inspect.isclass(obj):
+                add(_Entry(name, f"error ({module_name})", obj, name, REPOSITORY), f"{module_name}.{name}")
+    for module_name in _CLASS_MODULES:
+        for name, obj in _module_names(module_name):
+            if inspect.isclass(obj) or inspect.isfunction(obj):
+                what = "class" if inspect.isclass(obj) else "function"
+                add(_Entry(name, f"{what} ({module_name})", obj, name, REPOSITORY), f"{module_name}.{name}")
+    for module_name in _UTILS_MODULES:
+        short = module_name.rpartition(".")[2]
+        for name, obj in _module_names(module_name):
+            what = "class" if inspect.isclass(obj) else "function"
+            qualified = f"{short}.{name}"
+            add(_Entry(qualified, f"{what} ({module_name})", obj, qualified, REPOSITORY), f"{module_name}.{name}")
+    public = {id(entry.obj): entry.name for entry in entries.values() if inspect.isclass(entry.obj)}
+    for key, entry in entries.items():
+        if inspect.isclass(entry.obj):
+            bases = tuple(public[id(base)] for base in entry.obj.__bases__ if id(base) in public)
+            entries[key] = replace(entry, bases=bases)
+    return entries
+
+
+def _bot_member(name: str) -> _Entry:
+    """The entry of the bot member ``name``: a Bot API method, a shortcut, a decorator or another member."""
+    owner = Bot if hasattr(Bot, name) else AsyncBot
+    obj: object = inspect.getattr_static(owner, name)
+    if isinstance(obj, staticmethod | classmethod):
+        obj = getattr(owner, name)
+    doc = inspect.getdoc(obj) or ""
+    on = [] if owner is Bot else ["on AsyncBot only"]
+    if owner is Bot and inspect.iscoroutinefunction(getattr(AsyncBot, name, None)):
+        on.append("awaited on AsyncBot")
+    if not hasattr(AsyncBot, name):
+        on.append("on Bot only")
+    suffix = f"; {', '.join(on)}" if on else ""
+    if name in vars(Methods):
+        links = _BOT_API_LINK.findall(doc)
+        link = links[-1] if links else REPOSITORY
+        if link.rpartition("#")[2] == name.replace("_", ""):
+            camel = re.sub(r"_([a-z])", lambda match: match.group(1).upper(), name)
+            return _Entry(name, f"Bot API method {camel}{suffix}", obj, f"bot.{name}", link)
+        return _Entry(name, f"shortcut{suffix}", obj, f"bot.{name}", link)
+    if name in vars(Handlers):
+        links = _BOT_API_LINK.findall(doc)
+        return _Entry(name, f"decorator{suffix}", obj, f"bot.{name}", links[-1] if links else REPOSITORY)
+    kind = "decorator" if name.startswith("on_") or name == "middleware" else "bot member"
+    return _Entry(name, f"{kind}{suffix}", obj, f"bot.{name}", REPOSITORY)
+
+
+def _lookup(name: str, entries: dict[str, _Entry]) -> _Entry | None:
+    """The entry of ``name`` as given, or of its snake_case form (``sendMessage`` -> ``send_message``)."""
+    name = name.strip()
+    if name in entries:
+        return entries[name]
+    snake = _CAMEL_HUMP.sub("_", name).lower()
+    if snake != name and name[:1].islower():
+        return entries.get(snake)
+    return None
+
+
+def _suggestions(name: str, entries: dict[str, _Entry]) -> list[str]:
+    """Up to five known names close to ``name`` (or to its snake_case form)."""
+    known = sorted({entry.name for entry in entries.values()})
+    snake = _CAMEL_HUMP.sub("_", name).lower()
+    found: list[str] = []
+    for query in dict.fromkeys((name, snake)):
+        for match in difflib.get_close_matches(query, known, n=5):
+            if match not in found:
+                found.append(match)
+    return found[:5]
+
+
+def _public(cls: type) -> list[str]:
+    return [name for name in dir(cls) if not name.startswith("_")]
+
+
+def _module_names(module_name: str) -> list[tuple[str, object]]:
+    """The public names of ``module_name`` (its ``__all__``) with their objects."""
+    module = importlib.import_module(module_name)
+    names: list[str] = list(getattr(module, "__all__", []))
+    return [(name, getattr(module, name)) for name in names]
+
+
+def _bot_api_link(obj: object) -> str:
+    links = _BOT_API_LINK.findall(inspect.getdoc(obj) or "")
+    return links[-1] if links else REPOSITORY
+
+
+def _alias_docstrings() -> dict[str, str]:
+    """The docstrings of the type aliases: the string literal after each assignment in their modules' source."""
+    found: dict[str, str] = {}
+    for module_name in _ALIAS_SOURCES:
+        module = importlib.import_module(module_name)
+        try:
+            tree = ast.parse(inspect.getsource(module))
+        except (OSError, TypeError):  # no source installed: the aliases print without a docstring
+            continue
+        body = tree.body
+        for statement, following in zip(body, body[1:], strict=False):
+            target = _assigned_name(statement)
+            if (
+                target is not None
+                and isinstance(following, ast.Expr)
+                and isinstance(following.value, ast.Constant)
+                and isinstance(following.value.value, str)
+            ):
+                found.setdefault(target, inspect.cleandoc(following.value.value))
+    return found
+
+
+def _assigned_name(statement: ast.stmt) -> str | None:
+    if isinstance(statement, ast.AnnAssign) and isinstance(statement.target, ast.Name):
+        return statement.target.id
+    if isinstance(statement, ast.Assign) and len(statement.targets) == 1 and isinstance(statement.targets[0], ast.Name):
+        return statement.targets[0].id
+    return None
+
+
+# --- Signatures ---
+
+
+def _signature_text(entry: _Entry) -> str:
+    """The signature line(s) of ``entry``: a call, a class with its bases and constructor, or an alias' value."""
+    obj = entry.obj
+    if isinstance(obj, property):
+        getter: Callable[..., object] | None = obj.fget
+        returns = _returns(getter) if getter is not None else ""
+        return f"{entry.shown_as}{': ' + returns if returns else ''}"
+    if typing.get_origin(obj) is not None:
+        return _alias_text(entry.shown_as, obj)
+    if inspect.isclass(obj):
+        bases = ", ".join(entry.bases)
+        header = f"class {entry.shown_as}({bases})" if bases else f"class {entry.shown_as}"
+        if issubclass(obj, BaseException):
+            return header
+        call = _call_text(entry.shown_as, obj, skip_self=False)
+        return f"{header}\n{call}" if call else header
+    if callable(obj):
+        return _call_text(entry.shown_as, obj, skip_self=entry.shown_as.startswith("bot.")) or entry.shown_as
+    return entry.shown_as
+
+
+def _alias_text(shown_as: str, alias: object) -> str:
+    """``Name = value``; a union too long for one line goes one member per line."""
+    one_line = f"{shown_as} = {_annotation(alias)}"
+    members = typing.get_args(alias)
+    if len(one_line) <= LINE_WIDTH or typing.get_origin(alias) not in (typing.Union, types.UnionType):
+        return one_line
+    body = "\n    | ".join(_annotation(member) for member in members)
+    return f"{shown_as} = (\n    {body}\n)"
+
+
+def _call_text(shown_as: str, obj: Callable[..., object], *, skip_self: bool) -> str:
+    try:
+        signature = inspect.signature(obj)
+    except (TypeError, ValueError):
+        return ""
+    parameters = list(signature.parameters.values())
+    if skip_self and parameters and parameters[0].name == "self":
+        parameters = parameters[1:]
+    texts = _parameter_texts(parameters)
+    returns = ""
+    if signature.return_annotation is not inspect.Signature.empty and not inspect.isclass(obj):
+        returns = f" -> {_annotation(signature.return_annotation)}"
+    one_line = f"{shown_as}({', '.join(texts)}){returns}"
+    if len(one_line) <= LINE_WIDTH or not texts:
+        return one_line
+    body = "".join(f"    {text},\n" for text in texts)
+    return f"{shown_as}(\n{body}){returns}"
+
+
+def _parameter_texts(parameters: list[inspect.Parameter]) -> list[str]:
+    """Each parameter as written in a ``def``, with ``/`` and ``*`` where they belong."""
+    texts: list[str] = []
+    kinds = inspect.Parameter
+    for index, parameter in enumerate(parameters):
+        if parameter.kind is kinds.KEYWORD_ONLY and (
+            index == 0 or parameters[index - 1].kind not in (kinds.KEYWORD_ONLY, kinds.VAR_POSITIONAL)
+        ):
+            texts.append("*")
+        text = parameter.name
+        if parameter.kind is kinds.VAR_POSITIONAL:
+            text = f"*{text}"
+        elif parameter.kind is kinds.VAR_KEYWORD:
+            text = f"**{text}"
+        annotated = parameter.annotation is not inspect.Parameter.empty
+        if annotated:
+            text += f": {_annotation(parameter.annotation)}"
+        if parameter.default is not inspect.Parameter.empty:
+            text += f" = {parameter.default!r}" if annotated else f"={parameter.default!r}"
+        texts.append(text)
+        following = parameters[index + 1].kind if index + 1 < len(parameters) else None
+        if parameter.kind is kinds.POSITIONAL_ONLY and following is not kinds.POSITIONAL_ONLY:
+            texts.append("/")
+    return texts
+
+
+def _returns(function: Callable[..., object]) -> str:
+    try:
+        annotation = inspect.signature(function).return_annotation
+    except (TypeError, ValueError):
+        return ""
+    return "" if annotation is inspect.Signature.empty else _annotation(annotation)
+
+
+def _annotation(annotation: object) -> str:
+    """An annotation as written in the source: the string itself (postponed annotations) or its short form."""
+    text = annotation if isinstance(annotation, str) else inspect.formatannotation(annotation)
+    return _QUALIFIER.sub("", text)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
