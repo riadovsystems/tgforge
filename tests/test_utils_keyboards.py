@@ -279,3 +279,69 @@ def test_pagination_dispatch_reaches_prefix_handler(flavor: Flavor) -> None:
     finally:
         flavor.close(bot)
     assert pages == [1, 2, 3, 4, 7]
+
+
+def test_module_example_flow_edits_the_message(flavor: Flavor) -> None:
+    """The module docstring's flow: send page 1, press next (an edit), press the current page (a no-op edit that
+    ``safe_edits`` turns into a success); each press is auto-answered."""
+    answers = {
+        "sendMessage": ["send_message.json"],
+        "editMessageText": ["edit_message_text_message.json", "error_message_not_modified.json"],
+        "answerCallbackQuery": ["answer_query_true.json", "answer_query_true.json"],
+    }
+    calls: list[tuple[str, dict]] = []
+
+    def fake(request: httpx.Request) -> httpx.Response:
+        method = request.url.path.rsplit("/", 1)[-1]
+        calls.append((method, json.loads(request.read())))
+        body = (RESPONSES / answers[method].pop(0)).read_bytes()
+        status = json.loads(body).get("error_code", 200)
+        return httpx.Response(status, content=body, headers={"Content-Type": "application/json"})
+
+    items = [f"item {n}" for n in range(1, 8)]
+
+    def render(number: int) -> tuple[str, InlineKeyboardMarkup]:
+        pages = max(1, -(-len(items) // 3))
+        number = min(number, pages)
+        rows = [[button(item, data=f"item:{n}")] for n, item in enumerate(page_of(items, number, per_page=3))]
+        nav = pagination(number, pages, prefix="page:")
+        return f"Page {number} of {pages}", inline_keyboard([*rows, nav] if nav else rows)
+
+    bot = flavor.make(transport=httpx.MockTransport(fake))
+    try:
+        if flavor.is_async:
+
+            async def turn(callback_query: CallbackQuery) -> None:
+                text, markup = render(int(callback_query.data.removeprefix("page:")))
+                await bot.edit_text(callback_query.message, text=text, reply_markup=markup)
+
+            text, markup = render(1)
+            asyncio.run(bot.send_message(text, chat_id=1, reply_markup=markup))
+        else:
+
+            def turn(callback_query: CallbackQuery) -> None:
+                text, markup = render(int(callback_query.data.removeprefix("page:")))
+                bot.edit_text(callback_query.message, text=text, reply_markup=markup)
+
+            text, markup = render(1)
+            bot.send_message(text, chat_id=1, reply_markup=markup)
+        bot.on_callback_query(prefix="page:")(turn)
+        next_button, current_button = markup.inline_keyboard[-1][1], markup.inline_keyboard[-1][0]
+        assert (next_button.text, current_button.text) == ("›", "1/3")
+        for pressed in (next_button, current_button):
+            raw = json.loads((UPDATES / "callback_query.json").read_bytes())
+            raw["callback_query"]["data"] = pressed.callback_data
+            update = msgspec.convert(raw, Update, dec_hook=dec_hook)
+            assert asyncio.run(bot._dispatch(update)) if flavor.is_async else bot._dispatch(update)
+    finally:
+        flavor.close(bot)
+    assert [method for method, _ in calls] == [
+        "sendMessage",
+        "editMessageText",
+        "answerCallbackQuery",
+        "editMessageText",
+        "answerCallbackQuery",
+    ]
+    assert calls[1][1]["text"] == "Page 2 of 3"
+    assert calls[3][1]["text"] == "Page 1 of 3"
+    assert all(not answers[method] for method in answers)

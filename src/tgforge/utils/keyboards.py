@@ -12,22 +12,29 @@
     )
     bot.send_message("Vote:", chat_id=chat_id, reply_markup=markup)
 
-A list split into pages, with a row of page buttons routed back by ``prefix=``::
+A list split into pages: the first page is sent, the page buttons edit that message, routed back by ``prefix=``::
 
     PER_PAGE = 5
 
-    def show(chat_id, number):
+    def render(number):
         pages = max(1, -(-len(ITEMS) // PER_PAGE))  # rounded up; one empty page for no items
         number = min(number, pages)  # a stale button after the list shrank
         shown = keyboards.page_of(ITEMS, number, per_page=PER_PAGE)
         rows = [[keyboards.button(item, data=f"item:{item}")] for item in shown]
         nav = keyboards.pagination(number, pages, prefix="page:")
-        markup = keyboards.inline_keyboard([*rows, nav] if nav else rows)
-        bot.send_message(f"Page {number}", chat_id=chat_id, reply_markup=markup)
+        return f"Page {number} of {pages}", keyboards.inline_keyboard([*rows, nav] if nav else rows)
+
+    text, markup = render(1)
+    bot.send_message(text, chat_id=chat_id, reply_markup=markup)
 
     @bot.on_callback_query(prefix="page:")
     def turn(callback_query):
-        show(callback_query.message.chat.id, int(callback_query.data.removeprefix("page:")))
+        text, markup = render(int(callback_query.data.removeprefix("page:")))
+        bot.edit_text(callback_query.message, text=text, reply_markup=markup)
+
+With ``safe_edits=True`` (the default) pressing the current-page button is an edit that changes nothing, returned as a
+success rather than ``MessageNotModified``; the automatic answer (``auto_answer_callbacks=True``) clears the button's
+spinner.
 
 A flat list of buttons is cut into rows of ``columns`` buttons (the last row may be shorter); a list of lists is kept
 as the rows you wrote. The results are the ordinary :class:`~tgforge.types.InlineKeyboardMarkup`,
