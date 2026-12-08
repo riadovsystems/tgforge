@@ -65,6 +65,11 @@ second across the bot (DEC-085, DEC-101). It does not coordinate several process
 ``edit_text(..., fallback="send")`` sends the text as a new message when the message is gone or cannot be edited
 (DEC-086). The generated ``edit_message_*`` methods are never changed.
 
+``split=True`` on ``send_message``, the captioned ``send_<media>`` methods (``SPLITTABLE``) and ``reply_to`` /
+``answer_to`` sends a text over 4096 characters (a caption over 1024) as several messages and returns them as a list:
+cut by :mod:`tgforge._split` in the effective parse mode (the call's, else the bot default; HTML, plain text or
+entities), each part one call with the defaults, limiter and retries (DEC-088, DEC-106).
+
 ``auto_answer_callbacks=True`` (the default) sends an empty ``answerCallbackQuery`` after a matched handler of a
 callback query that did not answer it; no matching handler, nothing is sent (DEC-087).
 
@@ -96,11 +101,14 @@ from tgforge._generated.methods import (
     DEFAULTABLE_FIELDS,
     PARSE_MODE_ENTITIES,
     RATE_LIMITED_METHODS,
+    SEND_MESSAGE_PARAMETERS,
+    SPLITTABLE,
     AsyncMethods,
     Methods,
     _drop_none,
 )
-from tgforge._generated.types import LinkPreviewOptions, ResponseParameters, Update, dec_hook
+from tgforge._generated.types import LinkPreviewOptions, Message, ResponseParameters, Update, dec_hook
+from tgforge._split import split_entities, split_html, split_text
 from tgforge.dispatcher import (
     UndecodableUpdate,
     _AsyncDispatcher,
@@ -431,6 +439,18 @@ _FIELD_DEFAULTS: Final[dict[type, tuple[str, ...]]] = {
 _NESTED_DEFAULTS: Final = frozenset(name for fields in DEFAULTABLE_FIELDS.values() for name in fields)
 """The bot defaults that can fill a field of a nested struct (``parse_mode``, ``link_preview_options``)."""
 
+_SPLIT_TEXT_METHOD: Final = "sendMessage"
+"""Sends the parts after the first one of a split caption (DEC-088)."""
+
+_SPLIT_FIRST_ONLY: Final = frozenset({"reply_parameters", "message_effect_id", "suggested_post_parameters"})
+"""Parameters that go on the first message of a split call only: the reply, the effect, the suggested post (DEC-106)."""
+
+_SPLIT_LAST_ONLY: Final = "reply_markup"
+"""Goes on the last message of a split call only (DEC-088)."""
+
+_PLAIN_PARSE_MODES: Final = frozenset({"", "none"})
+"""Parse modes (lower-cased, as the Bot API server reads them) that mean plain text (DEC-099)."""
+
 
 class _Layout(NamedTuple):
     """How ``msgspec`` encodes a struct class: its tag, if any, and its fields."""
@@ -712,6 +732,66 @@ class _BotCore:
                 continue
             encoded[wire] = item
         return encoded if changed else value
+
+    def _split_requests(self, method: str, params: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
+        """The requests ``split=True`` turns a call of ``method`` (a key of ``SPLITTABLE``) into, in order (DEC-088).
+
+        The parse mode is resolved first: the call's ``parse_mode`` (``""`` = plain), else the bot default (DEC-084);
+        the entities parameter means entity splitting. Markdown modes are a ``ValueError``, before anything is sent. A
+        text or caption that fits (or no caption) is one request with ``params`` unchanged. Otherwise the first request
+        is ``method`` with the first part, and every next part is a ``sendMessage`` into the same chat and topic with
+        the parameters of the call that ``sendMessage`` takes; ``reply_parameters``, ``message_effect_id`` and
+        ``suggested_post_parameters`` go on the first request only, ``reply_markup`` on the last only, and each part
+        carries the resolved parse mode (or its own entities).
+        """
+        field, entities_field, limit = SPLITTABLE[method]
+        entities = params.get(entities_field)
+        parse_mode = params.get(_PARSE_MODE)
+        if entities is None and parse_mode is None:
+            parse_mode = self._defaults.get(_PARSE_MODE)
+        mode = None if parse_mode is None else parse_mode.lower()
+        if mode is not None and mode not in _PLAIN_PARSE_MODES and mode != "html":
+            raise ValueError(
+                f"split=True splits plain text, HTML or {entities_field}=, not parse_mode={parse_mode!r}: send "
+                "MarkdownV2 unsplit, or use parse_mode='HTML'"
+            )
+        if entities is not None and mode == "html":
+            raise ValueError(f"split=True takes parse_mode='HTML' or {entities_field}=, not both")
+        text = params.get(field)
+        if text is None:
+            return [(method, params)]
+        if entities is not None:
+            parts = split_entities(text, entities, limit)
+        elif mode == "html":
+            parts = [(part, None) for part in split_html(text, limit)]
+        else:
+            parts = [(part, None) for part in split_text(text, limit)]
+        if len(parts) == 1:
+            return [(method, params)]
+        carried = {
+            name: value
+            for name, value in params.items()
+            if name in SEND_MESSAGE_PARAMETERS
+            and name not in _SPLIT_FIRST_ONLY
+            and name not in (_SPLIT_LAST_ONLY, field, entities_field, "text", "entities", _PARSE_MODE)
+        }
+        requests: list[tuple[str, dict[str, Any]]] = []
+        for number, (part, part_entities) in enumerate(parts):
+            if number == 0:
+                request = {name: value for name, value in params.items() if name != _SPLIT_LAST_ONLY}
+                request_method, request_field, request_entities = method, field, entities_field
+            else:
+                request = dict(carried)
+                request_method, request_field, request_entities = _SPLIT_TEXT_METHOD, "text", "entities"
+            request[request_field] = part
+            if part_entities is not None:
+                request[request_entities] = part_entities  # an empty list too: keeps a default parse_mode out
+            elif parse_mode is not None:
+                request[_PARSE_MODE] = parse_mode
+            if number == len(parts) - 1 and _SPLIT_LAST_ONLY in params:
+                request[_SPLIT_LAST_ONLY] = params[_SPLIT_LAST_ONLY]
+            requests.append((request_method, request))
+        return requests
 
     def _parse(self, method: str, response: httpx.Response, return_type: Any) -> Any:
         """``result`` of a Bot API answer; ``TelegramError`` for an error answer, ``BadResponse`` for anything else."""
@@ -1024,6 +1104,11 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
                 return result
             _sleep(delay)
 
+    def _call_split(self, method: str, params: dict[str, Any]) -> list[Message]:
+        # Planned (and checked) before anything is sent; each part is a call of its own: defaults, the limiter and
+        # the retries apply per request. A failing part raises, the earlier ones stay sent (DEC-088).
+        return [self._call(name, request, Message) for name, request in self._split_requests(method, params)]
+
     def _send(self, method: str, request: httpx.Request) -> httpx.Response:
         """The answer to ``request``, sent again while it fails before leaving the bot (DEC-045, DEC-061)."""
         attempt = 0
@@ -1185,6 +1270,10 @@ class AsyncBot(_BotCore, _AsyncDispatcher, AsyncMethods, AsyncHandlers):
                 self._note_answer(method, params)
                 return result
             await _async_sleep(delay)
+
+    async def _call_split(self, method: str, params: dict[str, Any]) -> list[Message]:
+        # As Bot._call_split: planned first, then one awaited call per part, in order.
+        return [await self._call(name, request, Message) for name, request in self._split_requests(method, params)]
 
     async def _send(self, method: str, request: httpx.Request) -> httpx.Response:
         """The answer to ``request``, sent again while it fails before leaving the bot (DEC-045, DEC-061)."""

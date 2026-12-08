@@ -3726,3 +3726,53 @@ leading marker, a copy made with `msgspec.structs.replace`; an entity spanning a
 tags by hand anyway); keeping the whitespace at a cut in one of the parts (Telegram trims it, and it would count in the
 limit); counting code points (below Telegram's entity unit for astral characters); taking the last paragraph break
 wherever it falls (a heading alone in a message and one more send).
+
+## DEC-106. `split=True`: generated overloads and `SPLITTABLE`, requests planned in `_BotCore`, one `_call` per part — `active`
+
+Orchestrator decision (2026-12-08), item "`split=True` per call" of stage 7. Implements DEC-088 with the splitter of
+DEC-105.
+
+**Which methods.** The generator (`split_methods`) picks `sendMessage` (its `text`, limit 4096) and every method named
+`send…` that returns `Message` and takes an optional `String` `caption` (limit 1024): in Bot API 10.5 `sendPhoto`,
+`sendLivePhoto`, `sendAudio`, `sendDocument`, `sendVideo`, `sendAnimation`, `sendVoice`, `sendWidget`,
+`sendSharedWidget` and `sendPaidMedia`. Not `copyMessage` (not `send…`, returns `MessageId`), `postStory` (a `Story`)
+or `sendMediaGroup` (captions inside the media). Generation fails when such a method has a parameter named `split`,
+lacks `parse_mode` or the entities parameter (`entities` / `caption_entities`), or when the field's description no
+longer says `-4096 characters` / `-1024 characters` (Telegram changed the limit). The table `SPLITTABLE` (method →
+field, entities parameter, limit) and `SEND_MESSAGE_PARAMETERS` go into `_generated/methods.py`.
+
+**Signatures.** Each such method, and each shortcut built on one (`reply_to`, `answer_to`; a shortcut with `ignore` or
+`fallback` and a splittable method fails generation), gets `split: bool = False` as its last keyword and two
+`@overload` stubs before it: `split: Literal[False] = False` → `Message` and `split: Literal[True]` → `list[Message]`;
+the implementation returns `Message | list[Message]`. A plain `bool` argument is expanded by type checkers to both
+literals and gives the union. With `split` true the body calls `self._call_split(method, params)` (an abstract mixin
+method like `_call`) instead of `_call`; shortcuts pass `split=split` on.
+
+**Planning (`_BotCore._split_requests`).** Everything is decided before the first request, so a `ValueError` sends
+nothing. The parse mode is the call's `parse_mode`, else the bot default when the entities parameter is not given;
+lower-cased as the server does, `""` and `"none"` are plain text, `"html"` is HTML, anything else (`Markdown`,
+`MarkdownV2`, an unknown mode) is a `ValueError`, also for a short text, so the error does not depend on the length.
+`parse_mode="HTML"` together with entities is a `ValueError` (Telegram would ignore the entities). A text or caption
+that fits, and a call without a caption, is one request with the caller's params unchanged (byte-identical to the
+call without `split`), returned as a one-element list. Otherwise the first request is the method itself with the
+first part (all its params except `reply_markup`); each next part is a `sendMessage` carrying exactly the call's
+params that `sendMessage` takes (chat, topic, business connection, ephemeral parameters, `link_preview_options`,
+`disable_notification`, `protect_content`, `allow_paid_broadcast`), never the media-only ones
+(`show_caption_above_media`, `has_spoiler`, …). `reply_parameters`, `message_effect_id` and
+`suggested_post_parameters` go on the first message only (one reply, one effect, one suggested post), `reply_markup` on
+the last only. Every part carries the resolved `parse_mode` explicitly (a bot default included) or, with entities, its
+own entities list, an empty one too, so that a default `parse_mode` never applies to a part split by entities.
+
+**Sending.** `Bot._call_split` / `AsyncBot._call_split` call `_call` for each planned request in order, so bot
+defaults, the rate limiter and the flood and connect retries apply to each part as to any call. A failing part raises
+its error; the parts before it stay sent (no rollback: deleting sent messages could fail too, and the caller sees
+which error stopped it).
+
+**Types check.** No type checker is a dev dependency; a test checks the overloads with `typing.get_overloads` (both
+mixins, methods and shortcuts), and a pyright test runs when `pyright` is on `PATH`.
+
+**Rejected.** A hand-written wrapper around the generated methods (a second copy of each signature); splitting in the
+generated code (it does not know the bot default `parse_mode`); `@overload` with a third `split: bool` stub (type
+checkers already expand `bool`); sending the effect, the suggested post or the reply on every part (several effects,
+several paid posts, several replies to one message); carrying the media's own parameters to the text parts (they are
+not `sendMessage` parameters).

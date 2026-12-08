@@ -8,13 +8,13 @@ the same methods, signatures and docstrings.
 
 ``DEFAULTABLE``, ``DEFAULTABLE_FIELDS`` and ``PARSE_MODE_ENTITIES`` say where the bot's defaults (``Bot(parse_mode=…)``
 and the like) fill a parameter that a call leaves out (DEC-084); ``RATE_LIMITED_METHODS`` are the calls
-``rate_limit=True`` paces (DEC-085).
+``rate_limit=True`` paces (DEC-085); ``SPLITTABLE`` and ``SEND_MESSAGE_PARAMETERS`` serve ``split=True`` (DEC-088).
 """
 
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import Any, Final, Literal
+from typing import Any, Final, Literal, overload
 
 from tgforge._generated.enums import (
     AnswerChatJoinRequestQueryResult,
@@ -273,6 +273,47 @@ RATE_LIMITED_METHODS: Final[frozenset[str]] = frozenset(
 """Methods that send a message into the chat of their ``chat_id``: what ``rate_limit=True`` paces (DEC-085)."""
 
 
+SPLITTABLE: Final[dict[str, tuple[str, str, int]]] = {
+    "sendMessage": ("text", "entities", 4096),
+    "sendPhoto": ("caption", "caption_entities", 1024),
+    "sendLivePhoto": ("caption", "caption_entities", 1024),
+    "sendAudio": ("caption", "caption_entities", 1024),
+    "sendDocument": ("caption", "caption_entities", 1024),
+    "sendVideo": ("caption", "caption_entities", 1024),
+    "sendAnimation": ("caption", "caption_entities", 1024),
+    "sendVoice": ("caption", "caption_entities", 1024),
+    "sendWidget": ("caption", "caption_entities", 1024),
+    "sendSharedWidget": ("caption", "caption_entities", 1024),
+    "sendPaidMedia": ("caption", "caption_entities", 1024),
+}
+"""Methods that take ``split=True`` (DEC-088): method → (the parameter split, its entities parameter, Telegram's limit
+in characters after entity parsing).
+"""
+
+
+SEND_MESSAGE_PARAMETERS: Final[frozenset[str]] = frozenset(
+    {
+        "business_connection_id",
+        "chat_id",
+        "message_thread_id",
+        "direct_messages_topic_id",
+        "ephemeral_message_parameters",
+        "text",
+        "parse_mode",
+        "entities",
+        "link_preview_options",
+        "disable_notification",
+        "protect_content",
+        "allow_paid_broadcast",
+        "message_effect_id",
+        "suggested_post_parameters",
+        "reply_parameters",
+        "reply_markup",
+    }
+)
+"""Parameters of sendMessage, which sends the parts after the first of a split caption."""
+
+
 class Methods:
     """Every Bot API method as a plain method: names and parameters as in the docs, in snake_case (DEC-017).
 
@@ -291,6 +332,14 @@ class Methods:
         result as ``return_type``.
 
         Abstract: the transport implements it; this mixin only builds the requests.
+        """
+        raise NotImplementedError
+
+    def _call_split(self, method: str, params: dict[str, Any]) -> list[Message]:
+        """Send ``method`` with ``params`` as :meth:`_call` does, split as ``split=True`` asks (DEC-088): the messages
+        sent, in order.
+
+        Abstract: the bots implement it.
         """
         raise NotImplementedError
 
@@ -438,6 +487,7 @@ class Methods:
         """
         return self._call("close", {}, Literal[True])
 
+    @overload
     def send_message(
         self,
         text: str,
@@ -457,7 +507,53 @@ class Methods:
         suggested_post_parameters: SuggestedPostParameters | None = None,
         reply_parameters: ReplyParameters | None = None,
         reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
-    ) -> Message:
+        split: Literal[False] = False,
+    ) -> Message: ...
+
+    @overload
+    def send_message(
+        self,
+        text: str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        parse_mode: str | None = None,
+        entities: Sequence[MessageEntity] | None = None,
+        link_preview_options: LinkPreviewOptions | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: Literal[True],
+    ) -> list[Message]: ...
+
+    def send_message(
+        self,
+        text: str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        parse_mode: str | None = None,
+        entities: Sequence[MessageEntity] | None = None,
+        link_preview_options: LinkPreviewOptions | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: bool = False,
+    ) -> Message | list[Message]:
         """Use this method to send text messages. On success, the sent Message is returned.
 
         Parameters:
@@ -489,6 +585,9 @@ class Methods:
         - reply_parameters: Optional. Description of the message to reply to
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
+        - split: ``True`` returns the list of messages sent: a text longer than 4096 characters goes out as several
+          messages (reply_parameters on the first, reply_markup on the last; HTML, plain text or entities, not
+          Markdown); a failing part raises after the earlier ones were sent (DEC-088).
 
         https://core.telegram.org/bots/api#sendmessage
         """
@@ -510,6 +609,8 @@ class Methods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
+        if split:
+            return self._call_split("sendMessage", _drop_none(params))
         return self._call("sendMessage", _drop_none(params), Message)
 
     def forward_message(
@@ -735,6 +836,7 @@ class Methods:
         }
         return self._call("copyMessages", _drop_none(params), list[MessageId])
 
+    @overload
     def send_photo(
         self,
         photo: InputFile | str,
@@ -756,7 +858,57 @@ class Methods:
         suggested_post_parameters: SuggestedPostParameters | None = None,
         reply_parameters: ReplyParameters | None = None,
         reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
-    ) -> Message:
+        split: Literal[False] = False,
+    ) -> Message: ...
+
+    @overload
+    def send_photo(
+        self,
+        photo: InputFile | str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        has_spoiler: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: Literal[True],
+    ) -> list[Message]: ...
+
+    def send_photo(
+        self,
+        photo: InputFile | str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        has_spoiler: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: bool = False,
+    ) -> Message | list[Message]:
         """Use this method to send photos. On success, the sent Message is returned.
 
         Parameters:
@@ -794,6 +946,10 @@ class Methods:
         - reply_parameters: Optional. Description of the message to reply to
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
+        - split: ``True`` returns the list of messages sent: a caption longer than 1024 characters goes with its first
+          part on the media and the rest as text messages after it (reply_parameters on the first, reply_markup on the
+          last; HTML, plain text or entities, not Markdown); a failing part raises after the earlier ones were sent
+          (DEC-088).
 
         https://core.telegram.org/bots/api#sendphoto
         """
@@ -817,7 +973,61 @@ class Methods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
+        if split:
+            return self._call_split("sendPhoto", _drop_none(params))
         return self._call("sendPhoto", _drop_none(params), Message)
+
+    @overload
+    def send_live_photo(
+        self,
+        live_photo: InputFile | str,
+        photo: InputFile | str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        has_spoiler: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: Literal[False] = False,
+    ) -> Message: ...
+
+    @overload
+    def send_live_photo(
+        self,
+        live_photo: InputFile | str,
+        photo: InputFile | str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        has_spoiler: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: Literal[True],
+    ) -> list[Message]: ...
 
     def send_live_photo(
         self,
@@ -841,7 +1051,8 @@ class Methods:
         suggested_post_parameters: SuggestedPostParameters | None = None,
         reply_parameters: ReplyParameters | None = None,
         reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
-    ) -> Message:
+        split: bool = False,
+    ) -> Message | list[Message]:
         """Use this method to send live photos. On success, the sent Message is returned.
 
         Parameters:
@@ -883,6 +1094,10 @@ class Methods:
         - reply_parameters: Optional. Description of the message to reply to
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
+        - split: ``True`` returns the list of messages sent: a caption longer than 1024 characters goes with its first
+          part on the media and the rest as text messages after it (reply_parameters on the first, reply_markup on the
+          last; HTML, plain text or entities, not Markdown); a failing part raises after the earlier ones were sent
+          (DEC-088).
 
         https://core.telegram.org/bots/api#sendlivephoto
         """
@@ -907,7 +1122,63 @@ class Methods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
+        if split:
+            return self._call_split("sendLivePhoto", _drop_none(params))
         return self._call("sendLivePhoto", _drop_none(params), Message)
+
+    @overload
+    def send_audio(
+        self,
+        audio: InputFile | str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        duration: int | None = None,
+        performer: str | None = None,
+        title: str | None = None,
+        thumbnail: InputFile | str | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: Literal[False] = False,
+    ) -> Message: ...
+
+    @overload
+    def send_audio(
+        self,
+        audio: InputFile | str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        duration: int | None = None,
+        performer: str | None = None,
+        title: str | None = None,
+        thumbnail: InputFile | str | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: Literal[True],
+    ) -> list[Message]: ...
 
     def send_audio(
         self,
@@ -932,7 +1203,8 @@ class Methods:
         suggested_post_parameters: SuggestedPostParameters | None = None,
         reply_parameters: ReplyParameters | None = None,
         reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
-    ) -> Message:
+        split: bool = False,
+    ) -> Message | list[Message]:
         """Use this method to send audio files, if you want Telegram clients to display them in the music player. Your
         audio must be in the .MP3 or .M4A format. On success, the sent Message is returned. Bots can currently send
         audio files of up to 50 MB in size; this limit may be changed in the future.
@@ -979,6 +1251,10 @@ class Methods:
         - reply_parameters: Optional. Description of the message to reply to
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
+        - split: ``True`` returns the list of messages sent: a caption longer than 1024 characters goes with its first
+          part on the media and the rest as text messages after it (reply_parameters on the first, reply_markup on the
+          last; HTML, plain text or entities, not Markdown); a failing part raises after the earlier ones were sent
+          (DEC-088).
 
         https://core.telegram.org/bots/api#sendaudio
         """
@@ -1004,7 +1280,59 @@ class Methods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
+        if split:
+            return self._call_split("sendAudio", _drop_none(params))
         return self._call("sendAudio", _drop_none(params), Message)
+
+    @overload
+    def send_document(
+        self,
+        document: InputFile | str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        thumbnail: InputFile | str | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        disable_content_type_detection: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: Literal[False] = False,
+    ) -> Message: ...
+
+    @overload
+    def send_document(
+        self,
+        document: InputFile | str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        thumbnail: InputFile | str | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        disable_content_type_detection: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: Literal[True],
+    ) -> list[Message]: ...
 
     def send_document(
         self,
@@ -1027,7 +1355,8 @@ class Methods:
         suggested_post_parameters: SuggestedPostParameters | None = None,
         reply_parameters: ReplyParameters | None = None,
         reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
-    ) -> Message:
+        split: bool = False,
+    ) -> Message | list[Message]:
         """Use this method to send general files. On success, the sent Message is returned. Bots can currently send
         files of any type of up to 50 MB in size; this limit may be changed in the future.
 
@@ -1072,6 +1401,10 @@ class Methods:
         - reply_parameters: Optional. Description of the message to reply to
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
+        - split: ``True`` returns the list of messages sent: a caption longer than 1024 characters goes with its first
+          part on the media and the rest as text messages after it (reply_parameters on the first, reply_markup on the
+          last; HTML, plain text or entities, not Markdown); a failing part raises after the earlier ones were sent
+          (DEC-088).
 
         https://core.telegram.org/bots/api#senddocument
         """
@@ -1095,7 +1428,73 @@ class Methods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
+        if split:
+            return self._call_split("sendDocument", _drop_none(params))
         return self._call("sendDocument", _drop_none(params), Message)
+
+    @overload
+    def send_video(
+        self,
+        video: InputFile | str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        duration: int | None = None,
+        width: int | None = None,
+        height: int | None = None,
+        thumbnail: InputFile | str | None = None,
+        cover: InputFile | str | None = None,
+        start_timestamp: int | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        has_spoiler: bool | None = None,
+        supports_streaming: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: Literal[False] = False,
+    ) -> Message: ...
+
+    @overload
+    def send_video(
+        self,
+        video: InputFile | str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        duration: int | None = None,
+        width: int | None = None,
+        height: int | None = None,
+        thumbnail: InputFile | str | None = None,
+        cover: InputFile | str | None = None,
+        start_timestamp: int | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        has_spoiler: bool | None = None,
+        supports_streaming: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: Literal[True],
+    ) -> list[Message]: ...
 
     def send_video(
         self,
@@ -1125,7 +1524,8 @@ class Methods:
         suggested_post_parameters: SuggestedPostParameters | None = None,
         reply_parameters: ReplyParameters | None = None,
         reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
-    ) -> Message:
+        split: bool = False,
+    ) -> Message | list[Message]:
         """Use this method to send video files; Telegram clients support MPEG4 videos (other formats may be sent as
         Document). On success, the sent Message is returned. Bots can currently send video files of up to 50 MB in size;
         this limit may be changed in the future.
@@ -1179,6 +1579,10 @@ class Methods:
         - reply_parameters: Optional. Description of the message to reply to
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
+        - split: ``True`` returns the list of messages sent: a caption longer than 1024 characters goes with its first
+          part on the media and the rest as text messages after it (reply_parameters on the first, reply_markup on the
+          last; HTML, plain text or entities, not Markdown); a failing part raises after the earlier ones were sent
+          (DEC-088).
 
         https://core.telegram.org/bots/api#sendvideo
         """
@@ -1209,7 +1613,67 @@ class Methods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
+        if split:
+            return self._call_split("sendVideo", _drop_none(params))
         return self._call("sendVideo", _drop_none(params), Message)
+
+    @overload
+    def send_animation(
+        self,
+        animation: InputFile | str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        duration: int | None = None,
+        width: int | None = None,
+        height: int | None = None,
+        thumbnail: InputFile | str | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        has_spoiler: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: Literal[False] = False,
+    ) -> Message: ...
+
+    @overload
+    def send_animation(
+        self,
+        animation: InputFile | str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        duration: int | None = None,
+        width: int | None = None,
+        height: int | None = None,
+        thumbnail: InputFile | str | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        has_spoiler: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: Literal[True],
+    ) -> list[Message]: ...
 
     def send_animation(
         self,
@@ -1236,7 +1700,8 @@ class Methods:
         suggested_post_parameters: SuggestedPostParameters | None = None,
         reply_parameters: ReplyParameters | None = None,
         reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
-    ) -> Message:
+        split: bool = False,
+    ) -> Message | list[Message]:
         """Use this method to send animation files (GIF or H.264/MPEG-4 AVC video without sound). On success, the sent
         Message is returned. Bots can currently send animation files of up to 50 MB in size; this limit may be changed
         in the future.
@@ -1285,6 +1750,10 @@ class Methods:
         - reply_parameters: Optional. Description of the message to reply to
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
+        - split: ``True`` returns the list of messages sent: a caption longer than 1024 characters goes with its first
+          part on the media and the rest as text messages after it (reply_parameters on the first, reply_markup on the
+          last; HTML, plain text or entities, not Markdown); a failing part raises after the earlier ones were sent
+          (DEC-088).
 
         https://core.telegram.org/bots/api#sendanimation
         """
@@ -1312,7 +1781,57 @@ class Methods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
+        if split:
+            return self._call_split("sendAnimation", _drop_none(params))
         return self._call("sendAnimation", _drop_none(params), Message)
+
+    @overload
+    def send_voice(
+        self,
+        voice: InputFile | str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        duration: int | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: Literal[False] = False,
+    ) -> Message: ...
+
+    @overload
+    def send_voice(
+        self,
+        voice: InputFile | str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        duration: int | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: Literal[True],
+    ) -> list[Message]: ...
 
     def send_voice(
         self,
@@ -1334,7 +1853,8 @@ class Methods:
         suggested_post_parameters: SuggestedPostParameters | None = None,
         reply_parameters: ReplyParameters | None = None,
         reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
-    ) -> Message:
+        split: bool = False,
+    ) -> Message | list[Message]:
         """Use this method to send audio files, if you want Telegram clients to display the file as a playable voice
         message. For this to work, your audio must be in an .OGG file encoded with OPUS, or in .MP3 format, or in .M4A
         format (other formats may be sent as Audio or Document). On success, the sent Message is returned. Bots can
@@ -1373,6 +1893,10 @@ class Methods:
         - reply_parameters: Optional. Description of the message to reply to
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
+        - split: ``True`` returns the list of messages sent: a caption longer than 1024 characters goes with its first
+          part on the media and the rest as text messages after it (reply_parameters on the first, reply_markup on the
+          last; HTML, plain text or entities, not Markdown); a failing part raises after the earlier ones were sent
+          (DEC-088).
 
         https://core.telegram.org/bots/api#sendvoice
         """
@@ -1395,6 +1919,8 @@ class Methods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
+        if split:
+            return self._call_split("sendVoice", _drop_none(params))
         return self._call("sendVoice", _drop_none(params), Message)
 
     def send_video_note(
@@ -1478,6 +2004,7 @@ class Methods:
         }
         return self._call("sendVideoNote", _drop_none(params), Message)
 
+    @overload
     def send_widget(
         self,
         chat_id: int | str,
@@ -1500,7 +2027,59 @@ class Methods:
         message_effect_id: str | None = None,
         reply_parameters: ReplyParameters | None = None,
         reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
-    ) -> Message:
+        split: Literal[False] = False,
+    ) -> Message: ...
+
+    @overload
+    def send_widget(
+        self,
+        chat_id: int | str,
+        html: str,
+        *,
+        message_thread_id: int | None = None,
+        width: int | None = None,
+        height: int | None = None,
+        public_data: str | None = None,
+        chat_data: str | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        allow_queries: bool | None = None,
+        is_shared: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: Literal[True],
+    ) -> list[Message]: ...
+
+    def send_widget(
+        self,
+        chat_id: int | str,
+        html: str,
+        *,
+        message_thread_id: int | None = None,
+        width: int | None = None,
+        height: int | None = None,
+        public_data: str | None = None,
+        chat_data: str | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        allow_queries: bool | None = None,
+        is_shared: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: bool = False,
+    ) -> Message | list[Message]:
         """Use this method to send a message with an HTML widget. Currently, in the production environment, widgets can
         be sent only to private chats, and sent widgets automatically have protected content and therefore can't be
         forwarded. On success, the sent Message is returned.
@@ -1538,6 +2117,10 @@ class Methods:
         - reply_parameters: Optional. Description of the message to reply to
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
+        - split: ``True`` returns the list of messages sent: a caption longer than 1024 characters goes with its first
+          part on the media and the rest as text messages after it (reply_parameters on the first, reply_markup on the
+          last; HTML, plain text or entities, not Markdown); a failing part raises after the earlier ones were sent
+          (DEC-088).
 
         https://core.telegram.org/bots/api#sendwidget
         """
@@ -1562,7 +2145,51 @@ class Methods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
+        if split:
+            return self._call_split("sendWidget", _drop_none(params))
         return self._call("sendWidget", _drop_none(params), Message)
+
+    @overload
+    def send_shared_widget(
+        self,
+        chat_id: int | str,
+        widget_id: str,
+        *,
+        message_thread_id: int | None = None,
+        chat_data: str | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: Literal[False] = False,
+    ) -> Message: ...
+
+    @overload
+    def send_shared_widget(
+        self,
+        chat_id: int | str,
+        widget_id: str,
+        *,
+        message_thread_id: int | None = None,
+        chat_data: str | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: Literal[True],
+    ) -> list[Message]: ...
 
     def send_shared_widget(
         self,
@@ -1581,7 +2208,8 @@ class Methods:
         message_effect_id: str | None = None,
         reply_parameters: ReplyParameters | None = None,
         reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
-    ) -> Message:
+        split: bool = False,
+    ) -> Message | list[Message]:
         """Use this method to resend a shared widget created by the bot. Currently, in the production environment,
         widgets can be sent only to private chats, and sent widgets automatically have protected content and therefore
         can't be forwarded. On success, the sent Message is returned.
@@ -1608,6 +2236,10 @@ class Methods:
         - reply_parameters: Optional. Description of the message to reply to
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
+        - split: ``True`` returns the list of messages sent: a caption longer than 1024 characters goes with its first
+          part on the media and the rest as text messages after it (reply_parameters on the first, reply_markup on the
+          last; HTML, plain text or entities, not Markdown); a failing part raises after the earlier ones were sent
+          (DEC-088).
 
         https://core.telegram.org/bots/api#sendsharedwidget
         """
@@ -1627,7 +2259,57 @@ class Methods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
+        if split:
+            return self._call_split("sendSharedWidget", _drop_none(params))
         return self._call("sendSharedWidget", _drop_none(params), Message)
+
+    @overload
+    def send_paid_media(
+        self,
+        chat_id: int | str,
+        star_count: int,
+        media: Sequence[InputPaidMedia],
+        *,
+        business_connection_id: str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        payload: str | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: Literal[False] = False,
+    ) -> Message: ...
+
+    @overload
+    def send_paid_media(
+        self,
+        chat_id: int | str,
+        star_count: int,
+        media: Sequence[InputPaidMedia],
+        *,
+        business_connection_id: str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        payload: str | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: Literal[True],
+    ) -> list[Message]: ...
 
     def send_paid_media(
         self,
@@ -1649,7 +2331,8 @@ class Methods:
         suggested_post_parameters: SuggestedPostParameters | None = None,
         reply_parameters: ReplyParameters | None = None,
         reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
-    ) -> Message:
+        split: bool = False,
+    ) -> Message | list[Message]:
         """Use this method to send paid media. On success, the sent Message is returned.
 
         Parameters:
@@ -1682,6 +2365,10 @@ class Methods:
         - reply_parameters: Optional. Description of the message to reply to
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
+        - split: ``True`` returns the list of messages sent: a caption longer than 1024 characters goes with its first
+          part on the media and the rest as text messages after it (reply_parameters on the first, reply_markup on the
+          last; HTML, plain text or entities, not Markdown); a failing part raises after the earlier ones were sent
+          (DEC-088).
 
         https://core.telegram.org/bots/api#sendpaidmedia
         """
@@ -1704,6 +2391,8 @@ class Methods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
+        if split:
+            return self._call_split("sendPaidMedia", _drop_none(params))
         return self._call("sendPaidMedia", _drop_none(params), Message)
 
     def send_media_group(
@@ -6098,6 +6787,7 @@ class Methods:
         }
         return self._call("getGameHighScores", _drop_none(params), list[GameHighScore])
 
+    @overload
     def reply_to(
         self,
         message: Message,
@@ -6114,7 +6804,47 @@ class Methods:
         message_effect_id: str | None = None,
         suggested_post_parameters: SuggestedPostParameters | None = None,
         reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
-    ) -> Message:
+        split: Literal[False] = False,
+    ) -> Message: ...
+
+    @overload
+    def reply_to(
+        self,
+        message: Message,
+        /,
+        text: str,
+        *,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        parse_mode: str | None = None,
+        entities: Sequence[MessageEntity] | None = None,
+        link_preview_options: LinkPreviewOptions | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: Literal[True],
+    ) -> list[Message]: ...
+
+    def reply_to(
+        self,
+        message: Message,
+        /,
+        text: str,
+        *,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        parse_mode: str | None = None,
+        entities: Sequence[MessageEntity] | None = None,
+        link_preview_options: LinkPreviewOptions | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: bool = False,
+    ) -> Message | list[Message]:
         """Send a text message into the chat (and topic) of a message, as a reply to it.
 
         From ``message``:
@@ -6144,6 +6874,9 @@ class Methods:
           that suggested post is automatically declined.
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
+        - split: ``True`` returns the list of messages sent: a text longer than 4096 characters goes out as several
+          messages (reply_parameters on the first, reply_markup on the last; HTML, plain text or entities, not
+          Markdown); a failing part raises after the earlier ones were sent (DEC-088).
 
         Calls :meth:`send_message` (sendMessage): https://core.telegram.org/bots/api#sendmessage
         """
@@ -6170,7 +6903,50 @@ class Methods:
             suggested_post_parameters=suggested_post_parameters,
             reply_parameters=ReplyParameters(message_id=message.message_id),
             reply_markup=reply_markup,
+            split=split,
         )
+
+    @overload
+    def answer_to(
+        self,
+        message: Message,
+        /,
+        text: str,
+        *,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        parse_mode: str | None = None,
+        entities: Sequence[MessageEntity] | None = None,
+        link_preview_options: LinkPreviewOptions | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: Literal[False] = False,
+    ) -> Message: ...
+
+    @overload
+    def answer_to(
+        self,
+        message: Message,
+        /,
+        text: str,
+        *,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        parse_mode: str | None = None,
+        entities: Sequence[MessageEntity] | None = None,
+        link_preview_options: LinkPreviewOptions | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: Literal[True],
+    ) -> list[Message]: ...
 
     def answer_to(
         self,
@@ -6189,7 +6965,8 @@ class Methods:
         suggested_post_parameters: SuggestedPostParameters | None = None,
         reply_parameters: ReplyParameters | None = None,
         reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
-    ) -> Message:
+        split: bool = False,
+    ) -> Message | list[Message]:
         """Send a text message into the chat (and topic) of a message, without replying to it.
 
         From ``message``:
@@ -6219,6 +6996,9 @@ class Methods:
         - reply_parameters: Optional. Description of the message to reply to
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
+        - split: ``True`` returns the list of messages sent: a text longer than 4096 characters goes out as several
+          messages (reply_parameters on the first, reply_markup on the last; HTML, plain text or entities, not
+          Markdown); a failing part raises after the earlier ones were sent (DEC-088).
 
         Calls :meth:`send_message` (sendMessage): https://core.telegram.org/bots/api#sendmessage
         """
@@ -6245,6 +7025,7 @@ class Methods:
             suggested_post_parameters=suggested_post_parameters,
             reply_parameters=reply_parameters,
             reply_markup=reply_markup,
+            split=split,
         )
 
     def edit_text(
@@ -6851,6 +7632,14 @@ class AsyncMethods:
         """
         raise NotImplementedError
 
+    async def _call_split(self, method: str, params: dict[str, Any]) -> list[Message]:
+        """Send ``method`` with ``params`` as :meth:`_call` does, split as ``split=True`` asks (DEC-088): the messages
+        sent, in order.
+
+        Abstract: the bots implement it.
+        """
+        raise NotImplementedError
+
     async def get_updates(
         self,
         *,
@@ -6995,6 +7784,7 @@ class AsyncMethods:
         """
         return await self._call("close", {}, Literal[True])
 
+    @overload
     async def send_message(
         self,
         text: str,
@@ -7014,7 +7804,53 @@ class AsyncMethods:
         suggested_post_parameters: SuggestedPostParameters | None = None,
         reply_parameters: ReplyParameters | None = None,
         reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
-    ) -> Message:
+        split: Literal[False] = False,
+    ) -> Message: ...
+
+    @overload
+    async def send_message(
+        self,
+        text: str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        parse_mode: str | None = None,
+        entities: Sequence[MessageEntity] | None = None,
+        link_preview_options: LinkPreviewOptions | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: Literal[True],
+    ) -> list[Message]: ...
+
+    async def send_message(
+        self,
+        text: str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        parse_mode: str | None = None,
+        entities: Sequence[MessageEntity] | None = None,
+        link_preview_options: LinkPreviewOptions | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: bool = False,
+    ) -> Message | list[Message]:
         """Use this method to send text messages. On success, the sent Message is returned.
 
         Parameters:
@@ -7046,6 +7882,9 @@ class AsyncMethods:
         - reply_parameters: Optional. Description of the message to reply to
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
+        - split: ``True`` returns the list of messages sent: a text longer than 4096 characters goes out as several
+          messages (reply_parameters on the first, reply_markup on the last; HTML, plain text or entities, not
+          Markdown); a failing part raises after the earlier ones were sent (DEC-088).
 
         https://core.telegram.org/bots/api#sendmessage
         """
@@ -7067,6 +7906,8 @@ class AsyncMethods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
+        if split:
+            return await self._call_split("sendMessage", _drop_none(params))
         return await self._call("sendMessage", _drop_none(params), Message)
 
     async def forward_message(
@@ -7292,6 +8133,7 @@ class AsyncMethods:
         }
         return await self._call("copyMessages", _drop_none(params), list[MessageId])
 
+    @overload
     async def send_photo(
         self,
         photo: InputFile | str,
@@ -7313,7 +8155,57 @@ class AsyncMethods:
         suggested_post_parameters: SuggestedPostParameters | None = None,
         reply_parameters: ReplyParameters | None = None,
         reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
-    ) -> Message:
+        split: Literal[False] = False,
+    ) -> Message: ...
+
+    @overload
+    async def send_photo(
+        self,
+        photo: InputFile | str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        has_spoiler: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: Literal[True],
+    ) -> list[Message]: ...
+
+    async def send_photo(
+        self,
+        photo: InputFile | str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        has_spoiler: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: bool = False,
+    ) -> Message | list[Message]:
         """Use this method to send photos. On success, the sent Message is returned.
 
         Parameters:
@@ -7351,6 +8243,10 @@ class AsyncMethods:
         - reply_parameters: Optional. Description of the message to reply to
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
+        - split: ``True`` returns the list of messages sent: a caption longer than 1024 characters goes with its first
+          part on the media and the rest as text messages after it (reply_parameters on the first, reply_markup on the
+          last; HTML, plain text or entities, not Markdown); a failing part raises after the earlier ones were sent
+          (DEC-088).
 
         https://core.telegram.org/bots/api#sendphoto
         """
@@ -7374,7 +8270,61 @@ class AsyncMethods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
+        if split:
+            return await self._call_split("sendPhoto", _drop_none(params))
         return await self._call("sendPhoto", _drop_none(params), Message)
+
+    @overload
+    async def send_live_photo(
+        self,
+        live_photo: InputFile | str,
+        photo: InputFile | str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        has_spoiler: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: Literal[False] = False,
+    ) -> Message: ...
+
+    @overload
+    async def send_live_photo(
+        self,
+        live_photo: InputFile | str,
+        photo: InputFile | str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        has_spoiler: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: Literal[True],
+    ) -> list[Message]: ...
 
     async def send_live_photo(
         self,
@@ -7398,7 +8348,8 @@ class AsyncMethods:
         suggested_post_parameters: SuggestedPostParameters | None = None,
         reply_parameters: ReplyParameters | None = None,
         reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
-    ) -> Message:
+        split: bool = False,
+    ) -> Message | list[Message]:
         """Use this method to send live photos. On success, the sent Message is returned.
 
         Parameters:
@@ -7440,6 +8391,10 @@ class AsyncMethods:
         - reply_parameters: Optional. Description of the message to reply to
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
+        - split: ``True`` returns the list of messages sent: a caption longer than 1024 characters goes with its first
+          part on the media and the rest as text messages after it (reply_parameters on the first, reply_markup on the
+          last; HTML, plain text or entities, not Markdown); a failing part raises after the earlier ones were sent
+          (DEC-088).
 
         https://core.telegram.org/bots/api#sendlivephoto
         """
@@ -7464,7 +8419,63 @@ class AsyncMethods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
+        if split:
+            return await self._call_split("sendLivePhoto", _drop_none(params))
         return await self._call("sendLivePhoto", _drop_none(params), Message)
+
+    @overload
+    async def send_audio(
+        self,
+        audio: InputFile | str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        duration: int | None = None,
+        performer: str | None = None,
+        title: str | None = None,
+        thumbnail: InputFile | str | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: Literal[False] = False,
+    ) -> Message: ...
+
+    @overload
+    async def send_audio(
+        self,
+        audio: InputFile | str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        duration: int | None = None,
+        performer: str | None = None,
+        title: str | None = None,
+        thumbnail: InputFile | str | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: Literal[True],
+    ) -> list[Message]: ...
 
     async def send_audio(
         self,
@@ -7489,7 +8500,8 @@ class AsyncMethods:
         suggested_post_parameters: SuggestedPostParameters | None = None,
         reply_parameters: ReplyParameters | None = None,
         reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
-    ) -> Message:
+        split: bool = False,
+    ) -> Message | list[Message]:
         """Use this method to send audio files, if you want Telegram clients to display them in the music player. Your
         audio must be in the .MP3 or .M4A format. On success, the sent Message is returned. Bots can currently send
         audio files of up to 50 MB in size; this limit may be changed in the future.
@@ -7536,6 +8548,10 @@ class AsyncMethods:
         - reply_parameters: Optional. Description of the message to reply to
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
+        - split: ``True`` returns the list of messages sent: a caption longer than 1024 characters goes with its first
+          part on the media and the rest as text messages after it (reply_parameters on the first, reply_markup on the
+          last; HTML, plain text or entities, not Markdown); a failing part raises after the earlier ones were sent
+          (DEC-088).
 
         https://core.telegram.org/bots/api#sendaudio
         """
@@ -7561,7 +8577,59 @@ class AsyncMethods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
+        if split:
+            return await self._call_split("sendAudio", _drop_none(params))
         return await self._call("sendAudio", _drop_none(params), Message)
+
+    @overload
+    async def send_document(
+        self,
+        document: InputFile | str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        thumbnail: InputFile | str | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        disable_content_type_detection: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: Literal[False] = False,
+    ) -> Message: ...
+
+    @overload
+    async def send_document(
+        self,
+        document: InputFile | str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        thumbnail: InputFile | str | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        disable_content_type_detection: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: Literal[True],
+    ) -> list[Message]: ...
 
     async def send_document(
         self,
@@ -7584,7 +8652,8 @@ class AsyncMethods:
         suggested_post_parameters: SuggestedPostParameters | None = None,
         reply_parameters: ReplyParameters | None = None,
         reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
-    ) -> Message:
+        split: bool = False,
+    ) -> Message | list[Message]:
         """Use this method to send general files. On success, the sent Message is returned. Bots can currently send
         files of any type of up to 50 MB in size; this limit may be changed in the future.
 
@@ -7629,6 +8698,10 @@ class AsyncMethods:
         - reply_parameters: Optional. Description of the message to reply to
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
+        - split: ``True`` returns the list of messages sent: a caption longer than 1024 characters goes with its first
+          part on the media and the rest as text messages after it (reply_parameters on the first, reply_markup on the
+          last; HTML, plain text or entities, not Markdown); a failing part raises after the earlier ones were sent
+          (DEC-088).
 
         https://core.telegram.org/bots/api#senddocument
         """
@@ -7652,7 +8725,73 @@ class AsyncMethods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
+        if split:
+            return await self._call_split("sendDocument", _drop_none(params))
         return await self._call("sendDocument", _drop_none(params), Message)
+
+    @overload
+    async def send_video(
+        self,
+        video: InputFile | str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        duration: int | None = None,
+        width: int | None = None,
+        height: int | None = None,
+        thumbnail: InputFile | str | None = None,
+        cover: InputFile | str | None = None,
+        start_timestamp: int | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        has_spoiler: bool | None = None,
+        supports_streaming: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: Literal[False] = False,
+    ) -> Message: ...
+
+    @overload
+    async def send_video(
+        self,
+        video: InputFile | str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        duration: int | None = None,
+        width: int | None = None,
+        height: int | None = None,
+        thumbnail: InputFile | str | None = None,
+        cover: InputFile | str | None = None,
+        start_timestamp: int | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        has_spoiler: bool | None = None,
+        supports_streaming: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: Literal[True],
+    ) -> list[Message]: ...
 
     async def send_video(
         self,
@@ -7682,7 +8821,8 @@ class AsyncMethods:
         suggested_post_parameters: SuggestedPostParameters | None = None,
         reply_parameters: ReplyParameters | None = None,
         reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
-    ) -> Message:
+        split: bool = False,
+    ) -> Message | list[Message]:
         """Use this method to send video files; Telegram clients support MPEG4 videos (other formats may be sent as
         Document). On success, the sent Message is returned. Bots can currently send video files of up to 50 MB in size;
         this limit may be changed in the future.
@@ -7736,6 +8876,10 @@ class AsyncMethods:
         - reply_parameters: Optional. Description of the message to reply to
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
+        - split: ``True`` returns the list of messages sent: a caption longer than 1024 characters goes with its first
+          part on the media and the rest as text messages after it (reply_parameters on the first, reply_markup on the
+          last; HTML, plain text or entities, not Markdown); a failing part raises after the earlier ones were sent
+          (DEC-088).
 
         https://core.telegram.org/bots/api#sendvideo
         """
@@ -7766,7 +8910,67 @@ class AsyncMethods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
+        if split:
+            return await self._call_split("sendVideo", _drop_none(params))
         return await self._call("sendVideo", _drop_none(params), Message)
+
+    @overload
+    async def send_animation(
+        self,
+        animation: InputFile | str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        duration: int | None = None,
+        width: int | None = None,
+        height: int | None = None,
+        thumbnail: InputFile | str | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        has_spoiler: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: Literal[False] = False,
+    ) -> Message: ...
+
+    @overload
+    async def send_animation(
+        self,
+        animation: InputFile | str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        duration: int | None = None,
+        width: int | None = None,
+        height: int | None = None,
+        thumbnail: InputFile | str | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        has_spoiler: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: Literal[True],
+    ) -> list[Message]: ...
 
     async def send_animation(
         self,
@@ -7793,7 +8997,8 @@ class AsyncMethods:
         suggested_post_parameters: SuggestedPostParameters | None = None,
         reply_parameters: ReplyParameters | None = None,
         reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
-    ) -> Message:
+        split: bool = False,
+    ) -> Message | list[Message]:
         """Use this method to send animation files (GIF or H.264/MPEG-4 AVC video without sound). On success, the sent
         Message is returned. Bots can currently send animation files of up to 50 MB in size; this limit may be changed
         in the future.
@@ -7842,6 +9047,10 @@ class AsyncMethods:
         - reply_parameters: Optional. Description of the message to reply to
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
+        - split: ``True`` returns the list of messages sent: a caption longer than 1024 characters goes with its first
+          part on the media and the rest as text messages after it (reply_parameters on the first, reply_markup on the
+          last; HTML, plain text or entities, not Markdown); a failing part raises after the earlier ones were sent
+          (DEC-088).
 
         https://core.telegram.org/bots/api#sendanimation
         """
@@ -7869,7 +9078,57 @@ class AsyncMethods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
+        if split:
+            return await self._call_split("sendAnimation", _drop_none(params))
         return await self._call("sendAnimation", _drop_none(params), Message)
+
+    @overload
+    async def send_voice(
+        self,
+        voice: InputFile | str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        duration: int | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: Literal[False] = False,
+    ) -> Message: ...
+
+    @overload
+    async def send_voice(
+        self,
+        voice: InputFile | str,
+        *,
+        business_connection_id: str | None = None,
+        chat_id: int | str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        duration: int | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: Literal[True],
+    ) -> list[Message]: ...
 
     async def send_voice(
         self,
@@ -7891,7 +9150,8 @@ class AsyncMethods:
         suggested_post_parameters: SuggestedPostParameters | None = None,
         reply_parameters: ReplyParameters | None = None,
         reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
-    ) -> Message:
+        split: bool = False,
+    ) -> Message | list[Message]:
         """Use this method to send audio files, if you want Telegram clients to display the file as a playable voice
         message. For this to work, your audio must be in an .OGG file encoded with OPUS, or in .MP3 format, or in .M4A
         format (other formats may be sent as Audio or Document). On success, the sent Message is returned. Bots can
@@ -7930,6 +9190,10 @@ class AsyncMethods:
         - reply_parameters: Optional. Description of the message to reply to
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
+        - split: ``True`` returns the list of messages sent: a caption longer than 1024 characters goes with its first
+          part on the media and the rest as text messages after it (reply_parameters on the first, reply_markup on the
+          last; HTML, plain text or entities, not Markdown); a failing part raises after the earlier ones were sent
+          (DEC-088).
 
         https://core.telegram.org/bots/api#sendvoice
         """
@@ -7952,6 +9216,8 @@ class AsyncMethods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
+        if split:
+            return await self._call_split("sendVoice", _drop_none(params))
         return await self._call("sendVoice", _drop_none(params), Message)
 
     async def send_video_note(
@@ -8035,6 +9301,7 @@ class AsyncMethods:
         }
         return await self._call("sendVideoNote", _drop_none(params), Message)
 
+    @overload
     async def send_widget(
         self,
         chat_id: int | str,
@@ -8057,7 +9324,59 @@ class AsyncMethods:
         message_effect_id: str | None = None,
         reply_parameters: ReplyParameters | None = None,
         reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
-    ) -> Message:
+        split: Literal[False] = False,
+    ) -> Message: ...
+
+    @overload
+    async def send_widget(
+        self,
+        chat_id: int | str,
+        html: str,
+        *,
+        message_thread_id: int | None = None,
+        width: int | None = None,
+        height: int | None = None,
+        public_data: str | None = None,
+        chat_data: str | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        allow_queries: bool | None = None,
+        is_shared: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: Literal[True],
+    ) -> list[Message]: ...
+
+    async def send_widget(
+        self,
+        chat_id: int | str,
+        html: str,
+        *,
+        message_thread_id: int | None = None,
+        width: int | None = None,
+        height: int | None = None,
+        public_data: str | None = None,
+        chat_data: str | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        allow_queries: bool | None = None,
+        is_shared: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: bool = False,
+    ) -> Message | list[Message]:
         """Use this method to send a message with an HTML widget. Currently, in the production environment, widgets can
         be sent only to private chats, and sent widgets automatically have protected content and therefore can't be
         forwarded. On success, the sent Message is returned.
@@ -8095,6 +9414,10 @@ class AsyncMethods:
         - reply_parameters: Optional. Description of the message to reply to
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
+        - split: ``True`` returns the list of messages sent: a caption longer than 1024 characters goes with its first
+          part on the media and the rest as text messages after it (reply_parameters on the first, reply_markup on the
+          last; HTML, plain text or entities, not Markdown); a failing part raises after the earlier ones were sent
+          (DEC-088).
 
         https://core.telegram.org/bots/api#sendwidget
         """
@@ -8119,7 +9442,51 @@ class AsyncMethods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
+        if split:
+            return await self._call_split("sendWidget", _drop_none(params))
         return await self._call("sendWidget", _drop_none(params), Message)
+
+    @overload
+    async def send_shared_widget(
+        self,
+        chat_id: int | str,
+        widget_id: str,
+        *,
+        message_thread_id: int | None = None,
+        chat_data: str | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: Literal[False] = False,
+    ) -> Message: ...
+
+    @overload
+    async def send_shared_widget(
+        self,
+        chat_id: int | str,
+        widget_id: str,
+        *,
+        message_thread_id: int | None = None,
+        chat_data: str | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: Literal[True],
+    ) -> list[Message]: ...
 
     async def send_shared_widget(
         self,
@@ -8138,7 +9505,8 @@ class AsyncMethods:
         message_effect_id: str | None = None,
         reply_parameters: ReplyParameters | None = None,
         reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
-    ) -> Message:
+        split: bool = False,
+    ) -> Message | list[Message]:
         """Use this method to resend a shared widget created by the bot. Currently, in the production environment,
         widgets can be sent only to private chats, and sent widgets automatically have protected content and therefore
         can't be forwarded. On success, the sent Message is returned.
@@ -8165,6 +9533,10 @@ class AsyncMethods:
         - reply_parameters: Optional. Description of the message to reply to
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
+        - split: ``True`` returns the list of messages sent: a caption longer than 1024 characters goes with its first
+          part on the media and the rest as text messages after it (reply_parameters on the first, reply_markup on the
+          last; HTML, plain text or entities, not Markdown); a failing part raises after the earlier ones were sent
+          (DEC-088).
 
         https://core.telegram.org/bots/api#sendsharedwidget
         """
@@ -8184,7 +9556,57 @@ class AsyncMethods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
+        if split:
+            return await self._call_split("sendSharedWidget", _drop_none(params))
         return await self._call("sendSharedWidget", _drop_none(params), Message)
+
+    @overload
+    async def send_paid_media(
+        self,
+        chat_id: int | str,
+        star_count: int,
+        media: Sequence[InputPaidMedia],
+        *,
+        business_connection_id: str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        payload: str | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: Literal[False] = False,
+    ) -> Message: ...
+
+    @overload
+    async def send_paid_media(
+        self,
+        chat_id: int | str,
+        star_count: int,
+        media: Sequence[InputPaidMedia],
+        *,
+        business_connection_id: str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        payload: str | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: Sequence[MessageEntity] | None = None,
+        show_caption_above_media: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: Literal[True],
+    ) -> list[Message]: ...
 
     async def send_paid_media(
         self,
@@ -8206,7 +9628,8 @@ class AsyncMethods:
         suggested_post_parameters: SuggestedPostParameters | None = None,
         reply_parameters: ReplyParameters | None = None,
         reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
-    ) -> Message:
+        split: bool = False,
+    ) -> Message | list[Message]:
         """Use this method to send paid media. On success, the sent Message is returned.
 
         Parameters:
@@ -8239,6 +9662,10 @@ class AsyncMethods:
         - reply_parameters: Optional. Description of the message to reply to
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
+        - split: ``True`` returns the list of messages sent: a caption longer than 1024 characters goes with its first
+          part on the media and the rest as text messages after it (reply_parameters on the first, reply_markup on the
+          last; HTML, plain text or entities, not Markdown); a failing part raises after the earlier ones were sent
+          (DEC-088).
 
         https://core.telegram.org/bots/api#sendpaidmedia
         """
@@ -8261,6 +9688,8 @@ class AsyncMethods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
+        if split:
+            return await self._call_split("sendPaidMedia", _drop_none(params))
         return await self._call("sendPaidMedia", _drop_none(params), Message)
 
     async def send_media_group(
@@ -12669,6 +14098,7 @@ class AsyncMethods:
         }
         return await self._call("getGameHighScores", _drop_none(params), list[GameHighScore])
 
+    @overload
     async def reply_to(
         self,
         message: Message,
@@ -12685,7 +14115,47 @@ class AsyncMethods:
         message_effect_id: str | None = None,
         suggested_post_parameters: SuggestedPostParameters | None = None,
         reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
-    ) -> Message:
+        split: Literal[False] = False,
+    ) -> Message: ...
+
+    @overload
+    async def reply_to(
+        self,
+        message: Message,
+        /,
+        text: str,
+        *,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        parse_mode: str | None = None,
+        entities: Sequence[MessageEntity] | None = None,
+        link_preview_options: LinkPreviewOptions | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: Literal[True],
+    ) -> list[Message]: ...
+
+    async def reply_to(
+        self,
+        message: Message,
+        /,
+        text: str,
+        *,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        parse_mode: str | None = None,
+        entities: Sequence[MessageEntity] | None = None,
+        link_preview_options: LinkPreviewOptions | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: bool = False,
+    ) -> Message | list[Message]:
         """Send a text message into the chat (and topic) of a message, as a reply to it.
 
         From ``message``:
@@ -12715,6 +14185,9 @@ class AsyncMethods:
           that suggested post is automatically declined.
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
+        - split: ``True`` returns the list of messages sent: a text longer than 4096 characters goes out as several
+          messages (reply_parameters on the first, reply_markup on the last; HTML, plain text or entities, not
+          Markdown); a failing part raises after the earlier ones were sent (DEC-088).
 
         Calls :meth:`send_message` (sendMessage): https://core.telegram.org/bots/api#sendmessage
         """
@@ -12741,7 +14214,50 @@ class AsyncMethods:
             suggested_post_parameters=suggested_post_parameters,
             reply_parameters=ReplyParameters(message_id=message.message_id),
             reply_markup=reply_markup,
+            split=split,
         )
+
+    @overload
+    async def answer_to(
+        self,
+        message: Message,
+        /,
+        text: str,
+        *,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        parse_mode: str | None = None,
+        entities: Sequence[MessageEntity] | None = None,
+        link_preview_options: LinkPreviewOptions | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: Literal[False] = False,
+    ) -> Message: ...
+
+    @overload
+    async def answer_to(
+        self,
+        message: Message,
+        /,
+        text: str,
+        *,
+        ephemeral_message_parameters: EphemeralMessageParameters | None = None,
+        parse_mode: str | None = None,
+        entities: Sequence[MessageEntity] | None = None,
+        link_preview_options: LinkPreviewOptions | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParameters | None = None,
+        reply_parameters: ReplyParameters | None = None,
+        reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
+        split: Literal[True],
+    ) -> list[Message]: ...
 
     async def answer_to(
         self,
@@ -12760,7 +14276,8 @@ class AsyncMethods:
         suggested_post_parameters: SuggestedPostParameters | None = None,
         reply_parameters: ReplyParameters | None = None,
         reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | ForceReply | None = None,
-    ) -> Message:
+        split: bool = False,
+    ) -> Message | list[Message]:
         """Send a text message into the chat (and topic) of a message, without replying to it.
 
         From ``message``:
@@ -12790,6 +14307,9 @@ class AsyncMethods:
         - reply_parameters: Optional. Description of the message to reply to
         - reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom
           reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
+        - split: ``True`` returns the list of messages sent: a text longer than 4096 characters goes out as several
+          messages (reply_parameters on the first, reply_markup on the last; HTML, plain text or entities, not
+          Markdown); a failing part raises after the earlier ones were sent (DEC-088).
 
         Calls :meth:`send_message` (sendMessage): https://core.telegram.org/bots/api#sendmessage
         """
@@ -12816,6 +14336,7 @@ class AsyncMethods:
             suggested_post_parameters=suggested_post_parameters,
             reply_parameters=reply_parameters,
             reply_markup=reply_markup,
+            split=split,
         )
 
     async def edit_text(

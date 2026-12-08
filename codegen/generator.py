@@ -927,15 +927,26 @@ def _parameter_entries(
     return params
 
 
-def _render_method(method: Method, aliases: dict[tuple[str, str], str], *, sync: bool) -> str:
-    """One method of the mixin; ``sync`` only drops ``async`` / ``await``, so both mixins share this code."""
+def _render_method(
+    method: Method, aliases: dict[tuple[str, str], str], *, sync: bool, split: SplitPlan | None = None
+) -> str:
+    """One method of the mixin; ``sync`` only drops ``async`` / ``await``, so both mixins share this code.
+
+    With ``split``, the method gains ``split: bool = False`` and two ``@overload`` stubs before it (DEC-088)."""
     name = python_name(method.name)
     pairs = python_names(method.parameters, method.name)
     ordered = _ordered_parameters(method)
     params = ["self", *_parameter_entries(method, ordered, aliases)]
     returns = annotation(method.returns)
-    code = [_signature(f"{'' if sync else 'async '}def {name}(", params, f") -> {returns}:", 4)]
-    call = "self._call" if sync else "await self._call"
+    head = f"{'' if sync else 'async '}def {name}("
+    stubs = ""
+    if split is None:
+        code = [_signature(head, params, f") -> {returns}:", 4)]
+    else:
+        stubs, implementation = _split_signatures(head, params, returns)
+        code = [implementation]
+    awaited = "" if sync else "await "
+    call = f"{awaited}self._call"
     if pairs:
         entries = [f"{string_literal(wire)}: {py_name}" for py_name, wire in pairs]
         one_line = f"        params = {{{', '.join(entries)}}}\n"
@@ -943,12 +954,19 @@ def _render_method(method: Method, aliases: dict[tuple[str, str], str], *, sync:
             code.append(one_line)
         else:
             code += ["        params = {\n", *(f"            {entry},\n" for entry in entries), "        }\n"]
+        if split is not None:
+            code.append(f"        if {SPLIT_PARAMETER}:\n")
+            split_call = f"{awaited}self.{SPLIT_CALL}({string_literal(method.name)}, _drop_none(params))"
+            code.append(f"            return {split_call}\n")
         code.append(f"        return {call}({string_literal(method.name)}, _drop_none(params), {returns})\n")
     else:
         code.append(f"        return {call}({string_literal(method.name)}, {{}}, {returns})\n")
-    if max(len(line) for part in code for line in part.splitlines()) > LINE_LENGTH:
+    if max(len(line) for part in [stubs, *code] for line in part.splitlines()) > LINE_LENGTH:
         raise GenerationError(f"{method.name}: generated line too long")
-    return code[0] + docstring(_method_doc(method, ordered), indent=8) + "".join(code[1:])
+    doc = _method_doc(method, ordered)
+    if split is not None:
+        doc = doc.replace(f"\n\n{docs_url(method.name)}", f"\n{_split_doc(split)}\n\n{docs_url(method.name)}")
+    return stubs + code[0] + docstring(doc, indent=8) + "".join(code[1:])
 
 
 def _isort_key(name: str) -> tuple[int, str]:
@@ -1011,10 +1029,22 @@ def _methods_class(spec: Spec, plans: list[ShortcutPlan], *, sync: bool) -> str:
         docstring(call_doc, indent=8),
         "        raise NotImplementedError\n",
     ]
+    split = {plan.method: plan for plan in split_methods(spec)}
+    if split:
+        parts += [
+            "\n",
+            f"    {prefix}def {SPLIT_CALL}(self, method: str, params: dict[str, Any]) -> list[{MESSAGE_TYPE}]:\n",
+            docstring(
+                "Send ``method`` with ``params`` as :meth:`_call` does, split as ``split=True`` asks (DEC-088): the "
+                "messages sent, in order.\n\nAbstract: the bots implement it.",
+                indent=8,
+            ),
+            "        raise NotImplementedError\n",
+        ]
     for method in spec.methods:
-        parts += ["\n", _render_method(method, aliases, sync=sync)]
+        parts += ["\n", _render_method(method, aliases, sync=sync, split=split.get(method.name))]
     for plan in plans:
-        parts += ["\n", _render_shortcut(plan, aliases, sync=sync)]
+        parts += ["\n", _render_shortcut(plan, aliases, sync=sync, split=split.get(plan.method.name))]
     return "".join(parts)
 
 
@@ -1185,6 +1215,129 @@ def _render_rate_limited(names: list[str]) -> str:
     return f"{RATE_LIMITED_TABLE}: Final[frozenset[str]] = frozenset(\n    {{\n{body}    }}\n)\n" + docstring(doc)
 
 
+# --- split=True (DEC-088, DEC-106) --------------------------------------------------------------------------------
+
+SPLIT_PARAMETER = "split"
+"""The keyword the splittable methods and their shortcuts gain (DEC-088); a Bot API parameter of that name fails
+generation."""
+SPLIT_TABLE = "SPLITTABLE"
+SPLIT_FOLLOW_UP_TABLE = "SEND_MESSAGE_PARAMETERS"
+SPLIT_TEXT_METHOD = "sendMessage"
+"""Sends a text: split at :data:`SPLIT_TEXT_LIMIT`; also the method the parts after a split caption are sent with."""
+SPLIT_TEXT_LIMIT = 4096
+SPLIT_CAPTION_LIMIT = 1024
+SPLIT_CAPTION_PREFIX = "send"
+"""Methods named ``send…`` that return a ``Message`` and take an optional top-level ``caption`` split it."""
+SPLIT_CALL = "_call_split"
+"""The mixin method a splittable method calls with ``split=True``; the bots implement it (``tgforge.bot``)."""
+
+
+class SplitPlan(NamedTuple):
+    """A method that takes ``split=True`` (DEC-088)."""
+
+    method: str
+    field: str
+    """The parameter that is split: ``text`` or ``caption``."""
+    entities: str
+    """The entities parameter given instead of ``parse_mode`` for that field."""
+    limit: int
+    """Telegram's limit of the field, in characters after entity parsing (checked against its description)."""
+
+
+def split_methods(spec: Spec) -> list[SplitPlan]:
+    """The methods ``split=True`` applies to (DEC-088), in docs order: :data:`SPLIT_TEXT_METHOD` (its ``text``) and
+    every ``send…`` method returning ``Message`` with an optional ``String`` ``caption`` (its caption).
+
+    Fails generation if one of them lacks ``parse_mode`` or the entities parameter, if the field's description does not
+    state the limit (``-4096 characters``, ``-1024 characters``: a changed limit), if :data:`SPLIT_TEXT_METHOD` has no
+    required ``text`` or does not return ``Message``, or if a parameter is named :data:`SPLIT_PARAMETER`.
+    """
+    plans: list[SplitPlan] = []
+    for method in spec.methods:
+        params = {item.name: item for item in method.parameters}
+        returns_message = method.returns == TypeName(name=MESSAGE_TYPE)
+        if method.name == SPLIT_TEXT_METHOD:
+            text = params.get("text")
+            if text is None or not text.required or text.type != _STRING or not returns_message:
+                raise GenerationError(f"{method.name}: split=True expects a required text and a Message result")
+            field, entities, limit = "text", _ENTITIES, SPLIT_TEXT_LIMIT
+        elif method.name.startswith(SPLIT_CAPTION_PREFIX) and returns_message and "caption" in params:
+            caption = params["caption"]
+            if caption.required or caption.type != _STRING:
+                raise GenerationError(f"{method.name}.caption: split=True expects an optional String")
+            field, entities, limit = "caption", "caption_" + _ENTITIES, SPLIT_CAPTION_LIMIT
+        else:
+            continue
+        where = f"{method.name}: split=True"
+        if SPLIT_PARAMETER in params:
+            raise GenerationError(f"{where} clashes with the Bot API parameter {SPLIT_PARAMETER!r}")
+        parse_mode = params.get(PARSE_MODE)
+        if parse_mode is None or parse_mode.required or parse_mode.type != _STRING:
+            raise GenerationError(f"{where} expects an optional String parse_mode")
+        if entities not in params or params[entities].type != _MESSAGE_ENTITIES:
+            raise GenerationError(f"{where} expects {entities}: Array of MessageEntity")
+        if f"-{limit} characters" not in params[field].description:
+            raise GenerationError(f"{where}: the description of {field} no longer states a limit of {limit}")
+        plans.append(SplitPlan(method.name, field, entities, limit))
+    return plans
+
+
+def _render_split(spec: Spec, plans: list[SplitPlan]) -> str:
+    doc = (
+        "Methods that take ``split=True`` (DEC-088): method → (the parameter split, its entities parameter, "
+        "Telegram's limit in characters after entity parsing)."
+    )
+    if plans:
+        entries = [
+            (plan.method, f"({string_literal(plan.field)}, {string_literal(plan.entities)}, {plan.limit})")
+            for plan in plans
+        ]
+        table = _table(SPLIT_TABLE, "dict[str, tuple[str, str, int]]", doc, entries)
+    else:
+        table = f"{SPLIT_TABLE}: Final[dict[str, tuple[str, str, int]]] = {{}}\n" + docstring(doc)
+    follow_doc = f"Parameters of {SPLIT_TEXT_METHOD}, which sends the parts after the first of a split caption."
+    text_method = next((m for m in spec.methods if m.name == SPLIT_TEXT_METHOD), None)
+    names = [] if text_method is None else [item.name for item in text_method.parameters]
+    if names:
+        body = "".join(f"        {string_literal(name)},\n" for name in names)
+        follow = f"{SPLIT_FOLLOW_UP_TABLE}: Final[frozenset[str]] = frozenset(\n    {{\n{body}    }}\n)\n"
+    else:
+        follow = f"{SPLIT_FOLLOW_UP_TABLE}: Final[frozenset[str]] = frozenset()\n"
+    return table + "\n\n" + follow + docstring(follow_doc)
+
+
+def _split_doc(plan: SplitPlan) -> str:
+    if plan.field == "text":
+        what = f"a text longer than {plan.limit} characters goes out as several messages"
+    else:
+        what = (
+            f"a caption longer than {plan.limit} characters goes with its first part on the media and the rest as "
+            "text messages after it"
+        )
+    return (
+        f"- {SPLIT_PARAMETER}: ``True`` returns the list of messages sent: {what} (reply_parameters on the first, "
+        "reply_markup on the last; HTML, plain text or entities, not Markdown); a failing part raises after the "
+        "earlier ones were sent (DEC-088)."
+    )
+
+
+def _split_signatures(head: str, params: list[str], returns: str) -> tuple[str, str]:
+    """The two ``@overload`` stubs (``split`` ``False`` → ``returns``, ``True`` → a list) and the implementation's
+    ``def`` line(s), ``params`` ending in a keyword-only section."""
+    keyword = params if "*" in params else [*params, "*"]
+    stubs = "".join(
+        "    @overload\n" + _signature(head, [*keyword, entry], f") -> {result}: ...", 4) + "\n"
+        for entry, result in (
+            (f"{SPLIT_PARAMETER}: Literal[False] = False", returns),
+            (f"{SPLIT_PARAMETER}: Literal[True]", f"list[{returns}]"),
+        )
+    )
+    implementation = _signature(
+        head, [*keyword, f"{SPLIT_PARAMETER}: bool = False"], f") -> {returns} | list[{returns}]:", 4
+    )
+    return stubs, implementation
+
+
 def _render_methods(spec: Spec, plans: list[ShortcutPlan]) -> str:
     type_names = {t.name for t in spec.types}
     if clash := type_names & _METHODS_RESERVED:
@@ -1213,6 +1366,7 @@ def _render_methods(spec: Spec, plans: list[ShortcutPlan]) -> str:
     uses_upload = UPLOAD_CLASS in used_types
     used_types -= HAND_WRITTEN_TYPES
     typing_names = ["Any", "Final"] + (["Literal"] if "Literal[" in body else [])
+    typing_names += ["overload"] if "@overload" in body else []
     parts = [
         HEADER,
         docstring(
@@ -1223,7 +1377,8 @@ def _render_methods(spec: Spec, plans: list[ShortcutPlan]) -> str:
             "transport implements. Both mixins have the same methods, signatures and docstrings.\n\n"
             "``DEFAULTABLE``, ``DEFAULTABLE_FIELDS`` and ``PARSE_MODE_ENTITIES`` say where the bot's defaults "
             "(``Bot(parse_mode=…)`` and the like) fill a parameter that a call leaves out (DEC-084); "
-            "``RATE_LIMITED_METHODS`` are the calls ``rate_limit=True`` paces (DEC-085)."
+            "``RATE_LIMITED_METHODS`` are the calls ``rate_limit=True`` paces (DEC-085); ``SPLITTABLE`` and "
+            "``SEND_MESSAGE_PARAMETERS`` serve ``split=True`` (DEC-088)."
         ),
         "\n",
         "from __future__ import annotations\n",
@@ -1250,6 +1405,8 @@ def _render_methods(spec: Spec, plans: list[ShortcutPlan]) -> str:
         _render_defaults(defaults_plan(spec)),
         "\n\n",
         _render_rate_limited(rate_limited_methods(spec)),
+        "\n\n",
+        _render_split(spec, split_methods(spec)),
         "\n\n",
         body,
     ]
@@ -1796,6 +1953,7 @@ def _shortcut_doc(
     filled: list[tuple[str, str]],
     unfilled: list[tuple[str, Field]],
     fallback_filled: list[tuple[str, str]],
+    split: SplitPlan | None = None,
 ) -> str:
     method = plan.method
     lines = [plan.doc, "", f"From ``{obj}``:"]
@@ -1809,6 +1967,8 @@ def _shortcut_doc(
             lines.append(f"- {name}: {text}" if item.required else f"- {name}: Optional. {text}")
         if plan.fallback is not None:
             lines.append(f'- {FALLBACK_PARAMETER}: Optional. ``"{FALLBACK_VALUE}"`` to send instead (below).')
+        if split is not None:
+            lines.append(_split_doc(split))
     if plan.ignore:
         lines += ["", _ignore_doc(obj, plan)]
     if plan.fallback is not None:
@@ -1847,10 +2007,16 @@ def _except_clause(errors: tuple[str, ...]) -> str:
     return f"        except {errors[0]}:\n" if len(errors) == 1 else f"        except ({', '.join(errors)}):\n"
 
 
-def _render_shortcut(plan: ShortcutPlan, aliases: dict[tuple[str, str], str], *, sync: bool) -> str:
+def _render_shortcut(
+    plan: ShortcutPlan, aliases: dict[tuple[str, str], str], *, sync: bool, split: SplitPlan | None = None
+) -> str:
     """One shortcut of a mixin (DEC-036): the object positional-only, then the method's parameters that are not
-    filled (API rule 2, the method's annotations and defaults); the body calls the generated method by keyword."""
+    filled (API rule 2, the method's annotations and defaults); the body calls the generated method by keyword.
+
+    A shortcut of a splittable method takes ``split`` too and passes it on (DEC-088)."""
     method = plan.method
+    if split is not None and (plan.ignore or plan.fallback is not None):
+        raise GenerationError(f"shortcut {plan.name}: split=True does not combine with ignore or fallback")
     obj = shortcut_object_name(plan)
     ordered = _ordered_parameters(method)
     filled = {param.python_name: param for param in plan.params}
@@ -1873,6 +2039,8 @@ def _render_shortcut(plan: ShortcutPlan, aliases: dict[tuple[str, str], str], *,
         statements += lines
         texts.append((param.python_name, text))
     call_args = [f"{py_name}={arguments.get(py_name, py_name)}" for py_name, _ in ordered]
+    if split is not None:
+        call_args.append(f"{SPLIT_PARAMETER}={SPLIT_PARAMETER}")
     awaited = "" if sync else "await "
     head = f"return {awaited}self.{python_name(method.name)}("
     if plan.ignore or plan.fallback is not None:
@@ -1903,15 +2071,17 @@ def _render_shortcut(plan: ShortcutPlan, aliases: dict[tuple[str, str], str], *,
         order = [py_name for py_name, _ in _ordered_parameters(fallback.method)]
         entries = [f"{py_name}={fallback_args[py_name]}" for py_name in order if py_name in fallback_args]
         call += _signature(f"return {awaited}self.{python_name(fallback.method.name)}(", entries, ")", 8)
-    code = [
-        _signature(f"{'' if sync else 'async '}def {plan.name}(", params, f") -> {returns}:", 4),
-        *statements,
-        call,
-    ]
-    if max(len(line) for part in code for line in part.splitlines()) > LINE_LENGTH:
+    head = f"{'' if sync else 'async '}def {plan.name}("
+    stubs = ""
+    if split is None:
+        signature = _signature(head, params, f") -> {returns}:", 4)
+    else:
+        stubs, signature = _split_signatures(head, params, returns)
+    code = [signature, *statements, call]
+    if max(len(line) for part in [stubs, *code] for line in part.splitlines()) > LINE_LENGTH:
         raise GenerationError(f"shortcut {plan.name}: generated line too long")
-    doc = _shortcut_doc(plan, obj, texts, unfilled, fallback_texts)
-    return code[0] + docstring(doc, indent=8) + "".join(code[1:])
+    doc = _shortcut_doc(plan, obj, texts, unfilled, fallback_texts, split)
+    return stubs + code[0] + docstring(doc, indent=8) + "".join(code[1:])
 
 
 # --- updates.py (DEC-019) -----------------------------------------------------------------------------------------

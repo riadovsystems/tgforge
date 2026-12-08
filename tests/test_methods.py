@@ -24,6 +24,7 @@ from codegen.generator import (
     python_name,
     python_names,
     render,
+    split_methods,
 )
 from codegen.overrides import load as load_overrides
 from codegen.spec import ArrayOf, Field, Method, OneOf, Primitive, Spec, TypeName, decode
@@ -81,10 +82,17 @@ def test_every_spec_method_is_an_async_method() -> None:
 
 
 def test_signatures_follow_the_spec() -> None:
-    """Required parameters first (positional or keyword) in docs order, the rest keyword-only defaulting to None."""
+    """Required parameters first (positional or keyword) in docs order, the rest keyword-only defaulting to None;
+    the splittable methods end with ``split: bool = False`` (DEC-088)."""
+    splittable = {plan.method for plan in split_methods(SPEC)}
     for method in SPEC.methods:
         signature = inspect.signature(getattr(AsyncMethods, python_name(method.name)))
         params = list(signature.parameters.values())[1:]
+        if method.name in splittable:
+            split = params.pop()
+            assert split.name == "split", method.name
+            assert split.kind is inspect.Parameter.KEYWORD_ONLY
+            assert split.default is False
         names = {wire: name for name, wire in python_names(method.parameters, method.name)}
         required = [names[item.name] for item in method.parameters if item.required]
         optional = [names[item.name] for item in method.parameters if not item.required]
@@ -114,7 +122,8 @@ def test_enum_parameters_use_the_strict_alias() -> None:
 
 def test_return_annotations() -> None:
     assert _hints("get_me")["return"] is t.BotFullInfo
-    assert _hints("send_message")["return"] is t.Message
+    assert _hints("send_message")["return"] == t.Message | list[t.Message]  # overloads by split= (DEC-088)
+    assert _hints("send_dice")["return"] is t.Message
     assert _hints("send_media_group")["return"] == list[t.Message]
     assert _hints("edit_message_text")["return"] == t.Message | Literal[True]
     assert _hints("get_chat_member")["return"] == t.ChatMember

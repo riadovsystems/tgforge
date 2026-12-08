@@ -516,7 +516,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     per part. Pure functions, no I/O. Verified by table-driven tests: limits 4096 and 1024 with emoji and surrogate
     pairs, each cut level and the `...` markers, nested tags across a cut, `pre` / `code` blocks, a word longer than a
     part, entities spanning a cut.
-  - [ ] `split=True` per call (DEC-088): a keyword `split: bool = False` on `send_message` and on the `send<Media>`
+  - [x] `split=True` per call (DEC-088, DEC-106): a keyword `split: bool = False` on `send_message` and on the `send<Media>`
     methods with a top-level `caption` (a generated rule, listed in the DEC; a Bot API parameter named `split` fails
     generation), on both bots and on the shortcuts built on them (`reply_to`, `answer_to`); no bot-level flag. With
     `split=True` the call returns `list[Message]` (typed with `@overload` on `Literal[True]` / `Literal[False]`, generated
