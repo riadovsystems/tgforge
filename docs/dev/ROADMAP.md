@@ -126,8 +126,8 @@ DEC-081).
 
 A scheduled GitHub Action runs the parser daily; if `bot_api.json` changes it regenerates the code, runs the tests
 and opens a PR with an automatic changelog ("added method X, field Y on Message"). The maintainer merges; a `v*` tag
-publishes to PyPI via Trusted Publishing (DEC-002 for version numbers). The docs site is then deployed by hand by the maintainer
-(DEC-138).
+publishes to PyPI via Trusted Publishing (DEC-002 for version numbers). The docs site is then deployed by hand by
+the maintainer (DEC-138).
 
 ## Stages
 

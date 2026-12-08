@@ -799,8 +799,11 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     other third-party requests, English) and its `nav`; `codegen/site.py`, the fourth entry of `STEPS` (`python -m
     codegen.site`), writing `docs/site/index.md` from the README's title, tagline and "Why" (the warning note
     included). Every file under `docs/site/` is written by the step (DEC-139): the step removes a file it did not
-    write, so a renamed page leaves nothing behind. A `docs` job in `ci.yml` runs the strict build (the exact command
-    fixed in DEC-139) on one Python version; it only builds, it publishes nothing. Verified by `tests/test_site.py`: the
+    write, so a renamed page leaves nothing behind. Check what the pinned Zensical's strict mode really fails on
+    (a broken link, an unknown anchor, a page outside `nav`) and where it writes its output, and record the command and
+    the findings in DEC-139; whatever strict mode does not catch, the offline link checker of `tests/test_site.py`
+    (next item) is the guard. A `docs` job in `ci.yml` runs that build on one Python version; it only builds, it
+    publishes nothing. Verified by `tests/test_site.py`: the
     index page equals its rendering from a fixture README, the step deterministic, a stray file under `docs/site/`
     removed, every `nav` entry of `mkdocs.yml` an existing page and every page in `nav`, the reproducibility test of
     `tests/test_regenerate.py` covering `docs/site/`, and the `docs` job in `ci.yml`.
@@ -848,27 +851,36 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
   - [ ] Manual deploy script for the maintainer's VPS (DEC-138): `scripts/deploy_site.py`, stdlib only, run by hand on
     the VPS from the repository checkout (`python3 scripts/deploy_site.py [--ref REF] [--root DIR] [--rollback]`):
     refuses a dirty checkout (`git status --porcelain` not empty); `git fetch --tags origin`, then `git checkout
-    --detach` of `--ref` or by default the newest `v*` tag (version order; none → an error asking for `--ref`); builds
-    with `uv run --group docs` and the build command of DEC-139 into `<root>/releases/<commit>/`; a failed build
-    deploys nothing and removes its half-built directory; the served path `<root>/current` is a symlink switched
-    atomically (a new symlink renamed over it with `os.replace`); the previous release is kept for `--rollback`
-    (which points `current` back at it), older ones removed. Idempotent: a ref whose commit is already `current` is
-    reported and left alone. No network beyond `git fetch` and `uv`, no secrets, nothing in GitHub. The one-time VPS
-    setup (the checkout, `uv`, the root directory, the static server and the Cloudflare tunnel pointing at
-    `<root>/current`) is written in `docs/dev/DEPLOY.md`. Agents never run the script on the VPS. Verified by
-    `tests/test_deploy_site.py` offline (skipped on Windows, where symlinks need privileges): a temporary bare repo as
-    `origin` with two `v*` tags, the build command replaced by a test hook writing a file: the newest tag deployed,
-    `--ref` deploying another, a second run a no-op, `--rollback` restoring the previous release, a dirty checkout and
-    a failing build refused with `current` unchanged, no tag and no `--ref` an error.
+    --detach` of `--ref` or by default the newest `v*` tag (version order; none → an error asking for `--ref`); a ref
+    without `mkdocs.yml` (such as `v0.0.1`, older than the site) is refused with a message naming `--ref main` for the
+    first deploy. The build is the strict command of DEC-139 under `uv run --group docs` into `build/site/`, copied into
+    `<root>/releases/<commit>.tmp-<pid>/` and renamed to `<root>/releases/<commit>/` only on success; an existing
+    complete `releases/<commit>/` is reused without building; a failure removes only its own `.tmp-<pid>` directory,
+    never a kept release. The served path `<root>/current` is switched by one small function (`switch_pointer(root,
+    release)`: a new symlink renamed over `current` with `os.replace`, atomic). Retention (DEC-138): after a switch only
+    the release `current` points to and the one before it are kept; the release `current` points to is never deleted.
+    `--rollback` swaps `current` and the previous release (a second `--rollback` swaps back); with no previous release
+    it is an error. Idempotent: a ref whose commit is already `current` is reported and left alone. No network beyond
+    `git fetch` and `uv`, no secrets, nothing in GitHub. `docs/dev/DEPLOY.md`: the one-time VPS setup (the checkout,
+    `uv`, the root directory, the static server and the Cloudflare tunnel pointing at `<root>/current`), the first
+    deploy with `--ref main` (or a commit) until a release tag contains the site, rollback. Agents never run the script
+    on the VPS. Verified by `tests/test_deploy_site.py`, offline, on every OS: a temporary bare repo as `origin` with
+    `v*` tags (one without `mkdocs.yml`), the build replaced by a test hook writing a file and `switch_pointer`
+    replaced by a fake pointer (a file holding the release name) in all tests but one: the newest tag chosen, `--ref`
+    deploying another, a ref without `mkdocs.yml` refused with `current` unchanged, a dirty checkout refused, a failing
+    build leaving `current`, the kept releases and no `.tmp-` directory behind, an existing release reused without a
+    build, a second run a no-op, retention after three deploys (two releases left, `current`'s among them), `--rollback`
+    twice (back and forth), `--rollback` with no previous release an error, no tag and no `--ref` an error; the real
+    `switch_pointer` tested with symlinks, skipped only when an `os.symlink` probe in a temporary directory fails.
   - [ ] Stage closure: README ("Not there yet" without the docs site; a "Documentation" link to `SITE_URL` near the
     top), the root `AGENTS.md` (Rules: `docs/site/` is derived, never edited by hand; `mkdocs.yml` is; the deploy
     script is the maintainer's), ROADMAP layout lines (`mkdocs.yml`, `docs/site/`, `codegen/site.py`,
     `scripts/deploy_site.py`, `docs/dev/DEPLOY.md`) checked against the code, the sdist `include` unchanged (the site
     is not in the sdist) and a test that the wheel holds no site file; an end-to-end test on a copy of the repository:
     a stale reference page and a deleted examples page restored by `python -m codegen`, the link checker green over
-    the whole site. The maintainer's steps to publish (the VPS setup of `docs/dev/DEPLOY.md`, then the script) listed
-    in the final report, not done. Verified by the tests, the `docs` job, and `git status` clean after `python -m
-    codegen`.
+    the whole site. The maintainer's steps to publish (the VPS setup of `docs/dev/DEPLOY.md`, then the first deploy
+    with `--ref main` or a commit, since the only tag `v0.0.1` has no site) listed in the final report, not done.
+    Verified by the tests, the `docs` job, and `git status` clean after `python -m codegen`.
 - [ ] Stage 10 — auto-update and first generated release.
   - [ ] Split stage 10 into items: read ROADMAP, DECISIONS and the code of the previous stages; replace this
     line with items (one focused change with tests each, ending in "Verified by …"), like stage 1 and 2.

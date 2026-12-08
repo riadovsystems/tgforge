@@ -4243,6 +4243,7 @@ site (stage 9), which publishes the same files. Not in the wheel (the guide and 
 
 → Size (first version, Bot API 10.5): `llms-full.txt` is ~396 KB (~11,900 lines: the guide ~34 KB, the README ~50 KB,
 the reference ~310 KB, most of it the 426 types with their fields), `llms.txt` ~8 KB. Format details: DEC-134.
+→ The docs site publishes both files at its root, and the GitHub links of `llms.txt` move to the site: DEC-139.
 
 ## DEC-119. A usage example for every method and shortcut: generated, overridden for common ones — `active`
 
@@ -5007,6 +5008,9 @@ both files too; `tests/test_guide.py` checks the wheel holds no `llms` file.
 the Bot API link per entry (~45 KB for what `doc` prints); the header line before the title (not llmstxt.org);
 `examples/` sources in `llms-full.txt` (DEC-118 lists the guide, the README and the reference; the index links them).
 
+→ The GitHub and raw links of both files are replaced by the site's (`SITE_URL`, DEC-137), and the reference's
+reST-to-Markdown conversion is shared with the site's reference pages: DEC-139.
+
 ## DEC-135. Stage 8 closure: the end-to-end test is written as a user would and checked by pyright strict — `active`
 
 Stage 8 item "Stage closure".
@@ -5101,13 +5105,24 @@ GitHub; agents never run the script on the VPS.
 
 **Script.** Stdlib Python (testable offline on any OS with git, unlike a shell script). It refuses a dirty checkout;
 `git fetch --tags origin`; checks out (detached) `--ref` or by default the newest `v*` tag in version order (no tag
-and no `--ref` is an error); builds with `uv run --group docs` and the build command of DEC-139 into
-`<root>/releases/<commit>/`. A failed build deploys nothing and removes its directory. `<root>/current`, which the
-static server and the Cloudflare tunnel serve, is a symlink replaced atomically (a new symlink renamed over it with
-`os.replace`), so a visitor never sees a half-copied site. The previous release is kept for `--rollback`; older ones
-are removed. A ref whose commit is already `current` is reported and left alone (idempotent). No network beyond `git
-fetch` and `uv`. The one-time VPS setup (checkout, `uv`, root directory, static server, tunnel to `<root>/current`)
-is in `docs/dev/DEPLOY.md`.
+and no `--ref` is an error). A ref without `mkdocs.yml` is refused naming `--ref main`: the only tag today, `v0.0.1`,
+is older than the site, so the first deploy is `--ref main` (or a commit) until a release tag contains it. The build
+is DEC-139's strict command under `uv run --group docs` into `build/site/`, then copied into
+`<root>/releases/<commit>.tmp-<pid>/` and renamed to `<root>/releases/<commit>/` only when complete; an existing
+`releases/<commit>/` is reused without building. A failure deploys nothing and removes only its own `.tmp-<pid>`
+directory. A ref whose commit is already `current` is reported and left alone (idempotent). No network beyond `git
+fetch` and `uv`. The one-time VPS setup (checkout, `uv`, root directory, static server, tunnel to `<root>/current`),
+the first deploy and rollback are in `docs/dev/DEPLOY.md`.
+
+**Pointer.** `<root>/current`, which the static server and the Cloudflare tunnel serve, is a symlink replaced
+atomically (a new symlink renamed over it with `os.replace`), so a visitor never sees a half-copied site. The switch
+is one small function, so the tests run on every OS with a fake pointer; only the real-symlink test is skipped, and
+only when an `os.symlink` probe in a temporary directory fails (Windows without the privilege), not by platform name.
+
+**Retention and rollback.** Only two releases are kept: the one `current` points to and the one before it; the release
+`current` points to is never deleted. After a deploy the older ones are removed. `--rollback` swaps `current` and the
+previous release, so a second `--rollback` swaps back (a toggle, never a deletion); with no previous release it is an
+error and nothing changes.
 
 **Rejected.** A GitHub workflow deploying over SSH (a key with write access to the server stored in GitHub); deploy on
 every push or tag (the maintainer deploys by hand); building into the served directory in place (visitors would see a
@@ -5121,8 +5136,10 @@ Stage 9 split (orchestrator), from DEC-118, DEC-120, DEC-130 and DEC-134.
 in its own process. It writes every file under `docs/site/` (the engine's `docs_dir`), committed, covered by the CI
 freshness check, and removes any file there it did not write. The only hand-written site file is `mkdocs.yml` at the
 root (theme, `nav`, `site_url`); a test keeps `nav` and the pages in step. `docs/dev/` is never published. The build
-goes to `build/site/` (ignored by git); the skeleton item fixes the exact strict build command, used by the `docs` job
-and the deploy script alike.
+goes to `build/site/` (ignored by git). The skeleton item fixes the exact strict build command, used by the `docs` job
+and the deploy script alike, after checking what the pinned Zensical's strict mode fails on (a broken link, an unknown
+anchor, a page outside `nav`) and where it writes its output, and records both here; whatever strict mode does not
+catch, the offline link checker is the guard.
 
 **Sources.** The index from the README's title, tagline and "Why"; one page per `##` of the README; the guide
 (`src/tgforge/AGENTS.md`) as one page; one page per section of the reference; the examples (index and a page each,
@@ -5131,11 +5148,13 @@ files). The README and the guide stay the sources: GitHub and PyPI show the READ
 README-internal anchors are rewritten to the page that now holds the heading.
 
 **The reference is ours, not `mkdocstrings`.** The reference pages come from the entries of `tgforge.__main__` like
-`llms-full.txt` (DEC-134), so the site, `llms-full.txt` and `python -m tgforge doc` always show the same names, kinds and
-signatures; the docstring is converted to Markdown by the one reST-to-Markdown function `codegen/llms.py` already has.
-Each entry heading carries an explicit anchor, the name (`### \`send_message\` { #send_message }`, attr_list), so links
-never depend on the engine's slug rule. Hand-written names get their site anchor as their docs link (DEC-130 said
-"until the docs site"); Bot API names keep the `core.telegram.org` link.
+`llms-full.txt` (DEC-134), so the site, `llms-full.txt` and `python -m tgforge doc` always show the same names, kinds
+and signatures. The docstring is converted to Markdown by one function shared with `codegen/llms.py`, extracted from its
+`_role` and `_one_line` (which convert only the first sentence) and extended to whole docstrings (`Parameters:` lists,
+`Example::` blocks, links between entries); `llms-full.txt` keeps its first-sentence output. Each entry heading carries
+an explicit anchor, the name (`### \`send_message\` { #send_message }`, attr_list), so links never depend on the
+engine's slug rule. Hand-written names get their site anchor as their docs link (DEC-130 said "until the docs site");
+Bot API names keep the `core.telegram.org` link.
 
 **Checks.** An own offline link checker in `tests/test_site.py` (relative links name a page, anchors a heading or an
 explicit anchor of it), because the tests do not install the engine; the `docs` job of `ci.yml` runs the strict build,
