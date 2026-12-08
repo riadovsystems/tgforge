@@ -225,9 +225,11 @@ def test_dialog_with_state(load: Load, tmp_path: Path) -> None:
     bot.feed_message("/signup", user_id=USER_ID)
     bot.feed_message("Taras", user_id=USER_ID)
     bot.feed_message("thirty", user_id=USER_ID)
+    bot.feed_message("²", user_id=USER_ID)  # "²" is a digit to str.isdigit(), but int() refuses it
     assert texts(bot) == [
         "What is your name?",
         "Nice to meet you, Taras! How old are you?",
+        "Please send your age as a number, like 30.",
         "Please send your age as a number, like 30.",
     ]
     assert bot.state(user_id=USER_ID).get() == "age"
@@ -264,6 +266,7 @@ def test_async_bot(load: Load) -> None:
     async def dialog() -> None:
         await bot.feed_message("/book", user_id=USER_ID)
         await bot.feed_message("twelve", user_id=USER_ID)
+        await bot.feed_message("²", user_id=USER_ID)  # "²" is a digit to str.isdigit(), but int() refuses it
         await bot.feed_message("4", user_id=USER_ID)
         assert await bot.state(user_id=USER_ID).get() == "time"
         await bot.feed_message("7pm", user_id=USER_ID)
@@ -279,6 +282,7 @@ def test_async_bot(load: Load) -> None:
     asyncio.run(dialog())
     assert texts(bot) == [
         "For how many guests? (1-8)",
+        "Please send a number from 1 to 8.",
         "Please send a number from 1 to 8.",
         "What time? For example 19:30.",
         "Please send the time as HH:MM, for example 19:30.",
@@ -349,6 +353,25 @@ def photo_update(
     return {"update_id": update_id, "message": message}
 
 
+def video_update(update_id: int, file_id: str, file_size: int, *, album: str) -> dict[str, Any]:
+    video = {
+        "file_id": file_id,
+        "file_unique_id": f"{file_id}-u",
+        "width": 1280,
+        "height": 720,
+        "duration": 5,
+        "file_size": file_size,
+    }
+    message = {
+        "message_id": update_id,
+        "date": 1,
+        "chat": {"id": PHOTO_CHAT, "type": "private"},
+        "media_group_id": album,
+        "video": video,
+    }
+    return {"update_id": update_id, "message": message}
+
+
 def file_contents(file_id: str) -> bytes:
     return f"contents of {file_id}".encode()
 
@@ -372,7 +395,7 @@ def test_media_and_albums(load: Load, tmp_path: Path, monkeypatch: pytest.Monkey
 
     # One photo: its largest size saved
     bot.feed_update(photo_update(1, "p1"))
-    assert texts(bot) == ["Saved 1 photo(s). Send /inbox to get them back."]
+    assert texts(bot) == ["Saved 1 photo(s) and 0 video(s). Send /inbox to get the photos back."]
     assert [call.params["file_id"] for call in bot.calls if call.method == "get_file"] == ["p1"]
     assert (inbox / "p1-u.jpg").read_bytes() == file_contents("p1")
 
@@ -383,8 +406,21 @@ def test_media_and_albums(load: Load, tmp_path: Path, monkeypatch: pytest.Monkey
     assert bot.calls == []
     bot.flush_albums()
     assert [call.params["file_id"] for call in bot.calls if call.method == "get_file"] == ["p2", "p3", "p4"]
-    assert texts(bot)[-1:] == ["Saved 3 photo(s). Send /inbox to get them back."]
+    assert texts(bot)[-1:] == ["Saved 3 photo(s) and 0 video(s). Send /inbox to get the photos back."]
     assert sorted(path.name for path in inbox.iterdir()) == ["p1-u.jpg", "p2-u.jpg", "p3-u.jpg", "p4-u.jpg"]
+
+    # A mixed album: the photo and the small video saved, the video over 20 MB skipped without a download
+    bot.calls.clear()
+    bot.feed_update(photo_update(5, "p5", album="a2"))
+    bot.feed_update(video_update(6, "v1", 2048, album="a2"))
+    bot.feed_update(video_update(7, "v2", 50 * 1024 * 1024, album="a2"))
+    bot.flush_albums()
+    assert [call.params["file_id"] for call in bot.calls if call.method == "get_file"] == ["p5", "v1"]
+    assert texts(bot) == [
+        "Saved 1 photo(s) and 1 video(s). 1 video(s) over 20 MB skipped: bots cannot download them from Telegram. "
+        "Send /inbox to get the photos back."
+    ]
+    assert (inbox / "v1-u.mp4").read_bytes() == file_contents("v1")
 
     # /inbox uploads them back as one album, the caption on the first item
     bot.set_answer(
@@ -399,9 +435,9 @@ def test_media_and_albums(load: Load, tmp_path: Path, monkeypatch: pytest.Monkey
     (album,) = bot.calls
     assert album.method == "send_media_group" and album.params["chat_id"] == PHOTO_CHAT
     media = album.params["media"]
-    assert len(media) == 4 and all(isinstance(item, InputMediaPhoto) for item in media)
+    assert len(media) == 5 and all(isinstance(item, InputMediaPhoto) for item in media)
     assert all(isinstance(item.media, InputFile) for item in media)
-    assert media[0].caption == "Your last 4 photos" and media[1].caption is None
+    assert media[0].caption == "Your last 5 photos" and media[1].caption is None
 
     # /export: a CSV document built in memory
     bot.calls.clear()
@@ -411,7 +447,7 @@ def test_media_and_albums(load: Load, tmp_path: Path, monkeypatch: pytest.Monkey
     document = export.params["document"]
     assert isinstance(document, InputFile) and document.filename == "inbox.csv"
     rows = document._read().decode().splitlines()
-    assert rows[0] == "file,bytes" and len(rows) == 5
+    assert rows[0] == "file,bytes" and len(rows) == 7  # five photos and a video
     assert f"p1-u.jpg,{len(file_contents('p1'))}" in rows
 
     # A document: downloaded into memory and checked; one over 20 MB is refused without a download
@@ -468,12 +504,19 @@ STAFF_GROUP = -1001234567890
 ADMIN_ID = 777000111
 
 
-def group_message(update_id: int, text: str, *, user_id: int, reply_to: dict[str, Any] | None = None) -> dict[str, Any]:
+def group_message(
+    update_id: int,
+    text: str,
+    *,
+    user_id: int,
+    reply_to: dict[str, Any] | None = None,
+    chat_id: int = STAFF_GROUP,
+) -> dict[str, Any]:
     message: dict[str, Any] = {
         "message_id": update_id,
         "from": {"id": user_id, "is_bot": False, "first_name": "Staff"},
         "date": 1,
-        "chat": {"id": STAFF_GROUP, "type": "supergroup", "title": "Staff"},
+        "chat": {"id": chat_id, "type": "supergroup", "title": "Staff"},
         "text": text,
     }
     if text.startswith("/"):
@@ -483,7 +526,8 @@ def group_message(update_id: int, text: str, *, user_id: int, reply_to: dict[str
     return message
 
 
-def test_admin_broadcast(load: Load) -> None:
+def test_admin_broadcast(load: Load, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("STAFF_GROUP_ID", str(STAFF_GROUP))
     module = load("admin_broadcast")
     bot = module.bot
     for user_id in SUBSCRIBERS:
@@ -511,6 +555,13 @@ def test_admin_broadcast(load: Load) -> None:
     bot.feed_update({"update_id": 900, "message": group_message(900, "/announce", user_id=SUBSCRIBERS[0])})
     assert [call.method for call in bot.calls] == ["get_chat_member", "send_message"]
     assert texts(bot)[-1] == "Only the administrators of this group can send announcements."
+
+    # An administrator of another group (anybody can create one) is ignored there
+    bot.calls.clear()
+    post = group_message(898, "Free tea for everyone", user_id=ADMIN_ID, chat_id=-1009999999999)
+    other = group_message(904, "/announce", user_id=ADMIN_ID, chat_id=-1009999999999, reply_to=post)
+    bot.feed_update({"update_id": 904, "message": other})
+    assert "copy_message" not in [call.method for call in bot.calls] and texts(bot) == []
 
     # An administrator without a reply gets a hint
     bot.calls.clear()
@@ -557,6 +608,8 @@ def test_inline_mode(load: Load) -> None:
     assert len(ids) == 10 and next_offset == "10"
     bot.feed_update(inline_update(2, "", offset=next_offset))
     assert answered() == (["sencha", "white-peony"], "")
+    bot.feed_update(inline_update(6, "", offset="²"))  # the offset comes from the client: not a number, page 1
+    assert answered() == (ids, "10")
 
     # Every word must match the name or the description
     bot.feed_update(inline_update(3, "Green"))
@@ -566,7 +619,7 @@ def test_inline_mode(load: Load) -> None:
     bot.feed_update(inline_update(5, "coffee"))
     assert answered() == ([], "")
 
-    call = bot.calls[2]
+    call = bot.calls[3]
     assert call.params["inline_query_id"] == "q3"
     first = call.params["results"][0]
     assert first.title == "Genmaicha"

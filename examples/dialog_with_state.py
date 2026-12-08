@@ -40,7 +40,7 @@ def ask_age(message: Message, context: Context[Bot]) -> None:
 @bot.on_message(state="age", content="text")
 def finish(message: Message, context: Context[Bot]) -> None:
     age = (message.text or "").strip()
-    if not age.isdigit():
+    if not age.isdecimal():
         bot.reply_to(message, "Please send your age as a number, like 30.")
         return  # the state stays "age": the next message is another try
     context.data["age"] = int(age)

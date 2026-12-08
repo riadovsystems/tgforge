@@ -42,7 +42,7 @@ async def cancel(message: Message, context: Context[AsyncBot]) -> None:
 @bot.on_message(state="guests", content="text")
 async def ask_time(message: Message, context: Context[AsyncBot]) -> None:
     guests = (message.text or "").strip()
-    if not guests.isdigit() or not 1 <= int(guests) <= MAX_GUESTS:
+    if not guests.isdecimal() or not 1 <= int(guests) <= MAX_GUESTS:
         await bot.reply_to(message, f"Please send a number from 1 to {MAX_GUESTS}.")
         return  # the state stays "guests": the next message is another try
     context.data["guests"] = int(guests)

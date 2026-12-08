@@ -6,13 +6,17 @@ proxy (nginx, Caddy) that terminates HTTPS for `WEBHOOK_URL`, and calls `setWebh
     BOT_TOKEN=123456:ABC... WEBHOOK_URL=https://bot.example.com/telegram WEBHOOK_SECRET=s3cr3t-T0ken \\
         python examples/webhook.py
 
-In a web framework, route `POST /telegram` to `telegram_view` (it needs only the headers and the raw body, so it fits
-Flask, Django, FastAPI or plain WSGI) and set the webhook once with
-`bot.set_webhook(WEBHOOK_URL, secret_token=WEBHOOK_SECRET)`. Flask, for example:
+In a sync web framework such as Flask or Django, route `POST /telegram` to `telegram_view` (it takes the request's
+headers and raw body) and set the webhook once with `bot.set_webhook(WEBHOOK_URL, secret_token=WEBHOOK_SECRET)`.
+Flask, for example:
 
     @app.post("/telegram")
     def telegram():
         return "", telegram_view(request.headers, request.get_data())
+
+In Django pass `request.headers` and `request.body`. An async framework (FastAPI, Starlette) needs `AsyncBot` instead:
+the same view as an `async def` with `body = await request.body()` and `await bot.process_update(body)`, since this
+sync view would block its event loop while the handler runs.
 """
 
 import os

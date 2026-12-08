@@ -758,7 +758,7 @@ class _Dispatcher:
 
             @bot.on_throttled
             def slow_down(message):
-                message.reply_text("Not so fast, try again in a moment")
+                bot.reply_to(message, "Not so fast, try again in a moment")
 
         One per bot, for every handler and kind (a router has none). On ``Bot`` it is a plain ``def``, on ``AsyncBot``
         an ``async def``. The wrong kind, a function that does not take one or two positional arguments (the second

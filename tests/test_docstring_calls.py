@@ -1,6 +1,7 @@
 """Every ``bot.<method>(...)`` call written in the hand-written docstrings, the generated examples (DEC-119) and the
 README binds to the method's real signature: right number of positional arguments, known keyword names. A wrong
-example is copied by people and agents.
+example is copied by people and agents. A call on a received object named in full (``message.reply_text(...)``) must
+name a real attribute of its type: decoded types are plain data (ROADMAP "API rules" 11), so such a call is a mistake.
 """
 
 from __future__ import annotations
@@ -15,7 +16,10 @@ from pathlib import Path
 import pytest
 
 from tgforge import AsyncBot, Bot
+from tgforge.context import Context
 from tgforge.testing import AsyncMockBot, MockBot
+from tgforge.types import Update
+from tgforge.updates import UPDATE_KIND_TYPES
 
 ROOT = Path(__file__).resolve().parents[1]
 # Methods the docs already name and a later stage 7 item adds (BACKLOG); remove a name when its item lands.
@@ -73,14 +77,19 @@ def _parse(snippet: str) -> ast.AST | None:
     return None
 
 
-def _calls() -> list[tuple[str, str]]:
-    found: list[tuple[str, str]] = []
+def _sources() -> list[tuple[str, str]]:
     sources = list(_docstrings())
     # The generated examples of every method and shortcut (DEC-119); their other inline spans hold no bot calls.
     sources += [(where, doc) for where, doc in _generated_docstrings() if where.startswith("_generated/methods.py")]
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     sources.append(("README.md", "\n".join(f"``{block}``" for block in FENCED.findall(readme))))
-    for where, doc in sources:
+    return sources
+
+
+def _method_calls(receivers: frozenset[str]) -> list[tuple[str, str]]:
+    """``(where, call)`` for every ``<name>.<attribute>(...)`` call whose receiver is one of ``receivers``."""
+    found: list[tuple[str, str]] = []
+    for where, doc in _sources():
         for snippet in _snippets(doc):
             tree = _parse(snippet)
             for node in ast.walk(tree) if tree else ():
@@ -88,10 +97,14 @@ def _calls() -> list[tuple[str, str]]:
                     isinstance(node, ast.Call)
                     and isinstance(node.func, ast.Attribute)
                     and isinstance(node.func.value, ast.Name)
-                    and node.func.value.id == "bot"
+                    and node.func.value.id in receivers
                 ):
                     found.append((where, ast.unparse(node)))
     return sorted(set(found))
+
+
+def _calls() -> list[tuple[str, str]]:
+    return _method_calls(frozenset({"bot"}))
 
 
 CALLS = _calls()
@@ -121,6 +134,36 @@ def test_example_call_binds(where: str, call: str) -> None:
             inspect.signature(method).bind(object(), *args, **kwargs)
         except TypeError as error:
             pytest.fail(f"{where}: {call}: {error}")
+
+
+# Received objects named in full (DEC-081): the payload of each update kind, the update and the context. A call on one
+# must name a real attribute of its type; this finds invented methods such as ``message.reply_text`` or
+# ``callback_query.answer`` (decoded types are plain data, ROADMAP "API rules" 11).
+RECEIVERS: dict[str, type] = {**UPDATE_KIND_TYPES, "update": Update, "context": Context}
+
+
+def _missing_attribute(call: str) -> str | None:
+    node = ast.parse(call, mode="eval").body
+    assert isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+    assert isinstance(node.func.value, ast.Name)
+    receiver = RECEIVERS[node.func.value.id]
+    if hasattr(receiver, node.func.attr):
+        return None
+    return f"{node.func.value.id} is a {receiver.__name__}, which has no {node.func.attr}"
+
+
+RECEIVER_CALLS = _method_calls(frozenset(RECEIVERS))
+
+
+@pytest.mark.parametrize(("where", "call"), RECEIVER_CALLS)
+def test_calls_on_received_objects_name_real_attributes(where: str, call: str) -> None:
+    assert _missing_attribute(call) is None, f"{where}: {call}"
+
+
+def test_receiver_check_catches_invented_methods() -> None:
+    assert _missing_attribute('message.reply_text("Hi")') == "message is a Message, which has no reply_text"
+    assert _missing_attribute("callback_query.answer()") == "callback_query is a CallbackQuery, which has no answer"
+    assert _missing_attribute("update.to_builtins()") is not None
 
 
 # DEC-081, DEC-121: handler parameters are spelled in full. Bare names and parameters only (AST ``Name`` / ``arg``

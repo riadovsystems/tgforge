@@ -4880,3 +4880,14 @@ a thread of its own), with a comment that a real bot keeps them in its database.
 **Rejected.** A `handlers/` package under `routers/` (an `__init__.py`, or a namespace package, for no gain at this
 size); importing `bot` from `main.py` in the router modules (circular, and a router could not go into another bot);
 adding `set_file` to `MockBot` in this item (public API outside the item).
+
+**Review round 1.** `/announce` of `admin_broadcast.py` answers only in `STAFF_GROUP_ID` (`func=in_staff_group` on both
+handlers): `admin_only=` alone lets the administrator of any group, one anybody can create, broadcast to every
+subscriber. Numbers typed by users or sent by clients (the guests of `async_bot.py`, the age of `dialog_with_state.py`,
+the inline `offset`) are checked with `str.isdecimal()`, not `isdigit()`, which accepts `"²"` that `int()` refuses.
+`media_and_albums.py` takes `content=["photo", "video"]`: an album's parts must all pass a handler's filters (DEC-089),
+so with `content="photo"` a mixed album reached no handler. The webhook example names the sync frameworks its view fits
+(Flask, Django) and sends async ones to `AsyncBot` and `await bot.process_update(...)`. `tests/test_docstring_calls.py`
+also checks calls on received objects named in full (the payload of each update kind, `update`, `context`) in the
+docstrings and the README: the called name must be an attribute of the type, which caught `message.reply_text(...)` in
+the `on_throttled` docstring (decoded types are plain data, ROADMAP "API rules" 11).

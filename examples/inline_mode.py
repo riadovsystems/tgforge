@@ -58,7 +58,7 @@ def search(inline_query: InlineQuery) -> None:
         for tea_id, (name, description) in TEAS.items()
         if all(word in f"{name} {description}".lower() for word in words)
     ]
-    start = int(inline_query.offset) if inline_query.offset.isdigit() else 0
+    start = int(inline_query.offset) if inline_query.offset.isdecimal() else 0
     page = found[start : start + PER_PAGE]
     more = start + PER_PAGE < len(found)
     bot.answer_inline(

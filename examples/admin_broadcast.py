@@ -1,13 +1,14 @@
 """Announcements: users subscribe in private, administrators of a staff group broadcast a post to all of them.
 
 `/subscribe` and `/unsubscribe` work in the private chat with the bot; each runs at most once per 10 seconds per user
-(`throttle=10`), and the first extra tap gets one "slow down" answer from `@bot.on_throttled`. In the staff group, an
+(`throttle=10`), and the first extra tap gets one "slow down" answer from `@bot.on_throttled`. In the staff group
+(`STAFF_GROUP_ID`, and only there: an administrator of any other group, one anybody can create, is ignored), an
 administrator replies to a post with `/announce` (`admin_only=True`, checked with `getChatMember`); the bot copies the
 post, media and buttons included, to every subscriber with `bot.broadcast(...)`, paced under Telegram's limits. A
 broadcast takes minutes for thousands of chats, so it runs in `bot.run_in_background(...)` and the handler returns at
 once; when it is done the group gets the report and the chats that blocked the bot are unsubscribed.
 
-    BOT_TOKEN=123456:ABC... python examples/admin_broadcast.py
+    BOT_TOKEN=123456:ABC... STAFF_GROUP_ID=-1001234567890 python examples/admin_broadcast.py
 """
 
 import os
@@ -17,6 +18,8 @@ from tgforge import Bot
 from tgforge.types import Message
 
 bot = Bot(os.environ["BOT_TOKEN"])
+
+STAFF_GROUP_ID = int(os.environ["STAFF_GROUP_ID"])  # the group whose administrators may announce
 
 subscribers: set[int] = set()  # keep them in your database; a set is lost on restart
 subscribers_lock = threading.Lock()  # handlers run in worker threads, the broadcast in a thread of its own
@@ -41,7 +44,11 @@ def slow_down(message: Message) -> None:
     bot.reply_to(message, "Done already; please wait a few seconds before trying again.")
 
 
-@bot.on_message(commands="announce", chat_type=["group", "supergroup"], admin_only=True)
+def in_staff_group(message: Message) -> bool:
+    return message.chat.id == STAFF_GROUP_ID
+
+
+@bot.on_message(commands="announce", func=in_staff_group, admin_only=True)
 def announce(message: Message) -> None:
     post = message.reply_to_message
     if post is None:
@@ -53,7 +60,7 @@ def announce(message: Message) -> None:
     bot.run_in_background(send_announcement, message, post, chat_ids)
 
 
-@bot.on_message(commands="announce", chat_type=["group", "supergroup"])
+@bot.on_message(commands="announce", func=in_staff_group)
 def announce_denied(message: Message) -> None:
     bot.reply_to(message, "Only the administrators of this group can send announcements.")
 
