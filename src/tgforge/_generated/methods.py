@@ -7,7 +7,8 @@ Each method takes the parameters of the docs, builds the request with wire names
 the same methods, signatures and docstrings.
 
 ``DEFAULTABLE``, ``DEFAULTABLE_FIELDS`` and ``PARSE_MODE_ENTITIES`` say where the bot's defaults (``Bot(parse_mode=…)``
-and the like) fill a parameter that a call leaves out (DEC-084).
+and the like) fill a parameter that a call leaves out (DEC-084); ``RATE_LIMITED_METHODS`` are the calls
+``rate_limit=True`` paces (DEC-085).
 """
 
 from __future__ import annotations
@@ -234,6 +235,41 @@ PARSE_MODE_ENTITIES: Final[dict[str, str]] = {
     "InputSharedWidgetMessageContent": "caption_entities",
 }
 """Method or type → the entities field that replaces its ``parse_mode``: given, the default is not applied."""
+
+
+RATE_LIMITED_METHODS: Final[frozenset[str]] = frozenset(
+    {
+        "sendMessage",
+        "forwardMessage",
+        "forwardMessages",
+        "copyMessage",
+        "copyMessages",
+        "sendPhoto",
+        "sendLivePhoto",
+        "sendAudio",
+        "sendDocument",
+        "sendVideo",
+        "sendAnimation",
+        "sendVoice",
+        "sendVideoNote",
+        "sendWidget",
+        "sendSharedWidget",
+        "sendPaidMedia",
+        "sendMediaGroup",
+        "sendLocation",
+        "sendVenue",
+        "sendContact",
+        "sendPoll",
+        "sendChecklist",
+        "sendDice",
+        "sendGift",
+        "sendSticker",
+        "sendRichMessage",
+        "sendInvoice",
+        "sendGame",
+    }
+)
+"""Methods that send a message into the chat of their ``chat_id``: what ``rate_limit=True`` paces (DEC-085)."""
 
 
 class Methods:

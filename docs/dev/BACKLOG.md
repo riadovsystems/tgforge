@@ -472,7 +472,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     is retried. Verified by tests for both bots over scripted answers: 429 then 200 (one wait of `retry_after`), 429 four
     times (raised after three retries), a `retry_after` above the cap raised at once, retries off, an upload re-sent
     with identical bytes, connect and flood retries combined, a 500 raised after one request.
-  - [ ] Rate-limit queue, opt-in (DEC-085): `rate_limit=False` on both bots; with `True`, a per-bot, in-process limiter
+  - [x] Rate-limit queue, opt-in (DEC-085, DEC-101): `rate_limit=False` on both bots; with `True`, a per-bot, in-process limiter
     is taken before each request that sends a message into a chat (a generated list of the methods whose name starts
     with `send`, `copy` or `forward` and that take `chat_id`, e.g. `RATE_LIMITED_METHODS`): 1 message/s per chat,
     20/min per group or channel (negative `chat_id`), 30/s across the bot, with a short burst allowed (the DEC entry

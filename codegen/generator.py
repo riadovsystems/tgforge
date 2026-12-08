@@ -1138,6 +1138,41 @@ def _render_defaults(plan: DefaultsPlan) -> str:
     return "\n\n".join(tables)
 
 
+# --- rate-limited methods (DEC-085, DEC-101) ----------------------------------------------------------------------
+
+RATE_LIMITED_TABLE = "RATE_LIMITED_METHODS"
+RATE_LIMITED_PREFIXES = ("send", "copy", "forward")
+"""Method name prefixes of the calls that send a message into a chat."""
+RATE_LIMITED_CHAT = "chat_id"
+RATE_LIMITED_ANCHOR = "sendMessage"
+"""A method that must be rate-limited: a renamed ``chat_id`` fails generation."""
+NOT_RATE_LIMITED = frozenset({"sendChatAction", "sendMessageDraft", "sendRichMessageDraft"})
+"""Methods matching the rule that send no message: a chat action and the streamed drafts of one (DEC-101)."""
+
+
+def rate_limited_methods(spec: Spec) -> list[str]:
+    """The methods the opt-in rate limiter paces (DEC-085, DEC-101), in docs order: named ``send…``, ``copy…`` or
+    ``forward…``, taking ``chat_id``, not in :data:`NOT_RATE_LIMITED`."""
+    names = [
+        method.name
+        for method in spec.methods
+        if method.name.startswith(RATE_LIMITED_PREFIXES)
+        and method.name not in NOT_RATE_LIMITED
+        and any(item.name == RATE_LIMITED_CHAT for item in method.parameters)
+    ]
+    if any(m.name == RATE_LIMITED_ANCHOR for m in spec.methods) and RATE_LIMITED_ANCHOR not in names:
+        raise GenerationError(f"{RATE_LIMITED_ANCHOR}.{RATE_LIMITED_CHAT}: the rate limiter expects this parameter")
+    return names
+
+
+def _render_rate_limited(names: list[str]) -> str:
+    doc = "Methods that send a message into the chat of their ``chat_id``: what ``rate_limit=True`` paces (DEC-085)."
+    if not names:
+        return f"{RATE_LIMITED_TABLE}: Final[frozenset[str]] = frozenset()\n" + docstring(doc)
+    body = "".join(f"        {string_literal(name)},\n" for name in names)
+    return f"{RATE_LIMITED_TABLE}: Final[frozenset[str]] = frozenset(\n    {{\n{body}    }}\n)\n" + docstring(doc)
+
+
 def _render_methods(spec: Spec, plans: list[ShortcutPlan]) -> str:
     type_names = {t.name for t in spec.types}
     if clash := type_names & _METHODS_RESERVED:
@@ -1168,7 +1203,8 @@ def _render_methods(spec: Spec, plans: list[ShortcutPlan]) -> str:
             "values and returns ``_call(method, params, return_type)`` (awaited in the async mixin), which the "
             "transport implements. Both mixins have the same methods, signatures and docstrings.\n\n"
             "``DEFAULTABLE``, ``DEFAULTABLE_FIELDS`` and ``PARSE_MODE_ENTITIES`` say where the bot's defaults "
-            "(``Bot(parse_mode=…)`` and the like) fill a parameter that a call leaves out (DEC-084)."
+            "(``Bot(parse_mode=…)`` and the like) fill a parameter that a call leaves out (DEC-084); "
+            "``RATE_LIMITED_METHODS`` are the calls ``rate_limit=True`` paces (DEC-085)."
         ),
         "\n",
         "from __future__ import annotations\n",
@@ -1192,6 +1228,8 @@ def _render_methods(spec: Spec, plans: list[ShortcutPlan]) -> str:
         "    return {key: value for key, value in params.items() if value is not None}\n",
         "\n\n",
         _render_defaults(defaults_plan(spec)),
+        "\n\n",
+        _render_rate_limited(rate_limited_methods(spec)),
         "\n\n",
         body,
     ]

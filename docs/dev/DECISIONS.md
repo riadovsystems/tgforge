@@ -3520,3 +3520,41 @@ s`; the description is the token-redacted one of the error (DEC-032).
 "retry n of m" would mix two options); retrying a 429 without `retry_after` after a fixed pause (a guess, and Telegram
 always sends it for flood control); a cap on the sum of all waits (one more option; `flood_retries *
 max_retry_after` already bounds it at 3 minutes by default).
+
+## DEC-101. Rate limiter: GCRA buckets per chat, group and bot, booked under a lock, waited outside it — `active`
+
+Implements the rate-limit queue of DEC-085 (backlog item "Rate-limit queue, opt-in").
+
+**Option.** Both bots take `rate_limit: bool = False`, keyword-only (DEC-051); anything but a `bool` is a `TypeError`.
+Every bot object owns one private `_RateLimiter` in `tgforge.bot` whatever the option says, so `broadcast()` (DEC-092)
+paces itself with the same instance that `rate_limit=True` uses and the two never book past each other.
+
+**What is paced.** The generated `RATE_LIMITED_METHODS` in `_generated/methods.py` (generator `rate_limited_methods`):
+methods named `send…`, `copy…` or `forward…` that take `chat_id`, except `sendChatAction` (a status, not a message)
+and `sendMessageDraft` / `sendRichMessageDraft` (a streamed draft of one message, which would otherwise be slowed to
+1 update/s), listed in `NOT_RATE_LIMITED`. `sendMessage` losing `chat_id` fails generation. Shortcuts and
+`call("sendMessage", …)` are paced too: the check is in `_call`, by method name. A call is booked once, before its first
+send; flood retries (DEC-100) of the same call are not booked again (their pause is Telegram's own). A call without a
+`chat_id` (`sendGift` to a `user_id`) gets the bot-wide limit only. One request counts as one message, also for
+`sendMediaGroup`, `copyMessages` and `forwardMessages` (Telegram does not document how albums count; a 429 that gets
+through is still retried).
+
+**Algorithm.** Each limit is a GCRA bucket ("virtual scheduling"): a key keeps the moment it is next free; a message
+may go when that moment is at most `(burst - 1) * interval` ahead of the clock, and moves it `interval` later. Limits:
+per chat 1/s with a burst of 3; per group or channel (a negative `chat_id`, or a `str` one: an `@username` is always a
+channel or supergroup) 1 per 3 s (20/min) with a burst of 3; per bot 1/30 s with a burst of 10. A message is booked at
+the earliest moment all its limits allow, in all of them at once, and the caller waits `moment - now`. So in any
+window of `W` seconds a key sends at most `burst + W / interval - 1` messages (e.g. 22 a minute in a group, 39 a second
+across the bot): the "short burst" of DEC-085. Keys whose moment has passed are equal to unknown ones and are dropped
+when the table passes 1024 keys (then twice the live count), so memory follows recent chats.
+
+**Concurrency.** Booking is pure arithmetic under a `threading.Lock`, on both bots: it never awaits or does I/O, so it
+is safe in the event loop and across threads (an `AsyncBot` used from several loops too). The wait happens after the
+lock is released, with `_sleep` / `_async_sleep` (patched in tests); the clock is `_monotonic`, looked up at call time.
+Concurrent callers are booked one after another, so they never exceed the limits together. A booking is not returned
+when the caller gives up (a task cancelled while waiting): the limiter errs on the slow side.
+
+**Rejected.** A queue with a worker thread or task (one more lifecycle to start and stop, and the async one bound to a
+loop); a sliding-window log per key (memory per message, not per key; a strict window forbids the burst DEC-085 asks
+for); holding the lock while sleeping (serializes unrelated chats); counting a media group as its item count (not
+documented by Telegram); limiting `sendChatAction` and the drafts (no message is sent).

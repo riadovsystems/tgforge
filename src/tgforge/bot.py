@@ -56,6 +56,10 @@ only ``TooManyRequests`` (429, flood control: Telegram did not process the reque
 ``retry_after`` (``flood_retries=``, ``max_retry_after=``, DEC-085); never on ``getUpdates``, which polling retries
 itself. A ``ServerError`` (5xx) is never retried: Telegram may have executed the call before the answer failed.
 
+``rate_limit=True`` (off by default) paces the calls that send a message into a chat (``RATE_LIMITED_METHODS``) with
+an in-process limiter: about 1 message per second per chat, 20 per minute per group or channel, 30 per second across
+the bot, each with a short burst (DEC-085, DEC-101). It does not coordinate several processes.
+
 The token is in every request URL, so it is kept out of what leaves the bot: exception messages and the ``request`` of
 chained ``httpx`` errors, and the ``httpx`` / ``httpcore`` log records (:func:`tgforge.transport.protect_token`). The
 library never returns or logs a URL that contains the token (DEC-032).
@@ -67,6 +71,7 @@ import asyncio
 import functools
 import logging
 import math
+import threading
 import time
 from types import TracebackType
 from typing import Any, Final, NamedTuple
@@ -81,6 +86,7 @@ from tgforge._generated.methods import (
     DEFAULTABLE,
     DEFAULTABLE_FIELDS,
     PARSE_MODE_ENTITIES,
+    RATE_LIMITED_METHODS,
     AsyncMethods,
     Methods,
     _drop_none,
@@ -141,6 +147,67 @@ _UNSENT_ERRORS: Final = (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTim
 # The pauses before retries, looked up at call time: tests replace them so that nothing really waits.
 _sleep = time.sleep
 _async_sleep = asyncio.sleep
+# The rate limiter's clock, looked up at call time: tests replace it with a fake one.
+_monotonic = time.monotonic
+
+
+class _Limit(NamedTuple):
+    """One limit of the rate limiter: a send every ``interval`` seconds on average, ``burst`` of them at once."""
+
+    interval: float
+    burst: int
+
+
+_CHAT_LIMIT: Final = _Limit(1.0, 3)
+"""Messages into one chat: 1 per second, 3 at once (DEC-101)."""
+
+_GROUP_LIMIT: Final = _Limit(3.0, 3)
+"""Messages into one group or channel (a negative or ``@username`` ``chat_id``): 20 per minute, 3 at once."""
+
+_BOT_LIMIT: Final = _Limit(1.0 / 30.0, 10)
+"""Messages of the whole bot: 30 per second, 10 at once."""
+
+_PRUNE_AT: Final = 1024
+"""How many chats the limiter keeps before dropping the ones that are idle again."""
+
+
+class _RateLimiter:
+    """The in-process pacing of messages sent by one bot (DEC-085, DEC-101): ``rate_limit=True`` and ``broadcast()``.
+
+    Each limit is a GCRA ("virtual scheduling") bucket: a key's *theoretical arrival time* moves ``interval`` later per
+    message, and a message may go once it is at most ``(burst - 1) * interval`` ahead of the clock. :meth:`reserve`
+    finds the earliest moment every limit of the message allows, books it in all of them and returns how long to wait;
+    the caller waits outside the lock (``time.sleep`` or ``asyncio.sleep``), so waiting holds nothing others need, and
+    callers from many threads or tasks are booked one after another. The lock is held only to book (no I/O, no await),
+    so it is a ``threading.Lock`` on both bots. A booked moment is not given back if the caller then gives up (a task
+    cancelled while waiting): the limiter errs on the slow side. Chats idle again are forgotten, so memory follows the
+    chats active in the last seconds, not every chat ever seen. Nothing is shared between processes.
+    """
+
+    def __init__(self, clock: Any = None) -> None:
+        self._clock = clock
+        self._lock = threading.Lock()
+        self._next: dict[tuple[str, int | str | None], float] = {}
+        self._prune_at = _PRUNE_AT
+
+    def reserve(self, chat_id: object) -> float:
+        """Books a message into ``chat_id`` (``None``: the bot-wide limit only); returns the seconds to wait first."""
+        limits: list[tuple[tuple[str, int | str | None], _Limit]] = [(("bot", None), _BOT_LIMIT)]
+        if isinstance(chat_id, (int, str)) and not isinstance(chat_id, bool):
+            limits.append((("chat", chat_id), _CHAT_LIMIT))
+            if isinstance(chat_id, str) or chat_id < 0:
+                limits.append((("group", chat_id), _GROUP_LIMIT))
+        with self._lock:
+            now = (self._clock or _monotonic)()
+            start = now
+            for key, limit in limits:
+                start = max(start, self._next.get(key, now) - (limit.burst - 1) * limit.interval)
+            for key, limit in limits:
+                self._next[key] = max(self._next.get(key, now), start) + limit.interval
+            if len(self._next) > self._prune_at:
+                self._next = {key: moment for key, moment in self._next.items() if moment > now}
+                self._prune_at = max(_PRUNE_AT, 2 * len(self._next))
+        return start - now
 
 
 class _Envelope(msgspec.Struct):
@@ -369,6 +436,7 @@ class _BotCore:
         connect_backoff: float,
         flood_retries: int,
         max_retry_after: float,
+        rate_limit: bool,
         defaults: dict[str, Any],
     ) -> None:
         if client is not None and transport is not None:
@@ -391,10 +459,14 @@ class _BotCore:
             or max_retry_after < 0
         ):
             raise ValueError(f"max_retry_after must be a number of seconds >= 0, not {max_retry_after!r}")
+        if not isinstance(rate_limit, bool):
+            raise TypeError(f"rate_limit= must be a bool, not {type(rate_limit).__name__}")
         self._connect_retries = connect_retries
         self._connect_backoff = float(connect_backoff)
         self._flood_retries = flood_retries
         self._max_retry_after = float(max_retry_after)
+        self._rate_limit = rate_limit
+        self._rate_limiter = _RateLimiter()
         self._defaults = defaults
         self._nested_defaults = {name: value for name, value in defaults.items() if name in _NESTED_DEFAULTS}
         self._bot_id = _bot_id(token)
@@ -642,6 +714,13 @@ class _BotCore:
         )
         return delay
 
+    def _rate_delay(self, method: str, params: dict[str, Any]) -> float:
+        """The pause before sending ``method``: booked in the rate limiter when ``rate_limit=True`` and the method sends
+        a message into a chat (``RATE_LIMITED_METHODS``), else ``0`` (DEC-085)."""
+        if not self._rate_limit or method not in RATE_LIMITED_METHODS:
+            return 0.0
+        return self._rate_limiter.reserve(params.get("chat_id"))
+
     def _flood_delay(self, method: str, exc: TooManyRequests, retry: int) -> float | None:
         """The pause before sending again a request refused with ``exc``, as retry number ``retry``, or ``None`` to
         raise ``exc`` (DEC-085).
@@ -710,6 +789,14 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
     gets its own connect retries. Each wait is a ``WARNING`` on the ``tgforge.bot`` logger. No other error answer is
     retried, ``ServerError`` (5xx) included: Telegram may have executed the call before the answer failed.
 
+    ``rate_limit=True`` (off by default) paces the calls that send a message into a chat (the methods named ``send…``,
+    ``copy…`` or ``forward…`` that take ``chat_id``, except ``send_chat_action`` and the message drafts) to stay under
+    Telegram's limits: about 1 message per second per chat after a burst of 3, 20 per minute per group or channel, 30
+    per second across the bot. A call over a limit waits for its turn before it is sent (the caller's thread sleeps;
+    other threads are not blocked); every other call is never delayed. The limiter is per bot object and in this
+    process only: several processes or bots with one token are not coordinated. A 429 that gets through is still
+    retried as above.
+
     ``storage=`` keeps the state of :meth:`state` (a new :class:`~tgforge.state.MemoryStorage` by default); it takes a
     sync :class:`~tgforge.state.Storage` only, an :class:`~tgforge.state.AsyncStorage` is for :class:`AsyncBot`.
 
@@ -741,6 +828,7 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
         connect_backoff: float = DEFAULT_CONNECT_BACKOFF,
         flood_retries: int = DEFAULT_FLOOD_RETRIES,
         max_retry_after: float = DEFAULT_MAX_RETRY_AFTER,
+        rate_limit: bool = False,
         storage: Storage | None = None,
         parse_mode: str | None = None,
         link_preview: bool | None = None,
@@ -758,6 +846,7 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
             connect_backoff=connect_backoff,
             flood_retries=flood_retries,
             max_retry_after=max_retry_after,
+            rate_limit=rate_limit,
             defaults=_bot_defaults(
                 parse_mode, link_preview, link_preview_options, protect_content, disable_notification
             ),
@@ -787,6 +876,8 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
     def _call(self, method: str, params: dict[str, Any], return_type: Any) -> Any:
         # Built once: every retry sends the same request, files already read (DEC-025, DEC-045, DEC-061).
         request = self._client.build_request("POST", **self._request(method, params, self._client.timeout)._asdict())
+        if delay := self._rate_delay(method, params):
+            _sleep(delay)
         retry = 0
         while True:
             response = self._send(method, request)
@@ -862,7 +953,8 @@ class AsyncBot(_BotCore, _AsyncDispatcher, AsyncMethods, AsyncHandlers):
     seconds, with ``asyncio.sleep``). Read and write timeouts, a connection lost during the request, protocol errors and
     ``BadResponse`` are never retried. A ``TooManyRequests`` answer is sent again after exactly its ``retry_after``, as
     on :class:`Bot` (``flood_retries=``, ``max_retry_after=``, DEC-085; not ``getUpdates``, never a ``ServerError``),
-    pausing with ``asyncio.sleep``.
+    pausing with ``asyncio.sleep``. ``rate_limit=True`` paces message sends exactly as on :class:`Bot`, the waiting task
+    sleeping with ``asyncio.sleep`` (other tasks run meanwhile).
 
     ``storage=`` takes an :class:`~tgforge.state.AsyncStorage`, called in the event loop, or a sync
     :class:`~tgforge.state.Storage`, called in a worker thread (``asyncio.to_thread``) unless it declares itself
@@ -889,6 +981,7 @@ class AsyncBot(_BotCore, _AsyncDispatcher, AsyncMethods, AsyncHandlers):
         connect_backoff: float = DEFAULT_CONNECT_BACKOFF,
         flood_retries: int = DEFAULT_FLOOD_RETRIES,
         max_retry_after: float = DEFAULT_MAX_RETRY_AFTER,
+        rate_limit: bool = False,
         storage: AsyncStorage | Storage | None = None,
         parse_mode: str | None = None,
         link_preview: bool | None = None,
@@ -906,6 +999,7 @@ class AsyncBot(_BotCore, _AsyncDispatcher, AsyncMethods, AsyncHandlers):
             connect_backoff=connect_backoff,
             flood_retries=flood_retries,
             max_retry_after=max_retry_after,
+            rate_limit=rate_limit,
             defaults=_bot_defaults(
                 parse_mode, link_preview, link_preview_options, protect_content, disable_notification
             ),
@@ -935,6 +1029,8 @@ class AsyncBot(_BotCore, _AsyncDispatcher, AsyncMethods, AsyncHandlers):
     async def _call(self, method: str, params: dict[str, Any], return_type: Any) -> Any:
         # Built once: every retry sends the same request, files already read (DEC-025, DEC-045, DEC-061).
         request = self._client.build_request("POST", **self._request(method, params, self._client.timeout)._asdict())
+        if delay := self._rate_delay(method, params):
+            await _async_sleep(delay)
         retry = 0
         while True:
             response = await self._send(method, request)
