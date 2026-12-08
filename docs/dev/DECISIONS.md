@@ -3646,7 +3646,8 @@ query <id> of update <id> failed with <Type>: <message>; dispatching continues`,
 to `on_error`. The call goes through `_call`, so flood and connect retries apply as to any call.
 
 **Tests.** `tests/conftest.py` now blocks real network access for every test (`httpx.HTTPTransport` and
-`AsyncHTTPTransport` raise), since a bot without `transport=` would otherwise send the automatic answer to
+`AsyncHTTPTransport` raise, and the test fails afterwards with the attempts listed even when library code caught
+the error; `tests/test_no_network.py` proves it in an inner `pytester` session), since a bot without `transport=` would otherwise send the automatic answer to
 api.telegram.org; dispatch tests that are not about auto-answering create their bots with
 `auto_answer_callbacks=False`.
 

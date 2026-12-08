@@ -6,7 +6,7 @@ from __future__ import annotations
 import asyncio
 import email.parser
 import email.policy
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from email.message import EmailMessage
 from pathlib import Path
@@ -21,6 +21,8 @@ from tgforge.bot import AsyncBot, Bot
 
 # The storage conformance suite is a helper module of assertions, not a test module: rewrite its asserts too.
 pytest.register_assert_rewrite("storage_contract")
+
+pytest_plugins = ["pytester"]  # test_no_network.py runs the no_network fixture in an inner session
 
 TOKEN = "123456789:AAH-secret-token-value_xyz"  # noqa: S105 (a fake token)
 BOT_ID = 123456789  # the part of TOKEN before ":", in every state key (DEC-082)
@@ -103,11 +105,16 @@ def record_errors(bot: Bot | AsyncBot) -> list[tuple[Exception, Any]]:
 
 
 @pytest.fixture(autouse=True)
-def no_network(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Tests never touch the network: a bot made without ``transport=`` / ``client=`` that sends a request fails."""
+def no_network(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[str]]:
+    """Tests never touch the network: a request sent by a real ``httpx`` transport (a bot made without
+    ``transport=`` / ``client=``) raises, and the test fails after it even when library code caught that error (the
+    auto-answer of DEC-087 logs it, polling retries it). Only the method name is kept: the URL holds the token."""
+    attempts: list[str] = []
 
     def refuse(self: Any, request: httpx.Request) -> httpx.Response:
-        raise RuntimeError(f"a test sent {request.method} {request.url.path.rsplit('/', 1)[-1]} to the network")
+        attempt = f"{request.method} {request.url.path.rsplit('/', 1)[-1]}"
+        attempts.append(attempt)
+        raise RuntimeError(f"a test sent {attempt} to the network")
 
     async def async_refuse(self: Any, request: httpx.Request) -> httpx.Response:
         refuse(self, request)
@@ -115,6 +122,9 @@ def no_network(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(httpx.HTTPTransport, "handle_request", refuse)
     monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", async_refuse)
+    yield attempts
+    if attempts:
+        pytest.fail(f"the test tried to reach the network: {', '.join(attempts)}", pytrace=False)
 
 
 @pytest.fixture(params=[Bot, AsyncBot], ids=["Bot", "AsyncBot"])
