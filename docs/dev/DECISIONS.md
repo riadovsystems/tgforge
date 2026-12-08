@@ -4843,3 +4843,40 @@ codegen` has no step for them.
 pattern; a first-time user's script builds `bot` at module level, which is what examples should show); running each
 script in a subprocess with a patched `tgforge` (no `bot.calls` to read back without a side channel); a separate CI job
 for the examples (they are ordinary tests in the `test` matrix, and pyright already runs in `typecheck`).
+
+## DEC-132. More examples: a directory example runs `main.py`, router modules use `context.bot`, downloads served by the test — `active`
+
+Stage 8 item "More examples" (DEC-131). Six more entries of `examples/`, each driven by a `test_<name>`:
+`async_bot.py` (a booking dialog on `AsyncBot`, default `MemoryStorage`), `routers/` (a bot split into modules),
+`media_and_albums.py` (albums through `context.album`, `bot.download` with and without `save_to=`, uploads with
+`InputFile` from a path and from bytes, `send_media_group`), `webhook.py` (`run_webhook` under `__main__`, a
+`telegram_view(headers, body) -> int` around `check_secret_token` and `process_update`), `admin_broadcast.py`
+(`admin_only=` with a fallback handler for everyone else, `throttle=` with `@bot.on_throttled`,
+`bot.broadcast(..., copy=post)` started with `bot.run_in_background`) and `inline_mode.py` (`answer_inline` with
+articles, `next_offset` paging, a results button read back as `message.start_payload`).
+
+**A directory example.** `examples/routers/` is run as `python examples/routers/main.py`: Python puts that directory
+on `sys.path`, so the modules beside `main.py` import by plain name (`import catalog`), with no `__init__.py` and no
+package install; pyright resolves them the same way. `main.py` is the entry point and has the script shape of DEC-131
+(the shape test checks it; the other modules need only a docstring). The harness loads `main.py` with the directory
+prepended to `sys.path` and drops the modules imported from it before each load and after the test, so every load
+imports them afresh. Router modules do not import `main.py` (an import cycle, and the router would no longer be
+reusable): their handlers declare `context: Context[Bot]` and call `context.bot`.
+
+**Downloads in the test.** `MockBot` answers Bot API calls only; a file download (a GET of `/file/bot<token>/…`)
+raises `LookupError` (DEC-125). `test_media_and_albums` serves downloads itself by wrapping `tgforge.testing._respond`,
+the mock bots' fake transport, so the example's real `download()` path (`get_file`, the streamed GET, the `.part`
+file) runs unchanged. A public `MockBot` way to answer downloads (such as `bot.set_file(file_id, data)`) is a public API
+addition, left for a later item if bots' tests need it.
+
+**Other choices.** `async_bot.py` ends in `asyncio.run(bot.run_polling())`, the shape DEC-131 checks, rather than an
+`async def main()` with `async with bot`. `webhook.py` takes the secret from `WEBHOOK_SECRET`, since a framework view
+and `setWebhook` must share one (the built-in server would otherwise pick a random one). The subscribers of
+`admin_broadcast.py` are a module-level `set` under a `threading.Lock` (handlers run in worker threads, the broadcast in
+a thread of its own), with a comment that a real bot keeps them in its database. Updates `feed_message` cannot build
+(a group message replying to another, an inline query, a photo, a document) are fed as dicts through `feed_update`.
+`texts(bot)` of the tests now reads only `send_message` calls.
+
+**Rejected.** A `handlers/` package under `routers/` (an `__init__.py`, or a namespace package, for no gain at this
+size); importing `bot` from `main.py` in the router modules (circular, and a router could not go into another bot);
+adding `set_file` to `MockBot` in this item (public API outside the item).

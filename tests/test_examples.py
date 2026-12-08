@@ -3,27 +3,36 @@
 Each example is imported as a module with ``tgforge.Bot`` / ``tgforge.AsyncBot`` replaced by ``MockBot`` /
 ``AsyncMockBot`` and ``BOT_TOKEN`` set, so its ``bot = Bot(os.environ["BOT_TOKEN"])`` builds a mock bot and its
 ``if __name__ == "__main__":`` block does not run; the test then feeds updates and checks ``bot.calls``. Every entry of
-``examples/`` (a script, later a package directory) has a ``test_<name>`` here, and every script follows the shape a
-user would write: the bot built from ``BOT_TOKEN`` at the top, polling under ``__main__`` at the end, parameters named
-in full (DEC-081, DEC-121). pyright strict covers ``examples/`` (``tests/test_pyright.py``).
+``examples/`` (a script, or a directory of modules run as ``main.py``) has a ``test_<name>`` here, and every entry point
+follows the shape a user would write: the bot built from ``BOT_TOKEN`` at the top, polling (or the webhook) under
+``__main__`` at the end, parameters named in full (DEC-081, DEC-121). pyright strict covers ``examples/``
+(``tests/test_pyright.py``).
 """
 
 from __future__ import annotations
 
 import ast
 import asyncio
+import hashlib
 import importlib.util
+import json
+import sys
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from types import ModuleType
 from typing import Any
 
+import httpx
 import pytest
 from conftest import ROOT
 
 import tgforge
-from tgforge.errors import MessageNotModified
+import tgforge.testing
+from tgforge import InputFile
+from tgforge.errors import BotBlocked, MessageNotModified
 from tgforge.testing import AsyncMockBot, Call, MockBot
+from tgforge.types import InputMediaPhoto
+from tgforge.webhook import SECRET_TOKEN_HEADER
 
 EXAMPLES = ROOT / "examples"
 USER_ID = 384719265
@@ -44,10 +53,26 @@ def scripts() -> list[Path]:
     return sorted(path for path in EXAMPLES.rglob("*.py") if "__pycache__" not in path.parts)
 
 
+def entry_point(name: str) -> Path:
+    """The file a user runs: ``examples/<name>.py``, or ``examples/<name>/main.py`` for a directory of modules."""
+    folder = EXAMPLES / name
+    return folder / "main.py" if folder.is_dir() else EXAMPLES / f"{name}.py"
+
+
+def forget_modules(folder: Path) -> None:
+    """Drop the modules imported from ``folder`` (the modules of a directory example), so the next load imports them
+    afresh and another test never sees them."""
+    for name, module in list(sys.modules.items()):
+        file = getattr(module, "__file__", None)
+        if file is not None and Path(file).parent == folder:
+            del sys.modules[name]
+
+
 @pytest.fixture
 def load(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[Load]:
     """Imports an example by name as a fresh module, its bot a mock bot; run in a temporary directory (files an
-    example creates, such as an SQLite database, land there). Bots and storages are closed afterwards."""
+    example creates, such as an SQLite database, land there). A directory example runs its ``main.py`` with the
+    directory on ``sys.path``, as ``python examples/<name>/main.py`` does. Bots and storages are closed afterwards."""
     monkeypatch.setattr(tgforge, "Bot", MockBot)
     monkeypatch.setattr(tgforge, "AsyncBot", AsyncMockBot)
     monkeypatch.setenv("BOT_TOKEN", "123456:example-token")
@@ -55,7 +80,11 @@ def load(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[Load]:
     loaded: list[ModuleType] = []
 
     def load_example(name: str) -> ModuleType:
-        spec = importlib.util.spec_from_file_location(f"examples_{name}_{len(loaded)}", EXAMPLES / f"{name}.py")
+        path = entry_point(name)
+        if path.parent != EXAMPLES:
+            monkeypatch.syspath_prepend(str(path.parent))
+            forget_modules(path.parent)
+        spec = importlib.util.spec_from_file_location(f"examples_{name}_{len(loaded)}", path)
         assert spec is not None and spec.loader is not None
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
@@ -66,6 +95,9 @@ def load(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[Load]:
     yield load_example
     for module in loaded:
         close(module)
+    for folder in EXAMPLES.iterdir():
+        if folder.is_dir():
+            forget_modules(folder)
 
 
 def close(module: ModuleType) -> None:
@@ -80,7 +112,8 @@ def close(module: ModuleType) -> None:
 
 
 def texts(bot: MockBot) -> list[str]:
-    return [call.params["text"] for call in bot.calls]
+    """The texts the bot sent with send_message, in order."""
+    return [call.params["text"] for call in bot.calls if call.method == "send_message"]
 
 
 # The harness
@@ -100,8 +133,8 @@ def test_examples_have_the_shape_of_a_user_script() -> None:
         tree = ast.parse(source)
         assert ast.get_docstring(tree), f"{where}: a module docstring says what the example shows"
         assert "type: ignore" not in source and "pyright:" not in source, f"{where}: examples type-check as written"
-        if path.parent != EXAMPLES:
-            continue  # the modules of a package example; its entry point is checked below when it exists
+        if path.parent != EXAMPLES and path.name != "main.py":
+            continue  # a module of a directory example; its main.py is the entry point
         assert 'Bot(os.environ["BOT_TOKEN"]' in source, f"{where}: the bot is built from BOT_TOKEN"
         last = tree.body[-1]
         assert isinstance(last, ast.If) and ast.unparse(last.test) == "__name__ == '__main__'", where
@@ -222,3 +255,332 @@ def test_dialog_with_state(load: Load, tmp_path: Path) -> None:
     restarted.feed_message("Olena", user_id=USER_ID + 1)
     assert restarted.state(user_id=USER_ID + 1).get() == "age"
     assert restarted.state(user_id=USER_ID).get() is None
+
+
+def test_async_bot(load: Load) -> None:
+    bot = load("async_bot").bot
+    assert isinstance(bot, AsyncMockBot)
+
+    async def dialog() -> None:
+        await bot.feed_message("/book", user_id=USER_ID)
+        await bot.feed_message("twelve", user_id=USER_ID)
+        await bot.feed_message("4", user_id=USER_ID)
+        assert await bot.state(user_id=USER_ID).get() == "time"
+        await bot.feed_message("7pm", user_id=USER_ID)
+        await bot.feed_message("9:05", user_id=USER_ID)
+        assert await bot.state(user_id=USER_ID).get() is None
+        assert await bot.state(user_id=USER_ID).get_data() == {"guests": 4, "time": "09:05"}
+
+        # /cancel at any step forgets the answers
+        await bot.feed_message("/book", user_id=USER_ID + 1)
+        await bot.feed_message("/cancel", user_id=USER_ID + 1)
+        assert await bot.state(user_id=USER_ID + 1).get() is None
+
+    asyncio.run(dialog())
+    assert texts(bot) == [
+        "For how many guests? (1-8)",
+        "Please send a number from 1 to 8.",
+        "What time? For example 19:30.",
+        "Please send the time as HH:MM, for example 19:30.",
+        "Booked: a table for 4 at 09:05.",
+        "For how many guests? (1-8)",
+        "Booking cancelled. Send /book to start again.",
+    ]
+
+
+def test_routers(load: Load) -> None:
+    bot = load("routers").bot
+    bot.feed_message("/start", user_id=USER_ID, first_name="Olena")
+    bot.feed_message("/help", user_id=USER_ID)
+    bot.feed_message("Do you sell coffee?", user_id=USER_ID)  # no module takes it: the catch-all after the includes
+    help_text = "/catalog - browse the teas\n/help - this list"
+    assert texts(bot) == [
+        f"Hi, Olena! Welcome to the tea shop.\n\n{help_text}",
+        help_text,
+        "Sorry, I did not get that. Send /help to see what I can do.",
+    ]
+
+    def keyboard(call: Call) -> list[list[str]]:
+        return [[key.callback_data for key in row] for row in call.params["reply_markup"].inline_keyboard]
+
+    bot.calls.clear()
+    bot.feed_message("/catalog", user_id=USER_ID)
+    (catalog,) = bot.calls
+    assert keyboard(catalog) == [["tea:0"], ["tea:1"], ["tea:2"], ["tea:3"], ["catalog:1", "catalog:2", "catalog:3"]]
+
+    sent = bot.send_message("Our teas:", chat_id=USER_ID)
+    bot.calls.clear()
+    bot.feed_callback_query("catalog:2", message=sent, user_id=USER_ID)
+    edit, answer = bot.calls
+    assert edit.method == "edit_message_text" and edit.params["message_id"] == sent.message_id
+    assert keyboard(edit) == [
+        ["tea:4"],
+        ["tea:5"],
+        ["tea:6"],
+        ["tea:7"],
+        ["catalog:1", "catalog:1", "catalog:2", "catalog:3", "catalog:3"],
+    ]
+    assert answer.method == "answer_callback_query"
+
+    bot.calls.clear()
+    bot.feed_callback_query("tea:7", message=sent, user_id=USER_ID)
+    (answer,) = bot.calls  # the handler answered with a text: no second, automatic answer
+    assert answer.params["text"] == "Pu-erh: 100 g for 6 EUR"
+
+
+PHOTO_CHAT = 528193746
+
+
+def photo_update(
+    update_id: int, file_id: str, *, chat_id: int = PHOTO_CHAT, album: str | None = None
+) -> dict[str, Any]:
+    sizes = [
+        {"file_id": f"{file_id}-small", "file_unique_id": f"{file_id}-s", "width": 90, "height": 60},
+        {"file_id": file_id, "file_unique_id": f"{file_id}-u", "width": 1280, "height": 853},
+    ]
+    message: dict[str, Any] = {
+        "message_id": update_id,
+        "date": 1,
+        "chat": {"id": chat_id, "type": "private"},
+        "photo": sizes,
+    }
+    if album is not None:
+        message["media_group_id"] = album
+    return {"update_id": update_id, "message": message}
+
+
+def file_contents(file_id: str) -> bytes:
+    return f"contents of {file_id}".encode()
+
+
+def test_media_and_albums(load: Load, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # MockBot answers Bot API calls only: serve the file downloads (GET /file/bot<token>/<file_path>) here
+    respond = tgforge.testing._respond  # the fake transport of MockBot (DEC-125)
+
+    def respond_with_files(request: httpx.Request) -> httpx.Response:
+        if request.method == "GET" and request.url.path.startswith("/file/bot"):
+            return httpx.Response(200, content=file_contents(request.url.path.rsplit("/", 1)[1]))
+        return respond(request)
+
+    monkeypatch.setattr(tgforge.testing, "_respond", respond_with_files)
+    bot = load("media_and_albums").bot
+    bot.set_answer(
+        "get_file",
+        lambda params: {"file_id": params["file_id"], "file_unique_id": "u", "file_path": params["file_id"]},
+    )
+    inbox = tmp_path / "inbox" / str(PHOTO_CHAT)
+
+    # One photo: its largest size saved
+    bot.feed_update(photo_update(1, "p1"))
+    assert texts(bot) == ["Saved 1 photo(s). Send /inbox to get them back."]
+    assert [call.params["file_id"] for call in bot.calls if call.method == "get_file"] == ["p1"]
+    assert (inbox / "p1-u.jpg").read_bytes() == file_contents("p1")
+
+    # An album: held, then handled once with every part
+    bot.calls.clear()
+    for update_id, file_id in ((2, "p2"), (3, "p3"), (4, "p4")):
+        bot.feed_update(photo_update(update_id, file_id, album="a1"))
+    assert bot.calls == []
+    bot.flush_albums()
+    assert [call.params["file_id"] for call in bot.calls if call.method == "get_file"] == ["p2", "p3", "p4"]
+    assert texts(bot)[-1:] == ["Saved 3 photo(s). Send /inbox to get them back."]
+    assert sorted(path.name for path in inbox.iterdir()) == ["p1-u.jpg", "p2-u.jpg", "p3-u.jpg", "p4-u.jpg"]
+
+    # /inbox uploads them back as one album, the caption on the first item
+    bot.set_answer(
+        "send_media_group",
+        lambda params: [
+            {"message_id": 100 + n, "date": 1, "chat": {"id": PHOTO_CHAT, "type": "private"}}
+            for n in range(len(params["media"]))
+        ],
+    )
+    bot.calls.clear()
+    bot.feed_message("/inbox", user_id=PHOTO_CHAT)
+    (album,) = bot.calls
+    assert album.method == "send_media_group" and album.params["chat_id"] == PHOTO_CHAT
+    media = album.params["media"]
+    assert len(media) == 4 and all(isinstance(item, InputMediaPhoto) for item in media)
+    assert all(isinstance(item.media, InputFile) for item in media)
+    assert media[0].caption == "Your last 4 photos" and media[1].caption is None
+
+    # /export: a CSV document built in memory
+    bot.calls.clear()
+    bot.feed_message("/export", user_id=PHOTO_CHAT)
+    (export,) = bot.calls
+    assert export.method == "send_document"
+    document = export.params["document"]
+    assert isinstance(document, InputFile) and document.filename == "inbox.csv"
+    rows = document._read().decode().splitlines()
+    assert rows[0] == "file,bytes" and len(rows) == 5
+    assert f"p1-u.jpg,{len(file_contents('p1'))}" in rows
+
+    # A document: downloaded into memory and checked; one over 20 MB is refused without a download
+    document_message = {"message_id": 10, "date": 1, "chat": {"id": PHOTO_CHAT, "type": "private"}}
+    receipt = {"file_id": "doc1", "file_unique_id": "d1", "file_name": "receipt.pdf", "file_size": 15}
+    bot.calls.clear()
+    bot.feed_update({"update_id": 10, "message": {**document_message, "document": receipt}})
+    digest = hashlib.sha256(file_contents("doc1")).hexdigest()
+    assert texts(bot)[-1] == f"receipt.pdf: {len(file_contents('doc1'))} bytes, SHA-256 {digest}"
+    video = {"file_id": "doc2", "file_unique_id": "d2", "file_name": "film.mkv", "file_size": 700 * 1024 * 1024}
+    bot.calls.clear()
+    bot.feed_update({"update_id": 11, "message": {**document_message, "message_id": 11, "document": video}})
+    assert [call.method for call in bot.calls] == ["send_message"]
+    assert texts(bot) == ["This file is over 20 MB: bots cannot download it from Telegram."]
+
+    # Another chat: one photo comes back with send_photo, none gives a hint
+    bot.calls.clear()
+    bot.feed_message("/inbox", user_id=USER_ID)
+    assert texts(bot) == ["The inbox is empty: send me some photos first."]
+    bot.feed_update(photo_update(20, "p9", chat_id=USER_ID))
+    bot.calls.clear()
+    bot.feed_message("/inbox", user_id=USER_ID)
+    (photo,) = bot.calls
+    assert photo.method == "send_photo" and photo.params["caption"] == "Your only photo"
+    assert isinstance(photo.params["photo"], InputFile) and photo.params["photo"].filename == "p9-u.jpg"
+
+
+def update_body(update_id: int, text: str) -> bytes:
+    message = {"message_id": update_id, "date": 1, "chat": {"id": USER_ID, "type": "private"}, "text": text}
+    return json.dumps({"update_id": update_id, "message": message}).encode()
+
+
+def test_webhook(load: Load, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("WEBHOOK_SECRET", "s3cr3t-T0ken")
+    module = load("webhook")
+    bot = module.bot
+    view = module.telegram_view
+
+    assert view({SECRET_TOKEN_HEADER: "s3cr3t-T0ken"}, update_body(1, "Hello")) == 200
+    assert bot.calls == [Call("send_message", {"chat_id": USER_ID, "text": "Hello"})]
+
+    bot.calls.clear()
+    assert view({SECRET_TOKEN_HEADER: "a-guess"}, update_body(2, "Hello")) == 403
+    assert view({}, update_body(3, "Hello")) == 403
+    assert bot.calls == []
+
+    # A body that is not an update still gets 200 (Telegram must not send it again); the error is only logged
+    assert view({SECRET_TOKEN_HEADER: "s3cr3t-T0ken"}, b"{") == 200
+    assert bot.calls == []
+
+
+SUBSCRIBERS = (384719265, 528193746, 610245873)
+STAFF_GROUP = -1001234567890
+ADMIN_ID = 777000111
+
+
+def group_message(update_id: int, text: str, *, user_id: int, reply_to: dict[str, Any] | None = None) -> dict[str, Any]:
+    message: dict[str, Any] = {
+        "message_id": update_id,
+        "from": {"id": user_id, "is_bot": False, "first_name": "Staff"},
+        "date": 1,
+        "chat": {"id": STAFF_GROUP, "type": "supergroup", "title": "Staff"},
+        "text": text,
+    }
+    if text.startswith("/"):
+        message["entities"] = [{"type": "bot_command", "offset": 0, "length": len(text.split()[0])}]
+    if reply_to is not None:
+        message["reply_to_message"] = reply_to
+    return message
+
+
+def test_admin_broadcast(load: Load) -> None:
+    module = load("admin_broadcast")
+    bot = module.bot
+    for user_id in SUBSCRIBERS:
+        bot.feed_message("/subscribe", user_id=user_id)
+    bot.feed_message("/subscribe", user_id=SUBSCRIBERS[0])  # within 10 s: throttled, answered once
+    bot.feed_message("/subscribe", user_id=SUBSCRIBERS[0])  # dropped silently
+    bot.feed_message("/unsubscribe", user_id=SUBSCRIBERS[2])
+    assert texts(bot) == [
+        *["Subscribed. Send /unsubscribe to stop the announcements."] * 3,
+        "Done already; please wait a few seconds before trying again.",
+        "Unsubscribed. Send /subscribe to get the announcements again.",
+    ]
+    assert module.subscribers == set(SUBSCRIBERS[:2])
+
+    def member(params: dict[str, Any]) -> dict[str, Any]:
+        user = {"id": params["user_id"], "is_bot": False, "first_name": "Staff"}
+        if params["user_id"] == ADMIN_ID:
+            return {"status": "creator", "user": user, "is_anonymous": False}  # the owner counts as an administrator
+        return {"status": "member", "user": user}
+
+    bot.set_answer("get_chat_member", member)
+
+    # Not an administrator: the admin_only handler does not match, the next one answers
+    bot.calls.clear()
+    bot.feed_update({"update_id": 900, "message": group_message(900, "/announce", user_id=SUBSCRIBERS[0])})
+    assert [call.method for call in bot.calls] == ["get_chat_member", "send_message"]
+    assert texts(bot)[-1] == "Only the administrators of this group can send announcements."
+
+    # An administrator without a reply gets a hint
+    bot.calls.clear()
+    bot.feed_update({"update_id": 901, "message": group_message(901, "/announce", user_id=ADMIN_ID)})
+    assert texts(bot)[-1] == "Reply to the post you want to send with /announce."
+
+    # The broadcast runs in the background: the first subscriber gets the copy, the second blocked the bot
+    bot.set_answer("copy_message", {"message_id": 1}, once=True)
+    bot.set_error("copy_message", BotBlocked, once=True)
+    post = group_message(902, "Tea is 10% off today", user_id=ADMIN_ID)
+    command = group_message(903, "/announce", user_id=ADMIN_ID, reply_to=post)
+    bot.calls.clear()
+    bot.feed_update({"update_id": 903, "message": command})
+    bot.close_client()  # waits for the background work
+    methods = [call.method for call in bot.calls]
+    assert methods == ["get_chat_member", "send_message", "copy_message", "copy_message", "send_message"]
+    copies = [call.params for call in bot.calls if call.method == "copy_message"]
+    assert copies == [
+        {"chat_id": chat_id, "from_chat_id": STAFF_GROUP, "message_id": 902} for chat_id in SUBSCRIBERS[:2]
+    ]
+    started, summary = (call for call in bot.calls if call.method == "send_message")
+    assert started.params["text"] == "Sending to 2 subscribers..."
+    assert summary.params == {"chat_id": STAFF_GROUP, "text": "Sent to 1, blocked by 1, failed for 0."}
+    assert module.subscribers == {SUBSCRIBERS[0]}
+
+
+def inline_update(update_id: int, query: str, offset: str = "") -> dict[str, Any]:
+    user = {"id": USER_ID, "is_bot": False, "first_name": "User"}
+    inline_query = {"id": f"q{update_id}", "from": user, "query": query, "offset": offset, "chat_type": "sender"}
+    return {"update_id": update_id, "inline_query": inline_query}
+
+
+def test_inline_mode(load: Load) -> None:
+    bot = load("inline_mode").bot
+
+    def answered() -> tuple[list[str], str]:
+        call = bot.calls[-1]
+        assert call.method == "answer_inline_query"
+        return [result.id for result in call.params["results"]], call.params["next_offset"]
+
+    # An empty query lists every tea, a page at a time
+    bot.feed_update(inline_update(1, ""))
+    ids, next_offset = answered()
+    assert len(ids) == 10 and next_offset == "10"
+    bot.feed_update(inline_update(2, "", offset=next_offset))
+    assert answered() == (["sencha", "white-peony"], "")
+
+    # Every word must match the name or the description
+    bot.feed_update(inline_update(3, "Green"))
+    assert answered() == (["genmaicha", "gunpowder", "jasmine", "matcha", "sencha"], "")
+    bot.feed_update(inline_update(4, "india black"))
+    assert answered() == (["assam", "darjeeling"], "")
+    bot.feed_update(inline_update(5, "coffee"))
+    assert answered() == ([], "")
+
+    call = bot.calls[2]
+    assert call.params["inline_query_id"] == "q3"
+    first = call.params["results"][0]
+    assert first.title == "Genmaicha"
+    assert first.input_message_content.parse_mode == "HTML"
+    assert first.input_message_content.message_text == (
+        '<b>Genmaicha</b>\nGreen tea with roasted brown rice\n\n<a href="https://example.com/genmaicha">Order</a>'
+    )
+    assert call.params["button"].start_parameter == "inline_help"
+
+    # The button above the results opens the bot with /start inline_help
+    bot.calls.clear()
+    bot.feed_message("/start inline_help", user_id=USER_ID)
+    bot.feed_message("/start", user_id=USER_ID)
+    assert texts(bot) == [
+        "In any chat, type @ and my username, then a word such as 'green', and tap a tea.",
+        "Hi! I work inline: type my username and a tea in any chat.",
+    ]

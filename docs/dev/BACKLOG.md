@@ -741,11 +741,11 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `commands_and_keyboard.py` (commands, an inline keyboard, callback queries, a safe edit), `dialog_with_state.py`
     (`context.state` / `context.data`, `SqliteStorage`). Verified by the tests, pyright clean over `examples/`, and a
     test that every file in `examples/` has a test. (DEC-131)
-  - [ ] More examples: `async_bot.py` (the dialog on `AsyncBot`), `routers/` (a bot split into modules with
+  - [x] More examples: `async_bot.py` (the dialog on `AsyncBot`), `routers/` (a bot split into modules with
     `bot.include`), `media_and_albums.py` (albums, `bot.download`, uploads), `webhook.py` (`run_webhook` and a
     framework-agnostic `process_update` view), `admin_broadcast.py` (`admin_only=`, `bot.broadcast`, `throttle=`,
     `run_in_background`), `inline_mode.py` (`answer_inline`). Verified by `tests/test_examples.py` driving each one and
-    pyright clean.
+    pyright clean. (DEC-132)
   - [ ] Guide for agents writing bots with tgforge (DEC-117): `src/tgforge/AGENTS.md`, shipped in the wheel, printed by
     `python -m tgforge agents` (into a bot project: `python -m tgforge agents > AGENTS.md`). Content: the mental model
     (one `bot`, `Bot` vs `AsyncBot`, names = Bot API in snake_case, shortcuts on the bot), accepted patterns (handlers
