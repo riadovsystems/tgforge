@@ -4023,12 +4023,15 @@ for background errors (DEC-094 says no update).
 Implements DEC-092 (backlog item "`bot.broadcast()`").
 
 **One retry layer, one booking.** While a bot's `broadcast()` runs, a private `contextvars.ContextVar` in `tgforge.bot`
-holds that bot. `_call` reads it: `_rate_delay` books every `RATE_LIMITED_METHODS` call in the bot's own
+holds a per-broadcast `_BroadcastScope` (the bot and an `active` flag the broadcast clears in its `finally`).
+`_call` reads it (`scope is not None and scope.bot is self and scope.active`): `_rate_delay` books every `RATE_LIMITED_METHODS` call in the bot's own
 `_RateLimiter` even with `rate_limit=False`, and `_flood_delay` raises a `TooManyRequests` at once, so the broadcast's
 loop is the only one that waits and retries. A context variable reaches exactly the calls the broadcast makes:
 `copy_message` and whatever the `send` function sends, by any method, shortcut or `call()`, and on `AsyncBot` the tasks
 it starts (they copy the context); calls from other threads, handlers or tasks running meanwhile keep the bot's usual
-behaviour, and the variable is reset when the broadcast ends, raised or not. Pacing per request (not one booking per
+behaviour, and the variable is reset when the broadcast ends, raised or not. The flag matters for work that copied the
+context and outlives the broadcast (`run_in_background` started from `send`): the copy still holds the scope, but
+inactive, so that work is not paced and gets the usual flood retry (review round 1: a bare bot in the variable leaked). Pacing per request (not one booking per
 chat) means a `send` of a photo and a text is paced as two messages, and with `rate_limit=True` a message is still
 booked once. Calls that send no message (`getChat` inside `send`) are not paced, as with `rate_limit=True`.
 
@@ -4038,9 +4041,15 @@ booked once. Calls that send no message (`getChat` inside `send`) are not paced,
 calling `send` again from the start (documented: a `send` of several messages may repeat the ones before the refused
 one); after `flood_retries` retries, or at once without `retry_after`, the chat goes to `failed`. `flood_retries=0`
 means no retry. `_GONE` errors (`BotBlocked`, `UserDeactivated`, `BotKicked`, `ChatNotFound`,
-`CantInitiateConversation`) go to `blocked`; any other `TelegramError` or `TransportError` to `failed`; any other
-exception propagates and the partial report is lost (it is a bug in `send` or a cancellation, which must not be
-swallowed). On `Bot`, a `send` returning an awaitable is the `TypeError` of `_sync_result`; the function's kind is
+`CantInitiateConversation`) go to `blocked`; any other `TelegramError` or `TransportError` to `failed`. With `copy=`,
+`ChatNotFound` goes to `failed` with the error instead (orchestrator decision): the bot may have lost access to the
+source chat, and then every copy answers "chat not found", which must not mark the whole audience blocked. Telegram's
+"message to copy not found" (the source message deleted) has no class of its own in the error table, so it is a plain
+`BadRequest` and goes to `failed` for every chat; a dedicated class that stops the broadcast as fatal is left for when
+the table gets one. Any other exception (a bug in `send`, Ctrl+C, a cancellation) propagates, never swallowed, with the
+report so far set as its `broadcast_report` attribute and a note `broadcast stopped after <n> sent` (`add_note`), so a
+retry can skip chats that already got the message (orchestrator decision; caught as `BaseException`, so cancellation
+is covered). On `Bot`, a `send` returning an awaitable is the `TypeError` of `_sync_result`; the function's kind is
 checked by `_check_kind` (DEC-041) before anything is sent.
 
 **Report.** `tgforge.utils.broadcast.BroadcastReport`, a plain mutable `dataclass` (a public submodule, DEC-033):

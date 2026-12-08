@@ -7,8 +7,10 @@ move it on, as a real sleep would, and keep the delays: nothing really waits.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
+import threading
 from typing import Any
 
 import httpx
@@ -16,8 +18,8 @@ import pytest
 from conftest import RESPONSES, TOKEN, Flavor
 
 import tgforge.bot as bot_module
-from tgforge._generated.errors import TooManyRequests
-from tgforge.bot import Bot
+from tgforge._generated.errors import ChatNotFound, TooManyRequests
+from tgforge.bot import AsyncBot, Bot
 from tgforge.transport import TimedOut
 from tgforge.types import Chat, Message
 from tgforge.utils.broadcast import BroadcastReport
@@ -164,9 +166,24 @@ def test_blocked_and_deactivated_users(flavor: Flavor, clock: Clock, waits: list
     )
     report = broadcast(flavor, telegram, [1, 2, 3, 4, 5], copy=copy)
     assert report.sent == [1, 5]
-    assert report.blocked == [2, 3, 4]
-    assert report.failed == []
+    if copy is None:
+        assert report.blocked == [2, 3, 4]
+        assert report.failed == []
+    else:
+        # With copy=, "chat not found" may be about the source chat: failed with the error, not blocked (DEC-113).
+        assert report.blocked == [2, 3]
+        assert [chat for chat, _ in report.failed] == [4]
+        assert isinstance(report.failed[0][1], ChatNotFound)
     assert [telegram.to(chat) for chat in (2, 3, 4)] == [1, 1, 1]
+
+
+def test_copy_from_a_lost_source_fails_every_chat(flavor: Flavor, clock: Clock, waits: list[float]) -> None:
+    """The bot lost the source chat: every copy answers "chat not found"; nobody is marked blocked."""
+    lost = [error(400, "Bad Request: chat not found")]
+    telegram = Telegram(clock, chat1=list(lost), chat2=list(lost), chat3=list(lost))
+    report = broadcast(flavor, telegram, [1, 2, 3], copy=POST)
+    assert report.sent == [] and report.blocked == []
+    assert [chat for chat, _ in report.failed] == [1, 2, 3]
 
 
 def test_other_api_error_and_network_error_are_failed(flavor: Flavor, clock: Clock, waits: list[float]) -> None:
@@ -203,9 +220,53 @@ def test_a_non_api_exception_stops_it(flavor: Flavor, clock: Clock, waits: list[
 
         return bot.broadcast([1, 2, 3], send)
 
-    with pytest.raises(Boom):
+    with pytest.raises(Boom) as info:
         flavor.run_one(telegram, call)
     assert [chat for _, chat, _ in telegram.sent] == [1]
+    # The report so far rides on the exception, so a retry can skip the chats that got the message.
+    assert info.value.broadcast_report == BroadcastReport(sent=[1])  # type: ignore[attr-defined]
+    assert "broadcast stopped after 1 sent" in info.value.__notes__
+
+
+def test_partial_report_on_keyboard_interrupt(clock: Clock, waits: list[float]) -> None:
+    telegram = Telegram(clock, chat2=[error(403, "Forbidden: bot was blocked by the user")])
+
+    def send(chat_id: int) -> None:
+        if chat_id == 4:
+            raise KeyboardInterrupt
+        bot.send_message("hi", chat_id=chat_id)
+
+    with Bot(TOKEN, transport=httpx.MockTransport(telegram)) as bot, pytest.raises(KeyboardInterrupt) as info:
+        bot.broadcast([1, 2, 3, 4, 5], send)
+    assert info.value.broadcast_report == BroadcastReport(sent=[1, 3], blocked=[2])  # type: ignore[attr-defined]
+    assert "broadcast stopped after 2 sent" in info.value.__notes__
+
+
+def test_partial_report_on_cancellation(clock: Clock, waits: list[float]) -> None:
+    telegram = Telegram(clock)
+
+    async def main() -> asyncio.CancelledError:
+        async with AsyncBot(TOKEN, transport=httpx.MockTransport(telegram)) as bot:
+            stuck = asyncio.Event()
+
+            async def send(chat_id: int) -> None:
+                if chat_id == 3:
+                    stuck.set()
+                    await asyncio.Event().wait()  # never set: only the cancellation ends it
+                await bot.send_message("hi", chat_id=chat_id)
+
+            task = asyncio.create_task(bot.broadcast([1, 2, 3, 4], send))
+            await stuck.wait()
+            task.cancel()
+            try:
+                await task
+            except asyncio.CancelledError as error:
+                return error
+            raise AssertionError("not cancelled")
+
+    error = asyncio.run(main())
+    assert error.broadcast_report == BroadcastReport(sent=[1, 2])  # type: ignore[attr-defined]
+    assert "broadcast stopped after 2 sent" in error.__notes__
 
 
 # --- 429 inside a broadcast -----------------------------------------------------------------------------------------
@@ -283,6 +344,52 @@ def test_calls_outside_the_broadcast_keep_the_usual_retry(flavor: Flavor, clock:
     flavor.run(telegram, call, lambda bot: bot.send_message("hi", chat_id=1))
     assert waits == [2.0]  # the _call retry; no pacing wait although chat 1 got a message a moment ago
     assert telegram.to(1) == 3
+
+
+def test_background_work_outliving_the_broadcast_is_not_in_it(flavor: Flavor, clock: Clock, waits: list[float]) -> None:
+    """Work started by ``send`` copies the broadcast's context; once the broadcast ended, that work's calls are not
+    paced and get the usual ``_call`` flood retry (DEC-113)."""
+    ok = httpx.Response(200, content=(RESPONSES / "send_message.json").read_bytes())
+    telegram = Telegram(clock, chat1=[ok, flood(2)])  # the broadcast's message, then the late one refused once
+
+    def call_sync(bot: Any) -> Any:
+        release = threading.Event()
+        futures: list[Any] = []
+
+        def work() -> None:
+            assert release.wait(5)
+            bot.send_message("late", chat_id=1)
+
+        def send(chat_id: int) -> None:
+            futures.append(bot.run_in_background(work))
+            bot.send_message("hi", chat_id=chat_id)
+
+        report = bot.broadcast([1], send)
+        release.set()
+        futures[0].result(5)
+        return report
+
+    async def call_async(bot: Any) -> Any:
+        release = asyncio.Event()
+        tasks: list[Any] = []
+
+        async def work() -> None:
+            await release.wait()
+            await bot.send_message("late", chat_id=1)
+
+        async def send(chat_id: int) -> None:
+            tasks.append(bot.run_in_background(work))
+            await bot.send_message("hi", chat_id=chat_id)
+
+        report = await bot.broadcast([1], send)
+        release.set()
+        await tasks[0]
+        return report
+
+    report = flavor.run_one(telegram, call_async if flavor.is_async else call_sync)
+    assert report.sent == [1]
+    assert telegram.to(1) == 3  # the broadcast's message, the late one refused, the late one again
+    assert waits == [2.0]  # the _call flood retry; no pacing wait although chat 1 got a message a moment ago
 
 
 # --- pacing ---------------------------------------------------------------------------------------------------------

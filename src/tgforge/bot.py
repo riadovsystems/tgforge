@@ -201,11 +201,26 @@ _NOT_FLOOD_RETRIED: Final = frozenset({"getUpdates"})
 
 _GONE: Final = (BotBlocked, UserDeactivated, BotKicked, ChatNotFound, CantInitiateConversation)
 """Errors that put a chat in ``BroadcastReport.blocked``: the user blocked the bot or is gone, or the bot cannot write
-there (DEC-092)."""
+there (DEC-092). With ``copy=``, ``ChatNotFound`` goes to ``failed`` instead: it may name the source chat (DEC-113)."""
 
-_broadcasting: contextvars.ContextVar[object] = contextvars.ContextVar("tgforge_broadcasting", default=None)
-"""The bot whose ``broadcast()`` runs in this context: its requests are paced and skip the flood retry of ``_call``
-(DEC-092, DEC-113). A context variable, so the ``send`` function's own calls are covered and nothing else is."""
+
+class _BroadcastScope:
+    """One running ``broadcast()``: its bot, and whether it still runs (cleared when it ends, DEC-113)."""
+
+    __slots__ = ("active", "bot")
+
+    def __init__(self, bot: object) -> None:
+        self.bot = bot
+        self.active = True
+
+
+_broadcasting: contextvars.ContextVar[_BroadcastScope | None] = contextvars.ContextVar(
+    "tgforge_broadcasting", default=None
+)
+"""The ``broadcast()`` running in this context: while its scope is active, the bot's requests are paced and skip the
+flood retry of ``_call`` (DEC-092, DEC-113). A context variable, so the ``send`` function's own calls are covered and
+nothing else is; work that copied the context (``run_in_background``) and outlives the broadcast sees the scope
+inactive."""
 
 _MAX_CONNECT_DELAY: Final = 30.0
 """The longest pause before a retry of a request that never left the bot."""
@@ -695,13 +710,22 @@ def _bot_id(token: object) -> int:
     return int(bot_id)
 
 
-def _record_failure(report: BroadcastReport, chat_id: int | str, exc: TelegramError | TransportError) -> None:
+def _record_failure(
+    report: BroadcastReport, chat_id: int | str, exc: TelegramError | TransportError, *, copying: bool
+) -> None:
     """Puts a chat a broadcast could not send to in ``blocked`` (a gone or blocking user, :data:`_GONE`) or, with the
-    error, in ``failed`` (DEC-092)."""
-    if isinstance(exc, _GONE):
+    error, in ``failed`` (DEC-092). When ``copying``, ``ChatNotFound`` is ``failed``: the bot may have lost the source
+    chat, and the audience must not be marked blocked for it (DEC-113)."""
+    if isinstance(exc, _GONE) and not (copying and isinstance(exc, ChatNotFound)):
         report.blocked.append(chat_id)
     else:
         report.failed.append((chat_id, exc))
+
+
+def _attach_report(exc: BaseException, report: BroadcastReport) -> None:
+    """Hands the partial report of a stopped broadcast to its caller on the exception (DEC-113)."""
+    exc.broadcast_report = report  # type: ignore[attr-defined]
+    exc.add_note(f"broadcast stopped after {len(report.sent)} sent")
 
 
 class _BotCore:
@@ -1118,7 +1142,7 @@ class _BotCore:
         """The pause before sending ``method``: booked in the rate limiter when the method sends a message into a chat
         (``RATE_LIMITED_METHODS``) and ``rate_limit=True`` or this bot's ``broadcast()`` makes the call, else ``0``
         (DEC-085, DEC-092)."""
-        if method not in RATE_LIMITED_METHODS or not (self._rate_limit or _broadcasting.get() is self):
+        if method not in RATE_LIMITED_METHODS or not (self._rate_limit or self._broadcasting()):
             return 0.0
         return self._rate_limiter.reserve(params.get("chat_id"))
 
@@ -1135,7 +1159,7 @@ class _BotCore:
         retry_after = exc.retry_after
         if (
             method in _NOT_FLOOD_RETRIED
-            or _broadcasting.get() is self
+            or self._broadcasting()
             or retry > self._flood_retries
             or retry_after is None
             or retry_after < 0
@@ -1151,6 +1175,11 @@ class _BotCore:
             retry_after,
         )
         return float(retry_after)
+
+    def _broadcasting(self) -> bool:
+        """This bot's ``broadcast()`` runs in the current context (DEC-113)."""
+        scope = _broadcasting.get()
+        return scope is not None and scope.bot is self and scope.active
 
     def _check_broadcast(self, send: object, copy: object) -> None:
         """``broadcast()`` got exactly one of a ``send`` function and a ``copy=`` ``Message`` (the function's kind is
@@ -1428,7 +1457,16 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
         A chat whose user blocked the bot or is gone, or where the bot cannot write (``BotBlocked``,
         ``UserDeactivated``, ``BotKicked``, ``ChatNotFound``, ``CantInitiateConversation``), goes to ``blocked``; any
         other ``TelegramError`` or ``TransportError`` to ``failed`` with the error; either way the broadcast goes on.
-        Any other exception stops it and is raised. Returns a :class:`~tgforge.utils.broadcast.BroadcastReport`.
+        With ``copy=``, ``ChatNotFound`` goes to ``failed``: it may mean the bot lost the source chat, not the
+        recipient's. Returns a :class:`~tgforge.utils.broadcast.BroadcastReport`.
+
+        Any other exception (a bug in ``send``, Ctrl+C, a cancellation) stops it and is raised with the report so far
+        as its ``broadcast_report`` attribute, so a retry can skip chats that already got the message::
+
+            try:
+                report = bot.broadcast(user_ids, copy=post)
+            except Exception as error:
+                done = set(error.broadcast_report.sent)
 
         A broadcast to many chats takes minutes (1 000 chats: at least 34 s). From a handler, run it with
         ``bot.run_in_background(bot.broadcast, user_ids, copy=post)`` so the handler returns at once.
@@ -1437,7 +1475,8 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
         if send is not None:
             self._check_kind(send, role="broadcast function")
         report = BroadcastReport()
-        token = _broadcasting.set(self)
+        scope = _BroadcastScope(self)
+        token = _broadcasting.set(scope)
         try:
             for chat_id in chat_ids:
                 retry = 0
@@ -1455,12 +1494,16 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
                             break
                         _sleep(delay)
                     except (TelegramError, TransportError) as exc:
-                        _record_failure(report, chat_id, exc)
+                        _record_failure(report, chat_id, exc, copying=copy is not None)
                         break
                     else:
                         report.sent.append(chat_id)
                         break
+        except BaseException as exc:
+            _attach_report(exc, report)
+            raise
         finally:
+            scope.active = False
             _broadcasting.reset(token)
         return report
 
@@ -1732,12 +1775,15 @@ class AsyncBot(_BotCore, _AsyncDispatcher, AsyncMethods, AsyncHandlers):
             report = await bot.broadcast(user_ids, send)
 
         From a handler, ``bot.run_in_background(bot.broadcast, user_ids, copy=post)`` runs it as a task of its own.
+        An exception that stops it, cancellation included, carries the report so far as ``broadcast_report``, so a
+        retry can skip chats that already got the message.
         """
         self._check_broadcast(send, copy)
         if send is not None:
             self._check_kind(send, role="broadcast function")
         report = BroadcastReport()
-        token = _broadcasting.set(self)
+        scope = _BroadcastScope(self)
+        token = _broadcasting.set(scope)
         try:
             for chat_id in chat_ids:
                 retry = 0
@@ -1755,12 +1801,16 @@ class AsyncBot(_BotCore, _AsyncDispatcher, AsyncMethods, AsyncHandlers):
                             break
                         await _async_sleep(delay)
                     except (TelegramError, TransportError) as exc:
-                        _record_failure(report, chat_id, exc)
+                        _record_failure(report, chat_id, exc, copying=copy is not None)
                         break
                     else:
                         report.sent.append(chat_id)
                         break
+        except BaseException as exc:
+            _attach_report(exc, report)
+            raise
         finally:
+            scope.active = False
             _broadcasting.reset(token)
         return report
 
