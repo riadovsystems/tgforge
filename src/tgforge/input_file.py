@@ -12,7 +12,9 @@ import io
 import mimetypes
 import os
 from pathlib import Path
-from typing import IO, Final
+from typing import IO, Final, cast
+
+from tgforge._checks import is_instance
 
 __all__ = ["InputFile"]
 
@@ -43,9 +45,14 @@ _TELEGRAM_TYPES: Final = {
     ".png": "image/png",
     ".gif": "image/gif",
 }
-for _extension, _type in _TELEGRAM_TYPES.items():
-    _MIME_TYPES.add_type(_type, _extension)
-del _extension, _type
+
+
+def _pin_telegram_types() -> None:
+    for extension, content_type in _TELEGRAM_TYPES.items():
+        _MIME_TYPES.add_type(content_type, extension)
+
+
+_pin_telegram_types()
 
 
 class InputFile:
@@ -100,7 +107,9 @@ class InputFile:
         elif callable(getattr(source, "read", None)):
             self._source = source
             name = getattr(source, "name", None)
-            default_name = Path(name).name if isinstance(name, str | os.PathLike) else None
+            default_name = (
+                Path(cast("str | os.PathLike[str]", name)).name if isinstance(name, str | os.PathLike) else None
+            )
         else:
             raise TypeError(
                 f"InputFile: expected a path, bytes or a binary file-like object, got {type(source).__name__}"
@@ -119,6 +128,6 @@ class InputFile:
         if isinstance(source, Path):
             return source.read_bytes()
         data = source.read()
-        if not isinstance(data, bytes | bytearray | memoryview):
+        if not is_instance(data, (bytes, bytearray, memoryview)):
             raise TypeError(f"InputFile {self.filename!r}: read() returned {type(data).__name__}, not bytes")
         return bytes(data)

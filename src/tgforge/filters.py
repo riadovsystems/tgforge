@@ -28,7 +28,7 @@ import threading
 import time
 from collections import OrderedDict
 from collections.abc import Awaitable, Callable, Sequence
-from typing import Any, Final, Literal, NamedTuple, Protocol, get_args
+from typing import Any, Final, Literal, NamedTuple, Protocol, cast, get_args
 
 from tgforge._generated.enums import MessageContent
 from tgforge._generated.handlers import CHAT_TYPE_PATHS, CHAT_TYPE_VALUES, KIND_FILTERS
@@ -55,20 +55,18 @@ class Check(NamedTuple):
     ``test``."""
 
 
-class Owner(Protocol):
-    """What a builder may ask of the bot it builds a filter for."""
+class Owner(NamedTuple):
+    """What a builder may ask of the bot it builds a filter for; the bot passes its own (DEC-124)."""
 
-    @property
-    def _is_async(self) -> bool: ...
-
-    def _bot_usernames(self) -> frozenset[str] | Awaitable[frozenset[str]]:
-        """The bot's usernames, lowercased, from one cached ``get_me()`` (awaitable on ``AsyncBot``; DEC-054)."""
-        ...
-
-    def _is_chat_admin(self, chat_id: int, user_id: int) -> bool | Awaitable[bool]:
-        """The user is the creator or an administrator of the chat, by ``get_chat_member()`` (awaitable on
-        ``AsyncBot``; DEC-057)."""
-        ...
+    name: str
+    """How errors name the bot: its class name (``Bot``, ``AsyncBot``)."""
+    is_async: bool
+    """The bot awaits checks (``AsyncBot``)."""
+    bot_usernames: Callable[[], frozenset[str] | Awaitable[frozenset[str]]]
+    """The bot's usernames, lowercased, from one cached ``get_me()`` (awaitable on ``AsyncBot``; DEC-054)."""
+    is_chat_admin: Callable[[int, int], bool | Awaitable[bool]]
+    """``(chat_id, user_id)``: the user is the creator or an administrator of the chat, by ``get_chat_member()``
+    (awaitable on ``AsyncBot``; DEC-057)."""
 
 
 Builder = Callable[[Owner, UpdateKind, Any], "Check | None"]
@@ -113,15 +111,17 @@ def _strings(name: str, value: object) -> tuple[str, ...]:
     if isinstance(value, str):
         values: tuple[object, ...] = (value,)
     elif isinstance(value, Sequence) and not isinstance(value, bytes | bytearray):
-        values = tuple(value)
+        values = tuple(cast("Sequence[object]", value))
         if not values:
             raise ValueError(f"{name}= is an empty list, which matches nothing; leave {name}= out to match all")
     else:
         raise TypeError(f"{name}= takes a string or a list of strings, not {type(value).__name__}")
+    strings: list[str] = []
     for item in values:
         if not isinstance(item, str):
             raise TypeError(f"{name}= takes a string or a list of strings, not a list with {type(item).__name__}")
-    return values  # type: ignore[return-value]  # every item checked above
+        strings.append(item)
+    return tuple(strings)
 
 
 def string_values(name: str, value: object, allowed: Sequence[str], where: str | None = None) -> frozenset[str]:
@@ -214,7 +214,7 @@ def _commands(owner: Owner, kind: UpdateKind, value: Any) -> Check:
         username = found[1]
         if not username:
             return True
-        usernames = owner._bot_usernames()
+        usernames = owner.bot_usernames()
         if isinstance(usernames, frozenset):
             return username in usernames
 
@@ -240,13 +240,19 @@ def _text(owner: Owner, kind: UpdateKind, value: Any) -> Check:
     return Check("text=", test)
 
 
+def _is_pattern(value: object) -> bool:
+    """``value`` is a compiled pattern (of ``str`` or of ``bytes``)."""
+    return isinstance(value, re.Pattern)
+
+
 def _patterns(value: object) -> tuple[re.Pattern[str], ...]:
     """One ``str`` or compiled ``re.Pattern[str]``, or a non-empty sequence of them, compiled (a ``str`` with no
     flags: inline flags such as ``(?i)`` or a compiled pattern carry them; DEC-055)."""
-    if isinstance(value, str | re.Pattern):
-        items: tuple[object, ...] = (value,)
+    items: tuple[object, ...]
+    if isinstance(value, str) or _is_pattern(value):
+        items = (value,)
     elif isinstance(value, Sequence) and not isinstance(value, bytes | bytearray):
-        items = tuple(value)
+        items = tuple(cast("Sequence[object]", value))
         if not items:
             raise ValueError("regexp= is an empty list, which matches nothing; leave regexp= out to match all")
     else:
@@ -255,10 +261,11 @@ def _patterns(value: object) -> tuple[re.Pattern[str], ...]:
         )
     patterns: list[re.Pattern[str]] = []
     for item in items:
-        if isinstance(item, re.Pattern):
-            if not isinstance(item.pattern, str):
+        if _is_pattern(item):
+            compiled = cast("re.Pattern[Any]", item)  # of str or of bytes, told apart by its pattern
+            if not isinstance(compiled.pattern, str):
                 raise TypeError(f"regexp={item!r} is a bytes pattern; the message text is a str")
-            patterns.append(item)
+            patterns.append(compiled)
         elif isinstance(item, str):
             try:
                 patterns.append(re.compile(item))
@@ -393,7 +400,7 @@ def _admin_only(owner: Owner, kind: UpdateKind, value: Any) -> Check | None:
         target = _admin_target(payload)
         if isinstance(target, bool):
             return target
-        return owner._is_chat_admin(*target)
+        return owner.is_chat_admin(*target)
 
     return Check("admin_only=", test)
 
@@ -403,9 +410,9 @@ def _func(owner: Owner, kind: UpdateKind, value: Any) -> Check:
     """Any callable of the payload (DEC-052): a plain ``def`` on ``Bot``, ``def`` or ``async def`` on ``AsyncBot``."""
     if not callable(value):
         raise TypeError(f"func= must be a callable taking the payload, not {type(value).__name__}")
-    if not owner._is_async and is_async(value):
+    if not owner.is_async and is_async(value):
         raise TypeError(
-            f"func={qualified_name(value)} is an async def, but {type(owner).__name__} takes plain def filters "
+            f"func={qualified_name(value)} is an async def, but {owner.name} takes plain def filters "
             "(its result would be a coroutine, always true); make it a plain def or use AsyncBot"
         )
     return Check(f"func={qualified_name(value)}", value)

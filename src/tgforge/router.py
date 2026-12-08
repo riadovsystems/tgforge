@@ -24,13 +24,14 @@ silently missing from a bot that included the router earlier.
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
-from typing import Any, NamedTuple
+from collections.abc import Callable
+from typing import Any, Final, NamedTuple, NoReturn
 
+from tgforge._checks import is_instance
 from tgforge._generated.handlers import RouterHandlers
 from tgforge._generated.updates import UPDATE_KIND_TYPES, UpdateKind
-from tgforge.dispatcher import _check_arity
-from tgforge.filters import build_checks
+from tgforge.dispatcher import check_arity
+from tgforge.filters import Owner, build_checks
 
 __all__ = ["Router"]
 
@@ -43,19 +44,12 @@ class _Registration(NamedTuple):
     handler: Callable[..., Any]
 
 
-class _AnyFlavour:
-    """The owner a router checks filter values with: both kinds of ``func=`` pass, the bot checks them at include."""
-
-    _is_async = True
-
-    def _bot_usernames(self) -> frozenset[str] | Awaitable[frozenset[str]]:  # pragma: no cover - checks are not run
-        raise RuntimeError("a router's filters run only on the bot that includes it")
-
-    def _is_chat_admin(self, chat_id: int, user_id: int) -> bool | Awaitable[bool]:  # pragma: no cover - as above
-        raise RuntimeError("a router's filters run only on the bot that includes it")
+def _not_run(*_: int) -> NoReturn:  # pragma: no cover - a router's checks are not run
+    raise RuntimeError("a router's filters run only on the bot that includes it")
 
 
-_ANY_FLAVOUR = _AnyFlavour()
+_ANY_FLAVOUR: Final = Owner("Router", True, _not_run, _not_run)
+"""The owner a router checks filter values with: both kinds of ``func=`` pass, the bot checks them at include."""
 
 
 class Router(RouterHandlers):
@@ -83,7 +77,7 @@ class Router(RouterHandlers):
         def register(handler: Callable[..., Any]) -> Callable[..., Any]:
             if not callable(handler):
                 raise TypeError(f"on_{kind} decorates a function, not {type(handler).__name__}")
-            _check_arity(handler, payload)
+            check_arity(handler, payload)
             self._check_open()
             self._registrations.append(_Registration(kind, dict(filters), handler))
             return handler
@@ -97,7 +91,7 @@ class Router(RouterHandlers):
         router that includes it, is a cycle (``ValueError``); so is a router already in this one, directly or inside
         another router. ``router`` takes no new handlers afterwards; neither does this router once it is included.
         """
-        if not isinstance(router, Router):
+        if not is_instance(router, Router):
             raise TypeError(f"include takes a Router, not {type(router).__name__}")
         tree = router._tree()
         if self in tree:

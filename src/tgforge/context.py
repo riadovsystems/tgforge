@@ -37,7 +37,7 @@ from typing import TYPE_CHECKING, Any, Generic, TypeVar
 if TYPE_CHECKING:
     from tgforge._generated.types import Chat, Message, Update, User
     from tgforge.bot import AsyncBot, Bot
-    from tgforge.state._session import _Session
+    from tgforge.state._session import Session
 
 __all__ = ["Context"]
 
@@ -74,7 +74,7 @@ class Context(Generic[_BotT]):
         self._user = user
         self._chat = chat
         self._album = album
-        self._session: _Session | None = None  # set by the dispatcher (DEC-076)
+        self._session: Session | None = None  # set by the dispatcher (DEC-076)
 
     @property
     def bot(self) -> _BotT:
@@ -148,7 +148,7 @@ class Context(Generic[_BotT]):
         ``float``, ``bool``, ``None``); anything else is a ``TypeError`` at the save."""
         return self._require_session().data
 
-    def _require_session(self) -> _Session:
+    def _require_session(self) -> Session:
         if self._session is None:
             raise RuntimeError("this Context has no state: only a Context the bot passes to a handler has one")
         return self._session

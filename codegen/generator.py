@@ -1011,9 +1011,9 @@ def _render_method(
             code += ["        params = {\n", *(f"            {entry},\n" for entry in entries), "        }\n"]
         if split is not None:
             code.append(f"        if {SPLIT_PARAMETER}:\n")
-            split_call = f"{awaited}self.{SPLIT_CALL}({string_literal(method.name)}, _drop_none(params))"
+            split_call = f"{awaited}self.{SPLIT_CALL}({string_literal(method.name)}, drop_none(params))"
             code.append(f"            return {split_call}\n")
-        code.append(f"        return {call}({string_literal(method.name)}, _drop_none(params), {returns})\n")
+        code.append(f"        return {call}({string_literal(method.name)}, drop_none(params), {returns})\n")
     else:
         code.append(f"        return {call}({string_literal(method.name)}, {{}}, {returns})\n")
     if max(len(line) for part in [stubs, *code] for line in part.splitlines()) > LINE_LENGTH:
@@ -1458,7 +1458,7 @@ def _render_methods(spec: Spec, plans: list[ShortcutPlan]) -> str:
         "\n",
         f'__all__ = ["{METHODS_CLASS}", "{ASYNC_METHODS_CLASS}"]\n',
         "\n\n",
-        "def _drop_none(params: dict[str, Any]) -> dict[str, Any]:\n",
+        "def drop_none(params: dict[str, Any]) -> dict[str, Any]:\n",
         docstring("The request parameters without the ones left at ``None``.", indent=4),
         "    return {key: value for key, value in params.items() if value is not None}\n",
         "\n\n",

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import inspect
-from typing import Any, TypeGuard
+from typing import Any, TypeGuard, cast
 
 from tgforge.state._record import Record, dump_record, load_record
 from tgforge.state._storage import AsyncStorage, Storage
@@ -17,7 +17,7 @@ __all__ = ["AsyncStateHandle", "StateHandle"]
 _METHODS = ("get", "set", "delete")
 
 
-def _check_state(state: object) -> None:
+def check_state(state: object) -> None:
     if state is not None and not isinstance(state, str):
         raise TypeError(f"a state must be a str (a StrEnum member works) or None, not {type(state).__name__}")
 
@@ -27,7 +27,7 @@ def _check_data(data: object) -> None:
         raise TypeError(f"state data must be a dict, not {type(data).__name__}")
 
 
-def _is_empty(record: Record) -> bool:
+def is_empty(record: Record) -> bool:
     """Whether ``record`` holds nothing: it is deleted instead of written, so it reads back the same."""
     return not record.state and not record.data and record.step is None and not record.extra
 
@@ -58,7 +58,7 @@ class StateHandle:
         return Record() if raw is None else load_record(raw)
 
     def _save(self, record: Record) -> None:
-        if _is_empty(record):
+        if is_empty(record):
             self._storage.delete(self._key)
         else:
             self._storage.set(self._key, dump_record(record))
@@ -69,7 +69,7 @@ class StateHandle:
 
     def set(self, state: str | None, /) -> None:
         """Set the state (``None`` or ``""`` clears it); the data is kept."""
-        _check_state(state)
+        check_state(state)
         record = self._load()
         record.state = state or None
         self._save(record)
@@ -117,7 +117,7 @@ class AsyncStateHandle:
         return Record() if raw is None else load_record(raw)
 
     async def _save(self, record: Record) -> None:
-        if _is_empty(record):
+        if is_empty(record):
             await self._storage.delete(self._key)
         else:
             await self._storage.set(self._key, dump_record(record))
@@ -128,7 +128,7 @@ class AsyncStateHandle:
 
     async def set(self, state: str | None, /) -> None:
         """Set the state (``None`` or ``""`` clears it); the data is kept."""
-        _check_state(state)
+        check_state(state)
         record = await self._load()
         record.state = state or None
         await self._save(record)
@@ -173,32 +173,33 @@ def _is_async_storage(storage: object) -> TypeGuard[AsyncStorage]:
     return all(coroutines)
 
 
-def _sync_storage(storage: object) -> Storage:
+def sync_storage(storage: object) -> Storage:
     """``storage=`` of ``Bot``: a sync ``Storage``; an ``AsyncStorage`` is a ``TypeError`` (DEC-071)."""
     if _is_async_storage(storage):
         raise TypeError(
             f"Bot takes a sync storage, and {type(storage).__name__} is an AsyncStorage: use AsyncBot with it, "
             "or a sync storage with Bot"
         )
-    return storage  # type: ignore[return-value]
+    return cast("Storage", storage)  # get, set and delete are there and are not coroutines
 
 
-class _DirectStorage:
+class DirectStorage:
     """A non-blocking sync storage called in the event loop's thread (DEC-071)."""
 
-    __slots__ = ("_storage",)
+    __slots__ = ("storage",)
 
     def __init__(self, storage: Storage) -> None:
-        self._storage = storage
+        self.storage = storage
+        """The sync storage it calls (a session reads it directly, DEC-076)."""
 
     async def get(self, key: str, /) -> bytes | None:
-        return self._storage.get(key)
+        return self.storage.get(key)
 
     async def set(self, key: str, value: bytes, /) -> None:
-        self._storage.set(key, value)
+        self.storage.set(key, value)
 
     async def delete(self, key: str, /) -> None:
-        self._storage.delete(key)
+        self.storage.delete(key)
 
 
 class _ThreadedStorage:
@@ -220,12 +221,12 @@ class _ThreadedStorage:
         await asyncio.to_thread(self._storage.delete, key)
 
 
-def _async_storage(storage: object) -> AsyncStorage:
+def async_storage(storage: object) -> AsyncStorage:
     """``storage=`` of ``AsyncBot`` as an ``AsyncStorage``: itself, or a sync storage called directly when it declares
     ``nonblocking = True`` and in a worker thread otherwise (DEC-071)."""
     if _is_async_storage(storage):
         return storage
-    sync: Storage = storage  # type: ignore[assignment]
+    sync = cast("Storage", storage)  # get, set and delete are there and are not coroutines
     if getattr(storage, "nonblocking", False):
-        return _DirectStorage(sync)
+        return DirectStorage(sync)
     return _ThreadedStorage(sync)

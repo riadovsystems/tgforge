@@ -20,7 +20,7 @@ import logging
 import re
 import threading
 from collections.abc import Callable
-from typing import Any, ClassVar, Final
+from typing import Any, ClassVar, Final, cast
 from urllib.parse import quote
 
 import httpx
@@ -149,7 +149,8 @@ def _redact_exception(exc: BaseException, redact: Callable[[str], str]) -> None:
         current.args = tuple(redact(a) if isinstance(a, str) else a for a in current.args)
         notes = getattr(current, "__notes__", None)
         if isinstance(notes, list):
-            current.__notes__ = [redact(n) if isinstance(n, str) else n for n in notes]
+            redacted = [redact(n) if isinstance(n, str) else n for n in cast("list[object]", notes)]
+            current.__notes__ = cast("list[str]", redacted)  # add_note() adds str; anything else stays as it was
         if isinstance(current, OSError):  # str() reads these attributes, not args
             for name in ("strerror", "filename", "filename2"):
                 value = getattr(current, name)
@@ -159,7 +160,7 @@ def _redact_exception(exc: BaseException, redact: Callable[[str], str]) -> None:
             _redact_request(current, redact)
         pending.extend(linked for linked in (current.__cause__, current.__context__) if linked is not None)
         if isinstance(current, BaseExceptionGroup):
-            pending.extend(current.exceptions)
+            pending.extend(cast("BaseExceptionGroup[BaseException]", current).exceptions)
 
 
 def _redact_request(exc: httpx.HTTPError, redact: Callable[[str], str]) -> None:

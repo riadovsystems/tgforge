@@ -7,7 +7,7 @@ reads back unchanged is not written.
 
 An update holds the per-key lock of its key (DEC-072, DEC-078) from the session's first read to the end of its
 dispatch, write-back included: on ``Bot`` taken by that read, on ``AsyncBot`` awaited before a ``context`` or the
-session is handed to a function (a property cannot await). The dispatcher calls :meth:`_Session.release` at the end;
+session is handed to a function (a property cannot await). The dispatcher calls :meth:`Session.release` at the end;
 from then on the session is finished and ``context.state`` / ``context.data`` raise ``RuntimeError`` (DEC-078): nothing
 would be saved, and a read would take a lock nobody releases.
 """
@@ -17,7 +17,7 @@ from __future__ import annotations
 import threading
 from typing import Any
 
-from tgforge.state._handle import _check_state, _DirectStorage, _is_empty
+from tgforge.state._handle import DirectStorage, check_state, is_empty
 from tgforge.state._lock import AsyncKeyLocks, SyncKeyLocks
 from tgforge.state._record import Record, dump_record, load_record
 from tgforge.state._storage import AsyncStorage, Storage
@@ -25,7 +25,7 @@ from tgforge.state._storage import AsyncStorage, Storage
 __all__: list[str] = []
 
 
-class _Session:
+class Session:
     """The state record of one update's author (DEC-068), loaded at most once; ``key`` is ``None`` without one."""
 
     __slots__ = ("_before", "_done", "_locked", "_locks", "_record", "key", "kind")
@@ -54,9 +54,10 @@ class _Session:
                 "handling of an update"
             )
 
-    def _loaded(self, raw: bytes | None) -> None:
-        self._record = Record() if raw is None else load_record(raw)
-        self._before = dump_record(self._record)
+    def _loaded(self, raw: bytes | None) -> Record:
+        record = self._record = Record() if raw is None else load_record(raw)
+        self._before = dump_record(record)
+        return record
 
     def _require_key(self, name: str) -> str:
         """The key, or a ``RuntimeError`` naming the update's kind when it has none (DEC-070)."""
@@ -77,7 +78,7 @@ class _Session:
 
     @state.setter
     def state(self, value: str | None) -> None:
-        _check_state(value)
+        check_state(value)
         self._get("state").state = value or None
 
     @property
@@ -96,10 +97,10 @@ class _Session:
         if after == self._before:
             return None
         self._before = after
-        return key, (None if _is_empty(record) else after)
+        return key, (None if is_empty(record) else after)
 
 
-class SyncSession(_Session):
+class SyncSession(Session):
     """The session of a ``Bot`` update: read from the storage the first time ``context.state`` / ``context.data`` is
     used."""
 
@@ -123,7 +124,8 @@ class SyncSession(_Session):
         if record is None:
             with self._guard:
                 self._check_live(name)
-                if self._record is None:
+                record = self._record
+                if record is None:
                     key = self._require_key(name)
                     if not self._locked:  # a failed read keeps the lock: trying again must not wait for itself
                         self._locked = True  # before the wait: an interrupt after it is released by release()
@@ -132,9 +134,8 @@ class SyncSession(_Session):
                         except BaseException:
                             self._locked = False  # acquire() left nothing held
                             raise
-                    self._loaded(self._storage.get(key))
-                record = self._record
-        return record  # type: ignore[return-value]
+                    record = self._loaded(self._storage.get(key))
+        return record
 
     def save(self) -> None:
         write = self._write()
@@ -147,7 +148,7 @@ class SyncSession(_Session):
             self._storage.set(key, value)
 
 
-class AsyncSession(_Session):
+class AsyncSession(Session):
     """The session of an ``AsyncBot`` update (DEC-076).
 
     Over a non-blocking sync storage (``MemoryStorage``, ``nonblocking = True``) it is read lazily, like on ``Bot``, the
@@ -165,7 +166,7 @@ class AsyncSession(_Session):
         super().__init__(locks, kind, key)
         self._async_locks = locks
         self._storage = storage
-        self._direct = storage._storage if isinstance(storage, _DirectStorage) else None
+        self._direct = storage.storage if isinstance(storage, DirectStorage) else None
         self._read = False  # load() was tried: a failed read is not repeated for the error handler
 
     async def lock(self) -> None:
@@ -197,9 +198,8 @@ class AsyncSession(_Session):
                     f"ctx.{name} is not available: the state of this update could not be read from the storage "
                     "(or ctx is used outside the handling of its update)"
                 )
-            self._loaded(self._direct.get(key))
-            record = self._record
-        return record  # type: ignore[return-value]
+            record = self._loaded(self._direct.get(key))
+        return record
 
     async def save(self) -> None:
         write = self._write()

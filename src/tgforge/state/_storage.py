@@ -51,7 +51,7 @@ class AsyncStorage(Protocol):
         ...
 
 
-def _check_ttl(ttl: object) -> float | None:
+def check_ttl(ttl: object) -> float | None:
     """Validate a storage's ``ttl=`` option: ``None`` (no expiry) or a positive, finite number of seconds."""
     if ttl is None:
         return None
@@ -62,11 +62,11 @@ def _check_ttl(ttl: object) -> float | None:
     return float(ttl)
 
 
-def _check_key(key: object) -> None:
+def check_key(key: object) -> None:
     if not isinstance(key, str):
         raise TypeError(f"a storage key must be str, not {type(key).__name__}")
 
 
-def _check_value(value: object) -> None:
+def check_value(value: object) -> None:
     if not isinstance(value, bytes):
         raise TypeError(f"a storage record must be bytes, not {type(value).__name__}")

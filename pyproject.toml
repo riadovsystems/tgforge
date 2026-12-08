@@ -66,6 +66,8 @@ select = ["E", "F", "I", "UP", "B", "S"]
 "tests/*" = ["S101"]
 
 [tool.pyright]
-include = ["src"]
-strict = ["src"]
+include = ["src", "tests/typecheck"]
+strict = ["src", "tests/typecheck"]
 pythonVersion = "3.11"
+enableTypeIgnoreComments = false
+reportUnnecessaryTypeIgnoreComment = "error"

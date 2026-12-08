@@ -111,7 +111,7 @@ from tgforge.input_file import InputFile
 __all__ = ["Methods", "AsyncMethods"]
 
 
-def _drop_none(params: dict[str, Any]) -> dict[str, Any]:
+def drop_none(params: dict[str, Any]) -> dict[str, Any]:
     """The request parameters without the ones left at ``None``."""
     return {key: value for key, value in params.items() if value is not None}
 
@@ -377,7 +377,7 @@ class Methods:
         https://core.telegram.org/bots/api#getupdates
         """
         params = {"offset": offset, "limit": limit, "timeout": timeout, "allowed_updates": allowed_updates}
-        return self._call("getUpdates", _drop_none(params), list[Update])
+        return self._call("getUpdates", drop_none(params), list[Update])
 
     def set_webhook(
         self,
@@ -437,7 +437,7 @@ class Methods:
             "drop_pending_updates": drop_pending_updates,
             "secret_token": secret_token,
         }
-        return self._call("setWebhook", _drop_none(params), Literal[True])
+        return self._call("setWebhook", drop_none(params), Literal[True])
 
     def delete_webhook(self, *, drop_pending_updates: bool | None = None) -> Literal[True]:
         """Use this method to remove webhook integration if you decide to switch back to getUpdates. Returns True on
@@ -449,7 +449,7 @@ class Methods:
         https://core.telegram.org/bots/api#deletewebhook
         """
         params = {"drop_pending_updates": drop_pending_updates}
-        return self._call("deleteWebhook", _drop_none(params), Literal[True])
+        return self._call("deleteWebhook", drop_none(params), Literal[True])
 
     def get_webhook_info(self) -> WebhookInfo:
         """Use this method to get the current webhook status. Requires no parameters. On success, returns a WebhookInfo
@@ -633,8 +633,8 @@ class Methods:
             "reply_markup": reply_markup,
         }
         if split:
-            return self._call_split("sendMessage", _drop_none(params))
-        return self._call("sendMessage", _drop_none(params), Message)
+            return self._call_split("sendMessage", drop_none(params))
+        return self._call("sendMessage", drop_none(params), Message)
 
     def forward_message(
         self,
@@ -685,7 +685,7 @@ class Methods:
             "suggested_post_parameters": suggested_post_parameters,
             "message_id": message_id,
         }
-        return self._call("forwardMessage", _drop_none(params), Message)
+        return self._call("forwardMessage", drop_none(params), Message)
 
     def forward_messages(
         self,
@@ -727,7 +727,7 @@ class Methods:
             "disable_notification": disable_notification,
             "protect_content": protect_content,
         }
-        return self._call("forwardMessages", _drop_none(params), list[MessageId])
+        return self._call("forwardMessages", drop_none(params), list[MessageId])
 
     def copy_message(
         self,
@@ -809,7 +809,7 @@ class Methods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
-        return self._call("copyMessage", _drop_none(params), MessageId)
+        return self._call("copyMessage", drop_none(params), MessageId)
 
     def copy_messages(
         self,
@@ -857,7 +857,7 @@ class Methods:
             "protect_content": protect_content,
             "remove_caption": remove_caption,
         }
-        return self._call("copyMessages", _drop_none(params), list[MessageId])
+        return self._call("copyMessages", drop_none(params), list[MessageId])
 
     @overload
     def send_photo(
@@ -1022,8 +1022,8 @@ class Methods:
             "reply_markup": reply_markup,
         }
         if split:
-            return self._call_split("sendPhoto", _drop_none(params))
-        return self._call("sendPhoto", _drop_none(params), Message)
+            return self._call_split("sendPhoto", drop_none(params))
+        return self._call("sendPhoto", drop_none(params), Message)
 
     @overload
     def send_live_photo(
@@ -1197,8 +1197,8 @@ class Methods:
             "reply_markup": reply_markup,
         }
         if split:
-            return self._call_split("sendLivePhoto", _drop_none(params))
-        return self._call("sendLivePhoto", _drop_none(params), Message)
+            return self._call_split("sendLivePhoto", drop_none(params))
+        return self._call("sendLivePhoto", drop_none(params), Message)
 
     @overload
     def send_audio(
@@ -1382,8 +1382,8 @@ class Methods:
             "reply_markup": reply_markup,
         }
         if split:
-            return self._call_split("sendAudio", _drop_none(params))
-        return self._call("sendAudio", _drop_none(params), Message)
+            return self._call_split("sendAudio", drop_none(params))
+        return self._call("sendAudio", drop_none(params), Message)
 
     @overload
     def send_document(
@@ -1555,8 +1555,8 @@ class Methods:
             "reply_markup": reply_markup,
         }
         if split:
-            return self._call_split("sendDocument", _drop_none(params))
-        return self._call("sendDocument", _drop_none(params), Message)
+            return self._call_split("sendDocument", drop_none(params))
+        return self._call("sendDocument", drop_none(params), Message)
 
     @overload
     def send_video(
@@ -1772,8 +1772,8 @@ class Methods:
             "reply_markup": reply_markup,
         }
         if split:
-            return self._call_split("sendVideo", _drop_none(params))
-        return self._call("sendVideo", _drop_none(params), Message)
+            return self._call_split("sendVideo", drop_none(params))
+        return self._call("sendVideo", drop_none(params), Message)
 
     @overload
     def send_animation(
@@ -1969,8 +1969,8 @@ class Methods:
             "reply_markup": reply_markup,
         }
         if split:
-            return self._call_split("sendAnimation", _drop_none(params))
-        return self._call("sendAnimation", _drop_none(params), Message)
+            return self._call_split("sendAnimation", drop_none(params))
+        return self._call("sendAnimation", drop_none(params), Message)
 
     @overload
     def send_voice(
@@ -2131,8 +2131,8 @@ class Methods:
             "reply_markup": reply_markup,
         }
         if split:
-            return self._call_split("sendVoice", _drop_none(params))
-        return self._call("sendVoice", _drop_none(params), Message)
+            return self._call_split("sendVoice", drop_none(params))
+        return self._call("sendVoice", drop_none(params), Message)
 
     def send_video_note(
         self,
@@ -2213,7 +2213,7 @@ class Methods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
-        return self._call("sendVideoNote", _drop_none(params), Message)
+        return self._call("sendVideoNote", drop_none(params), Message)
 
     @overload
     def send_widget(
@@ -2383,8 +2383,8 @@ class Methods:
             "reply_markup": reply_markup,
         }
         if split:
-            return self._call_split("sendWidget", _drop_none(params))
-        return self._call("sendWidget", _drop_none(params), Message)
+            return self._call_split("sendWidget", drop_none(params))
+        return self._call("sendWidget", drop_none(params), Message)
 
     @overload
     def send_shared_widget(
@@ -2518,8 +2518,8 @@ class Methods:
             "reply_markup": reply_markup,
         }
         if split:
-            return self._call_split("sendSharedWidget", _drop_none(params))
-        return self._call("sendSharedWidget", _drop_none(params), Message)
+            return self._call_split("sendSharedWidget", drop_none(params))
+        return self._call("sendSharedWidget", drop_none(params), Message)
 
     @overload
     def send_paid_media(
@@ -2674,8 +2674,8 @@ class Methods:
             "reply_markup": reply_markup,
         }
         if split:
-            return self._call_split("sendPaidMedia", _drop_none(params))
-        return self._call("sendPaidMedia", _drop_none(params), Message)
+            return self._call_split("sendPaidMedia", drop_none(params))
+        return self._call("sendPaidMedia", drop_none(params), Message)
 
     def send_media_group(
         self,
@@ -2728,7 +2728,7 @@ class Methods:
             "message_effect_id": message_effect_id,
             "reply_parameters": reply_parameters,
         }
-        return self._call("sendMediaGroup", _drop_none(params), list[Message])
+        return self._call("sendMediaGroup", drop_none(params), list[Message])
 
     def send_location(
         self,
@@ -2811,7 +2811,7 @@ class Methods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
-        return self._call("sendLocation", _drop_none(params), Message)
+        return self._call("sendLocation", drop_none(params), Message)
 
     def send_venue(
         self,
@@ -2897,7 +2897,7 @@ class Methods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
-        return self._call("sendVenue", _drop_none(params), Message)
+        return self._call("sendVenue", drop_none(params), Message)
 
     def send_contact(
         self,
@@ -2970,7 +2970,7 @@ class Methods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
-        return self._call("sendContact", _drop_none(params), Message)
+        return self._call("sendContact", drop_none(params), Message)
 
     def send_poll(
         self,
@@ -3110,7 +3110,7 @@ class Methods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
-        return self._call("sendPoll", _drop_none(params), Message)
+        return self._call("sendPoll", drop_none(params), Message)
 
     def send_checklist(
         self,
@@ -3150,7 +3150,7 @@ class Methods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
-        return self._call("sendChecklist", _drop_none(params), Message)
+        return self._call("sendChecklist", drop_none(params), Message)
 
     def send_dice(
         self,
@@ -3213,7 +3213,7 @@ class Methods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
-        return self._call("sendDice", _drop_none(params), Message)
+        return self._call("sendDice", drop_none(params), Message)
 
     def send_message_draft(
         self,
@@ -3259,7 +3259,7 @@ class Methods:
             "can_stop": can_stop,
             "keep_on_stop": keep_on_stop,
         }
-        return self._call("sendMessageDraft", _drop_none(params), Literal[True])
+        return self._call("sendMessageDraft", drop_none(params), Literal[True])
 
     def send_chat_action(
         self,
@@ -3300,7 +3300,7 @@ class Methods:
             "message_thread_id": message_thread_id,
             "action": action,
         }
-        return self._call("sendChatAction", _drop_none(params), Literal[True])
+        return self._call("sendChatAction", drop_none(params), Literal[True])
 
     def set_message_reaction(
         self,
@@ -3328,7 +3328,7 @@ class Methods:
         https://core.telegram.org/bots/api#setmessagereaction
         """
         params = {"chat_id": chat_id, "message_id": message_id, "reaction": reaction, "is_big": is_big}
-        return self._call("setMessageReaction", _drop_none(params), Literal[True])
+        return self._call("setMessageReaction", drop_none(params), Literal[True])
 
     def get_user_profile_photos(
         self, user_id: int, *, offset: int | None = None, limit: int | None = None
@@ -3344,7 +3344,7 @@ class Methods:
         https://core.telegram.org/bots/api#getuserprofilephotos
         """
         params = {"user_id": user_id, "offset": offset, "limit": limit}
-        return self._call("getUserProfilePhotos", _drop_none(params), UserProfilePhotos)
+        return self._call("getUserProfilePhotos", drop_none(params), UserProfilePhotos)
 
     def get_user_profile_audios(
         self, user_id: int, *, offset: int | None = None, limit: int | None = None
@@ -3360,7 +3360,7 @@ class Methods:
         https://core.telegram.org/bots/api#getuserprofileaudios
         """
         params = {"user_id": user_id, "offset": offset, "limit": limit}
-        return self._call("getUserProfileAudios", _drop_none(params), UserProfileAudios)
+        return self._call("getUserProfileAudios", drop_none(params), UserProfileAudios)
 
     def set_user_emoji_status(
         self,
@@ -3385,7 +3385,7 @@ class Methods:
             "emoji_status_custom_emoji_id": emoji_status_custom_emoji_id,
             "emoji_status_expiration_date": emoji_status_expiration_date,
         }
-        return self._call("setUserEmojiStatus", _drop_none(params), Literal[True])
+        return self._call("setUserEmojiStatus", drop_none(params), Literal[True])
 
     def get_file(self, file_id: str) -> File:
         """Use this method to get basic information about a file and prepare it for downloading. For the moment, bots
@@ -3403,7 +3403,7 @@ class Methods:
         https://core.telegram.org/bots/api#getfile
         """
         params = {"file_id": file_id}
-        return self._call("getFile", _drop_none(params), File)
+        return self._call("getFile", drop_none(params), File)
 
     def ban_chat_member(
         self, chat_id: int | str, user_id: int, *, until_date: int | None = None, revoke_messages: bool | None = None
@@ -3427,7 +3427,7 @@ class Methods:
         https://core.telegram.org/bots/api#banchatmember
         """
         params = {"chat_id": chat_id, "user_id": user_id, "until_date": until_date, "revoke_messages": revoke_messages}
-        return self._call("banChatMember", _drop_none(params), Literal[True])
+        return self._call("banChatMember", drop_none(params), Literal[True])
 
     def unban_chat_member(
         self, chat_id: int | str, user_id: int, *, only_if_banned: bool | None = None
@@ -3447,7 +3447,7 @@ class Methods:
         https://core.telegram.org/bots/api#unbanchatmember
         """
         params = {"chat_id": chat_id, "user_id": user_id, "only_if_banned": only_if_banned}
-        return self._call("unbanChatMember", _drop_none(params), Literal[True])
+        return self._call("unbanChatMember", drop_none(params), Literal[True])
 
     def restrict_chat_member(
         self,
@@ -3483,7 +3483,7 @@ class Methods:
             "use_independent_chat_permissions": use_independent_chat_permissions,
             "until_date": until_date,
         }
-        return self._call("restrictChatMember", _drop_none(params), Literal[True])
+        return self._call("restrictChatMember", drop_none(params), Literal[True])
 
     def promote_chat_member(
         self,
@@ -3572,7 +3572,7 @@ class Methods:
             "can_manage_tags": can_manage_tags,
             "can_send_welcome_messages": can_send_welcome_messages,
         }
-        return self._call("promoteChatMember", _drop_none(params), Literal[True])
+        return self._call("promoteChatMember", drop_none(params), Literal[True])
 
     def set_chat_administrator_custom_title(self, chat_id: int | str, user_id: int, custom_title: str) -> Literal[True]:
         """Use this method to set a custom title for an administrator in a supergroup promoted by the bot. Returns True
@@ -3586,7 +3586,7 @@ class Methods:
         https://core.telegram.org/bots/api#setchatadministratorcustomtitle
         """
         params = {"chat_id": chat_id, "user_id": user_id, "custom_title": custom_title}
-        return self._call("setChatAdministratorCustomTitle", _drop_none(params), Literal[True])
+        return self._call("setChatAdministratorCustomTitle", drop_none(params), Literal[True])
 
     def set_chat_member_tag(self, chat_id: int | str, user_id: int, *, tag: str | None = None) -> Literal[True]:
         """Use this method to set a tag for a regular member in a group or a supergroup. The bot must be an
@@ -3601,7 +3601,7 @@ class Methods:
         https://core.telegram.org/bots/api#setchatmembertag
         """
         params = {"chat_id": chat_id, "user_id": user_id, "tag": tag}
-        return self._call("setChatMemberTag", _drop_none(params), Literal[True])
+        return self._call("setChatMemberTag", drop_none(params), Literal[True])
 
     def ban_chat_sender_chat(self, chat_id: int | str, sender_chat_id: int) -> Literal[True]:
         """Use this method to ban a channel chat in a supergroup or a channel. Until the chat is unbanned, the owner of
@@ -3616,7 +3616,7 @@ class Methods:
         https://core.telegram.org/bots/api#banchatsenderchat
         """
         params = {"chat_id": chat_id, "sender_chat_id": sender_chat_id}
-        return self._call("banChatSenderChat", _drop_none(params), Literal[True])
+        return self._call("banChatSenderChat", drop_none(params), Literal[True])
 
     def unban_chat_sender_chat(self, chat_id: int | str, sender_chat_id: int) -> Literal[True]:
         """Use this method to unban a previously banned channel chat in a supergroup or channel. The bot must be an
@@ -3629,7 +3629,7 @@ class Methods:
         https://core.telegram.org/bots/api#unbanchatsenderchat
         """
         params = {"chat_id": chat_id, "sender_chat_id": sender_chat_id}
-        return self._call("unbanChatSenderChat", _drop_none(params), Literal[True])
+        return self._call("unbanChatSenderChat", drop_none(params), Literal[True])
 
     def set_chat_permissions(
         self, chat_id: int | str, permissions: ChatPermissions, *, use_independent_chat_permissions: bool | None = None
@@ -3653,7 +3653,7 @@ class Methods:
             "permissions": permissions,
             "use_independent_chat_permissions": use_independent_chat_permissions,
         }
-        return self._call("setChatPermissions", _drop_none(params), Literal[True])
+        return self._call("setChatPermissions", drop_none(params), Literal[True])
 
     def export_chat_invite_link(self, chat_id: int | str) -> str:
         """Use this method to generate a new primary invite link for a chat; any previously generated primary link is
@@ -3671,7 +3671,7 @@ class Methods:
         https://core.telegram.org/bots/api#exportchatinvitelink
         """
         params = {"chat_id": chat_id}
-        return self._call("exportChatInviteLink", _drop_none(params), str)
+        return self._call("exportChatInviteLink", drop_none(params), str)
 
     def create_chat_invite_link(
         self,
@@ -3704,7 +3704,7 @@ class Methods:
             "member_limit": member_limit,
             "creates_join_request": creates_join_request,
         }
-        return self._call("createChatInviteLink", _drop_none(params), ChatInviteLink)
+        return self._call("createChatInviteLink", drop_none(params), ChatInviteLink)
 
     def edit_chat_invite_link(
         self,
@@ -3740,7 +3740,7 @@ class Methods:
             "member_limit": member_limit,
             "creates_join_request": creates_join_request,
         }
-        return self._call("editChatInviteLink", _drop_none(params), ChatInviteLink)
+        return self._call("editChatInviteLink", drop_none(params), ChatInviteLink)
 
     def create_chat_subscription_invite_link(
         self, chat_id: int | str, subscription_period: int, subscription_price: int, *, name: str | None = None
@@ -3766,7 +3766,7 @@ class Methods:
             "subscription_period": subscription_period,
             "subscription_price": subscription_price,
         }
-        return self._call("createChatSubscriptionInviteLink", _drop_none(params), ChatInviteLink)
+        return self._call("createChatSubscriptionInviteLink", drop_none(params), ChatInviteLink)
 
     def edit_chat_subscription_invite_link(
         self, chat_id: int | str, invite_link: str, *, name: str | None = None
@@ -3782,7 +3782,7 @@ class Methods:
         https://core.telegram.org/bots/api#editchatsubscriptioninvitelink
         """
         params = {"chat_id": chat_id, "invite_link": invite_link, "name": name}
-        return self._call("editChatSubscriptionInviteLink", _drop_none(params), ChatInviteLink)
+        return self._call("editChatSubscriptionInviteLink", drop_none(params), ChatInviteLink)
 
     def revoke_chat_invite_link(self, chat_id: int | str, invite_link: str) -> ChatInviteLink:
         """Use this method to revoke an invite link created by the bot. If the primary link is revoked, a new link is
@@ -3796,7 +3796,7 @@ class Methods:
         https://core.telegram.org/bots/api#revokechatinvitelink
         """
         params = {"chat_id": chat_id, "invite_link": invite_link}
-        return self._call("revokeChatInviteLink", _drop_none(params), ChatInviteLink)
+        return self._call("revokeChatInviteLink", drop_none(params), ChatInviteLink)
 
     def approve_chat_join_request(self, chat_id: int | str, user_id: int) -> Literal[True]:
         """Use this method to approve a chat join request. The bot must be an administrator in the chat for this to work
@@ -3809,7 +3809,7 @@ class Methods:
         https://core.telegram.org/bots/api#approvechatjoinrequest
         """
         params = {"chat_id": chat_id, "user_id": user_id}
-        return self._call("approveChatJoinRequest", _drop_none(params), Literal[True])
+        return self._call("approveChatJoinRequest", drop_none(params), Literal[True])
 
     def decline_chat_join_request(self, chat_id: int | str, user_id: int) -> Literal[True]:
         """Use this method to decline a chat join request. The bot must be an administrator in the chat for this to work
@@ -3822,7 +3822,7 @@ class Methods:
         https://core.telegram.org/bots/api#declinechatjoinrequest
         """
         params = {"chat_id": chat_id, "user_id": user_id}
-        return self._call("declineChatJoinRequest", _drop_none(params), Literal[True])
+        return self._call("declineChatJoinRequest", drop_none(params), Literal[True])
 
     def answer_chat_join_request_query(
         self, chat_join_request_query_id: str, result: AnswerChatJoinRequestQueryResult
@@ -3837,7 +3837,7 @@ class Methods:
         https://core.telegram.org/bots/api#answerchatjoinrequestquery
         """
         params = {"chat_join_request_query_id": chat_join_request_query_id, "result": result}
-        return self._call("answerChatJoinRequestQuery", _drop_none(params), Literal[True])
+        return self._call("answerChatJoinRequestQuery", drop_none(params), Literal[True])
 
     def send_chat_join_request_web_app(self, chat_join_request_query_id: str, web_app_url: str) -> Literal[True]:
         """Use this method to process a received chat join request query by showing a Mini App to the user before
@@ -3851,7 +3851,7 @@ class Methods:
         https://core.telegram.org/bots/api#sendchatjoinrequestwebapp
         """
         params = {"chat_join_request_query_id": chat_join_request_query_id, "web_app_url": web_app_url}
-        return self._call("sendChatJoinRequestWebApp", _drop_none(params), Literal[True])
+        return self._call("sendChatJoinRequestWebApp", drop_none(params), Literal[True])
 
     def set_chat_photo(self, chat_id: int | str, photo: InputFile) -> Literal[True]:
         """Use this method to set a new profile photo for the chat. Photos can't be changed for private chats. The bot
@@ -3865,7 +3865,7 @@ class Methods:
         https://core.telegram.org/bots/api#setchatphoto
         """
         params = {"chat_id": chat_id, "photo": photo}
-        return self._call("setChatPhoto", _drop_none(params), Literal[True])
+        return self._call("setChatPhoto", drop_none(params), Literal[True])
 
     def delete_chat_photo(self, chat_id: int | str) -> Literal[True]:
         """Use this method to delete a chat photo. Photos can't be changed for private chats. The bot must be an
@@ -3878,7 +3878,7 @@ class Methods:
         https://core.telegram.org/bots/api#deletechatphoto
         """
         params = {"chat_id": chat_id}
-        return self._call("deleteChatPhoto", _drop_none(params), Literal[True])
+        return self._call("deleteChatPhoto", drop_none(params), Literal[True])
 
     def set_chat_title(self, chat_id: int | str, title: str) -> Literal[True]:
         """Use this method to change the title of a chat. Titles can't be changed for private chats. The bot must be an
@@ -3892,7 +3892,7 @@ class Methods:
         https://core.telegram.org/bots/api#setchattitle
         """
         params = {"chat_id": chat_id, "title": title}
-        return self._call("setChatTitle", _drop_none(params), Literal[True])
+        return self._call("setChatTitle", drop_none(params), Literal[True])
 
     def set_chat_description(self, chat_id: int | str, *, description: str | None = None) -> Literal[True]:
         """Use this method to change the description of a group, a supergroup or a channel. The bot must be an
@@ -3906,7 +3906,7 @@ class Methods:
         https://core.telegram.org/bots/api#setchatdescription
         """
         params = {"chat_id": chat_id, "description": description}
-        return self._call("setChatDescription", _drop_none(params), Literal[True])
+        return self._call("setChatDescription", drop_none(params), Literal[True])
 
     def pin_chat_message(
         self,
@@ -3937,7 +3937,7 @@ class Methods:
             "message_id": message_id,
             "disable_notification": disable_notification,
         }
-        return self._call("pinChatMessage", _drop_none(params), Literal[True])
+        return self._call("pinChatMessage", drop_none(params), Literal[True])
 
     def unpin_chat_message(
         self, chat_id: int | str, *, business_connection_id: str | None = None, message_id: int | None = None
@@ -3957,7 +3957,7 @@ class Methods:
         https://core.telegram.org/bots/api#unpinchatmessage
         """
         params = {"business_connection_id": business_connection_id, "chat_id": chat_id, "message_id": message_id}
-        return self._call("unpinChatMessage", _drop_none(params), Literal[True])
+        return self._call("unpinChatMessage", drop_none(params), Literal[True])
 
     def unpin_all_chat_messages(self, chat_id: int | str) -> Literal[True]:
         """Use this method to clear the list of pinned messages in a chat. In private chats and channel direct messages
@@ -3971,7 +3971,7 @@ class Methods:
         https://core.telegram.org/bots/api#unpinallchatmessages
         """
         params = {"chat_id": chat_id}
-        return self._call("unpinAllChatMessages", _drop_none(params), Literal[True])
+        return self._call("unpinAllChatMessages", drop_none(params), Literal[True])
 
     def leave_chat(self, chat_id: int | str) -> Literal[True]:
         """Use this method for your bot to leave a group, supergroup or channel. Returns True on success.
@@ -3983,7 +3983,7 @@ class Methods:
         https://core.telegram.org/bots/api#leavechat
         """
         params = {"chat_id": chat_id}
-        return self._call("leaveChat", _drop_none(params), Literal[True])
+        return self._call("leaveChat", drop_none(params), Literal[True])
 
     def get_chat(self, chat_id: int | str) -> ChatFullInfo:
         """Use this method to get up-to-date information about the chat. Returns a ChatFullInfo object on success.
@@ -3995,7 +3995,7 @@ class Methods:
         https://core.telegram.org/bots/api#getchat
         """
         params = {"chat_id": chat_id}
-        return self._call("getChat", _drop_none(params), ChatFullInfo)
+        return self._call("getChat", drop_none(params), ChatFullInfo)
 
     def get_chat_administrators(self, chat_id: int | str, *, return_bots: bool | None = None) -> list[ChatMember]:
         """Use this method to get a list of administrators in a chat. Returns an Array of ChatMember objects.
@@ -4009,7 +4009,7 @@ class Methods:
         https://core.telegram.org/bots/api#getchatadministrators
         """
         params = {"chat_id": chat_id, "return_bots": return_bots}
-        return self._call("getChatAdministrators", _drop_none(params), list[ChatMember])
+        return self._call("getChatAdministrators", drop_none(params), list[ChatMember])
 
     def get_chat_member_count(self, chat_id: int | str) -> int:
         """Use this method to get the number of members in a chat. Returns Integer on success.
@@ -4021,7 +4021,7 @@ class Methods:
         https://core.telegram.org/bots/api#getchatmembercount
         """
         params = {"chat_id": chat_id}
-        return self._call("getChatMemberCount", _drop_none(params), int)
+        return self._call("getChatMemberCount", drop_none(params), int)
 
     def get_chat_member(self, chat_id: int | str, user_id: int) -> ChatMember:
         """Use this method to get information about a member of a chat. The method is only guaranteed to work for other
@@ -4035,7 +4035,7 @@ class Methods:
         https://core.telegram.org/bots/api#getchatmember
         """
         params = {"chat_id": chat_id, "user_id": user_id}
-        return self._call("getChatMember", _drop_none(params), ChatMember)
+        return self._call("getChatMember", drop_none(params), ChatMember)
 
     def get_chat_share_theme_backdrops(self) -> ChatShareThemeBackdrops:
         """Use this method to get the list of backdrops, which can be used as the background of a theme of the screen
@@ -4056,7 +4056,7 @@ class Methods:
         https://core.telegram.org/bots/api#getuserpersonalchatmessages
         """
         params = {"user_id": user_id, "limit": limit}
-        return self._call("getUserPersonalChatMessages", _drop_none(params), list[Message])
+        return self._call("getUserPersonalChatMessages", drop_none(params), list[Message])
 
     def set_chat_sticker_set(self, chat_id: int | str, sticker_set_name: str) -> Literal[True]:
         """Use this method to set a new group sticker set for a supergroup. The bot must be an administrator in the chat
@@ -4070,7 +4070,7 @@ class Methods:
         https://core.telegram.org/bots/api#setchatstickerset
         """
         params = {"chat_id": chat_id, "sticker_set_name": sticker_set_name}
-        return self._call("setChatStickerSet", _drop_none(params), Literal[True])
+        return self._call("setChatStickerSet", drop_none(params), Literal[True])
 
     def delete_chat_sticker_set(self, chat_id: int | str) -> Literal[True]:
         """Use this method to delete a group sticker set from a supergroup. The bot must be an administrator in the chat
@@ -4083,7 +4083,7 @@ class Methods:
         https://core.telegram.org/bots/api#deletechatstickerset
         """
         params = {"chat_id": chat_id}
-        return self._call("deleteChatStickerSet", _drop_none(params), Literal[True])
+        return self._call("deleteChatStickerSet", drop_none(params), Literal[True])
 
     def get_forum_topic_icon_stickers(self) -> list[Sticker]:
         """Use this method to get custom emoji stickers, which can be used as a forum topic icon by any user. Requires
@@ -4118,7 +4118,7 @@ class Methods:
             "icon_color": icon_color,
             "icon_custom_emoji_id": icon_custom_emoji_id,
         }
-        return self._call("createForumTopic", _drop_none(params), ForumTopic)
+        return self._call("createForumTopic", drop_none(params), ForumTopic)
 
     def edit_forum_topic(
         self,
@@ -4149,7 +4149,7 @@ class Methods:
             "name": name,
             "icon_custom_emoji_id": icon_custom_emoji_id,
         }
-        return self._call("editForumTopic", _drop_none(params), Literal[True])
+        return self._call("editForumTopic", drop_none(params), Literal[True])
 
     def close_forum_topic(self, chat_id: int | str, message_thread_id: int) -> Literal[True]:
         """Use this method to close an open topic in a forum supergroup chat. The bot must be an administrator in the
@@ -4163,7 +4163,7 @@ class Methods:
         https://core.telegram.org/bots/api#closeforumtopic
         """
         params = {"chat_id": chat_id, "message_thread_id": message_thread_id}
-        return self._call("closeForumTopic", _drop_none(params), Literal[True])
+        return self._call("closeForumTopic", drop_none(params), Literal[True])
 
     def reopen_forum_topic(self, chat_id: int | str, message_thread_id: int) -> Literal[True]:
         """Use this method to reopen a closed topic in a forum supergroup chat. The bot must be an administrator in the
@@ -4177,7 +4177,7 @@ class Methods:
         https://core.telegram.org/bots/api#reopenforumtopic
         """
         params = {"chat_id": chat_id, "message_thread_id": message_thread_id}
-        return self._call("reopenForumTopic", _drop_none(params), Literal[True])
+        return self._call("reopenForumTopic", drop_none(params), Literal[True])
 
     def delete_forum_topic(self, chat_id: int | str, message_thread_id: int) -> Literal[True]:
         """Use this method to delete a forum topic along with all its messages in a forum supergroup chat or a private
@@ -4191,7 +4191,7 @@ class Methods:
         https://core.telegram.org/bots/api#deleteforumtopic
         """
         params = {"chat_id": chat_id, "message_thread_id": message_thread_id}
-        return self._call("deleteForumTopic", _drop_none(params), Literal[True])
+        return self._call("deleteForumTopic", drop_none(params), Literal[True])
 
     def unpin_all_forum_topic_messages(self, chat_id: int | str, message_thread_id: int) -> Literal[True]:
         """Use this method to clear the list of pinned messages in a forum topic in a forum supergroup chat or a private
@@ -4205,7 +4205,7 @@ class Methods:
         https://core.telegram.org/bots/api#unpinallforumtopicmessages
         """
         params = {"chat_id": chat_id, "message_thread_id": message_thread_id}
-        return self._call("unpinAllForumTopicMessages", _drop_none(params), Literal[True])
+        return self._call("unpinAllForumTopicMessages", drop_none(params), Literal[True])
 
     def edit_general_forum_topic(self, chat_id: int | str, name: str) -> Literal[True]:
         """Use this method to edit the name of the 'General' topic in a forum supergroup chat. The bot must be an
@@ -4219,7 +4219,7 @@ class Methods:
         https://core.telegram.org/bots/api#editgeneralforumtopic
         """
         params = {"chat_id": chat_id, "name": name}
-        return self._call("editGeneralForumTopic", _drop_none(params), Literal[True])
+        return self._call("editGeneralForumTopic", drop_none(params), Literal[True])
 
     def close_general_forum_topic(self, chat_id: int | str) -> Literal[True]:
         """Use this method to close an open 'General' topic in a forum supergroup chat. The bot must be an administrator
@@ -4231,7 +4231,7 @@ class Methods:
         https://core.telegram.org/bots/api#closegeneralforumtopic
         """
         params = {"chat_id": chat_id}
-        return self._call("closeGeneralForumTopic", _drop_none(params), Literal[True])
+        return self._call("closeGeneralForumTopic", drop_none(params), Literal[True])
 
     def reopen_general_forum_topic(self, chat_id: int | str) -> Literal[True]:
         """Use this method to reopen a closed 'General' topic in a forum supergroup chat. The bot must be an
@@ -4244,7 +4244,7 @@ class Methods:
         https://core.telegram.org/bots/api#reopengeneralforumtopic
         """
         params = {"chat_id": chat_id}
-        return self._call("reopenGeneralForumTopic", _drop_none(params), Literal[True])
+        return self._call("reopenGeneralForumTopic", drop_none(params), Literal[True])
 
     def hide_general_forum_topic(self, chat_id: int | str) -> Literal[True]:
         """Use this method to hide the 'General' topic in a forum supergroup chat. The bot must be an administrator in
@@ -4257,7 +4257,7 @@ class Methods:
         https://core.telegram.org/bots/api#hidegeneralforumtopic
         """
         params = {"chat_id": chat_id}
-        return self._call("hideGeneralForumTopic", _drop_none(params), Literal[True])
+        return self._call("hideGeneralForumTopic", drop_none(params), Literal[True])
 
     def unhide_general_forum_topic(self, chat_id: int | str) -> Literal[True]:
         """Use this method to unhide the 'General' topic in a forum supergroup chat. The bot must be an administrator in
@@ -4269,7 +4269,7 @@ class Methods:
         https://core.telegram.org/bots/api#unhidegeneralforumtopic
         """
         params = {"chat_id": chat_id}
-        return self._call("unhideGeneralForumTopic", _drop_none(params), Literal[True])
+        return self._call("unhideGeneralForumTopic", drop_none(params), Literal[True])
 
     def unpin_all_general_forum_topic_messages(self, chat_id: int | str) -> Literal[True]:
         """Use this method to clear the list of pinned messages in a General forum topic. The bot must be an
@@ -4282,7 +4282,7 @@ class Methods:
         https://core.telegram.org/bots/api#unpinallgeneralforumtopicmessages
         """
         params = {"chat_id": chat_id}
-        return self._call("unpinAllGeneralForumTopicMessages", _drop_none(params), Literal[True])
+        return self._call("unpinAllGeneralForumTopicMessages", drop_none(params), Literal[True])
 
     def answer_callback_query(
         self,
@@ -4323,7 +4323,7 @@ class Methods:
             "url": url,
             "cache_time": cache_time,
         }
-        return self._call("answerCallbackQuery", _drop_none(params), Literal[True])
+        return self._call("answerCallbackQuery", drop_none(params), Literal[True])
 
     def answer_widget_query(self, widget_query_id: str, *, data: str | None = None) -> Literal[True]:
         """Use this method to send an answer to a query from a widget. The query must be answered within 15 seconds. The
@@ -4337,7 +4337,7 @@ class Methods:
         https://core.telegram.org/bots/api#answerwidgetquery
         """
         params = {"widget_query_id": widget_query_id, "data": data}
-        return self._call("answerWidgetQuery", _drop_none(params), Literal[True])
+        return self._call("answerWidgetQuery", drop_none(params), Literal[True])
 
     def answer_guest_query(self, guest_query_id: str, result: InlineQueryResult) -> SentGuestMessage:
         """Use this method to reply to a received guest message. On success, a SentGuestMessage object is returned.
@@ -4349,7 +4349,7 @@ class Methods:
         https://core.telegram.org/bots/api#answerguestquery
         """
         params = {"guest_query_id": guest_query_id, "result": result}
-        return self._call("answerGuestQuery", _drop_none(params), SentGuestMessage)
+        return self._call("answerGuestQuery", drop_none(params), SentGuestMessage)
 
     def get_user_chat_boosts(self, chat_id: int | str, user_id: int) -> UserChatBoosts:
         """Use this method to get the list of boosts added to a chat by a user. Requires administrator rights in the
@@ -4362,7 +4362,7 @@ class Methods:
         https://core.telegram.org/bots/api#getuserchatboosts
         """
         params = {"chat_id": chat_id, "user_id": user_id}
-        return self._call("getUserChatBoosts", _drop_none(params), UserChatBoosts)
+        return self._call("getUserChatBoosts", drop_none(params), UserChatBoosts)
 
     def get_business_connection(self, business_connection_id: str) -> BusinessConnection:
         """Use this method to get information about the connection of the bot with a business account. Returns a
@@ -4374,7 +4374,7 @@ class Methods:
         https://core.telegram.org/bots/api#getbusinessconnection
         """
         params = {"business_connection_id": business_connection_id}
-        return self._call("getBusinessConnection", _drop_none(params), BusinessConnection)
+        return self._call("getBusinessConnection", drop_none(params), BusinessConnection)
 
     def get_managed_bot_token(self, user_id: int) -> str:
         """Use this method to get the token of a managed bot. Returns the token as String on success.
@@ -4385,7 +4385,7 @@ class Methods:
         https://core.telegram.org/bots/api#getmanagedbottoken
         """
         params = {"user_id": user_id}
-        return self._call("getManagedBotToken", _drop_none(params), str)
+        return self._call("getManagedBotToken", drop_none(params), str)
 
     def replace_managed_bot_token(self, user_id: int) -> str:
         """Use this method to revoke the current token of a managed bot and generate a new one. Returns the new token as
@@ -4397,7 +4397,7 @@ class Methods:
         https://core.telegram.org/bots/api#replacemanagedbottoken
         """
         params = {"user_id": user_id}
-        return self._call("replaceManagedBotToken", _drop_none(params), str)
+        return self._call("replaceManagedBotToken", drop_none(params), str)
 
     def get_managed_bot_access_settings(self, user_id: int) -> BotAccessSettings:
         """Use this method to get the access settings of a managed bot. Returns a BotAccessSettings object on success.
@@ -4408,7 +4408,7 @@ class Methods:
         https://core.telegram.org/bots/api#getmanagedbotaccesssettings
         """
         params = {"user_id": user_id}
-        return self._call("getManagedBotAccessSettings", _drop_none(params), BotAccessSettings)
+        return self._call("getManagedBotAccessSettings", drop_none(params), BotAccessSettings)
 
     def set_managed_bot_access_settings(
         self, user_id: int, is_access_restricted: bool, *, added_user_ids: Sequence[int] | None = None
@@ -4425,7 +4425,7 @@ class Methods:
         https://core.telegram.org/bots/api#setmanagedbotaccesssettings
         """
         params = {"user_id": user_id, "is_access_restricted": is_access_restricted, "added_user_ids": added_user_ids}
-        return self._call("setManagedBotAccessSettings", _drop_none(params), Literal[True])
+        return self._call("setManagedBotAccessSettings", drop_none(params), Literal[True])
 
     def set_my_settings(
         self,
@@ -4502,7 +4502,7 @@ class Methods:
             "can_communicate_with_bots": can_communicate_with_bots,
             "callback_query_mode": callback_query_mode,
         }
-        return self._call("setMySettings", _drop_none(params), Literal[True])
+        return self._call("setMySettings", drop_none(params), Literal[True])
 
     def set_my_commands(
         self, commands: Sequence[BotCommand], *, scope: BotCommandScope | None = None, language_code: str | None = None
@@ -4521,7 +4521,7 @@ class Methods:
         https://core.telegram.org/bots/api#setmycommands
         """
         params = {"commands": commands, "scope": scope, "language_code": language_code}
-        return self._call("setMyCommands", _drop_none(params), Literal[True])
+        return self._call("setMyCommands", drop_none(params), Literal[True])
 
     def delete_my_commands(
         self, *, scope: BotCommandScope | None = None, language_code: str | None = None
@@ -4538,7 +4538,7 @@ class Methods:
         https://core.telegram.org/bots/api#deletemycommands
         """
         params = {"scope": scope, "language_code": language_code}
-        return self._call("deleteMyCommands", _drop_none(params), Literal[True])
+        return self._call("deleteMyCommands", drop_none(params), Literal[True])
 
     def get_my_commands(
         self, *, scope: BotCommandScope | None = None, language_code: str | None = None
@@ -4553,7 +4553,7 @@ class Methods:
         https://core.telegram.org/bots/api#getmycommands
         """
         params = {"scope": scope, "language_code": language_code}
-        return self._call("getMyCommands", _drop_none(params), list[BotCommand])
+        return self._call("getMyCommands", drop_none(params), list[BotCommand])
 
     def set_my_name(self, *, name: str | None = None, language_code: str | None = None) -> Literal[True]:
         """Use this method to change the bot's name. Returns True on success.
@@ -4567,7 +4567,7 @@ class Methods:
         https://core.telegram.org/bots/api#setmyname
         """
         params = {"name": name, "language_code": language_code}
-        return self._call("setMyName", _drop_none(params), Literal[True])
+        return self._call("setMyName", drop_none(params), Literal[True])
 
     def get_my_name(self, *, language_code: str | None = None) -> BotName:
         """Use this method to get the current bot name for the given user language. Returns BotName on success.
@@ -4578,7 +4578,7 @@ class Methods:
         https://core.telegram.org/bots/api#getmyname
         """
         params = {"language_code": language_code}
-        return self._call("getMyName", _drop_none(params), BotName)
+        return self._call("getMyName", drop_none(params), BotName)
 
     def set_my_description(self, *, description: str | None = None, language_code: str | None = None) -> Literal[True]:
         """Use this method to change the bot's description, which is shown in the chat with the bot if the chat is
@@ -4593,7 +4593,7 @@ class Methods:
         https://core.telegram.org/bots/api#setmydescription
         """
         params = {"description": description, "language_code": language_code}
-        return self._call("setMyDescription", _drop_none(params), Literal[True])
+        return self._call("setMyDescription", drop_none(params), Literal[True])
 
     def get_my_description(self, *, language_code: str | None = None) -> BotDescription:
         """Use this method to get the current bot description for the given user language. Returns BotDescription on
@@ -4605,7 +4605,7 @@ class Methods:
         https://core.telegram.org/bots/api#getmydescription
         """
         params = {"language_code": language_code}
-        return self._call("getMyDescription", _drop_none(params), BotDescription)
+        return self._call("getMyDescription", drop_none(params), BotDescription)
 
     def set_my_short_description(
         self, *, short_description: str | None = None, language_code: str | None = None
@@ -4622,7 +4622,7 @@ class Methods:
         https://core.telegram.org/bots/api#setmyshortdescription
         """
         params = {"short_description": short_description, "language_code": language_code}
-        return self._call("setMyShortDescription", _drop_none(params), Literal[True])
+        return self._call("setMyShortDescription", drop_none(params), Literal[True])
 
     def get_my_short_description(self, *, language_code: str | None = None) -> BotShortDescription:
         """Use this method to get the current bot short description for the given user language. Returns
@@ -4634,7 +4634,7 @@ class Methods:
         https://core.telegram.org/bots/api#getmyshortdescription
         """
         params = {"language_code": language_code}
-        return self._call("getMyShortDescription", _drop_none(params), BotShortDescription)
+        return self._call("getMyShortDescription", drop_none(params), BotShortDescription)
 
     def set_my_profile_photo(self, photo: InputProfilePhoto) -> Literal[True]:
         """Changes the profile photo of the bot. Returns True on success.
@@ -4645,7 +4645,7 @@ class Methods:
         https://core.telegram.org/bots/api#setmyprofilephoto
         """
         params = {"photo": photo}
-        return self._call("setMyProfilePhoto", _drop_none(params), Literal[True])
+        return self._call("setMyProfilePhoto", drop_none(params), Literal[True])
 
     def remove_my_profile_photo(self) -> Literal[True]:
         """Removes the profile photo of the bot. Requires no parameters. Returns True on success.
@@ -4668,7 +4668,7 @@ class Methods:
         https://core.telegram.org/bots/api#setchatmenubutton
         """
         params = {"chat_id": chat_id, "menu_button": menu_button}
-        return self._call("setChatMenuButton", _drop_none(params), Literal[True])
+        return self._call("setChatMenuButton", drop_none(params), Literal[True])
 
     def get_chat_menu_button(self, *, chat_id: int | None = None) -> MenuButton:
         """Use this method to get the current value of the bot's menu button in a private chat, or the default menu
@@ -4681,7 +4681,7 @@ class Methods:
         https://core.telegram.org/bots/api#getchatmenubutton
         """
         params = {"chat_id": chat_id}
-        return self._call("getChatMenuButton", _drop_none(params), MenuButton)
+        return self._call("getChatMenuButton", drop_none(params), MenuButton)
 
     def set_my_default_administrator_rights(
         self, *, rights: ChatAdministratorRights | None = None, for_channels: bool | None = None
@@ -4699,7 +4699,7 @@ class Methods:
         https://core.telegram.org/bots/api#setmydefaultadministratorrights
         """
         params = {"rights": rights, "for_channels": for_channels}
-        return self._call("setMyDefaultAdministratorRights", _drop_none(params), Literal[True])
+        return self._call("setMyDefaultAdministratorRights", drop_none(params), Literal[True])
 
     def get_my_default_administrator_rights(self, *, for_channels: bool | None = None) -> ChatAdministratorRights:
         """Use this method to get the current default administrator rights of the bot. Returns ChatAdministratorRights
@@ -4712,7 +4712,7 @@ class Methods:
         https://core.telegram.org/bots/api#getmydefaultadministratorrights
         """
         params = {"for_channels": for_channels}
-        return self._call("getMyDefaultAdministratorRights", _drop_none(params), ChatAdministratorRights)
+        return self._call("getMyDefaultAdministratorRights", drop_none(params), ChatAdministratorRights)
 
     def get_available_gifts(self) -> Gifts:
         """Returns the list of gifts that can be sent by the bot to users and channel chats. Requires no parameters.
@@ -4763,7 +4763,7 @@ class Methods:
             "text_parse_mode": text_parse_mode,
             "text_entities": text_entities,
         }
-        return self._call("sendGift", _drop_none(params), Literal[True])
+        return self._call("sendGift", drop_none(params), Literal[True])
 
     def gift_premium_subscription(
         self,
@@ -4802,7 +4802,7 @@ class Methods:
             "text_parse_mode": text_parse_mode,
             "text_entities": text_entities,
         }
-        return self._call("giftPremiumSubscription", _drop_none(params), Literal[True])
+        return self._call("giftPremiumSubscription", drop_none(params), Literal[True])
 
     def verify_user(
         self,
@@ -4832,7 +4832,7 @@ class Methods:
             "custom_description_parse_mode": custom_description_parse_mode,
             "custom_description_entities": custom_description_entities,
         }
-        return self._call("verifyUser", _drop_none(params), Literal[True])
+        return self._call("verifyUser", drop_none(params), Literal[True])
 
     def verify_chat(
         self,
@@ -4863,7 +4863,7 @@ class Methods:
             "custom_description_parse_mode": custom_description_parse_mode,
             "custom_description_entities": custom_description_entities,
         }
-        return self._call("verifyChat", _drop_none(params), Literal[True])
+        return self._call("verifyChat", drop_none(params), Literal[True])
 
     def remove_user_verification(self, user_id: int) -> Literal[True]:
         """Removes verification from a user who is currently verified on behalf of the organization represented by the
@@ -4875,7 +4875,7 @@ class Methods:
         https://core.telegram.org/bots/api#removeuserverification
         """
         params = {"user_id": user_id}
-        return self._call("removeUserVerification", _drop_none(params), Literal[True])
+        return self._call("removeUserVerification", drop_none(params), Literal[True])
 
     def remove_chat_verification(self, chat_id: int | str) -> Literal[True]:
         """Removes verification from a chat that is currently verified on behalf of the organization represented by the
@@ -4888,7 +4888,7 @@ class Methods:
         https://core.telegram.org/bots/api#removechatverification
         """
         params = {"chat_id": chat_id}
-        return self._call("removeChatVerification", _drop_none(params), Literal[True])
+        return self._call("removeChatVerification", drop_none(params), Literal[True])
 
     def read_business_message(self, business_connection_id: str, chat_id: int, message_id: int) -> Literal[True]:
         """Marks an incoming message as read on behalf of a business account. Requires the can_read_messages business
@@ -4903,7 +4903,7 @@ class Methods:
         https://core.telegram.org/bots/api#readbusinessmessage
         """
         params = {"business_connection_id": business_connection_id, "chat_id": chat_id, "message_id": message_id}
-        return self._call("readBusinessMessage", _drop_none(params), Literal[True])
+        return self._call("readBusinessMessage", drop_none(params), Literal[True])
 
     def delete_business_messages(self, business_connection_id: str, message_ids: Sequence[int]) -> Literal[True]:
         """Deletes messages on behalf of a business account. Requires the can_delete_sent_messages business bot right to
@@ -4918,7 +4918,7 @@ class Methods:
         https://core.telegram.org/bots/api#deletebusinessmessages
         """
         params = {"business_connection_id": business_connection_id, "message_ids": message_ids}
-        return self._call("deleteBusinessMessages", _drop_none(params), Literal[True])
+        return self._call("deleteBusinessMessages", drop_none(params), Literal[True])
 
     def set_business_account_name(
         self, business_connection_id: str, first_name: str, *, last_name: str | None = None
@@ -4934,7 +4934,7 @@ class Methods:
         https://core.telegram.org/bots/api#setbusinessaccountname
         """
         params = {"business_connection_id": business_connection_id, "first_name": first_name, "last_name": last_name}
-        return self._call("setBusinessAccountName", _drop_none(params), Literal[True])
+        return self._call("setBusinessAccountName", drop_none(params), Literal[True])
 
     def set_business_account_username(
         self, business_connection_id: str, *, username: str | None = None
@@ -4949,7 +4949,7 @@ class Methods:
         https://core.telegram.org/bots/api#setbusinessaccountusername
         """
         params = {"business_connection_id": business_connection_id, "username": username}
-        return self._call("setBusinessAccountUsername", _drop_none(params), Literal[True])
+        return self._call("setBusinessAccountUsername", drop_none(params), Literal[True])
 
     def set_business_account_bio(self, business_connection_id: str, *, bio: str | None = None) -> Literal[True]:
         """Changes the bio of a managed business account. Requires the can_edit_bio business bot right. Returns True on
@@ -4962,7 +4962,7 @@ class Methods:
         https://core.telegram.org/bots/api#setbusinessaccountbio
         """
         params = {"business_connection_id": business_connection_id, "bio": bio}
-        return self._call("setBusinessAccountBio", _drop_none(params), Literal[True])
+        return self._call("setBusinessAccountBio", drop_none(params), Literal[True])
 
     def set_business_account_profile_photo(
         self, business_connection_id: str, photo: InputProfilePhoto, *, is_public: bool | None = None
@@ -4979,7 +4979,7 @@ class Methods:
         https://core.telegram.org/bots/api#setbusinessaccountprofilephoto
         """
         params = {"business_connection_id": business_connection_id, "photo": photo, "is_public": is_public}
-        return self._call("setBusinessAccountProfilePhoto", _drop_none(params), Literal[True])
+        return self._call("setBusinessAccountProfilePhoto", drop_none(params), Literal[True])
 
     def remove_business_account_profile_photo(
         self, business_connection_id: str, *, is_public: bool | None = None
@@ -4996,7 +4996,7 @@ class Methods:
         https://core.telegram.org/bots/api#removebusinessaccountprofilephoto
         """
         params = {"business_connection_id": business_connection_id, "is_public": is_public}
-        return self._call("removeBusinessAccountProfilePhoto", _drop_none(params), Literal[True])
+        return self._call("removeBusinessAccountProfilePhoto", drop_none(params), Literal[True])
 
     def set_business_account_gift_settings(
         self, business_connection_id: str, show_gift_button: bool, accepted_gift_types: AcceptedGiftTypes
@@ -5017,7 +5017,7 @@ class Methods:
             "show_gift_button": show_gift_button,
             "accepted_gift_types": accepted_gift_types,
         }
-        return self._call("setBusinessAccountGiftSettings", _drop_none(params), Literal[True])
+        return self._call("setBusinessAccountGiftSettings", drop_none(params), Literal[True])
 
     def get_business_account_star_balance(self, business_connection_id: str) -> StarAmount:
         """Returns the amount of Telegram Stars owned by a managed business account. Requires the
@@ -5029,7 +5029,7 @@ class Methods:
         https://core.telegram.org/bots/api#getbusinessaccountstarbalance
         """
         params = {"business_connection_id": business_connection_id}
-        return self._call("getBusinessAccountStarBalance", _drop_none(params), StarAmount)
+        return self._call("getBusinessAccountStarBalance", drop_none(params), StarAmount)
 
     def transfer_business_account_stars(self, business_connection_id: str, star_count: int) -> Literal[True]:
         """Transfers Telegram Stars from the business account balance to the bot's balance. Requires the
@@ -5042,7 +5042,7 @@ class Methods:
         https://core.telegram.org/bots/api#transferbusinessaccountstars
         """
         params = {"business_connection_id": business_connection_id, "star_count": star_count}
-        return self._call("transferBusinessAccountStars", _drop_none(params), Literal[True])
+        return self._call("transferBusinessAccountStars", drop_none(params), Literal[True])
 
     def get_business_account_gifts(
         self,
@@ -5095,7 +5095,7 @@ class Methods:
             "offset": offset,
             "limit": limit,
         }
-        return self._call("getBusinessAccountGifts", _drop_none(params), OwnedGifts)
+        return self._call("getBusinessAccountGifts", drop_none(params), OwnedGifts)
 
     def get_user_gifts(
         self,
@@ -5141,7 +5141,7 @@ class Methods:
             "offset": offset,
             "limit": limit,
         }
-        return self._call("getUserGifts", _drop_none(params), OwnedGifts)
+        return self._call("getUserGifts", drop_none(params), OwnedGifts)
 
     def get_chat_gifts(
         self,
@@ -5195,7 +5195,7 @@ class Methods:
             "offset": offset,
             "limit": limit,
         }
-        return self._call("getChatGifts", _drop_none(params), OwnedGifts)
+        return self._call("getChatGifts", drop_none(params), OwnedGifts)
 
     def get_unique_gift(self, name: str) -> UniqueGift:
         """Use this method to get information about a unique gift by its name. Returns a UniqueGift object on success.
@@ -5206,7 +5206,7 @@ class Methods:
         https://core.telegram.org/bots/api#getuniquegift
         """
         params = {"name": name}
-        return self._call("getUniqueGift", _drop_none(params), UniqueGift)
+        return self._call("getUniqueGift", drop_none(params), UniqueGift)
 
     def convert_gift_to_stars(self, business_connection_id: str, owned_gift_id: str) -> Literal[True]:
         """Converts a given regular gift to Telegram Stars. Requires the can_convert_gifts_to_stars business bot right.
@@ -5219,7 +5219,7 @@ class Methods:
         https://core.telegram.org/bots/api#convertgifttostars
         """
         params = {"business_connection_id": business_connection_id, "owned_gift_id": owned_gift_id}
-        return self._call("convertGiftToStars", _drop_none(params), Literal[True])
+        return self._call("convertGiftToStars", drop_none(params), Literal[True])
 
     def upgrade_gift(
         self,
@@ -5250,7 +5250,7 @@ class Methods:
             "keep_original_details": keep_original_details,
             "star_count": star_count,
         }
-        return self._call("upgradeGift", _drop_none(params), Literal[True])
+        return self._call("upgradeGift", drop_none(params), Literal[True])
 
     def transfer_gift(
         self, business_connection_id: str, owned_gift_id: str, new_owner_chat_id: int, *, star_count: int | None = None
@@ -5274,7 +5274,7 @@ class Methods:
             "new_owner_chat_id": new_owner_chat_id,
             "star_count": star_count,
         }
-        return self._call("transferGift", _drop_none(params), Literal[True])
+        return self._call("transferGift", drop_none(params), Literal[True])
 
     def delete_business_account_gift(self, business_connection_id: str, owned_gift_id: str) -> Literal[True]:
         """Deletes a regular gift owned by a managed business account without receiving Telegram Stars for it. Requires
@@ -5288,7 +5288,7 @@ class Methods:
         https://core.telegram.org/bots/api#deletebusinessaccountgift
         """
         params = {"business_connection_id": business_connection_id, "owned_gift_id": owned_gift_id}
-        return self._call("deleteBusinessAccountGift", _drop_none(params), Literal[True])
+        return self._call("deleteBusinessAccountGift", drop_none(params), Literal[True])
 
     def post_story(
         self,
@@ -5333,7 +5333,7 @@ class Methods:
             "post_to_chat_page": post_to_chat_page,
             "protect_content": protect_content,
         }
-        return self._call("postStory", _drop_none(params), Story)
+        return self._call("postStory", drop_none(params), Story)
 
     def repost_story(
         self,
@@ -5369,7 +5369,7 @@ class Methods:
             "post_to_chat_page": post_to_chat_page,
             "protect_content": protect_content,
         }
-        return self._call("repostStory", _drop_none(params), Story)
+        return self._call("repostStory", drop_none(params), Story)
 
     def edit_story(
         self,
@@ -5406,7 +5406,7 @@ class Methods:
             "caption_entities": caption_entities,
             "areas": areas,
         }
-        return self._call("editStory", _drop_none(params), Story)
+        return self._call("editStory", drop_none(params), Story)
 
     def delete_story(self, business_connection_id: str, story_id: int) -> Literal[True]:
         """Deletes a story previously posted by the bot on behalf of a managed business account. Requires the
@@ -5419,7 +5419,7 @@ class Methods:
         https://core.telegram.org/bots/api#deletestory
         """
         params = {"business_connection_id": business_connection_id, "story_id": story_id}
-        return self._call("deleteStory", _drop_none(params), Literal[True])
+        return self._call("deleteStory", drop_none(params), Literal[True])
 
     def answer_web_app_query(self, web_app_query_id: str, result: InlineQueryResult) -> SentWebAppMessage:
         """Use this method to set the result of an interaction with a Web App and send a corresponding message on behalf
@@ -5432,7 +5432,7 @@ class Methods:
         https://core.telegram.org/bots/api#answerwebappquery
         """
         params = {"web_app_query_id": web_app_query_id, "result": result}
-        return self._call("answerWebAppQuery", _drop_none(params), SentWebAppMessage)
+        return self._call("answerWebAppQuery", drop_none(params), SentWebAppMessage)
 
     def save_prepared_inline_message(
         self,
@@ -5464,7 +5464,7 @@ class Methods:
             "allow_group_chats": allow_group_chats,
             "allow_channel_chats": allow_channel_chats,
         }
-        return self._call("savePreparedInlineMessage", _drop_none(params), PreparedInlineMessage)
+        return self._call("savePreparedInlineMessage", drop_none(params), PreparedInlineMessage)
 
     def save_prepared_keyboard_button(self, user_id: int, button: KeyboardButton) -> PreparedKeyboardButton:
         """Stores a keyboard button that can be used by a user within a Mini App. Returns a PreparedKeyboardButton
@@ -5478,7 +5478,7 @@ class Methods:
         https://core.telegram.org/bots/api#savepreparedkeyboardbutton
         """
         params = {"user_id": user_id, "button": button}
-        return self._call("savePreparedKeyboardButton", _drop_none(params), PreparedKeyboardButton)
+        return self._call("savePreparedKeyboardButton", drop_none(params), PreparedKeyboardButton)
 
     def edit_message_text(
         self,
@@ -5531,7 +5531,7 @@ class Methods:
             "rich_message": rich_message,
             "reply_markup": reply_markup,
         }
-        return self._call("editMessageText", _drop_none(params), Message | Literal[True])
+        return self._call("editMessageText", drop_none(params), Message | Literal[True])
 
     def edit_message_caption(
         self,
@@ -5580,7 +5580,7 @@ class Methods:
             "show_caption_above_media": show_caption_above_media,
             "reply_markup": reply_markup,
         }
-        return self._call("editMessageCaption", _drop_none(params), Message | Literal[True])
+        return self._call("editMessageCaption", drop_none(params), Message | Literal[True])
 
     def edit_message_media(
         self,
@@ -5621,7 +5621,7 @@ class Methods:
             "media": media,
             "reply_markup": reply_markup,
         }
-        return self._call("editMessageMedia", _drop_none(params), Message | Literal[True])
+        return self._call("editMessageMedia", drop_none(params), Message | Literal[True])
 
     def edit_message_live_location(
         self,
@@ -5677,7 +5677,7 @@ class Methods:
             "proximity_alert_radius": proximity_alert_radius,
             "reply_markup": reply_markup,
         }
-        return self._call("editMessageLiveLocation", _drop_none(params), Message | Literal[True])
+        return self._call("editMessageLiveLocation", drop_none(params), Message | Literal[True])
 
     def stop_message_live_location(
         self,
@@ -5711,7 +5711,7 @@ class Methods:
             "inline_message_id": inline_message_id,
             "reply_markup": reply_markup,
         }
-        return self._call("stopMessageLiveLocation", _drop_none(params), Message | Literal[True])
+        return self._call("stopMessageLiveLocation", drop_none(params), Message | Literal[True])
 
     def edit_message_checklist(
         self,
@@ -5742,7 +5742,7 @@ class Methods:
             "checklist": checklist,
             "reply_markup": reply_markup,
         }
-        return self._call("editMessageChecklist", _drop_none(params), Message)
+        return self._call("editMessageChecklist", drop_none(params), Message)
 
     def edit_message_widget_data(
         self,
@@ -5777,7 +5777,7 @@ class Methods:
             "public_data": public_data,
             "chat_data": chat_data,
         }
-        return self._call("editMessageWidgetData", _drop_none(params), Literal[True])
+        return self._call("editMessageWidgetData", drop_none(params), Literal[True])
 
     def edit_shared_widget_data(
         self, widget_id: str, public_data: str, *, cache_time: int | None = None
@@ -5794,7 +5794,7 @@ class Methods:
         https://core.telegram.org/bots/api#editsharedwidgetdata
         """
         params = {"widget_id": widget_id, "public_data": public_data, "cache_time": cache_time}
-        return self._call("editSharedWidgetData", _drop_none(params), Literal[True])
+        return self._call("editSharedWidgetData", drop_none(params), Literal[True])
 
     def edit_message_reply_markup(
         self,
@@ -5829,7 +5829,7 @@ class Methods:
             "inline_message_id": inline_message_id,
             "reply_markup": reply_markup,
         }
-        return self._call("editMessageReplyMarkup", _drop_none(params), Message | Literal[True])
+        return self._call("editMessageReplyMarkup", drop_none(params), Message | Literal[True])
 
     def stop_poll(
         self,
@@ -5857,7 +5857,7 @@ class Methods:
             "message_id": message_id,
             "reply_markup": reply_markup,
         }
-        return self._call("stopPoll", _drop_none(params), Poll)
+        return self._call("stopPoll", drop_none(params), Poll)
 
     def edit_ephemeral_message_text(
         self,
@@ -5901,7 +5901,7 @@ class Methods:
             "link_preview_options": link_preview_options,
             "reply_markup": reply_markup,
         }
-        return self._call("editEphemeralMessageText", _drop_none(params), Literal[True])
+        return self._call("editEphemeralMessageText", drop_none(params), Literal[True])
 
     def edit_ephemeral_message_media(
         self,
@@ -5931,7 +5931,7 @@ class Methods:
             "media": media,
             "reply_markup": reply_markup,
         }
-        return self._call("editEphemeralMessageMedia", _drop_none(params), Literal[True])
+        return self._call("editEphemeralMessageMedia", drop_none(params), Literal[True])
 
     def edit_ephemeral_message_caption(
         self,
@@ -5973,7 +5973,7 @@ class Methods:
             "show_caption_above_media": show_caption_above_media,
             "reply_markup": reply_markup,
         }
-        return self._call("editEphemeralMessageCaption", _drop_none(params), Literal[True])
+        return self._call("editEphemeralMessageCaption", drop_none(params), Literal[True])
 
     def edit_ephemeral_message_reply_markup(
         self,
@@ -6000,7 +6000,7 @@ class Methods:
             "ephemeral_message_id": ephemeral_message_id,
             "reply_markup": reply_markup,
         }
-        return self._call("editEphemeralMessageReplyMarkup", _drop_none(params), Literal[True])
+        return self._call("editEphemeralMessageReplyMarkup", drop_none(params), Literal[True])
 
     def approve_suggested_post(self, chat_id: int, message_id: int, *, send_date: int | None = None) -> Literal[True]:
         """Use this method to approve a suggested post in a direct messages chat. The bot must have the
@@ -6016,7 +6016,7 @@ class Methods:
         https://core.telegram.org/bots/api#approvesuggestedpost
         """
         params = {"chat_id": chat_id, "message_id": message_id, "send_date": send_date}
-        return self._call("approveSuggestedPost", _drop_none(params), Literal[True])
+        return self._call("approveSuggestedPost", drop_none(params), Literal[True])
 
     def decline_suggested_post(self, chat_id: int, message_id: int, *, comment: str | None = None) -> Literal[True]:
         """Use this method to decline a suggested post in a direct messages chat. The bot must have the
@@ -6030,7 +6030,7 @@ class Methods:
         https://core.telegram.org/bots/api#declinesuggestedpost
         """
         params = {"chat_id": chat_id, "message_id": message_id, "comment": comment}
-        return self._call("declineSuggestedPost", _drop_none(params), Literal[True])
+        return self._call("declineSuggestedPost", drop_none(params), Literal[True])
 
     def delete_message(self, chat_id: int | str, message_id: int) -> Literal[True]:
         """Use this method to delete a message, including service messages, with the following limitations:
@@ -6055,7 +6055,7 @@ class Methods:
         https://core.telegram.org/bots/api#deletemessage
         """
         params = {"chat_id": chat_id, "message_id": message_id}
-        return self._call("deleteMessage", _drop_none(params), Literal[True])
+        return self._call("deleteMessage", drop_none(params), Literal[True])
 
     def delete_messages(self, chat_id: int | str, message_ids: Sequence[int]) -> Literal[True]:
         """Use this method to delete multiple messages simultaneously. If some of the specified messages can't be found,
@@ -6070,7 +6070,7 @@ class Methods:
         https://core.telegram.org/bots/api#deletemessages
         """
         params = {"chat_id": chat_id, "message_ids": message_ids}
-        return self._call("deleteMessages", _drop_none(params), Literal[True])
+        return self._call("deleteMessages", drop_none(params), Literal[True])
 
     def delete_ephemeral_message(
         self, chat_id: int | str, receiver_user_id: int, ephemeral_message_id: int
@@ -6090,7 +6090,7 @@ class Methods:
             "receiver_user_id": receiver_user_id,
             "ephemeral_message_id": ephemeral_message_id,
         }
-        return self._call("deleteEphemeralMessage", _drop_none(params), Literal[True])
+        return self._call("deleteEphemeralMessage", drop_none(params), Literal[True])
 
     def delete_message_reaction(
         self, chat_id: int | str, message_id: int, *, user_id: int | None = None, actor_chat_id: int | None = None
@@ -6108,7 +6108,7 @@ class Methods:
         https://core.telegram.org/bots/api#deletemessagereaction
         """
         params = {"chat_id": chat_id, "message_id": message_id, "user_id": user_id, "actor_chat_id": actor_chat_id}
-        return self._call("deleteMessageReaction", _drop_none(params), Literal[True])
+        return self._call("deleteMessageReaction", drop_none(params), Literal[True])
 
     def delete_all_message_reactions(
         self, chat_id: int | str, *, user_id: int | None = None, actor_chat_id: int | None = None
@@ -6126,7 +6126,7 @@ class Methods:
         https://core.telegram.org/bots/api#deleteallmessagereactions
         """
         params = {"chat_id": chat_id, "user_id": user_id, "actor_chat_id": actor_chat_id}
-        return self._call("deleteAllMessageReactions", _drop_none(params), Literal[True])
+        return self._call("deleteAllMessageReactions", drop_none(params), Literal[True])
 
     def send_sticker(
         self,
@@ -6197,7 +6197,7 @@ class Methods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
-        return self._call("sendSticker", _drop_none(params), Message)
+        return self._call("sendSticker", drop_none(params), Message)
 
     def get_sticker_set(self, name: str) -> StickerSet:
         """Use this method to get a sticker set. On success, a StickerSet object is returned.
@@ -6208,7 +6208,7 @@ class Methods:
         https://core.telegram.org/bots/api#getstickerset
         """
         params = {"name": name}
-        return self._call("getStickerSet", _drop_none(params), StickerSet)
+        return self._call("getStickerSet", drop_none(params), StickerSet)
 
     def get_custom_emoji_stickers(self, custom_emoji_ids: list[str]) -> list[Sticker]:
         """Use this method to get information about custom emoji stickers by their identifiers. Returns an Array of
@@ -6221,7 +6221,7 @@ class Methods:
         https://core.telegram.org/bots/api#getcustomemojistickers
         """
         params = {"custom_emoji_ids": custom_emoji_ids}
-        return self._call("getCustomEmojiStickers", _drop_none(params), list[Sticker])
+        return self._call("getCustomEmojiStickers", drop_none(params), list[Sticker])
 
     def upload_sticker_file(
         self, user_id: int, sticker: InputFile, sticker_format: UploadStickerFileStickerFormat
@@ -6238,7 +6238,7 @@ class Methods:
         https://core.telegram.org/bots/api#uploadstickerfile
         """
         params = {"user_id": user_id, "sticker": sticker, "sticker_format": sticker_format}
-        return self._call("uploadStickerFile", _drop_none(params), File)
+        return self._call("uploadStickerFile", drop_none(params), File)
 
     def create_new_sticker_set(
         self,
@@ -6276,7 +6276,7 @@ class Methods:
             "sticker_type": sticker_type,
             "needs_repainting": needs_repainting,
         }
-        return self._call("createNewStickerSet", _drop_none(params), Literal[True])
+        return self._call("createNewStickerSet", drop_none(params), Literal[True])
 
     def add_sticker_to_set(self, user_id: int, name: str, sticker: InputSticker) -> Literal[True]:
         """Use this method to add a new sticker to a set created by the bot. Emoji sticker sets can have up to 200
@@ -6291,7 +6291,7 @@ class Methods:
         https://core.telegram.org/bots/api#addstickertoset
         """
         params = {"user_id": user_id, "name": name, "sticker": sticker}
-        return self._call("addStickerToSet", _drop_none(params), Literal[True])
+        return self._call("addStickerToSet", drop_none(params), Literal[True])
 
     def set_sticker_position_in_set(self, sticker: str, position: int) -> Literal[True]:
         """Use this method to move a sticker in a set created by the bot to a specific position. Returns True on
@@ -6304,7 +6304,7 @@ class Methods:
         https://core.telegram.org/bots/api#setstickerpositioninset
         """
         params = {"sticker": sticker, "position": position}
-        return self._call("setStickerPositionInSet", _drop_none(params), Literal[True])
+        return self._call("setStickerPositionInSet", drop_none(params), Literal[True])
 
     def delete_sticker_from_set(self, sticker: str) -> Literal[True]:
         """Use this method to delete a sticker from a set created by the bot. Returns True on success.
@@ -6315,7 +6315,7 @@ class Methods:
         https://core.telegram.org/bots/api#deletestickerfromset
         """
         params = {"sticker": sticker}
-        return self._call("deleteStickerFromSet", _drop_none(params), Literal[True])
+        return self._call("deleteStickerFromSet", drop_none(params), Literal[True])
 
     def replace_sticker_in_set(self, user_id: int, name: str, old_sticker: str, sticker: InputSticker) -> Literal[True]:
         """Use this method to replace an existing sticker in a sticker set with a new one. The method is equivalent to
@@ -6331,7 +6331,7 @@ class Methods:
         https://core.telegram.org/bots/api#replacestickerinset
         """
         params = {"user_id": user_id, "name": name, "old_sticker": old_sticker, "sticker": sticker}
-        return self._call("replaceStickerInSet", _drop_none(params), Literal[True])
+        return self._call("replaceStickerInSet", drop_none(params), Literal[True])
 
     def set_sticker_emoji_list(self, sticker: str, emoji_list: list[str]) -> Literal[True]:
         """Use this method to change the list of emoji assigned to a regular or custom emoji sticker. The sticker must
@@ -6344,7 +6344,7 @@ class Methods:
         https://core.telegram.org/bots/api#setstickeremojilist
         """
         params = {"sticker": sticker, "emoji_list": emoji_list}
-        return self._call("setStickerEmojiList", _drop_none(params), Literal[True])
+        return self._call("setStickerEmojiList", drop_none(params), Literal[True])
 
     def set_sticker_keywords(self, sticker: str, *, keywords: list[str] | None = None) -> Literal[True]:
         """Use this method to change search keywords assigned to a regular or custom emoji sticker. The sticker must
@@ -6358,7 +6358,7 @@ class Methods:
         https://core.telegram.org/bots/api#setstickerkeywords
         """
         params = {"sticker": sticker, "keywords": keywords}
-        return self._call("setStickerKeywords", _drop_none(params), Literal[True])
+        return self._call("setStickerKeywords", drop_none(params), Literal[True])
 
     def set_sticker_mask_position(self, sticker: str, *, mask_position: MaskPosition | None = None) -> Literal[True]:
         """Use this method to change the mask position of a mask sticker. The sticker must belong to a sticker set that
@@ -6372,7 +6372,7 @@ class Methods:
         https://core.telegram.org/bots/api#setstickermaskposition
         """
         params = {"sticker": sticker, "mask_position": mask_position}
-        return self._call("setStickerMaskPosition", _drop_none(params), Literal[True])
+        return self._call("setStickerMaskPosition", drop_none(params), Literal[True])
 
     def set_sticker_set_title(self, name: str, title: str) -> Literal[True]:
         """Use this method to set the title of a created sticker set. Returns True on success.
@@ -6384,7 +6384,7 @@ class Methods:
         https://core.telegram.org/bots/api#setstickersettitle
         """
         params = {"name": name, "title": title}
-        return self._call("setStickerSetTitle", _drop_none(params), Literal[True])
+        return self._call("setStickerSetTitle", drop_none(params), Literal[True])
 
     def set_sticker_set_thumbnail(
         self, name: str, user_id: int, format: SetStickerSetThumbnailFormat, *, thumbnail: InputFile | str | None = None
@@ -6410,7 +6410,7 @@ class Methods:
         https://core.telegram.org/bots/api#setstickersetthumbnail
         """
         params = {"name": name, "user_id": user_id, "thumbnail": thumbnail, "format": format}
-        return self._call("setStickerSetThumbnail", _drop_none(params), Literal[True])
+        return self._call("setStickerSetThumbnail", drop_none(params), Literal[True])
 
     def set_custom_emoji_sticker_set_thumbnail(self, name: str, *, custom_emoji_id: str | None = None) -> Literal[True]:
         """Use this method to set the thumbnail of a custom emoji sticker set. Returns True on success.
@@ -6423,7 +6423,7 @@ class Methods:
         https://core.telegram.org/bots/api#setcustomemojistickersetthumbnail
         """
         params = {"name": name, "custom_emoji_id": custom_emoji_id}
-        return self._call("setCustomEmojiStickerSetThumbnail", _drop_none(params), Literal[True])
+        return self._call("setCustomEmojiStickerSetThumbnail", drop_none(params), Literal[True])
 
     def delete_sticker_set(self, name: str) -> Literal[True]:
         """Use this method to delete a sticker set that was created by the bot. Returns True on success.
@@ -6434,7 +6434,7 @@ class Methods:
         https://core.telegram.org/bots/api#deletestickerset
         """
         params = {"name": name}
-        return self._call("deleteStickerSet", _drop_none(params), Literal[True])
+        return self._call("deleteStickerSet", drop_none(params), Literal[True])
 
     def send_rich_message(
         self,
@@ -6500,7 +6500,7 @@ class Methods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
-        return self._call("sendRichMessage", _drop_none(params), Message)
+        return self._call("sendRichMessage", drop_none(params), Message)
 
     def send_rich_message_draft(
         self,
@@ -6539,7 +6539,7 @@ class Methods:
             "can_stop": can_stop,
             "keep_on_stop": keep_on_stop,
         }
-        return self._call("sendRichMessageDraft", _drop_none(params), Literal[True])
+        return self._call("sendRichMessageDraft", drop_none(params), Literal[True])
 
     def answer_inline_query(
         self,
@@ -6576,7 +6576,7 @@ class Methods:
             "next_offset": next_offset,
             "button": button,
         }
-        return self._call("answerInlineQuery", _drop_none(params), Literal[True])
+        return self._call("answerInlineQuery", drop_none(params), Literal[True])
 
     def send_invoice(
         self,
@@ -6713,7 +6713,7 @@ class Methods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
-        return self._call("sendInvoice", _drop_none(params), Message)
+        return self._call("sendInvoice", drop_none(params), Message)
 
     def create_invoice_link(
         self,
@@ -6816,7 +6816,7 @@ class Methods:
             "send_email_to_provider": send_email_to_provider,
             "is_flexible": is_flexible,
         }
-        return self._call("createInvoiceLink", _drop_none(params), str)
+        return self._call("createInvoiceLink", drop_none(params), str)
 
     def answer_shipping_query(
         self,
@@ -6847,7 +6847,7 @@ class Methods:
             "shipping_options": shipping_options,
             "error_message": error_message,
         }
-        return self._call("answerShippingQuery", _drop_none(params), Literal[True])
+        return self._call("answerShippingQuery", drop_none(params), Literal[True])
 
     def answer_pre_checkout_query(
         self, pre_checkout_query_id: str, ok: bool, *, error_message: str | None = None
@@ -6869,7 +6869,7 @@ class Methods:
         https://core.telegram.org/bots/api#answerprecheckoutquery
         """
         params = {"pre_checkout_query_id": pre_checkout_query_id, "ok": ok, "error_message": error_message}
-        return self._call("answerPreCheckoutQuery", _drop_none(params), Literal[True])
+        return self._call("answerPreCheckoutQuery", drop_none(params), Literal[True])
 
     def get_my_star_balance(self) -> StarAmount:
         """A method to get the current Telegram Stars balance of the bot. Requires no parameters. On success, returns a
@@ -6891,7 +6891,7 @@ class Methods:
         https://core.telegram.org/bots/api#getstartransactions
         """
         params = {"offset": offset, "limit": limit}
-        return self._call("getStarTransactions", _drop_none(params), StarTransactions)
+        return self._call("getStarTransactions", drop_none(params), StarTransactions)
 
     def refund_star_payment(self, user_id: int, telegram_payment_charge_id: str) -> Literal[True]:
         """Refunds a successful payment in Telegram Stars. Returns True on success.
@@ -6903,7 +6903,7 @@ class Methods:
         https://core.telegram.org/bots/api#refundstarpayment
         """
         params = {"user_id": user_id, "telegram_payment_charge_id": telegram_payment_charge_id}
-        return self._call("refundStarPayment", _drop_none(params), Literal[True])
+        return self._call("refundStarPayment", drop_none(params), Literal[True])
 
     def edit_user_star_subscription(
         self, user_id: int, telegram_payment_charge_id: str, is_canceled: bool
@@ -6925,7 +6925,7 @@ class Methods:
             "telegram_payment_charge_id": telegram_payment_charge_id,
             "is_canceled": is_canceled,
         }
-        return self._call("editUserStarSubscription", _drop_none(params), Literal[True])
+        return self._call("editUserStarSubscription", drop_none(params), Literal[True])
 
     def set_passport_data_errors(self, user_id: int, errors: Sequence[PassportElementError]) -> Literal[True]:
         """Informs a user that some of the Telegram Passport elements they provided contain errors. The user will not be
@@ -6943,7 +6943,7 @@ class Methods:
         https://core.telegram.org/bots/api#setpassportdataerrors
         """
         params = {"user_id": user_id, "errors": errors}
-        return self._call("setPassportDataErrors", _drop_none(params), Literal[True])
+        return self._call("setPassportDataErrors", drop_none(params), Literal[True])
 
     def send_game(
         self,
@@ -6995,7 +6995,7 @@ class Methods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
-        return self._call("sendGame", _drop_none(params), Message)
+        return self._call("sendGame", drop_none(params), Message)
 
     def set_game_score(
         self,
@@ -7035,7 +7035,7 @@ class Methods:
             "message_id": message_id,
             "inline_message_id": inline_message_id,
         }
-        return self._call("setGameScore", _drop_none(params), Message | Literal[True])
+        return self._call("setGameScore", drop_none(params), Message | Literal[True])
 
     def get_game_high_scores(
         self,
@@ -7067,7 +7067,7 @@ class Methods:
             "message_id": message_id,
             "inline_message_id": inline_message_id,
         }
-        return self._call("getGameHighScores", _drop_none(params), list[GameHighScore])
+        return self._call("getGameHighScores", drop_none(params), list[GameHighScore])
 
     @overload
     def reply_to(
@@ -7997,7 +7997,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#getupdates
         """
         params = {"offset": offset, "limit": limit, "timeout": timeout, "allowed_updates": allowed_updates}
-        return await self._call("getUpdates", _drop_none(params), list[Update])
+        return await self._call("getUpdates", drop_none(params), list[Update])
 
     async def set_webhook(
         self,
@@ -8057,7 +8057,7 @@ class AsyncMethods:
             "drop_pending_updates": drop_pending_updates,
             "secret_token": secret_token,
         }
-        return await self._call("setWebhook", _drop_none(params), Literal[True])
+        return await self._call("setWebhook", drop_none(params), Literal[True])
 
     async def delete_webhook(self, *, drop_pending_updates: bool | None = None) -> Literal[True]:
         """Use this method to remove webhook integration if you decide to switch back to getUpdates. Returns True on
@@ -8069,7 +8069,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#deletewebhook
         """
         params = {"drop_pending_updates": drop_pending_updates}
-        return await self._call("deleteWebhook", _drop_none(params), Literal[True])
+        return await self._call("deleteWebhook", drop_none(params), Literal[True])
 
     async def get_webhook_info(self) -> WebhookInfo:
         """Use this method to get the current webhook status. Requires no parameters. On success, returns a WebhookInfo
@@ -8253,8 +8253,8 @@ class AsyncMethods:
             "reply_markup": reply_markup,
         }
         if split:
-            return await self._call_split("sendMessage", _drop_none(params))
-        return await self._call("sendMessage", _drop_none(params), Message)
+            return await self._call_split("sendMessage", drop_none(params))
+        return await self._call("sendMessage", drop_none(params), Message)
 
     async def forward_message(
         self,
@@ -8305,7 +8305,7 @@ class AsyncMethods:
             "suggested_post_parameters": suggested_post_parameters,
             "message_id": message_id,
         }
-        return await self._call("forwardMessage", _drop_none(params), Message)
+        return await self._call("forwardMessage", drop_none(params), Message)
 
     async def forward_messages(
         self,
@@ -8347,7 +8347,7 @@ class AsyncMethods:
             "disable_notification": disable_notification,
             "protect_content": protect_content,
         }
-        return await self._call("forwardMessages", _drop_none(params), list[MessageId])
+        return await self._call("forwardMessages", drop_none(params), list[MessageId])
 
     async def copy_message(
         self,
@@ -8429,7 +8429,7 @@ class AsyncMethods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
-        return await self._call("copyMessage", _drop_none(params), MessageId)
+        return await self._call("copyMessage", drop_none(params), MessageId)
 
     async def copy_messages(
         self,
@@ -8477,7 +8477,7 @@ class AsyncMethods:
             "protect_content": protect_content,
             "remove_caption": remove_caption,
         }
-        return await self._call("copyMessages", _drop_none(params), list[MessageId])
+        return await self._call("copyMessages", drop_none(params), list[MessageId])
 
     @overload
     async def send_photo(
@@ -8642,8 +8642,8 @@ class AsyncMethods:
             "reply_markup": reply_markup,
         }
         if split:
-            return await self._call_split("sendPhoto", _drop_none(params))
-        return await self._call("sendPhoto", _drop_none(params), Message)
+            return await self._call_split("sendPhoto", drop_none(params))
+        return await self._call("sendPhoto", drop_none(params), Message)
 
     @overload
     async def send_live_photo(
@@ -8817,8 +8817,8 @@ class AsyncMethods:
             "reply_markup": reply_markup,
         }
         if split:
-            return await self._call_split("sendLivePhoto", _drop_none(params))
-        return await self._call("sendLivePhoto", _drop_none(params), Message)
+            return await self._call_split("sendLivePhoto", drop_none(params))
+        return await self._call("sendLivePhoto", drop_none(params), Message)
 
     @overload
     async def send_audio(
@@ -9002,8 +9002,8 @@ class AsyncMethods:
             "reply_markup": reply_markup,
         }
         if split:
-            return await self._call_split("sendAudio", _drop_none(params))
-        return await self._call("sendAudio", _drop_none(params), Message)
+            return await self._call_split("sendAudio", drop_none(params))
+        return await self._call("sendAudio", drop_none(params), Message)
 
     @overload
     async def send_document(
@@ -9175,8 +9175,8 @@ class AsyncMethods:
             "reply_markup": reply_markup,
         }
         if split:
-            return await self._call_split("sendDocument", _drop_none(params))
-        return await self._call("sendDocument", _drop_none(params), Message)
+            return await self._call_split("sendDocument", drop_none(params))
+        return await self._call("sendDocument", drop_none(params), Message)
 
     @overload
     async def send_video(
@@ -9392,8 +9392,8 @@ class AsyncMethods:
             "reply_markup": reply_markup,
         }
         if split:
-            return await self._call_split("sendVideo", _drop_none(params))
-        return await self._call("sendVideo", _drop_none(params), Message)
+            return await self._call_split("sendVideo", drop_none(params))
+        return await self._call("sendVideo", drop_none(params), Message)
 
     @overload
     async def send_animation(
@@ -9589,8 +9589,8 @@ class AsyncMethods:
             "reply_markup": reply_markup,
         }
         if split:
-            return await self._call_split("sendAnimation", _drop_none(params))
-        return await self._call("sendAnimation", _drop_none(params), Message)
+            return await self._call_split("sendAnimation", drop_none(params))
+        return await self._call("sendAnimation", drop_none(params), Message)
 
     @overload
     async def send_voice(
@@ -9751,8 +9751,8 @@ class AsyncMethods:
             "reply_markup": reply_markup,
         }
         if split:
-            return await self._call_split("sendVoice", _drop_none(params))
-        return await self._call("sendVoice", _drop_none(params), Message)
+            return await self._call_split("sendVoice", drop_none(params))
+        return await self._call("sendVoice", drop_none(params), Message)
 
     async def send_video_note(
         self,
@@ -9833,7 +9833,7 @@ class AsyncMethods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
-        return await self._call("sendVideoNote", _drop_none(params), Message)
+        return await self._call("sendVideoNote", drop_none(params), Message)
 
     @overload
     async def send_widget(
@@ -10003,8 +10003,8 @@ class AsyncMethods:
             "reply_markup": reply_markup,
         }
         if split:
-            return await self._call_split("sendWidget", _drop_none(params))
-        return await self._call("sendWidget", _drop_none(params), Message)
+            return await self._call_split("sendWidget", drop_none(params))
+        return await self._call("sendWidget", drop_none(params), Message)
 
     @overload
     async def send_shared_widget(
@@ -10138,8 +10138,8 @@ class AsyncMethods:
             "reply_markup": reply_markup,
         }
         if split:
-            return await self._call_split("sendSharedWidget", _drop_none(params))
-        return await self._call("sendSharedWidget", _drop_none(params), Message)
+            return await self._call_split("sendSharedWidget", drop_none(params))
+        return await self._call("sendSharedWidget", drop_none(params), Message)
 
     @overload
     async def send_paid_media(
@@ -10294,8 +10294,8 @@ class AsyncMethods:
             "reply_markup": reply_markup,
         }
         if split:
-            return await self._call_split("sendPaidMedia", _drop_none(params))
-        return await self._call("sendPaidMedia", _drop_none(params), Message)
+            return await self._call_split("sendPaidMedia", drop_none(params))
+        return await self._call("sendPaidMedia", drop_none(params), Message)
 
     async def send_media_group(
         self,
@@ -10348,7 +10348,7 @@ class AsyncMethods:
             "message_effect_id": message_effect_id,
             "reply_parameters": reply_parameters,
         }
-        return await self._call("sendMediaGroup", _drop_none(params), list[Message])
+        return await self._call("sendMediaGroup", drop_none(params), list[Message])
 
     async def send_location(
         self,
@@ -10431,7 +10431,7 @@ class AsyncMethods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
-        return await self._call("sendLocation", _drop_none(params), Message)
+        return await self._call("sendLocation", drop_none(params), Message)
 
     async def send_venue(
         self,
@@ -10517,7 +10517,7 @@ class AsyncMethods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
-        return await self._call("sendVenue", _drop_none(params), Message)
+        return await self._call("sendVenue", drop_none(params), Message)
 
     async def send_contact(
         self,
@@ -10590,7 +10590,7 @@ class AsyncMethods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
-        return await self._call("sendContact", _drop_none(params), Message)
+        return await self._call("sendContact", drop_none(params), Message)
 
     async def send_poll(
         self,
@@ -10730,7 +10730,7 @@ class AsyncMethods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
-        return await self._call("sendPoll", _drop_none(params), Message)
+        return await self._call("sendPoll", drop_none(params), Message)
 
     async def send_checklist(
         self,
@@ -10770,7 +10770,7 @@ class AsyncMethods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
-        return await self._call("sendChecklist", _drop_none(params), Message)
+        return await self._call("sendChecklist", drop_none(params), Message)
 
     async def send_dice(
         self,
@@ -10833,7 +10833,7 @@ class AsyncMethods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
-        return await self._call("sendDice", _drop_none(params), Message)
+        return await self._call("sendDice", drop_none(params), Message)
 
     async def send_message_draft(
         self,
@@ -10879,7 +10879,7 @@ class AsyncMethods:
             "can_stop": can_stop,
             "keep_on_stop": keep_on_stop,
         }
-        return await self._call("sendMessageDraft", _drop_none(params), Literal[True])
+        return await self._call("sendMessageDraft", drop_none(params), Literal[True])
 
     async def send_chat_action(
         self,
@@ -10920,7 +10920,7 @@ class AsyncMethods:
             "message_thread_id": message_thread_id,
             "action": action,
         }
-        return await self._call("sendChatAction", _drop_none(params), Literal[True])
+        return await self._call("sendChatAction", drop_none(params), Literal[True])
 
     async def set_message_reaction(
         self,
@@ -10948,7 +10948,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#setmessagereaction
         """
         params = {"chat_id": chat_id, "message_id": message_id, "reaction": reaction, "is_big": is_big}
-        return await self._call("setMessageReaction", _drop_none(params), Literal[True])
+        return await self._call("setMessageReaction", drop_none(params), Literal[True])
 
     async def get_user_profile_photos(
         self, user_id: int, *, offset: int | None = None, limit: int | None = None
@@ -10964,7 +10964,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#getuserprofilephotos
         """
         params = {"user_id": user_id, "offset": offset, "limit": limit}
-        return await self._call("getUserProfilePhotos", _drop_none(params), UserProfilePhotos)
+        return await self._call("getUserProfilePhotos", drop_none(params), UserProfilePhotos)
 
     async def get_user_profile_audios(
         self, user_id: int, *, offset: int | None = None, limit: int | None = None
@@ -10980,7 +10980,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#getuserprofileaudios
         """
         params = {"user_id": user_id, "offset": offset, "limit": limit}
-        return await self._call("getUserProfileAudios", _drop_none(params), UserProfileAudios)
+        return await self._call("getUserProfileAudios", drop_none(params), UserProfileAudios)
 
     async def set_user_emoji_status(
         self,
@@ -11005,7 +11005,7 @@ class AsyncMethods:
             "emoji_status_custom_emoji_id": emoji_status_custom_emoji_id,
             "emoji_status_expiration_date": emoji_status_expiration_date,
         }
-        return await self._call("setUserEmojiStatus", _drop_none(params), Literal[True])
+        return await self._call("setUserEmojiStatus", drop_none(params), Literal[True])
 
     async def get_file(self, file_id: str) -> File:
         """Use this method to get basic information about a file and prepare it for downloading. For the moment, bots
@@ -11023,7 +11023,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#getfile
         """
         params = {"file_id": file_id}
-        return await self._call("getFile", _drop_none(params), File)
+        return await self._call("getFile", drop_none(params), File)
 
     async def ban_chat_member(
         self, chat_id: int | str, user_id: int, *, until_date: int | None = None, revoke_messages: bool | None = None
@@ -11047,7 +11047,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#banchatmember
         """
         params = {"chat_id": chat_id, "user_id": user_id, "until_date": until_date, "revoke_messages": revoke_messages}
-        return await self._call("banChatMember", _drop_none(params), Literal[True])
+        return await self._call("banChatMember", drop_none(params), Literal[True])
 
     async def unban_chat_member(
         self, chat_id: int | str, user_id: int, *, only_if_banned: bool | None = None
@@ -11067,7 +11067,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#unbanchatmember
         """
         params = {"chat_id": chat_id, "user_id": user_id, "only_if_banned": only_if_banned}
-        return await self._call("unbanChatMember", _drop_none(params), Literal[True])
+        return await self._call("unbanChatMember", drop_none(params), Literal[True])
 
     async def restrict_chat_member(
         self,
@@ -11103,7 +11103,7 @@ class AsyncMethods:
             "use_independent_chat_permissions": use_independent_chat_permissions,
             "until_date": until_date,
         }
-        return await self._call("restrictChatMember", _drop_none(params), Literal[True])
+        return await self._call("restrictChatMember", drop_none(params), Literal[True])
 
     async def promote_chat_member(
         self,
@@ -11192,7 +11192,7 @@ class AsyncMethods:
             "can_manage_tags": can_manage_tags,
             "can_send_welcome_messages": can_send_welcome_messages,
         }
-        return await self._call("promoteChatMember", _drop_none(params), Literal[True])
+        return await self._call("promoteChatMember", drop_none(params), Literal[True])
 
     async def set_chat_administrator_custom_title(
         self, chat_id: int | str, user_id: int, custom_title: str
@@ -11208,7 +11208,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#setchatadministratorcustomtitle
         """
         params = {"chat_id": chat_id, "user_id": user_id, "custom_title": custom_title}
-        return await self._call("setChatAdministratorCustomTitle", _drop_none(params), Literal[True])
+        return await self._call("setChatAdministratorCustomTitle", drop_none(params), Literal[True])
 
     async def set_chat_member_tag(self, chat_id: int | str, user_id: int, *, tag: str | None = None) -> Literal[True]:
         """Use this method to set a tag for a regular member in a group or a supergroup. The bot must be an
@@ -11223,7 +11223,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#setchatmembertag
         """
         params = {"chat_id": chat_id, "user_id": user_id, "tag": tag}
-        return await self._call("setChatMemberTag", _drop_none(params), Literal[True])
+        return await self._call("setChatMemberTag", drop_none(params), Literal[True])
 
     async def ban_chat_sender_chat(self, chat_id: int | str, sender_chat_id: int) -> Literal[True]:
         """Use this method to ban a channel chat in a supergroup or a channel. Until the chat is unbanned, the owner of
@@ -11238,7 +11238,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#banchatsenderchat
         """
         params = {"chat_id": chat_id, "sender_chat_id": sender_chat_id}
-        return await self._call("banChatSenderChat", _drop_none(params), Literal[True])
+        return await self._call("banChatSenderChat", drop_none(params), Literal[True])
 
     async def unban_chat_sender_chat(self, chat_id: int | str, sender_chat_id: int) -> Literal[True]:
         """Use this method to unban a previously banned channel chat in a supergroup or channel. The bot must be an
@@ -11251,7 +11251,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#unbanchatsenderchat
         """
         params = {"chat_id": chat_id, "sender_chat_id": sender_chat_id}
-        return await self._call("unbanChatSenderChat", _drop_none(params), Literal[True])
+        return await self._call("unbanChatSenderChat", drop_none(params), Literal[True])
 
     async def set_chat_permissions(
         self, chat_id: int | str, permissions: ChatPermissions, *, use_independent_chat_permissions: bool | None = None
@@ -11275,7 +11275,7 @@ class AsyncMethods:
             "permissions": permissions,
             "use_independent_chat_permissions": use_independent_chat_permissions,
         }
-        return await self._call("setChatPermissions", _drop_none(params), Literal[True])
+        return await self._call("setChatPermissions", drop_none(params), Literal[True])
 
     async def export_chat_invite_link(self, chat_id: int | str) -> str:
         """Use this method to generate a new primary invite link for a chat; any previously generated primary link is
@@ -11293,7 +11293,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#exportchatinvitelink
         """
         params = {"chat_id": chat_id}
-        return await self._call("exportChatInviteLink", _drop_none(params), str)
+        return await self._call("exportChatInviteLink", drop_none(params), str)
 
     async def create_chat_invite_link(
         self,
@@ -11326,7 +11326,7 @@ class AsyncMethods:
             "member_limit": member_limit,
             "creates_join_request": creates_join_request,
         }
-        return await self._call("createChatInviteLink", _drop_none(params), ChatInviteLink)
+        return await self._call("createChatInviteLink", drop_none(params), ChatInviteLink)
 
     async def edit_chat_invite_link(
         self,
@@ -11362,7 +11362,7 @@ class AsyncMethods:
             "member_limit": member_limit,
             "creates_join_request": creates_join_request,
         }
-        return await self._call("editChatInviteLink", _drop_none(params), ChatInviteLink)
+        return await self._call("editChatInviteLink", drop_none(params), ChatInviteLink)
 
     async def create_chat_subscription_invite_link(
         self, chat_id: int | str, subscription_period: int, subscription_price: int, *, name: str | None = None
@@ -11388,7 +11388,7 @@ class AsyncMethods:
             "subscription_period": subscription_period,
             "subscription_price": subscription_price,
         }
-        return await self._call("createChatSubscriptionInviteLink", _drop_none(params), ChatInviteLink)
+        return await self._call("createChatSubscriptionInviteLink", drop_none(params), ChatInviteLink)
 
     async def edit_chat_subscription_invite_link(
         self, chat_id: int | str, invite_link: str, *, name: str | None = None
@@ -11404,7 +11404,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#editchatsubscriptioninvitelink
         """
         params = {"chat_id": chat_id, "invite_link": invite_link, "name": name}
-        return await self._call("editChatSubscriptionInviteLink", _drop_none(params), ChatInviteLink)
+        return await self._call("editChatSubscriptionInviteLink", drop_none(params), ChatInviteLink)
 
     async def revoke_chat_invite_link(self, chat_id: int | str, invite_link: str) -> ChatInviteLink:
         """Use this method to revoke an invite link created by the bot. If the primary link is revoked, a new link is
@@ -11418,7 +11418,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#revokechatinvitelink
         """
         params = {"chat_id": chat_id, "invite_link": invite_link}
-        return await self._call("revokeChatInviteLink", _drop_none(params), ChatInviteLink)
+        return await self._call("revokeChatInviteLink", drop_none(params), ChatInviteLink)
 
     async def approve_chat_join_request(self, chat_id: int | str, user_id: int) -> Literal[True]:
         """Use this method to approve a chat join request. The bot must be an administrator in the chat for this to work
@@ -11431,7 +11431,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#approvechatjoinrequest
         """
         params = {"chat_id": chat_id, "user_id": user_id}
-        return await self._call("approveChatJoinRequest", _drop_none(params), Literal[True])
+        return await self._call("approveChatJoinRequest", drop_none(params), Literal[True])
 
     async def decline_chat_join_request(self, chat_id: int | str, user_id: int) -> Literal[True]:
         """Use this method to decline a chat join request. The bot must be an administrator in the chat for this to work
@@ -11444,7 +11444,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#declinechatjoinrequest
         """
         params = {"chat_id": chat_id, "user_id": user_id}
-        return await self._call("declineChatJoinRequest", _drop_none(params), Literal[True])
+        return await self._call("declineChatJoinRequest", drop_none(params), Literal[True])
 
     async def answer_chat_join_request_query(
         self, chat_join_request_query_id: str, result: AnswerChatJoinRequestQueryResult
@@ -11459,7 +11459,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#answerchatjoinrequestquery
         """
         params = {"chat_join_request_query_id": chat_join_request_query_id, "result": result}
-        return await self._call("answerChatJoinRequestQuery", _drop_none(params), Literal[True])
+        return await self._call("answerChatJoinRequestQuery", drop_none(params), Literal[True])
 
     async def send_chat_join_request_web_app(self, chat_join_request_query_id: str, web_app_url: str) -> Literal[True]:
         """Use this method to process a received chat join request query by showing a Mini App to the user before
@@ -11473,7 +11473,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#sendchatjoinrequestwebapp
         """
         params = {"chat_join_request_query_id": chat_join_request_query_id, "web_app_url": web_app_url}
-        return await self._call("sendChatJoinRequestWebApp", _drop_none(params), Literal[True])
+        return await self._call("sendChatJoinRequestWebApp", drop_none(params), Literal[True])
 
     async def set_chat_photo(self, chat_id: int | str, photo: InputFile) -> Literal[True]:
         """Use this method to set a new profile photo for the chat. Photos can't be changed for private chats. The bot
@@ -11487,7 +11487,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#setchatphoto
         """
         params = {"chat_id": chat_id, "photo": photo}
-        return await self._call("setChatPhoto", _drop_none(params), Literal[True])
+        return await self._call("setChatPhoto", drop_none(params), Literal[True])
 
     async def delete_chat_photo(self, chat_id: int | str) -> Literal[True]:
         """Use this method to delete a chat photo. Photos can't be changed for private chats. The bot must be an
@@ -11500,7 +11500,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#deletechatphoto
         """
         params = {"chat_id": chat_id}
-        return await self._call("deleteChatPhoto", _drop_none(params), Literal[True])
+        return await self._call("deleteChatPhoto", drop_none(params), Literal[True])
 
     async def set_chat_title(self, chat_id: int | str, title: str) -> Literal[True]:
         """Use this method to change the title of a chat. Titles can't be changed for private chats. The bot must be an
@@ -11514,7 +11514,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#setchattitle
         """
         params = {"chat_id": chat_id, "title": title}
-        return await self._call("setChatTitle", _drop_none(params), Literal[True])
+        return await self._call("setChatTitle", drop_none(params), Literal[True])
 
     async def set_chat_description(self, chat_id: int | str, *, description: str | None = None) -> Literal[True]:
         """Use this method to change the description of a group, a supergroup or a channel. The bot must be an
@@ -11528,7 +11528,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#setchatdescription
         """
         params = {"chat_id": chat_id, "description": description}
-        return await self._call("setChatDescription", _drop_none(params), Literal[True])
+        return await self._call("setChatDescription", drop_none(params), Literal[True])
 
     async def pin_chat_message(
         self,
@@ -11559,7 +11559,7 @@ class AsyncMethods:
             "message_id": message_id,
             "disable_notification": disable_notification,
         }
-        return await self._call("pinChatMessage", _drop_none(params), Literal[True])
+        return await self._call("pinChatMessage", drop_none(params), Literal[True])
 
     async def unpin_chat_message(
         self, chat_id: int | str, *, business_connection_id: str | None = None, message_id: int | None = None
@@ -11579,7 +11579,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#unpinchatmessage
         """
         params = {"business_connection_id": business_connection_id, "chat_id": chat_id, "message_id": message_id}
-        return await self._call("unpinChatMessage", _drop_none(params), Literal[True])
+        return await self._call("unpinChatMessage", drop_none(params), Literal[True])
 
     async def unpin_all_chat_messages(self, chat_id: int | str) -> Literal[True]:
         """Use this method to clear the list of pinned messages in a chat. In private chats and channel direct messages
@@ -11593,7 +11593,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#unpinallchatmessages
         """
         params = {"chat_id": chat_id}
-        return await self._call("unpinAllChatMessages", _drop_none(params), Literal[True])
+        return await self._call("unpinAllChatMessages", drop_none(params), Literal[True])
 
     async def leave_chat(self, chat_id: int | str) -> Literal[True]:
         """Use this method for your bot to leave a group, supergroup or channel. Returns True on success.
@@ -11605,7 +11605,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#leavechat
         """
         params = {"chat_id": chat_id}
-        return await self._call("leaveChat", _drop_none(params), Literal[True])
+        return await self._call("leaveChat", drop_none(params), Literal[True])
 
     async def get_chat(self, chat_id: int | str) -> ChatFullInfo:
         """Use this method to get up-to-date information about the chat. Returns a ChatFullInfo object on success.
@@ -11617,7 +11617,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#getchat
         """
         params = {"chat_id": chat_id}
-        return await self._call("getChat", _drop_none(params), ChatFullInfo)
+        return await self._call("getChat", drop_none(params), ChatFullInfo)
 
     async def get_chat_administrators(self, chat_id: int | str, *, return_bots: bool | None = None) -> list[ChatMember]:
         """Use this method to get a list of administrators in a chat. Returns an Array of ChatMember objects.
@@ -11631,7 +11631,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#getchatadministrators
         """
         params = {"chat_id": chat_id, "return_bots": return_bots}
-        return await self._call("getChatAdministrators", _drop_none(params), list[ChatMember])
+        return await self._call("getChatAdministrators", drop_none(params), list[ChatMember])
 
     async def get_chat_member_count(self, chat_id: int | str) -> int:
         """Use this method to get the number of members in a chat. Returns Integer on success.
@@ -11643,7 +11643,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#getchatmembercount
         """
         params = {"chat_id": chat_id}
-        return await self._call("getChatMemberCount", _drop_none(params), int)
+        return await self._call("getChatMemberCount", drop_none(params), int)
 
     async def get_chat_member(self, chat_id: int | str, user_id: int) -> ChatMember:
         """Use this method to get information about a member of a chat. The method is only guaranteed to work for other
@@ -11657,7 +11657,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#getchatmember
         """
         params = {"chat_id": chat_id, "user_id": user_id}
-        return await self._call("getChatMember", _drop_none(params), ChatMember)
+        return await self._call("getChatMember", drop_none(params), ChatMember)
 
     async def get_chat_share_theme_backdrops(self) -> ChatShareThemeBackdrops:
         """Use this method to get the list of backdrops, which can be used as the background of a theme of the screen
@@ -11678,7 +11678,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#getuserpersonalchatmessages
         """
         params = {"user_id": user_id, "limit": limit}
-        return await self._call("getUserPersonalChatMessages", _drop_none(params), list[Message])
+        return await self._call("getUserPersonalChatMessages", drop_none(params), list[Message])
 
     async def set_chat_sticker_set(self, chat_id: int | str, sticker_set_name: str) -> Literal[True]:
         """Use this method to set a new group sticker set for a supergroup. The bot must be an administrator in the chat
@@ -11692,7 +11692,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#setchatstickerset
         """
         params = {"chat_id": chat_id, "sticker_set_name": sticker_set_name}
-        return await self._call("setChatStickerSet", _drop_none(params), Literal[True])
+        return await self._call("setChatStickerSet", drop_none(params), Literal[True])
 
     async def delete_chat_sticker_set(self, chat_id: int | str) -> Literal[True]:
         """Use this method to delete a group sticker set from a supergroup. The bot must be an administrator in the chat
@@ -11705,7 +11705,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#deletechatstickerset
         """
         params = {"chat_id": chat_id}
-        return await self._call("deleteChatStickerSet", _drop_none(params), Literal[True])
+        return await self._call("deleteChatStickerSet", drop_none(params), Literal[True])
 
     async def get_forum_topic_icon_stickers(self) -> list[Sticker]:
         """Use this method to get custom emoji stickers, which can be used as a forum topic icon by any user. Requires
@@ -11740,7 +11740,7 @@ class AsyncMethods:
             "icon_color": icon_color,
             "icon_custom_emoji_id": icon_custom_emoji_id,
         }
-        return await self._call("createForumTopic", _drop_none(params), ForumTopic)
+        return await self._call("createForumTopic", drop_none(params), ForumTopic)
 
     async def edit_forum_topic(
         self,
@@ -11771,7 +11771,7 @@ class AsyncMethods:
             "name": name,
             "icon_custom_emoji_id": icon_custom_emoji_id,
         }
-        return await self._call("editForumTopic", _drop_none(params), Literal[True])
+        return await self._call("editForumTopic", drop_none(params), Literal[True])
 
     async def close_forum_topic(self, chat_id: int | str, message_thread_id: int) -> Literal[True]:
         """Use this method to close an open topic in a forum supergroup chat. The bot must be an administrator in the
@@ -11785,7 +11785,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#closeforumtopic
         """
         params = {"chat_id": chat_id, "message_thread_id": message_thread_id}
-        return await self._call("closeForumTopic", _drop_none(params), Literal[True])
+        return await self._call("closeForumTopic", drop_none(params), Literal[True])
 
     async def reopen_forum_topic(self, chat_id: int | str, message_thread_id: int) -> Literal[True]:
         """Use this method to reopen a closed topic in a forum supergroup chat. The bot must be an administrator in the
@@ -11799,7 +11799,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#reopenforumtopic
         """
         params = {"chat_id": chat_id, "message_thread_id": message_thread_id}
-        return await self._call("reopenForumTopic", _drop_none(params), Literal[True])
+        return await self._call("reopenForumTopic", drop_none(params), Literal[True])
 
     async def delete_forum_topic(self, chat_id: int | str, message_thread_id: int) -> Literal[True]:
         """Use this method to delete a forum topic along with all its messages in a forum supergroup chat or a private
@@ -11813,7 +11813,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#deleteforumtopic
         """
         params = {"chat_id": chat_id, "message_thread_id": message_thread_id}
-        return await self._call("deleteForumTopic", _drop_none(params), Literal[True])
+        return await self._call("deleteForumTopic", drop_none(params), Literal[True])
 
     async def unpin_all_forum_topic_messages(self, chat_id: int | str, message_thread_id: int) -> Literal[True]:
         """Use this method to clear the list of pinned messages in a forum topic in a forum supergroup chat or a private
@@ -11827,7 +11827,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#unpinallforumtopicmessages
         """
         params = {"chat_id": chat_id, "message_thread_id": message_thread_id}
-        return await self._call("unpinAllForumTopicMessages", _drop_none(params), Literal[True])
+        return await self._call("unpinAllForumTopicMessages", drop_none(params), Literal[True])
 
     async def edit_general_forum_topic(self, chat_id: int | str, name: str) -> Literal[True]:
         """Use this method to edit the name of the 'General' topic in a forum supergroup chat. The bot must be an
@@ -11841,7 +11841,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#editgeneralforumtopic
         """
         params = {"chat_id": chat_id, "name": name}
-        return await self._call("editGeneralForumTopic", _drop_none(params), Literal[True])
+        return await self._call("editGeneralForumTopic", drop_none(params), Literal[True])
 
     async def close_general_forum_topic(self, chat_id: int | str) -> Literal[True]:
         """Use this method to close an open 'General' topic in a forum supergroup chat. The bot must be an administrator
@@ -11853,7 +11853,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#closegeneralforumtopic
         """
         params = {"chat_id": chat_id}
-        return await self._call("closeGeneralForumTopic", _drop_none(params), Literal[True])
+        return await self._call("closeGeneralForumTopic", drop_none(params), Literal[True])
 
     async def reopen_general_forum_topic(self, chat_id: int | str) -> Literal[True]:
         """Use this method to reopen a closed 'General' topic in a forum supergroup chat. The bot must be an
@@ -11866,7 +11866,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#reopengeneralforumtopic
         """
         params = {"chat_id": chat_id}
-        return await self._call("reopenGeneralForumTopic", _drop_none(params), Literal[True])
+        return await self._call("reopenGeneralForumTopic", drop_none(params), Literal[True])
 
     async def hide_general_forum_topic(self, chat_id: int | str) -> Literal[True]:
         """Use this method to hide the 'General' topic in a forum supergroup chat. The bot must be an administrator in
@@ -11879,7 +11879,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#hidegeneralforumtopic
         """
         params = {"chat_id": chat_id}
-        return await self._call("hideGeneralForumTopic", _drop_none(params), Literal[True])
+        return await self._call("hideGeneralForumTopic", drop_none(params), Literal[True])
 
     async def unhide_general_forum_topic(self, chat_id: int | str) -> Literal[True]:
         """Use this method to unhide the 'General' topic in a forum supergroup chat. The bot must be an administrator in
@@ -11891,7 +11891,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#unhidegeneralforumtopic
         """
         params = {"chat_id": chat_id}
-        return await self._call("unhideGeneralForumTopic", _drop_none(params), Literal[True])
+        return await self._call("unhideGeneralForumTopic", drop_none(params), Literal[True])
 
     async def unpin_all_general_forum_topic_messages(self, chat_id: int | str) -> Literal[True]:
         """Use this method to clear the list of pinned messages in a General forum topic. The bot must be an
@@ -11904,7 +11904,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#unpinallgeneralforumtopicmessages
         """
         params = {"chat_id": chat_id}
-        return await self._call("unpinAllGeneralForumTopicMessages", _drop_none(params), Literal[True])
+        return await self._call("unpinAllGeneralForumTopicMessages", drop_none(params), Literal[True])
 
     async def answer_callback_query(
         self,
@@ -11945,7 +11945,7 @@ class AsyncMethods:
             "url": url,
             "cache_time": cache_time,
         }
-        return await self._call("answerCallbackQuery", _drop_none(params), Literal[True])
+        return await self._call("answerCallbackQuery", drop_none(params), Literal[True])
 
     async def answer_widget_query(self, widget_query_id: str, *, data: str | None = None) -> Literal[True]:
         """Use this method to send an answer to a query from a widget. The query must be answered within 15 seconds. The
@@ -11959,7 +11959,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#answerwidgetquery
         """
         params = {"widget_query_id": widget_query_id, "data": data}
-        return await self._call("answerWidgetQuery", _drop_none(params), Literal[True])
+        return await self._call("answerWidgetQuery", drop_none(params), Literal[True])
 
     async def answer_guest_query(self, guest_query_id: str, result: InlineQueryResult) -> SentGuestMessage:
         """Use this method to reply to a received guest message. On success, a SentGuestMessage object is returned.
@@ -11971,7 +11971,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#answerguestquery
         """
         params = {"guest_query_id": guest_query_id, "result": result}
-        return await self._call("answerGuestQuery", _drop_none(params), SentGuestMessage)
+        return await self._call("answerGuestQuery", drop_none(params), SentGuestMessage)
 
     async def get_user_chat_boosts(self, chat_id: int | str, user_id: int) -> UserChatBoosts:
         """Use this method to get the list of boosts added to a chat by a user. Requires administrator rights in the
@@ -11984,7 +11984,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#getuserchatboosts
         """
         params = {"chat_id": chat_id, "user_id": user_id}
-        return await self._call("getUserChatBoosts", _drop_none(params), UserChatBoosts)
+        return await self._call("getUserChatBoosts", drop_none(params), UserChatBoosts)
 
     async def get_business_connection(self, business_connection_id: str) -> BusinessConnection:
         """Use this method to get information about the connection of the bot with a business account. Returns a
@@ -11996,7 +11996,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#getbusinessconnection
         """
         params = {"business_connection_id": business_connection_id}
-        return await self._call("getBusinessConnection", _drop_none(params), BusinessConnection)
+        return await self._call("getBusinessConnection", drop_none(params), BusinessConnection)
 
     async def get_managed_bot_token(self, user_id: int) -> str:
         """Use this method to get the token of a managed bot. Returns the token as String on success.
@@ -12007,7 +12007,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#getmanagedbottoken
         """
         params = {"user_id": user_id}
-        return await self._call("getManagedBotToken", _drop_none(params), str)
+        return await self._call("getManagedBotToken", drop_none(params), str)
 
     async def replace_managed_bot_token(self, user_id: int) -> str:
         """Use this method to revoke the current token of a managed bot and generate a new one. Returns the new token as
@@ -12019,7 +12019,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#replacemanagedbottoken
         """
         params = {"user_id": user_id}
-        return await self._call("replaceManagedBotToken", _drop_none(params), str)
+        return await self._call("replaceManagedBotToken", drop_none(params), str)
 
     async def get_managed_bot_access_settings(self, user_id: int) -> BotAccessSettings:
         """Use this method to get the access settings of a managed bot. Returns a BotAccessSettings object on success.
@@ -12030,7 +12030,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#getmanagedbotaccesssettings
         """
         params = {"user_id": user_id}
-        return await self._call("getManagedBotAccessSettings", _drop_none(params), BotAccessSettings)
+        return await self._call("getManagedBotAccessSettings", drop_none(params), BotAccessSettings)
 
     async def set_managed_bot_access_settings(
         self, user_id: int, is_access_restricted: bool, *, added_user_ids: Sequence[int] | None = None
@@ -12047,7 +12047,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#setmanagedbotaccesssettings
         """
         params = {"user_id": user_id, "is_access_restricted": is_access_restricted, "added_user_ids": added_user_ids}
-        return await self._call("setManagedBotAccessSettings", _drop_none(params), Literal[True])
+        return await self._call("setManagedBotAccessSettings", drop_none(params), Literal[True])
 
     async def set_my_settings(
         self,
@@ -12124,7 +12124,7 @@ class AsyncMethods:
             "can_communicate_with_bots": can_communicate_with_bots,
             "callback_query_mode": callback_query_mode,
         }
-        return await self._call("setMySettings", _drop_none(params), Literal[True])
+        return await self._call("setMySettings", drop_none(params), Literal[True])
 
     async def set_my_commands(
         self, commands: Sequence[BotCommand], *, scope: BotCommandScope | None = None, language_code: str | None = None
@@ -12143,7 +12143,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#setmycommands
         """
         params = {"commands": commands, "scope": scope, "language_code": language_code}
-        return await self._call("setMyCommands", _drop_none(params), Literal[True])
+        return await self._call("setMyCommands", drop_none(params), Literal[True])
 
     async def delete_my_commands(
         self, *, scope: BotCommandScope | None = None, language_code: str | None = None
@@ -12160,7 +12160,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#deletemycommands
         """
         params = {"scope": scope, "language_code": language_code}
-        return await self._call("deleteMyCommands", _drop_none(params), Literal[True])
+        return await self._call("deleteMyCommands", drop_none(params), Literal[True])
 
     async def get_my_commands(
         self, *, scope: BotCommandScope | None = None, language_code: str | None = None
@@ -12175,7 +12175,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#getmycommands
         """
         params = {"scope": scope, "language_code": language_code}
-        return await self._call("getMyCommands", _drop_none(params), list[BotCommand])
+        return await self._call("getMyCommands", drop_none(params), list[BotCommand])
 
     async def set_my_name(self, *, name: str | None = None, language_code: str | None = None) -> Literal[True]:
         """Use this method to change the bot's name. Returns True on success.
@@ -12189,7 +12189,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#setmyname
         """
         params = {"name": name, "language_code": language_code}
-        return await self._call("setMyName", _drop_none(params), Literal[True])
+        return await self._call("setMyName", drop_none(params), Literal[True])
 
     async def get_my_name(self, *, language_code: str | None = None) -> BotName:
         """Use this method to get the current bot name for the given user language. Returns BotName on success.
@@ -12200,7 +12200,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#getmyname
         """
         params = {"language_code": language_code}
-        return await self._call("getMyName", _drop_none(params), BotName)
+        return await self._call("getMyName", drop_none(params), BotName)
 
     async def set_my_description(
         self, *, description: str | None = None, language_code: str | None = None
@@ -12217,7 +12217,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#setmydescription
         """
         params = {"description": description, "language_code": language_code}
-        return await self._call("setMyDescription", _drop_none(params), Literal[True])
+        return await self._call("setMyDescription", drop_none(params), Literal[True])
 
     async def get_my_description(self, *, language_code: str | None = None) -> BotDescription:
         """Use this method to get the current bot description for the given user language. Returns BotDescription on
@@ -12229,7 +12229,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#getmydescription
         """
         params = {"language_code": language_code}
-        return await self._call("getMyDescription", _drop_none(params), BotDescription)
+        return await self._call("getMyDescription", drop_none(params), BotDescription)
 
     async def set_my_short_description(
         self, *, short_description: str | None = None, language_code: str | None = None
@@ -12246,7 +12246,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#setmyshortdescription
         """
         params = {"short_description": short_description, "language_code": language_code}
-        return await self._call("setMyShortDescription", _drop_none(params), Literal[True])
+        return await self._call("setMyShortDescription", drop_none(params), Literal[True])
 
     async def get_my_short_description(self, *, language_code: str | None = None) -> BotShortDescription:
         """Use this method to get the current bot short description for the given user language. Returns
@@ -12258,7 +12258,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#getmyshortdescription
         """
         params = {"language_code": language_code}
-        return await self._call("getMyShortDescription", _drop_none(params), BotShortDescription)
+        return await self._call("getMyShortDescription", drop_none(params), BotShortDescription)
 
     async def set_my_profile_photo(self, photo: InputProfilePhoto) -> Literal[True]:
         """Changes the profile photo of the bot. Returns True on success.
@@ -12269,7 +12269,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#setmyprofilephoto
         """
         params = {"photo": photo}
-        return await self._call("setMyProfilePhoto", _drop_none(params), Literal[True])
+        return await self._call("setMyProfilePhoto", drop_none(params), Literal[True])
 
     async def remove_my_profile_photo(self) -> Literal[True]:
         """Removes the profile photo of the bot. Requires no parameters. Returns True on success.
@@ -12292,7 +12292,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#setchatmenubutton
         """
         params = {"chat_id": chat_id, "menu_button": menu_button}
-        return await self._call("setChatMenuButton", _drop_none(params), Literal[True])
+        return await self._call("setChatMenuButton", drop_none(params), Literal[True])
 
     async def get_chat_menu_button(self, *, chat_id: int | None = None) -> MenuButton:
         """Use this method to get the current value of the bot's menu button in a private chat, or the default menu
@@ -12305,7 +12305,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#getchatmenubutton
         """
         params = {"chat_id": chat_id}
-        return await self._call("getChatMenuButton", _drop_none(params), MenuButton)
+        return await self._call("getChatMenuButton", drop_none(params), MenuButton)
 
     async def set_my_default_administrator_rights(
         self, *, rights: ChatAdministratorRights | None = None, for_channels: bool | None = None
@@ -12323,7 +12323,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#setmydefaultadministratorrights
         """
         params = {"rights": rights, "for_channels": for_channels}
-        return await self._call("setMyDefaultAdministratorRights", _drop_none(params), Literal[True])
+        return await self._call("setMyDefaultAdministratorRights", drop_none(params), Literal[True])
 
     async def get_my_default_administrator_rights(self, *, for_channels: bool | None = None) -> ChatAdministratorRights:
         """Use this method to get the current default administrator rights of the bot. Returns ChatAdministratorRights
@@ -12336,7 +12336,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#getmydefaultadministratorrights
         """
         params = {"for_channels": for_channels}
-        return await self._call("getMyDefaultAdministratorRights", _drop_none(params), ChatAdministratorRights)
+        return await self._call("getMyDefaultAdministratorRights", drop_none(params), ChatAdministratorRights)
 
     async def get_available_gifts(self) -> Gifts:
         """Returns the list of gifts that can be sent by the bot to users and channel chats. Requires no parameters.
@@ -12387,7 +12387,7 @@ class AsyncMethods:
             "text_parse_mode": text_parse_mode,
             "text_entities": text_entities,
         }
-        return await self._call("sendGift", _drop_none(params), Literal[True])
+        return await self._call("sendGift", drop_none(params), Literal[True])
 
     async def gift_premium_subscription(
         self,
@@ -12426,7 +12426,7 @@ class AsyncMethods:
             "text_parse_mode": text_parse_mode,
             "text_entities": text_entities,
         }
-        return await self._call("giftPremiumSubscription", _drop_none(params), Literal[True])
+        return await self._call("giftPremiumSubscription", drop_none(params), Literal[True])
 
     async def verify_user(
         self,
@@ -12456,7 +12456,7 @@ class AsyncMethods:
             "custom_description_parse_mode": custom_description_parse_mode,
             "custom_description_entities": custom_description_entities,
         }
-        return await self._call("verifyUser", _drop_none(params), Literal[True])
+        return await self._call("verifyUser", drop_none(params), Literal[True])
 
     async def verify_chat(
         self,
@@ -12487,7 +12487,7 @@ class AsyncMethods:
             "custom_description_parse_mode": custom_description_parse_mode,
             "custom_description_entities": custom_description_entities,
         }
-        return await self._call("verifyChat", _drop_none(params), Literal[True])
+        return await self._call("verifyChat", drop_none(params), Literal[True])
 
     async def remove_user_verification(self, user_id: int) -> Literal[True]:
         """Removes verification from a user who is currently verified on behalf of the organization represented by the
@@ -12499,7 +12499,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#removeuserverification
         """
         params = {"user_id": user_id}
-        return await self._call("removeUserVerification", _drop_none(params), Literal[True])
+        return await self._call("removeUserVerification", drop_none(params), Literal[True])
 
     async def remove_chat_verification(self, chat_id: int | str) -> Literal[True]:
         """Removes verification from a chat that is currently verified on behalf of the organization represented by the
@@ -12512,7 +12512,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#removechatverification
         """
         params = {"chat_id": chat_id}
-        return await self._call("removeChatVerification", _drop_none(params), Literal[True])
+        return await self._call("removeChatVerification", drop_none(params), Literal[True])
 
     async def read_business_message(self, business_connection_id: str, chat_id: int, message_id: int) -> Literal[True]:
         """Marks an incoming message as read on behalf of a business account. Requires the can_read_messages business
@@ -12527,7 +12527,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#readbusinessmessage
         """
         params = {"business_connection_id": business_connection_id, "chat_id": chat_id, "message_id": message_id}
-        return await self._call("readBusinessMessage", _drop_none(params), Literal[True])
+        return await self._call("readBusinessMessage", drop_none(params), Literal[True])
 
     async def delete_business_messages(self, business_connection_id: str, message_ids: Sequence[int]) -> Literal[True]:
         """Deletes messages on behalf of a business account. Requires the can_delete_sent_messages business bot right to
@@ -12542,7 +12542,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#deletebusinessmessages
         """
         params = {"business_connection_id": business_connection_id, "message_ids": message_ids}
-        return await self._call("deleteBusinessMessages", _drop_none(params), Literal[True])
+        return await self._call("deleteBusinessMessages", drop_none(params), Literal[True])
 
     async def set_business_account_name(
         self, business_connection_id: str, first_name: str, *, last_name: str | None = None
@@ -12558,7 +12558,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#setbusinessaccountname
         """
         params = {"business_connection_id": business_connection_id, "first_name": first_name, "last_name": last_name}
-        return await self._call("setBusinessAccountName", _drop_none(params), Literal[True])
+        return await self._call("setBusinessAccountName", drop_none(params), Literal[True])
 
     async def set_business_account_username(
         self, business_connection_id: str, *, username: str | None = None
@@ -12573,7 +12573,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#setbusinessaccountusername
         """
         params = {"business_connection_id": business_connection_id, "username": username}
-        return await self._call("setBusinessAccountUsername", _drop_none(params), Literal[True])
+        return await self._call("setBusinessAccountUsername", drop_none(params), Literal[True])
 
     async def set_business_account_bio(self, business_connection_id: str, *, bio: str | None = None) -> Literal[True]:
         """Changes the bio of a managed business account. Requires the can_edit_bio business bot right. Returns True on
@@ -12586,7 +12586,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#setbusinessaccountbio
         """
         params = {"business_connection_id": business_connection_id, "bio": bio}
-        return await self._call("setBusinessAccountBio", _drop_none(params), Literal[True])
+        return await self._call("setBusinessAccountBio", drop_none(params), Literal[True])
 
     async def set_business_account_profile_photo(
         self, business_connection_id: str, photo: InputProfilePhoto, *, is_public: bool | None = None
@@ -12603,7 +12603,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#setbusinessaccountprofilephoto
         """
         params = {"business_connection_id": business_connection_id, "photo": photo, "is_public": is_public}
-        return await self._call("setBusinessAccountProfilePhoto", _drop_none(params), Literal[True])
+        return await self._call("setBusinessAccountProfilePhoto", drop_none(params), Literal[True])
 
     async def remove_business_account_profile_photo(
         self, business_connection_id: str, *, is_public: bool | None = None
@@ -12620,7 +12620,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#removebusinessaccountprofilephoto
         """
         params = {"business_connection_id": business_connection_id, "is_public": is_public}
-        return await self._call("removeBusinessAccountProfilePhoto", _drop_none(params), Literal[True])
+        return await self._call("removeBusinessAccountProfilePhoto", drop_none(params), Literal[True])
 
     async def set_business_account_gift_settings(
         self, business_connection_id: str, show_gift_button: bool, accepted_gift_types: AcceptedGiftTypes
@@ -12641,7 +12641,7 @@ class AsyncMethods:
             "show_gift_button": show_gift_button,
             "accepted_gift_types": accepted_gift_types,
         }
-        return await self._call("setBusinessAccountGiftSettings", _drop_none(params), Literal[True])
+        return await self._call("setBusinessAccountGiftSettings", drop_none(params), Literal[True])
 
     async def get_business_account_star_balance(self, business_connection_id: str) -> StarAmount:
         """Returns the amount of Telegram Stars owned by a managed business account. Requires the
@@ -12653,7 +12653,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#getbusinessaccountstarbalance
         """
         params = {"business_connection_id": business_connection_id}
-        return await self._call("getBusinessAccountStarBalance", _drop_none(params), StarAmount)
+        return await self._call("getBusinessAccountStarBalance", drop_none(params), StarAmount)
 
     async def transfer_business_account_stars(self, business_connection_id: str, star_count: int) -> Literal[True]:
         """Transfers Telegram Stars from the business account balance to the bot's balance. Requires the
@@ -12666,7 +12666,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#transferbusinessaccountstars
         """
         params = {"business_connection_id": business_connection_id, "star_count": star_count}
-        return await self._call("transferBusinessAccountStars", _drop_none(params), Literal[True])
+        return await self._call("transferBusinessAccountStars", drop_none(params), Literal[True])
 
     async def get_business_account_gifts(
         self,
@@ -12719,7 +12719,7 @@ class AsyncMethods:
             "offset": offset,
             "limit": limit,
         }
-        return await self._call("getBusinessAccountGifts", _drop_none(params), OwnedGifts)
+        return await self._call("getBusinessAccountGifts", drop_none(params), OwnedGifts)
 
     async def get_user_gifts(
         self,
@@ -12765,7 +12765,7 @@ class AsyncMethods:
             "offset": offset,
             "limit": limit,
         }
-        return await self._call("getUserGifts", _drop_none(params), OwnedGifts)
+        return await self._call("getUserGifts", drop_none(params), OwnedGifts)
 
     async def get_chat_gifts(
         self,
@@ -12819,7 +12819,7 @@ class AsyncMethods:
             "offset": offset,
             "limit": limit,
         }
-        return await self._call("getChatGifts", _drop_none(params), OwnedGifts)
+        return await self._call("getChatGifts", drop_none(params), OwnedGifts)
 
     async def get_unique_gift(self, name: str) -> UniqueGift:
         """Use this method to get information about a unique gift by its name. Returns a UniqueGift object on success.
@@ -12830,7 +12830,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#getuniquegift
         """
         params = {"name": name}
-        return await self._call("getUniqueGift", _drop_none(params), UniqueGift)
+        return await self._call("getUniqueGift", drop_none(params), UniqueGift)
 
     async def convert_gift_to_stars(self, business_connection_id: str, owned_gift_id: str) -> Literal[True]:
         """Converts a given regular gift to Telegram Stars. Requires the can_convert_gifts_to_stars business bot right.
@@ -12843,7 +12843,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#convertgifttostars
         """
         params = {"business_connection_id": business_connection_id, "owned_gift_id": owned_gift_id}
-        return await self._call("convertGiftToStars", _drop_none(params), Literal[True])
+        return await self._call("convertGiftToStars", drop_none(params), Literal[True])
 
     async def upgrade_gift(
         self,
@@ -12874,7 +12874,7 @@ class AsyncMethods:
             "keep_original_details": keep_original_details,
             "star_count": star_count,
         }
-        return await self._call("upgradeGift", _drop_none(params), Literal[True])
+        return await self._call("upgradeGift", drop_none(params), Literal[True])
 
     async def transfer_gift(
         self, business_connection_id: str, owned_gift_id: str, new_owner_chat_id: int, *, star_count: int | None = None
@@ -12898,7 +12898,7 @@ class AsyncMethods:
             "new_owner_chat_id": new_owner_chat_id,
             "star_count": star_count,
         }
-        return await self._call("transferGift", _drop_none(params), Literal[True])
+        return await self._call("transferGift", drop_none(params), Literal[True])
 
     async def delete_business_account_gift(self, business_connection_id: str, owned_gift_id: str) -> Literal[True]:
         """Deletes a regular gift owned by a managed business account without receiving Telegram Stars for it. Requires
@@ -12912,7 +12912,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#deletebusinessaccountgift
         """
         params = {"business_connection_id": business_connection_id, "owned_gift_id": owned_gift_id}
-        return await self._call("deleteBusinessAccountGift", _drop_none(params), Literal[True])
+        return await self._call("deleteBusinessAccountGift", drop_none(params), Literal[True])
 
     async def post_story(
         self,
@@ -12957,7 +12957,7 @@ class AsyncMethods:
             "post_to_chat_page": post_to_chat_page,
             "protect_content": protect_content,
         }
-        return await self._call("postStory", _drop_none(params), Story)
+        return await self._call("postStory", drop_none(params), Story)
 
     async def repost_story(
         self,
@@ -12993,7 +12993,7 @@ class AsyncMethods:
             "post_to_chat_page": post_to_chat_page,
             "protect_content": protect_content,
         }
-        return await self._call("repostStory", _drop_none(params), Story)
+        return await self._call("repostStory", drop_none(params), Story)
 
     async def edit_story(
         self,
@@ -13030,7 +13030,7 @@ class AsyncMethods:
             "caption_entities": caption_entities,
             "areas": areas,
         }
-        return await self._call("editStory", _drop_none(params), Story)
+        return await self._call("editStory", drop_none(params), Story)
 
     async def delete_story(self, business_connection_id: str, story_id: int) -> Literal[True]:
         """Deletes a story previously posted by the bot on behalf of a managed business account. Requires the
@@ -13043,7 +13043,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#deletestory
         """
         params = {"business_connection_id": business_connection_id, "story_id": story_id}
-        return await self._call("deleteStory", _drop_none(params), Literal[True])
+        return await self._call("deleteStory", drop_none(params), Literal[True])
 
     async def answer_web_app_query(self, web_app_query_id: str, result: InlineQueryResult) -> SentWebAppMessage:
         """Use this method to set the result of an interaction with a Web App and send a corresponding message on behalf
@@ -13056,7 +13056,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#answerwebappquery
         """
         params = {"web_app_query_id": web_app_query_id, "result": result}
-        return await self._call("answerWebAppQuery", _drop_none(params), SentWebAppMessage)
+        return await self._call("answerWebAppQuery", drop_none(params), SentWebAppMessage)
 
     async def save_prepared_inline_message(
         self,
@@ -13088,7 +13088,7 @@ class AsyncMethods:
             "allow_group_chats": allow_group_chats,
             "allow_channel_chats": allow_channel_chats,
         }
-        return await self._call("savePreparedInlineMessage", _drop_none(params), PreparedInlineMessage)
+        return await self._call("savePreparedInlineMessage", drop_none(params), PreparedInlineMessage)
 
     async def save_prepared_keyboard_button(self, user_id: int, button: KeyboardButton) -> PreparedKeyboardButton:
         """Stores a keyboard button that can be used by a user within a Mini App. Returns a PreparedKeyboardButton
@@ -13102,7 +13102,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#savepreparedkeyboardbutton
         """
         params = {"user_id": user_id, "button": button}
-        return await self._call("savePreparedKeyboardButton", _drop_none(params), PreparedKeyboardButton)
+        return await self._call("savePreparedKeyboardButton", drop_none(params), PreparedKeyboardButton)
 
     async def edit_message_text(
         self,
@@ -13155,7 +13155,7 @@ class AsyncMethods:
             "rich_message": rich_message,
             "reply_markup": reply_markup,
         }
-        return await self._call("editMessageText", _drop_none(params), Message | Literal[True])
+        return await self._call("editMessageText", drop_none(params), Message | Literal[True])
 
     async def edit_message_caption(
         self,
@@ -13204,7 +13204,7 @@ class AsyncMethods:
             "show_caption_above_media": show_caption_above_media,
             "reply_markup": reply_markup,
         }
-        return await self._call("editMessageCaption", _drop_none(params), Message | Literal[True])
+        return await self._call("editMessageCaption", drop_none(params), Message | Literal[True])
 
     async def edit_message_media(
         self,
@@ -13245,7 +13245,7 @@ class AsyncMethods:
             "media": media,
             "reply_markup": reply_markup,
         }
-        return await self._call("editMessageMedia", _drop_none(params), Message | Literal[True])
+        return await self._call("editMessageMedia", drop_none(params), Message | Literal[True])
 
     async def edit_message_live_location(
         self,
@@ -13301,7 +13301,7 @@ class AsyncMethods:
             "proximity_alert_radius": proximity_alert_radius,
             "reply_markup": reply_markup,
         }
-        return await self._call("editMessageLiveLocation", _drop_none(params), Message | Literal[True])
+        return await self._call("editMessageLiveLocation", drop_none(params), Message | Literal[True])
 
     async def stop_message_live_location(
         self,
@@ -13335,7 +13335,7 @@ class AsyncMethods:
             "inline_message_id": inline_message_id,
             "reply_markup": reply_markup,
         }
-        return await self._call("stopMessageLiveLocation", _drop_none(params), Message | Literal[True])
+        return await self._call("stopMessageLiveLocation", drop_none(params), Message | Literal[True])
 
     async def edit_message_checklist(
         self,
@@ -13366,7 +13366,7 @@ class AsyncMethods:
             "checklist": checklist,
             "reply_markup": reply_markup,
         }
-        return await self._call("editMessageChecklist", _drop_none(params), Message)
+        return await self._call("editMessageChecklist", drop_none(params), Message)
 
     async def edit_message_widget_data(
         self,
@@ -13401,7 +13401,7 @@ class AsyncMethods:
             "public_data": public_data,
             "chat_data": chat_data,
         }
-        return await self._call("editMessageWidgetData", _drop_none(params), Literal[True])
+        return await self._call("editMessageWidgetData", drop_none(params), Literal[True])
 
     async def edit_shared_widget_data(
         self, widget_id: str, public_data: str, *, cache_time: int | None = None
@@ -13418,7 +13418,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#editsharedwidgetdata
         """
         params = {"widget_id": widget_id, "public_data": public_data, "cache_time": cache_time}
-        return await self._call("editSharedWidgetData", _drop_none(params), Literal[True])
+        return await self._call("editSharedWidgetData", drop_none(params), Literal[True])
 
     async def edit_message_reply_markup(
         self,
@@ -13453,7 +13453,7 @@ class AsyncMethods:
             "inline_message_id": inline_message_id,
             "reply_markup": reply_markup,
         }
-        return await self._call("editMessageReplyMarkup", _drop_none(params), Message | Literal[True])
+        return await self._call("editMessageReplyMarkup", drop_none(params), Message | Literal[True])
 
     async def stop_poll(
         self,
@@ -13481,7 +13481,7 @@ class AsyncMethods:
             "message_id": message_id,
             "reply_markup": reply_markup,
         }
-        return await self._call("stopPoll", _drop_none(params), Poll)
+        return await self._call("stopPoll", drop_none(params), Poll)
 
     async def edit_ephemeral_message_text(
         self,
@@ -13525,7 +13525,7 @@ class AsyncMethods:
             "link_preview_options": link_preview_options,
             "reply_markup": reply_markup,
         }
-        return await self._call("editEphemeralMessageText", _drop_none(params), Literal[True])
+        return await self._call("editEphemeralMessageText", drop_none(params), Literal[True])
 
     async def edit_ephemeral_message_media(
         self,
@@ -13555,7 +13555,7 @@ class AsyncMethods:
             "media": media,
             "reply_markup": reply_markup,
         }
-        return await self._call("editEphemeralMessageMedia", _drop_none(params), Literal[True])
+        return await self._call("editEphemeralMessageMedia", drop_none(params), Literal[True])
 
     async def edit_ephemeral_message_caption(
         self,
@@ -13597,7 +13597,7 @@ class AsyncMethods:
             "show_caption_above_media": show_caption_above_media,
             "reply_markup": reply_markup,
         }
-        return await self._call("editEphemeralMessageCaption", _drop_none(params), Literal[True])
+        return await self._call("editEphemeralMessageCaption", drop_none(params), Literal[True])
 
     async def edit_ephemeral_message_reply_markup(
         self,
@@ -13624,7 +13624,7 @@ class AsyncMethods:
             "ephemeral_message_id": ephemeral_message_id,
             "reply_markup": reply_markup,
         }
-        return await self._call("editEphemeralMessageReplyMarkup", _drop_none(params), Literal[True])
+        return await self._call("editEphemeralMessageReplyMarkup", drop_none(params), Literal[True])
 
     async def approve_suggested_post(
         self, chat_id: int, message_id: int, *, send_date: int | None = None
@@ -13642,7 +13642,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#approvesuggestedpost
         """
         params = {"chat_id": chat_id, "message_id": message_id, "send_date": send_date}
-        return await self._call("approveSuggestedPost", _drop_none(params), Literal[True])
+        return await self._call("approveSuggestedPost", drop_none(params), Literal[True])
 
     async def decline_suggested_post(
         self, chat_id: int, message_id: int, *, comment: str | None = None
@@ -13658,7 +13658,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#declinesuggestedpost
         """
         params = {"chat_id": chat_id, "message_id": message_id, "comment": comment}
-        return await self._call("declineSuggestedPost", _drop_none(params), Literal[True])
+        return await self._call("declineSuggestedPost", drop_none(params), Literal[True])
 
     async def delete_message(self, chat_id: int | str, message_id: int) -> Literal[True]:
         """Use this method to delete a message, including service messages, with the following limitations:
@@ -13683,7 +13683,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#deletemessage
         """
         params = {"chat_id": chat_id, "message_id": message_id}
-        return await self._call("deleteMessage", _drop_none(params), Literal[True])
+        return await self._call("deleteMessage", drop_none(params), Literal[True])
 
     async def delete_messages(self, chat_id: int | str, message_ids: Sequence[int]) -> Literal[True]:
         """Use this method to delete multiple messages simultaneously. If some of the specified messages can't be found,
@@ -13698,7 +13698,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#deletemessages
         """
         params = {"chat_id": chat_id, "message_ids": message_ids}
-        return await self._call("deleteMessages", _drop_none(params), Literal[True])
+        return await self._call("deleteMessages", drop_none(params), Literal[True])
 
     async def delete_ephemeral_message(
         self, chat_id: int | str, receiver_user_id: int, ephemeral_message_id: int
@@ -13718,7 +13718,7 @@ class AsyncMethods:
             "receiver_user_id": receiver_user_id,
             "ephemeral_message_id": ephemeral_message_id,
         }
-        return await self._call("deleteEphemeralMessage", _drop_none(params), Literal[True])
+        return await self._call("deleteEphemeralMessage", drop_none(params), Literal[True])
 
     async def delete_message_reaction(
         self, chat_id: int | str, message_id: int, *, user_id: int | None = None, actor_chat_id: int | None = None
@@ -13736,7 +13736,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#deletemessagereaction
         """
         params = {"chat_id": chat_id, "message_id": message_id, "user_id": user_id, "actor_chat_id": actor_chat_id}
-        return await self._call("deleteMessageReaction", _drop_none(params), Literal[True])
+        return await self._call("deleteMessageReaction", drop_none(params), Literal[True])
 
     async def delete_all_message_reactions(
         self, chat_id: int | str, *, user_id: int | None = None, actor_chat_id: int | None = None
@@ -13754,7 +13754,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#deleteallmessagereactions
         """
         params = {"chat_id": chat_id, "user_id": user_id, "actor_chat_id": actor_chat_id}
-        return await self._call("deleteAllMessageReactions", _drop_none(params), Literal[True])
+        return await self._call("deleteAllMessageReactions", drop_none(params), Literal[True])
 
     async def send_sticker(
         self,
@@ -13825,7 +13825,7 @@ class AsyncMethods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
-        return await self._call("sendSticker", _drop_none(params), Message)
+        return await self._call("sendSticker", drop_none(params), Message)
 
     async def get_sticker_set(self, name: str) -> StickerSet:
         """Use this method to get a sticker set. On success, a StickerSet object is returned.
@@ -13836,7 +13836,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#getstickerset
         """
         params = {"name": name}
-        return await self._call("getStickerSet", _drop_none(params), StickerSet)
+        return await self._call("getStickerSet", drop_none(params), StickerSet)
 
     async def get_custom_emoji_stickers(self, custom_emoji_ids: list[str]) -> list[Sticker]:
         """Use this method to get information about custom emoji stickers by their identifiers. Returns an Array of
@@ -13849,7 +13849,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#getcustomemojistickers
         """
         params = {"custom_emoji_ids": custom_emoji_ids}
-        return await self._call("getCustomEmojiStickers", _drop_none(params), list[Sticker])
+        return await self._call("getCustomEmojiStickers", drop_none(params), list[Sticker])
 
     async def upload_sticker_file(
         self, user_id: int, sticker: InputFile, sticker_format: UploadStickerFileStickerFormat
@@ -13866,7 +13866,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#uploadstickerfile
         """
         params = {"user_id": user_id, "sticker": sticker, "sticker_format": sticker_format}
-        return await self._call("uploadStickerFile", _drop_none(params), File)
+        return await self._call("uploadStickerFile", drop_none(params), File)
 
     async def create_new_sticker_set(
         self,
@@ -13904,7 +13904,7 @@ class AsyncMethods:
             "sticker_type": sticker_type,
             "needs_repainting": needs_repainting,
         }
-        return await self._call("createNewStickerSet", _drop_none(params), Literal[True])
+        return await self._call("createNewStickerSet", drop_none(params), Literal[True])
 
     async def add_sticker_to_set(self, user_id: int, name: str, sticker: InputSticker) -> Literal[True]:
         """Use this method to add a new sticker to a set created by the bot. Emoji sticker sets can have up to 200
@@ -13919,7 +13919,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#addstickertoset
         """
         params = {"user_id": user_id, "name": name, "sticker": sticker}
-        return await self._call("addStickerToSet", _drop_none(params), Literal[True])
+        return await self._call("addStickerToSet", drop_none(params), Literal[True])
 
     async def set_sticker_position_in_set(self, sticker: str, position: int) -> Literal[True]:
         """Use this method to move a sticker in a set created by the bot to a specific position. Returns True on
@@ -13932,7 +13932,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#setstickerpositioninset
         """
         params = {"sticker": sticker, "position": position}
-        return await self._call("setStickerPositionInSet", _drop_none(params), Literal[True])
+        return await self._call("setStickerPositionInSet", drop_none(params), Literal[True])
 
     async def delete_sticker_from_set(self, sticker: str) -> Literal[True]:
         """Use this method to delete a sticker from a set created by the bot. Returns True on success.
@@ -13943,7 +13943,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#deletestickerfromset
         """
         params = {"sticker": sticker}
-        return await self._call("deleteStickerFromSet", _drop_none(params), Literal[True])
+        return await self._call("deleteStickerFromSet", drop_none(params), Literal[True])
 
     async def replace_sticker_in_set(
         self, user_id: int, name: str, old_sticker: str, sticker: InputSticker
@@ -13961,7 +13961,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#replacestickerinset
         """
         params = {"user_id": user_id, "name": name, "old_sticker": old_sticker, "sticker": sticker}
-        return await self._call("replaceStickerInSet", _drop_none(params), Literal[True])
+        return await self._call("replaceStickerInSet", drop_none(params), Literal[True])
 
     async def set_sticker_emoji_list(self, sticker: str, emoji_list: list[str]) -> Literal[True]:
         """Use this method to change the list of emoji assigned to a regular or custom emoji sticker. The sticker must
@@ -13974,7 +13974,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#setstickeremojilist
         """
         params = {"sticker": sticker, "emoji_list": emoji_list}
-        return await self._call("setStickerEmojiList", _drop_none(params), Literal[True])
+        return await self._call("setStickerEmojiList", drop_none(params), Literal[True])
 
     async def set_sticker_keywords(self, sticker: str, *, keywords: list[str] | None = None) -> Literal[True]:
         """Use this method to change search keywords assigned to a regular or custom emoji sticker. The sticker must
@@ -13988,7 +13988,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#setstickerkeywords
         """
         params = {"sticker": sticker, "keywords": keywords}
-        return await self._call("setStickerKeywords", _drop_none(params), Literal[True])
+        return await self._call("setStickerKeywords", drop_none(params), Literal[True])
 
     async def set_sticker_mask_position(
         self, sticker: str, *, mask_position: MaskPosition | None = None
@@ -14004,7 +14004,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#setstickermaskposition
         """
         params = {"sticker": sticker, "mask_position": mask_position}
-        return await self._call("setStickerMaskPosition", _drop_none(params), Literal[True])
+        return await self._call("setStickerMaskPosition", drop_none(params), Literal[True])
 
     async def set_sticker_set_title(self, name: str, title: str) -> Literal[True]:
         """Use this method to set the title of a created sticker set. Returns True on success.
@@ -14016,7 +14016,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#setstickersettitle
         """
         params = {"name": name, "title": title}
-        return await self._call("setStickerSetTitle", _drop_none(params), Literal[True])
+        return await self._call("setStickerSetTitle", drop_none(params), Literal[True])
 
     async def set_sticker_set_thumbnail(
         self, name: str, user_id: int, format: SetStickerSetThumbnailFormat, *, thumbnail: InputFile | str | None = None
@@ -14042,7 +14042,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#setstickersetthumbnail
         """
         params = {"name": name, "user_id": user_id, "thumbnail": thumbnail, "format": format}
-        return await self._call("setStickerSetThumbnail", _drop_none(params), Literal[True])
+        return await self._call("setStickerSetThumbnail", drop_none(params), Literal[True])
 
     async def set_custom_emoji_sticker_set_thumbnail(
         self, name: str, *, custom_emoji_id: str | None = None
@@ -14057,7 +14057,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#setcustomemojistickersetthumbnail
         """
         params = {"name": name, "custom_emoji_id": custom_emoji_id}
-        return await self._call("setCustomEmojiStickerSetThumbnail", _drop_none(params), Literal[True])
+        return await self._call("setCustomEmojiStickerSetThumbnail", drop_none(params), Literal[True])
 
     async def delete_sticker_set(self, name: str) -> Literal[True]:
         """Use this method to delete a sticker set that was created by the bot. Returns True on success.
@@ -14068,7 +14068,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#deletestickerset
         """
         params = {"name": name}
-        return await self._call("deleteStickerSet", _drop_none(params), Literal[True])
+        return await self._call("deleteStickerSet", drop_none(params), Literal[True])
 
     async def send_rich_message(
         self,
@@ -14134,7 +14134,7 @@ class AsyncMethods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
-        return await self._call("sendRichMessage", _drop_none(params), Message)
+        return await self._call("sendRichMessage", drop_none(params), Message)
 
     async def send_rich_message_draft(
         self,
@@ -14173,7 +14173,7 @@ class AsyncMethods:
             "can_stop": can_stop,
             "keep_on_stop": keep_on_stop,
         }
-        return await self._call("sendRichMessageDraft", _drop_none(params), Literal[True])
+        return await self._call("sendRichMessageDraft", drop_none(params), Literal[True])
 
     async def answer_inline_query(
         self,
@@ -14210,7 +14210,7 @@ class AsyncMethods:
             "next_offset": next_offset,
             "button": button,
         }
-        return await self._call("answerInlineQuery", _drop_none(params), Literal[True])
+        return await self._call("answerInlineQuery", drop_none(params), Literal[True])
 
     async def send_invoice(
         self,
@@ -14347,7 +14347,7 @@ class AsyncMethods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
-        return await self._call("sendInvoice", _drop_none(params), Message)
+        return await self._call("sendInvoice", drop_none(params), Message)
 
     async def create_invoice_link(
         self,
@@ -14450,7 +14450,7 @@ class AsyncMethods:
             "send_email_to_provider": send_email_to_provider,
             "is_flexible": is_flexible,
         }
-        return await self._call("createInvoiceLink", _drop_none(params), str)
+        return await self._call("createInvoiceLink", drop_none(params), str)
 
     async def answer_shipping_query(
         self,
@@ -14481,7 +14481,7 @@ class AsyncMethods:
             "shipping_options": shipping_options,
             "error_message": error_message,
         }
-        return await self._call("answerShippingQuery", _drop_none(params), Literal[True])
+        return await self._call("answerShippingQuery", drop_none(params), Literal[True])
 
     async def answer_pre_checkout_query(
         self, pre_checkout_query_id: str, ok: bool, *, error_message: str | None = None
@@ -14503,7 +14503,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#answerprecheckoutquery
         """
         params = {"pre_checkout_query_id": pre_checkout_query_id, "ok": ok, "error_message": error_message}
-        return await self._call("answerPreCheckoutQuery", _drop_none(params), Literal[True])
+        return await self._call("answerPreCheckoutQuery", drop_none(params), Literal[True])
 
     async def get_my_star_balance(self) -> StarAmount:
         """A method to get the current Telegram Stars balance of the bot. Requires no parameters. On success, returns a
@@ -14525,7 +14525,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#getstartransactions
         """
         params = {"offset": offset, "limit": limit}
-        return await self._call("getStarTransactions", _drop_none(params), StarTransactions)
+        return await self._call("getStarTransactions", drop_none(params), StarTransactions)
 
     async def refund_star_payment(self, user_id: int, telegram_payment_charge_id: str) -> Literal[True]:
         """Refunds a successful payment in Telegram Stars. Returns True on success.
@@ -14537,7 +14537,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#refundstarpayment
         """
         params = {"user_id": user_id, "telegram_payment_charge_id": telegram_payment_charge_id}
-        return await self._call("refundStarPayment", _drop_none(params), Literal[True])
+        return await self._call("refundStarPayment", drop_none(params), Literal[True])
 
     async def edit_user_star_subscription(
         self, user_id: int, telegram_payment_charge_id: str, is_canceled: bool
@@ -14559,7 +14559,7 @@ class AsyncMethods:
             "telegram_payment_charge_id": telegram_payment_charge_id,
             "is_canceled": is_canceled,
         }
-        return await self._call("editUserStarSubscription", _drop_none(params), Literal[True])
+        return await self._call("editUserStarSubscription", drop_none(params), Literal[True])
 
     async def set_passport_data_errors(self, user_id: int, errors: Sequence[PassportElementError]) -> Literal[True]:
         """Informs a user that some of the Telegram Passport elements they provided contain errors. The user will not be
@@ -14577,7 +14577,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#setpassportdataerrors
         """
         params = {"user_id": user_id, "errors": errors}
-        return await self._call("setPassportDataErrors", _drop_none(params), Literal[True])
+        return await self._call("setPassportDataErrors", drop_none(params), Literal[True])
 
     async def send_game(
         self,
@@ -14629,7 +14629,7 @@ class AsyncMethods:
             "reply_parameters": reply_parameters,
             "reply_markup": reply_markup,
         }
-        return await self._call("sendGame", _drop_none(params), Message)
+        return await self._call("sendGame", drop_none(params), Message)
 
     async def set_game_score(
         self,
@@ -14669,7 +14669,7 @@ class AsyncMethods:
             "message_id": message_id,
             "inline_message_id": inline_message_id,
         }
-        return await self._call("setGameScore", _drop_none(params), Message | Literal[True])
+        return await self._call("setGameScore", drop_none(params), Message | Literal[True])
 
     async def get_game_high_scores(
         self,
@@ -14701,7 +14701,7 @@ class AsyncMethods:
             "message_id": message_id,
             "inline_message_id": inline_message_id,
         }
-        return await self._call("getGameHighScores", _drop_none(params), list[GameHighScore])
+        return await self._call("getGameHighScores", drop_none(params), list[GameHighScore])
 
     @overload
     async def reply_to(

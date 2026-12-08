@@ -21,26 +21,46 @@ it. Usage::
 
 from __future__ import annotations
 
+import importlib
 import inspect
 import math
-from typing import TYPE_CHECKING, Any, ClassVar
+from collections.abc import Awaitable
+from typing import ClassVar, Protocol, cast
 
-# Only checked for: the storages take a client object and call its get / set / delete.
+# Only checked for: the storages take a client object and call its get / set / delete (duck-typed, DEC-080). Imported
+# by name, so the module type-checks without redis-py installed (DEC-124).
 try:
-    import redis  # noqa: F401
+    importlib.import_module("redis")
 except ImportError as error:
     raise ImportError(
         'tgforge.state.redis needs redis-py, which is an optional extra of tgforge: pip install "tgforge[redis]"'
     ) from error
 
-from tgforge.state._storage import _check_key, _check_ttl, _check_value
-
-if TYPE_CHECKING:
-    import redis.asyncio
+from tgforge.state._storage import check_key, check_ttl, check_value
 
 __all__ = ["AsyncRedisStorage", "RedisStorage"]
 
 _CLIENT_METHODS = ("get", "set", "delete", "execute_command")
+
+
+class _RedisClient(Protocol):
+    """The commands :class:`RedisStorage` calls on a sync redis-py client (``redis.Redis``, ``redis.RedisCluster``)."""
+
+    def get(self, name: str, /) -> object: ...
+
+    def set(self, name: str, value: bytes, /, *, px: int | None = ...) -> object: ...
+
+    def delete(self, name: str, /) -> object: ...
+
+
+class _AsyncRedisClient(Protocol):
+    """The commands :class:`AsyncRedisStorage` awaits on an async redis-py client (``redis.asyncio.Redis``)."""
+
+    def get(self, name: str, /) -> Awaitable[object]: ...
+
+    def set(self, name: str, value: bytes, /, *, px: int | None = ...) -> Awaitable[object]: ...
+
+    def delete(self, name: str, /) -> Awaitable[object]: ...
 
 
 class RedisStorage:
@@ -60,7 +80,7 @@ class RedisStorage:
 
     nonblocking: ClassVar[bool] = False
 
-    def __init__(self, client: redis.Redis, *, prefix: str = "tgforge:", ttl: float | None = None) -> None:
+    def __init__(self, client: _RedisClient, *, prefix: str = "tgforge:", ttl: float | None = None) -> None:
         if _is_async_client(client, "RedisStorage"):
             raise TypeError(
                 f"RedisStorage takes a sync redis client (redis.Redis), and {_type_name(client)} is an async "
@@ -68,7 +88,7 @@ class RedisStorage:
             )
         self._client = client
         self._prefix = _check_prefix(prefix)
-        self._ttl = _check_ttl(ttl)
+        self._ttl = check_ttl(ttl)
         self._px = _milliseconds(self._ttl)
 
     @property
@@ -83,13 +103,13 @@ class RedisStorage:
 
     def get(self, key: str, /) -> bytes | None:
         """Return the record under ``key``, or ``None`` when it is missing or expired."""
-        _check_key(key)
+        check_key(key)
         return _check_reply(self._client.get(self._prefix + key))
 
     def set(self, key: str, value: bytes, /) -> None:
         """Store ``value`` under ``key``; with ``ttl`` the key expires ``ttl`` seconds from now."""
-        _check_key(key)
-        _check_value(value)
+        check_key(key)
+        check_value(value)
         if self._px is None:
             self._client.set(self._prefix + key, value)
         else:
@@ -97,7 +117,7 @@ class RedisStorage:
 
     def delete(self, key: str, /) -> None:
         """Remove ``key``; a missing key is not an error."""
-        _check_key(key)
+        check_key(key)
         self._client.delete(self._prefix + key)
 
     def __repr__(self) -> str:
@@ -111,7 +131,7 @@ class AsyncRedisStorage:
     ``prefix=`` and ``ttl=`` as in :class:`RedisStorage`. The storage does not close the client.
     """
 
-    def __init__(self, client: redis.asyncio.Redis, *, prefix: str = "tgforge:", ttl: float | None = None) -> None:
+    def __init__(self, client: _AsyncRedisClient, *, prefix: str = "tgforge:", ttl: float | None = None) -> None:
         if not _is_async_client(client, "AsyncRedisStorage"):
             raise TypeError(
                 f"AsyncRedisStorage takes an async redis client (redis.asyncio.Redis), and {_type_name(client)} "
@@ -119,7 +139,7 @@ class AsyncRedisStorage:
             )
         self._client = client
         self._prefix = _check_prefix(prefix)
-        self._ttl = _check_ttl(ttl)
+        self._ttl = check_ttl(ttl)
         self._px = _milliseconds(self._ttl)
 
     @property
@@ -134,13 +154,13 @@ class AsyncRedisStorage:
 
     async def get(self, key: str, /) -> bytes | None:
         """Return the record under ``key``, or ``None`` when it is missing or expired."""
-        _check_key(key)
+        check_key(key)
         return _check_reply(await self._client.get(self._prefix + key))
 
     async def set(self, key: str, value: bytes, /) -> None:
         """Store ``value`` under ``key``; with ``ttl`` the key expires ``ttl`` seconds from now."""
-        _check_key(key)
-        _check_value(value)
+        check_key(key)
+        check_value(value)
         if self._px is None:
             await self._client.set(self._prefix + key, value)
         else:
@@ -148,7 +168,7 @@ class AsyncRedisStorage:
 
     async def delete(self, key: str, /) -> None:
         """Remove ``key``; a missing key is not an error."""
-        _check_key(key)
+        check_key(key)
         await self._client.delete(self._prefix + key)
 
     def __repr__(self) -> str:
@@ -164,12 +184,12 @@ def _is_async_client(client: object, storage: str) -> bool:
         raise TypeError(f"{storage} takes a redis-py client, and {_type_name(client)} has no {', '.join(missing)}")
     connection_kwargs = getattr(client, "get_connection_kwargs", None)
     if callable(connection_kwargs):
-        options: Any = connection_kwargs()
-        if isinstance(options, dict) and options.get("decode_responses"):
+        options: object = connection_kwargs()
+        if isinstance(options, dict) and cast("dict[str, object]", options).get("decode_responses"):
             raise TypeError(
                 f"{storage} needs a redis client that returns bytes: create it without decode_responses=True"
             )
-    return inspect.iscoroutinefunction(client.execute_command)  # type: ignore[attr-defined]
+    return inspect.iscoroutinefunction(getattr(client, "execute_command", None))
 
 
 def _type_name(client: object) -> str:

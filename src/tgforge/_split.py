@@ -25,6 +25,7 @@ from dataclasses import dataclass
 
 import msgspec
 
+from tgforge._checks import is_int
 from tgforge.types import MessageEntity
 
 __all__ = ["MARKER", "MIN_LIMIT", "split_entities", "split_html", "split_text", "utf16_length"]
@@ -68,7 +69,7 @@ class _Part:
 
 
 def _check_limit(limit: int) -> None:
-    if isinstance(limit, bool) or not isinstance(limit, int):
+    if not is_int(limit):
         raise TypeError(f"limit must be an int, not {type(limit).__name__}")
     if limit < MIN_LIMIT:
         raise ValueError(f"limit must be at least {MIN_LIMIT}, got {limit}")
@@ -161,7 +162,7 @@ def split_entities(text: str, entities: Sequence[MessageEntity], limit: int) -> 
     for part in _plan(text, limit):
         low, high = prefix[part.start], prefix[part.end]
         shift = _MARKER_LENGTH if part.lead else 0
-        clipped = []
+        clipped: list[MessageEntity] = []
         for entity in entities:
             start, end = max(entity.offset, low), min(entity.offset + entity.length, high)
             if start < end:

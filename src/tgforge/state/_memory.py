@@ -7,7 +7,7 @@ import time
 from collections.abc import Callable
 from typing import ClassVar
 
-from tgforge.state._storage import _check_key, _check_ttl, _check_value
+from tgforge.state._storage import check_key, check_ttl, check_value
 
 __all__ = ["MemoryStorage"]
 
@@ -27,7 +27,7 @@ class MemoryStorage:
     nonblocking: ClassVar[bool] = True
 
     def __init__(self, *, ttl: float | None = None, clock: Callable[[], float] = time.monotonic) -> None:
-        self._ttl = _check_ttl(ttl)
+        self._ttl = check_ttl(ttl)
         self._clock = clock
         self._lock = threading.Lock()
         self._records: dict[str, tuple[bytes, float | None]] = {}  # key -> (value, expiry time or None)
@@ -41,7 +41,7 @@ class MemoryStorage:
 
     def get(self, key: str, /) -> bytes | None:
         """Return the record under ``key``, or ``None`` when it is missing or expired."""
-        _check_key(key)
+        check_key(key)
         with self._lock:
             entry = self._records.get(key)
             if entry is None:
@@ -54,8 +54,8 @@ class MemoryStorage:
 
     def set(self, key: str, value: bytes, /) -> None:
         """Store ``value`` under ``key``; with ``ttl`` the key expires ``ttl`` seconds from now."""
-        _check_key(key)
-        _check_value(value)
+        check_key(key)
+        check_value(value)
         with self._lock:
             if self._ttl is None:
                 self._records[key] = (value, None)
@@ -73,7 +73,7 @@ class MemoryStorage:
 
     def delete(self, key: str, /) -> None:
         """Remove ``key``; a missing key is not an error."""
-        _check_key(key)
+        check_key(key)
         with self._lock:
             self._records.pop(key, None)
 

@@ -21,7 +21,7 @@ from tgforge._generated.types import Update, dec_hook
 from tgforge.bot import AsyncBot, Bot
 from tgforge.context import Context
 from tgforge.state import SqliteStorage, Storage
-from tgforge.state._handle import _async_storage, _ThreadedStorage
+from tgforge.state._handle import _ThreadedStorage, async_storage
 
 ROOT = Path(__file__).resolve().parent.parent
 UPDATES = Path(__file__).resolve().parent / "fixtures" / "updates"
@@ -54,7 +54,7 @@ class AsAsyncBotCallsIt:
 
     def __init__(self, path: Path, *, ttl: Any, clock: Callable[[], float]) -> None:
         self.sqlite = SqliteStorage(path, ttl=ttl, clock=clock)
-        self.adapted = _async_storage(self.sqlite)
+        self.adapted = async_storage(self.sqlite)
         assert isinstance(self.adapted, _ThreadedStorage)
 
     async def get(self, key: str, /) -> bytes | None:
@@ -247,7 +247,7 @@ def rows(path: Path) -> list[tuple[Any, ...]]:
 def test_a_blocking_sync_storage() -> None:
     storage: Storage = SqliteStorage(":memory:")  # structurally a Storage (checked by type checkers)
     assert SqliteStorage.nonblocking is False
-    assert isinstance(_async_storage(storage), _ThreadedStorage)
+    assert isinstance(async_storage(storage), _ThreadedStorage)
 
 
 def test_options_are_keyword_only_and_shown(tmp_path: Path) -> None:

@@ -31,8 +31,8 @@ WAIT = 5.0  # seconds before an event gives up: a failure instead of a hang, nev
 def waiting(monkeypatch: pytest.MonkeyPatch) -> threading.Event:
     """Set when a bot starts waiting for its background work (graceful shutdown or ``close_client()``)."""
     event = threading.Event()
-    sync_wait = tgforge.dispatcher._SyncDispatcher._wait_background
-    async_wait = tgforge.dispatcher._AsyncDispatcher._wait_background
+    sync_wait = tgforge.dispatcher.SyncDispatcher._wait_background
+    async_wait = tgforge.dispatcher.AsyncDispatcher._wait_background
 
     def wait(self: Any) -> None:
         event.set()
@@ -42,8 +42,8 @@ def waiting(monkeypatch: pytest.MonkeyPatch) -> threading.Event:
         event.set()
         await async_wait(self)
 
-    monkeypatch.setattr(tgforge.dispatcher._SyncDispatcher, "_wait_background", wait)
-    monkeypatch.setattr(tgforge.dispatcher._AsyncDispatcher, "_wait_background", wait_async)
+    monkeypatch.setattr(tgforge.dispatcher.SyncDispatcher, "_wait_background", wait)
+    monkeypatch.setattr(tgforge.dispatcher.AsyncDispatcher, "_wait_background", wait_async)
     return event
 
 
@@ -373,7 +373,7 @@ def test_a_second_cancellation_during_the_album_flush_cancels_the_background_tas
         flushing.set()
         await asyncio.Event().wait()
 
-    monkeypatch.setattr(tgforge.dispatcher._AsyncDispatcher, "_flush_albums", flush_forever)
+    monkeypatch.setattr(tgforge.dispatcher.AsyncDispatcher, "_flush_albums", flush_forever)
 
     async def work_forever() -> None:
         await asyncio.Event().wait()

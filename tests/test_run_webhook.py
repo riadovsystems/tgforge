@@ -29,21 +29,21 @@ import httpx
 import pytest
 from conftest import TOKEN, Flavor
 
-import tgforge.webhook
+import tgforge._webhook_server
 from tgforge._generated.types import Message
+from tgforge._webhook_server import (
+    _MAX_BODY_SIZE,
+    MAX_LINE,
+    Connections,
+    Endpoint,
+    WebhookServer,
+    _RequestHandler,
+    serve_connection,
+)
 from tgforge.bot import AsyncBot, Bot
 from tgforge.dispatcher import _AsyncWorkers, _WorkerPool
 from tgforge.errors import BadRequest
-from tgforge.webhook import (
-    _MAX_BODY_SIZE,
-    _MAX_LINE,
-    SECRET_TOKEN_HEADER,
-    _Connections,
-    _Endpoint,
-    _RequestHandler,
-    _serve_connection,
-    _WebhookServer,
-)
+from tgforge.webhook import SECRET_TOKEN_HEADER
 
 ROOT = Path(__file__).parent.parent
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -86,7 +86,7 @@ def sync_exchange(raw: bytes, accept: Callable[[bytes], bool]) -> bytes:
     handler = _RequestHandler.__new__(_RequestHandler)
     handler.rfile = io.BytesIO(raw)
     handler.wfile = io.BytesIO()
-    handler.server = SimpleNamespace(endpoint=_Endpoint(PATH, SECRET, TOKEN), accept=accept)  # type: ignore[assignment]
+    handler.server = SimpleNamespace(endpoint=Endpoint(PATH, SECRET, TOKEN), accept=accept)  # type: ignore[assignment]
     handler.client_address = ("127.0.0.1", 50000)
     handler.serve(lambda: True)
     return handler.wfile.getvalue()
@@ -121,7 +121,7 @@ def async_exchange(raw: bytes, accept: Callable[[bytes], bool]) -> bytes:
     """Feeds ``raw`` to ``AsyncBot``'s connection handler in memory; the bytes it answers."""
 
     async def main() -> bytes:
-        reader = asyncio.StreamReader(limit=_MAX_LINE)
+        reader = asyncio.StreamReader(limit=MAX_LINE)
         reader.feed_data(raw)
         reader.feed_eof()
         writer = FakeWriter()
@@ -129,8 +129,8 @@ def async_exchange(raw: bytes, accept: Callable[[bytes], bool]) -> bytes:
         async def async_accept(body: bytes) -> bool:
             return accept(body)
 
-        endpoint = _Endpoint(PATH, SECRET, TOKEN)
-        await _serve_connection(endpoint, async_accept, _Connections(), reader, writer)  # type: ignore[arg-type]
+        endpoint = Endpoint(PATH, SECRET, TOKEN)
+        await serve_connection(endpoint, async_accept, Connections(), reader, writer)  # type: ignore[arg-type]
         assert writer.closed
         assert writer.eof or not writer.data
         return bytes(writer.data)
@@ -198,7 +198,7 @@ def test_no_free_worker_at_shutdown_is_503(exchange: Exchange) -> None:
         (request(length="-1"), 400),
         (request(extra=(f"Content-Length: {len(BODY)}",)), 400),  # two lengths
         (request(length=str(_MAX_BODY_SIZE + 1), body=b""), 413),
-        (b"POST " + b"/x" * _MAX_LINE + b" HTTP/1.1\r\n\r\n", 414),
+        (b"POST " + b"/x" * MAX_LINE + b" HTTP/1.1\r\n\r\n", 414),
         (b"NONSENSE\r\n\r\n", 400),
         (request(extra=("Transfer-Encoding : chunked",)), 400),
         (request(extra=("X-Note: a", " folded continuation")), 400),
@@ -208,7 +208,7 @@ def test_no_free_worker_at_shutdown_is_503(exchange: Exchange) -> None:
         (request(extra=("no colon here",)), 400),
         (request(extra=("X-Note: a\rb",)), 400),
         (request(extra=tuple(f"X-{n}: {n}" for n in range(101))), 431),
-        (request(extra=("X-Long: " + "a" * _MAX_LINE,)), 431),
+        (request(extra=("X-Long: " + "a" * MAX_LINE,)), 431),
     ],
     ids=[
         "path",
@@ -273,14 +273,14 @@ def test_sync_connection_cut_off_while_reading_is_not_handed_over() -> None:
     handler = _RequestHandler.__new__(_RequestHandler)
     handler.rfile = io.BytesIO(request())
     handler.wfile = io.BytesIO()
-    handler.server = SimpleNamespace(endpoint=_Endpoint(PATH, SECRET, TOKEN), accept=accepted)  # type: ignore[assignment]
+    handler.server = SimpleNamespace(endpoint=Endpoint(PATH, SECRET, TOKEN), accept=accepted)  # type: ignore[assignment]
     handler.serve(lambda: False)
     assert accepted.bodies == []
     assert handler.wfile.getvalue() == b""
 
 
 def test_sync_abort_or_hand_over_never_both() -> None:
-    server = _WebhookServer(("127.0.0.1", 0), _Endpoint(PATH, SECRET, TOKEN), Accepted(), None)
+    server = WebhookServer(("127.0.0.1", 0), Endpoint(PATH, SECRET, TOKEN), Accepted(), None)
     first, second = socket.socket(), socket.socket()
     try:
         # Cut off first: the late stop_reading reports it, so the request is not handed over.
@@ -613,7 +613,7 @@ class RecordingContext(ssl.SSLContext):
 def test_sync_ssl_context_wraps_the_listening_socket() -> None:
     context = RecordingContext(ssl.PROTOCOL_TLS_SERVER)
     context.calls = []
-    server = _WebhookServer(("127.0.0.1", 0), _Endpoint(PATH, SECRET, TOKEN), Accepted(), context)
+    server = WebhookServer(("127.0.0.1", 0), Endpoint(PATH, SECRET, TOKEN), Accepted(), context)
     try:
         assert context.calls == [{"server_side": True, "do_handshake_on_connect": False}]
     finally:
@@ -662,9 +662,9 @@ def _dropped(client: socket.socket) -> bool:
 @pytest.mark.parametrize("trigger", ["deadline", "close"])
 def test_sync_connection_dropped_while_reading(monkeypatch: pytest.MonkeyPatch, trigger: str) -> None:
     if trigger == "deadline":
-        monkeypatch.setattr(tgforge.webhook, "_REQUEST_TIMEOUT", 0.1)
+        monkeypatch.setattr(tgforge._webhook_server, "REQUEST_TIMEOUT", 0.1)
     accepted = Accepted()
-    server = _WebhookServer(("127.0.0.1", 0), _Endpoint(PATH, SECRET, TOKEN), accepted, None)
+    server = WebhookServer(("127.0.0.1", 0), Endpoint(PATH, SECRET, TOKEN), accepted, None)
     closed = False
     try:
         with socket.create_connection(server.server_address[:2], timeout=WAIT) as client:
@@ -688,13 +688,13 @@ def test_sync_connection_dropped_while_reading(monkeypatch: pytest.MonkeyPatch, 
 
 
 def test_async_slow_client_dropped(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(tgforge.webhook, "_REQUEST_TIMEOUT", 0.05)
+    monkeypatch.setattr(tgforge._webhook_server, "REQUEST_TIMEOUT", 0.05)
 
     async def main() -> FakeWriter:
         reader = asyncio.StreamReader()
         reader.feed_data(PARTIAL)  # and no end of stream
         writer = FakeWriter()
-        await _serve_connection(_Endpoint(PATH, SECRET, TOKEN), never, _Connections(), reader, writer)  # type: ignore[arg-type]
+        await serve_connection(Endpoint(PATH, SECRET, TOKEN), never, Connections(), reader, writer)  # type: ignore[arg-type]
         return writer
 
     writer = asyncio.run(main())
@@ -711,9 +711,9 @@ def test_async_close_cancels_connections_still_reading() -> None:
         reader = asyncio.StreamReader()
         reader.feed_data(PARTIAL)
         writer = FakeWriter()
-        connections = _Connections()
+        connections = Connections()
         task = asyncio.ensure_future(
-            _serve_connection(_Endpoint(PATH, SECRET, TOKEN), never, connections, reader, writer)  # type: ignore[arg-type]
+            serve_connection(Endpoint(PATH, SECRET, TOKEN), never, connections, reader, writer)  # type: ignore[arg-type]
         )
         while not connections.tasks:
             await asyncio.sleep(0)
@@ -721,7 +721,7 @@ def test_async_close_cancels_connections_still_reading() -> None:
         assert task.cancelled()
         # A connection that arrives after the close is closed at once.
         late = FakeWriter()
-        await _serve_connection(_Endpoint(PATH, SECRET, TOKEN), never, connections, reader, late)  # type: ignore[arg-type]
+        await serve_connection(Endpoint(PATH, SECRET, TOKEN), never, connections, reader, late)  # type: ignore[arg-type]
         assert late.closed
         return writer
 
@@ -740,7 +740,7 @@ def _wait_until(condition: Callable[[], bool]) -> None:
         time.sleep(0.01)
 
 
-def _served(server: _WebhookServer, accepted: Accepted) -> int:
+def _served(server: WebhookServer, accepted: Accepted) -> int:
     """Sends a whole valid request to ``server``, lets it handle the connection; the answer's status."""
     with socket.create_connection(server.server_address[:2], timeout=WAIT) as client:
         client.sendall(request())
@@ -752,9 +752,9 @@ def _served(server: _WebhookServer, accepted: Accepted) -> int:
 
 
 def test_sync_connection_cap(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(tgforge.webhook, "_MAX_CONNECTIONS", 1)  # read when the server (its semaphore) is made
+    monkeypatch.setattr(tgforge._webhook_server, "_MAX_CONNECTIONS", 1)  # read when the server (its semaphore) is made
     accepted = Accepted()
-    server = _WebhookServer(("127.0.0.1", 0), _Endpoint(PATH, SECRET, TOKEN), accepted, None)
+    server = WebhookServer(("127.0.0.1", 0), Endpoint(PATH, SECRET, TOKEN), accepted, None)
     try:
         first = socket.create_connection(server.server_address[:2], timeout=WAIT)
         try:
@@ -776,7 +776,7 @@ def test_sync_connection_cap(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_sync_thread_start_failure_gives_the_slot_back(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(tgforge.webhook, "_MAX_CONNECTIONS", 1)
+    monkeypatch.setattr(tgforge._webhook_server, "_MAX_CONNECTIONS", 1)
     start = threading.Thread.start
     failures: list[str] = []
 
@@ -788,7 +788,7 @@ def test_sync_thread_start_failure_gives_the_slot_back(monkeypatch: pytest.Monke
 
     monkeypatch.setattr(threading.Thread, "start", failing_start)
     accepted = Accepted()
-    server = _WebhookServer(("127.0.0.1", 0), _Endpoint(PATH, SECRET, TOKEN), accepted, None)
+    server = WebhookServer(("127.0.0.1", 0), Endpoint(PATH, SECRET, TOKEN), accepted, None)
     try:
         with socket.create_connection(server.server_address[:2], timeout=WAIT) as client:
             client.sendall(request())
@@ -805,26 +805,26 @@ def test_sync_thread_start_failure_gives_the_slot_back(monkeypatch: pytest.Monke
 
 
 def test_async_connection_cap(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(tgforge.webhook, "_MAX_CONNECTIONS", 1)
+    monkeypatch.setattr(tgforge._webhook_server, "_MAX_CONNECTIONS", 1)
     accepted = Accepted()
 
     async def accept(body: bytes) -> bool:
         return accepted(body)
 
     async def main() -> None:
-        endpoint = _Endpoint(PATH, SECRET, TOKEN)
-        connections = _Connections()
+        endpoint = Endpoint(PATH, SECRET, TOKEN)
+        connections = Connections()
         first_reader, first_writer = asyncio.StreamReader(), FakeWriter()
         first_reader.feed_data(PARTIAL)  # and keeps reading
         first = asyncio.ensure_future(
-            _serve_connection(endpoint, accept, connections, first_reader, first_writer)  # type: ignore[arg-type]
+            serve_connection(endpoint, accept, connections, first_reader, first_writer)  # type: ignore[arg-type]
         )
         while not connections.tasks:
             await asyncio.sleep(0)
         # One too many: closed at once, without an answer, the request never read.
         second_reader, second = asyncio.StreamReader(), FakeWriter()
         second_reader.feed_data(request())
-        await asyncio.wait_for(_serve_connection(endpoint, accept, connections, second_reader, second), WAIT)  # type: ignore[arg-type]
+        await asyncio.wait_for(serve_connection(endpoint, accept, connections, second_reader, second), WAIT)  # type: ignore[arg-type]
         assert second.closed
         assert second.data == b""
         # The first client goes away: its task ends and the slot is free again.
@@ -835,7 +835,7 @@ def test_async_connection_cap(monkeypatch: pytest.MonkeyPatch) -> None:
         third_reader, third = asyncio.StreamReader(), FakeWriter()
         third_reader.feed_data(request())
         third_reader.feed_eof()
-        await asyncio.wait_for(_serve_connection(endpoint, accept, connections, third_reader, third), WAIT)  # type: ignore[arg-type]
+        await asyncio.wait_for(serve_connection(endpoint, accept, connections, third_reader, third), WAIT)  # type: ignore[arg-type]
         assert status_of(bytes(third.data)) == 200
 
     asyncio.run(main())

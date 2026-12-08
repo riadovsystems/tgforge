@@ -16,6 +16,8 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
+from tgforge._checks import is_instance, is_int
+
 __all__ = [
     "Html",
     "blockquote",
@@ -51,14 +53,14 @@ def escape(text: str) -> Html:
     """``text`` with ``&``, ``<`` and ``>`` replaced by ``&amp;``, ``&lt;`` and ``&gt;``; an :class:`Html` unchanged."""
     if isinstance(text, Html):
         return text
-    if not isinstance(text, str):
+    if not is_instance(text, str):
         raise TypeError(f"expected a str, not {type(text).__name__}")
     return Html(text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
 
 
 def _attribute(value: str) -> str:
     """An attribute value for ``"…"``: escaped like text, plus ``"`` as ``&quot;`` (an ``Html`` value too)."""
-    if not isinstance(value, str):
+    if not is_instance(value, str):
         raise TypeError(f"expected a str, not {type(value).__name__}")
     return str.__str__(value).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
 
@@ -112,7 +114,7 @@ def link(text: str, url: str) -> Html:
 
 def mention(text: str, user_id: int) -> Html:
     """``<a href="tg://user?id=user_id">text</a>``: an inline mention of a user."""
-    if isinstance(user_id, bool) or not isinstance(user_id, int):
+    if not is_int(user_id):
         raise TypeError(f"user_id must be an int, not {type(user_id).__name__}")
     return _wrap("a", text, f' href="tg://user?id={int(user_id)}"')
 

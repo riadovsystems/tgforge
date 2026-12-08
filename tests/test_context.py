@@ -24,7 +24,7 @@ from tgforge._generated.types import Update, dec_hook
 from tgforge._generated.updates import UPDATE_KIND_TYPES, update_kind_payload
 from tgforge.bot import AsyncBot, Bot
 from tgforge.context import Context
-from tgforge.dispatcher import _state_key_parts
+from tgforge.dispatcher import state_key_parts
 from tgforge.errors import UndecodableUpdate
 from tgforge.router import Router
 
@@ -189,7 +189,7 @@ def test_a_message_on_behalf_of_a_chat_has_a_placeholder_user_and_no_state_key(
     dispatch(bot, update)
     (ctx,) = seen
     assert ctx.user is not None and ctx.user.id == placeholder  # ctx.user mirrors from_user as it is
-    assert _state_key_parts(ctx.update) is None
+    assert state_key_parts(ctx.update) is None
 
 
 @pytest.mark.parametrize(
@@ -204,8 +204,8 @@ def test_a_message_on_behalf_of_a_chat_has_a_placeholder_user_and_no_state_key(
     ],
 )
 def test_state_key_parts(name: str, key: tuple[int, int] | None) -> None:
-    assert _state_key_parts(_sample(name)) == key
-    assert _state_key_parts(Update(update_id=1)) is None
+    assert state_key_parts(_sample(name)) == key
+    assert state_key_parts(Update(update_id=1)) is None
 
 
 # --- one object per update ----------------------------------------------------------------------------------------

@@ -135,34 +135,36 @@ import threading
 import time
 from collections.abc import Awaitable, Callable, Coroutine, Iterator, Sequence
 from concurrent.futures import Future
-from typing import TYPE_CHECKING, Any, ClassVar, Final, NamedTuple, ParamSpec, TypeVar
+from typing import TYPE_CHECKING, Any, ClassVar, Final, NamedTuple, ParamSpec, TypeVar, cast
 
 import msgspec
 
+from tgforge._checks import is_instance, is_int
 from tgforge._generated.errors import ServerError, TooManyRequests
 from tgforge._generated.handlers import CHAT_PATHS, SENDER_CHAT_PATHS, USER_PATHS
 from tgforge._generated.types import BotFullInfo, ChatMember, Message, Update
 from tgforge._generated.updates import UPDATE_KIND_TYPES, UpdateKind, update_kind_payload
+from tgforge._webhook_server import (
+    MAX_LINE,
+    REQUEST_TIMEOUT,
+    Connections,
+    Endpoint,
+    WebhookServer,
+    serve_connection,
+    webhook_options,
+)
 from tgforge.context import Context
-from tgforge.filters import Check, Throttle, build_checks, is_async, qualified_name
+from tgforge.filters import Check, Owner, Throttle, build_checks, is_async, qualified_name
 from tgforge.state._lock import AsyncKeyLocks, SyncKeyLocks
 from tgforge.state._record import state_key
 from tgforge.state._session import AsyncSession, SyncSession
 from tgforge.transport import BadResponse, NetworkError, redact_exception, redact_token
-from tgforge.webhook import (
-    _MAX_LINE,
-    _REQUEST_TIMEOUT,
-    _Connections,
-    _Endpoint,
-    _serve_connection,
-    _webhook_options,
-    _WebhookServer,
-)
 
 if TYPE_CHECKING:
     import ssl
     from collections.abc import Iterable
 
+    from tgforge._generated.methods import AsyncMethods, Methods
     from tgforge.router import Router
 
 __all__ = ["UndecodableUpdate"]
@@ -330,7 +332,7 @@ class _Wrapper(NamedTuple):
     takes_ctx: bool
 
 
-def _check_arity(handler: Callable[..., Any], payload: str) -> bool:
+def check_arity(handler: Callable[..., Any], payload: str) -> bool:
     """A handler takes the payload and, optionally, ``context`` (DEC-052, DEC-067); whether it takes ``context``."""
     return _takes_ctx(
         handler,
@@ -396,7 +398,7 @@ def _build_context(bot: Any, update: Update, album: list[Message] | None = None)
     )
 
 
-def _state_key_parts(update: Update) -> tuple[int, int] | None:
+def state_key_parts(update: Update) -> tuple[int, int] | None:
     """``(chat_id, user_id)`` of the state key of ``update`` (DEC-068, DEC-073), or ``None`` when it has no state.
 
     The author is the one of ``context.user`` (``USER_PATHS``); none, or a message sent on behalf of a chat
@@ -408,10 +410,10 @@ def _state_key_parts(update: Update) -> tuple[int, int] | None:
     found = update_kind_payload(update)
     if found is None:
         return None
-    return _payload_state_key_parts(*found)
+    return payload_state_key_parts(*found)
 
 
-def _payload_kind(payload: object) -> UpdateKind | None:
+def payload_kind(payload: object) -> UpdateKind | None:
     """The first update kind (docs order) whose payload type ``payload`` is, or ``None`` for any other object.
 
     Kinds sharing a payload type (``message`` / ``edited_message`` / ``channel_post`` …) share their author, chat and
@@ -423,9 +425,9 @@ def _payload_kind(payload: object) -> UpdateKind | None:
     return None
 
 
-def _payload_state_key_parts(kind: UpdateKind, payload: object) -> tuple[int, int] | None:
+def payload_state_key_parts(kind: UpdateKind, payload: object) -> tuple[int, int] | None:
     """``(chat_id, user_id)`` of the state key of a ``kind`` update's ``payload``, or ``None`` (see
-    :func:`_state_key_parts`, which reads the kind and the payload off an update)."""
+    :func:`state_key_parts`, which reads the kind and the payload off an update)."""
     if _first(payload, SENDER_CHAT_PATHS.get(kind, ())) is not None:
         return None
     user = _first(payload, USER_PATHS.get(kind, ()))
@@ -467,7 +469,7 @@ class _ContextSlot:
         """The update's session, made on first use (no storage access yet)."""
         if self.session is None:
             found = update_kind_payload(self._update)
-            parts = None if found is None else _payload_state_key_parts(*found)
+            parts = None if found is None else payload_state_key_parts(*found)
             self.session = self._session_class(
                 self._bot._storage,
                 self._bot._state_locks,
@@ -487,7 +489,7 @@ class _ContextSlot:
     def get(self) -> Context[Any]:
         if self._context is None:
             context = _build_context(self._bot, self._update, self.album)
-            context._session = self.get_session()
+            context._session = self.get_session()  # pyright: ignore[reportPrivateUsage]  # bot-only (DEC-076)
             self._context = context
         return self._context
 
@@ -606,6 +608,34 @@ class _Dispatcher:
 
     _is_async: ClassVar[bool]
 
+    # Set by _BotCore, which comes first in the bots' MRO (DEC-024); declared for the type checker (DEC-124).
+    _bot_id: int
+    _token: str
+    _auto_answer_callbacks: bool
+    _collect_albums: bool
+
+    if TYPE_CHECKING:  # defined by _BotCore (DEC-024), or per flavour below
+
+        def _expect_answer(self, query_id: str) -> None: ...
+
+        def _take_answer(self, query_id: str) -> bool: ...
+
+        def _decode_update(
+            self, raw: bytes | msgspec.Raw, body: object, where: str, done: str
+        ) -> tuple[Update | None, UndecodableUpdate | None]: ...
+
+        def _undecodable_update(
+            self, error: Exception, update_id: int | None, payload: Any, where: str, done: str
+        ) -> tuple[Update | None, UndecodableUpdate]: ...
+
+        def _receive(self, update: Update) -> object: ...
+
+        def _ensure_album_timer(self) -> None: ...
+
+        def _report(
+            self, error: Exception, update: Update | None, slot: _ContextSlot | None = None, source: str | None = None
+        ) -> object: ...
+
     def __init__(self) -> None:
         self._handlers: dict[str, list[_Handler]] = {}
         self._routers: set[Router] = set()  # every router included, nested ones too (DEC-058)
@@ -622,6 +652,18 @@ class _Dispatcher:
         self._albums = _Albums()  # album parts held until their flush (DEC-089)
         # where the timer hands a flushed album: the workers' submit while run_polling / run_webhook runs, else None
         self._album_sink: Callable[[Callable[[], Any]], Any] | None = None
+
+    def _bot_usernames(self) -> frozenset[str] | Awaitable[frozenset[str]]:
+        """The bot's lowercased usernames from one cached ``get_me()`` (DEC-054); per flavour."""
+        raise NotImplementedError
+
+    def _is_chat_admin(self, chat_id: int, user_id: int) -> bool | Awaitable[bool]:
+        """The user is the creator or an administrator of the chat (DEC-057); per flavour."""
+        raise NotImplementedError
+
+    def _filter_owner(self) -> Owner:
+        """What the filters of this bot may ask of it (DEC-124)."""
+        return Owner(type(self).__name__, self._is_async, self._bot_usernames, self._is_chat_admin)
 
     def _check_kind(self, handler: Callable[..., Any], where: str = "", role: str = "handler") -> None:
         """``handler`` is of the kind this bot takes (DEC-041); ``where`` names its router in the error."""
@@ -745,10 +787,10 @@ class _Dispatcher:
         the update goes to ``on_throttled``, ``False`` when it is dropped silently."""
         if handler.throttle is None:
             return None
-        parts = _payload_state_key_parts(kind, payload)
+        parts = payload_state_key_parts(kind, payload)
         if parts is None:  # no author in a chat: nobody to throttle
             return None
-        verdict = handler.throttle.hit(state_key(self._bot_id, *parts))  # type: ignore[attr-defined]  # _BotCore
+        verdict = handler.throttle.hit(state_key(self._bot_id, *parts))
         if verdict == "run":
             return None
         _logger.debug(
@@ -791,7 +833,7 @@ class _Dispatcher:
         self, failure: Exception, error: Exception, update: Update | None, source: str | None = None
     ) -> None:
         """An exception raised by the error handler itself: logged with its traceback and contained (DEC-044)."""
-        redact_exception(error, self._token)  # type: ignore[attr-defined]  # _BotCore
+        redact_exception(error, self._token)
         self._log_redacted(
             "error handler %s raised %s while handling %s of %s; dispatching continues",
             qualified_name(self._error_handler),
@@ -810,7 +852,7 @@ class _Dispatcher:
         """
         if not _logger.isEnabledFor(logging.ERROR):
             return
-        token: str = self._token  # type: ignore[attr-defined]  # _BotCore
+        token: str = self._token
         redact_exception(error, token)
         exc_info = (type(error), error, error.__traceback__)
         filename, line, function, _ = _logger.findCaller(stacklevel=2)
@@ -820,14 +862,14 @@ class _Dispatcher:
 
     def _expect_answer_of(self, kind: str, payload: Any, slot: _ContextSlot) -> None:
         """A handler matched ``payload``: with ``auto_answer_callbacks=True`` a callback query is tracked (DEC-087)."""
-        if kind == "callback_query" and self._auto_answer_callbacks:  # type: ignore[attr-defined]  # _BotCore
+        if kind == "callback_query" and self._auto_answer_callbacks:
             slot.answer_query = payload.id
-            self._expect_answer(payload.id)  # type: ignore[attr-defined]  # _BotCore
+            self._expect_answer(payload.id)
 
     def _unanswered(self, slot: _ContextSlot) -> str | None:
         """The id of the update's callback query to auto-answer: tracked and not answered during the update."""
         query_id, slot.answer_query = slot.answer_query, None
-        if query_id is None or self._take_answer(query_id):  # type: ignore[attr-defined]  # _BotCore
+        if query_id is None or self._take_answer(query_id):
             return None
         return query_id
 
@@ -838,19 +880,19 @@ class _Dispatcher:
             query_id,
             _which(update),
             type(error).__name__,
-            redact_token(str(error), self._token),  # type: ignore[attr-defined]  # _BotCore
+            redact_token(str(error), self._token),
         )
 
     def _register(self, kind: UpdateKind, /, **filters: Any) -> Callable[[Any], Any]:
         """Build the filters of ``kind`` now; return the decorator that checks and registers a handler (DEC-041)."""
-        checks = build_checks(self, kind, filters)
+        checks = build_checks(self._filter_owner(), kind, filters)
         payload = UPDATE_KIND_TYPES[kind].__name__
 
         def register(handler: Callable[..., Any]) -> Callable[..., Any]:
             if not callable(handler):
                 raise TypeError(f"on_{kind} decorates a function, not {type(handler).__name__}")
             self._check_kind(handler)
-            takes_ctx = _check_arity(handler, payload)
+            takes_ctx = check_arity(handler, payload)
             self._handlers.setdefault(kind, []).append(_handler(handler, checks, takes_ctx))
             return handler
 
@@ -867,24 +909,24 @@ class _Dispatcher:
         """
         from tgforge.router import Router  # tgforge.router imports this module
 
-        if not isinstance(router, Router):
+        if not is_instance(router, Router):
             raise TypeError(f"include takes a Router, not {type(router).__name__}")
-        tree = router._tree()
+        tree = router._tree()  # pyright: ignore[reportPrivateUsage]  # include (DEC-058)
         if tree & self._routers:
             raise ValueError(f"{router!r} (or a router it includes) is already included into this bot")
         where = f" (included from {router!r})"
         added: list[tuple[str, _Handler]] = []
-        for registration in router._registrations:
+        for registration in router._registrations:  # pyright: ignore[reportPrivateUsage]  # include (DEC-058)
             self._check_kind(registration.handler, where)
-            checks = build_checks(self, registration.kind, registration.filters)
-            takes_ctx = _check_arity(registration.handler, UPDATE_KIND_TYPES[registration.kind].__name__)
+            checks = build_checks(self._filter_owner(), registration.kind, registration.filters)
+            takes_ctx = check_arity(registration.handler, UPDATE_KIND_TYPES[registration.kind].__name__)
             added.append((registration.kind, _handler(registration.handler, checks, takes_ctx)))
         for kind, handler in added:
             self._handlers.setdefault(kind, []).append(handler)
         self._routers |= tree
-        router._close()
+        router._close()  # pyright: ignore[reportPrivateUsage]  # include (DEC-058)
 
-    def _candidates(self, update: Update) -> tuple[str, Any, list[_Handler]] | None:
+    def _candidates(self, update: Update) -> tuple[UpdateKind, Any, list[_Handler]] | None:
         """``(kind, payload, handlers of the kind)`` of ``update``, or ``None`` (logged) for a kind-less update."""
         found = update_kind_payload(update)
         if found is None:
@@ -899,7 +941,7 @@ class _Dispatcher:
         Computed, it is every kind that has a handler (routers included), in the order of the ``Update`` fields; with no
         handler at all it is ``[]``, which Telegram reads as its default set of kinds.
         """
-        if isinstance(timeout, bool) or not isinstance(timeout, int) or timeout < 0:
+        if not is_int(timeout) or timeout < 0:
             raise ValueError(f"timeout must be an int number of seconds >= 0, not {timeout!r}")
         return self._receiving_options(allowed_updates, workers)
 
@@ -907,7 +949,7 @@ class _Dispatcher:
         """Check the options ``run_polling`` and ``run_webhook`` share; the ``allowed_updates`` to send (DEC-046).
 
         Called once at their start, it also logs the warning of ``throttle=`` without ``on_throttled`` (DEC-093)."""
-        if isinstance(workers, bool) or not isinstance(workers, int) or workers < 1:
+        if not is_int(workers) or workers < 1:
             raise ValueError(f"workers must be an int >= 1, not {workers!r}")
         if self._polling:
             raise RuntimeError("run_polling is already running on this bot; call stop_polling() first")
@@ -917,7 +959,7 @@ class _Dispatcher:
             kinds = [kind for kind in UPDATE_KIND_TYPES if self._handlers.get(kind)]
         else:
             given = None if isinstance(allowed_updates, (str, bytes)) else list(allowed_updates)  # read once
-            if given is None or not all(isinstance(kind, str) for kind in given):
+            if given is None or not all(is_instance(kind, str) for kind in given):
                 raise TypeError(
                     f"allowed_updates must be a list of update kinds such as ['message'], not {allowed_updates!r}"
                 )
@@ -940,7 +982,7 @@ class _Dispatcher:
         _logger.warning(
             "getUpdates failed (%s: %s); polling again in %.1f s",
             type(error).__name__,
-            redact_token(str(error), self._token),  # type: ignore[attr-defined]  # _BotCore
+            redact_token(str(error), self._token),
             delay,
         )
         return delay
@@ -962,28 +1004,30 @@ class _Dispatcher:
     def _collect(self, update: Update) -> list[tuple[Update, list[Message] | None]]:
         """What to dispatch now for a received ``update`` (DEC-089): ``[(update, None)]``, or for an album part
         nothing while its album waits, else each album the part completed, as ``(first part's update, parts)``."""
-        if not self._collect_albums:  # type: ignore[attr-defined]  # _BotCore
+        if not self._collect_albums:
             return [(update, None)]
         albums = self._albums
         found = update_kind_payload(update)
-        group = None
+        part: tuple[str, Message, str] | None = None  # (kind, message, media_group_id) of an album part
         if found is not None and found[0] in _ALBUM_KINDS:
-            group = found[1].media_group_id  # type: ignore[union-attr]  # an _ALBUM_KINDS payload is a Message
-        if group is None and not albums.pending:  # the common case: no lock taken
+            kind, message = found
+            if isinstance(message, Message) and message.media_group_id is not None:  # an _ALBUM_KINDS payload is one
+                part = (kind, message, message.media_group_id)
+        if part is None and not albums.pending:  # the common case: no lock taken
             return [(update, None)]
         with albums.condition:
             # Albums already overdue go first: their timer may be gone with a short-lived event loop (DEC-109).
             ready = albums.due(_album_clock())
-            if group is not None:
-                kind, message = found  # type: ignore[misc]
-                ready += albums.add((kind, message.chat.id, group), update, message, _album_clock())  # type: ignore[union-attr, arg-type]
+            if part is not None:
+                kind, message, group = part
+                ready += albums.add((kind, message.chat.id, group), update, message, _album_clock())
                 if albums.pending:
-                    self._ensure_album_timer()  # type: ignore[attr-defined]  # per flavour
-        work = [_album_update(parts) for parts in ready]
-        if group is None:
+                    self._ensure_album_timer()
+        work: list[tuple[Update, list[Message] | None]] = [_album_update(parts) for parts in ready]
+        if part is None:
             work.append((update, None))
         else:
-            _logger.debug("update %d is a part of album %s, held", update.update_id, group)
+            _logger.debug("update %d is a part of album %s, held", update.update_id, part[2])
         return work
 
     def _batch_work(self, updates: list[Update]) -> Iterator[tuple[int | None, Callable[[], Any]]]:
@@ -991,8 +1035,8 @@ class _Dispatcher:
         ``(None, report)`` per undecodable update (DEC-060). Calls return ``None`` on ``Bot``, a coroutine on
         ``AsyncBot``.
         """
-        dispatch: Callable[[Update], Any] = self._receive  # type: ignore[attr-defined]  # per flavour
-        report: Callable[..., Any] = self._report  # type: ignore[attr-defined]  # per flavour
+        dispatch: Callable[[Update], Any] = self._receive
+        report: Callable[..., Any] = self._report
         for update in updates:
             yield update.update_id, functools.partial(dispatch, update)
         for error in _undecodable(updates):
@@ -1009,7 +1053,7 @@ class _Dispatcher:
             raw = bytes(data)
         elif isinstance(data, str):
             raw = data.encode("utf-8", "surrogatepass")  # a lone surrogate fails to decode below, as invalid JSON
-        elif isinstance(data, dict):
+        elif is_instance(data, dict):
             try:
                 raw = msgspec.json.encode(data)
             except (TypeError, ValueError, msgspec.EncodeError) as error:
@@ -1017,15 +1061,13 @@ class _Dispatcher:
                 update_id = data.get("update_id")
                 if isinstance(update_id, bool) or not isinstance(update_id, int):
                     update_id = None
-                return self._undecodable_update(  # type: ignore[attr-defined, no-any-return]  # _BotCore
-                    error, update_id, data, "process_update", "dispatched"
-                )
+                return self._undecodable_update(error, update_id, data, "process_update", "dispatched")
         else:
             raise TypeError(
                 "process_update takes the request body as bytes or str, the decoded JSON as a dict, or an Update, "
                 f"not {type(data).__name__}"
             )
-        return self._decode_update(raw, data, "process_update", "dispatched")  # type: ignore[attr-defined]  # _BotCore
+        return self._decode_update(raw, data, "process_update", "dispatched")
 
     def _confirm_failed(self, error: Exception, offset: int) -> None:
         """The last ``getUpdates`` of a shutdown failed: a warning, nothing raised (DEC-063)."""
@@ -1033,7 +1075,7 @@ class _Dispatcher:
             "could not confirm the handled updates with getUpdates(offset=%d) (%s: %s); they may be delivered again",
             offset,
             type(error).__name__,
-            redact_token(str(error), self._token),  # type: ignore[attr-defined]  # _BotCore
+            redact_token(str(error), self._token),
         )
 
 
@@ -1198,6 +1240,10 @@ class _AsyncWorkers:
         finally:
             self._slots.release()
 
+    def busy(self) -> bool:
+        """Some task is in flight."""
+        return bool(self._tasks)
+
     def cancel(self) -> None:
         """Cancel the tasks in flight."""
         for task in self._tasks:
@@ -1249,7 +1295,7 @@ def _once(called: list[bool], middleware: Callable[..., Any]) -> None:
     called.append(True)
 
 
-def _sync_result(result: Any, what: str) -> Any:
+def sync_result(result: Any, what: str) -> Any:
     """``result`` of a call made by ``Bot``; an awaitable (a lambda returning a coroutine) is a ``TypeError``."""
     if inspect.isawaitable(result):
         close = getattr(result, "close", None)
@@ -1259,10 +1305,19 @@ def _sync_result(result: Any, what: str) -> Any:
     return result
 
 
-class _SyncDispatcher(_Dispatcher):
+class SyncDispatcher(_Dispatcher):
     """Dispatch for :class:`tgforge.bot.Bot`: plain ``def`` handlers and filters."""
 
     _is_async: ClassVar[bool] = False
+
+    if TYPE_CHECKING:  # defined by Bot
+
+        def _call(self, method: str, params: dict[str, Any], return_type: Any) -> Any: ...
+
+    @property
+    def _api(self) -> Methods:
+        """This bot as its generated Bot API methods: the dispatcher is mixed into ``Bot`` only (DEC-124)."""
+        return cast("Methods", self)
 
     def __init__(self) -> None:
         super().__init__()
@@ -1278,7 +1333,7 @@ class _SyncDispatcher(_Dispatcher):
         if self._me is None:
             with self._me_lock:
                 if self._me is None:
-                    self._me = self.get_me()  # type: ignore[attr-defined]  # Methods
+                    self._me = self._api.get_me()
         return self._me
 
     def _bot_usernames(self) -> frozenset[str]:
@@ -1293,7 +1348,7 @@ class _SyncDispatcher(_Dispatcher):
         answers = _admin_answers.get()
         if answers is not None and (chat_id, user_id) in answers:
             return answers[chat_id, user_id]
-        answer = _is_admin(self.get_chat_member(chat_id, user_id))  # type: ignore[attr-defined]  # Methods
+        answer = _is_admin(self._api.get_chat_member(chat_id, user_id))
         if answers is not None:
             answers[chat_id, user_id] = answer
         return answer
@@ -1372,7 +1427,7 @@ class _SyncDispatcher(_Dispatcher):
             if stop.is_set():
                 return
             try:
-                updates: list[Update] = self.get_updates(  # type: ignore[attr-defined]  # Methods
+                updates: list[Update] = self._api.get_updates(
                     offset=offset.next, timeout=timeout, allowed_updates=kinds
                 )
             except Exception as error:
@@ -1399,7 +1454,7 @@ class _SyncDispatcher(_Dispatcher):
         if unconfirmed is None:
             return
         try:
-            self.get_updates(offset=unconfirmed, limit=1, timeout=0, allowed_updates=kinds)  # type: ignore[attr-defined]
+            self._api.get_updates(offset=unconfirmed, limit=1, timeout=0, allowed_updates=kinds)
         except Exception as error:
             self._confirm_failed(error, unconfirmed)
 
@@ -1450,7 +1505,7 @@ class _SyncDispatcher(_Dispatcher):
         ``delete_webhook()`` to switch to polling. Errors of ``setWebhook`` and of binding the port are raised. Running
         it while :meth:`run_polling` or another ``run_webhook`` runs on the bot is a ``RuntimeError``.
         """
-        path, secret = _webhook_options(url, path, host, port, secret_token, ssl_context)
+        path, secret = webhook_options(url, path, host, port, secret_token, ssl_context)
         kinds = self._receiving_options(allowed_updates, workers)
         stop = threading.Event()
         self._webhook_stop = stop
@@ -1462,12 +1517,12 @@ class _SyncDispatcher(_Dispatcher):
             def accept(body: bytes) -> bool:
                 return not stop.is_set() and pool.offer(functools.partial(self.process_update, body), stop)
 
-            server: _WebhookServer | None = None
+            server: WebhookServer | None = None
             interrupt: KeyboardInterrupt | None = None
             try:
-                server = _WebhookServer((host, port), _Endpoint(path, secret, self._token), accept, ssl_context)  # type: ignore[attr-defined]
+                server = WebhookServer((host, port), Endpoint(path, secret, self._token), accept, ssl_context)
                 self._webhook_address = (str(server.server_address[0]), int(server.server_address[1]))
-                self.set_webhook(url, allowed_updates=kinds, secret_token=secret)  # type: ignore[attr-defined]
+                self._api.set_webhook(url, allowed_updates=kinds, secret_token=secret)
                 while not stop.is_set():
                     server.handle_request()
             except KeyboardInterrupt as error:
@@ -1642,7 +1697,7 @@ class _SyncDispatcher(_Dispatcher):
     def _auto_answer(self, query_id: str, update: Update) -> None:
         """Send the empty ``answerCallbackQuery`` of DEC-087; a failure is logged, never raised."""
         try:
-            self._call("answerCallbackQuery", {"callback_query_id": query_id}, bool)  # type: ignore[attr-defined]
+            self._call("answerCallbackQuery", {"callback_query_id": query_id}, bool)
         except Exception as error:
             self._log_failed_answer(error, query_id, update)
 
@@ -1657,20 +1712,20 @@ class _SyncDispatcher(_Dispatcher):
         if handler is None:
             self._log_error(error, update, source)
             return
-        own = slot is None and update is not None and self._error_takes_ctx
-        if own:
-            slot = _ContextSlot(self, update, SyncSession)  # type: ignore[arg-type]  # update is not None
+        own: _ContextSlot | None = None  # the slot made here, released here
+        if slot is None and update is not None and self._error_takes_ctx:
+            slot = own = _ContextSlot(self, update, SyncSession)
         try:
             if self._error_takes_ctx:
                 result = handler(error, update, None if slot is None else slot.get())
             else:
                 result = handler(error, update)
-            _sync_result(result, f"error handler {qualified_name(handler)}")
+            sync_result(result, f"error handler {qualified_name(handler)}")
         except Exception as failure:
             self._log_failed_error_handler(failure, error, update, source)
         finally:
-            if own:
-                slot.release()  # type: ignore[union-attr]
+            if own is not None:
+                own.release()
 
     def run_in_background(self, function: Callable[_P, _T], /, *args: _P.args, **kwargs: _P.kwargs) -> Future[_T]:
         """Run ``function(*args, **kwargs)`` in a daemon thread of its own and return its
@@ -1713,7 +1768,7 @@ class _SyncDispatcher(_Dispatcher):
             return
         _background.future = future
         try:
-            result = _sync_result(
+            result = sync_result(
                 context.run(function, *args, **kwargs), f"background function {qualified_name(function)}"
             )
         except BaseException as error:  # noqa: BLE001 (kept as the future's exception)
@@ -1750,14 +1805,15 @@ class _SyncDispatcher(_Dispatcher):
             if index == len(middlewares):
                 handled = self._handle(update, slot)
                 return
-            (middleware, takes_ctx), called = middlewares[index], []
+            middleware, takes_ctx = middlewares[index]
+            called: list[bool] = []
 
             def call_next() -> None:
                 _once(called, middleware)
                 run(index + 1)
 
             result = middleware(update, call_next, slot.get()) if takes_ctx else middleware(update, call_next)
-            _sync_result(result, f"middleware {qualified_name(middleware)}")
+            sync_result(result, f"middleware {qualified_name(middleware)}")
 
         run(0)
         return handled
@@ -1773,9 +1829,9 @@ class _SyncDispatcher(_Dispatcher):
         try:
             for handler in handlers:
                 if all(
-                    _sync_result(check.test(slot.get_session()), check.name)
+                    sync_result(check.test(slot.get_session()), check.name)
                     if check.takes_state
-                    else all(_sync_result(check.test(part), check.name) for part in parts)
+                    else all(sync_result(check.test(part), check.name) for part in parts)
                     for check in handler.checks
                 ):
                     break
@@ -1787,13 +1843,13 @@ class _SyncDispatcher(_Dispatcher):
         self._expect_answer_of(kind, payload, slot)
         throttled = self._throttled(handler, kind, payload, update)
         if throttled is not None:
-            if throttled:
-                notify: Callable[..., Any] = self._throttled_handler  # type: ignore[assignment]  # set when True
+            notify = self._throttled_handler
+            if throttled and notify is not None:  # throttled is True only with an on_throttled handler
                 result = notify(payload, slot.get()) if self._throttled_takes_ctx else notify(payload)
-                _sync_result(result, f"throttled handler {qualified_name(notify)}")
+                sync_result(result, f"throttled handler {qualified_name(notify)}")
             return False
         result = handler.callback(payload, slot.get()) if handler.takes_ctx else handler.callback(payload)
-        _sync_result(result, f"handler {qualified_name(handler.callback)}")
+        sync_result(result, f"handler {qualified_name(handler.callback)}")
         return True
 
 
@@ -1817,10 +1873,19 @@ async def _passes(checks: tuple[Check, ...], parts: Sequence[Any], slot: _Contex
     return True
 
 
-class _AsyncDispatcher(_Dispatcher):
+class AsyncDispatcher(_Dispatcher):
     """Dispatch for :class:`tgforge.bot.AsyncBot`: ``async def`` handlers, ``func=`` of either kind."""
 
     _is_async: ClassVar[bool] = True
+
+    if TYPE_CHECKING:  # defined by AsyncBot
+
+        async def _call(self, method: str, params: dict[str, Any], return_type: Any) -> Any: ...
+
+    @property
+    def _api(self) -> AsyncMethods:
+        """This bot as its generated Bot API methods: the dispatcher is mixed into ``AsyncBot`` only (DEC-124)."""
+        return cast("AsyncMethods", self)
 
     def __init__(self) -> None:
         super().__init__()
@@ -1854,7 +1919,7 @@ class _AsyncDispatcher(_Dispatcher):
         if self._me is None:
             async with self._me_lock:
                 if self._me is None:
-                    self._me = await self.get_me()  # type: ignore[attr-defined]  # AsyncMethods
+                    self._me = await self._api.get_me()
         return self._me
 
     async def _is_chat_admin(self, chat_id: int, user_id: int) -> bool:
@@ -1863,7 +1928,7 @@ class _AsyncDispatcher(_Dispatcher):
         answers = _admin_answers.get()
         if answers is not None and (chat_id, user_id) in answers:
             return answers[chat_id, user_id]
-        answer = _is_admin(await self.get_chat_member(chat_id, user_id))  # type: ignore[attr-defined]  # AsyncMethods
+        answer = _is_admin(await self._api.get_chat_member(chat_id, user_id))
         if answers is not None:
             answers[chat_id, user_id] = answer
         return answer
@@ -1939,7 +2004,7 @@ class _AsyncDispatcher(_Dispatcher):
                 if self._polling_stopping:
                     return
                 fetch = asyncio.ensure_future(
-                    self.get_updates(offset=offset.next, timeout=timeout, allowed_updates=kinds)  # type: ignore[attr-defined]
+                    self._api.get_updates(offset=offset.next, timeout=timeout, allowed_updates=kinds)
                 )
                 try:
                     await asyncio.wait((fetch, stopped), return_when=asyncio.FIRST_COMPLETED)
@@ -1981,7 +2046,7 @@ class _AsyncDispatcher(_Dispatcher):
         if unconfirmed is None:
             return
         try:
-            await self.get_updates(offset=unconfirmed, limit=1, timeout=0, allowed_updates=kinds)  # type: ignore[attr-defined]
+            await self._api.get_updates(offset=unconfirmed, limit=1, timeout=0, allowed_updates=kinds)
         except Exception as error:
             self._confirm_failed(error, unconfirmed)
 
@@ -2036,7 +2101,7 @@ class _AsyncDispatcher(_Dispatcher):
         this returns. Cancelling the task that runs it (``asyncio.run`` does so on Ctrl+C) does the same and re-raises
         the cancellation; a second cancellation cancels the handlers in flight. The webhook is not deleted (DEC-048).
         """
-        path, secret = _webhook_options(url, path, host, port, secret_token, ssl_context)
+        path, secret = webhook_options(url, path, host, port, secret_token, ssl_context)
         kinds = self._receiving_options(allowed_updates, workers)
         stop = asyncio.Event()
         self._webhook_stop, self._webhook_loop = stop, asyncio.get_running_loop()
@@ -2045,8 +2110,8 @@ class _AsyncDispatcher(_Dispatcher):
         try:
             pool = _AsyncWorkers(workers, self.stop_webhook)
             self._album_sink = pool.submit
-            connections = _Connections()
-            endpoint = _Endpoint(path, secret, self._token)  # type: ignore[attr-defined]  # _BotCore
+            connections = Connections()
+            endpoint = Endpoint(path, secret, self._token)
 
             async def accept(body: bytes) -> bool:
                 if self._webhook_stopping:
@@ -2054,21 +2119,21 @@ class _AsyncDispatcher(_Dispatcher):
                 return await pool.offer(functools.partial(self.process_update, body), stop)
 
             async def connected(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
-                await _serve_connection(endpoint, accept, connections, reader, writer)
+                await serve_connection(endpoint, accept, connections, reader, writer)
 
             server = await asyncio.start_server(
                 connected,
                 host,
                 port,
                 ssl=ssl_context,
-                ssl_handshake_timeout=_REQUEST_TIMEOUT if ssl_context is not None else None,
-                limit=_MAX_LINE,
+                ssl_handshake_timeout=REQUEST_TIMEOUT if ssl_context is not None else None,
+                limit=MAX_LINE,
             )
             cancelled: asyncio.CancelledError | None = None
             try:
                 address = server.sockets[0].getsockname()
                 self._webhook_address = (str(address[0]), int(address[1]))
-                await self.set_webhook(url, allowed_updates=kinds, secret_token=secret)  # type: ignore[attr-defined]
+                await self._api.set_webhook(url, allowed_updates=kinds, secret_token=secret)
                 await stop.wait()
             except asyncio.CancelledError as error:
                 cancelled = error
@@ -2086,7 +2151,7 @@ class _AsyncDispatcher(_Dispatcher):
             self._webhook_address = None
             self._release_albums()
 
-    async def _close_webhook(self, server: asyncio.Server, connections: _Connections, pool: _AsyncWorkers) -> None:
+    async def _close_webhook(self, server: asyncio.Server, connections: Connections, pool: _AsyncWorkers) -> None:
         """Stop listening, drop the requests still being read, answer the rest, wait for the handlers in flight."""
         self._webhook_stopping = True  # no update is taken any more, whatever ended the wait
         if self._webhook_stop is not None:
@@ -2229,7 +2294,7 @@ class _AsyncDispatcher(_Dispatcher):
             timer.cancel()
             await asyncio.wait((timer,))
         undelivered, self._album_ready = self._album_ready, []
-        while pool._tasks:
+        while pool.busy():
             pool.cancel()
             await pool.join()
         _log_dropped(undelivered + waiting + self._albums.drain())
@@ -2268,7 +2333,7 @@ class _AsyncDispatcher(_Dispatcher):
     async def _auto_answer(self, query_id: str, update: Update) -> None:
         """Send the empty ``answerCallbackQuery`` of DEC-087; a failure is logged, never raised."""
         try:
-            await self._call("answerCallbackQuery", {"callback_query_id": query_id}, bool)  # type: ignore[attr-defined]
+            await self._call("answerCallbackQuery", {"callback_query_id": query_id}, bool)
         except Exception as error:
             self._log_failed_answer(error, query_id, update)
 
@@ -2283,9 +2348,9 @@ class _AsyncDispatcher(_Dispatcher):
         if handler is None:
             self._log_error(error, update, source)
             return
-        own = slot is None and update is not None and self._error_takes_ctx
-        if own:
-            slot = _ContextSlot(self, update, AsyncSession)  # type: ignore[arg-type]  # update is not None
+        own: _ContextSlot | None = None  # the slot made here, released here
+        if slot is None and update is not None and self._error_takes_ctx:
+            slot = own = _ContextSlot(self, update, AsyncSession)
         try:
             if self._error_takes_ctx:
                 await handler(error, update, await _async_error_context(slot))
@@ -2294,8 +2359,8 @@ class _AsyncDispatcher(_Dispatcher):
         except Exception as failure:
             self._log_failed_error_handler(failure, error, update, source)
         finally:
-            if own:
-                slot.release()  # type: ignore[union-attr]
+            if own is not None:
+                own.release()
 
     def run_in_background(
         self, function: Callable[_P, Coroutine[Any, Any, _T]], /, *args: _P.args, **kwargs: _P.kwargs
@@ -2384,7 +2449,8 @@ class _AsyncDispatcher(_Dispatcher):
             if index == len(middlewares):
                 handled = await self._handle(update, slot)
                 return
-            (middleware, takes_ctx), called = middlewares[index], []
+            middleware, takes_ctx = middlewares[index]
+            called: list[bool] = []
 
             async def call_next() -> None:
                 _once(called, middleware)
@@ -2418,8 +2484,8 @@ class _AsyncDispatcher(_Dispatcher):
         self._expect_answer_of(kind, payload, slot)
         throttled = self._throttled(handler, kind, payload, update)
         if throttled is not None:
-            if throttled:
-                notify: Callable[..., Any] = self._throttled_handler  # type: ignore[assignment]  # set when True
+            notify = self._throttled_handler
+            if throttled and notify is not None:  # throttled is True only with an on_throttled handler
                 if self._throttled_takes_ctx:
                     await notify(payload, await slot.aget())
                 else:

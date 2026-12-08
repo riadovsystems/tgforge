@@ -43,9 +43,10 @@ as the rows you wrote. The results are the ordinary :class:`~tgforge.types.Inlin
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
-from typing import TypeVar
+from collections.abc import Callable, Iterable, Sequence
+from typing import TypeGuard, TypeVar, cast
 
+from tgforge._checks import is_instance, is_int
 from tgforge._generated.enums import InlineKeyboardButtonStyle
 from tgforge._generated.types import (
     CallbackGame,
@@ -63,6 +64,7 @@ from tgforge._generated.types import (
 __all__ = ["button", "inline_keyboard", "page_of", "pagination", "reply_keyboard"]
 
 _T = TypeVar("_T")
+_B = TypeVar("_B")
 
 _MAX_DATA_BYTES = 64
 """The Bot API's limit on ``callback_data``: 1-64 bytes."""
@@ -114,7 +116,22 @@ def button(
             raise ValueError(
                 f"button {text!r}: data is {size} bytes in UTF-8, Telegram allows 1-{_MAX_DATA_BYTES} bytes"
             )
-    return InlineKeyboardButton(text=text, icon_custom_emoji_id=icon_custom_emoji_id, style=style, **given)
+    return InlineKeyboardButton(
+        text=text,
+        icon_custom_emoji_id=icon_custom_emoji_id,
+        style=style,
+        callback_data=data,
+        url=url,
+        web_app=web_app,
+        login_url=login_url,
+        switch_inline_query=switch_inline_query,
+        switch_inline_query_current_chat=switch_inline_query_current_chat,
+        switch_inline_query_chosen_chat=switch_inline_query_chosen_chat,
+        copy_text=copy_text,
+        callback_game=callback_game,
+        pay=True if pay else None,
+        disabled=disabled,
+    )
 
 
 def inline_keyboard(
@@ -122,7 +139,7 @@ def inline_keyboard(
 ) -> InlineKeyboardMarkup:
     """An :class:`~tgforge.types.InlineKeyboardMarkup`: a flat list cut into rows of ``columns`` buttons, or a list
     of lists kept as the given rows (``columns`` is then not allowed)."""
-    return InlineKeyboardMarkup(inline_keyboard=_rows(buttons, columns, InlineKeyboardButton))
+    return InlineKeyboardMarkup(inline_keyboard=_rows(buttons, columns, _is_inline_button))
 
 
 def reply_keyboard(
@@ -141,7 +158,7 @@ def reply_keyboard(
     A button is a :class:`~tgforge.types.KeyboardButton` or a ``str``, its text (a plain text button, as the Bot API
     allows). The keywords are the Bot API options of the markup; ``None`` leaves an option out (Telegram's default).
     """
-    rows = _rows(buttons, columns, (KeyboardButton, str))
+    rows = _rows(buttons, columns, _is_reply_button)
     return ReplyKeyboardMarkup(
         keyboard=[[KeyboardButton(text=b) if isinstance(b, str) else b for b in row] for row in rows],
         is_persistent=is_persistent,
@@ -153,24 +170,36 @@ def reply_keyboard(
     )
 
 
-def _rows(buttons: Iterable[object], columns: int, kind: type | tuple[type, ...]) -> list[list]:
+def _is_inline_button(item: object) -> TypeGuard[InlineKeyboardButton]:
+    return isinstance(item, InlineKeyboardButton)
+
+
+def _is_reply_button(item: object) -> TypeGuard[KeyboardButton | str]:
+    return isinstance(item, KeyboardButton | str)
+
+
+def _rows(buttons: Iterable[object], columns: int, is_button: Callable[[object], TypeGuard[_B]]) -> list[list[_B]]:
     """Rows of buttons: a flat list cut by ``columns`` or a list of rows kept; any other item is a ``TypeError``."""
-    if isinstance(columns, bool) or not isinstance(columns, int) or columns < 1:
+    if not is_int(columns) or columns < 1:
         raise ValueError(f"columns must be a positive int, not {columns!r}")
     if isinstance(buttons, (str, bytes)):
         raise TypeError(f"buttons must be a list, not a {type(buttons).__name__}")
     items = list(buttons)
-    if all(isinstance(item, kind) for item in items):
-        return [items[start : start + columns] for start in range(0, len(items), columns)]
+    flat = [item for item in items if is_button(item)]
+    if len(flat) == len(items):
+        return [flat[start : start + columns] for start in range(0, len(flat), columns)]
     if not all(isinstance(item, (list, tuple)) for item in items):
         raise TypeError("buttons must be all buttons (one flat list) or all rows (a list of lists)")
     if columns != 1:
         raise ValueError("columns= applies to a flat list of buttons; a list of rows is kept as given")
-    rows = [list(row) for row in items]
-    for row in rows:
-        for item in row:
-            if not isinstance(item, kind):
+    rows: list[list[_B]] = []
+    for row in items:
+        kept: list[_B] = []
+        for item in cast("Sequence[object]", row):  # a list or a tuple, checked above
+            if not is_button(item):
                 raise TypeError(f"a row holds {type(item).__name__}, not a button of this keyboard")
+            kept.append(item)
+        rows.append(kept)
     return rows
 
 
@@ -184,13 +213,13 @@ def pagination(page: int, pages: int, *, prefix: str) -> list[InlineKeyboardButt
     is a ``ValueError``.
     """
     for name, value in (("page", page), ("pages", pages)):
-        if isinstance(value, bool) or not isinstance(value, int):
+        if not is_int(value):
             raise TypeError(f"{name} must be an int, not {value!r}")
     if pages < 1:
         raise ValueError(f"pages must be at least 1, not {pages}")
     if not 1 <= page <= pages:
         raise ValueError(f"page {page} is outside 1..{pages}")
-    if not isinstance(prefix, str) or not prefix:
+    if not is_instance(prefix, str) or not prefix:
         raise ValueError("prefix must be a non-empty str (the prefix= filter routes the buttons by it)")
     if pages == 1:
         return []
@@ -210,7 +239,7 @@ def page_of(items: Sequence[_T], number: int, *, per_page: int) -> Sequence[_T]:
     ``ValueError``.
     """
     for name, value in (("number", number), ("per_page", per_page)):
-        if isinstance(value, bool) or not isinstance(value, int):
+        if not is_int(value):
             raise TypeError(f"{name} must be an int, not {value!r}")
         if value < 1:
             raise ValueError(f"{name} must be at least 1, not {value}")

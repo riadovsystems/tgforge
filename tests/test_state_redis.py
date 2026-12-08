@@ -24,7 +24,7 @@ from storage_contract import CASES, Case, FakeClock, run_async_case, run_sync_ca
 from tgforge._generated.types import Update, dec_hook
 from tgforge.bot import AsyncBot, Bot
 from tgforge.context import Context
-from tgforge.state._handle import _async_storage, _ThreadedStorage
+from tgforge.state._handle import _ThreadedStorage, async_storage
 
 ROOT = Path(__file__).resolve().parent.parent
 UPDATES = Path(__file__).resolve().parent / "fixtures" / "updates"
@@ -147,7 +147,7 @@ def test_async_redis_storage_contract(case: Case) -> None:
 @pytest.mark.parametrize("case", CASES.values(), ids=CASES.keys())
 def test_redis_storage_contract_on_async_bot(case: Case) -> None:
     def make(*, ttl: Any, clock: Callable[[], float]) -> Any:
-        adapted = _async_storage(RedisStorage(FakeRedis(clock=clock, read_delay=CONTRACT_READ_DELAY), ttl=ttl))
+        adapted = async_storage(RedisStorage(FakeRedis(clock=clock, read_delay=CONTRACT_READ_DELAY), ttl=ttl))
         assert isinstance(adapted, _ThreadedStorage)  # a blocking storage: called through asyncio.to_thread
         return adapted
 
@@ -215,13 +215,13 @@ def test_stored_keys_carry_the_prefix(prefix: str | None, stored: str) -> None:
     assert [call[1] for call in sync_client.calls] == [stored, stored, stored]
 
     async_client = AsyncFakeRedis()
-    async_storage = AsyncRedisStorage(async_client, **options)
+    async_redis = AsyncRedisStorage(async_client, **options)
 
     async def main() -> None:
-        await async_storage.set(KEY, b"x")
+        await async_redis.set(KEY, b"x")
         assert list(async_client.sync.keys) == [stored]
-        assert await async_storage.get(KEY) == b"x"
-        await async_storage.delete(KEY)
+        assert await async_redis.get(KEY) == b"x"
+        await async_redis.delete(KEY)
         assert async_client.sync.keys == {}
 
     asyncio.run(main())
@@ -312,7 +312,7 @@ def test_real_redis_py_clients_are_told_apart() -> None:
 
 def test_redis_storage_is_a_blocking_sync_storage() -> None:
     assert RedisStorage.nonblocking is False
-    assert isinstance(_async_storage(RedisStorage(FakeRedis())), _ThreadedStorage)
+    assert isinstance(async_storage(RedisStorage(FakeRedis())), _ThreadedStorage)
 
 
 def test_bot_rejects_the_async_redis_storage() -> None:
@@ -322,7 +322,7 @@ def test_bot_rejects_the_async_redis_storage() -> None:
 
 def test_async_bot_calls_the_async_redis_storage_directly() -> None:
     storage = AsyncRedisStorage(AsyncFakeRedis())
-    assert _async_storage(storage) is storage
+    assert async_storage(storage) is storage
 
 
 def sample(text: str) -> Update:
@@ -433,11 +433,11 @@ def test_key_and_value_types_checked() -> None:
         storage.get(1)
     with pytest.raises(TypeError, match="record must be bytes"):
         storage.set(KEY, "text")
-    async_storage = AsyncRedisStorage(AsyncFakeRedis())
+    async_redis = AsyncRedisStorage(AsyncFakeRedis())
     with pytest.raises(TypeError, match="key must be str"):
-        asyncio.run(async_storage.delete(b"1:1"))
+        asyncio.run(async_redis.delete(b"1:1"))
     with pytest.raises(TypeError, match="record must be bytes"):
-        asyncio.run(async_storage.set(KEY, bytearray(b"x")))
+        asyncio.run(async_redis.set(KEY, bytearray(b"x")))
 
 
 def test_the_import_hint_with_the_library_hidden(monkeypatch: pytest.MonkeyPatch) -> None:

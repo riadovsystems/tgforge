@@ -1,0 +1,56 @@
+"""Return types of the bots' methods (DEC-088, DEC-106, DEC-111, DEC-116, DEC-123): checked by pyright, never run."""
+
+from __future__ import annotations
+
+import io
+from pathlib import Path
+from typing import Any, assert_type
+
+from tgforge import AsyncBot, Bot
+from tgforge.types import BotFullInfo, File, Message, PhotoSize
+from tgforge.utils.broadcast import BroadcastReport
+
+
+def sync_bot(bot: Bot, message: Message, photo: PhotoSize, file: File, split: bool) -> None:
+    assert_type(bot.get_me(), BotFullInfo)
+    assert_type(bot.send_message("Hi", chat_id=1), Message)
+    assert_type(bot.send_message("Hi", chat_id=1, split=False), Message)
+    assert_type(bot.send_message("Hi", chat_id=1, split=True), list[Message])
+    assert_type(bot.send_message("Hi", chat_id=1, split=split), Message | list[Message])
+    assert_type(bot.reply_to(message, "Hi"), Message)
+    assert_type(bot.reply_to(message, "Hi", split=True), list[Message])
+    assert_type(bot.answer_to(message, "Hi", split=split), Message | list[Message])
+
+    assert_type(bot.download(photo), bytes)
+    assert_type(bot.download(file), bytes)
+    assert_type(bot.download("file-id"), bytes)
+    assert_type(bot.download(photo, save_to="photo.jpg"), None)
+    assert_type(bot.download(photo, save_to=Path("photo.jpg")), None)
+    assert_type(bot.download(photo, save_to=io.BytesIO()), None)
+
+    assert_type(bot.call("newMethod", chat_id=1), Any)
+
+
+async def async_bot(bot: AsyncBot, message: Message, photo: PhotoSize, split: bool) -> None:
+    assert_type(await bot.get_me(), BotFullInfo)
+    assert_type(await bot.send_message("Hi", chat_id=1), Message)
+    assert_type(await bot.send_message("Hi", chat_id=1, split=True), list[Message])
+    assert_type(await bot.reply_to(message, "Hi", split=split), Message | list[Message])
+
+    assert_type(await bot.download(photo), bytes)
+    assert_type(await bot.download(photo, save_to="photo.jpg"), None)
+
+    assert_type(await bot.call("newMethod", chat_id=1), Any)
+
+
+async def broadcasts(bot: Bot, async_bot: AsyncBot, user_ids: list[int], post: Message) -> None:
+    def send(chat_id: int) -> None:
+        bot.send_message("New in stock", chat_id=chat_id)
+
+    async def async_send(chat_id: int) -> None:
+        await async_bot.send_message("New in stock", chat_id=chat_id)
+
+    assert_type(bot.broadcast(user_ids, send), BroadcastReport)
+    assert_type(bot.broadcast(user_ids, copy=post), BroadcastReport)
+    assert_type(await async_bot.broadcast(user_ids, async_send), BroadcastReport)
+    bot.broadcast(["@channel"], send)  # pyright: ignore[reportArgumentType]  # send takes int ids only

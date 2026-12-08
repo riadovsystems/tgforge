@@ -654,14 +654,15 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     regenerate. `tests/test_split_flag.py`'s pyright test (DEC-106) runs unconditionally (`uv run pyright`, not `PATH`).
     Verified by a test running pyright on `src/tgforge/_generated/` with zero errors, the DEC-106 test, and the
     reproducibility test.
-  - [ ] pyright strict over the hand-written code and the public typing contract (DEC-116): every hand-written module of
+  - [x] pyright strict over the hand-written code and the public typing contract (DEC-116, DEC-124): every hand-written module of
     `src/tgforge/` clean under the strict config (narrow `Any` where the public surface shows it; the remaining `Any`
-    only at the JSON boundary, listed in the DEC entry); `tests/typing/` holds snippet files checked by pyright with
+    only at the JSON boundary, listed in the DEC entry); `tests/typecheck/` holds snippet files checked by pyright with
     `assert_type`: handler decorators return the function unchanged, `(message)` and `(message, context)` both accepted
-    on `Bot`, an `async def` handler on `Bot` a type error, `Context[Bot]` attributes, `bot.state(...)`, `split=True`
+    on `Bot` (an `async def` handler on `Bot` stays a runtime `TypeError` at decoration, not a type error: maintainer
+    decision in DEC-124), `Context[Bot]` attributes, `bot.state(...)`, `split=True`
     overloads, `bot.download` overloads, `tgforge.utils` return types, `bot.call` returning `Any`. A `typecheck` job in
-    `ci.yml` runs pyright on one Python version (`tests/` other than `tests/typing/` is not under strict). Verified by a
-    test running pyright over `src/` and `tests/typing/` with zero errors, and the job in `ci.yml`.
+    `ci.yml` runs pyright on one Python version (`tests/` other than `tests/typecheck/` is not under strict). Verified by a
+    test running pyright over `src/` and `tests/typecheck/` with zero errors, and the job in `ci.yml`.
   - [ ] `tgforge.testing.MockBot`, calls and answers (DEC-115): `MockBot` / `AsyncMockBot` subclass `Bot` / `AsyncBot`
     (same methods, decorators and options; a fixed fake token, `bot_id` from it) over an in-process fake transport; no
     request ever leaves the process. Every request made through `_call` (generated methods, shortcuts, `call()`,

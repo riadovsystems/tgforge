@@ -124,12 +124,13 @@ import time
 from collections.abc import Awaitable, Callable, Iterable
 from pathlib import PureWindowsPath
 from types import TracebackType
-from typing import IO, Any, Final, NamedTuple, NoReturn, Protocol, overload
+from typing import IO, Any, Final, NamedTuple, NoReturn, Protocol, TypeVar, cast, overload
 from urllib.parse import quote
 
 import httpx
 import msgspec
 
+from tgforge._checks import is_instance, is_int, is_number
 from tgforge._generated import types as _types
 from tgforge._generated.errors import (
     BotBlocked,
@@ -151,21 +152,21 @@ from tgforge._generated.methods import (
     SPLITTABLE,
     AsyncMethods,
     Methods,
-    _drop_none,
+    drop_none,
 )
 from tgforge._generated.types import File, LinkPreviewOptions, Message, ResponseParameters, Update, dec_hook
 from tgforge._split import split_entities, split_html, split_text
 from tgforge.dispatcher import (
+    AsyncDispatcher,
+    SyncDispatcher,
     UndecodableUpdate,
-    _AsyncDispatcher,
-    _payload_kind,
-    _payload_state_key_parts,
-    _sync_result,
-    _SyncDispatcher,
+    payload_kind,
+    payload_state_key_parts,
+    sync_result,
 )
 from tgforge.filters import qualified_name
 from tgforge.input_file import InputFile
-from tgforge.state._handle import AsyncStateHandle, StateHandle, _async_storage, _sync_storage
+from tgforge.state._handle import AsyncStateHandle, StateHandle, async_storage, sync_storage
 from tgforge.state._memory import MemoryStorage
 from tgforge.state._record import state_key
 from tgforge.state._storage import AsyncStorage, Storage
@@ -190,6 +191,9 @@ __all__ = [
     "AsyncBot",
     "Bot",
 ]
+
+_ChatIdT = TypeVar("_ChatIdT", bound=int | str)
+"""The chat ids of a broadcast: ``send`` takes what ``chat_ids`` holds (``int`` ids, ``@channel`` names or both)."""
 
 DEFAULT_BASE_URL: Final = "https://api.telegram.org"
 """The public Bot API server. Pass ``base_url=`` to use a local Bot API server instead."""
@@ -481,7 +485,7 @@ class _Attachments:
         parts: dict[str, tuple[str, bytes, str]] = {}
         for name, file in self.files.items():
             if id(file) not in contents:
-                contents[id(file)] = file._read()
+                contents[id(file)] = file._read()  # pyright: ignore[reportPrivateUsage]  # bot-only (DEC-025)
             parts[name] = (file.filename, contents[id(file)], file.content_type)
         return parts
 
@@ -513,7 +517,7 @@ def _method_name(method: str) -> str:
 
     The name becomes the last segment of the request URL, so ``/``, ``?`` or spaces must not get through.
     """
-    if not (isinstance(method, str) and method.isascii() and method.isidentifier()):
+    if not (is_instance(method, str) and method.isascii() and method.isidentifier()):
         raise ValueError(f"not a Bot API method name: {method!r} (use the name from the docs, e.g. 'sendMessage')")
     return method
 
@@ -596,7 +600,7 @@ def _check_deep_link_payload(payload: str | None) -> None:
     """``payload`` is ``None`` or a valid deep-link payload; checked before any request (DEC-110)."""
     if payload is None:
         return
-    if not isinstance(payload, str):
+    if not is_instance(payload, str):
         raise TypeError(f"payload must be a str or None, not {type(payload).__name__}")
     if not _DEEP_LINK_PAYLOAD.fullmatch(payload):
         raise ValueError(
@@ -633,16 +637,16 @@ class _HasFileId(Protocol):
 
 def _check_save_to(save_to: object) -> None:
     """``save_to`` is ``None``, a path or a binary file object; ``TypeError`` before any request otherwise."""
+    given = type(save_to).__name__
     if save_to is None or isinstance(save_to, str):
         return
     if isinstance(save_to, os.PathLike):
-        if isinstance(os.fspath(save_to), str):
+        if isinstance(os.fspath(cast("os.PathLike[Any]", save_to)), str):
             return
     elif not isinstance(save_to, io.TextIOBase) and callable(getattr(save_to, "write", None)):
         return
     raise TypeError(
-        f"save_to= must be a path (str or os.PathLike) or a binary file object opened for writing, "
-        f"not {type(save_to).__name__}"
+        f"save_to= must be a path (str or os.PathLike) or a binary file object opened for writing, not {given}"
     )
 
 
@@ -746,7 +750,7 @@ def _record_failure(
 
 def _attach_report(exc: BaseException, report: BroadcastReport) -> None:
     """Hands the partial report of a stopped broadcast to its caller on the exception (DEC-113)."""
-    exc.broadcast_report = report  # type: ignore[attr-defined]
+    exc.__dict__["broadcast_report"] = report  # an attribute of this exception only, not of its class
     exc.add_note(f"broadcast stopped after {len(report.sent)} sent")
 
 
@@ -776,29 +780,19 @@ class _BotCore:
     ) -> None:
         if client is not None and transport is not None:
             raise ValueError("pass either client= or transport=, not both")
-        if isinstance(connect_retries, bool) or not isinstance(connect_retries, int) or connect_retries < 0:
+        if not is_int(connect_retries) or connect_retries < 0:
             raise ValueError(f"connect_retries must be an int >= 0 (0 switches retries off), not {connect_retries!r}")
-        if (
-            isinstance(connect_backoff, bool)
-            or not isinstance(connect_backoff, (int, float))
-            or not math.isfinite(connect_backoff)
-            or connect_backoff < 0
-        ):
+        if not is_number(connect_backoff) or not math.isfinite(connect_backoff) or connect_backoff < 0:
             raise ValueError(f"connect_backoff must be a number of seconds >= 0, not {connect_backoff!r}")
-        if isinstance(flood_retries, bool) or not isinstance(flood_retries, int) or flood_retries < 0:
+        if not is_int(flood_retries) or flood_retries < 0:
             raise ValueError(f"flood_retries must be an int >= 0 (0 switches retries off), not {flood_retries!r}")
-        if (
-            isinstance(max_retry_after, bool)
-            or not isinstance(max_retry_after, (int, float))
-            or not math.isfinite(max_retry_after)
-            or max_retry_after < 0
-        ):
+        if not is_number(max_retry_after) or not math.isfinite(max_retry_after) or max_retry_after < 0:
             raise ValueError(f"max_retry_after must be a number of seconds >= 0, not {max_retry_after!r}")
-        if not isinstance(rate_limit, bool):
+        if not is_instance(rate_limit, bool):
             raise TypeError(f"rate_limit= must be a bool, not {type(rate_limit).__name__}")
-        if not isinstance(safe_edits, bool):
+        if not is_instance(safe_edits, bool):
             raise TypeError(f"safe_edits= must be a bool, not {type(safe_edits).__name__}")
-        if not isinstance(auto_answer_callbacks, bool):
+        if not is_instance(auto_answer_callbacks, bool):
             raise TypeError(f"auto_answer_callbacks= must be a bool, not {type(auto_answer_callbacks).__name__}")
         self._connect_retries = connect_retries
         self._connect_backoff = float(connect_backoff)
@@ -807,7 +801,7 @@ class _BotCore:
         self._rate_limit = rate_limit
         self._rate_limiter = _RateLimiter()
         self._safe_edits = safe_edits
-        if not isinstance(collect_albums, bool):
+        if not is_instance(collect_albums, bool):
             raise TypeError(f"collect_albums= must be a bool, not {type(collect_albums).__name__}")
         self._auto_answer_callbacks = auto_answer_callbacks
         self._collect_albums = collect_albums
@@ -867,13 +861,13 @@ class _BotCore:
         if obj is not None:
             if user_id is not None or chat_id is not None:
                 raise TypeError("bot.state() takes a payload or user_id= / chat_id=, not both")
-            kind = _payload_kind(obj)
+            kind = payload_kind(obj)
             if kind is None:
                 raise TypeError(
                     "bot.state() takes the payload of an update (a Message, a CallbackQuery, …) or "
                     f"user_id= / chat_id=, not {type(obj).__name__}"
                 )
-            parts = _payload_state_key_parts(kind, obj)
+            parts = payload_state_key_parts(kind, obj)
             if parts is None:
                 raise ValueError(
                     f"this {type(obj).__name__} has no state: it has no user, or it was sent on behalf of a chat "
@@ -885,7 +879,7 @@ class _BotCore:
                 raise TypeError("bot.state(chat_id=…) needs user_id= too: state belongs to a user in a chat")
             raise TypeError("bot.state() takes the payload of an update or user_id= (and chat_id=)")
         for name, value in (("user_id", user_id), ("chat_id", chat_id)):
-            if value is not None and (isinstance(value, bool) or not isinstance(value, int)):
+            if value is not None and not is_int(value):
                 raise TypeError(f"bot.state() {name}= must be an int, not {type(value).__name__}")
         return state_key(self._bot_id, user_id if chat_id is None else chat_id, user_id)
 
@@ -947,9 +941,10 @@ class _BotCore:
     def _fill_nested(self, value: Any) -> Any:
         """``value``, or, if a default fills a field of a struct inside it, a copy as plain dicts and lists."""
         if isinstance(value, (list, tuple)):
-            items = [self._fill_nested(item) for item in value]
-            changed = any(new is not old for new, old in zip(items, value, strict=True))
-            return items if changed else value
+            sequence = cast("list[Any] | tuple[Any, ...]", value)
+            items = [self._fill_nested(item) for item in sequence]
+            changed = any(new is not old for new, old in zip(items, sequence, strict=True))
+            return items if changed else sequence
         if not isinstance(value, msgspec.Struct):
             return value
         cls = type(value)
@@ -1241,7 +1236,7 @@ class _BotCore:
         return error_class(method, f"{type(exc).__name__}: {reason}{tries}")
 
 
-class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
+class Bot(_BotCore, SyncDispatcher, Methods, Handlers):
     """A Telegram bot: every Bot API method as a plain method (``bot.send_message("Hi", chat_id=chat_id)``).
 
     ``token`` is the token from @BotFather (``ValueError`` without an integer bot id before its ``:``, DEC-098).
@@ -1371,7 +1366,7 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
         protect_content: bool | None = None,
         disable_notification: bool | None = None,
     ) -> None:
-        self._storage: Storage = MemoryStorage() if storage is None else _sync_storage(storage)
+        self._storage: Storage = MemoryStorage() if storage is None else sync_storage(storage)
         super().__init__(
             token,
             base_url,
@@ -1467,12 +1462,12 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
             result = bot.call("sendMessage", chat_id=chat_id, text="Hi")
             result["message_id"]
         """
-        return self._call(_method_name(method), _drop_none(params), Any)
+        return self._call(_method_name(method), drop_none(params), Any)
 
     def broadcast(
         self,
-        chat_ids: Iterable[int | str],
-        send: Callable[[Any], object] | None = None,
+        chat_ids: Iterable[_ChatIdT],
+        send: Callable[[_ChatIdT], object] | None = None,
         /,
         *,
         copy: Message | None = None,
@@ -1527,7 +1522,7 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
                         if copy is not None:
                             self.copy_message(chat_id, copy.chat.id, copy.message_id)
                         elif send is not None:
-                            _sync_result(send(chat_id), f"broadcast function {qualified_name(send)}")
+                            sync_result(send(chat_id), f"broadcast function {qualified_name(send)}")
                     except TooManyRequests as exc:
                         retry += 1
                         delay = self._broadcast_delay(exc, retry)
@@ -1650,7 +1645,7 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
         return StateHandle(self._storage, self._state_key(obj, user_id, chat_id))
 
 
-class AsyncBot(_BotCore, _AsyncDispatcher, AsyncMethods, AsyncHandlers):
+class AsyncBot(_BotCore, AsyncDispatcher, AsyncMethods, AsyncHandlers):
     """A Telegram bot for ``asyncio``: every Bot API method as an ``async`` method.
 
     The same names, parameters, answers and errors as :class:`Bot`, awaited
@@ -1724,7 +1719,7 @@ class AsyncBot(_BotCore, _AsyncDispatcher, AsyncMethods, AsyncHandlers):
         protect_content: bool | None = None,
         disable_notification: bool | None = None,
     ) -> None:
-        self._storage: AsyncStorage = _async_storage(MemoryStorage() if storage is None else storage)
+        self._storage: AsyncStorage = async_storage(MemoryStorage() if storage is None else storage)
         super().__init__(
             token,
             base_url,
@@ -1816,12 +1811,12 @@ class AsyncBot(_BotCore, _AsyncDispatcher, AsyncMethods, AsyncHandlers):
 
             result = await bot.call("sendMessage", chat_id=chat_id, text="Hi")
         """
-        return await self._call(_method_name(method), _drop_none(params), Any)
+        return await self._call(_method_name(method), drop_none(params), Any)
 
     async def broadcast(
         self,
-        chat_ids: Iterable[int | str],
-        send: Callable[[Any], Awaitable[object]] | None = None,
+        chat_ids: Iterable[_ChatIdT],
+        send: Callable[[_ChatIdT], Awaitable[object]] | None = None,
         /,
         *,
         copy: Message | None = None,

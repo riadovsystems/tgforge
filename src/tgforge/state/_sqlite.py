@@ -10,7 +10,8 @@ from collections.abc import Callable
 from types import TracebackType
 from typing import ClassVar, Self
 
-from tgforge.state._storage import _check_key, _check_ttl, _check_value
+from tgforge._checks import is_instance
+from tgforge.state._storage import check_key, check_ttl, check_value
 
 __all__ = ["SqliteStorage"]
 
@@ -60,10 +61,10 @@ class SqliteStorage:
         clock: Callable[[], float] = time.time,
     ) -> None:
         fspath = os.fspath(path) if isinstance(path, os.PathLike) else path
-        if not isinstance(fspath, str):
+        if not is_instance(fspath, str):
             raise TypeError(f"path must be a str or an os.PathLike of str, not {type(path).__name__}")
         self._path = fspath
-        self._ttl = _check_ttl(ttl)
+        self._ttl = check_ttl(ttl)
         self._clock = clock
         self._lock = threading.Lock()
         self._connection: sqlite3.Connection | None = None
@@ -76,7 +77,7 @@ class SqliteStorage:
 
     def get(self, key: str, /) -> bytes | None:
         """Return the record under ``key``, or ``None`` when it is missing or expired."""
-        _check_key(key)
+        check_key(key)
         with self._lock:
             row = self._connect().execute(_SELECT, (key,)).fetchone()
             if row is None:
@@ -88,8 +89,8 @@ class SqliteStorage:
 
     def set(self, key: str, value: bytes, /) -> None:
         """Store ``value`` under ``key``; with ``ttl`` the key expires ``ttl`` seconds from now."""
-        _check_key(key)
-        _check_value(value)
+        check_key(key)
+        check_value(value)
         with self._lock:
             now = self._clock()
             expires = None if self._ttl is None else now + self._ttl
@@ -97,7 +98,7 @@ class SqliteStorage:
 
     def delete(self, key: str, /) -> None:
         """Remove ``key``; a missing key is not an error."""
-        _check_key(key)
+        check_key(key)
         with self._lock:
             self._write(self._clock(), _DELETE, (key,))
 

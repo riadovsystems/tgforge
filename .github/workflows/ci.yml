@@ -23,6 +23,18 @@ jobs:
           untracked=$(git ls-files --others --exclude-standard)
           test -z "$untracked" || { echo "untracked files after python -m codegen: $untracked"; exit 1; }
 
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+      - name: pyright strict over src/ and tests/typecheck/ (DEC-116, DEC-124)
+        run: uv run --group dev pyright
+        env:
+          PYRIGHT_PYTHON_IGNORE_WARNINGS: "1"
+
   test:
     runs-on: ubuntu-latest
     strategy:

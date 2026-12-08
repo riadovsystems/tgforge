@@ -12,7 +12,7 @@ import json
 import typing
 from collections.abc import Callable, Iterator
 from pathlib import Path
-from typing import Any
+from typing import Any, NoReturn
 
 import msgspec
 import pytest
@@ -40,7 +40,7 @@ from tgforge._generated.handlers import (
 from tgforge._generated.types import Message, Update, dec_hook
 from tgforge._generated.updates import UPDATE_KIND_TYPES
 from tgforge.bot import AsyncBot, Bot
-from tgforge.filters import _BUILDERS, build_checks, string_values
+from tgforge.filters import _BUILDERS, Owner, build_checks, string_values
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC_PATH = ROOT / "spec" / "bot_api.json"
@@ -90,14 +90,16 @@ def handler(flavor: Flavor, calls: Calls, label: str) -> Callable[[Any], Any]:
     return sync_handler
 
 
-class _Owner:
-    def __init__(self, is_async: bool) -> None:
-        self._is_async = is_async
+def _not_called(*_: int) -> NoReturn:
+    raise AssertionError("these filters ask nothing of the bot")
+
+
+_SYNC_OWNER = Owner("Bot", False, _not_called, _not_called)
 
 
 def _passes(kind: str, payload: object, **filters: Any) -> bool:
     """All checks built for ``filters`` pass on ``payload`` (sync checks only)."""
-    return all(check.test(payload) for check in build_checks(_Owner(False), kind, filters))  # type: ignore[arg-type]
+    return all(check.test(payload) for check in build_checks(_SYNC_OWNER, kind, filters))
 
 
 # --- generated tables ---------------------------------------------------------------------------------------------
@@ -193,14 +195,14 @@ def test_filters_combine_with_and() -> None:
 
 
 def test_no_filters_pass_everything() -> None:
-    assert build_checks(_Owner(False), "message", {"chat_type": None, "content": None, "func": None}) == ()  # type: ignore[arg-type]
+    assert build_checks(_SYNC_OWNER, "message", {"chat_type": None, "content": None, "func": None}) == ()
 
 
 @pytest.mark.parametrize("name", ["chat_type", "content"])
 @pytest.mark.parametrize("empty", [[], ()])
 def test_empty_list_is_rejected(name: str, empty: Any) -> None:
     with pytest.raises(ValueError, match=f"{name}= is an empty list, which matches nothing"):
-        build_checks(_Owner(False), "message", {name: empty})  # type: ignore[arg-type]
+        build_checks(_SYNC_OWNER, "message", {name: empty})
 
 
 @pytest.mark.parametrize(
@@ -217,12 +219,12 @@ def test_empty_list_is_rejected(name: str, empty: Any) -> None:
 )
 def test_wrong_values_are_rejected(filters: dict[str, Any], error: type[Exception], message: str) -> None:
     with pytest.raises(error, match=message.replace("(", r"\(")):
-        build_checks(_Owner(False), "message", filters)  # type: ignore[arg-type]
+        build_checks(_SYNC_OWNER, "message", filters)
 
 
 def test_filter_the_kind_does_not_take_is_rejected() -> None:
     with pytest.raises(TypeError, match=r"on_poll takes no filter chat_type=, content="):
-        build_checks(_Owner(False), "poll", {"chat_type": "private", "content": "text"})  # type: ignore[arg-type]
+        build_checks(_SYNC_OWNER, "poll", {"chat_type": "private", "content": "text"})
 
 
 def test_string_values_with_a_short_list() -> None:
@@ -364,7 +366,7 @@ def test_registration_errors_through_the_decorator(bot: Bot | AsyncBot) -> None:
     with pytest.raises(ValueError, match="empty list"):
         bot.on_message(chat_type=[])
     with pytest.raises(ValueError, match="'privat'"):
-        bot.on_message(chat_type="privat")  # type: ignore[arg-type]
+        bot.on_message(chat_type="privat")
     assert bot._handlers == {}
 
 

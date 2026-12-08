@@ -4194,6 +4194,9 @@ by the generator (DEC-001), never by hand; a `# type: ignore` needs the pyright 
 **Rejected.** (b) `basedpyright` (a fork with other rules than the users' Pylance); (c) a CI-only action (no check
 before a commit).
 
+→ The snippet directory is `tests/typecheck/` (not `tests/typing/`, which would shadow the stdlib `typing` if `tests/`
+lands on `sys.path`), and an `async def` handler on `Bot` is not a type error: DEC-124.
+
 ## DEC-117. The guide for agents writing bots ships in the package: `python -m tgforge agents` — `active`
 
 Maintainer decision (2026-12-08, option (a)).
@@ -4388,3 +4391,77 @@ interpreter (`tests/conftest.py::run_pyright`), not from `PATH`, so it is the pi
 **Rejected.** An `if split: … split=True … else: … split=False` branch in each shortcut (two copies of every long call
 and still the user-side failure); `cast("dict[str, Any]", obj)` (one more import for one line); running pyright via
 `uv run pyright` from a test (spawns `uv`, which may sync another environment).
+
+## DEC-124. pyright strict over the hand-written code: rule-named ignores only, internals in internal modules — `active`
+
+Stage 8 item "pyright strict over the hand-written code and the public typing contract" (DEC-116, DEC-123).
+
+**Config.** `[tool.pyright]`: `include` and `strict` are `["src", "tests/typecheck"]` (`examples/` joins both when it
+exists); `enableTypeIgnoreComments = false`, so a bare `# type: ignore` (which pyright reads as "ignore everything on
+the line") suppresses nothing, and `reportUnnecessaryTypeIgnoreComment = "error"`, so a `# pyright: ignore[rule]` that
+suppresses nothing fails. The ~50 mypy-style `# type: ignore[...]` of the hand-written code are gone, replaced by real
+types. A suppression names its rule and its reason (`# pyright: ignore[rule]  # why`); `tests/test_pyright.py` checks
+that for every line of `src/` and that generated code has none. There are five, all `reportPrivateUsage` for
+package-internal access to a protected member of a public class: `InputFile._read` by the bot (DEC-025),
+`Context._session` set by the dispatcher (DEC-076), and `Router._tree` / `_registrations` / `_close` read by
+`bot.include` (DEC-058). Making these public would add names to public classes; a constructor argument for the
+session would too.
+
+**Module-level internals have plain names in internal modules.** `reportPrivateUsage` also flags `from m import _x`
+across modules (and `reportUnusedFunction` the definition). The package already names internals plainly in internal
+modules (`tgforge._split`, `tgforge.filters`, `tgforge.transport`), so the shared helpers lose their underscore where
+the module is not public (DEC-033): `tgforge.dispatcher` (`SyncDispatcher`, `AsyncDispatcher`, `payload_kind`,
+`payload_state_key_parts`, `state_key_parts`, `sync_result`, `check_arity`), `tgforge.state._storage` /
+`_handle` / `_session` (`check_key`, `check_ttl`, `check_value`, `sync_storage`, `async_storage`, `DirectStorage` and
+its `storage`, `Session`) and the generated `drop_none` (by the generator). The public set stays each module's
+`__all__`. The server code of `run_webhook` moves from the public `tgforge.webhook` to the internal
+`tgforge._webhook_server` (amends DEC-065's "Where"; its logger is still `tgforge.webhook`); it checks a given secret
+with the public `check_secret_token(None, secret)`. `tgforge.webhook` keeps exactly `SECRET_TOKEN_HEADER` and
+`check_secret_token`.
+
+**Runtime checks of typed arguments.** An `isinstance` on an argument whose annotation already says the type is
+`reportUnnecessaryIsInstance`, but the checks are wanted (untyped callers get a clear `TypeError` before any request).
+They go through `tgforge._checks`: `is_instance(value, kind)`, `is_int` (not `bool`) and `is_number` (`int` or `float`,
+not `bool`), which take `object`. Same behaviour, same messages.
+
+**Mixins.** `_Dispatcher` declares what `_BotCore` sets or defines (`_bot_id`, `_token`, `_auto_answer_callbacks`,
+`_collect_albums` as annotations; `_expect_answer`, `_take_answer`, `_decode_update`, `_undecodable_update` and the
+per-flavour `_receive`, `_report`, `_ensure_album_timer` as stubs under `if TYPE_CHECKING:`, so the runtime MRO is
+unchanged). The generated Bot API methods are reached through `self._api`, a property casting the dispatcher to
+`Methods` / `AsyncMethods`: stubs of public methods in the dispatcher would come before `Methods` in the MRO and become
+the bots' public signatures. The filter engine's `Owner` is a `NamedTuple` the bot builds (`name`, `is_async`,
+`bot_usernames`, `is_chat_admin`) instead of a protocol of the bot's protected members; a router uses one that fails if
+called.
+
+**Typing changes users see.** `RedisStorage` / `AsyncRedisStorage` take any client with `get`, `set(px=)` and
+`delete` (private protocols; DEC-080 already duck-types them) instead of `redis.Redis` / `redis.asyncio.Redis`, and
+the module imports redis-py with `importlib.import_module`, so it type-checks without the extra installed (redis-py is
+not a dev dependency, DEC-080); redis-py 8's own overloads satisfy the protocols, a sync client is rejected where an
+async one is expected. `broadcast(chat_ids, send)` is generic in the chat id type (`_ChatIdT`, bound `int | str`), so
+a `send(chat_id: int)` type-checks with a list of `int` ids.
+
+**`Any` left in the public surface**, all at the JSON boundary or the bot type of a handler: `bot.call(**params: Any)
+-> Any` (a method tgforge does not know); `context.data`, `StateHandle.get_data` / `set_data` / `update_data` and their
+async twins (`dict[str, Any]`, JSON values); `UndecodableUpdate.raw` (decoded JSON); `Context[Any]` in the generated
+handler bounds (the handler's own annotation, `Context[Bot]` or a subclass's, decides; `Context` is invariant).
+
+**Typing contract.** `tests/typecheck/` holds snippet files that are never run: `handlers.py` (decorators return the
+function unchanged, kept parameters and return type; `(message)` and `(message, context)`; a plain `def` on
+`AsyncBot` and a handler of another payload are errors), `context.py` (`Context[Bot]` / `Context[AsyncBot]`
+attributes, `bot.state(...)` handles), `methods.py` (`split=` overloads, `download` overloads, `call` → `Any`,
+`broadcast`), `utils.py` (`tgforge.utils` return types). An expected error is a line with `# pyright: ignore[rule]`,
+which fails as unnecessary once the error is gone. `tests/test_pyright.py` runs pyright over `src/` and
+`tests/typecheck/` (zero errors), checks the config, and checks that a broken `assert_type` and a vanished expected error
+fail. The CI `typecheck` job runs `uv run --group dev pyright` on Python 3.11.
+
+**`async def` handler on `Bot`: a runtime check, not a type error.** Maintainer decision (2026-12-08, option (c)),
+amending the item's contract. `Bot`'s handler bounds keep `Callable[[<Payload>], object]`: no type can express "any
+return value except a coroutine"; requiring `None` would flag common early exits such as `return bot.reply_to(...)`
+and lambda handlers, and a `@deprecated` overload for coroutine functions is not an error by default (pyright reports
+it only with `reportDeprecated` on, off even under strict). The guard stays the `inspect` check at decoration time, a
+`TypeError` naming the handler (DEC-041; `tests/test_dispatch.py`). The snippet directory is `tests/typecheck/`, not
+`tests/typing/`, which would shadow the stdlib `typing` if `tests/` lands on `sys.path`.
+
+**Rejected.** Turning `reportPrivateUsage` / `reportUnnecessaryIsInstance` off (they catch real mistakes in user code
+and `examples/`); dropping the runtime checks; `cast("Bot", self)` in the dispatcher (still a protected access from
+outside `_BotCore`); redis-py as a dev dependency (DEC-080).
