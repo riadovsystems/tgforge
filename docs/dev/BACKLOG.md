@@ -599,7 +599,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     full (above `max_retry_after`), a chat still answering 429 after `flood_retries` going to `failed` while the next
     chat is sent, exactly one wait per 429 (no stacked `_call` retry), a network error in `failed`,
     both or neither of `send` / `copy` rejected, pacing respected with `rate_limit=False`.
-  - [ ] `throttle=` and `@bot.on_throttled` (DEC-093): a `throttle=` filter argument (seconds, a positive number) on
+  - [x] `throttle=` and `@bot.on_throttled` (DEC-093, DEC-114): a `throttle=` filter argument (seconds, a positive number) on
     every decorator whose payload has an author (generated, `KIND_FILTERS`, like `state=`; regenerate), on bots and
     routers. Per handler and per author in the chat (DEC-068 key, in-process, injectable clock): when every other filter
     passed and the handler ran less than N seconds ago for that key, the update is skipped (no other handler is tried).

@@ -1,27 +1,34 @@
 """The filter engine behind the keyword arguments of the ``on_<kind>`` decorators (DEC-041, DEC-042, DEC-053 … DEC-057,
-DEC-077).
+DEC-077, DEC-093).
 
 Each filter has a builder registered in :data:`_BUILDERS` under its argument name. When a decorator is called,
 :func:`build_checks` checks that the kind takes every given filter (``KIND_FILTERS`` of the generated
 ``handlers.py``), drops the ones left at ``None`` and builds one :class:`Check` per filter, in the order of
 :data:`_BUILDERS`: cheap payload filters first, then ``state=`` (one storage read per update, shared with
-``ctx.state``), ``admin_only=`` (a request), ``func=`` last. A builder may return
+``ctx.state``), ``admin_only=`` (a request), ``func=``, then ``throttle=``. A builder may return
 ``None`` for a value that filters nothing (``admin_only=False``). A handler runs only if all its checks pass (AND); a
 list value of one filter means any of its values (OR). An empty list is a ``ValueError``, a value of the wrong type
 a ``TypeError``, an unknown value (``chat_type="privat"``) a ``ValueError``, all when the decorator is called.
 
 A check returns a truth value, or an awaitable of one (``func=``, ``commands=`` and ``admin_only=`` on ``AsyncBot``);
 the dispatcher awaits it on ``AsyncBot`` and rejects it on ``Bot``. A check with ``takes_state`` (``state=``) is called
-with the update's state session instead of the payload, its record already readable (DEC-077). This module is internal
+with the update's state session instead of the payload, its record already readable (DEC-077).
+
+``throttle=`` (DEC-093) is not a test of the payload: its check carries a :class:`Throttle`, which the dispatcher asks
+once every other check of the handler passed, with the update's state key (DEC-068, DEC-082). This module is internal
 (DEC-033): users reach it only through the decorators.
 """
 
 from __future__ import annotations
 
 import inspect
+import math
 import re
+import threading
+import time
+from collections import OrderedDict
 from collections.abc import Awaitable, Callable, Sequence
-from typing import Any, Final, NamedTuple, Protocol, get_args
+from typing import Any, Final, Literal, NamedTuple, Protocol, get_args
 
 from tgforge._generated.enums import MessageContent
 from tgforge._generated.handlers import CHAT_TYPE_PATHS, CHAT_TYPE_VALUES, KIND_FILTERS
@@ -43,6 +50,9 @@ class Check(NamedTuple):
     takes_state: bool = False
     """``test`` takes the update's state session (``key`` and ``state``, DEC-076) instead of the payload: the dispatcher
     makes the session and, on ``AsyncBot`` over a storage it cannot read lazily, awaits its read first (DEC-077)."""
+    throttle: Throttle | None = None
+    """The window of ``throttle=`` (DEC-093): the dispatcher asks it after the handler's other checks instead of calling
+    ``test``."""
 
 
 class Owner(Protocol):
@@ -399,3 +409,68 @@ def _func(owner: Owner, kind: UpdateKind, value: Any) -> Check:
             "(its result would be a coroutine, always true); make it a plain def or use AsyncBot"
         )
     return Check(f"func={qualified_name(value)}", value)
+
+
+def _throttle_clock() -> float:
+    """The clock of ``throttle=``, in seconds (DEC-093); looked up at call time so that tests can replace it."""
+    return time.monotonic()
+
+
+Verdict = Literal["run", "notify", "skip"]
+"""What :meth:`Throttle.hit` decides: run the handler, hand the update to ``on_throttled`` (the first one throttled in
+the window), or skip it silently."""
+
+
+class Throttle:
+    """The windows of one ``throttle=`` handler, by state key: the handler runs at most once per ``seconds`` for a key
+    (DEC-093).
+
+    A window starts when the handler is let run and lasts ``seconds``; the first update of the key inside it is
+    ``"notify"``, later ones ``"skip"``. Windows that ended are dropped at the next hit, so memory holds only the keys
+    whose window is open. One lock guards the windows: the worker threads of ``Bot`` and tasks of ``AsyncBot`` alike (no
+    ``await`` inside).
+    """
+
+    __slots__ = ("_lock", "_windows", "seconds")
+
+    def __init__(self, seconds: float) -> None:
+        self.seconds = seconds
+        self._lock = threading.Lock()
+        # key -> [start, notified], oldest start first (a reset window moves to the end)
+        self._windows: OrderedDict[str, list[Any]] = OrderedDict()
+
+    def __len__(self) -> int:
+        return len(self._windows)
+
+    def hit(self, key: str) -> Verdict:
+        """Count one update of ``key`` that passed every other filter of the handler."""
+        now = _throttle_clock()
+        with self._lock:
+            windows = self._windows
+            while windows:
+                start, _ = next(iter(windows.values()))
+                if now - start < self.seconds:
+                    break
+                windows.popitem(last=False)
+            window = windows.get(key)
+            if window is None:
+                windows[key] = [now, False]
+                return "run"
+            if window[1]:
+                return "skip"
+            window[1] = True
+            return "notify"
+
+
+@_builder("throttle")
+def _throttle(owner: Owner, kind: UpdateKind, value: Any) -> Check:
+    """At most one run of the handler per ``value`` seconds for each user in each chat (DEC-093); a positive number."""
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        raise TypeError(f"throttle= takes a number of seconds, not {type(value).__name__}")
+    if not math.isfinite(value) or value <= 0:
+        raise ValueError(f"throttle= takes a positive number of seconds, not {value!r}; leave it out to not throttle")
+    return Check("throttle=", _never_called, throttle=Throttle(float(value)))
+
+
+def _never_called(payload: object) -> bool:  # pragma: no cover - the dispatcher asks the Throttle instead
+    raise RuntimeError("throttle= is not a test of the payload")

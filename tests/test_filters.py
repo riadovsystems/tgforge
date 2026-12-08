@@ -32,6 +32,7 @@ from tgforge._generated.handlers import (
     CHAT_TYPE_PATHS,
     CHAT_TYPE_VALUES,
     KIND_FILTERS,
+    USER_PATHS,
     AsyncHandlers,
     Handlers,
     RouterHandlers,
@@ -114,9 +115,10 @@ def test_generated_tables_match_the_generator() -> None:
 def test_every_filter_of_the_table_has_a_builder_in_check_order() -> None:
     used = {name for names in KIND_FILTERS.values() for name in names}
     assert used <= set(_BUILDERS)
-    assert list(_BUILDERS)[-1] == "func"  # the user's callable runs after the payload filters
-    for names in KIND_FILTERS.values():
-        assert names[-1] == "func"
+    # the user's callable runs after the payload filters; throttle= counts only what passed them all (DEC-093)
+    assert list(_BUILDERS)[-2:] == ["func", "throttle"]
+    for kind, names in KIND_FILTERS.items():
+        assert names[-1] == ("throttle" if kind in USER_PATHS else "func"), kind
         assert [n for n in _BUILDERS if n in names] == list(names)  # signature order is check order
 
 
@@ -157,7 +159,16 @@ def test_decorator_annotations(mixin: type) -> None:
     inline = inspect.signature(mixin.on_inline_query)  # type: ignore[attr-defined]
     assert inline.parameters["chat_type"].annotation == "InlineQueryChatType | Sequence[InlineQueryChatType] | None"
     callback = inspect.signature(mixin.on_callback_query)  # type: ignore[attr-defined]
-    assert list(callback.parameters) == ["self", "chat_type", "data", "prefix", "state", "admin_only", "func"]
+    assert list(callback.parameters) == [
+        "self",
+        "chat_type",
+        "data",
+        "prefix",
+        "state",
+        "admin_only",
+        "func",
+        "throttle",
+    ]
 
 
 # --- matcher ------------------------------------------------------------------------------------------------------

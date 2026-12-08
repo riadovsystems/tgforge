@@ -41,6 +41,14 @@ call is not cached; the error propagates from the filter and the next such comma
 ``admin_only=`` asks ``get_chat_member()`` through ``_is_chat_admin`` at every check that reaches it, with no cache, and
 lets its errors propagate (DEC-057).
 
+``throttle=N`` (DEC-093) is asked last, once every other filter of the handler passed: its window is per handler and
+per state key (the author in the chat, with the bot id; DEC-068, DEC-082), in process memory. Inside the window the
+update is skipped and no other handler is tried; the first such update of each window goes to the one
+``@bot.on_throttled`` handler, called like a handler with the payload (and ``ctx`` when declared), later ones are
+dropped silently. An update without a state key is never throttled. An album is one dispatch, so one hit (DEC-089). A
+throttled callback query is answered like a matched one (DEC-087). ``run_polling`` / ``run_webhook`` log one
+``WARNING`` at start when ``throttle=`` is used and no ``on_throttled`` is registered.
+
 ``include(router)`` (DEC-058) appends the handlers of a :class:`tgforge.router.Router` (its included routers'
 included) at the point of the call, as if they were registered there, after checking each handler's and ``func=``'s
 kind against the bot and building its filters with the bot as their owner. All or nothing: one wrong handler leaves
@@ -135,7 +143,7 @@ from tgforge._generated.handlers import CHAT_PATHS, SENDER_CHAT_PATHS, USER_PATH
 from tgforge._generated.types import BotFullInfo, ChatMember, Message, Update
 from tgforge._generated.updates import UPDATE_KIND_TYPES, UpdateKind, update_kind_payload
 from tgforge.context import Context
-from tgforge.filters import Check, build_checks, is_async, qualified_name
+from tgforge.filters import Check, Throttle, build_checks, is_async, qualified_name
 from tgforge.state._lock import AsyncKeyLocks, SyncKeyLocks
 from tgforge.state._record import state_key
 from tgforge.state._session import AsyncSession, SyncSession
@@ -282,6 +290,9 @@ _ErrorHandler = TypeVar(
 """An error handler: ``(error, update)`` or ``(error, update, ctx)`` (DEC-067); ``update`` and ``ctx`` are ``None``
 only for an :class:`UndecodableUpdate` without id and for an error of ``run_in_background`` work (DEC-094)."""
 
+_ThrottledHandler = TypeVar("_ThrottledHandler", bound=Callable[[Any], object] | Callable[[Any, Context[Any]], object])
+"""The ``on_throttled`` handler: ``(payload)`` or ``(payload, ctx)``, like a handler (DEC-067, DEC-093)."""
+
 _P = ParamSpec("_P")
 _T = TypeVar("_T")
 
@@ -295,12 +306,20 @@ def _is_admin(member: ChatMember) -> bool:
 
 
 class _Handler(NamedTuple):
-    """One registered handler with the checks of its filters, in check order (DEC-053), and whether it takes ``ctx``
-    (DEC-067)."""
+    """One registered handler with the checks of its filters, in check order (DEC-053), whether it takes ``ctx``
+    (DEC-067) and the windows of its ``throttle=`` (DEC-093), asked after the checks."""
 
     callback: Callable[..., Any]
     checks: tuple[Check, ...]
     takes_ctx: bool
+    throttle: Throttle | None = None
+
+
+def _handler(callback: Callable[..., Any], checks: tuple[Check, ...], takes_ctx: bool) -> _Handler:
+    """A :class:`_Handler` with the ``throttle=`` check taken out of ``checks`` (DEC-093)."""
+    throttle = next((check.throttle for check in checks if check.throttle is not None), None)
+    tests = tuple(check for check in checks if check.throttle is None)
+    return _Handler(callback, tests, takes_ctx, throttle)
 
 
 class _Wrapper(NamedTuple):
@@ -593,6 +612,8 @@ class _Dispatcher:
         self._middlewares: list[_Wrapper] = []  # registration order, the first outermost (DEC-043)
         self._error_handler: Callable[..., Any] | None = None  # set once by on_error (DEC-044)
         self._error_takes_ctx = False  # the error handler declared ctx (DEC-067)
+        self._throttled_handler: Callable[..., Any] | None = None  # set once by on_throttled (DEC-093)
+        self._throttled_takes_ctx = False
         self._polling = False  # run_polling is running (DEC-046)
         self._webhook = False  # run_webhook is running (DEC-065)
         self._webhook_address: tuple[str, int] | None = None  # where run_webhook listens, once bound (tests read it)
@@ -677,6 +698,83 @@ class _Dispatcher:
         self._error_takes_ctx = takes_ctx
         return handler
 
+    def on_throttled(self, handler: _ThrottledHandler, /) -> _ThrottledHandler:
+        """Register the handler of throttled updates (DEC-093); use as ``@bot.on_throttled``.
+
+        A handler with ``throttle=N`` runs at most once per ``N`` seconds for each user in each chat; an update that
+        passed its other filters inside that window is skipped, and no other handler is tried. The first such update of
+        each window is passed here, like to a handler: the payload (a ``Message``, a ``CallbackQuery``, ...) and, when a
+        second positional parameter is declared, ``ctx`` (DEC-067); later ones in that window are dropped silently, so
+        a "slow down" reply is sent once, not for every message. An exception it raises goes to the error handler.
+        Without it, throttled updates are dropped silently and ``run_polling`` / ``run_webhook`` log a warning at
+        start::
+
+            @bot.on_message(commands="report", throttle=30)
+            def report(message): ...
+
+            @bot.on_throttled
+            def slow_down(message):
+                message.reply_text("Not so fast, try again in a moment")
+
+        One per bot, for every handler and kind (a router has none). On ``Bot`` it is a plain ``def``, on ``AsyncBot``
+        an ``async def``. The wrong kind, a function that does not take one or two positional arguments (the second
+        without a default), or a second one on the same bot is an error here. Returns the handler unchanged.
+        """
+        if not callable(handler):
+            raise TypeError(f"on_throttled decorates a function, not {type(handler).__name__}")
+        self._check_kind(handler, role="throttled handler")
+        name = qualified_name(handler)
+        takes_ctx = _takes_ctx(
+            handler,
+            1,
+            f"throttled handler {name} must take one positional argument, the payload, or two, the payload and ctx",
+        )
+        if self._throttled_handler is not None:
+            raise ValueError(
+                f"throttled handler {qualified_name(self._throttled_handler)} is already registered; a bot has one, so "
+                f"{name} would replace it (use isinstance on the payload inside one handler to tell kinds apart)"
+            )
+        self._throttled_handler = handler
+        self._throttled_takes_ctx = takes_ctx
+        return handler
+
+    def _throttled(self, handler: _Handler, kind: UpdateKind, payload: Any, update: Update) -> bool | None:
+        """Whether the matched ``handler`` is throttled for ``update`` (DEC-093): ``None`` when it runs, ``True`` when
+        the update goes to ``on_throttled``, ``False`` when it is dropped silently."""
+        if handler.throttle is None:
+            return None
+        parts = _payload_state_key_parts(kind, payload)
+        if parts is None:  # no author in a chat: nobody to throttle
+            return None
+        verdict = handler.throttle.hit(state_key(self._bot_id, *parts))  # type: ignore[attr-defined]  # _BotCore
+        if verdict == "run":
+            return None
+        _logger.debug(
+            "update %d (%s) throttled by handler %s, skipped",
+            update.update_id,
+            kind,
+            qualified_name(handler.callback),
+        )
+        return verdict == "notify" and self._throttled_handler is not None
+
+    def _warn_unhandled_throttle(self) -> None:
+        """One ``WARNING`` at the start of ``run_polling`` / ``run_webhook`` when ``throttle=`` drops updates with no
+        ``on_throttled`` to tell (DEC-093)."""
+        if self._throttled_handler is not None:
+            return
+        names = [
+            qualified_name(handler.callback)
+            for handlers in self._handlers.values()
+            for handler in handlers
+            if handler.throttle is not None
+        ]
+        if names:
+            _logger.warning(
+                "throttle= is used by %s, but the bot has no @bot.on_throttled handler: throttled updates are "
+                "dropped silently",
+                ", ".join(names),
+            )
+
     def _log_error(self, error: Exception, update: Update | None, source: str | None = None) -> None:
         """The default report of an error (DEC-044): its traceback at ``ERROR``, token redacted (DEC-032).
 
@@ -751,7 +849,7 @@ class _Dispatcher:
                 raise TypeError(f"on_{kind} decorates a function, not {type(handler).__name__}")
             self._check_kind(handler)
             takes_ctx = _check_arity(handler, payload)
-            self._handlers.setdefault(kind, []).append(_Handler(handler, checks, takes_ctx))
+            self._handlers.setdefault(kind, []).append(_handler(handler, checks, takes_ctx))
             return handler
 
         return register
@@ -778,7 +876,7 @@ class _Dispatcher:
             self._check_kind(registration.handler, where)
             checks = build_checks(self, registration.kind, registration.filters)
             takes_ctx = _check_arity(registration.handler, UPDATE_KIND_TYPES[registration.kind].__name__)
-            added.append((registration.kind, _Handler(registration.handler, checks, takes_ctx)))
+            added.append((registration.kind, _handler(registration.handler, checks, takes_ctx)))
         for kind, handler in added:
             self._handlers.setdefault(kind, []).append(handler)
         self._routers |= tree
@@ -804,7 +902,9 @@ class _Dispatcher:
         return self._receiving_options(allowed_updates, workers)
 
     def _receiving_options(self, allowed_updates: Sequence[str] | None, workers: int) -> list[str]:
-        """Check the options ``run_polling`` and ``run_webhook`` share; the ``allowed_updates`` to send (DEC-046)."""
+        """Check the options ``run_polling`` and ``run_webhook`` share; the ``allowed_updates`` to send (DEC-046).
+
+        Called once at their start, it also logs the warning of ``throttle=`` without ``on_throttled`` (DEC-093)."""
         if isinstance(workers, bool) or not isinstance(workers, int) or workers < 1:
             raise ValueError(f"workers must be an int >= 1, not {workers!r}")
         if self._polling:
@@ -812,12 +912,15 @@ class _Dispatcher:
         if self._webhook:
             raise RuntimeError("run_webhook is already running on this bot; call stop_webhook() first")
         if allowed_updates is None:
-            return [kind for kind in UPDATE_KIND_TYPES if self._handlers.get(kind)]
-        kinds = None if isinstance(allowed_updates, (str, bytes)) else list(allowed_updates)  # read an iterator once
-        if kinds is None or not all(isinstance(kind, str) for kind in kinds):
-            raise TypeError(
-                f"allowed_updates must be a list of update kinds such as ['message'], not {allowed_updates!r}"
-            )
+            kinds = [kind for kind in UPDATE_KIND_TYPES if self._handlers.get(kind)]
+        else:
+            given = None if isinstance(allowed_updates, (str, bytes)) else list(allowed_updates)  # read once
+            if given is None or not all(isinstance(kind, str) for kind in given):
+                raise TypeError(
+                    f"allowed_updates must be a list of update kinds such as ['message'], not {allowed_updates!r}"
+                )
+            kinds = given
+        self._warn_unhandled_throttle()
         return kinds
 
     def _polling_delay(self, error: Exception, failures: int) -> float | None:
@@ -1680,6 +1783,13 @@ class _SyncDispatcher(_Dispatcher):
         finally:
             _admin_answers.reset(answers)
         self._expect_answer_of(kind, payload, slot)
+        throttled = self._throttled(handler, kind, payload, update)
+        if throttled is not None:
+            if throttled:
+                notify: Callable[..., Any] = self._throttled_handler  # type: ignore[assignment]  # set when True
+                result = notify(payload, slot.get()) if self._throttled_takes_ctx else notify(payload)
+                _sync_result(result, f"throttled handler {qualified_name(notify)}")
+            return False
         result = handler.callback(payload, slot.get()) if handler.takes_ctx else handler.callback(payload)
         _sync_result(result, f"handler {qualified_name(handler.callback)}")
         return True
@@ -2304,6 +2414,15 @@ class _AsyncDispatcher(_Dispatcher):
         finally:
             _admin_answers.reset(answers)
         self._expect_answer_of(kind, payload, slot)
+        throttled = self._throttled(handler, kind, payload, update)
+        if throttled is not None:
+            if throttled:
+                notify: Callable[..., Any] = self._throttled_handler  # type: ignore[assignment]  # set when True
+                if self._throttled_takes_ctx:
+                    await notify(payload, await slot.aget())
+                else:
+                    await notify(payload)
+            return False
         if handler.takes_ctx:
             await handler.callback(payload, await slot.aget())
         else:

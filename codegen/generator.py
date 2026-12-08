@@ -1480,6 +1480,7 @@ BOT_MEMBERS = frozenset(
         "include",
         "middleware",
         "on_error",
+        "on_throttled",
         "process_update",
         "run_in_background",
         "run_polling",
@@ -2481,8 +2482,8 @@ def kind_filters(spec: Spec) -> dict[str, list[str]]:
     ``chat_type`` where the payload carries its chat (:func:`chat_type_plans`), ``content``, ``commands``, ``text``
     and ``regexp`` where the payload is a ``Message`` (DEC-054, DEC-055), ``data`` and ``prefix`` where it is a
     ``CallbackQuery`` (DEC-056), ``state`` where the payload has an author (:func:`user_paths`; DEC-069, DEC-077),
-    ``admin_only`` where it is a ``Message`` or a ``CallbackQuery`` (DEC-057), and ``func`` on every decorator, always
-    last.
+    ``admin_only`` where it is a ``Message`` or a ``CallbackQuery`` (DEC-057), ``func`` on every decorator, and
+    ``throttle`` after it where the payload has an author (DEC-093): it is checked last, as it is listed.
     """
     chat = chat_type_plans(spec)
     authors = user_paths(spec)
@@ -2504,7 +2505,10 @@ def kind_filters(spec: Spec) -> dict[str, list[str]]:
             names.append("state")
         if kind.payload in ADMIN_ONLY_FIELDS:
             names.append("admin_only")
-        table[kind.name] = [*names, "func"]
+        names.append("func")
+        if kind.name in authors:
+            names.append("throttle")
+        table[kind.name] = names
     return table
 
 
@@ -2605,6 +2609,15 @@ def _decorator_doc(kind: UpdateKindPlan, description: str, filters: list[str], *
     lines += [
         f"- func: Optional. A callable taking the ``{kind.payload}`` (never ``ctx``); the handler runs only if it "
         f"returns a true value. It is {func}, and runs after the other filters.",
+    ]
+    if "throttle" in filters:
+        lines.append(
+            "- throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds "
+            "for each user in each chat. An update that passed every other filter within the window is skipped, and "
+            "no other handler is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has "
+            "one (DEC-093)."
+        )
+    lines += [
         "",
         docs_url(UPDATE_TYPE),
     ]
@@ -2634,6 +2647,8 @@ def _filter_params(kind: UpdateKindPlan, filters: list[str], chat: dict[str, Cha
             params.append("admin_only: bool | None = None")
         elif name == "func":
             params.append(f"func: Callable[[{kind.payload}], object] | None = None")
+        elif name == "throttle":
+            params.append("throttle: float | None = None")
         else:  # pragma: no cover - kind_filters and this function grow together
             raise GenerationError(f"no parameter for filter {name!r}")
     return params
@@ -2694,8 +2709,18 @@ def _handlers_class(
 
 def _table(name: str, annotation: str, doc: str, entries: list[tuple[str, str]]) -> str:
     """A module-level ``Final`` dict of the kinds, one entry per line, as ruff formats it."""
-    body = "".join(f"    {string_literal(key)}: {value},\n" for key, value in entries)
+    body = "".join(_table_entry(string_literal(key), value) for key, value in entries)
     return f"{name}: Final[{annotation}] = {{\n{body}}}\n" + docstring(doc)
+
+
+def _table_entry(key: str, value: str) -> str:
+    """One ``key: value,`` line of :func:`_table`; a flat tuple of strings too long for it is split one item per line,
+    as ruff does."""
+    line = f"    {key}: {value},\n"
+    if len(line) - 1 <= LINE_LENGTH or not value.startswith("(") or "(" in value[1:]:  # only flat tuples split
+        return line
+    items = "".join(f"        {item},\n" for item in value[1:-1].removesuffix(",").split(", "))
+    return f"    {key}: (\n{items}    ),\n"
 
 
 def _tuple_literal(items: Iterable[str]) -> str:

@@ -31,14 +31,15 @@ PLAIN_MEMBERS = frozenset(
         "include",
         "middleware",
         "on_error",
+        "on_throttled",
         "run_in_background",
         "state",
         "stop_polling",
         "stop_webhook",
     }
 )
-"""Members that do no I/O: plain methods on both bots (DEC-031, DEC-041, DEC-043, DEC-044, DEC-058); ``state`` returns
-a handle whose methods are awaited on ``AsyncBot`` (DEC-070)."""
+"""Members that do no I/O: plain methods on both bots (DEC-031, DEC-041, DEC-043, DEC-044, DEC-058, DEC-093); ``state``
+returns a handle whose methods are awaited on ``AsyncBot`` (DEC-070)."""
 
 TYPED_BY_KIND = frozenset({"broadcast", "run_in_background"})
 """Members whose parameter annotations name the bot's kind of function (``def`` / ``async def``, DEC-112, DEC-113):

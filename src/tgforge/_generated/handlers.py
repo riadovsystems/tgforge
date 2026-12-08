@@ -47,34 +47,64 @@ from tgforge.context import Context
 __all__ = ["Handlers", "AsyncHandlers", "RouterHandlers"]
 
 KIND_FILTERS: Final[dict[UpdateKind, tuple[str, ...]]] = {
-    "message": ("chat_type", "content", "commands", "text", "regexp", "state", "admin_only", "func"),
-    "edited_message": ("chat_type", "content", "commands", "text", "regexp", "state", "admin_only", "func"),
-    "channel_post": ("chat_type", "content", "commands", "text", "regexp", "state", "admin_only", "func"),
-    "edited_channel_post": ("chat_type", "content", "commands", "text", "regexp", "state", "admin_only", "func"),
-    "business_connection": ("state", "func"),
-    "business_message": ("chat_type", "content", "commands", "text", "regexp", "state", "admin_only", "func"),
-    "edited_business_message": ("chat_type", "content", "commands", "text", "regexp", "state", "admin_only", "func"),
+    "message": ("chat_type", "content", "commands", "text", "regexp", "state", "admin_only", "func", "throttle"),
+    "edited_message": ("chat_type", "content", "commands", "text", "regexp", "state", "admin_only", "func", "throttle"),
+    "channel_post": ("chat_type", "content", "commands", "text", "regexp", "state", "admin_only", "func", "throttle"),
+    "edited_channel_post": (
+        "chat_type",
+        "content",
+        "commands",
+        "text",
+        "regexp",
+        "state",
+        "admin_only",
+        "func",
+        "throttle",
+    ),
+    "business_connection": ("state", "func", "throttle"),
+    "business_message": (
+        "chat_type",
+        "content",
+        "commands",
+        "text",
+        "regexp",
+        "state",
+        "admin_only",
+        "func",
+        "throttle",
+    ),
+    "edited_business_message": (
+        "chat_type",
+        "content",
+        "commands",
+        "text",
+        "regexp",
+        "state",
+        "admin_only",
+        "func",
+        "throttle",
+    ),
     "deleted_business_messages": ("chat_type", "func"),
-    "guest_message": ("chat_type", "content", "commands", "text", "regexp", "state", "admin_only", "func"),
-    "message_reaction": ("chat_type", "state", "func"),
+    "guest_message": ("chat_type", "content", "commands", "text", "regexp", "state", "admin_only", "func", "throttle"),
+    "message_reaction": ("chat_type", "state", "func", "throttle"),
     "message_reaction_count": ("chat_type", "func"),
-    "inline_query": ("chat_type", "state", "func"),
-    "chosen_inline_result": ("state", "func"),
-    "callback_query": ("chat_type", "data", "prefix", "state", "admin_only", "func"),
-    "widget_query": ("chat_type", "state", "func"),
-    "shared_widget_query": ("state", "func"),
-    "shipping_query": ("state", "func"),
-    "pre_checkout_query": ("state", "func"),
-    "purchased_paid_media": ("state", "func"),
+    "inline_query": ("chat_type", "state", "func", "throttle"),
+    "chosen_inline_result": ("state", "func", "throttle"),
+    "callback_query": ("chat_type", "data", "prefix", "state", "admin_only", "func", "throttle"),
+    "widget_query": ("chat_type", "state", "func", "throttle"),
+    "shared_widget_query": ("state", "func", "throttle"),
+    "shipping_query": ("state", "func", "throttle"),
+    "pre_checkout_query": ("state", "func", "throttle"),
+    "purchased_paid_media": ("state", "func", "throttle"),
     "poll": ("func",),
-    "poll_answer": ("state", "func"),
-    "my_chat_member": ("chat_type", "state", "func"),
-    "chat_member": ("chat_type", "state", "func"),
-    "chat_join_request": ("chat_type", "state", "func"),
+    "poll_answer": ("state", "func", "throttle"),
+    "my_chat_member": ("chat_type", "state", "func", "throttle"),
+    "chat_member": ("chat_type", "state", "func", "throttle"),
+    "chat_join_request": ("chat_type", "state", "func", "throttle"),
     "chat_boost": ("chat_type", "func"),
     "removed_chat_boost": ("chat_type", "func"),
-    "managed_bot": ("state", "func"),
-    "subscription": ("state", "func"),
+    "managed_bot": ("state", "func", "throttle"),
+    "subscription": ("state", "func", "throttle"),
     "stopped_message_generation": ("chat_type", "func"),
 }
 """The filters each decorator takes, in signature order (DEC-042, DEC-053)."""
@@ -289,6 +319,7 @@ class Handlers:
         state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
         """Register a handler of ``message`` updates: New incoming message of any kind - text, photo, sticker, etc.
 
@@ -320,6 +351,9 @@ class Handlers:
         - func: Optional. A callable taking the ``Message`` (never ``ctx``); the handler runs only if it returns a true
           value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after
           the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
@@ -333,6 +367,7 @@ class Handlers:
             state=state,
             admin_only=admin_only,
             func=func,
+            throttle=throttle,
         )
 
     def on_edited_message(
@@ -346,6 +381,7 @@ class Handlers:
         state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
         """Register a handler of ``edited_message`` updates: New version of a message that is known to the bot and was
         edited. This update may at times be triggered by changes to message fields that are either unavailable or not
@@ -379,6 +415,9 @@ class Handlers:
         - func: Optional. A callable taking the ``Message`` (never ``ctx``); the handler runs only if it returns a true
           value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after
           the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
@@ -392,6 +431,7 @@ class Handlers:
             state=state,
             admin_only=admin_only,
             func=func,
+            throttle=throttle,
         )
 
     def on_channel_post(
@@ -405,6 +445,7 @@ class Handlers:
         state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
         """Register a handler of ``channel_post`` updates: New incoming channel post of any kind - text, photo, sticker,
         etc.
@@ -437,6 +478,9 @@ class Handlers:
         - func: Optional. A callable taking the ``Message`` (never ``ctx``); the handler runs only if it returns a true
           value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after
           the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
@@ -450,6 +494,7 @@ class Handlers:
             state=state,
             admin_only=admin_only,
             func=func,
+            throttle=throttle,
         )
 
     def on_edited_channel_post(
@@ -463,6 +508,7 @@ class Handlers:
         state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
         """Register a handler of ``edited_channel_post`` updates: New version of a channel post that is known to the bot
         and was edited. This update may at times be triggered by changes to message fields that are either unavailable
@@ -496,6 +542,9 @@ class Handlers:
         - func: Optional. A callable taking the ``Message`` (never ``ctx``); the handler runs only if it returns a true
           value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after
           the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
@@ -509,10 +558,15 @@ class Handlers:
             state=state,
             admin_only=admin_only,
             func=func,
+            throttle=throttle,
         )
 
     def on_business_connection(
-        self, *, state: str | Sequence[str] | None = None, func: Callable[[BusinessConnection], object] | None = None
+        self,
+        *,
+        state: str | Sequence[str] | None = None,
+        func: Callable[[BusinessConnection], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_BusinessConnectionHandler], _BusinessConnectionHandler]:
         """Register a handler of ``business_connection`` updates: The bot was connected to or disconnected from a
         business account, or a user edited an existing connection with the bot
@@ -532,10 +586,13 @@ class Handlers:
         - func: Optional. A callable taking the ``BusinessConnection`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
           and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("business_connection", state=state, func=func)
+        return self._register("business_connection", state=state, func=func, throttle=throttle)
 
     def on_business_message(
         self,
@@ -548,6 +605,7 @@ class Handlers:
         state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
         """Register a handler of ``business_message`` updates: New message from a connected business account
 
@@ -579,6 +637,9 @@ class Handlers:
         - func: Optional. A callable taking the ``Message`` (never ``ctx``); the handler runs only if it returns a true
           value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after
           the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
@@ -592,6 +653,7 @@ class Handlers:
             state=state,
             admin_only=admin_only,
             func=func,
+            throttle=throttle,
         )
 
     def on_edited_business_message(
@@ -605,6 +667,7 @@ class Handlers:
         state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
         """Register a handler of ``edited_business_message`` updates: New version of a message from a connected business
         account
@@ -637,6 +700,9 @@ class Handlers:
         - func: Optional. A callable taking the ``Message`` (never ``ctx``); the handler runs only if it returns a true
           value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after
           the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
@@ -650,6 +716,7 @@ class Handlers:
             state=state,
             admin_only=admin_only,
             func=func,
+            throttle=throttle,
         )
 
     def on_deleted_business_messages(
@@ -691,6 +758,7 @@ class Handlers:
         state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
         """Register a handler of ``guest_message`` updates: New guest message. The bot can use the field
         Message.guest_query_id and the method answerGuestQuery to send a message in response.
@@ -723,6 +791,9 @@ class Handlers:
         - func: Optional. A callable taking the ``Message`` (never ``ctx``); the handler runs only if it returns a true
           value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after
           the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
@@ -736,6 +807,7 @@ class Handlers:
             state=state,
             admin_only=admin_only,
             func=func,
+            throttle=throttle,
         )
 
     def on_message_reaction(
@@ -744,6 +816,7 @@ class Handlers:
         chat_type: ChatType | Sequence[ChatType] | None = None,
         state: str | Sequence[str] | None = None,
         func: Callable[[MessageReactionUpdated], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_MessageReactionUpdatedHandler], _MessageReactionUpdatedHandler]:
         """Register a handler of ``message_reaction`` updates: A reaction to a message was changed by a user. The bot
         must be an administrator in the chat and must explicitly specify "message_reaction" in the list of
@@ -766,10 +839,13 @@ class Handlers:
         - func: Optional. A callable taking the ``MessageReactionUpdated`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
           and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("message_reaction", chat_type=chat_type, state=state, func=func)
+        return self._register("message_reaction", chat_type=chat_type, state=state, func=func, throttle=throttle)
 
     def on_message_reaction_count(
         self,
@@ -806,6 +882,7 @@ class Handlers:
         chat_type: InlineQueryChatType | Sequence[InlineQueryChatType] | None = None,
         state: str | Sequence[str] | None = None,
         func: Callable[[InlineQuery], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_InlineQueryHandler], _InlineQueryHandler]:
         """Register a handler of ``inline_query`` updates: New incoming inline query
 
@@ -826,13 +903,20 @@ class Handlers:
         - func: Optional. A callable taking the ``InlineQuery`` (never ``ctx``); the handler runs only if it returns a
           true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs
           after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("inline_query", chat_type=chat_type, state=state, func=func)
+        return self._register("inline_query", chat_type=chat_type, state=state, func=func, throttle=throttle)
 
     def on_chosen_inline_result(
-        self, *, state: str | Sequence[str] | None = None, func: Callable[[ChosenInlineResult], object] | None = None
+        self,
+        *,
+        state: str | Sequence[str] | None = None,
+        func: Callable[[ChosenInlineResult], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_ChosenInlineResultHandler], _ChosenInlineResultHandler]:
         """Register a handler of ``chosen_inline_result`` updates: The result of an inline query that was chosen by a
         user and sent to their chat partner. Please see our documentation on the feedback collecting for details on how
@@ -854,10 +938,13 @@ class Handlers:
         - func: Optional. A callable taking the ``ChosenInlineResult`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
           and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("chosen_inline_result", state=state, func=func)
+        return self._register("chosen_inline_result", state=state, func=func, throttle=throttle)
 
     def on_callback_query(
         self,
@@ -868,6 +955,7 @@ class Handlers:
         state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[CallbackQuery], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_CallbackQueryHandler], _CallbackQueryHandler]:
         """Register a handler of ``callback_query`` updates: New incoming callback query
 
@@ -894,6 +982,9 @@ class Handlers:
         - func: Optional. A callable taking the ``CallbackQuery`` (never ``ctx``); the handler runs only if it returns a
           true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs
           after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
@@ -905,6 +996,7 @@ class Handlers:
             state=state,
             admin_only=admin_only,
             func=func,
+            throttle=throttle,
         )
 
     def on_widget_query(
@@ -913,6 +1005,7 @@ class Handlers:
         chat_type: WidgetQueryChatType | Sequence[WidgetQueryChatType] | None = None,
         state: str | Sequence[str] | None = None,
         func: Callable[[WidgetQuery], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_WidgetQueryHandler], _WidgetQueryHandler]:
         """Register a handler of ``widget_query`` updates: New incoming query from a widget in a message sent by the bot
         or via the bot
@@ -934,13 +1027,20 @@ class Handlers:
         - func: Optional. A callable taking the ``WidgetQuery`` (never ``ctx``); the handler runs only if it returns a
           true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs
           after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("widget_query", chat_type=chat_type, state=state, func=func)
+        return self._register("widget_query", chat_type=chat_type, state=state, func=func, throttle=throttle)
 
     def on_shared_widget_query(
-        self, *, state: str | Sequence[str] | None = None, func: Callable[[SharedWidgetQuery], object] | None = None
+        self,
+        *,
+        state: str | Sequence[str] | None = None,
+        func: Callable[[SharedWidgetQuery], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_SharedWidgetQueryHandler], _SharedWidgetQueryHandler]:
         """Register a handler of ``shared_widget_query`` updates: New incoming query from a forwarded message with a
         shared widget
@@ -960,13 +1060,20 @@ class Handlers:
         - func: Optional. A callable taking the ``SharedWidgetQuery`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
           and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("shared_widget_query", state=state, func=func)
+        return self._register("shared_widget_query", state=state, func=func, throttle=throttle)
 
     def on_shipping_query(
-        self, *, state: str | Sequence[str] | None = None, func: Callable[[ShippingQuery], object] | None = None
+        self,
+        *,
+        state: str | Sequence[str] | None = None,
+        func: Callable[[ShippingQuery], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_ShippingQueryHandler], _ShippingQueryHandler]:
         """Register a handler of ``shipping_query`` updates: New incoming shipping query. Only for invoices with
         flexible price.
@@ -986,13 +1093,20 @@ class Handlers:
         - func: Optional. A callable taking the ``ShippingQuery`` (never ``ctx``); the handler runs only if it returns a
           true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs
           after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("shipping_query", state=state, func=func)
+        return self._register("shipping_query", state=state, func=func, throttle=throttle)
 
     def on_pre_checkout_query(
-        self, *, state: str | Sequence[str] | None = None, func: Callable[[PreCheckoutQuery], object] | None = None
+        self,
+        *,
+        state: str | Sequence[str] | None = None,
+        func: Callable[[PreCheckoutQuery], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_PreCheckoutQueryHandler], _PreCheckoutQueryHandler]:
         """Register a handler of ``pre_checkout_query`` updates: New incoming pre-checkout query. Contains full
         information about checkout.
@@ -1012,13 +1126,20 @@ class Handlers:
         - func: Optional. A callable taking the ``PreCheckoutQuery`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
           and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("pre_checkout_query", state=state, func=func)
+        return self._register("pre_checkout_query", state=state, func=func, throttle=throttle)
 
     def on_purchased_paid_media(
-        self, *, state: str | Sequence[str] | None = None, func: Callable[[PaidMediaPurchased], object] | None = None
+        self,
+        *,
+        state: str | Sequence[str] | None = None,
+        func: Callable[[PaidMediaPurchased], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_PaidMediaPurchasedHandler], _PaidMediaPurchasedHandler]:
         """Register a handler of ``purchased_paid_media`` updates: A user purchased paid media with a non-empty payload
         sent by the bot in a non-channel chat
@@ -1038,10 +1159,13 @@ class Handlers:
         - func: Optional. A callable taking the ``PaidMediaPurchased`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
           and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("purchased_paid_media", state=state, func=func)
+        return self._register("purchased_paid_media", state=state, func=func, throttle=throttle)
 
     def on_poll(self, *, func: Callable[[Poll], object] | None = None) -> Callable[[_PollHandler], _PollHandler]:
         """Register a handler of ``poll`` updates: New poll state. Bots receive only updates about manually stopped
@@ -1064,7 +1188,11 @@ class Handlers:
         return self._register("poll", func=func)
 
     def on_poll_answer(
-        self, *, state: str | Sequence[str] | None = None, func: Callable[[PollAnswer], object] | None = None
+        self,
+        *,
+        state: str | Sequence[str] | None = None,
+        func: Callable[[PollAnswer], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_PollAnswerHandler], _PollAnswerHandler]:
         """Register a handler of ``poll_answer`` updates: A user changed their answer in a non-anonymous poll. Bots
         receive new votes only in polls that were sent by the bot itself.
@@ -1084,10 +1212,13 @@ class Handlers:
         - func: Optional. A callable taking the ``PollAnswer`` (never ``ctx``); the handler runs only if it returns a
           true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs
           after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("poll_answer", state=state, func=func)
+        return self._register("poll_answer", state=state, func=func, throttle=throttle)
 
     def on_my_chat_member(
         self,
@@ -1095,6 +1226,7 @@ class Handlers:
         chat_type: ChatType | Sequence[ChatType] | None = None,
         state: str | Sequence[str] | None = None,
         func: Callable[[ChatMemberUpdated], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_ChatMemberUpdatedHandler], _ChatMemberUpdatedHandler]:
         """Register a handler of ``my_chat_member`` updates: The bot's chat member status was updated in a chat. For
         private chats, this update is received only when the bot is blocked or unblocked by the user.
@@ -1116,10 +1248,13 @@ class Handlers:
         - func: Optional. A callable taking the ``ChatMemberUpdated`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
           and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("my_chat_member", chat_type=chat_type, state=state, func=func)
+        return self._register("my_chat_member", chat_type=chat_type, state=state, func=func, throttle=throttle)
 
     def on_chat_member(
         self,
@@ -1127,6 +1262,7 @@ class Handlers:
         chat_type: ChatType | Sequence[ChatType] | None = None,
         state: str | Sequence[str] | None = None,
         func: Callable[[ChatMemberUpdated], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_ChatMemberUpdatedHandler], _ChatMemberUpdatedHandler]:
         """Register a handler of ``chat_member`` updates: A chat member's status was updated in a chat. The bot must be
         an administrator in the chat and must explicitly specify "chat_member" in the list of allowed_updates to receive
@@ -1149,10 +1285,13 @@ class Handlers:
         - func: Optional. A callable taking the ``ChatMemberUpdated`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
           and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("chat_member", chat_type=chat_type, state=state, func=func)
+        return self._register("chat_member", chat_type=chat_type, state=state, func=func, throttle=throttle)
 
     def on_chat_join_request(
         self,
@@ -1160,6 +1299,7 @@ class Handlers:
         chat_type: ChatType | Sequence[ChatType] | None = None,
         state: str | Sequence[str] | None = None,
         func: Callable[[ChatJoinRequest], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_ChatJoinRequestHandler], _ChatJoinRequestHandler]:
         """Register a handler of ``chat_join_request`` updates: A request to join the chat has been sent. The bot must
         have the can_invite_users administrator right in the chat to receive these updates.
@@ -1181,10 +1321,13 @@ class Handlers:
         - func: Optional. A callable taking the ``ChatJoinRequest`` (never ``ctx``); the handler runs only if it returns
           a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs
           after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("chat_join_request", chat_type=chat_type, state=state, func=func)
+        return self._register("chat_join_request", chat_type=chat_type, state=state, func=func, throttle=throttle)
 
     def on_chat_boost(
         self,
@@ -1241,7 +1384,11 @@ class Handlers:
         return self._register("removed_chat_boost", chat_type=chat_type, func=func)
 
     def on_managed_bot(
-        self, *, state: str | Sequence[str] | None = None, func: Callable[[ManagedBotUpdated], object] | None = None
+        self,
+        *,
+        state: str | Sequence[str] | None = None,
+        func: Callable[[ManagedBotUpdated], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_ManagedBotUpdatedHandler], _ManagedBotUpdatedHandler]:
         """Register a handler of ``managed_bot`` updates: A new bot was created to be managed by the bot, or the token
         or owner of a managed bot was changed
@@ -1261,16 +1408,20 @@ class Handlers:
         - func: Optional. A callable taking the ``ManagedBotUpdated`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
           and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("managed_bot", state=state, func=func)
+        return self._register("managed_bot", state=state, func=func, throttle=throttle)
 
     def on_subscription(
         self,
         *,
         state: str | Sequence[str] | None = None,
         func: Callable[[BotSubscriptionUpdated], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_BotSubscriptionUpdatedHandler], _BotSubscriptionUpdatedHandler]:
         """Register a handler of ``subscription`` updates: User payment subscription has changed
 
@@ -1289,10 +1440,13 @@ class Handlers:
         - func: Optional. A callable taking the ``BotSubscriptionUpdated`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
           and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("subscription", state=state, func=func)
+        return self._register("subscription", state=state, func=func, throttle=throttle)
 
     def on_stopped_message_generation(
         self,
@@ -1349,6 +1503,7 @@ class AsyncHandlers:
         state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_AsyncMessageHandler], _AsyncMessageHandler]:
         """Register a handler of ``message`` updates: New incoming message of any kind - text, photo, sticker, etc.
 
@@ -1379,6 +1534,9 @@ class AsyncHandlers:
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
         - func: Optional. A callable taking the ``Message`` (never ``ctx``); the handler runs only if it returns a true
           value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
@@ -1392,6 +1550,7 @@ class AsyncHandlers:
             state=state,
             admin_only=admin_only,
             func=func,
+            throttle=throttle,
         )
 
     def on_edited_message(
@@ -1405,6 +1564,7 @@ class AsyncHandlers:
         state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_AsyncMessageHandler], _AsyncMessageHandler]:
         """Register a handler of ``edited_message`` updates: New version of a message that is known to the bot and was
         edited. This update may at times be triggered by changes to message fields that are either unavailable or not
@@ -1437,6 +1597,9 @@ class AsyncHandlers:
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
         - func: Optional. A callable taking the ``Message`` (never ``ctx``); the handler runs only if it returns a true
           value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
@@ -1450,6 +1613,7 @@ class AsyncHandlers:
             state=state,
             admin_only=admin_only,
             func=func,
+            throttle=throttle,
         )
 
     def on_channel_post(
@@ -1463,6 +1627,7 @@ class AsyncHandlers:
         state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_AsyncMessageHandler], _AsyncMessageHandler]:
         """Register a handler of ``channel_post`` updates: New incoming channel post of any kind - text, photo, sticker,
         etc.
@@ -1494,6 +1659,9 @@ class AsyncHandlers:
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
         - func: Optional. A callable taking the ``Message`` (never ``ctx``); the handler runs only if it returns a true
           value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
@@ -1507,6 +1675,7 @@ class AsyncHandlers:
             state=state,
             admin_only=admin_only,
             func=func,
+            throttle=throttle,
         )
 
     def on_edited_channel_post(
@@ -1520,6 +1689,7 @@ class AsyncHandlers:
         state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_AsyncMessageHandler], _AsyncMessageHandler]:
         """Register a handler of ``edited_channel_post`` updates: New version of a channel post that is known to the bot
         and was edited. This update may at times be triggered by changes to message fields that are either unavailable
@@ -1552,6 +1722,9 @@ class AsyncHandlers:
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
         - func: Optional. A callable taking the ``Message`` (never ``ctx``); the handler runs only if it returns a true
           value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
@@ -1565,10 +1738,15 @@ class AsyncHandlers:
             state=state,
             admin_only=admin_only,
             func=func,
+            throttle=throttle,
         )
 
     def on_business_connection(
-        self, *, state: str | Sequence[str] | None = None, func: Callable[[BusinessConnection], object] | None = None
+        self,
+        *,
+        state: str | Sequence[str] | None = None,
+        func: Callable[[BusinessConnection], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_AsyncBusinessConnectionHandler], _AsyncBusinessConnectionHandler]:
         """Register a handler of ``business_connection`` updates: The bot was connected to or disconnected from a
         business account, or a user edited an existing connection with the bot
@@ -1587,10 +1765,13 @@ class AsyncHandlers:
           (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``BusinessConnection`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("business_connection", state=state, func=func)
+        return self._register("business_connection", state=state, func=func, throttle=throttle)
 
     def on_business_message(
         self,
@@ -1603,6 +1784,7 @@ class AsyncHandlers:
         state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_AsyncMessageHandler], _AsyncMessageHandler]:
         """Register a handler of ``business_message`` updates: New message from a connected business account
 
@@ -1633,6 +1815,9 @@ class AsyncHandlers:
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
         - func: Optional. A callable taking the ``Message`` (never ``ctx``); the handler runs only if it returns a true
           value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
@@ -1646,6 +1831,7 @@ class AsyncHandlers:
             state=state,
             admin_only=admin_only,
             func=func,
+            throttle=throttle,
         )
 
     def on_edited_business_message(
@@ -1659,6 +1845,7 @@ class AsyncHandlers:
         state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_AsyncMessageHandler], _AsyncMessageHandler]:
         """Register a handler of ``edited_business_message`` updates: New version of a message from a connected business
         account
@@ -1690,6 +1877,9 @@ class AsyncHandlers:
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
         - func: Optional. A callable taking the ``Message`` (never ``ctx``); the handler runs only if it returns a true
           value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
@@ -1703,6 +1893,7 @@ class AsyncHandlers:
             state=state,
             admin_only=admin_only,
             func=func,
+            throttle=throttle,
         )
 
     def on_deleted_business_messages(
@@ -1743,6 +1934,7 @@ class AsyncHandlers:
         state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_AsyncMessageHandler], _AsyncMessageHandler]:
         """Register a handler of ``guest_message`` updates: New guest message. The bot can use the field
         Message.guest_query_id and the method answerGuestQuery to send a message in response.
@@ -1774,6 +1966,9 @@ class AsyncHandlers:
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
         - func: Optional. A callable taking the ``Message`` (never ``ctx``); the handler runs only if it returns a true
           value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
@@ -1787,6 +1982,7 @@ class AsyncHandlers:
             state=state,
             admin_only=admin_only,
             func=func,
+            throttle=throttle,
         )
 
     def on_message_reaction(
@@ -1795,6 +1991,7 @@ class AsyncHandlers:
         chat_type: ChatType | Sequence[ChatType] | None = None,
         state: str | Sequence[str] | None = None,
         func: Callable[[MessageReactionUpdated], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_AsyncMessageReactionUpdatedHandler], _AsyncMessageReactionUpdatedHandler]:
         """Register a handler of ``message_reaction`` updates: A reaction to a message was changed by a user. The bot
         must be an administrator in the chat and must explicitly specify "message_reaction" in the list of
@@ -1816,10 +2013,13 @@ class AsyncHandlers:
           (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``MessageReactionUpdated`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("message_reaction", chat_type=chat_type, state=state, func=func)
+        return self._register("message_reaction", chat_type=chat_type, state=state, func=func, throttle=throttle)
 
     def on_message_reaction_count(
         self,
@@ -1855,6 +2055,7 @@ class AsyncHandlers:
         chat_type: InlineQueryChatType | Sequence[InlineQueryChatType] | None = None,
         state: str | Sequence[str] | None = None,
         func: Callable[[InlineQuery], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_AsyncInlineQueryHandler], _AsyncInlineQueryHandler]:
         """Register a handler of ``inline_query`` updates: New incoming inline query
 
@@ -1874,13 +2075,20 @@ class AsyncHandlers:
           (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``InlineQuery`` (never ``ctx``); the handler runs only if it returns a
           true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("inline_query", chat_type=chat_type, state=state, func=func)
+        return self._register("inline_query", chat_type=chat_type, state=state, func=func, throttle=throttle)
 
     def on_chosen_inline_result(
-        self, *, state: str | Sequence[str] | None = None, func: Callable[[ChosenInlineResult], object] | None = None
+        self,
+        *,
+        state: str | Sequence[str] | None = None,
+        func: Callable[[ChosenInlineResult], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_AsyncChosenInlineResultHandler], _AsyncChosenInlineResultHandler]:
         """Register a handler of ``chosen_inline_result`` updates: The result of an inline query that was chosen by a
         user and sent to their chat partner. Please see our documentation on the feedback collecting for details on how
@@ -1901,10 +2109,13 @@ class AsyncHandlers:
           (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``ChosenInlineResult`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("chosen_inline_result", state=state, func=func)
+        return self._register("chosen_inline_result", state=state, func=func, throttle=throttle)
 
     def on_callback_query(
         self,
@@ -1915,6 +2126,7 @@ class AsyncHandlers:
         state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[CallbackQuery], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_AsyncCallbackQueryHandler], _AsyncCallbackQueryHandler]:
         """Register a handler of ``callback_query`` updates: New incoming callback query
 
@@ -1940,6 +2152,9 @@ class AsyncHandlers:
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
         - func: Optional. A callable taking the ``CallbackQuery`` (never ``ctx``); the handler runs only if it returns a
           true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
@@ -1951,6 +2166,7 @@ class AsyncHandlers:
             state=state,
             admin_only=admin_only,
             func=func,
+            throttle=throttle,
         )
 
     def on_widget_query(
@@ -1959,6 +2175,7 @@ class AsyncHandlers:
         chat_type: WidgetQueryChatType | Sequence[WidgetQueryChatType] | None = None,
         state: str | Sequence[str] | None = None,
         func: Callable[[WidgetQuery], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_AsyncWidgetQueryHandler], _AsyncWidgetQueryHandler]:
         """Register a handler of ``widget_query`` updates: New incoming query from a widget in a message sent by the bot
         or via the bot
@@ -1979,13 +2196,20 @@ class AsyncHandlers:
           (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``WidgetQuery`` (never ``ctx``); the handler runs only if it returns a
           true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("widget_query", chat_type=chat_type, state=state, func=func)
+        return self._register("widget_query", chat_type=chat_type, state=state, func=func, throttle=throttle)
 
     def on_shared_widget_query(
-        self, *, state: str | Sequence[str] | None = None, func: Callable[[SharedWidgetQuery], object] | None = None
+        self,
+        *,
+        state: str | Sequence[str] | None = None,
+        func: Callable[[SharedWidgetQuery], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_AsyncSharedWidgetQueryHandler], _AsyncSharedWidgetQueryHandler]:
         """Register a handler of ``shared_widget_query`` updates: New incoming query from a forwarded message with a
         shared widget
@@ -2004,13 +2228,20 @@ class AsyncHandlers:
           (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``SharedWidgetQuery`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("shared_widget_query", state=state, func=func)
+        return self._register("shared_widget_query", state=state, func=func, throttle=throttle)
 
     def on_shipping_query(
-        self, *, state: str | Sequence[str] | None = None, func: Callable[[ShippingQuery], object] | None = None
+        self,
+        *,
+        state: str | Sequence[str] | None = None,
+        func: Callable[[ShippingQuery], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_AsyncShippingQueryHandler], _AsyncShippingQueryHandler]:
         """Register a handler of ``shipping_query`` updates: New incoming shipping query. Only for invoices with
         flexible price.
@@ -2029,13 +2260,20 @@ class AsyncHandlers:
           (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``ShippingQuery`` (never ``ctx``); the handler runs only if it returns a
           true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("shipping_query", state=state, func=func)
+        return self._register("shipping_query", state=state, func=func, throttle=throttle)
 
     def on_pre_checkout_query(
-        self, *, state: str | Sequence[str] | None = None, func: Callable[[PreCheckoutQuery], object] | None = None
+        self,
+        *,
+        state: str | Sequence[str] | None = None,
+        func: Callable[[PreCheckoutQuery], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_AsyncPreCheckoutQueryHandler], _AsyncPreCheckoutQueryHandler]:
         """Register a handler of ``pre_checkout_query`` updates: New incoming pre-checkout query. Contains full
         information about checkout.
@@ -2054,13 +2292,20 @@ class AsyncHandlers:
           (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``PreCheckoutQuery`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("pre_checkout_query", state=state, func=func)
+        return self._register("pre_checkout_query", state=state, func=func, throttle=throttle)
 
     def on_purchased_paid_media(
-        self, *, state: str | Sequence[str] | None = None, func: Callable[[PaidMediaPurchased], object] | None = None
+        self,
+        *,
+        state: str | Sequence[str] | None = None,
+        func: Callable[[PaidMediaPurchased], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_AsyncPaidMediaPurchasedHandler], _AsyncPaidMediaPurchasedHandler]:
         """Register a handler of ``purchased_paid_media`` updates: A user purchased paid media with a non-empty payload
         sent by the bot in a non-channel chat
@@ -2079,10 +2324,13 @@ class AsyncHandlers:
           (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``PaidMediaPurchased`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("purchased_paid_media", state=state, func=func)
+        return self._register("purchased_paid_media", state=state, func=func, throttle=throttle)
 
     def on_poll(
         self, *, func: Callable[[Poll], object] | None = None
@@ -2106,7 +2354,11 @@ class AsyncHandlers:
         return self._register("poll", func=func)
 
     def on_poll_answer(
-        self, *, state: str | Sequence[str] | None = None, func: Callable[[PollAnswer], object] | None = None
+        self,
+        *,
+        state: str | Sequence[str] | None = None,
+        func: Callable[[PollAnswer], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_AsyncPollAnswerHandler], _AsyncPollAnswerHandler]:
         """Register a handler of ``poll_answer`` updates: A user changed their answer in a non-anonymous poll. Bots
         receive new votes only in polls that were sent by the bot itself.
@@ -2125,10 +2377,13 @@ class AsyncHandlers:
           (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``PollAnswer`` (never ``ctx``); the handler runs only if it returns a
           true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("poll_answer", state=state, func=func)
+        return self._register("poll_answer", state=state, func=func, throttle=throttle)
 
     def on_my_chat_member(
         self,
@@ -2136,6 +2391,7 @@ class AsyncHandlers:
         chat_type: ChatType | Sequence[ChatType] | None = None,
         state: str | Sequence[str] | None = None,
         func: Callable[[ChatMemberUpdated], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_AsyncChatMemberUpdatedHandler], _AsyncChatMemberUpdatedHandler]:
         """Register a handler of ``my_chat_member`` updates: The bot's chat member status was updated in a chat. For
         private chats, this update is received only when the bot is blocked or unblocked by the user.
@@ -2156,10 +2412,13 @@ class AsyncHandlers:
           (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``ChatMemberUpdated`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("my_chat_member", chat_type=chat_type, state=state, func=func)
+        return self._register("my_chat_member", chat_type=chat_type, state=state, func=func, throttle=throttle)
 
     def on_chat_member(
         self,
@@ -2167,6 +2426,7 @@ class AsyncHandlers:
         chat_type: ChatType | Sequence[ChatType] | None = None,
         state: str | Sequence[str] | None = None,
         func: Callable[[ChatMemberUpdated], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_AsyncChatMemberUpdatedHandler], _AsyncChatMemberUpdatedHandler]:
         """Register a handler of ``chat_member`` updates: A chat member's status was updated in a chat. The bot must be
         an administrator in the chat and must explicitly specify "chat_member" in the list of allowed_updates to receive
@@ -2188,10 +2448,13 @@ class AsyncHandlers:
           (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``ChatMemberUpdated`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("chat_member", chat_type=chat_type, state=state, func=func)
+        return self._register("chat_member", chat_type=chat_type, state=state, func=func, throttle=throttle)
 
     def on_chat_join_request(
         self,
@@ -2199,6 +2462,7 @@ class AsyncHandlers:
         chat_type: ChatType | Sequence[ChatType] | None = None,
         state: str | Sequence[str] | None = None,
         func: Callable[[ChatJoinRequest], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_AsyncChatJoinRequestHandler], _AsyncChatJoinRequestHandler]:
         """Register a handler of ``chat_join_request`` updates: A request to join the chat has been sent. The bot must
         have the can_invite_users administrator right in the chat to receive these updates.
@@ -2219,10 +2483,13 @@ class AsyncHandlers:
           (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``ChatJoinRequest`` (never ``ctx``); the handler runs only if it returns
           a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("chat_join_request", chat_type=chat_type, state=state, func=func)
+        return self._register("chat_join_request", chat_type=chat_type, state=state, func=func, throttle=throttle)
 
     def on_chat_boost(
         self,
@@ -2277,7 +2544,11 @@ class AsyncHandlers:
         return self._register("removed_chat_boost", chat_type=chat_type, func=func)
 
     def on_managed_bot(
-        self, *, state: str | Sequence[str] | None = None, func: Callable[[ManagedBotUpdated], object] | None = None
+        self,
+        *,
+        state: str | Sequence[str] | None = None,
+        func: Callable[[ManagedBotUpdated], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_AsyncManagedBotUpdatedHandler], _AsyncManagedBotUpdatedHandler]:
         """Register a handler of ``managed_bot`` updates: A new bot was created to be managed by the bot, or the token
         or owner of a managed bot was changed
@@ -2296,16 +2567,20 @@ class AsyncHandlers:
           (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``ManagedBotUpdated`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("managed_bot", state=state, func=func)
+        return self._register("managed_bot", state=state, func=func, throttle=throttle)
 
     def on_subscription(
         self,
         *,
         state: str | Sequence[str] | None = None,
         func: Callable[[BotSubscriptionUpdated], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_AsyncBotSubscriptionUpdatedHandler], _AsyncBotSubscriptionUpdatedHandler]:
         """Register a handler of ``subscription`` updates: User payment subscription has changed
 
@@ -2323,10 +2598,13 @@ class AsyncHandlers:
           (DEC-069, DEC-077).
         - func: Optional. A callable taking the ``BotSubscriptionUpdated`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("subscription", state=state, func=func)
+        return self._register("subscription", state=state, func=func, throttle=throttle)
 
     def on_stopped_message_generation(
         self,
@@ -2383,6 +2661,7 @@ class RouterHandlers:
         state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
         """Register a handler of ``message`` updates: New incoming message of any kind - text, photo, sticker, etc.
 
@@ -2415,6 +2694,9 @@ class RouterHandlers:
         - func: Optional. A callable taking the ``Message`` (never ``ctx``); the handler runs only if it returns a true
           value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
           ``AsyncBot``, and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
@@ -2428,6 +2710,7 @@ class RouterHandlers:
             state=state,
             admin_only=admin_only,
             func=func,
+            throttle=throttle,
         )
 
     def on_edited_message(
@@ -2441,6 +2724,7 @@ class RouterHandlers:
         state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
         """Register a handler of ``edited_message`` updates: New version of a message that is known to the bot and was
         edited. This update may at times be triggered by changes to message fields that are either unavailable or not
@@ -2475,6 +2759,9 @@ class RouterHandlers:
         - func: Optional. A callable taking the ``Message`` (never ``ctx``); the handler runs only if it returns a true
           value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
           ``AsyncBot``, and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
@@ -2488,6 +2775,7 @@ class RouterHandlers:
             state=state,
             admin_only=admin_only,
             func=func,
+            throttle=throttle,
         )
 
     def on_channel_post(
@@ -2501,6 +2789,7 @@ class RouterHandlers:
         state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
         """Register a handler of ``channel_post`` updates: New incoming channel post of any kind - text, photo, sticker,
         etc.
@@ -2534,6 +2823,9 @@ class RouterHandlers:
         - func: Optional. A callable taking the ``Message`` (never ``ctx``); the handler runs only if it returns a true
           value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
           ``AsyncBot``, and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
@@ -2547,6 +2839,7 @@ class RouterHandlers:
             state=state,
             admin_only=admin_only,
             func=func,
+            throttle=throttle,
         )
 
     def on_edited_channel_post(
@@ -2560,6 +2853,7 @@ class RouterHandlers:
         state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
         """Register a handler of ``edited_channel_post`` updates: New version of a channel post that is known to the bot
         and was edited. This update may at times be triggered by changes to message fields that are either unavailable
@@ -2594,6 +2888,9 @@ class RouterHandlers:
         - func: Optional. A callable taking the ``Message`` (never ``ctx``); the handler runs only if it returns a true
           value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
           ``AsyncBot``, and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
@@ -2607,10 +2904,15 @@ class RouterHandlers:
             state=state,
             admin_only=admin_only,
             func=func,
+            throttle=throttle,
         )
 
     def on_business_connection(
-        self, *, state: str | Sequence[str] | None = None, func: Callable[[BusinessConnection], object] | None = None
+        self,
+        *,
+        state: str | Sequence[str] | None = None,
+        func: Callable[[BusinessConnection], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_BusinessConnectionHandler], _BusinessConnectionHandler]:
         """Register a handler of ``business_connection`` updates: The bot was connected to or disconnected from a
         business account, or a user edited an existing connection with the bot
@@ -2631,10 +2933,13 @@ class RouterHandlers:
         - func: Optional. A callable taking the ``BusinessConnection`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
           into ``AsyncBot``, and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("business_connection", state=state, func=func)
+        return self._register("business_connection", state=state, func=func, throttle=throttle)
 
     def on_business_message(
         self,
@@ -2647,6 +2952,7 @@ class RouterHandlers:
         state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
         """Register a handler of ``business_message`` updates: New message from a connected business account
 
@@ -2679,6 +2985,9 @@ class RouterHandlers:
         - func: Optional. A callable taking the ``Message`` (never ``ctx``); the handler runs only if it returns a true
           value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
           ``AsyncBot``, and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
@@ -2692,6 +3001,7 @@ class RouterHandlers:
             state=state,
             admin_only=admin_only,
             func=func,
+            throttle=throttle,
         )
 
     def on_edited_business_message(
@@ -2705,6 +3015,7 @@ class RouterHandlers:
         state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
         """Register a handler of ``edited_business_message`` updates: New version of a message from a connected business
         account
@@ -2738,6 +3049,9 @@ class RouterHandlers:
         - func: Optional. A callable taking the ``Message`` (never ``ctx``); the handler runs only if it returns a true
           value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
           ``AsyncBot``, and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
@@ -2751,6 +3065,7 @@ class RouterHandlers:
             state=state,
             admin_only=admin_only,
             func=func,
+            throttle=throttle,
         )
 
     def on_deleted_business_messages(
@@ -2792,6 +3107,7 @@ class RouterHandlers:
         state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[Message], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_MessageHandler], _MessageHandler]:
         """Register a handler of ``guest_message`` updates: New guest message. The bot can use the field
         Message.guest_query_id and the method answerGuestQuery to send a message in response.
@@ -2825,6 +3141,9 @@ class RouterHandlers:
         - func: Optional. A callable taking the ``Message`` (never ``ctx``); the handler runs only if it returns a true
           value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
           ``AsyncBot``, and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
@@ -2838,6 +3157,7 @@ class RouterHandlers:
             state=state,
             admin_only=admin_only,
             func=func,
+            throttle=throttle,
         )
 
     def on_message_reaction(
@@ -2846,6 +3166,7 @@ class RouterHandlers:
         chat_type: ChatType | Sequence[ChatType] | None = None,
         state: str | Sequence[str] | None = None,
         func: Callable[[MessageReactionUpdated], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_MessageReactionUpdatedHandler], _MessageReactionUpdatedHandler]:
         """Register a handler of ``message_reaction`` updates: A reaction to a message was changed by a user. The bot
         must be an administrator in the chat and must explicitly specify "message_reaction" in the list of
@@ -2869,10 +3190,13 @@ class RouterHandlers:
         - func: Optional. A callable taking the ``MessageReactionUpdated`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
           into ``AsyncBot``, and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("message_reaction", chat_type=chat_type, state=state, func=func)
+        return self._register("message_reaction", chat_type=chat_type, state=state, func=func, throttle=throttle)
 
     def on_message_reaction_count(
         self,
@@ -2910,6 +3234,7 @@ class RouterHandlers:
         chat_type: InlineQueryChatType | Sequence[InlineQueryChatType] | None = None,
         state: str | Sequence[str] | None = None,
         func: Callable[[InlineQuery], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_InlineQueryHandler], _InlineQueryHandler]:
         """Register a handler of ``inline_query`` updates: New incoming inline query
 
@@ -2931,13 +3256,20 @@ class RouterHandlers:
         - func: Optional. A callable taking the ``InlineQuery`` (never ``ctx``); the handler runs only if it returns a
           true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
           ``AsyncBot``, and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("inline_query", chat_type=chat_type, state=state, func=func)
+        return self._register("inline_query", chat_type=chat_type, state=state, func=func, throttle=throttle)
 
     def on_chosen_inline_result(
-        self, *, state: str | Sequence[str] | None = None, func: Callable[[ChosenInlineResult], object] | None = None
+        self,
+        *,
+        state: str | Sequence[str] | None = None,
+        func: Callable[[ChosenInlineResult], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_ChosenInlineResultHandler], _ChosenInlineResultHandler]:
         """Register a handler of ``chosen_inline_result`` updates: The result of an inline query that was chosen by a
         user and sent to their chat partner. Please see our documentation on the feedback collecting for details on how
@@ -2960,10 +3292,13 @@ class RouterHandlers:
         - func: Optional. A callable taking the ``ChosenInlineResult`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
           into ``AsyncBot``, and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("chosen_inline_result", state=state, func=func)
+        return self._register("chosen_inline_result", state=state, func=func, throttle=throttle)
 
     def on_callback_query(
         self,
@@ -2974,6 +3309,7 @@ class RouterHandlers:
         state: str | Sequence[str] | None = None,
         admin_only: bool | None = None,
         func: Callable[[CallbackQuery], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_CallbackQueryHandler], _CallbackQueryHandler]:
         """Register a handler of ``callback_query`` updates: New incoming callback query
 
@@ -3001,6 +3337,9 @@ class RouterHandlers:
         - func: Optional. A callable taking the ``CallbackQuery`` (never ``ctx``); the handler runs only if it returns a
           true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
           ``AsyncBot``, and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
@@ -3012,6 +3351,7 @@ class RouterHandlers:
             state=state,
             admin_only=admin_only,
             func=func,
+            throttle=throttle,
         )
 
     def on_widget_query(
@@ -3020,6 +3360,7 @@ class RouterHandlers:
         chat_type: WidgetQueryChatType | Sequence[WidgetQueryChatType] | None = None,
         state: str | Sequence[str] | None = None,
         func: Callable[[WidgetQuery], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_WidgetQueryHandler], _WidgetQueryHandler]:
         """Register a handler of ``widget_query`` updates: New incoming query from a widget in a message sent by the bot
         or via the bot
@@ -3042,13 +3383,20 @@ class RouterHandlers:
         - func: Optional. A callable taking the ``WidgetQuery`` (never ``ctx``); the handler runs only if it returns a
           true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
           ``AsyncBot``, and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("widget_query", chat_type=chat_type, state=state, func=func)
+        return self._register("widget_query", chat_type=chat_type, state=state, func=func, throttle=throttle)
 
     def on_shared_widget_query(
-        self, *, state: str | Sequence[str] | None = None, func: Callable[[SharedWidgetQuery], object] | None = None
+        self,
+        *,
+        state: str | Sequence[str] | None = None,
+        func: Callable[[SharedWidgetQuery], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_SharedWidgetQueryHandler], _SharedWidgetQueryHandler]:
         """Register a handler of ``shared_widget_query`` updates: New incoming query from a forwarded message with a
         shared widget
@@ -3069,13 +3417,20 @@ class RouterHandlers:
         - func: Optional. A callable taking the ``SharedWidgetQuery`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
           into ``AsyncBot``, and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("shared_widget_query", state=state, func=func)
+        return self._register("shared_widget_query", state=state, func=func, throttle=throttle)
 
     def on_shipping_query(
-        self, *, state: str | Sequence[str] | None = None, func: Callable[[ShippingQuery], object] | None = None
+        self,
+        *,
+        state: str | Sequence[str] | None = None,
+        func: Callable[[ShippingQuery], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_ShippingQueryHandler], _ShippingQueryHandler]:
         """Register a handler of ``shipping_query`` updates: New incoming shipping query. Only for invoices with
         flexible price.
@@ -3096,13 +3451,20 @@ class RouterHandlers:
         - func: Optional. A callable taking the ``ShippingQuery`` (never ``ctx``); the handler runs only if it returns a
           true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
           ``AsyncBot``, and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("shipping_query", state=state, func=func)
+        return self._register("shipping_query", state=state, func=func, throttle=throttle)
 
     def on_pre_checkout_query(
-        self, *, state: str | Sequence[str] | None = None, func: Callable[[PreCheckoutQuery], object] | None = None
+        self,
+        *,
+        state: str | Sequence[str] | None = None,
+        func: Callable[[PreCheckoutQuery], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_PreCheckoutQueryHandler], _PreCheckoutQueryHandler]:
         """Register a handler of ``pre_checkout_query`` updates: New incoming pre-checkout query. Contains full
         information about checkout.
@@ -3123,13 +3485,20 @@ class RouterHandlers:
         - func: Optional. A callable taking the ``PreCheckoutQuery`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
           into ``AsyncBot``, and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("pre_checkout_query", state=state, func=func)
+        return self._register("pre_checkout_query", state=state, func=func, throttle=throttle)
 
     def on_purchased_paid_media(
-        self, *, state: str | Sequence[str] | None = None, func: Callable[[PaidMediaPurchased], object] | None = None
+        self,
+        *,
+        state: str | Sequence[str] | None = None,
+        func: Callable[[PaidMediaPurchased], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_PaidMediaPurchasedHandler], _PaidMediaPurchasedHandler]:
         """Register a handler of ``purchased_paid_media`` updates: A user purchased paid media with a non-empty payload
         sent by the bot in a non-channel chat
@@ -3150,10 +3519,13 @@ class RouterHandlers:
         - func: Optional. A callable taking the ``PaidMediaPurchased`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
           into ``AsyncBot``, and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("purchased_paid_media", state=state, func=func)
+        return self._register("purchased_paid_media", state=state, func=func, throttle=throttle)
 
     def on_poll(self, *, func: Callable[[Poll], object] | None = None) -> Callable[[_PollHandler], _PollHandler]:
         """Register a handler of ``poll`` updates: New poll state. Bots receive only updates about manually stopped
@@ -3177,7 +3549,11 @@ class RouterHandlers:
         return self._register("poll", func=func)
 
     def on_poll_answer(
-        self, *, state: str | Sequence[str] | None = None, func: Callable[[PollAnswer], object] | None = None
+        self,
+        *,
+        state: str | Sequence[str] | None = None,
+        func: Callable[[PollAnswer], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_PollAnswerHandler], _PollAnswerHandler]:
         """Register a handler of ``poll_answer`` updates: A user changed their answer in a non-anonymous poll. Bots
         receive new votes only in polls that were sent by the bot itself.
@@ -3198,10 +3574,13 @@ class RouterHandlers:
         - func: Optional. A callable taking the ``PollAnswer`` (never ``ctx``); the handler runs only if it returns a
           true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
           ``AsyncBot``, and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("poll_answer", state=state, func=func)
+        return self._register("poll_answer", state=state, func=func, throttle=throttle)
 
     def on_my_chat_member(
         self,
@@ -3209,6 +3588,7 @@ class RouterHandlers:
         chat_type: ChatType | Sequence[ChatType] | None = None,
         state: str | Sequence[str] | None = None,
         func: Callable[[ChatMemberUpdated], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_ChatMemberUpdatedHandler], _ChatMemberUpdatedHandler]:
         """Register a handler of ``my_chat_member`` updates: The bot's chat member status was updated in a chat. For
         private chats, this update is received only when the bot is blocked or unblocked by the user.
@@ -3231,10 +3611,13 @@ class RouterHandlers:
         - func: Optional. A callable taking the ``ChatMemberUpdated`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
           into ``AsyncBot``, and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("my_chat_member", chat_type=chat_type, state=state, func=func)
+        return self._register("my_chat_member", chat_type=chat_type, state=state, func=func, throttle=throttle)
 
     def on_chat_member(
         self,
@@ -3242,6 +3625,7 @@ class RouterHandlers:
         chat_type: ChatType | Sequence[ChatType] | None = None,
         state: str | Sequence[str] | None = None,
         func: Callable[[ChatMemberUpdated], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_ChatMemberUpdatedHandler], _ChatMemberUpdatedHandler]:
         """Register a handler of ``chat_member`` updates: A chat member's status was updated in a chat. The bot must be
         an administrator in the chat and must explicitly specify "chat_member" in the list of allowed_updates to receive
@@ -3265,10 +3649,13 @@ class RouterHandlers:
         - func: Optional. A callable taking the ``ChatMemberUpdated`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
           into ``AsyncBot``, and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("chat_member", chat_type=chat_type, state=state, func=func)
+        return self._register("chat_member", chat_type=chat_type, state=state, func=func, throttle=throttle)
 
     def on_chat_join_request(
         self,
@@ -3276,6 +3663,7 @@ class RouterHandlers:
         chat_type: ChatType | Sequence[ChatType] | None = None,
         state: str | Sequence[str] | None = None,
         func: Callable[[ChatJoinRequest], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_ChatJoinRequestHandler], _ChatJoinRequestHandler]:
         """Register a handler of ``chat_join_request`` updates: A request to join the chat has been sent. The bot must
         have the can_invite_users administrator right in the chat to receive these updates.
@@ -3298,10 +3686,13 @@ class RouterHandlers:
         - func: Optional. A callable taking the ``ChatJoinRequest`` (never ``ctx``); the handler runs only if it returns
           a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
           ``AsyncBot``, and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("chat_join_request", chat_type=chat_type, state=state, func=func)
+        return self._register("chat_join_request", chat_type=chat_type, state=state, func=func, throttle=throttle)
 
     def on_chat_boost(
         self,
@@ -3360,7 +3751,11 @@ class RouterHandlers:
         return self._register("removed_chat_boost", chat_type=chat_type, func=func)
 
     def on_managed_bot(
-        self, *, state: str | Sequence[str] | None = None, func: Callable[[ManagedBotUpdated], object] | None = None
+        self,
+        *,
+        state: str | Sequence[str] | None = None,
+        func: Callable[[ManagedBotUpdated], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_ManagedBotUpdatedHandler], _ManagedBotUpdatedHandler]:
         """Register a handler of ``managed_bot`` updates: A new bot was created to be managed by the bot, or the token
         or owner of a managed bot was changed
@@ -3381,16 +3776,20 @@ class RouterHandlers:
         - func: Optional. A callable taking the ``ManagedBotUpdated`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
           into ``AsyncBot``, and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("managed_bot", state=state, func=func)
+        return self._register("managed_bot", state=state, func=func, throttle=throttle)
 
     def on_subscription(
         self,
         *,
         state: str | Sequence[str] | None = None,
         func: Callable[[BotSubscriptionUpdated], object] | None = None,
+        throttle: float | None = None,
     ) -> Callable[[_BotSubscriptionUpdatedHandler], _BotSubscriptionUpdatedHandler]:
         """Register a handler of ``subscription`` updates: User payment subscription has changed
 
@@ -3410,10 +3809,13 @@ class RouterHandlers:
         - func: Optional. A callable taking the ``BotSubscriptionUpdated`` (never ``ctx``); the handler runs only if it
           returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
           into ``AsyncBot``, and runs after the other filters.
+        - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
+          user in each chat. An update that passed every other filter within the window is skipped, and no other handler
+          is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
 
         https://core.telegram.org/bots/api#update
         """
-        return self._register("subscription", state=state, func=func)
+        return self._register("subscription", state=state, func=func, throttle=throttle)
 
     def on_stopped_message_generation(
         self,

@@ -3357,6 +3357,8 @@ message, avoids answering spam with spam.
 **Rejected.** A separate `@throttle(n)` decorator (an import, and it sits outside the filter order); passing throttled
 updates to the next handler (the maintainer chose skipping, with `on_throttled` as the one place to react).
 
+→ Implemented in DEC-114.
+
 ## DEC-094. `bot.run_in_background(function, *args, **kwargs)` — `active`
 
 Maintainer decision (2026-12-08). New convenience in stage 7.
@@ -4065,3 +4067,47 @@ compares it by parameter name, kind and default, as `run_in_background` (DEC-112
 limit, and with `rate_limit=True` every message would be booked twice); a flag argument passed down to `_call` (the
 `send` function's calls do not go through the broadcast's code); concurrent sends (not asked for by DEC-092; one chat
 at a time keeps the order, the retry and the report simple); `blocked` as `(chat_id, error)` pairs (above).
+
+## DEC-114. `throttle=`: a last check holding per-handler windows by state key; `on_throttled` called like a handler — `active`
+
+Implements DEC-093 (backlog item "`throttle=` and `@bot.on_throttled`").
+
+**Where.** On every decorator whose payload has an author (the kinds of `USER_PATHS`, like `state=`, DEC-077), last in
+the signature and last in the check order: `..., admin_only, func, throttle`. `KIND_FILTERS` keeps signature order
+equal to check order (DEC-053), so `func=` is no longer the last name of those kinds. Annotated `float | None`; a
+positive finite `int` or `float`, checked when the decorator is called: `bool` or a non-number is a `TypeError`, zero,
+a negative, `nan` or `inf` a `ValueError` (zero would throttle nothing: leave it out). The generator now splits a
+`KIND_FILTERS` entry over several lines when it is too long for one, as ruff does.
+
+**Mechanism.** The builder returns a `Check` carrying a `Throttle` (`tgforge.filters`); the dispatcher takes it out of
+the handler's checks (`_Handler.throttle`) and asks it once every other check passed for the update (for every part
+of an album, which is one dispatch and so one hit, DEC-089/DEC-109). Only updates that would otherwise run the handler
+count. `Throttle.hit(key)` answers `run` (no open window: one starts now), `notify` (the first update inside the
+window) or `skip` (later ones). The window starts when the handler is let run and lasts N seconds; a run inside it is
+impossible, so the next run starts the next window. The key is the state key (DEC-068 with the bot id, DEC-082);
+an update without one (no author, sent on behalf of a chat, a channel post) is never throttled: there is nobody to
+slow down, and "match nothing" would silently disable the handler. Windows are per handler: each registration, and
+each `include` of a router into a bot, gets its own `Throttle`.
+
+**Memory and concurrency.** The windows are an `OrderedDict` in start order (a new window is inserted at the end), so
+each hit pops the windows that ended from the front: memory holds only the keys whose window is open, at O(1)
+amortised per hit. A `threading.Lock` guards it; nothing inside awaits, so it serves `Bot`'s worker threads and
+`AsyncBot`'s tasks alike. The clock is `tgforge.filters._throttle_clock` (`time.monotonic`), looked up at call time so
+tests replace it, as `_album_clock` (DEC-109). In-process only (DEC-093).
+
+**Throttled update.** `_handle` returns `False` (no handler ran) and tries no other handler; a `DEBUG` record names
+the handler. On `notify` with an `on_throttled` registered it is called like a handler: `(payload)` or
+`(payload, ctx)` (DEC-067), a plain `def` on `Bot`, an `async def` on `AsyncBot`, checked at registration like
+`on_error` (`TypeError` for the wrong kind or arity; a second one a `ValueError`); its exceptions go to the error
+handler. A throttled callback query is answered by `auto_answer_callbacks` like a matched one (DEC-087, DEC-103): the
+button's spinner stops, and an `on_throttled` that answers ("slow down") suppresses the empty answer.
+
+**Start warning.** `_receiving_options`, which `run_polling` and `run_webhook` of both bots call once at start, logs
+one `WARNING` on `tgforge.dispatcher` naming the throttled handlers when there is no `on_throttled`.
+`process_update` alone logs nothing (no start to log at).
+
+**Rejected.** Making `throttle=` an ordinary payload test (it needs the key, and it must count only updates that
+passed everything else, which a test in the middle of the list cannot know); recording the hit after the handler
+returned (two concurrent updates would both run); a periodic sweep thread or a size cap for stale windows (the
+in-order pruning bounds memory with no thread); throttling author-less updates by chat (not what "per user" says);
+leaving throttled callback queries unanswered (the client spins until it times out).
