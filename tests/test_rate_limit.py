@@ -119,15 +119,16 @@ def test_rate_limit_must_be_a_bool(flavor: Flavor, value: Any) -> None:
 def test_messages_to_one_chat_are_spaced(flavor: Flavor, waits: list[float], clock: Clock) -> None:
     recorder = Recorder(clock)
     flavor.run(recorder, *sends(*[7] * 6), rate_limit=True)
-    assert recorder.times() == [0.0, 0.0, 0.0, 1.0, 2.0, 3.0]  # a burst of 3, then 1 per second
-    assert waits == [1.0, 1.0, 1.0]
+    assert recorder.times() == [0.0, 1.0, 2.0, 3.0, 4.0, 5.0]  # 1 per second, no burst
+    assert waits == [1.0] * 5
+    assert most_in_window(recorder.times(), 1.0) == 1
 
 
 def test_two_chats_are_independent(flavor: Flavor, waits: list[float], clock: Clock) -> None:
     recorder = Recorder(clock)
-    flavor.run(recorder, *sends(1, 2, 1, 2, 1, 2), rate_limit=True)
+    flavor.run(recorder, *sends(*range(1, 21)), rate_limit=True)
     assert waits == []
-    assert recorder.times() == [0.0] * 6
+    assert recorder.times() == [0.0] * 20
 
 
 def test_the_limiter_frees_up_as_time_passes(flavor: Flavor, waits: list[float], clock: Clock) -> None:
@@ -137,42 +138,40 @@ def test_the_limiter_frees_up_as_time_passes(flavor: Flavor, waits: list[float],
         clock.now += 5.0
         return bot.send_message("hi", chat_id=7)
 
-    flavor.run(recorder, *sends(7, 7, 7), later, *sends(7, 7), rate_limit=True)
+    flavor.run(recorder, *sends(7), later, rate_limit=True)
     assert waits == []
 
 
 @pytest.mark.parametrize("group", [-100123, "@channel"])
 def test_group_limit(flavor: Flavor, waits: list[float], clock: Clock, group: Any) -> None:
     recorder = Recorder(clock)
-    flavor.run(recorder, *sends(*[group] * 30), rate_limit=True)
+    flavor.run(recorder, *sends(*[group] * 60), rate_limit=True)
     times = recorder.times()
-    assert times[:6] == [0.0, 0.0, 0.0, 3.0, 6.0, 9.0]  # a burst of 3, then 20 per minute
-    assert most_in_window(times, 60.0) <= 20 + 2
-    assert most_in_window(times, 1.0) <= 3
+    assert times[:4] == [0.0, 1.0, 2.0, pytest.approx(60 / 18)]  # 3 at once (1 s apart per chat), then 60/18 s
+    assert most_in_window(times, 60.0) == 20
+    assert most_in_window(times, 1.0) == 1
 
 
 def test_bot_wide_limit(flavor: Flavor, waits: list[float], clock: Clock) -> None:
     recorder = Recorder(clock)
     flavor.run(recorder, *sends(*range(1, 101)), rate_limit=True)  # 100 private chats, one message each
     times = recorder.times()
-    assert times[:10] == [0.0] * 10  # a burst of 10
-    assert times[10] == pytest.approx(1 / 30, abs=1e-5)
-    assert times[-1] == pytest.approx(90 / 30, abs=1e-5)
-    assert most_in_window(times, 1.0) <= 30 + 9
+    assert times == [0.0] * 30 + [1.0] * 30 + [2.0] * 30 + [3.0] * 10  # 30 in any second
+    assert most_in_window(times, 1.0) == 30
 
 
 def test_other_methods_never_wait(flavor: Flavor, waits: list[float], clock: Clock) -> None:
     recorder = Recorder(clock)
     get_me = [lambda bot: bot.get_me()] * 50
     actions = [lambda bot: bot.send_chat_action(7, "typing")] * 50
-    flavor.run(recorder, *sends(*[7] * 3), *get_me, *actions, rate_limit=True)
+    flavor.run(recorder, *sends(7), *get_me, *actions, rate_limit=True)
     assert waits == []
-    assert len(recorder.sent) == 103
+    assert len(recorder.sent) == 101
 
 
 def test_call_by_name_is_limited(flavor: Flavor, waits: list[float], clock: Clock) -> None:
     recorder = Recorder(clock)
-    calls = [lambda bot: bot.call("sendMessage", chat_id=7, text="hi")] * 4
+    calls = [lambda bot: bot.call("sendMessage", chat_id=7, text="hi")] * 2
     flavor.run(recorder, *calls, rate_limit=True)
     assert waits == [1.0]
 
@@ -181,8 +180,14 @@ def test_shortcuts_are_limited(flavor: Flavor, waits: list[float], clock: Clock)
     recorder = Recorder(clock)
     message = msgspec.json.decode((RESPONSES / "send_message.json").read_bytes())["result"]
     target = msgspec.convert(message, Message)
-    flavor.run(recorder, *[lambda bot: bot.reply_to(target, "hi")] * 4, rate_limit=True)
+    flavor.run(recorder, *[lambda bot: bot.reply_to(target, "hi")] * 2, rate_limit=True)
     assert waits == [1.0]
+
+
+def test_a_numeric_string_chat_id_is_the_same_chat(flavor: Flavor, waits: list[float], clock: Clock) -> None:
+    recorder = Recorder(clock)
+    flavor.run(recorder, *sends("-100123", -100123, "42", 42), rate_limit=True)
+    assert waits == [1.0, 1.0]  # each pair is one chat; -100123 and 42 do not wait for each other
 
 
 # --- concurrent senders -------------------------------------------------------------------------------------------
@@ -200,13 +205,13 @@ class Booked(Recorder):
 def check_limits(recorder: Recorder, chats: list[Any]) -> None:
     for chat in set(chats):
         times = recorder.times(chat)
-        assert most_in_window(times, 1.0) <= 3
-        if isinstance(chat, int) and chat < 0:
-            assert most_in_window(times, 60.0) <= 22
-    assert most_in_window(recorder.times(), 1.0) <= 39
+        assert most_in_window(times, 1.0) <= 1
+        if isinstance(chat, str) or chat < 0:
+            assert most_in_window(times, 60.0) <= 20
+    assert most_in_window(recorder.times(), 1.0) <= 30
 
 
-CHATS = [1, 2, 3, -100, -200] * 12 + list(range(10, 70))
+CHATS = [1, 2, 3, -100, -200, "@channel"] * 12 + list(range(10, 90))
 
 
 def test_threads_never_exceed_the_limits(monkeypatch: pytest.MonkeyPatch, clock: Clock) -> None:
@@ -266,7 +271,26 @@ def test_idle_chats_are_forgotten() -> None:
 
 def test_no_chat_means_only_the_bot_wide_limit() -> None:
     limiter = _RateLimiter(Clock())
-    assert [limiter.reserve(None) for _ in range(11)] == [0.0] * 10 + [pytest.approx(1 / 30)]
+    assert [limiter.reserve(None) for _ in range(31)] == [0.0] * 30 + [1.0]
+
+
+def test_a_group_backlog_does_not_delay_other_chats() -> None:
+    limiter = _RateLimiter(Clock())
+    backlog = [limiter.reserve(-100) for _ in range(10)]
+    assert backlog[-1] > 20.0
+    assert limiter.reserve(5) == 0.0
+    assert limiter.reserve(-200) == 0.0
+
+
+def test_out_of_order_bookings_never_exceed_the_bot_limit() -> None:
+    clock = Clock()
+    limiter = _RateLimiter(clock)
+    moments: list[float] = []
+    for step in range(400):  # backlogs in groups booked into the future, private chats filling the gaps
+        chat = [-1, -2, -3, -4][step % 4] if step % 3 == 0 else step
+        moments.append(clock.now + limiter.reserve(chat) - 1000.0)
+        clock.now += 0.01
+    assert most_in_window(moments, 1.0) <= 30
 
 
 # --- the generated table ------------------------------------------------------------------------------------------

@@ -57,8 +57,8 @@ only ``TooManyRequests`` (429, flood control: Telegram did not process the reque
 itself. A ``ServerError`` (5xx) is never retried: Telegram may have executed the call before the answer failed.
 
 ``rate_limit=True`` (off by default) paces the calls that send a message into a chat (``RATE_LIMITED_METHODS``) with
-an in-process limiter: about 1 message per second per chat, 20 per minute per group or channel, 30 per second across
-the bot, each with a short burst (DEC-085, DEC-101). It does not coordinate several processes.
+an in-process limiter: at most 1 message per second per chat, 20 per minute per group or channel and 30 in any
+second across the bot (DEC-085, DEC-101). It does not coordinate several processes.
 
 The token is in every request URL, so it is kept out of what leaves the bot: exception messages and the ``request`` of
 chained ``httpx`` errors, and the ``httpx`` / ``httpcore`` log records (:func:`tgforge.transport.protect_token`). The
@@ -68,6 +68,7 @@ library never returns or logs a URL that contains the token (DEC-032).
 from __future__ import annotations
 
 import asyncio
+import bisect
 import functools
 import logging
 import math
@@ -152,34 +153,54 @@ _monotonic = time.monotonic
 
 
 class _Limit(NamedTuple):
-    """One limit of the rate limiter: a send every ``interval`` seconds on average, ``burst`` of them at once."""
+    """A GCRA limit of the rate limiter: one message every ``interval`` seconds, ``burst`` of them at once.
+
+    In any window of ``W`` seconds it lets through at most ``burst - 1 + W / interval`` messages (DEC-101).
+    """
 
     interval: float
     burst: int
 
 
-_CHAT_LIMIT: Final = _Limit(1.0, 3)
-"""Messages into one chat: 1 per second, 3 at once (DEC-101)."""
+_CHAT_LIMIT: Final = _Limit(1.0, 1)
+"""Messages into one chat: 1 per second, no burst (at most 1 in any second, DEC-101)."""
 
-_GROUP_LIMIT: Final = _Limit(3.0, 3)
-"""Messages into one group or channel (a negative or ``@username`` ``chat_id``): 20 per minute, 3 at once."""
+_GROUP_LIMIT: Final = _Limit(60.0 / 18.0, 3)
+"""Messages into one group or channel (a negative or ``@username`` ``chat_id``): 3 at once, then one every 60/18 s,
+so at most 3 - 1 + 18 = 20 in any minute."""
 
-_BOT_LIMIT: Final = _Limit(1.0 / 30.0, 10)
-"""Messages of the whole bot: 30 per second, 10 at once."""
+_BOT_PER_SECOND: Final = 30
+"""Messages of the whole bot in any one-second window (a sliding window of booked moments, not GCRA, DEC-101)."""
+
+_BOT_WINDOW: Final = 1.0
 
 _PRUNE_AT: Final = 1024
 """How many chats the limiter keeps before dropping the ones that are idle again."""
 
 
+def _limiter_chat(chat_id: object) -> int | str | None:
+    """The chat ``chat_id`` names, as the limiter keys it: an integer given as a ``str`` (``"-100123"``) becomes the
+    ``int``; an ``@username`` stays a ``str``; anything else is ``None`` (no chat to pace)."""
+    if isinstance(chat_id, bool) or not isinstance(chat_id, (int, str)):
+        return None
+    if isinstance(chat_id, str):
+        digits = chat_id[1:] if chat_id.startswith("-") else chat_id
+        if digits.isascii() and digits.isdigit():
+            return int(chat_id)
+    return chat_id
+
+
 class _RateLimiter:
     """The in-process pacing of messages sent by one bot (DEC-085, DEC-101): ``rate_limit=True`` and ``broadcast()``.
 
-    Each limit is a GCRA ("virtual scheduling") bucket: a key's *theoretical arrival time* moves ``interval`` later per
-    message, and a message may go once it is at most ``(burst - 1) * interval`` ahead of the clock. :meth:`reserve`
-    finds the earliest moment every limit of the message allows, books it in all of them and returns how long to wait;
-    the caller waits outside the lock (``time.sleep`` or ``asyncio.sleep``), so waiting holds nothing others need, and
-    callers from many threads or tasks are booked one after another. The lock is held only to book (no I/O, no await),
-    so it is a ``threading.Lock`` on both bots. A booked moment is not given back if the caller then gives up (a task
+    Each chat, and each group or channel, is a GCRA ("virtual scheduling") bucket: a key's *theoretical arrival time*
+    moves ``interval`` later per message, and a message may go once it is at most ``(burst - 1) * interval`` ahead of
+    the clock. The bot-wide limit is a sorted list of the booked moments of the last second and the future: a message
+    takes the earliest moment its chat allows at which every one-second window around it still has room, so a backlog
+    in one chat never delays another chat. :meth:`reserve` books that moment and returns how long to wait; the caller
+    waits outside the lock (``time.sleep`` or ``asyncio.sleep``), so waiting holds nothing others need, and callers
+    from many threads or tasks are booked one after another. The lock is held only to book (no I/O, no await), so it
+    is a ``threading.Lock`` on both bots. A booked moment is not given back if the caller then gives up (a task
     cancelled while waiting): the limiter errs on the slow side. Chats idle again are forgotten, so memory follows the
     chats active in the last seconds, not every chat ever seen. Nothing is shared between processes.
     """
@@ -187,27 +208,52 @@ class _RateLimiter:
     def __init__(self, clock: Any = None) -> None:
         self._clock = clock
         self._lock = threading.Lock()
-        self._next: dict[tuple[str, int | str | None], float] = {}
+        self._next: dict[tuple[str, int | str], float] = {}
+        self._booked: list[float] = []
         self._prune_at = _PRUNE_AT
 
     def reserve(self, chat_id: object) -> float:
         """Books a message into ``chat_id`` (``None``: the bot-wide limit only); returns the seconds to wait first."""
-        limits: list[tuple[tuple[str, int | str | None], _Limit]] = [(("bot", None), _BOT_LIMIT)]
-        if isinstance(chat_id, (int, str)) and not isinstance(chat_id, bool):
-            limits.append((("chat", chat_id), _CHAT_LIMIT))
-            if isinstance(chat_id, str) or chat_id < 0:
-                limits.append((("group", chat_id), _GROUP_LIMIT))
+        chat = _limiter_chat(chat_id)
+        limits: list[tuple[tuple[str, int | str], _Limit]] = []
+        if chat is not None:
+            limits.append((("chat", chat), _CHAT_LIMIT))
+            if isinstance(chat, str) or chat < 0:
+                limits.append((("group", chat), _GROUP_LIMIT))
         with self._lock:
             now = (self._clock or _monotonic)()
             start = now
             for key, limit in limits:
                 start = max(start, self._next.get(key, now) - (limit.burst - 1) * limit.interval)
+            start = self._bot_moment(now, start)
             for key, limit in limits:
                 self._next[key] = max(self._next.get(key, now), start) + limit.interval
             if len(self._next) > self._prune_at:
                 self._next = {key: moment for key, moment in self._next.items() if moment > now}
                 self._prune_at = max(_PRUNE_AT, 2 * len(self._next))
         return start - now
+
+    def _bot_moment(self, now: float, start: float) -> float:
+        """Books and returns the earliest moment from ``start`` on at which no window ``[s, s + 1)`` holding it has
+        :data:`_BOT_PER_SECOND` booked messages yet.
+
+        A window holding ``t`` starts in ``(t - 1, t]``; its count only drops when its start passes a booked moment, so
+        the fullest such window starts at ``t`` or at a booked moment in ``(t - 1, t]``. A full window moves the answer
+        to one second after its start, so the candidates are ``start`` and ``x + 1`` for each booked ``x``.
+        """
+        booked = self._booked
+        del booked[: bisect.bisect_right(booked, now - _BOT_WINDOW)]  # no window holding a moment >= now sees them
+        candidates = [start] + [x + _BOT_WINDOW for x in booked if x + _BOT_WINDOW > start]
+        for moment in candidates:
+            first = bisect.bisect_right(booked, moment - _BOT_WINDOW)
+            starts = [moment, *booked[first : bisect.bisect_right(booked, moment)]]
+            if all(
+                bisect.bisect_left(booked, s + _BOT_WINDOW) - bisect.bisect_left(booked, s) < _BOT_PER_SECOND
+                for s in starts
+            ):
+                bisect.insort(booked, moment)
+                return moment
+        raise AssertionError("unreachable: the moment after the last booking always has room")  # pragma: no cover
 
 
 class _Envelope(msgspec.Struct):
@@ -791,11 +837,11 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
 
     ``rate_limit=True`` (off by default) paces the calls that send a message into a chat (the methods named ``send…``,
     ``copy…`` or ``forward…`` that take ``chat_id``, except ``send_chat_action`` and the message drafts) to stay under
-    Telegram's limits: about 1 message per second per chat after a burst of 3, 20 per minute per group or channel, 30
-    per second across the bot. A call over a limit waits for its turn before it is sent (the caller's thread sleeps;
-    other threads are not blocked); every other call is never delayed. The limiter is per bot object and in this
-    process only: several processes or bots with one token are not coordinated. A 429 that gets through is still
-    retried as above.
+    Telegram's limits: at most 1 message per second per chat, 20 in any minute per group or channel, 30 in any second
+    across the bot; a backlog in one chat does not hold back the others. A call over a limit waits for its turn before
+    it is sent (the caller's thread sleeps; other threads are not blocked); every other call is never delayed. The
+    limiter is per bot object and in this process only: several processes or bots with one token are not coordinated.
+    A 429 that gets through is still retried as above.
 
     ``storage=`` keeps the state of :meth:`state` (a new :class:`~tgforge.state.MemoryStorage` by default); it takes a
     sync :class:`~tgforge.state.Storage` only, an :class:`~tgforge.state.AsyncStorage` is for :class:`AsyncBot`.

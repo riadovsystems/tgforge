@@ -3521,7 +3521,7 @@ s`; the description is the token-redacted one of the error (DEC-032).
 always sends it for flood control); a cap on the sum of all waits (one more option; `flood_retries *
 max_retry_after` already bounds it at 3 minutes by default).
 
-## DEC-101. Rate limiter: GCRA buckets per chat, group and bot, booked under a lock, waited outside it — `active`
+## DEC-101. Rate limiter: GCRA per chat and group, a sliding window per bot, booked under a lock — `active`
 
 Implements the rate-limit queue of DEC-085 (backlog item "Rate-limit queue, opt-in").
 
@@ -3539,14 +3539,31 @@ send; flood retries (DEC-100) of the same call are not booked again (their pause
 `sendMediaGroup`, `copyMessages` and `forwardMessages` (Telegram does not document how albums count; a 429 that gets
 through is still retried).
 
-**Algorithm.** Each limit is a GCRA bucket ("virtual scheduling"): a key keeps the moment it is next free; a message
-may go when that moment is at most `(burst - 1) * interval` ahead of the clock, and moves it `interval` later. Limits:
-per chat 1/s with a burst of 3; per group or channel (a negative `chat_id`, or a `str` one: an `@username` is always a
-channel or supergroup) 1 per 3 s (20/min) with a burst of 3; per bot 1/30 s with a burst of 10. A message is booked at
-the earliest moment all its limits allow, in all of them at once, and the caller waits `moment - now`. So in any
-window of `W` seconds a key sends at most `burst + W / interval - 1` messages (e.g. 22 a minute in a group, 39 a second
-across the bot): the "short burst" of DEC-085. Keys whose moment has passed are equal to unknown ones and are dropped
-when the table passes 1024 keys (then twice the live count), so memory follows recent chats.
+**Chat keys.** A `str` `chat_id` that is an integer (`"-100123"`) is the same chat as the `int`; an `@username` stays a
+`str` key and is always a group or channel (only channels and supergroups have one). A negative `int` is a group or
+channel.
+
+**Limits never exceed Telegram's.** A GCRA bucket of `interval` and `burst` lets through at most
+`burst - 1 + W / interval` messages in any window of `W` seconds, so the settings keep that within the limit:
+- per chat: interval 1 s, burst 1 — at most 1 in any second (Telegram tolerates short bursts per chat, but does not say
+  how many, so none is taken);
+- per group or channel: interval 60/18 s, burst 3 — at most 3 - 1 + 18 = 20 in any minute; the per-chat limit still
+  spaces those three 1 s apart;
+- per bot: a sliding window, at most 30 booked moments in any window `[s, s + 1)`; 30 may go at once.
+
+**Bot-wide window, not a bucket.** A single bot-wide next-free time would book every message after the latest one, so a
+backlog in one group (booked up to minutes ahead) would push every other chat behind it. The limiter keeps the sorted
+moments booked in the last second and the future instead, and a message takes the earliest moment, from the one its
+chat allows on, at which every one-second window holding it has room. Only `start` and `x + 1` for a booked `x` can be
+that moment (a full window stops being in the way one second after its start), and the fullest window holding `t`
+starts at `t` or at a booked moment in `(t - 1, t]`, so a candidate is checked with a few bisections. Moments older
+than a second are dropped on every booking; the list holds at most the last second plus the future backlog.
+
+**Algorithm per key.** GCRA ("virtual scheduling"): a key keeps the moment it is next free; a message may go when that
+moment is at most `(burst - 1) * interval` ahead, and moves it `interval` later. A message is booked at the earliest
+moment its chat and group keys and the bot window all allow, in all of them, and the caller waits `moment - now`. Keys
+whose moment has passed are equal to unknown ones and are dropped when the table passes 1024 keys (then twice the live
+count), so memory follows recent chats.
 
 **Concurrency.** Booking is pure arithmetic under a `threading.Lock`, on both bots: it never awaits or does I/O, so it
 is safe in the event loop and across threads (an `AsyncBot` used from several loops too). The wait happens after the
@@ -3555,6 +3572,8 @@ Concurrent callers are booked one after another, so they never exceed the limits
 when the caller gives up (a task cancelled while waiting): the limiter errs on the slow side.
 
 **Rejected.** A queue with a worker thread or task (one more lifecycle to start and stop, and the async one bound to a
-loop); a sliding-window log per key (memory per message, not per key; a strict window forbids the burst DEC-085 asks
-for); holding the lock while sleeping (serializes unrelated chats); counting a media group as its item count (not
+loop); bursts above the limit (the first version let 22 a minute into a group and 39 a second through the bot; Telegram
+answers those with 429); a GCRA bucket for the bot-wide limit (a backlog in one chat delays all others); a sliding
+window for every key (the per-chat and per-group keys only ever book in order, where GCRA is exact and keeps one number
+per key); holding the lock while sleeping (serializes unrelated chats); counting a media group as its item count (not
 documented by Telegram); limiting `sendChatAction` and the drafts (no message is sent).
