@@ -3776,3 +3776,32 @@ generated code (it does not know the bot default `parse_mode`); `@overload` with
 checkers already expand `bool`); sending the effect, the suggested post or the reply on every part (several effects,
 several paid posts, several replies to one message); carrying the media's own parameters to the text parts (they are
 not `sendMessage` parameters).
+
+## DEC-107. Keyboard helpers: keywords are the Bot API fields, `data` checked for 1-64 bytes, rows or a flat list — `active`
+
+Orchestrator decision (2026-12-08), item "Keyboard helpers" of stage 7. Details of DEC-095's `keyboards`.
+
+**`button(text, *, data=None, …)`.** The keywords are the fields of `InlineKeyboardButton` with their generated types,
+`callback_data` spelled `data` (DEC-095); a test compares the signature with the struct's fields, so a field added in a
+future Bot API version fails it. Exactly one action, as the docs require (every field other than `text`,
+`icon_custom_emoji_id` and `style`, `disabled` included); `pay` is a `bool = False` that counts only when `True`
+(`pay=False` is no action), every other action counts when not `None` (`switch_inline_query=""` is a valid action).
+`data` outside 1-64 bytes in UTF-8 is a `ValueError` naming the size and the button's text, never the data; the empty
+string is rejected too (the docs' range starts at 1). Other values (`copy_text`, `web_app`, …) are the generated
+structs, not strings: one shape per field.
+
+**Rows.** `inline_keyboard` and `reply_keyboard` take either a flat iterable of buttons, cut into rows of `columns`
+(the last row shorter), or an iterable of `list` / `tuple` rows, kept as given; a mix, or a row holding a foreign
+item (a `KeyboardButton` in an inline keyboard, a `str`), is a `TypeError`. `columns` other than `1` with rows is a
+`ValueError` (it would be silently ignored); `columns` must be a positive `int` (`bool` rejected). An empty list gives
+an empty keyboard.
+
+**`reply_keyboard`.** A button is a `KeyboardButton` or a `str` (its text, as the docs allow for simple buttons),
+turned into `KeyboardButton(text=…)` so the result is the plain generated type. Its options are exactly the
+`ReplyKeyboardMarkup` fields other than `keyboard`, all `None` by default (Telegram's defaults, DEC-017): no
+`resize_keyboard=True` by default, so the helper adds no behaviour the Bot API lacks. A test compares the options with
+the struct's fields.
+
+**Rejected.** `resize_keyboard=True` by default (popular, but a value the user did not pass and the API does not
+default to); `copy_text="…"` or `web_app="https://…"` as strings (a second shape per field); `columns=` reflowing
+explicit rows; counting `None` / `False` alike for every action (`switch_inline_query=""` would be lost).

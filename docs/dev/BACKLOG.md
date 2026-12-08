@@ -532,7 +532,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     (documented), a bot with default `parse_mode="HTML"` and no per-call `parse_mode` splitting as HTML, a bot with a
     `"MarkdownV2"` default rejecting `split=True`, the overloads typing `Message` vs `list[Message]` (checked with `typing.get_overloads`; a pyright test runs once pyright is in the dev group with the stage 8 strict CI, ROADMAP "For AI agents"), the reproducibility
     test.
-  - [ ] Keyboard helpers (DEC-095): in `tgforge.utils.keyboards`, `inline_keyboard(buttons, *, columns=1)` →
+  - [x] Keyboard helpers (DEC-095, DEC-107): in `tgforge.utils.keyboards`, `inline_keyboard(buttons, *, columns=1)` →
     `InlineKeyboardMarkup`, `reply_keyboard(buttons, *, columns=1, resize_keyboard=…, one_time_keyboard=…, …)` →
     `ReplyKeyboardMarkup` (Bot API option names), `button(text, *, data=None, url=None, …)` → `InlineKeyboardButton`
     (exactly one action; `data` over 64 bytes in UTF-8 is a `ValueError` naming the size and the button), rows from a
