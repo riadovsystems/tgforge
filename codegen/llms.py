@@ -84,8 +84,8 @@ _MARKER_OPEN = re.compile(r"<!-- generated: [a-z0-9-]+ -->\n\n")
 _MARKER_CLOSE = "\n\n<!-- /generated -->"
 _HEADING = re.compile(r"^(#{1,6}) (.+)$")
 _FENCE = re.compile(r"^\s*(```|~~~)")
-_ROLE = re.compile(r":\w+:(`[^`]+`)")
-_DEC_REFERENCE = re.compile(r" \(DEC-\d+(?:, DEC-\d+)*\)")
+_ROLE = re.compile(r":\w+:`(~)?([^`]+)`")
+_DEC_REFERENCE = re.compile(r" \(DEC-\d+(?:, DEC-\d+)*\)|,? DEC-\d+(?=\))")
 _ABBREVIATIONS = ("e.g", "i.e", "etc")
 
 
@@ -227,10 +227,15 @@ def render_index(root: Path = ROOT) -> str:
 # --- llms-full.txt ----------------------------------------------------------------------------------------------------
 
 
+def _role(match: re.Match[str]) -> str:
+    """A reST role as a code span; with ``~`` only the last dotted part, as Sphinx shows it."""
+    return f"`{match[2].rpartition('.')[2] if match[1] else match[2]}`"
+
+
 def _one_line(doc: str) -> str:
     """The first sentence of a docstring's first paragraph, on one line, reST roles and DEC references dropped."""
     paragraph = " ".join(line.strip() for line in doc.strip().split("\n\n", 1)[0].splitlines())
-    paragraph = _DEC_REFERENCE.sub("", _ROLE.sub(r"\1", paragraph)).replace("``", "`")
+    paragraph = _DEC_REFERENCE.sub("", _ROLE.sub(_role, paragraph)).replace("``", "`")
     inside = False
     for index, char in enumerate(paragraph):
         if char == "`":

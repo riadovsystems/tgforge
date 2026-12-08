@@ -4712,7 +4712,7 @@ bot.process_update(data: bytes | bytearray | str | dict[str, Any] | Update, /) -
 
 ### `run_in_background`
 
-Bot member. Run `function(*args, **kwargs)` in a daemon thread of its own and return its `~concurrent.futures.Future` at once; a plain method, callable from a handler or anywhere.
+Bot member. Run `function(*args, **kwargs)` in a daemon thread of its own and return its `Future` at once; a plain method, callable from a handler or anywhere.
 
 ```python
 bot.run_in_background(function: Callable[_P, _T], /, *args: _P.args, **kwargs: _P.kwargs) -> Future[_T]
@@ -11621,7 +11621,7 @@ html.underline(text: str) -> Html
 
 ### `keyboards.button`
 
-Function (tgforge.utils.keyboards). An `~tgforge.types.InlineKeyboardButton` with exactly one action.
+Function (tgforge.utils.keyboards). An `InlineKeyboardButton` with exactly one action.
 
 ```python
 keyboards.button(
@@ -11645,7 +11645,7 @@ keyboards.button(
 
 ### `keyboards.inline_keyboard`
 
-Function (tgforge.utils.keyboards). An `~tgforge.types.InlineKeyboardMarkup`: a flat list cut into rows of `columns` buttons, or a list of lists kept as the given rows (`columns` is then not allowed).
+Function (tgforge.utils.keyboards). An `InlineKeyboardMarkup`: a flat list cut into rows of `columns` buttons, or a list of lists kept as the given rows (`columns` is then not allowed).
 
 ```python
 keyboards.inline_keyboard(
@@ -11673,7 +11673,7 @@ keyboards.pagination(page: int, pages: int, *, prefix: str) -> list[InlineKeyboa
 
 ### `keyboards.reply_keyboard`
 
-Function (tgforge.utils.keyboards). A `~tgforge.types.ReplyKeyboardMarkup`, rows as in `inline_keyboard`.
+Function (tgforge.utils.keyboards). A `ReplyKeyboardMarkup`, rows as in `inline_keyboard`.
 
 ```python
 keyboards.reply_keyboard(
@@ -11802,7 +11802,7 @@ Storage(*args, **kwargs)
 
 ### `MemoryStorage`
 
-Class (tgforge.state). A sync, non-blocking `~tgforge.state.Storage` keeping records in memory; the default of both bots.
+Class (tgforge.state). A sync, non-blocking `Storage` keeping records in memory; the default of both bots.
 
 ```python
 class MemoryStorage
@@ -11811,7 +11811,7 @@ MemoryStorage(*, ttl: float | None = None, clock: Callable[[], float] = <built-i
 
 ### `SqliteStorage`
 
-Class (tgforge.state). A sync, blocking `~tgforge.state.Storage` keeping records in an SQLite database (standard `sqlite3`).
+Class (tgforge.state). A sync, blocking `Storage` keeping records in an SQLite database (standard `sqlite3`).
 
 ```python
 class SqliteStorage
@@ -11834,7 +11834,7 @@ AsyncStateHandle(storage: AsyncStorage, key: str, /)
 
 ### `StateHandle`
 
-Class (tgforge.state). The state and data of one key (a user in a chat, DEC-068), returned by `Bot.state(...)`.
+Class (tgforge.state). The state and data of one key (a user in a chat), returned by `Bot.state(...)`.
 
 ```python
 class StateHandle
@@ -11851,7 +11851,7 @@ check_secret_token(header: str | bytes | None, secret_token: str) -> bool
 
 ### `AsyncMockBot`
 
-Class (tgforge.testing). An `~tgforge.bot.AsyncBot` that never leaves the process: `MockBot` for `asyncio`.
+Class (tgforge.testing). An `AsyncBot` that never leaves the process: `MockBot` for `asyncio`.
 
 ```python
 class AsyncMockBot(AsyncBot)
@@ -11888,7 +11888,7 @@ Call(method: str, params: dict[str, Any])
 
 ### `MockBot`
 
-Class (tgforge.testing). A `~tgforge.bot.Bot` that never leaves the process: for tests.
+Class (tgforge.testing). A `Bot` that never leaves the process: for tests.
 
 ```python
 class MockBot(Bot)

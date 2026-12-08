@@ -225,10 +225,21 @@ def test_conveniences_with_their_options(reference: str) -> None:
         ("The link::\n\n    code", "The link:"),
         ("One\nparagraph. Two.\n\nOther.", "One paragraph."),
         ("Keep ``a. b`` whole. Next.", "Keep `a. b` whole."),
+        ("A :class:`~tgforge.types.Message` or :class:`tgforge.Bot`.", "A `Message` or `tgforge.Bot`."),
+        ("One key (a user in a chat, DEC-068), returned.", "One key (a user in a chat), returned."),
     ],
 )
 def test_one_line(doc: str, line: str) -> None:
     assert llms._one_line(doc) == line
+
+
+def test_no_dec_reference_outside_the_hand_written_docs() -> None:
+    """The reference and the index never show a DEC number; the README / guide text is copied as written."""
+    assert "DEC-" not in committed("llms.txt")
+    full = committed("llms-full.txt")
+    copied = sum(llms.without_markers(committed(name)).count("DEC-") for name in (GUIDE, README))
+    assert full.count("DEC-") == copied
+    assert "DEC-" not in full[full.index("\n# Reference\n") :]
 
 
 # --- The guide links the file; not in the wheel -----------------------------------------------------------------------

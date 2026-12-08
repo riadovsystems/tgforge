@@ -758,17 +758,17 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     executing every `python` block of the guide against `MockBot` (like DEC-066), the DEC-081 name check over it, the
     option / filter mention test of DEC-120 now covering the guide, the `agents` command printing the packaged file, the
     built wheel containing it, and `python -m codegen` giving no diff.
-  - [x] `llms.txt` and `llms-full.txt` (DEC-118, DEC-134): `codegen/llms.py`, a step of `python -m codegen` (DEC-120), writes
-    both to the repository root from the spec, `overrides.yaml`, the README and the guide. `llms.txt` in the llmstxt.org
-    format: title, one-paragraph summary, links to the guide, the README sections, `llms-full.txt` and `examples/`.
-    `llms-full.txt`: the guide, every README section, then the reference: every method and shortcut as a signature with
-    its one-line description, every type with its fields, every named error with its hint, the conveniences with their
-    options. Both start with the header line of DEC-118 ("full" = all documentation in one file, not the raw spec; full
-    per-parameter descriptions from `python -m tgforge doc <name>`). Deterministic bytes; the CI freshness check of
-    DEC-120 covers them. Every list in them comes from the spec or the code. Links point to the GitHub repository until
-    the docs site (stage 9). Not in the wheel. Verified by a reproducibility test, a test that every spec method,
-    shortcut, type, named error and README section appears in `llms-full.txt`, the header line in both files, the size
-    of `llms-full.txt` noted in DEC-118, and `python -m codegen` giving no diff.
+  - [x] `llms.txt` and `llms-full.txt` (DEC-118, DEC-134): `codegen/llms.py`, a step of `python -m codegen`
+    (DEC-120), writes both to the repository root from the spec, `overrides.yaml`, the README and the guide. `llms.txt`
+    in the llmstxt.org format: title, one-paragraph summary, links to the guide, the README sections, `llms-full.txt`
+    and `examples/`. `llms-full.txt`: the guide, every README section, then the reference: every method and shortcut as
+    a signature with its one-line description, every type with its fields, every named error with its hint, the
+    conveniences with their options. Both start with the header line of DEC-118 ("full" = all documentation in one
+    file, not the raw spec; full per-parameter descriptions from `python -m tgforge doc <name>`). Deterministic bytes;
+    the CI freshness check of DEC-120 covers them. Every list in them comes from the spec or the code. Links point to
+    the GitHub repository until the docs site (stage 9). Not in the wheel. Verified by a reproducibility test, a test
+    that every spec method, shortcut, type, named error and README section appears in `llms-full.txt`, the header line
+    in both files, the size of `llms-full.txt` noted in DEC-118, and `python -m codegen` giving no diff.
   - [ ] Stage closure: README ("Built for humans and AI agents" made true: links to the guide, `llms.txt`, the `doc`
     CLI, "Testing" with `MockBot`, `examples/`), the "Not there yet" note and the `tgforge` docstring updated; ROADMAP
     layout lines checked against the code; the repository `AGENTS.md` (its "comes in stage 8" line replaced by a pointer
