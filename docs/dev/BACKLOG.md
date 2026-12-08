@@ -733,14 +733,14 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     script. DEC entry. Verified by tests calling `main(argv)` with captured output (each kind of name, `sendMessage`
     resolved to `send_message`, a typo's suggestions and exit code 2) and one `subprocess` run of `python -m tgforge doc
     send_message`. (DEC-130)
-  - [ ] `examples/` and their CI: a harness and the first examples. Each example is one runnable script as a user would
+  - [x] `examples/` and their CI: a harness and the first examples. Each example is one runnable script as a user would
     write it (`bot = Bot(os.environ["BOT_TOKEN"])` at the top, `if __name__ == "__main__": bot.run_polling()` at the
     end, full parameter names, typed handlers). `tests/test_examples.py` imports each example with `tgforge.Bot` /
     `tgforge.AsyncBot` replaced by `MockBot` / `AsyncMockBot` (DEC-115) and drives it with `feed_*`, checking the
     recorded calls; pyright strict covers `examples/` (the `typecheck` job). First examples: `echo.py`,
     `commands_and_keyboard.py` (commands, an inline keyboard, callback queries, a safe edit), `dialog_with_state.py`
     (`context.state` / `context.data`, `SqliteStorage`). Verified by the tests, pyright clean over `examples/`, and a
-    test that every file in `examples/` has a test.
+    test that every file in `examples/` has a test. (DEC-131)
   - [ ] More examples: `async_bot.py` (the dialog on `AsyncBot`), `routers/` (a bot split into modules with
     `bot.include`), `media_and_albums.py` (albums, `bot.download`, uploads), `webhook.py` (`run_webhook` and a
     framework-agnostic `process_update` view), `admin_broadcast.py` (`admin_only=`, `bot.broadcast`, `throttle=`,

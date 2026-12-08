@@ -1,8 +1,8 @@
-"""pyright strict over the package and the public typing contract (DEC-116, DEC-123, DEC-124).
+"""pyright strict over the package, the examples and the public typing contract (DEC-116, DEC-123, DEC-124, DEC-131).
 
-``src/`` (generated and hand-written code) and the snippets of ``tests/typecheck/`` type-check clean under the strict
-config. The snippets pin the public types with ``assert_type``; an expected type error is a line with
-``# pyright: ignore[<rule>]``, which fails as unnecessary when the error goes away.
+``src/`` (generated and hand-written code), the scripts of ``examples/`` and the snippets of ``tests/typecheck/``
+type-check clean under the strict config. The snippets pin the public types with ``assert_type``; an expected type
+error is a line with ``# pyright: ignore[<rule>]``, which fails as unnecessary when the error goes away.
 """
 
 from __future__ import annotations
@@ -16,16 +16,16 @@ from conftest import ROOT, run_pyright
 TYPECHECK = ROOT / "tests" / "typecheck"
 
 
-def test_src_and_typing_contract_are_strict_clean() -> None:
-    result = run_pyright(ROOT / "src", TYPECHECK)
+def test_src_examples_and_typing_contract_are_strict_clean() -> None:
+    result = run_pyright(ROOT / "src", ROOT / "examples", TYPECHECK)
     assert result.returncode == 0, result.stdout
     assert "0 errors, 0 warnings" in result.stdout, result.stdout
 
 
-def test_pyright_config_is_strict_over_src_and_the_contract() -> None:
+def test_pyright_config_is_strict_over_src_examples_and_the_contract() -> None:
     config = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["tool"]["pyright"]
-    assert config["include"] == ["src", "tests/typecheck"]
-    assert config["strict"] == ["src", "tests/typecheck"]
+    assert config["include"] == ["src", "examples", "tests/typecheck"]
+    assert config["strict"] == ["src", "examples", "tests/typecheck"]
     assert config["pythonVersion"] == "3.11"
     # Only rule-named "# pyright: ignore[rule]" comments suppress, and one that suppresses nothing is an error.
     assert config["enableTypeIgnoreComments"] is False

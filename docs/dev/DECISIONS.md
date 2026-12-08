@@ -4809,3 +4809,37 @@ interpreter of the project); reading the spec or a generated reference file (cou
 and the spec is not in the wheel); colours or Markdown (agents read the output); printing `None` for
 `tgforge.BOT_API_VERSION`; bare `tgforge.utils` names (`bold`): `html.bold` is how the code calls them and leaves no
 collision with bot members; constants (`SECRET_TOKEN_HEADER`, `UPDATE_KIND_TYPES`): a value is not a reference page.
+
+## DEC-131. `examples/`: plain scripts imported with `MockBot` in place of `Bot`, a `test_<name>` each, strict pyright — `active`
+
+Stage 8 item "`examples/` and their CI: a harness and the first examples" (DEC-115, DEC-116, ROADMAP "For AI agents").
+
+**Scripts.** Each example is one script a user would write and run as `BOT_TOKEN=… python examples/<name>.py`: a module
+docstring saying what it shows, `bot = Bot(os.environ["BOT_TOKEN"])` (or `AsyncBot`, with options such as
+`storage=`) at the top, typed handlers with parameters named in full (DEC-081, DEC-121), and
+`if __name__ == "__main__":` with `bot.run_polling()` (or `run_webhook`) as the last statement. `examples/` has no
+`__init__.py` and is not imported by the package or the tests' path; a larger example may be a directory (the next
+item's `routers/`). Files an example creates (the SQLite database of `dialog_with_state.py`) are relative to the working
+directory. First examples: `echo.py`, `commands_and_keyboard.py` (commands, an inline keyboard, callback queries with
+the auto-answer, a safe edit, an answer with a text), `dialog_with_state.py` (`context.state` / `context.data`,
+`SqliteStorage`).
+
+**Harness.** `tests/test_examples.py` loads an example by path with `importlib.util.spec_from_file_location` as a fresh
+module (a new name per load, so a test can load it twice: the "restarted bot" of `dialog_with_state`), after
+`monkeypatch` replaced `tgforge.Bot` / `tgforge.AsyncBot` with `MockBot` / `AsyncMockBot` (their positional token is
+ignored, DEC-125), set `BOT_TOKEN` and changed into `tmp_path`. `__name__` is not `"__main__"`, so polling never starts.
+The test feeds updates with `feed_*` and checks `bot.calls`; the fixture closes the bots and a module-level `storage`
+afterwards. The example code is unchanged for the test: no hook, no `main(bot)` function, nothing a user would not
+write.
+
+**Checks.** Every entry of `examples/` (a `*.py` file or a directory) has a `test_<name>` in `tests/test_examples.py`;
+every script has a docstring, no `type: ignore` / `pyright:` comment, and the top-level shape above; the DEC-081 name
+check runs over the scripts. `[tool.pyright]` `include` and `strict` are `["src", "examples", "tests/typecheck"]`, so
+the CI `typecheck` job (`uv run --group dev pyright`) and `tests/test_pyright.py` check `examples/` strict. The sdist
+includes `examples/`, since its tests import them. Examples feed no derived file or generated block, so `python -m
+codegen` has no step for them.
+
+**Rejected.** A `register(bot)` function per example called by the test with a `MockBot` (the README "Testing"
+pattern; a first-time user's script builds `bot` at module level, which is what examples should show); running each
+script in a subprocess with a patched `tgforge` (no `bot.calls` to read back without a side channel); a separate CI job
+for the examples (they are ordinary tests in the `test` matrix, and pyright already runs in `typecheck`).

@@ -48,7 +48,7 @@ dev = [
 packages = ["src/tgforge"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src/tgforge", "codegen", "spec", "tests", "README.md", "LICENSE"]
+include = ["src/tgforge", "codegen", "spec", "tests", "examples", "README.md", "LICENSE"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -66,8 +66,8 @@ select = ["E", "F", "I", "UP", "B", "S"]
 "tests/*" = ["S101"]
 
 [tool.pyright]
-include = ["src", "tests/typecheck"]
-strict = ["src", "tests/typecheck"]
+include = ["src", "examples", "tests/typecheck"]
+strict = ["src", "examples", "tests/typecheck"]
 pythonVersion = "3.11"
 enableTypeIgnoreComments = false
 reportUnnecessaryTypeIgnoreComment = "error"
