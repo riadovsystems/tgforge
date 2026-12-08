@@ -3,7 +3,7 @@
     from tgforge.utils import html
 
     text = html.join(["Hi, ", html.bold(name), "! Your order: ", html.code(order_id)])
-    bot.send_message(chat_id, text, parse_mode="HTML")
+    bot.send_message(text, chat_id=chat_id, parse_mode="HTML")
 
 Every helper escapes the plain ``str`` it gets and returns :class:`Html`, a ``str`` subclass holding markup that the
 helpers never escape again, so ``bold(italic("<x>"))`` escapes once and the result goes anywhere a ``str`` does. Text

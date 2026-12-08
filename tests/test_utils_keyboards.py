@@ -61,12 +61,22 @@ def test_nested_list_is_kept_as_rows() -> None:
         (lambda: inline_keyboard([button("a", data="a"), [button("b", data="b")]]), TypeError),
         (lambda: inline_keyboard([[KeyboardButton(text="a")]]), TypeError),
         (lambda: inline_keyboard(["a"]), TypeError),
+        (lambda: inline_keyboard("Yes"), TypeError),  # type: ignore[arg-type]
+        (lambda: reply_keyboard("Yes"), TypeError),
+        (lambda: reply_keyboard(b"Yes"), TypeError),  # type: ignore[arg-type]
         (lambda: reply_keyboard([[InlineKeyboardButton(text="a", url="https://a")]]), TypeError),
     ],
 )
 def test_bad_layouts_rejected(call, error: type[Exception]) -> None:
     with pytest.raises(error):
         call()
+
+
+def test_bare_str_is_not_split_into_letters() -> None:
+    with pytest.raises(TypeError, match="buttons must be a list, not a str"):
+        reply_keyboard("Yes")
+    with pytest.raises(TypeError, match="buttons must be a list, not a str"):
+        inline_keyboard("Yes")  # type: ignore[arg-type]
 
 
 def test_reply_keyboard() -> None:

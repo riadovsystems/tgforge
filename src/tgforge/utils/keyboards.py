@@ -10,7 +10,7 @@
         ],
         columns=2,
     )
-    bot.send_message(chat_id, "Vote:", reply_markup=markup)
+    bot.send_message("Vote:", chat_id=chat_id, reply_markup=markup)
 
 A flat list of buttons is cut into rows of ``columns`` buttons (the last row may be shorter); a list of lists is kept
 as the rows you wrote. The results are the ordinary :class:`~tgforge.types.InlineKeyboardMarkup`,
@@ -130,6 +130,8 @@ def _rows(buttons: Iterable[object], columns: int, kind: type | tuple[type, ...]
     """Rows of buttons: a flat list cut by ``columns`` or a list of rows kept; any other item is a ``TypeError``."""
     if isinstance(columns, bool) or not isinstance(columns, int) or columns < 1:
         raise ValueError(f"columns must be a positive int, not {columns!r}")
+    if isinstance(buttons, (str, bytes)):
+        raise TypeError(f"buttons must be a list, not a {type(buttons).__name__}")
     items = list(buttons)
     if all(isinstance(item, kind) for item in items):
         return [items[start : start + columns] for start in range(0, len(items), columns)]

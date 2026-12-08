@@ -950,7 +950,7 @@ class _BotCore:
 
 
 class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
-    """A Telegram bot: every Bot API method as a plain method (``bot.send_message(chat_id, "Hi")``).
+    """A Telegram bot: every Bot API method as a plain method (``bot.send_message("Hi", chat_id=chat_id)``).
 
     ``token`` is the token from @BotFather (``ValueError`` without an integer bot id before its ``:``, DEC-098).
     ``base_url`` points to a local Bot API server if you run one.
@@ -1016,7 +1016,7 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
     struct keep the default ``parse_mode`` out of it::
 
         bot = Bot(token, parse_mode="HTML", link_preview=False)
-        bot.send_message(chat_id, "<b>bold</b>")  # sent with parse_mode="HTML"
+        bot.send_message("<b>bold</b>", chat_id=chat_id)  # sent with parse_mode="HTML"
 
     Use it as a context manager, or call :meth:`close_client` when done::
 
@@ -1162,9 +1162,9 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
 class AsyncBot(_BotCore, _AsyncDispatcher, AsyncMethods, AsyncHandlers):
     """A Telegram bot for ``asyncio``: every Bot API method as an ``async`` method.
 
-    The same names, parameters, answers and errors as :class:`Bot`, awaited (``await bot.send_message(chat_id, "Hi")``),
-    over an ``httpx.AsyncClient``: ``client=`` takes your own ``httpx.AsyncClient`` (you close it), ``transport=`` an
-    ``httpx.AsyncBaseTransport`` for the bot's own client.
+    The same names, parameters, answers and errors as :class:`Bot`, awaited
+    (``await bot.send_message("Hi", chat_id=chat_id)``), over an ``httpx.AsyncClient``: ``client=`` takes your own
+    ``httpx.AsyncClient`` (you close it), ``transport=`` an ``httpx.AsyncBaseTransport`` for the bot's own client.
 
     A request that never left the bot is retried exactly as on :class:`Bot` (DEC-045): only after
     ``httpx.ConnectError``, ``httpx.ConnectTimeout`` or ``httpx.PoolTimeout``, up to ``connect_retries`` times (``0``

@@ -3794,7 +3794,8 @@ structs, not strings: one shape per field.
 (the last row shorter), or an iterable of `list` / `tuple` rows, kept as given; a mix, or a row holding a foreign
 item (a `KeyboardButton` in an inline keyboard, a `str`), is a `TypeError`. `columns` other than `1` with rows is a
 `ValueError` (it would be silently ignored); `columns` must be a positive `int` (`bool` rejected). An empty list gives
-an empty keyboard.
+an empty keyboard. A bare `str` or `bytes` as `buttons` is a `TypeError` (iterating it would make one button per
+letter, `reply_keyboard("Yes")`).
 
 **`reply_keyboard`.** A button is a `KeyboardButton` or a `str` (its text, as the docs allow for simple buttons),
 turned into `KeyboardButton(text=…)` so the result is the plain generated type. Its options are exactly the
