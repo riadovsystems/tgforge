@@ -3314,6 +3314,8 @@ separate API: `run_in_background()` or `asyncio.gather` do it.
 **Rejected.** A separate `download_to` (two names); a stream context manager (more ceremony for the common case);
 returning the file URL (DEC-032).
 
+→ Implemented by DEC-111.
+
 ## DEC-092. `bot.broadcast(chat_ids, send)` or `bot.broadcast(chat_ids, copy=message)` with a report — `active`
 
 Maintainer decision (2026-12-08).
@@ -3939,3 +3941,43 @@ a username (never for a real bot) is a `RuntimeError`.
 **Rejected.** Python code for the property body in YAML (unchecked code in a data file); a closed list of property
 kinds in the generator (the logic would live in the generator, untestable as library code); a second `get_me()` cache
 for `deep_link`; checking the payload in `start_payload` (it reads what was sent, it does not judge it).
+
+## DEC-111. `download()`: a streamed GET through `_send`, a `.part` file beside the path, no flood retry — `active`
+
+Implements DEC-091 (backlog item "`bot.download()`").
+
+**Input.** `file` is a `file_id` `str`, a `File` (its `file_path` is used as is, no second `getFile`; a `File` without
+one gets a `getFile`) or any object with a `str` `file_id` (`PhotoSize`, `Document`, …; duck-typed through a private
+`Protocol`, since the received types share no base class). `save_to` is `None`, a `str` / `os.PathLike[str]` path or
+an object with `write` that is not an `io.TextIOBase`. Anything else is a `TypeError` before any request.
+
+**Request.** `_BotCore._file_url` builds `<base_url>/file/bot<token>/<file_path>` (the path URL-quoted, `/` kept) and
+the bot sends a GET through the same `_send` as every call, now with `stream=True`: the connect retries of DEC-061
+apply and an `httpx` failure becomes `NetworkError` / `TimedOut` with the token redacted. The URL lives only in that
+local request; nothing on the bot keeps it. Errors are reported with `method="download"` (no Bot API method is
+called). A failure while the body arrives (read timeout, dropped connection) maps the same way, after one attempt.
+
+**Answers.** A 2xx body is the file. Any other status: the body is read and `_parse` raises the `TelegramError` of an
+error envelope (`NotFound` for Telegram's 404) or `BadResponse` for anything else (an `ok` envelope with an error
+status too). **No flood retry**: the item asks for connect retries only, a file request is not a Bot API method call
+(DEC-085's retry is about `_call`), and Telegram does not rate-limit file downloads with 429 in practice; a 429 is
+raised as `TooManyRequests` for the caller to decide. The rate limiter does not apply either (not a message send).
+
+**Writing.** Without `save_to` the body is read whole (`bytes`; Telegram serves at most 20 MB). A path is written in
+64 KiB chunks to `<path>.<8 hex>.part` (opened with `"xb"`, so the usual permissions, unlike `mkstemp`'s `0600`) in the
+same directory and moved over the path with `os.replace` once complete: a failure or cancellation removes the `.part`
+file and leaves an existing file at the path untouched. A missing directory is the `OSError` of `open`. A file object
+gets each chunk as it arrives; after a failure it may hold part of the file (it is the caller's object; documented).
+On `AsyncBot` opening, writing, closing and replacing run in `asyncio.to_thread`, except writes into an `io.BytesIO`
+(in memory, so in the loop); the cleanup after a failure runs in the loop, so a cancelled task does not await again
+before removing its `.part` file.
+
+**Local Bot API server.** With `base_url=` pointing to one, relative paths download over HTTP as usual. A server
+started with `--local` returns an absolute path on its own disk (`/var/lib/telegram-bot-api/<token>/…`): that is a
+`ValueError` saying to read the file from the disk. The path is not in the message: it contains the token.
+
+**Rejected.** A temporary file from `tempfile` in the system temp directory (moving it may cross file systems, and a
+`mkstemp` file is `0600`); writing straight to the path and deleting it on failure (an existing file at the path would
+be lost); the flood retry of `_call` (above); reading a `--local` path from disk (the server's disk is often not the
+bot's; left for later); a separate `method` per file (`TransportError.method` names the operation, and the file path
+could identify the user's file in logs).

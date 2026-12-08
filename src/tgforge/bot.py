@@ -82,20 +82,30 @@ library never returns or logs a URL that contains the token (DEC-032).
 
 ``bot.deep_link(payload)`` (awaited on ``AsyncBot``) builds a ``https://t.me/<username>?start=<payload>`` link from the
 cached ``get_me()``; the payload comes back as ``message.start_payload`` of the ``/start`` message (DEC-090, DEC-110).
+
+``bot.download(file)`` (awaited on ``AsyncBot``) returns the bytes of a received file; ``save_to=`` streams it to a path
+or a binary file object instead. The file URL, which contains the token, is built and used inside the bot only
+(DEC-091, DEC-111).
 """
 
 from __future__ import annotations
 
 import asyncio
 import bisect
+import contextlib
 import functools
+import io
 import logging
 import math
+import os
 import re
+import secrets
 import threading
 import time
+from pathlib import PureWindowsPath
 from types import TracebackType
-from typing import Any, Final, NamedTuple
+from typing import IO, Any, Final, NamedTuple, NoReturn, Protocol, overload
+from urllib.parse import quote
 
 import httpx
 import msgspec
@@ -114,7 +124,7 @@ from tgforge._generated.methods import (
     Methods,
     _drop_none,
 )
-from tgforge._generated.types import LinkPreviewOptions, Message, ResponseParameters, Update, dec_hook
+from tgforge._generated.types import File, LinkPreviewOptions, Message, ResponseParameters, Update, dec_hook
 from tgforge._split import split_entities, split_html, split_text
 from tgforge.dispatcher import (
     UndecodableUpdate,
@@ -535,6 +545,87 @@ def _deep_link(username: str | None, payload: str | None, group: bool) -> str:
     return f"{link}?{parameter}" if group else link
 
 
+_DOWNLOAD: Final = "download"
+"""The name a failed download is reported under (``TransportError.method``): it calls no Bot API method."""
+
+_DOWNLOAD_CHUNK: Final = 64 * 1024
+"""Bytes per chunk when ``download(save_to=...)`` streams a file."""
+
+
+class _HasFileId(Protocol):
+    """A received object that names a file: ``PhotoSize``, ``Document``, ``Voice``, ``Sticker``, …"""
+
+    @property
+    def file_id(self) -> str: ...
+
+
+def _check_save_to(save_to: object) -> None:
+    """``save_to`` is ``None``, a path or a binary file object; ``TypeError`` before any request otherwise."""
+    if save_to is None or isinstance(save_to, str):
+        return
+    if isinstance(save_to, os.PathLike):
+        if isinstance(os.fspath(save_to), str):
+            return
+    elif not isinstance(save_to, io.TextIOBase) and callable(getattr(save_to, "write", None)):
+        return
+    raise TypeError(
+        f"save_to= must be a path (str or os.PathLike) or a binary file object opened for writing, "
+        f"not {type(save_to).__name__}"
+    )
+
+
+def _download_source(file: object) -> tuple[str, str | None]:
+    """``(file_id, file_path)`` of what ``download()`` was given; ``file_path`` is known only from a ``File``."""
+    if isinstance(file, str):
+        return file, None
+    if isinstance(file, File):
+        return file.file_id, file.file_path
+    file_id = getattr(file, "file_id", None)
+    if isinstance(file_id, str):
+        return file_id, None
+    raise TypeError(
+        f"download() takes a file_id str, a File or a received object with a file_id, not {type(file).__name__}"
+    )
+
+
+def _fetched_path(file: File) -> str:
+    """The ``file_path`` of a ``getFile`` result."""
+    if not file.file_path:
+        raise RuntimeError("getFile returned no file_path for this file, so it cannot be downloaded")
+    return file.file_path
+
+
+class _PartFile:
+    """A download to a path: written to ``<path>.<random>.part`` beside it and moved over ``<path>`` only when complete,
+    so a failed download never leaves a half-written file at ``<path>`` (DEC-111). Blocking calls; ``AsyncBot`` runs
+    them in a worker thread."""
+
+    def __init__(self, path: str | os.PathLike[str]) -> None:
+        self._path = os.fspath(path)
+        self._part = f"{self._path}.{secrets.token_hex(4)}.part"
+        self._file: IO[bytes] | None = None
+
+    def open(self) -> None:
+        self._file = open(self._part, "xb")  # noqa: SIM115 (closed in commit or discard)
+
+    def write(self, chunk: bytes) -> None:
+        assert self._file is not None  # noqa: S101
+        self._file.write(chunk)
+
+    def commit(self) -> None:
+        assert self._file is not None  # noqa: S101
+        self._file.close()
+        os.replace(self._part, self._path)
+
+    def discard(self) -> None:
+        if self._file is None:
+            return
+        with contextlib.suppress(OSError):
+            self._file.close()
+        with contextlib.suppress(OSError):
+            os.remove(self._part)
+
+
 def _bot_id(token: object) -> int:
     """The bot's numeric id: the part of ``token`` before the first ``:`` (public; part of every state key, DEC-082).
 
@@ -915,6 +1006,25 @@ class _BotCore:
         text = redact_token(response.content.decode("utf-8", errors="replace"), self._token)
         return BadResponse.for_answer(method, response.status_code, text, redact_token(reason, self._token))
 
+    def _file_url(self, file_path: str) -> str:
+        """The download URL of ``file_path`` (from ``getFile``); it contains the token, so it never leaves the bot
+        (DEC-032, DEC-091)."""
+        if file_path.startswith("/") or PureWindowsPath(file_path).is_absolute():
+            # A local Bot API server started with --local gives the file's path on its own disk. Not in the message:
+            # that path contains the token.
+            raise ValueError(
+                "getFile returned an absolute file_path: the Bot API server runs with --local and the file is on its "
+                "disk; read it from there, download() fetches files over HTTP only"
+            )
+        protect_token(self._token)
+        return f"{self._base_url}/file/bot{self._token}/{quote(file_path, safe='/')}"
+
+    def _download_failed(self, response: httpx.Response) -> NoReturn:
+        """Raise for a download answered with a status other than 2xx (body already read): the ``TelegramError`` of a
+        Bot API error answer (``NotFound`` for a 404), else ``BadResponse``."""
+        self._parse(_DOWNLOAD, response, Any)
+        raise self._bad_response(_DOWNLOAD, response, "an error status with an ok answer")
+
     def _redact(self, exc: BaseException) -> None:
         """Remove the token from an exception raised while sending (an event hook's, a transport's), in place."""
         redact_exception(exc, self._token)
@@ -1164,13 +1274,16 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
         # the retries apply per request. A failing part raises, the earlier ones stay sent (DEC-088).
         return [self._call(name, request, Message) for name, request in self._split_requests(method, params)]
 
-    def _send(self, method: str, request: httpx.Request) -> httpx.Response:
-        """The answer to ``request``, sent again while it fails before leaving the bot (DEC-045, DEC-061)."""
+    def _send(self, method: str, request: httpx.Request, *, stream: bool = False) -> httpx.Response:
+        """The answer to ``request``, sent again while it fails before leaving the bot (DEC-045, DEC-061).
+
+        ``stream=True`` returns once the headers arrived; the caller reads the body and closes the answer.
+        """
         attempt = 0
         while True:
             attempt += 1
             try:
-                return self._client.send(request)
+                return self._client.send(request, stream=stream)
             except httpx.RequestError as exc:
                 delay = self._retry_delay(method, exc, attempt)
                 if delay is None:
@@ -1211,6 +1324,67 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
         """
         _check_deep_link_payload(payload)
         return _deep_link(self._bot_me().username, payload, group)
+
+    @overload
+    def download(self, file: str | File | _HasFileId, /, *, save_to: None = None) -> bytes: ...
+    @overload
+    def download(self, file: str | File | _HasFileId, /, *, save_to: str | os.PathLike[str] | IO[bytes]) -> None: ...
+    def download(
+        self, file: str | File | _HasFileId, /, *, save_to: str | os.PathLike[str] | IO[bytes] | None = None
+    ) -> bytes | None:
+        """Download a file the bot received (DEC-091): its bytes, or, with ``save_to=``, nothing, the file streamed
+        there in chunks::
+
+            data = bot.download(message.photo[-1])
+            bot.download(message.document, save_to="report.pdf")
+
+        ``file`` is a ``file_id``, a :class:`~tgforge.types.File` from :meth:`get_file` (its ``file_path`` is used,
+        no second ``get_file``) or any received object with a ``file_id`` (``PhotoSize``, ``Document``, ``Voice``,
+        ``Sticker``, …); for the others one ``get_file`` is made first. ``save_to`` is a path or a binary file
+        object opened for writing (``open(path, "wb")``, ``io.BytesIO()``). A path is written to a ``.part`` file
+        beside it and moved over it only when the whole file arrived, so a failed download leaves nothing at the
+        path; a file object gets the chunks as they arrive, so after a failure it may hold part of the file.
+
+        The download URL contains the token, so it is never returned, logged or put in an exception (DEC-032). A
+        request that never left the bot is retried like any call (``connect_retries=``); nothing else is, not even a
+        ``TooManyRequests``. Failures raise :class:`~tgforge.transport.TransportError` (``method="download"``) or the
+        ``TelegramError`` of the answer (``NotFound`` for a 404). Telegram serves files of up to 20 MB this way. With
+        a local Bot API server started with ``--local``, ``get_file`` gives a path on that server's disk: that is a
+        ``ValueError`` here, read the file from the disk.
+        """
+        _check_save_to(save_to)
+        file_id, file_path = _download_source(file)
+        if file_path is None:
+            file_path = _fetched_path(self.get_file(file_id))
+        request = self._client.build_request("GET", self._file_url(file_path))
+        response = self._send(_DOWNLOAD, request, stream=True)
+        try:
+            if not response.is_success:
+                response.read()
+                self._download_failed(response)
+            if save_to is None:
+                return response.read()
+            if isinstance(save_to, (str, os.PathLike)):
+                part = _PartFile(save_to)
+                try:
+                    part.open()
+                    for chunk in response.iter_bytes(_DOWNLOAD_CHUNK):
+                        part.write(chunk)
+                    part.commit()
+                except BaseException:
+                    part.discard()
+                    raise
+            else:
+                for chunk in response.iter_bytes(_DOWNLOAD_CHUNK):
+                    save_to.write(chunk)
+            return None
+        except httpx.RequestError as exc:  # the body failed to arrive: a read timeout, a dropped connection
+            raise self._network_error(_DOWNLOAD, exc, 1) from exc
+        except Exception as exc:
+            self._redact(exc)
+            raise
+        finally:
+            response.close()
 
     def state(self, obj: object = None, /, *, user_id: int | None = None, chat_id: int | None = None) -> StateHandle:
         """The state and data of one user in one chat (DEC-068, DEC-070): a handle whose methods read and write the
@@ -1351,13 +1525,16 @@ class AsyncBot(_BotCore, _AsyncDispatcher, AsyncMethods, AsyncHandlers):
         # As Bot._call_split: planned first, then one awaited call per part, in order.
         return [await self._call(name, request, Message) for name, request in self._split_requests(method, params)]
 
-    async def _send(self, method: str, request: httpx.Request) -> httpx.Response:
-        """The answer to ``request``, sent again while it fails before leaving the bot (DEC-045, DEC-061)."""
+    async def _send(self, method: str, request: httpx.Request, *, stream: bool = False) -> httpx.Response:
+        """The answer to ``request``, sent again while it fails before leaving the bot (DEC-045, DEC-061).
+
+        ``stream=True`` returns once the headers arrived; the caller reads the body and closes the answer.
+        """
         attempt = 0
         while True:
             attempt += 1
             try:
-                return await self._client.send(request)
+                return await self._client.send(request, stream=stream)
             except httpx.RequestError as exc:
                 delay = self._retry_delay(method, exc, attempt)
                 if delay is None:
@@ -1385,6 +1562,60 @@ class AsyncBot(_BotCore, _AsyncDispatcher, AsyncMethods, AsyncHandlers):
         """
         _check_deep_link_payload(payload)
         return _deep_link((await self._bot_me()).username, payload, group)
+
+    @overload
+    async def download(self, file: str | File | _HasFileId, /, *, save_to: None = None) -> bytes: ...
+    @overload
+    async def download(
+        self, file: str | File | _HasFileId, /, *, save_to: str | os.PathLike[str] | IO[bytes]
+    ) -> None: ...
+    async def download(
+        self, file: str | File | _HasFileId, /, *, save_to: str | os.PathLike[str] | IO[bytes] | None = None
+    ) -> bytes | None:
+        """Download a file the bot received: :meth:`Bot.download`, awaited::
+
+            data = await bot.download(message.photo[-1])
+            await bot.download(message.document, save_to="report.pdf")
+
+        File writes run in a worker thread (``asyncio.to_thread``), except into an ``io.BytesIO``, so the event loop
+        is not blocked. A cancelled download removes its ``.part`` file like a failed one.
+        """
+        _check_save_to(save_to)
+        file_id, file_path = _download_source(file)
+        if file_path is None:
+            file_path = _fetched_path(await self.get_file(file_id))
+        request = self._client.build_request("GET", self._file_url(file_path))
+        response = await self._send(_DOWNLOAD, request, stream=True)
+        try:
+            if not response.is_success:
+                await response.aread()
+                self._download_failed(response)
+            if save_to is None:
+                return await response.aread()
+            if isinstance(save_to, (str, os.PathLike)):
+                part = _PartFile(save_to)
+                try:
+                    await asyncio.to_thread(part.open)
+                    async for chunk in response.aiter_bytes(_DOWNLOAD_CHUNK):
+                        await asyncio.to_thread(part.write, chunk)
+                    await asyncio.to_thread(part.commit)
+                except BaseException:
+                    part.discard()  # in the loop: a cancelled task must not await again before cleaning up
+                    raise
+            elif isinstance(save_to, io.BytesIO):
+                async for chunk in response.aiter_bytes(_DOWNLOAD_CHUNK):
+                    save_to.write(chunk)
+            else:
+                async for chunk in response.aiter_bytes(_DOWNLOAD_CHUNK):
+                    await asyncio.to_thread(save_to.write, chunk)
+            return None
+        except httpx.RequestError as exc:  # the body failed to arrive: a read timeout, a dropped connection
+            raise self._network_error(_DOWNLOAD, exc, 1) from exc
+        except Exception as exc:
+            self._redact(exc)
+            raise
+        finally:
+            await response.aclose()
 
     def state(
         self, obj: object = None, /, *, user_id: int | None = None, chat_id: int | None = None

@@ -567,7 +567,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     the docs' `A-Z`, `a-z`, `0-9`, `_`, `-`, 1-64 characters (`ValueError`). `deep_link` joins `BOT_MEMBERS` and the
     identical-API test. Verified by tests: `/start abc`, `/start`, `/start@ThisBot abc`, a non-command text, a
     hand-built `Message`, the link on both bots with `get_me` called once, an invalid payload; the reproducibility test.
-  - [ ] `bot.download()` (DEC-091): `bot.download(file, /, *, save_to=None)` (awaited on `AsyncBot`), `file` a `file_id`
+  - [x] `bot.download()` (DEC-091): `bot.download(file, /, *, save_to=None)` (awaited on `AsyncBot`), `file` a `file_id`
     `str`, a `File`, or any received type with `file_id`: `getFile` when needed, then a GET of
     `<base_url>/file/bot<token>/<file_path>` built inside the transport only; returns `bytes`, or with `save_to` (a path
     or a binary file object) streams the body to it in chunks and returns `None` (`@overload`s). No URL with the token
