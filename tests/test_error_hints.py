@@ -17,26 +17,50 @@ from tgforge.filters import Owner, build_checks
 from tgforge.testing import AsyncMockBot, MockBot
 from tgforge.utils.keyboards import button
 
-# (error_code, a description Telegram sends, the class it raises)
+# (error_code, a description as the Bot API server sends it, the class it raises)
 NEW_ERRORS = [
     (400, "Bad Request: PEER_ID_INVALID", "PeerIdInvalid"),
     (400, "Bad Request: message thread not found", "MessageThreadNotFound"),
     (400, "Bad Request: not enough rights to send text messages to the chat", "NotEnoughRightsToSend"),
     (400, "Bad Request: not enough rights to send photos to the chat", "NotEnoughRightsToSend"),
-    (400, "Bad Request: have no rights to send a message", "NoRightsToSendMessage"),
+    (400, "Bad Request: have no write access to the chat", "NoWriteAccess"),
     (400, "Bad Request: CHAT_ADMIN_REQUIRED", "ChatAdminRequired"),
     (400, "Bad Request: user is an administrator of the chat", "UserIsAdministrator"),
-    (400, "Bad Request: method is available only for supergroups", "MethodForSupergroupsOnly"),
+    (400, "Bad Request: method is available only in supergroups", "MethodForSupergroupsOnly"),
     (400, "Bad Request: BUTTON_URL_INVALID", "ButtonUrlInvalid"),
+    (400, "Bad Request: inline keyboard button URL 'example' is invalid: Wrong HTTP URL", "ButtonUrlInvalid"),
     (400, "Bad Request: MESSAGE_ID_INVALID", "MessageIdInvalid"),
-    (400, "Bad Request: message can't be forwarded", "MessageCantBeForwarded"),
+    (400, "Bad Request: messages can't be forwarded", "MessageCantBeForwarded"),
     (400, "Bad Request: message has protected content and can't be forwarded", "MessageCantBeForwarded"),
     (400, "Bad Request: there is no text in the message to edit", "NoTextToEdit"),
-    (400, "Bad Request: MEDIA_CAPTION_TOO_LONG", "MediaCaptionTooLong"),
+    (400, "Bad Request: message caption is too long", "CaptionIsTooLong"),
     (400, "Bad Request: file is too big", "FileIsTooBig"),
     (400, "Bad Request: failed to get HTTP URL content", "FailedToGetUrlContent"),
-    (403, "Forbidden: bot can't send messages to bots", "CantSendToBots"),
+    (403, "Forbidden: the bot can't send messages to the bot", "CantSendToBots"),
 ]
+
+# The exact texts of the server sources (DEC-127): tdlib/telegram-bot-api Client.cpp and tdlib/td.
+SOURCE_TEXTS = [
+    (400, "Not enough rights to send text messages to the chat", "NotEnoughRightsToSend"),  # MessageContent.cpp:6918
+    (400, "user is an administrator of the chat", "UserIsAdministrator"),  # Client.cpp:132
+    (400, "Messages can't be forwarded", "MessageCantBeForwarded"),  # Client.cpp:7409
+    (400, "Message has protected content and can't be forwarded", "MessageCantBeForwarded"),  # MessagesManager:24558
+    (400, "There is no text in the message to edit", "NoTextToEdit"),  # MessagesManager.cpp:23444
+    (400, "Bad Request: file is too big", "FileIsTooBig"),  # Client.cpp:9922, 17821
+    (400, "Failed to get HTTP URL content", "FailedToGetUrlContent"),  # Client.cpp:117
+    (400, "Bad Request: message thread not found", "MessageThreadNotFound"),  # Client.cpp:9493
+    (400, "Bad Request: method is available only in supergroups", "MethodForSupergroupsOnly"),  # Client.cpp:16919
+    (400, "Message caption is too long", "CaptionIsTooLong"),  # MessageQueryManager.cpp:4942
+    (400, "Have no write access to the chat", "NoWriteAccess"),  # DialogManager.cpp:1424, 1567
+    (400, "Inline keyboard button URL must be encoded in UTF-8", "ButtonUrlInvalid"),  # InlineKeyboardButton.cpp:259
+    (403, "The bot can't send messages to the bot", "CantSendToBots"),  # MessageQueryManager.cpp:4950
+    (400, "Message is too long", "MessageIsTooLong"),  # MessageQueryManager.cpp:4940: not the caption error
+]
+
+
+@pytest.mark.parametrize(("code", "description", "expected"), SOURCE_TEXTS, ids=lambda value: str(value)[:40])
+def test_server_source_text_picks_its_class(code: int, description: str, expected: str) -> None:
+    assert e.error_class(code, description).__name__ == expected
 
 
 @pytest.mark.parametrize(("code", "description", "expected"), NEW_ERRORS, ids=lambda value: str(value)[:40])

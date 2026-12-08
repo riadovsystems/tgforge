@@ -67,7 +67,9 @@ def test_named_errors_follow_overrides(error: ErrorDef) -> None:
     assert cls.__bases__ == (e.ERROR_CLASSES[error.error_code],)
     assert cls.hint == error.hint
     assert error.hint in " ".join((cls.__doc__ or "").split())
-    assert e.error_class(error.error_code, error.description) is cls
+    for pattern in (error.description, *error.also_descriptions):
+        assert e.error_class(error.error_code, pattern) is cls
+        assert f"“{pattern}”" in (cls.__doc__ or "")
     assert error.name in e.__all__
 
 
@@ -75,7 +77,23 @@ def test_lookup_table_order() -> None:
     table = [(code, pattern, cls.__name__) for code, pattern, cls in e.NAMED_ERRORS]
     assert table == named_errors(OVERRIDES, SPEC)
     assert table == sorted(table, key=lambda row: (row[0], -len(row[1]), row[1]))
-    assert len(table) == len(OVERRIDES.errors)
+    assert len(table) == sum(1 + len(error.also_descriptions) for error in OVERRIDES.errors)
+
+
+def test_also_descriptions_add_rows_for_the_same_class() -> None:
+    error = ErrorDef(
+        name="ButtonUrlInvalid",
+        error_code=400,
+        description="button_url_invalid",
+        also_descriptions=("inline keyboard button url",),
+        hint="Fix the URL.",
+    )
+    module = _module(error)
+    assert [(code, pattern, cls.__name__) for code, pattern, cls in module.NAMED_ERRORS] == [
+        (400, "inline keyboard button url", "ButtonUrlInvalid"),
+        (400, "button_url_invalid", "ButtonUrlInvalid"),
+    ]
+    assert "“button_url_invalid” or “inline keyboard button url”" in module.ButtonUrlInvalid.__doc__
 
 
 @pytest.mark.parametrize(

@@ -69,6 +69,8 @@ class ErrorDef(_Base, frozen=True, kw_only=True):
     """The ``error_code`` Telegram answers with (``400``)."""
     description: str
     """Lower-case text the description must contain (``chat not found``); matched case-insensitively."""
+    also_descriptions: tuple[str, ...] = ()
+    """Further patterns for the same class, when Telegram words the same error another way (DEC-127)."""
     hint: str
     """What to do about the error, one line: ends up in the class docstring and in the exception message."""
 
@@ -216,12 +218,12 @@ def _check_errors(errors: tuple[ErrorDef, ...]) -> None:
         names.add(error.name)
         if not 100 <= error.error_code <= 599:
             raise OverridesError(f"{where}: error_code must be an HTTP status code, got {error.error_code}")
-        pattern = error.description
-        if not pattern or pattern != " ".join(pattern.split()) or pattern != pattern.lower():
-            raise OverridesError(f"{where}: description must be non-empty lower-case text with single spaces")
-        if (error.error_code, pattern) in patterns:
-            raise OverridesError(f"{where}: duplicate description {pattern!r} for error_code {error.error_code}")
-        patterns.add((error.error_code, pattern))
+        for pattern in (error.description, *error.also_descriptions):
+            if not pattern or pattern != " ".join(pattern.split()) or pattern != pattern.lower():
+                raise OverridesError(f"{where}: description must be non-empty lower-case text with single spaces")
+            if (error.error_code, pattern) in patterns:
+                raise OverridesError(f"{where}: duplicate description {pattern!r} for error_code {error.error_code}")
+            patterns.add((error.error_code, pattern))
         if not _one_line(error.hint):
             raise OverridesError(f"{where}: hint must be non-empty text on one line with single spaces")
 

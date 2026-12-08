@@ -4590,32 +4590,39 @@ Stage 8 item "Exceptions that say what to do" (ROADMAP "For AI agents"). Extends
 unchanged.
 
 **The list (38 named errors at 10.5).** Added to `spec/overrides.yaml`, each with a hint naming the fix, for the
-answers bots meet most:
+answers bots meet most. Every pattern was checked against the server sources (review round 1): tdlib/telegram-bot-api
+`Client.cpp` and tdlib/td `td/telegram/*.cpp`. Client.cpp sends a td error as `Bad Request: ` / `Forbidden: ` plus the
+text with a lower-case first letter; matching is case-insensitive.
 
-| Class | Code | Pattern (substring of the lower-cased description) |
-| --- | --- | --- |
-| `PeerIdInvalid` | 400 | `peer_id_invalid` |
-| `MessageThreadNotFound` | 400 | `message thread not found` |
-| `NotEnoughRightsToSend` | 400 | `not enough rights to send` ("… text messages / photos / … to the chat") |
-| `NoRightsToSendMessage` | 400 | `have no rights to send a message` |
-| `ChatAdminRequired` | 400 | `chat_admin_required` |
-| `UserIsAdministrator` | 400 | `user is an administrator of the chat` |
-| `MethodForSupergroupsOnly` | 400 | `method is available only for supergroups` |
-| `ButtonUrlInvalid` | 400 | `button_url_invalid` |
-| `MessageIdInvalid` | 400 | `message_id_invalid` |
-| `MessageCantBeForwarded` | 400 | `can't be forwarded` ("message can't be forwarded", "message has protected content and can't be forwarded") |
-| `NoTextToEdit` | 400 | `there is no text in the message to edit` |
-| `MediaCaptionTooLong` | 400 | `media_caption_too_long` |
-| `FileIsTooBig` | 400 | `file is too big` (getFile over 20 MB) |
-| `FailedToGetUrlContent` | 400 | `failed to get http url content` |
-| `CantSendToBots` | 403 | `bot can't send messages to bots` |
+| Class | Code | Pattern | Source text (file:line) |
+| --- | --- | --- | --- |
+| `PeerIdInvalid` | 400 | `peer_id_invalid` | MTProto code passed through raw as 400 by other methods; on sending, td turns it into 403 (MessageQueryManager.cpp:4952: "Bot can't initiate conversation with a user", `CantInitiateConversation`, for a user chat; else the code as `Forbidden`) |
+| `MessageThreadNotFound` | 400 | `message thread not found` | "Bad Request: message thread not found" (Client.cpp:9493; Client.cpp:7959) |
+| `NotEnoughRightsToSend` | 400 | `not enough rights to send` | "Not enough rights to send text messages to the chat" (MessageContent.cpp:6918; photos, videos, … at 6799-6965) |
+| `NoWriteAccess` | 400 | `have no write access to the chat` | "Have no write access to the chat" (DialogManager.cpp:1424, 1567) |
+| `ChatAdminRequired` | 400 | `chat_admin_required` | MTProto code passed through raw |
+| `UserIsAdministrator` | 400 | `user is an administrator of the chat` | "user is an administrator of the chat" (Client.cpp:132) |
+| `MethodForSupergroupsOnly` | 400 | `method is available only in supergroups` | "Bad Request: method is available only in supergroups" (Client.cpp:16919, 16940, 17312) |
+| `ButtonUrlInvalid` | 400 | `button_url_invalid`, `inline keyboard button url` | MTProto code passed through raw; td rejects a malformed URL first: "Inline keyboard button " + the link error, "URL '…' is invalid: Wrong HTTP URL" (InlineKeyboardButton.cpp:254), or "Inline keyboard button URL must be encoded in UTF-8" (:259) |
+| `MessageIdInvalid` | 400 | `message_id_invalid` | MTProto code passed through raw |
+| `MessageCantBeForwarded` | 400 | `can't be forwarded` | "Messages can't be forwarded" (Client.cpp:7409); "Message has protected content and can't be forwarded" (MessagesManager.cpp:24558) |
+| `NoTextToEdit` | 400 | `there is no text in the message to edit` | "There is no text in the message to edit" (MessagesManager.cpp:23444) |
+| `CaptionIsTooLong` | 400 | `message caption is too long` | td renames `MEDIA_CAPTION_TOO_LONG` to "Message caption is too long" (MessageQueryManager.cpp:4942; MessageContent.cpp:5827) |
+| `FileIsTooBig` | 400 | `file is too big` | "Bad Request: file is too big" (Client.cpp:9922, 17821; getFile over 20 MB) |
+| `FailedToGetUrlContent` | 400 | `failed to get http url content` | "Failed to get HTTP URL content" (Client.cpp:117) |
+| `CantSendToBots` | 403 | `bot can't send messages to` | "The bot can't send messages to the bot" (MessageQueryManager.cpp:4950, `USER_IS_BOT` as 403) |
 
-**Where the descriptions come from.** The Bot API docs do not list error descriptions and no recorded answer of these
-exists in `tests/fixtures/responses/`; each pattern is a description Telegram is widely reported to send (library
-issue trackers, the same source as DEC-020's list), kept to the stable core of the text so a changed suffix still
-matches. `NoRightsToSendMessage`, `MethodForSupergroupsOnly` and `UserIsAdministrator` are the least certain; a wrong
-pattern only means the answer falls back to `BadRequest` with the generic hint. A recorded answer that disagrees
-replaces the pattern without a new DEC.
+**Schema: `also_descriptions`.** One error can be worded two ways (`ButtonUrlInvalid` above), so an entry takes an
+optional list of further patterns; each is checked like `description` (lower-case, unique per code), becomes its own
+row of `NAMED_ERRORS` (and of the README table), and the class docstring lists them joined by "or".
+
+**Pattern choices.** `message caption is too long` does not contain `message is too long` ("Message is too long",
+MessageQueryManager.cpp:4940, stays `MessageIsTooLong`). `bot can't send messages to` keeps the stable core of the
+td text. The three raw MTProto codes (`PEER_ID_INVALID`, `MESSAGE_ID_INVALID`, `CHAT_ADMIN_REQUIRED`) are not
+written in these sources: they are server error codes that the Bot API server passes on unchanged, so they can only
+be checked against a recorded answer; a wrong pattern only means the answer falls back to `BadRequest` with the
+generic hint. A recorded answer that disagrees replaces a pattern without a new DEC. Each source text is a test case
+of `tests/test_error_hints.py`.
 
 **`NotEnoughRightsToSend` takes the sending case from `NotEnoughRights`.** The longer pattern wins (DEC-020), so
 "not enough rights to send text messages to the chat" now raises `NotEnoughRightsToSend`, a `BadRequest` beside

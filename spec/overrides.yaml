@@ -5,6 +5,7 @@
 # - name: class name; its base is the class for error_code (400 -> BadRequest, 403 -> Forbidden, ...).
 # - description: lower-case text the description Telegram sends must contain (case-insensitive);
 #   for one error_code the longest matching description wins.
+# - also_descriptions: optional list of further patterns for the same class (another wording of the same error).
 # - hint: one line telling the developer what to do; it is part of the exception message.
 errors:
   # --- 400 Bad Request -------------------------------------------------------------------------------------------
@@ -121,9 +122,9 @@ errors:
     hint: >-
       The chat's permissions forbid the bot this kind of message (text, photos, ...): ask an administrator to allow
       it, or make the bot an administrator.
-  - name: NoRightsToSendMessage
+  - name: NoWriteAccess
     error_code: 400
-    description: "have no rights to send a message"
+    description: "have no write access to the chat"
     hint: >-
       The bot may not write in this chat (it is restricted, or only administrators may post): make it an
       administrator or lift the restriction.
@@ -140,13 +141,14 @@ errors:
       promoted).
   - name: MethodForSupergroupsOnly
     error_code: 400
-    description: "method is available only for supergroups"
+    description: "method is available only in supergroups"
     hint: >-
       This method works in supergroups only, not in basic groups: upgrade the group to a supergroup and use its new
       chat id.
   - name: ButtonUrlInvalid
     error_code: 400
     description: "button_url_invalid"
+    also_descriptions: ["inline keyboard button url"]
     hint: >-
       An inline button's url is not a valid link: use an absolute http://, https:// or tg:// URL without spaces.
   - name: MessageIdInvalid
@@ -166,9 +168,9 @@ errors:
     hint: >-
       The message has no text (a photo, a document, ...): edit its caption with edit_message_caption, or its media
       with edit_message_media.
-  - name: MediaCaptionTooLong
+  - name: CaptionIsTooLong
     error_code: 400
-    description: "media_caption_too_long"
+    description: "message caption is too long"
     hint: >-
       A caption is limited to 1024 characters after entity parsing: shorten it, or send the rest as a separate text
       message.
@@ -215,7 +217,7 @@ errors:
       The user's account was deleted: remove them from your recipients.
   - name: CantSendToBots
     error_code: 403
-    description: "bot can't send messages to bots"
+    description: "bot can't send messages to"
     hint: >-
       Bots cannot message other bots: skip chat ids of bots (User.is_bot) when sending.
   # --- 409 Conflict ----------------------------------------------------------------------------------------------

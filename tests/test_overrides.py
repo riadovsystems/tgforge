@@ -64,6 +64,15 @@ def test_minimal_file() -> None:
             "errors:\n" + _error() + _error(name="Other"),
             "errors[1] (Other): duplicate description 'chat not found' for error_code 400",
         ),
+        ("errors:\n" + _error(also_descriptions='["Chat gone"]'), "description must be non-empty lower-case"),
+        (
+            "errors:\n" + _error(also_descriptions='["chat not found"]'),
+            "errors[0] (ChatNotFound): duplicate description 'chat not found' for error_code 400",
+        ),
+        (
+            "errors:\n" + _error() + _error(name="Other", description='"gone"', also_descriptions='["chat not found"]'),
+            "errors[1] (Other): duplicate description 'chat not found' for error_code 400",
+        ),
         ("errors:\n" + _error(hint='""'), "hint must be non-empty text on one line"),
         ("errors:\n" + _error(hint='"two\\nlines"'), "hint must be non-empty text on one line"),
     ],

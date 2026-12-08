@@ -24,6 +24,7 @@ __all__ = [
     "CantInitiateConversation",
     "CantParseEntities",
     "CantSendToBots",
+    "CaptionIsTooLong",
     "ChatAdminRequired",
     "ChatMigrated",
     "ChatNotFound",
@@ -32,7 +33,6 @@ __all__ = [
     "FailedToGetUrlContent",
     "FileIsTooBig",
     "Forbidden",
-    "MediaCaptionTooLong",
     "MessageCantBeDeleted",
     "MessageCantBeEdited",
     "MessageCantBeForwarded",
@@ -45,8 +45,8 @@ __all__ = [
     "MessageToEditNotFound",
     "MethodForSupergroupsOnly",
     "NAMED_ERRORS",
-    "NoRightsToSendMessage",
     "NoTextToEdit",
+    "NoWriteAccess",
     "NotEnoughRights",
     "NotEnoughRightsToSend",
     "NotFound",
@@ -409,8 +409,8 @@ class NotEnoughRightsToSend(BadRequest):
     )
 
 
-class NoRightsToSendMessage(BadRequest):
-    """``error_code`` 400 with a description containing “have no rights to send a message”.
+class NoWriteAccess(BadRequest):
+    """``error_code`` 400 with a description containing “have no write access to the chat”.
 
     Hint: The bot may not write in this chat (it is restricted, or only administrators may post): make it an
     administrator or lift the restriction.
@@ -447,7 +447,7 @@ class UserIsAdministrator(BadRequest):
 
 
 class MethodForSupergroupsOnly(BadRequest):
-    """``error_code`` 400 with a description containing “method is available only for supergroups”.
+    """``error_code`` 400 with a description containing “method is available only in supergroups”.
 
     Hint: This method works in supergroups only, not in basic groups: upgrade the group to a supergroup and use its new
     chat id.
@@ -460,7 +460,7 @@ class MethodForSupergroupsOnly(BadRequest):
 
 
 class ButtonUrlInvalid(BadRequest):
-    """``error_code`` 400 with a description containing “button_url_invalid”.
+    """``error_code`` 400 with a description containing “button_url_invalid” or “inline keyboard button url”.
 
     Hint: An inline button's url is not a valid link: use an absolute http://, https:// or tg:// URL without spaces.
     """
@@ -507,8 +507,8 @@ class NoTextToEdit(BadRequest):
     )
 
 
-class MediaCaptionTooLong(BadRequest):
-    """``error_code`` 400 with a description containing “media_caption_too_long”.
+class CaptionIsTooLong(BadRequest):
+    """``error_code`` 400 with a description containing “message caption is too long”.
 
     Hint: A caption is limited to 1024 characters after entity parsing: shorten it, or send the rest as a separate text
     message.
@@ -604,7 +604,7 @@ class UserDeactivated(Forbidden):
 
 
 class CantSendToBots(Forbidden):
-    """``error_code`` 403 with a description containing “bot can't send messages to bots”.
+    """``error_code`` 403 with a description containing “bot can't send messages to”.
 
     Hint: Bots cannot message other bots: skip chat ids of bots (User.is_bot) when sending.
     """
@@ -650,21 +650,22 @@ ERROR_CLASSES: Final[Mapping[int, type[TelegramError]]] = {
 
 NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "group chat was upgraded to a supergroup chat", ChatMigrated),
-    (400, "method is available only for supergroups", MethodForSupergroupsOnly),
     (400, "wrong file identifier/http url specified", WrongFileIdentifier),
+    (400, "method is available only in supergroups", MethodForSupergroupsOnly),
     (400, "there is no text in the message to edit", NoTextToEdit),
     (400, "user is an administrator of the chat", UserIsAdministrator),
-    (400, "have no rights to send a message", NoRightsToSendMessage),
+    (400, "have no write access to the chat", NoWriteAccess),
     (400, "message to be replied not found", ReplyMessageNotFound),
     (400, "failed to get http url content", FailedToGetUrlContent),
+    (400, "message caption is too long", CaptionIsTooLong),
     (400, "message to delete not found", MessageToDeleteNotFound),
+    (400, "inline keyboard button url", ButtonUrlInvalid),
     (400, "message to edit not found", MessageToEditNotFound),
     (400, "not enough rights to send", NotEnoughRightsToSend),
     (400, "message can't be deleted", MessageCantBeDeleted),
     (400, "message thread not found", MessageThreadNotFound),
     (400, "message can't be edited", MessageCantBeEdited),
     (400, "message is not modified", MessageNotModified),
-    (400, "media_caption_too_long", MediaCaptionTooLong),
     (400, "message text is empty", MessageTextIsEmpty),
     (400, "can't parse entities", CantParseEntities),
     (400, "button_data_invalid", ButtonDataInvalid),
@@ -680,8 +681,8 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "chat not found", ChatNotFound),
     (400, "user not found", UserNotFound),
     (403, "bot can't initiate conversation with a user", CantInitiateConversation),
-    (403, "bot can't send messages to bots", CantSendToBots),
     (403, "bot was blocked by the user", BotBlocked),
+    (403, "bot can't send messages to", CantSendToBots),
     (403, "bot is not a member of", BotNotMember),
     (403, "bot was kicked from", BotKicked),
     (403, "user is deactivated", UserDeactivated),

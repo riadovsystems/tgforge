@@ -2986,7 +2986,11 @@ def named_errors(overrides: Overrides, spec: Spec) -> list[tuple[int, str, str]]
         if error.name in taken:
             raise GenerationError(f"error {error.name}: the name is used by errors.py itself")
         error_parent(error.error_code)
-    table = [(error.error_code, error.description, error.name) for error in overrides.errors]
+    table = [
+        (error.error_code, pattern, error.name)
+        for error in overrides.errors
+        for pattern in (error.description, *error.also_descriptions)
+    ]
     return sorted(table, key=lambda row: (row[0], -len(row[1]), row[1]))
 
 
@@ -3113,7 +3117,8 @@ def _render_errors(spec: Spec, overrides: Overrides) -> str:
         parts.append("\n\n")
         parts.append(_error_class(base.name, base.parent or root.name, base.doc, base.hint))
     for error in overrides.errors:
-        doc = f"``error_code`` {error.error_code} with a description containing “{error.description}”."
+        patterns = " or ".join(f"“{pattern}”" for pattern in (error.description, *error.also_descriptions))
+        doc = f"``error_code`` {error.error_code} with a description containing {patterns}."
         parts.append("\n\n")
         parts.append(_error_class(error.name, error_parent(error.error_code), doc, error.hint))
     parts.append("\n\n")
