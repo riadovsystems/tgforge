@@ -80,8 +80,11 @@ def test_sync_work_runs_in_a_background_thread_with_the_callers_context_variable
     variable: contextvars.ContextVar[str] = contextvars.ContextVar("variable", default="unset")
     variable.set("caller")
     with Bot(TOKEN) as bot:
-        name, value = bot.run_in_background(lambda: (threading.current_thread().name, variable.get())).result(WAIT)
+        name, daemon, value = bot.run_in_background(
+            lambda: (threading.current_thread().name, threading.current_thread().daemon, variable.get())
+        ).result(WAIT)
     assert name.startswith("tgforge-background")
+    assert daemon  # a second Ctrl+C ends the process even while the work runs (DEC-063, DEC-112)
     assert value == "caller"
 
 
@@ -357,6 +360,40 @@ def test_close_client_called_from_the_work_does_not_wait_for_itself(flavor: Flav
     else:
         bot = Bot(TOKEN)
         assert bot.run_in_background(close, bot).result(WAIT) == "closed"
+
+
+def test_a_second_cancellation_during_the_album_flush_cancels_the_background_tasks(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The shutdown's drain is cancelled while the albums are still flushed: the background tasks are cancelled and
+    awaited before the cancellation goes on (DEC-047, DEC-112)."""
+    flushing = asyncio.Event()
+
+    async def flush_forever(self: Any, pool: Any) -> None:
+        flushing.set()
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr(tgforge.dispatcher._AsyncDispatcher, "_flush_albums", flush_forever)
+
+    async def work_forever() -> None:
+        await asyncio.Event().wait()
+
+    async def main() -> None:
+        bot = AsyncBot(TOKEN)
+        work = bot.run_in_background(work_forever)
+        try:
+            drain = asyncio.ensure_future(bot._drain(None))  # type: ignore[arg-type]  # the patched flush ignores it
+            await asyncio.wait_for(flushing.wait(), WAIT)
+            drain.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await drain
+            assert work.cancelled()
+            assert not bot._background_tasks
+        finally:
+            work.cancel()  # a failing run must not hang in close_client
+            await bot.close_client()
+
+    asyncio.run(main())
 
 
 # --- the wrong kind -----------------------------------------------------------------------------------------------

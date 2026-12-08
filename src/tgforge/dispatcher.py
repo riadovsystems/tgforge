@@ -106,7 +106,7 @@ dispatched right there, by the worker or the ``process_update`` call that receiv
 ``_album_clock``, looked up at call time so tests can replace it.
 
 ``run_in_background(function, *args, **kwargs)`` (a plain method on both bots, DEC-094, DEC-112) runs work outside the
-update: on ``Bot`` a plain ``def`` in a ``ThreadPoolExecutor`` of the bot's own (not the update workers), returning a
+update: on ``Bot`` a plain ``def`` in a daemon thread of its own (not the update workers), returning a
 ``concurrent.futures.Future``; on ``AsyncBot`` an ``async def`` as a task of the running loop, returning it. No state
 lock and no ``ctx``; an ``Exception`` goes to the error handler with ``update=None`` and stays the future's or task's
 exception. The graceful shutdown of ``run_polling`` / ``run_webhook`` and ``close_client()`` wait for what is pending.
@@ -125,7 +125,7 @@ import queue
 import threading
 import time
 from collections.abc import Awaitable, Callable, Coroutine, Iterator, Sequence
-from concurrent.futures import Future, ThreadPoolExecutor
+from concurrent.futures import Future
 from typing import TYPE_CHECKING, Any, ClassVar, Final, NamedTuple, ParamSpec, TypeVar
 
 import msgspec
@@ -280,7 +280,7 @@ _ErrorHandler = TypeVar(
     | Callable[[Exception, "Update | None", "Context[Any] | None"], object],
 )
 """An error handler: ``(error, update)`` or ``(error, update, ctx)`` (DEC-067); ``update`` and ``ctx`` are ``None``
-only for an :class:`UndecodableUpdate` without id."""
+only for an :class:`UndecodableUpdate` without id and for an error of ``run_in_background`` work (DEC-094)."""
 
 _P = ParamSpec("_P")
 _T = TypeVar("_T")
@@ -645,13 +645,14 @@ class _Dispatcher:
         It is called with ``(error, update)`` for an ``Exception`` escaping a middleware, a filter (such as the
         ``get_me()`` of ``commands=`` or the ``get_chat_member()`` of ``admin_only=``) or a handler, and with an
         :class:`~tgforge.errors.UndecodableUpdate` for an update that could not be decoded (``update`` is then the
-        kind-less ``Update(update_id=…)``, or ``None`` when its ``update_id`` could not be read either). Dispatching
+        kind-less ``Update(update_id=…)``, or ``None`` when its ``update_id`` could not be read either), and with
+        ``update=None`` for an ``Exception`` raised by work of :meth:`run_in_background` (DEC-094). Dispatching
         continues with the next update afterwards. Without an error handler, the error is logged with its traceback on
         the ``tgforge.dispatcher`` logger. An exception the error handler raises is logged and contained.
         ``KeyboardInterrupt`` and other ``BaseException`` that are not an ``Exception`` are never caught.
 
         A third positional parameter gets ``ctx``, the :class:`~tgforge.context.Context` of the update (the one its
-        middleware and handler got), or ``None`` when there is no update (DEC-067).
+        middleware and handler got), or ``None`` when there is no update (DEC-067), background work included.
 
         On ``Bot`` it is a plain ``def``, on ``AsyncBot`` an ``async def``. The wrong kind, a function that does not
         take two or three positional arguments (the third without a default), or a second error handler on the same
@@ -1164,8 +1165,7 @@ class _SyncDispatcher(_Dispatcher):
         self._state_locks = SyncKeyLocks()  # one update of a state key at a time (DEC-072)
         self._polling_stop = threading.Event()  # set by stop_polling (DEC-046)
         self._webhook_stop: threading.Event | None = None  # set by stop_webhook while run_webhook runs (DEC-065)
-        self._background_lock = threading.Lock()  # guards the two below (DEC-112)
-        self._background_pool: ThreadPoolExecutor | None = None  # run_in_background's threads, made on first use
+        self._background_lock = threading.Lock()  # guards the set below (DEC-112)
         self._background_futures: set[Future[Any]] = set()  # run_in_background work not done yet
 
     def _bot_me(self) -> BotFullInfo:
@@ -1568,7 +1568,7 @@ class _SyncDispatcher(_Dispatcher):
                 slot.release()  # type: ignore[union-attr]
 
     def run_in_background(self, function: Callable[_P, _T], /, *args: _P.args, **kwargs: _P.kwargs) -> Future[_T]:
-        """Run ``function(*args, **kwargs)`` in a thread of the bot's background pool and return its
+        """Run ``function(*args, **kwargs)`` in a daemon thread of its own and return its
         :class:`~concurrent.futures.Future` at once (DEC-094); a plain method, callable from a handler or anywhere.
 
         For slow work (a report, a big download, an external API): the handler returns right away, its worker takes
@@ -1582,18 +1582,16 @@ class _SyncDispatcher(_Dispatcher):
         An ``Exception`` it raises goes to the error handler (``@bot.on_error``) with ``update=None`` (logged without
         one) and is also the future's exception. The graceful shutdown of :meth:`run_polling` / :meth:`run_webhook`
         and ``close_client()`` wait until every piece of background work is done, work started meanwhile included.
-        The pool's threads are made as needed (``ThreadPoolExecutor``'s default number). ``function`` is a plain
-        ``def``; an ``async def`` is a ``TypeError`` (use ``AsyncBot``).
+        The thread is a daemon: a second Ctrl+C ends the process even while the work runs (DEC-063). ``function`` is
+        a plain ``def``; an ``async def`` is a ``TypeError`` (use ``AsyncBot``).
         """
         self._check_kind(function, role="background function")
         future: Future[_T] = Future()
         call = functools.partial(self._run_background, future, contextvars.copy_context(), function, args, kwargs)
         with self._background_lock:
-            if self._background_pool is None:
-                self._background_pool = ThreadPoolExecutor(thread_name_prefix="tgforge-background")
             self._background_futures.add(future)
-            self._background_pool.submit(call)
         future.add_done_callback(self._background_done)
+        threading.Thread(target=call, name="tgforge-background", daemon=True).start()
         return future
 
     def _run_background(
@@ -1636,14 +1634,6 @@ class _SyncDispatcher(_Dispatcher):
             if not pending:
                 return
             concurrent.futures.wait(pending, timeout=_TICK)  # a tick at most: Ctrl+C is seen on Windows too
-
-    def _close_background(self) -> None:
-        """``close_client()``: wait for the background work, then let the pool's idle threads end."""
-        self._wait_background()
-        with self._background_lock:
-            pool, self._background_pool = self._background_pool, None
-        if pool is not None:
-            pool.shutdown(wait=False)  # work started from inside the work waited for still runs to its end
 
     def _run_chain(self, update: Update, slot: _ContextSlot) -> bool:
         """The middleware chain around :meth:`_handle`; exceptions propagate."""
@@ -2250,15 +2240,26 @@ class _AsyncDispatcher(_Dispatcher):
             while tasks := pending():
                 await asyncio.wait(tasks)
         except asyncio.CancelledError:
-            while tasks := pending():
-                for task in tasks:
-                    task.cancel()
-                await asyncio.wait(tasks)
+            await self._cancel_background()
             raise
 
+    async def _cancel_background(self) -> None:
+        """Cancel the background tasks of this loop (the calling task excepted) and wait until none is left."""
+        loop = asyncio.get_running_loop()
+        own = asyncio.current_task()
+        while tasks := [task for task in self._background_tasks if task is not own and task.get_loop() is loop]:
+            for task in tasks:
+                task.cancel()
+            await asyncio.wait(tasks)
+
     async def _drain(self, pool: _AsyncWorkers) -> None:
-        """Graceful shutdown: the handlers in flight and the albums held (DEC-089), then the background work."""
-        await self._flush_albums(pool)
+        """Graceful shutdown: the handlers in flight and the albums held (DEC-089), then the background work; a
+        second cancellation while either is awaited cancels the background tasks too (DEC-047)."""
+        try:
+            await self._flush_albums(pool)
+        except asyncio.CancelledError:
+            await self._cancel_background()
+            raise
         await self._wait_background()
 
     async def _run_chain(self, update: Update, slot: _ContextSlot) -> bool:

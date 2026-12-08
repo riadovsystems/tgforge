@@ -154,7 +154,8 @@ def timing(update: Update, call_next) -> None:
 
 An exception from a handler, a filter or a middleware goes to the error handler with the update, and dispatching goes
 on. Without one it is logged with its traceback (the token never appears in logs). An update this version cannot
-decode arrives as `UndecodableUpdate`, with the raw data.
+decode arrives as `UndecodableUpdate`, with the raw data. An exception from `bot.run_in_background(...)` work arrives
+with `update` (and `ctx`) `None`: it ran outside any update.
 
 ```python
 from tgforge.errors import BotBlocked, UndecodableUpdate

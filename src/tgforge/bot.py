@@ -1264,7 +1264,7 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
         Waits first until the work of :meth:`run_in_background` is done (DEC-094). Not named ``close``: ``close`` and
         ``log_out`` are Bot API methods (``bot.close()`` closes the bot instance on the Bot API server).
         """
-        self._close_background()
+        self._wait_background()
         if self._owns_client:
             self._client.close()
 

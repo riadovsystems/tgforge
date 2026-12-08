@@ -3984,23 +3984,23 @@ be lost); the flood retry of `_call` (above); reading a `--local` path from disk
 bot's; left for later); a separate `method` per file (`TransportError.method` names the operation, and the file path
 could identify the user's file in logs).
 
-## DEC-112. `run_in_background()`: an own lazy thread pool, reported then failed, waits that skip their caller — `active`
+## DEC-112. `run_in_background()`: a daemon thread per call, reported then failed, waits that skip their caller — `active`
 
 Implements DEC-094 (backlog item "`bot.run_in_background()`").
 
-**`Bot`.** The work runs in a `ThreadPoolExecutor` of the bot (thread names `tgforge-background…`, the executor's
-default size), made on first use, never the update workers (DEC-094). The returned `Future` is the bot's own, not the
-executor's, so the thread knows which piece of work it runs: a wait for background work started from inside one (such
+**`Bot`.** Each call starts a daemon thread of its own (`tgforge-background`), never an update worker (DEC-094), as the
+album threads do: a `ThreadPoolExecutor`'s threads are joined at interpreter exit, so stuck work would keep the process
+alive after a second Ctrl+C (DEC-063). The returned `Future` is made by the bot and kept in a thread-local while the
+work runs, so the thread knows which piece of work it runs: a wait for background work started from inside one (such
 as `close_client()` called by the work) does not wait for itself and cannot deadlock. The function runs in a copy of
-the caller's `contextvars` context, as `asyncio.to_thread` and a task do. A `Future` cancelled before its thread takes
-it does not run. `close_client()` waits, then shuts the executor down without waiting (its idle threads end; a new one
-is made if the bot is used again with a `client=` it does not own).
+the caller's `contextvars` context, as `asyncio.to_thread` and a task do. A `Future` cancelled before its thread starts
+it does not run. `close_client()` only waits; nothing is left to shut down.
 
 **`AsyncBot`.** A task of the running loop, kept in a set until done; outside a running loop a `RuntimeError` names
 what to do. A done callback retrieves the task's exception, so a task nobody awaits is not logged again by asyncio as
 "never retrieved" (the error handler had it). The waits of shutdown and `close_client()` take the tasks of the current
 loop only, never the calling task; cancelled (a second cancellation of a shutdown, DEC-047), they cancel the tasks
-and wait for them before re-raising.
+and wait for them before re-raising, also when the cancellation comes while the albums are still being flushed.
 
 **Errors.** An `Exception` goes to `_report(error, None, source=…)` before the future / task is done, so whoever waits
 for the result sees the report made; the default log record and the record of a failing error handler name
@@ -4014,5 +4014,6 @@ the waiting, DEC-063). The parameter annotations differ by bot (`Callable[P, T]`
 Coroutine[Any, Any, T]]` → `Task[T]`), so DEC-031's identical-API test compares this member's parameters by name, kind
 and default.
 
-**Rejected.** The update workers (DEC-094); a module-wide executor shared by bots (one bot's shutdown would wait for
-another's work); an `update=` placeholder in the error handler's call for background errors (DEC-094 says no update).
+**Rejected.** The update workers (DEC-094); a `ThreadPoolExecutor` (non-daemon threads, above); a module-wide pool
+shared by bots (one bot's shutdown would wait for another's work); an `update=` placeholder in the error handler's call
+for background errors (DEC-094 says no update).
