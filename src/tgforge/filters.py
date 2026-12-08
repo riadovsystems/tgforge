@@ -378,8 +378,8 @@ def _admin_target(payload: Message | CallbackQuery) -> tuple[int, int] | bool:
 
 @_builder("admin_only")
 def _admin_only(owner: Owner, kind: UpdateKind, value: Any) -> Check | None:
-    """The author is the creator or an administrator of the chat, asked by ``getChatMember`` for every check that gets
-    this far (not cached); ``admin_only=False`` filters nothing (DEC-057)."""
+    """The author is the creator or an administrator of the chat, asked by ``getChatMember`` once per dispatch (the
+    parts of an album share it, DEC-109; not cached across updates); ``admin_only=False`` filters nothing (DEC-057)."""
     if not isinstance(value, bool):
         raise TypeError(f"admin_only= takes True or False, not {type(value).__name__}")
     if not value:

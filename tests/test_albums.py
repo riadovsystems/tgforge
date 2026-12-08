@@ -19,8 +19,9 @@ from typing import Any
 
 import httpx
 import pytest
-from conftest import Flavor, record_errors
-from test_polling import batch, poll
+from conftest import TOKEN, Flavor, record_errors
+from test_polling import Script, batch, poll
+from test_run_webhook import FakeApi, call_http, secret_header
 from test_workers import Logged
 
 import tgforge.dispatcher
@@ -30,6 +31,7 @@ from tgforge.context import Context
 UPDATES = Path(__file__).parent / "fixtures" / "updates"
 PHOTO: dict[str, Any] = json.loads((UPDATES / "message_photo.json").read_bytes())["message"]
 CALLBACK: dict[str, Any] = json.loads((UPDATES / "callback_query.json").read_bytes())
+ADMINISTRATOR = (Path(__file__).parent / "fixtures" / "responses" / "get_chat_member_administrator.json").read_bytes()
 VIDEO = {"file_id": "BAACAgIAAx", "file_unique_id": "AgADvideo", "width": 640, "height": 360, "duration": 3}
 WAIT = 5.0  # seconds before a wait gives up: a failure instead of a hang, never reached when passing
 
@@ -498,7 +500,8 @@ def test_polling_shutdown_waits_for_parts_still_being_added(flavor: Flavor, cloc
     log: list[str] = []
     script = Logged(log, batch(stopper(10), part(11, 1), part(12, 2)))
     poll(flavor, script, logging_handler(flavor, log), workers=3)
-    assert log == ["stop", "album 1,2", "confirm 13"]
+    # The handler's stop may come after the next getUpdates already confirmed the batch: no confirmation then.
+    assert log[:2] == ["stop", "album 1,2"]
 
 
 def test_polling_ten_parts_are_handled_before_the_next_get_updates(flavor: Flavor, clock: Clock) -> None:
@@ -552,3 +555,118 @@ def test_polling_switched_off_dispatches_parts_one_by_one(flavor: Flavor, clock:
 
     poll(flavor, script, setup)
     assert log == ["album 1", "album 2"]
+
+
+def test_polling_a_second_cancellation_during_the_drain_cancels_and_logs(
+    clock: Clock, caplog: pytest.LogCaptureFixture
+) -> None:
+    """``AsyncBot``: cancelled again while the held albums are handed out, the handler in flight is cancelled and the
+    album that never got a worker is logged as dropped (DEC-047, DEC-109)."""
+    outcomes: list[str] = []
+    script = Script(batch(part(10, 1, "a"), part(11, 2, "b"), stopper(12)))
+    bot = AsyncBot(TOKEN, transport=httpx.MockTransport(script), connect_retries=0)
+    script.bot = bot
+
+    async def main() -> None:
+        started = asyncio.Event()
+
+        async def handler(message: Any) -> None:
+            if message.text == "stop":
+                bot.stop_polling()
+                return
+            outcomes.append(f"started {message.message_id}")
+            started.set()
+            try:
+                await asyncio.Event().wait()  # never set: runs until cancelled
+            except asyncio.CancelledError:
+                outcomes.append("cancelled")
+                raise
+
+        bot.on_message()(handler)
+        task = asyncio.ensure_future(bot.run_polling(workers=1))
+        async with asyncio.timeout(WAIT):
+            await started.wait()
+        task.cancel()  # the second stop: stop_polling() was the first
+        with pytest.raises(asyncio.CancelledError):
+            await task
+        assert outcomes == ["started 1", "cancelled"]  # cancelled before run_polling raised
+
+    try:
+        asyncio.run(main())
+    finally:
+        asyncio.run(bot.close_client())
+    assert not bot._albums.pending
+    assert "shutdown interrupted: 1 album(s) held were not dispatched (update 11)" in caplog.text
+
+
+# --- run_webhook ---------------------------------------------------------------------------------------------------
+
+
+def test_webhook_shutdown_dispatches_the_albums_held(flavor: Flavor, clock: Clock) -> None:
+    """The parts were answered 200 and held; ``stop_webhook()`` dispatches their album before ``run_webhook``
+    returns."""
+    bot_ref: list[Any] = []
+    seen: list[Seen] = []
+
+    def client(address: tuple[str, int], secret: str) -> None:
+        for update in (part(1, 2), part(2, 1)):
+            assert call_http(address, "POST", "/hook", json.dumps(update).encode(), **secret_header(secret)) == 200
+        bot_ref[0].stop_webhook()
+
+    api = FakeApi(client, bot_ref)
+
+    def serve(bot: Any) -> Any:
+        bot_ref.append(bot)
+        bot.on_message()(recorder(flavor, seen, "album"))
+        return bot.run_webhook("https://example.com/hook", port=0)
+
+    flavor.run(api, serve, auto_answer_callbacks=False)
+    assert api.failure == []
+    assert seen == [("album", 1, [1, 2])]
+    assert not bot_ref[0]._albums.pending
+
+
+# --- admin_only= ---------------------------------------------------------------------------------------------------
+
+
+def test_admin_only_asks_once_per_album(flavor: Flavor, clock: Clock) -> None:
+    requests: list[str] = []
+
+    def api(request: httpx.Request) -> httpx.Response:
+        requests.append(request.url.path.rsplit("/", 1)[-1])
+        return httpx.Response(200, content=ADMINISTRATOR)
+
+    bot = make(flavor, transport=httpx.MockTransport(api))
+    seen: list[Seen] = []
+    bot.on_message(admin_only=True, content="video")(recorder(flavor, seen, "videos"))  # fails on content=
+    bot.on_message(admin_only=True)(recorder(flavor, seen, "admin"))
+    scenario(bot, clock, seen, send(part(1, 1)), send(part(2, 2)), send(part(3, 3)), wait(1.0))
+    assert seen == [("admin", 1, [1, 2, 3])]
+    assert requests == ["getChatMember"]
+
+
+# --- overdue albums without a timer ---------------------------------------------------------------------------------
+
+
+def test_an_overdue_album_goes_out_with_the_next_update(flavor: Flavor, clock: Clock) -> None:
+    bot = make(flavor)
+    seen: list[Seen] = []
+    bot.on_message()(recorder(flavor, seen, "message"))
+    snapshots = scenario(bot, clock, seen, send(part(1, 1)), send(part(2, 2)), tick(1.5), send(stopper(3)))
+    assert snapshots[-1] == [("message", 1, [1, 2]), ("message", 999, [999])]
+
+
+def test_async_an_event_loop_per_request_does_not_strand_albums(clock: Clock) -> None:
+    """``asyncio.run(bot.process_update(...))`` per request: the timer task dies with each loop, and the next call
+    dispatches the overdue album instead (DEC-109)."""
+    bot = AsyncBot(TOKEN, auto_answer_callbacks=False)
+    seen: list[Seen] = []
+    bot.on_message()(recorder(Flavor(AsyncBot), seen, "message"))
+    asyncio.run(bot.process_update(part(1, 1)))
+    asyncio.run(bot.process_update(part(2, 2)))
+    clock.now += 1.5
+    assert seen == []
+    asyncio.run(bot.process_update(stopper(3)))
+    assert seen == [("message", 1, [1, 2]), ("message", 999, [999])]
+    assert not bot._albums.pending
+    asyncio.run(bot.close_client())

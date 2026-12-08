@@ -110,6 +110,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import contextvars
 import functools
 import inspect
 import logging
@@ -224,6 +225,13 @@ _ALBUM_KINDS: Final = frozenset(
 
 _AlbumParts = list[tuple[Update, Message]]
 """The parts of a flushed album, sorted by ``message_id``: each part's update and message."""
+
+
+_admin_answers: Final[contextvars.ContextVar[dict[tuple[int, int], bool] | None]] = contextvars.ContextVar(
+    "_admin_answers", default=None
+)
+"""The ``admin_only=`` answers of the dispatch whose filters are being checked, by ``(chat_id, user_id)``: the parts of
+an album share chat and sender, so they ask ``getChatMember`` once (DEC-109). ``None`` outside the filter checks."""
 
 
 def _album_clock() -> float:
@@ -542,6 +550,16 @@ class _Albums:
         return albums
 
 
+def _log_dropped(albums: list[_AlbumParts]) -> None:
+    """A shutdown interrupted a second time drops the albums not handed to a worker yet: a ``WARNING`` naming them."""
+    if albums:
+        _logger.warning(
+            "shutdown interrupted: %d album(s) held were not dispatched (%s)",
+            len(albums),
+            ", ".join(_which(parts[0][0]) for parts in albums),
+        )
+
+
 def _album_update(parts: _AlbumParts) -> tuple[Update, list[Message]]:
     """The update an album is dispatched as (its first part's) and the album's messages."""
     return parts[0][0], [message for _, message in parts]
@@ -819,20 +837,29 @@ class _Dispatcher:
     def _collect(self, update: Update) -> list[tuple[Update, list[Message] | None]]:
         """What to dispatch now for a received ``update`` (DEC-089): ``[(update, None)]``, or for an album part
         nothing while its album waits, else each album the part completed, as ``(first part's update, parts)``."""
-        found = update_kind_payload(update) if self._collect_albums else None  # type: ignore[attr-defined]  # _BotCore
-        if found is None or found[0] not in _ALBUM_KINDS:
-            return [(update, None)]
-        kind, message = found
-        group = message.media_group_id  # type: ignore[union-attr]  # an _ALBUM_KINDS payload is a Message
-        if group is None:
+        if not self._collect_albums:  # type: ignore[attr-defined]  # _BotCore
             return [(update, None)]
         albums = self._albums
+        found = update_kind_payload(update)
+        group = None
+        if found is not None and found[0] in _ALBUM_KINDS:
+            group = found[1].media_group_id  # type: ignore[union-attr]  # an _ALBUM_KINDS payload is a Message
+        if group is None and not albums.pending:  # the common case: no lock taken
+            return [(update, None)]
         with albums.condition:
-            ready = albums.add((kind, message.chat.id, group), update, message, _album_clock())  # type: ignore[union-attr, arg-type]
-            if albums.pending:
-                self._ensure_album_timer()  # type: ignore[attr-defined]  # per flavour
-        _logger.debug("update %d is a part of album %s, held", update.update_id, group)
-        return [_album_update(parts) for parts in ready]
+            # Albums already overdue go first: their timer may be gone with a short-lived event loop (DEC-109).
+            ready = albums.due(_album_clock())
+            if group is not None:
+                kind, message = found  # type: ignore[misc]
+                ready += albums.add((kind, message.chat.id, group), update, message, _album_clock())  # type: ignore[union-attr, arg-type]
+                if albums.pending:
+                    self._ensure_album_timer()  # type: ignore[attr-defined]  # per flavour
+        work = [_album_update(parts) for parts in ready]
+        if group is None:
+            work.append((update, None))
+        else:
+            _logger.debug("update %d is a part of album %s, held", update.update_id, group)
+        return work
 
     def _batch_work(self, updates: list[Update]) -> Iterator[tuple[int | None, Callable[[], Any]]]:
         """The work of a ``getUpdates`` batch in order: ``(update_id, dispatch)`` per update, then
@@ -1046,6 +1073,11 @@ class _AsyncWorkers:
         finally:
             self._slots.release()
 
+    def cancel(self) -> None:
+        """Cancel the tasks in flight."""
+        for task in self._tasks:
+            task.cancel()
+
     async def join(self) -> None:
         """Wait for the tasks in flight; cancelled, it cancels them."""
         if self._tasks:
@@ -1123,8 +1155,15 @@ class _SyncDispatcher(_Dispatcher):
         return self._usernames
 
     def _is_chat_admin(self, chat_id: int, user_id: int) -> bool:
-        """The user is the creator or an administrator of the chat: one ``get_chat_member()`` (DEC-057)."""
-        return _is_admin(self.get_chat_member(chat_id, user_id))  # type: ignore[attr-defined]  # Methods
+        """The user is the creator or an administrator of the chat: one ``get_chat_member()`` per dispatch (DEC-057,
+        DEC-109)."""
+        answers = _admin_answers.get()
+        if answers is not None and (chat_id, user_id) in answers:
+            return answers[chat_id, user_id]
+        answer = _is_admin(self.get_chat_member(chat_id, user_id))  # type: ignore[attr-defined]  # Methods
+        if answers is not None:
+            answers[chat_id, user_id] = answer
+        return answer
 
     def run_polling(
         self,
@@ -1339,7 +1378,9 @@ class _SyncDispatcher(_Dispatcher):
 
         An album part (``collect_albums=True``, DEC-089) is held and this returns at once; the call that brings the
         tenth part dispatches the album here, otherwise it is dispatched 1 s after its last part in a thread of its own
-        (or by the workers of :meth:`run_webhook`). Parts that reach other processes are not seen here.
+        (or by the workers of :meth:`run_webhook`). Parts that reach other processes are not seen here. The timer needs
+        a long-lived process to flush on time; an album whose second is up is also dispatched by the next call, whatever
+        update it brings, and one still held when the process exits is lost.
 
         Check the ``X-Telegram-Bot-Api-Secret-Token`` header with :func:`tgforge.webhook.check_secret_token` before
         calling this::
@@ -1419,13 +1460,20 @@ class _SyncDispatcher(_Dispatcher):
         """Graceful shutdown (DEC-089): the timer stops handing albums over, the calls in hand finish (they may still
         add parts), then every album held is handed to the workers."""
         albums = self._albums
-        with albums.condition:
-            albums.held = True
-            while albums.delivering:
-                albums.condition.wait(_TICK)
-        pool.wait_idle()
-        for parts in albums.drain():
-            pool.submit(functools.partial(self._dispatch_parts, parts))
+        waiting: list[_AlbumParts] = []  # drained, not handed to a worker yet
+        try:
+            with albums.condition:
+                albums.held = True
+                while albums.delivering:
+                    albums.condition.wait(_TICK)
+            pool.wait_idle()
+            waiting = albums.drain()
+            while waiting:
+                pool.submit(functools.partial(self._dispatch_parts, waiting[0]))
+                del waiting[0]
+        except KeyboardInterrupt:  # a second Ctrl+C stops the waiting (DEC-063): what is left is dropped, said so
+            _log_dropped(waiting + albums.drain())
+            raise
 
     def _release_albums(self) -> None:
         """After ``run_polling`` / ``run_webhook``: albums go to threads of their own again, the timer runs again."""
@@ -1515,20 +1563,25 @@ class _SyncDispatcher(_Dispatcher):
             return False
         kind, payload, handlers = found
         parts = (payload,) if slot.album is None else slot.album
-        for handler in handlers:
-            if not all(
-                _sync_result(check.test(slot.get_session()), check.name)
-                if check.takes_state
-                else all(_sync_result(check.test(part), check.name) for part in parts)
-                for check in handler.checks
-            ):
-                continue
-            self._expect_answer_of(kind, payload, slot)
-            result = handler.callback(payload, slot.get()) if handler.takes_ctx else handler.callback(payload)
-            _sync_result(result, f"handler {qualified_name(handler.callback)}")
-            return True
-        _unmatched(update, kind)
-        return False
+        answers = _admin_answers.set({})  # admin_only= asks once per dispatch (DEC-109)
+        try:
+            for handler in handlers:
+                if all(
+                    _sync_result(check.test(slot.get_session()), check.name)
+                    if check.takes_state
+                    else all(_sync_result(check.test(part), check.name) for part in parts)
+                    for check in handler.checks
+                ):
+                    break
+            else:
+                _unmatched(update, kind)
+                return False
+        finally:
+            _admin_answers.reset(answers)
+        self._expect_answer_of(kind, payload, slot)
+        result = handler.callback(payload, slot.get()) if handler.takes_ctx else handler.callback(payload)
+        _sync_result(result, f"handler {qualified_name(handler.callback)}")
+        return True
 
 
 async def _in_own_task(awaitable: Coroutine[Any, Any, None]) -> None:
@@ -1584,8 +1637,15 @@ class _AsyncDispatcher(_Dispatcher):
         return self._usernames
 
     async def _is_chat_admin(self, chat_id: int, user_id: int) -> bool:
-        """The user is the creator or an administrator of the chat: one ``get_chat_member()`` (DEC-057)."""
-        return _is_admin(await self.get_chat_member(chat_id, user_id))  # type: ignore[attr-defined]  # AsyncMethods
+        """The user is the creator or an administrator of the chat: one ``get_chat_member()`` per dispatch (DEC-057,
+        DEC-109)."""
+        answers = _admin_answers.get()
+        if answers is not None and (chat_id, user_id) in answers:
+            return answers[chat_id, user_id]
+        answer = _is_admin(await self.get_chat_member(chat_id, user_id))  # type: ignore[attr-defined]  # AsyncMethods
+        if answers is not None:
+            answers[chat_id, user_id] = answer
+        return answer
 
     async def run_polling(
         self,
@@ -1840,11 +1900,13 @@ class _AsyncDispatcher(_Dispatcher):
 
         The same as :meth:`tgforge.bot.Bot.process_update`, awaited: ``data`` is the request body (``bytes`` or
         ``str``), the decoded JSON (a ``dict``) or an :class:`~tgforge.types.Update`; the update goes through
-        middleware, the first matching handler and the error handler in the calling task (no workers), and this
-        returns when the handler is done. An undecodable body reaches the error handler as an
+        middleware, the first matching handler and the error handler in the calling task (no workers), and this returns
+        when the handler is done. An undecodable body reaches the error handler as an
         :class:`~tgforge.errors.UndecodableUpdate`; handler exceptions do not leave here. An album part is held as on
         ``Bot`` (DEC-089), its album dispatched by the tenth part's call or, 1 s after the last part, in a task of its
-        own. Check the secret header with :func:`tgforge.webhook.check_secret_token` first::
+        own. That timer needs a long-lived event loop: with a loop per request (``asyncio.run`` per call) it dies with
+        the loop, and an overdue album is dispatched by the next call instead, whatever update it brings. Check the
+        secret header with :func:`tgforge.webhook.check_secret_token` first::
 
             if not check_secret_token(request.headers.get(SECRET_TOKEN_HEADER), SECRET):
                 return Response(status_code=403)
@@ -1919,13 +1981,22 @@ class _AsyncDispatcher(_Dispatcher):
         still add parts), every album held is handed to the workers, and those finish too."""
         with self._albums.condition:
             self._albums.held = True
-        delivery = self._album_delivery
-        if delivery is not None:
-            await asyncio.wait((delivery,))
-        await pool.join()
-        for parts in self._albums.drain():
-            await pool.submit(functools.partial(self._dispatch_parts, parts))
-        await pool.join()
+        waiting: list[_AlbumParts] = []  # drained, not handed to a worker yet
+        try:
+            delivery = self._album_delivery
+            if delivery is not None:
+                await asyncio.wait((delivery,))
+            await pool.join()
+            waiting = self._albums.drain()
+            while waiting:
+                await pool.submit(functools.partial(self._dispatch_parts, waiting[0]))
+                del waiting[0]
+            await pool.join()
+        except asyncio.CancelledError:  # a second cancellation (DEC-047): the handlers are cancelled, the rest dropped
+            pool.cancel()
+            _log_dropped(waiting + self._albums.drain())
+            await pool.join()  # the cancelled handlers end before the shutdown does
+            raise
 
     def _release_albums(self) -> None:
         """After ``run_polling`` / ``run_webhook``: albums go to tasks of their own again, the timer runs again."""
@@ -2018,14 +2089,19 @@ class _AsyncDispatcher(_Dispatcher):
             return False
         kind, payload, handlers = found
         parts = (payload,) if slot.album is None else slot.album
-        for handler in handlers:
-            if not await _passes(handler.checks, parts, slot):
-                continue
-            self._expect_answer_of(kind, payload, slot)
-            if handler.takes_ctx:
-                await handler.callback(payload, await slot.aget())
+        answers = _admin_answers.set({})  # admin_only= asks once per dispatch (DEC-109)
+        try:
+            for handler in handlers:
+                if await _passes(handler.checks, parts, slot):
+                    break
             else:
-                await handler.callback(payload)
-            return True
-        _unmatched(update, kind)
-        return False
+                _unmatched(update, kind)
+                return False
+        finally:
+            _admin_answers.reset(answers)
+        self._expect_answer_of(kind, payload, slot)
+        if handler.takes_ctx:
+            await handler.callback(payload, await slot.aget())
+        else:
+            await handler.callback(payload)
+        return True

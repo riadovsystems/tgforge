@@ -1963,6 +1963,9 @@ admin" (above); calling `getChatMember` for the placeholder author of a message 
 bool = False` (every filter parameter defaults to `None`, DEC-051 / DEC-053); `False` meaning non-administrators only (a
 second filter under one name, with its own private-chat and error questions).
 
+→ Answers are remembered for one dispatch, by `(chat_id, user_id)`, so an album asks once (DEC-109); still nothing is
+cached across updates.
+
 ## DEC-058. `Router` + `include`: a third generated mixin, kinds checked at include, a snapshot and a closed router — `active`
 
 Implements `Router` of DEC-041 and ROADMAP "API rules" 6 (backlog item "`Router` + `include`").
@@ -3845,8 +3848,13 @@ DEC-089's pair so that one dispatch never mixes kinds (the first part's kind pic
 **Holding (`_Albums`).** One `threading.Condition` guards the parts of every pending album (by `message_id`, so a part
 sent twice — a webhook request Telegram repeats — is kept once) and its deadline, the last arrival plus 1.0 s. The tenth
 part flushes the album at once. A part that finds its album overdue (the timer has not run yet) flushes that album and
-starts a new one: what is grouped depends on the clock, never on thread scheduling. Every album leaves at its deadline
-or tenth part, so memory is bounded by the albums of about the last second.
+starts a new one: what is grouped depends on the clock, never on thread scheduling. Every collect (every update the
+bot receives while albums are held, not only album parts) also takes every overdue album and dispatches it first, in
+the same worker or call: an album is never stranded when its timer is gone — a short-lived event loop
+(`asyncio.run(bot.process_update(...))` per request) cancels the timer task with the loop. Album collection still needs
+a long-lived process or loop to flush on time: with a loop per request an album waits for the next update, and the
+`process_update` docstrings say so. Every album leaves at its deadline (or at the next update after it), so memory is
+bounded by the albums of about the last second.
 
 **Where a part is held.** `_receive(update)` replaces `_dispatch` as the entry point of `_batch_work` (the polling
 workers) and `process_update` (the webhook workers and framework views); `_dispatch(update, album=None)` dispatches one
@@ -3866,20 +3874,29 @@ thread (`tgforge-album`) or a task of its own. The clock is the module global `_
 **Shutdown.** On every exit of `run_polling` / `run_webhook` (stop, Ctrl+C, an error ending polling), before the
 workers are joined: the timer is held (no more hand-overs; one in progress is waited for), the workers finish what they
 run (`_WorkerPool.wait_idle`, `_AsyncWorkers.join`; they may still hold parts), every album held is handed to them, and
-they finish. Then DEC-063's confirming `getUpdates` runs, so a clean stop confirms only handled albums. Afterwards the
+they finish. Then DEC-063's confirming `getUpdates` runs, so a clean stop confirms only handled albums. A second
+interruption during this (Ctrl+C on `Bot`, a second cancellation on `AsyncBot`) keeps DEC-047's promise: on `AsyncBot`
+the handler tasks are cancelled (`_AsyncWorkers.cancel()`) and awaited before the cancellation is re-raised; on both,
+the albums drained or held but not handed to a worker yet are named in one `WARNING` ("shutdown interrupted: N
+album(s) held were not dispatched (update …)") instead of vanishing. Afterwards the
 timer is released and hands albums to threads or tasks again. A bare `process_update` has no shutdown hook: an album
 still held when the process exits (or its event loop closes) is lost, at most a second after its last part.
 
 **Dispatch.** The album goes through middleware once, as the first part's update. Filters are tried check by check,
 each over every part before the next check (the cheap ones reject a mixed album before `func=` sees a part), a `state=`
-check once (it reads the session, not a part). `admin_only=` therefore asks once per part (at most 10, same chat and
-user); accepted rather than giving filters a "per author" flag. `Context` takes the parts as a fifth positional argument
+check once (it reads the session, not a part). `admin_only=` answers are remembered for the filter checks of one
+dispatch by `(chat_id, user_id)` (a context variable `_admin_answers`, set by `_handle` around the checks only, so the
+handler and other updates never see it): the parts of an album share chat and sender, so an album asks
+`getChatMember` once, and so do two `admin_only=` handlers tried for one update. Nothing is cached across updates
+(DEC-057). `Context` takes the parts as a fifth positional argument
 (default `None`); `ctx.album` is the parts, `[message]` for any other `Message` payload (edited, not collected,
 `collect_albums=False`) and `None` for other kinds. Errors reach `on_error` with the first part's update.
 
 **Tests.** A fake `_album_clock`; `advance` moves it, wakes the timer and waits until no album is due and no hand-over
 is in progress (the condition on `Bot`, a loop of `asyncio.sleep(0)` on `AsyncBot`), then for the albums' threads or
-tasks. No real sleep.
+tasks. No real sleep. The shutdown drain is tested through `run_polling` and through `run_webhook` on both bots, and a
+second cancellation during the drain on `AsyncBot` (`workers=1`, two held albums: the first cancelled, the second
+logged).
 
 **Rejected.** The timer running handlers itself (a slow handler would delay every other album's flush); the last
 `process_update` call waiting out the second and dispatching (a single-threaded web server would never see the next
