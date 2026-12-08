@@ -237,6 +237,49 @@ def test_cancelled_async_download_removes_the_part_file(tmp_path: Path) -> None:
     assert list(tmp_path.iterdir()) == []
 
 
+def test_cancel_during_a_slow_open_leaves_no_part_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The task is cancelled while the worker thread is still inside ``open``: the file it creates afterwards is
+    removed by that thread (review round 1 of DEC-111)."""
+    import builtins
+    import threading
+
+    import tgforge.bot
+    from tgforge import AsyncBot
+
+    entered, release, done = threading.Event(), threading.Event(), threading.Event()
+
+    def slow_open(*args: Any, **kwargs: Any) -> Any:
+        entered.set()
+        release.wait(5)
+        return builtins.open(*args, **kwargs)
+
+    part_open = tgforge.bot._PartFile.open
+
+    def tracked_open(self: Any) -> None:
+        try:
+            part_open(self)
+        finally:
+            done.set()  # after _PartFile.open's own cleanup
+
+    monkeypatch.setattr(tgforge.bot, "open", slow_open, raising=False)
+    monkeypatch.setattr(tgforge.bot._PartFile, "open", tracked_open)
+    target = tmp_path / "photo.jpg"
+
+    async def main() -> None:
+        async with AsyncBot(TOKEN, transport=httpx.MockTransport(FileServer())) as bot:
+            task = asyncio.create_task(bot.download(PHOTO, save_to=target))
+            while not entered.is_set():
+                await asyncio.sleep(0.001)
+            task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await task
+            release.set()
+            assert await asyncio.to_thread(done.wait, 5)
+
+    asyncio.run(main())
+    assert list(tmp_path.iterdir()) == []
+
+
 # --- errors ---------------------------------------------------------------------------------------------------------
 
 

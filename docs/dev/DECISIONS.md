@@ -3970,7 +3970,9 @@ file and leaves an existing file at the path untouched. A missing directory is t
 gets each chunk as it arrives; after a failure it may hold part of the file (it is the caller's object; documented).
 On `AsyncBot` opening, writing, closing and replacing run in `asyncio.to_thread`, except writes into an `io.BytesIO`
 (in memory, so in the loop); the cleanup after a failure runs in the loop, so a cancelled task does not await again
-before removing its `.part` file.
+before removing its `.part` file. A cancelled `await asyncio.to_thread(...)` leaves its thread running, so the
+cleanup may run while a thread is still inside `open` or `commit`: `_PartFile` keeps a `discarded` flag under a
+`threading.Lock`, a late `open` removes the file it just created and a late `commit` does not move it over the path.
 
 **Local Bot API server.** With `base_url=` pointing to one, relative paths download over HTTP as usual. A server
 started with `--local` returns an absolute path on its own disk (`/var/lib/telegram-bot-api/<token>/…`): that is a
