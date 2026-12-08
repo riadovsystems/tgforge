@@ -16,7 +16,6 @@ from typing import Any
 import pytest
 from test_ctx_state import of_kind
 
-import tgforge.dispatcher
 from tgforge.context import Context
 from tgforge.errors import UndecodableUpdate
 from tgforge.testing import AsyncMockBot, Call, MockBot
@@ -94,6 +93,14 @@ def test_feeding_checks_its_arguments(bot: MockBot | AsyncMockBot) -> None:
         run(bot, lambda b: b.feed_message(1))
     with pytest.raises(ValueError, match="chat_type='private', 'group' or 'supergroup', not 'channel'"):
         run(bot, lambda b: b.feed_message("hi", chat_type="channel"))
+    with pytest.raises(ValueError, match=r"chat_id=-5 for a private chat, whose id is the user's \(positive\)"):
+        run(bot, lambda b: b.feed_message("hi", chat_id=-5))
+    with pytest.raises(ValueError, match="user_id=-5 for a private chat"):
+        run(bot, lambda b: b.feed_message("hi", user_id=-5))
+    with pytest.raises(ValueError, match="chat_id=5 for a group, whose id is negative"):
+        run(bot, lambda b: b.feed_message("hi", chat_id=5, chat_type="group"))
+    with pytest.raises(ValueError, match="chat_id=0 for a supergroup"):
+        run(bot, lambda b: b.feed_callback_query("x", chat_id=0, chat_type="supergroup"))
     with pytest.raises(TypeError, match="user_id= as an int, not str"):
         run(bot, lambda b: b.feed_message("hi", user_id="1"))
     with pytest.raises(TypeError, match="chat_id= as an int, not bool"):
@@ -266,25 +273,53 @@ def test_errors_outside_feed_are_handled_as_usual(mock_class: MockClass, caplog:
 # --- albums ------------------------------------------------------------------------------------------------------
 
 
-def album_part(update_id: int, message_id: int) -> dict[str, Any]:
-    message = {"message_id": message_id, "date": 1, "chat": {"id": 1, "type": "private"}, "media_group_id": "g"}
-    return {"update_id": update_id, "message": {**message, "caption": f"part {message_id}"}}
+def photo_part(update_id: int, message_id: int, group: str = "g") -> dict[str, Any]:
+    photo = [{"file_id": f"f{message_id}", "file_unique_id": f"u{message_id}", "width": 90, "height": 90}]
+    message = {"message_id": message_id, "date": 1, "chat": {"id": 1, "type": "private"}, "photo": photo}
+    return {"update_id": update_id, "message": {**message, "media_group_id": group}}
 
 
-def test_a_fed_album_waits_for_the_next_feed(bot: MockBot | AsyncMockBot, monkeypatch: pytest.MonkeyPatch) -> None:
-    now = [1000.0]
-    monkeypatch.setattr(tgforge.dispatcher, "_album_clock", lambda: now[0])
-    albums: list[list[int]] = []
-
+def album_handler(bot: MockBot | AsyncMockBot, albums: list[list[int]]) -> None:
     def handler(message: Message, context: Context[Any]) -> None:
         albums.append([part.message_id for part in context.album or [message]])
 
-    bot.on_message()(of_kind(bot, handler))
+    bot.on_message(content="photo")(of_kind(bot, handler))
+
+
+def test_flush_albums_dispatches_the_held_albums(bot: MockBot | AsyncMockBot) -> None:
+    albums: list[list[int]] = []
+    album_handler(bot, albums)
     threads = threading.active_count()
-    run(bot, lambda b: b.feed_update(album_part(1, 11)))
-    run(bot, lambda b: b.feed_update(album_part(2, 12)))
-    assert albums == []
+    for update_id, message_id in ((1, 12), (2, 11), (3, 13)):  # out of order, as Telegram may deliver them
+        run(bot, lambda b, u=update_id, m=message_id: b.feed_update(photo_part(u, m)))
+    run(bot, lambda b: b.feed_update(photo_part(4, 21, group="h")))
+    assert albums == []  # held, as on a real bot
     assert threading.active_count() == threads  # no timer thread: nothing runs in the background
-    now[0] += 1.5
-    run(bot, lambda b: b.feed_message("next"))
-    assert albums == [[11, 12], [1]]
+    assert run(bot, lambda b: b.flush_albums()) is None
+    assert albums == [[11, 12, 13], [21]]
+    run(bot, lambda b: b.flush_albums())  # nothing held: nothing happens
+    assert len(albums) == 2
+
+
+def test_an_album_of_ten_is_dispatched_by_its_tenth_part(bot: MockBot | AsyncMockBot) -> None:
+    albums: list[list[int]] = []
+    album_handler(bot, albums)
+    for index in range(10):
+        run(bot, lambda b, i=index: b.feed_update(photo_part(i + 1, i + 1)))
+    assert albums == [list(range(1, 11))]
+
+
+def test_flush_albums_raises_a_handler_error(bot: MockBot | AsyncMockBot) -> None:
+    def broken(message: Message) -> None:
+        raise LookupError("bad album")
+
+    bot.on_message(content="photo")(of_kind(bot, broken))
+    run(bot, lambda b: b.feed_update(photo_part(1, 1)))
+    run(bot, lambda b: b.feed_update(photo_part(2, 2)))
+    with pytest.raises(LookupError, match="bad album"):
+        run(bot, lambda b: b.flush_albums())
+    errors: list[Exception] = []
+    bot.on_error(of_kind(bot, lambda error, update: errors.append(error)))
+    run(bot, lambda b: b.feed_update(photo_part(3, 3)))
+    run(bot, lambda b: b.flush_albums())
+    assert [type(error) for error in errors] == [LookupError]

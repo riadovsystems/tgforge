@@ -383,14 +383,15 @@ def test_readme_examples_run(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, ca
 
 def test_readme_has_the_testing_examples() -> None:
     code = "\n".join(blocks())
-    for name in ("MockBot()", "AsyncMockBot()", ".feed_message(", ".feed_callback_query(", "bot.calls", ".set_error("):
+    names = (".feed_message(", ".feed_callback_query(", ".flush_albums(", "bot.calls", ".set_error(")
+    for name in ("MockBot()", "AsyncMockBot()", *names):
         assert name in code, name
 
 
 def run_tests(namespace: dict[str, Any]) -> None:
     """Runs the ``test_*`` functions of the README's "Testing" section (``async def`` ones in their own loop)."""
     tests = {name: value for name, value in namespace.items() if name.startswith("test_") and callable(value)}
-    assert sorted(tests) == ["test_blocked_user", "test_cancel_button", "test_order_dialog"]
+    assert sorted(tests) == ["test_blocked_user", "test_cancel_button", "test_order_dialog", "test_receipt_album"]
     for test in tests.values():
         result = test()
         if inspect.iscoroutine(result):

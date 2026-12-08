@@ -32,11 +32,12 @@ Not imported by ``import tgforge``: ``from tgforge.testing import MockBot``.
 from __future__ import annotations
 
 import collections
+import contextlib
 import contextvars
 import re
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Generator
 from typing import Any, Final, Literal, NamedTuple, NoReturn, cast
 
 import httpx
@@ -242,12 +243,23 @@ def _fed_chat(
             "feed a channel post with feed_update()"
         )
     if chat_type == "private":
-        chat: dict[str, object] = {"id": user_id if chat_id is None else chat_id, "type": "private"}
-        chat["first_name"] = first_name
+        private_id = user_id if chat_id is None else chat_id
+        if private_id <= 0:
+            given = "user_id" if chat_id is None else "chat_id"
+            raise ValueError(
+                f"{function}() got {given}={private_id} for a private chat, whose id is the user's (positive); "
+                "pass chat_type='group' or 'supergroup' for a negative chat id"
+            )
+        chat: dict[str, object] = {"id": private_id, "type": "private", "first_name": first_name}
         if username is not None:
             chat["username"] = username
         return chat
     default_id, title = _GROUP_CHATS[chat_type]
+    if chat_id is not None and chat_id >= 0:
+        raise ValueError(
+            f"{function}() got chat_id={chat_id} for a {chat_type}, whose id is negative "
+            f"(e.g. {default_id}); a positive id is a private chat"
+        )
     return {"id": default_id if chat_id is None else chat_id, "type": chat_type, "title": title}
 
 
@@ -271,8 +283,16 @@ def _text_fields(text: str) -> dict[str, object]:
     return fields
 
 
-def _raise_fed(errors: list[Exception]) -> None:
-    """Raise the first error a ``feed_*`` call collected (DEC-126)."""
+@contextlib.contextmanager
+def _feeding() -> Generator[None]:
+    """The scope of a ``feed_*`` / ``flush_albums`` call: errors no error handler takes are collected, and the first
+    one is raised when the dispatch is over (DEC-126)."""
+    errors: list[Exception] = []
+    token = _fed_errors.set(errors)
+    try:
+        yield
+    finally:
+        _fed_errors.reset(token)
     if errors:
         raise errors[0]
 
@@ -496,7 +516,8 @@ class MockBot(_MockCore, Bot):
     ``Message`` for one that sends or edits a message (the chat and the text or caption from the params, an
     increasing ``message_id``), a ``MessageId`` for ``copy_message``, the bot user ``MockBot`` for ``get_me()``;
     any other method raises ``LookupError`` until an answer is set. Updates reach the handlers through
-    :meth:`feed_message`, :meth:`feed_callback_query` and :meth:`feed_update`::
+    :meth:`feed_message`, :meth:`feed_callback_query` and :meth:`feed_update`, held albums through
+    :meth:`flush_albums`::
 
         bot = MockBot()
         bot.send_message("Hi", chat_id=42)
@@ -599,15 +620,25 @@ class MockBot(_MockCore, Bot):
         Unlike ``process_update``, an exception no error handler takes is raised out of here, so a failing handler
         fails the test; a body that cannot be decoded raises its :class:`~tgforge.errors.UndecodableUpdate` the same
         way. An album part is held (``collect_albums=True``): its album is dispatched by the ``feed_*`` call that
-        brings its tenth part, or by the first ``feed_*`` call after its second is up; nothing runs in the background.
+        brings its tenth part, or by :meth:`flush_albums`; nothing runs in the background.
         """
-        errors: list[Exception] = []
-        token = _fed_errors.set(errors)
-        try:
+        with _feeding():
             self.process_update(data)
-        finally:
-            _fed_errors.reset(token)
-        _raise_fed(errors)
+
+    def flush_albums(self) -> None:
+        """Dispatch every album held now, oldest first, in the calling thread (DEC-126).
+
+        Fed album parts (``collect_albums=True``) wait like on a real bot, where an album goes to the handler 1 s
+        after its last part; this stands for that second passing. Each album reaches the handler once, as its first
+        part with ``context.album`` holding the parts in order; errors are raised as by :meth:`feed_update`::
+
+            for part in parts:
+                bot.feed_update(part)
+            bot.flush_albums()
+        """
+        with _feeding():
+            for parts in self._albums.drain():
+                self._dispatch_parts(parts)
 
     def _report(self, error: Exception, update: Update | None, slot: Any = None, source: str | None = None) -> None:
         errors = _fed_errors.get()
@@ -617,7 +648,7 @@ class MockBot(_MockCore, Bot):
         super()._report(error, update, slot, source)
 
     def _ensure_album_timer(self) -> None:
-        if _fed_errors.get() is None:  # a fed album waits for the next feed_* call (DEC-126)
+        if _fed_errors.get() is None:  # a fed album waits for flush_albums() or its tenth part (DEC-126)
             super()._ensure_album_timer()
 
     def _call(self, method: str, params: dict[str, Any], return_type: Any) -> Any:
@@ -714,13 +745,14 @@ class AsyncMockBot(_MockCore, AsyncBot):
 
     async def feed_update(self, data: bytes | bytearray | str | dict[str, Any] | Update, /) -> None:
         """:meth:`MockBot.feed_update`, awaited: dispatched in the calling task (DEC-126)."""
-        errors: list[Exception] = []
-        token = _fed_errors.set(errors)
-        try:
+        with _feeding():
             await self.process_update(data)
-        finally:
-            _fed_errors.reset(token)
-        _raise_fed(errors)
+
+    async def flush_albums(self) -> None:
+        """:meth:`MockBot.flush_albums`, awaited: every album held is dispatched in the calling task (DEC-126)."""
+        with _feeding():
+            for parts in self._albums.drain():
+                await self._dispatch_parts(parts)
 
     async def _report(
         self, error: Exception, update: Update | None, slot: Any = None, source: str | None = None
@@ -732,7 +764,7 @@ class AsyncMockBot(_MockCore, AsyncBot):
         await super()._report(error, update, slot, source)
 
     def _ensure_album_timer(self) -> None:
-        if _fed_errors.get() is None:  # a fed album waits for the next feed_* call (DEC-126)
+        if _fed_errors.get() is None:  # a fed album waits for flush_albums() or its tenth part (DEC-126)
             super()._ensure_album_timer()
 
     async def _call(self, method: str, params: dict[str, Any], return_type: Any) -> Any:

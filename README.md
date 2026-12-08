@@ -753,8 +753,9 @@ user `MockBot` for `get_me()`); `bot.set_answer(method, result)` and `bot.set_er
 `bot.feed_message(text, user_id=…)`, `bot.feed_callback_query(data, user_id=…)` and `bot.feed_update(data)` hand
 it an update as Telegram would send it (a leading `/command` is a command): it goes through middleware, filters,
 handlers and the conveniences, and the call returns when the handler is done. A handler that raises makes `feed_*`
-raise, so the test fails, unless an `on_error` handler takes the error. Write the handlers in a function that takes
-the bot, and give it a `MockBot` in tests:
+raise, so the test fails, unless an `on_error` handler takes the error. Album parts are held as on a real bot, where
+the album goes to the handler a second after its last part; `bot.flush_albums()` stands for that second and
+dispatches every album held. Write the handlers in a function that takes the bot, and give it a `MockBot` in tests:
 
 ```python
 from tgforge import Bot
@@ -796,6 +797,23 @@ def test_blocked_user() -> None:
         pass  # no on_error handler: the error leaves feed_message
     else:
         raise AssertionError("BotBlocked was not raised")
+
+
+def test_receipt_album() -> None:
+    bot = MockBot()
+
+    @bot.on_message(content="photo")
+    def receipts(message: Message, context: Context[Bot]) -> None:
+        bot.reply_to(message, f"Got {len(context.album or [message])} receipts")
+
+    for message_id in (101, 102, 103):
+        photo = {"file_id": f"photo-{message_id}", "file_unique_id": f"u{message_id}", "width": 640, "height": 480}
+        chat = {"id": USER_ID, "type": "private"}
+        part = {"message_id": message_id, "date": 1, "chat": chat, "media_group_id": "r1", "photo": [photo]}
+        bot.feed_update({"update_id": message_id, "message": part})
+    assert bot.calls == []  # the parts are held
+    bot.flush_albums()
+    assert [call.params["text"] for call in bot.calls] == ["Got 3 receipts"]
 ```
 
 `AsyncMockBot` is the same for `AsyncBot`, its `feed_*` awaited:

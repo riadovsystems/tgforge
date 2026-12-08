@@ -4524,13 +4524,16 @@ Stage 8 item "`MockBot`: feeding updates" (DEC-115).
 
 **Shape.** `feed_message(text, *, user_id=42, chat_id=None, chat_type="private", first_name="User", username=None)`,
 `feed_callback_query(data, *, message=None, user_id=42, chat_id=None, chat_type="private", first_name="User",
-username=None)` and `feed_update(data, /)` on `MockBot`, the same awaited on `AsyncMockBot`; all return `None`, like
-`process_update` (DEC-064): a test reads what happened from `bot.calls`. `text` / `data` are required and positional,
-the rest keyword-only (DEC-051). `chat_type` is `Literal["private", "group", "supergroup"]` (a private alias): a
-channel post has no author and is a `channel_post` update, fed with `feed_update`; any other value is a `ValueError`
-saying so. Wrong argument types (`text` / `data` not a `str`, a `bool` or non-`int` id, `message=` not a `Message`)
-are `TypeError`s naming the argument, before anything is dispatched; an empty text is a `ValueError` (Telegram never
-sends one, and `text=""` is rejected by the filter, DEC-055).
+username=None)`, `feed_update(data, /)` and `flush_albums()` on `MockBot`, the same awaited on `AsyncMockBot`; all
+return `None`, like `process_update` (DEC-064): a test reads what happened from `bot.calls`. `text` / `data` are
+required and positional, the rest keyword-only (DEC-051). `chat_type` is `Literal["private", "group",
+"supergroup"]` (a private alias): a channel post has no author and is a `channel_post` update, fed with
+`feed_update`; any other value is a `ValueError` saying so. Wrong argument types (`text` / `data` not a `str`, a
+`bool` or non-`int` id, `message=` not a `Message`) are `TypeError`s naming the argument, before anything is
+dispatched; an empty text is a `ValueError` (Telegram never sends one, and `text=""` is rejected by the filter,
+DEC-055). A chat id whose sign contradicts `chat_type` is a `ValueError` too: a private chat's id is the user's,
+positive (`chat_id=`, or `user_id` when it stands for the chat), a group's or supergroup's negative; such an update
+would be a test passing on a chat Telegram never sends.
 
 **Synthesized updates** are built as plain JSON and handed to `process_update` as a `dict`, so they go through the one
 decoding path of polled and webhook updates (DEC-064) and a malformed synthesized update could never pass silently.
@@ -4557,11 +4560,16 @@ error goes there as usual, and an error handler's own exception is logged as usu
 directly on a mock bot behaves as on a real one (contained, logged). Raising from `_report` directly was rejected: it
 would skip the auto-answer and could leave the dispatch half-done.
 
-**Albums and the timer.** While a `feed_*` call runs, the mock bots do not start the album timer (thread or task,
-DEC-109): nothing a test fed runs in the background. A held album is dispatched in the caller's thread / task by the
-`feed_*` call that brings its tenth part, or by the first `feed_*` call after its second is up on the album clock
-(`_collect` dispatches overdue albums first, DEC-109); tests move that clock as the album tests do. Throttling
-(DEC-114) needs nothing: it runs in the dispatch, on its own clock.
+**Albums: `flush_albums()` is the item's "injectable clock".** While a `feed_*` call runs, the mock bots do not start
+the album timer (thread or task, DEC-109): nothing a test fed runs in the background. Album parts are held as on a
+real bot; a held album is dispatched in the caller's thread / task by the `feed_*` call that brings its tenth part, or
+by `bot.flush_albums()`, which takes every album held (`_Albums.drain()`, oldest first) and dispatches each as its
+first part's update with `context.album` in `message_id` order (DEC-089), errors collected and raised as by `feed_*`.
+On a real bot the album goes to the handler one second after its last part; `flush_albums()` stands for that second
+passing. It is the flat form of a test-driven clock: a clock the test moves (`bot.advance(1)`, or a `clock=` option)
+would expose DEC-109's timing to every test, need a further `feed_*` or a hand-over to dispatch the due album, and add
+a second time source beside the module's `_album_clock`; what a test wants to say is only "the album is complete
+now". Throttling (DEC-114) needs nothing: it runs in the dispatch, on its own clock.
 
 **A default-answer fix.** The auto-answer calls `_call("answerCallbackQuery", …, bool)` (DEC-103), not the generated
 method with `Literal[True]`, so DEC-125's defaults gave it a `LookupError` and a logged warning; `bool` now also
@@ -4572,6 +4580,6 @@ bot, given a `MockBot` / `AsyncMockBot` in `test_*` functions; `tests/test_readm
 blocks run (async ones in their own loop).
 
 **Rejected.** Returning the built `Update` from `feed_*` (a second way to read results besides `bot.calls`, and
-`feed_update(b"{")` would have none); building `Update` structs directly (skips the real decoding); a fake album clock
-on the mock bot (a second clock beside DEC-109's; not needed for the stated contract); keeping the album timer
-(handlers would run in another thread after `feed_*` returned, their errors logged rather than raised).
+`feed_update(b"{")` would have none); building `Update` structs directly (skips the real decoding); a clock on the mock
+bot moved by the test (above: `flush_albums()` says the same in one call); keeping the album timer (handlers would run
+in another thread after `feed_*` returned, their errors logged rather than raised).

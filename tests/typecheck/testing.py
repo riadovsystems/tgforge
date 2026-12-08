@@ -50,3 +50,5 @@ async def feeding(message: Message) -> None:
     assert_type(await async_bot.feed_message("/start", user_id=1), None)
     assert_type(await async_bot.feed_callback_query("order:42", user_id=1), None)
     assert_type(await async_bot.feed_update(b"{}"), None)
+    assert_type(bot.flush_albums(), None)
+    assert_type(await async_bot.flush_albums(), None)
