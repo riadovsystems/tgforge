@@ -108,7 +108,7 @@ Filters (all given ones must pass; a list means any of its values):
 - `admin_only=` — `True`: only the chat's creator and administrators, by a `getChatMember` call per check (not cached);
   a message sent on behalf of the chat itself counts as theirs, a private chat never matches, and a `getChatMember`
   error propagates; `False` is the same as leaving it out.
-- `func=` — A callable taking the `Message` (never `context`); the handler runs only if it returns a true value.
+- `func=` — A callable taking the handler's payload (never `context`); the handler runs only if it returns a true value.
 - `throttle=` — Seconds (a positive number): the handler runs at most once per that many seconds for each user in each
   chat.
 - `data=` — The callback data of the button, matched exactly; a query without data (a game) never matches.

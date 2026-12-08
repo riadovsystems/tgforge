@@ -2607,8 +2607,8 @@ def _decorator_doc(kind: UpdateKindPlan, description: str, filters: list[str], *
             "(DEC-057)."
         )
     lines += [
-        f"- func: Optional. A callable taking the ``{kind.payload}`` (never ``context``); the handler runs only if it "
-        f"returns a true value. It is {func}, and runs after the other filters.",
+        "- func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it "
+        f"returns a true value. Here it takes the ``{kind.payload}``; it is {func}, and runs after the other filters.",
     ]
     if "throttle" in filters:
         lines.append(

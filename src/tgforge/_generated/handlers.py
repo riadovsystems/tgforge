@@ -349,9 +349,9 @@ class Handlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``Message`` (never ``context``); the handler runs only if it returns a
-          true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs
-          after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``Message``; it is a plain ``def`` (an ``async def`` is rejected: its
+          result would always be true), and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -413,9 +413,9 @@ class Handlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``Message`` (never ``context``); the handler runs only if it returns a
-          true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs
-          after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``Message``; it is a plain ``def`` (an ``async def`` is rejected: its
+          result would always be true), and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -476,9 +476,9 @@ class Handlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``Message`` (never ``context``); the handler runs only if it returns a
-          true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs
-          after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``Message``; it is a plain ``def`` (an ``async def`` is rejected: its
+          result would always be true), and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -540,9 +540,9 @@ class Handlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``Message`` (never ``context``); the handler runs only if it returns a
-          true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs
-          after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``Message``; it is a plain ``def`` (an ``async def`` is rejected: its
+          result would always be true), and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -584,9 +584,9 @@ class Handlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``BusinessConnection`` (never ``context``); the handler runs only if it
-          returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
-          and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``BusinessConnection``; it is a plain ``def`` (an ``async def`` is
+          rejected: its result would always be true), and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -635,9 +635,9 @@ class Handlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``Message`` (never ``context``); the handler runs only if it returns a
-          true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs
-          after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``Message``; it is a plain ``def`` (an ``async def`` is rejected: its
+          result would always be true), and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -698,9 +698,9 @@ class Handlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``Message`` (never ``context``); the handler runs only if it returns a
-          true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs
-          after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``Message``; it is a plain ``def`` (an ``async def`` is rejected: its
+          result would always be true), and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -740,9 +740,9 @@ class Handlers:
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``BusinessMessagesDeleted`` (never ``context``); the handler runs only
-          if it returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be
-          true), and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``BusinessMessagesDeleted``; it is a plain ``def`` (an ``async def``
+          is rejected: its result would always be true), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -789,9 +789,9 @@ class Handlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``Message`` (never ``context``); the handler runs only if it returns a
-          true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs
-          after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``Message``; it is a plain ``def`` (an ``async def`` is rejected: its
+          result would always be true), and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -837,9 +837,9 @@ class Handlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``MessageReactionUpdated`` (never ``context``); the handler runs only if
-          it returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be
-          true), and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``MessageReactionUpdated``; it is a plain ``def`` (an ``async def`` is
+          rejected: its result would always be true), and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -869,9 +869,9 @@ class Handlers:
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``MessageReactionCountUpdated`` (never ``context``); the handler runs
-          only if it returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always
-          be true), and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``MessageReactionCountUpdated``; it is a plain ``def`` (an ``async
+          def`` is rejected: its result would always be true), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -901,9 +901,9 @@ class Handlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``InlineQuery`` (never ``context``); the handler runs only if it returns
-          a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs
-          after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``InlineQuery``; it is a plain ``def`` (an ``async def`` is rejected:
+          its result would always be true), and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -936,9 +936,9 @@ class Handlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``ChosenInlineResult`` (never ``context``); the handler runs only if it
-          returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
-          and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``ChosenInlineResult``; it is a plain ``def`` (an ``async def`` is
+          rejected: its result would always be true), and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -980,9 +980,9 @@ class Handlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``CallbackQuery`` (never ``context``); the handler runs only if it
-          returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
-          and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``CallbackQuery``; it is a plain ``def`` (an ``async def`` is
+          rejected: its result would always be true), and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -1025,9 +1025,9 @@ class Handlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``WidgetQuery`` (never ``context``); the handler runs only if it returns
-          a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs
-          after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``WidgetQuery``; it is a plain ``def`` (an ``async def`` is rejected:
+          its result would always be true), and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -1058,9 +1058,9 @@ class Handlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``SharedWidgetQuery`` (never ``context``); the handler runs only if it
-          returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
-          and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``SharedWidgetQuery``; it is a plain ``def`` (an ``async def`` is
+          rejected: its result would always be true), and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -1091,9 +1091,9 @@ class Handlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``ShippingQuery`` (never ``context``); the handler runs only if it
-          returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
-          and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``ShippingQuery``; it is a plain ``def`` (an ``async def`` is
+          rejected: its result would always be true), and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -1124,9 +1124,9 @@ class Handlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``PreCheckoutQuery`` (never ``context``); the handler runs only if it
-          returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
-          and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``PreCheckoutQuery``; it is a plain ``def`` (an ``async def`` is
+          rejected: its result would always be true), and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -1157,9 +1157,9 @@ class Handlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``PaidMediaPurchased`` (never ``context``); the handler runs only if it
-          returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
-          and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``PaidMediaPurchased``; it is a plain ``def`` (an ``async def`` is
+          rejected: its result would always be true), and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -1180,9 +1180,9 @@ class Handlers:
         ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
-        - func: Optional. A callable taking the ``Poll`` (never ``context``); the handler runs only if it returns a true
-          value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs after
-          the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``Poll``; it is a plain ``def`` (an ``async def`` is rejected: its
+          result would always be true), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1210,9 +1210,9 @@ class Handlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``PollAnswer`` (never ``context``); the handler runs only if it returns
-          a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true), and runs
-          after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``PollAnswer``; it is a plain ``def`` (an ``async def`` is rejected:
+          its result would always be true), and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -1246,9 +1246,9 @@ class Handlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``ChatMemberUpdated`` (never ``context``); the handler runs only if it
-          returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
-          and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``ChatMemberUpdated``; it is a plain ``def`` (an ``async def`` is
+          rejected: its result would always be true), and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -1283,9 +1283,9 @@ class Handlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``ChatMemberUpdated`` (never ``context``); the handler runs only if it
-          returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
-          and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``ChatMemberUpdated``; it is a plain ``def`` (an ``async def`` is
+          rejected: its result would always be true), and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -1319,9 +1319,9 @@ class Handlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``ChatJoinRequest`` (never ``context``); the handler runs only if it
-          returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
-          and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``ChatJoinRequest``; it is a plain ``def`` (an ``async def`` is
+          rejected: its result would always be true), and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -1349,9 +1349,9 @@ class Handlers:
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``ChatBoostUpdated`` (never ``context``); the handler runs only if it
-          returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
-          and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``ChatBoostUpdated``; it is a plain ``def`` (an ``async def`` is
+          rejected: its result would always be true), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1376,9 +1376,9 @@ class Handlers:
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``ChatBoostRemoved`` (never ``context``); the handler runs only if it
-          returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
-          and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``ChatBoostRemoved``; it is a plain ``def`` (an ``async def`` is
+          rejected: its result would always be true), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1406,9 +1406,9 @@ class Handlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``ManagedBotUpdated`` (never ``context``); the handler runs only if it
-          returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be true),
-          and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``ManagedBotUpdated``; it is a plain ``def`` (an ``async def`` is
+          rejected: its result would always be true), and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -1438,9 +1438,9 @@ class Handlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``BotSubscriptionUpdated`` (never ``context``); the handler runs only if
-          it returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be
-          true), and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``BotSubscriptionUpdated``; it is a plain ``def`` (an ``async def`` is
+          rejected: its result would always be true), and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -1469,9 +1469,9 @@ class Handlers:
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``MessageGenerationStopped`` (never ``context``); the handler runs only
-          if it returns a true value. It is a plain ``def`` (an ``async def`` is rejected: its result would always be
-          true), and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``MessageGenerationStopped``; it is a plain ``def`` (an ``async def``
+          is rejected: its result would always be true), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1533,8 +1533,9 @@ class AsyncHandlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``Message`` (never ``context``); the handler runs only if it returns a
-          true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``Message``; it is a ``def`` or an ``async def`` (awaited), and runs
+          after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -1596,8 +1597,9 @@ class AsyncHandlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``Message`` (never ``context``); the handler runs only if it returns a
-          true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``Message``; it is a ``def`` or an ``async def`` (awaited), and runs
+          after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -1658,8 +1660,9 @@ class AsyncHandlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``Message`` (never ``context``); the handler runs only if it returns a
-          true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``Message``; it is a ``def`` or an ``async def`` (awaited), and runs
+          after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -1721,8 +1724,9 @@ class AsyncHandlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``Message`` (never ``context``); the handler runs only if it returns a
-          true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``Message``; it is a ``def`` or an ``async def`` (awaited), and runs
+          after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -1764,8 +1768,9 @@ class AsyncHandlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``BusinessConnection`` (never ``context``); the handler runs only if it
-          returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``BusinessConnection``; it is a ``def`` or an ``async def`` (awaited),
+          and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -1814,8 +1819,9 @@ class AsyncHandlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``Message`` (never ``context``); the handler runs only if it returns a
-          true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``Message``; it is a ``def`` or an ``async def`` (awaited), and runs
+          after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -1876,8 +1882,9 @@ class AsyncHandlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``Message`` (never ``context``); the handler runs only if it returns a
-          true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``Message``; it is a ``def`` or an ``async def`` (awaited), and runs
+          after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -1917,8 +1924,9 @@ class AsyncHandlers:
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``BusinessMessagesDeleted`` (never ``context``); the handler runs only
-          if it returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``BusinessMessagesDeleted``; it is a ``def`` or an ``async def``
+          (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -1965,8 +1973,9 @@ class AsyncHandlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``Message`` (never ``context``); the handler runs only if it returns a
-          true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``Message``; it is a ``def`` or an ``async def`` (awaited), and runs
+          after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -2012,8 +2021,9 @@ class AsyncHandlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``MessageReactionUpdated`` (never ``context``); the handler runs only if
-          it returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``MessageReactionUpdated``; it is a ``def`` or an ``async def``
+          (awaited), and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -2043,9 +2053,9 @@ class AsyncHandlers:
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``MessageReactionCountUpdated`` (never ``context``); the handler runs
-          only if it returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other
-          filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``MessageReactionCountUpdated``; it is a ``def`` or an ``async def``
+          (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -2075,8 +2085,9 @@ class AsyncHandlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``InlineQuery`` (never ``context``); the handler runs only if it returns
-          a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``InlineQuery``; it is a ``def`` or an ``async def`` (awaited), and
+          runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -2109,8 +2120,9 @@ class AsyncHandlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``ChosenInlineResult`` (never ``context``); the handler runs only if it
-          returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``ChosenInlineResult``; it is a ``def`` or an ``async def`` (awaited),
+          and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -2152,8 +2164,9 @@ class AsyncHandlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``CallbackQuery`` (never ``context``); the handler runs only if it
-          returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``CallbackQuery``; it is a ``def`` or an ``async def`` (awaited), and
+          runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -2196,8 +2209,9 @@ class AsyncHandlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``WidgetQuery`` (never ``context``); the handler runs only if it returns
-          a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``WidgetQuery``; it is a ``def`` or an ``async def`` (awaited), and
+          runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -2228,8 +2242,9 @@ class AsyncHandlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``SharedWidgetQuery`` (never ``context``); the handler runs only if it
-          returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``SharedWidgetQuery``; it is a ``def`` or an ``async def`` (awaited),
+          and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -2260,8 +2275,9 @@ class AsyncHandlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``ShippingQuery`` (never ``context``); the handler runs only if it
-          returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``ShippingQuery``; it is a ``def`` or an ``async def`` (awaited), and
+          runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -2292,8 +2308,9 @@ class AsyncHandlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``PreCheckoutQuery`` (never ``context``); the handler runs only if it
-          returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``PreCheckoutQuery``; it is a ``def`` or an ``async def`` (awaited),
+          and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -2324,8 +2341,9 @@ class AsyncHandlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``PaidMediaPurchased`` (never ``context``); the handler runs only if it
-          returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``PaidMediaPurchased``; it is a ``def`` or an ``async def`` (awaited),
+          and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -2348,8 +2366,9 @@ class AsyncHandlers:
         ``TypeError`` here, not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
-        - func: Optional. A callable taking the ``Poll`` (never ``context``); the handler runs only if it returns a true
-          value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``Poll``; it is a ``def`` or an ``async def`` (awaited), and runs
+          after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -2377,8 +2396,9 @@ class AsyncHandlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``PollAnswer`` (never ``context``); the handler runs only if it returns
-          a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``PollAnswer``; it is a ``def`` or an ``async def`` (awaited), and
+          runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -2412,8 +2432,9 @@ class AsyncHandlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``ChatMemberUpdated`` (never ``context``); the handler runs only if it
-          returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``ChatMemberUpdated``; it is a ``def`` or an ``async def`` (awaited),
+          and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -2448,8 +2469,9 @@ class AsyncHandlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``ChatMemberUpdated`` (never ``context``); the handler runs only if it
-          returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``ChatMemberUpdated``; it is a ``def`` or an ``async def`` (awaited),
+          and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -2483,8 +2505,9 @@ class AsyncHandlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``ChatJoinRequest`` (never ``context``); the handler runs only if it
-          returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``ChatJoinRequest``; it is a ``def`` or an ``async def`` (awaited),
+          and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -2512,8 +2535,9 @@ class AsyncHandlers:
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``ChatBoostUpdated`` (never ``context``); the handler runs only if it
-          returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``ChatBoostUpdated``; it is a ``def`` or an ``async def`` (awaited),
+          and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -2538,8 +2562,9 @@ class AsyncHandlers:
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``ChatBoostRemoved`` (never ``context``); the handler runs only if it
-          returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``ChatBoostRemoved``; it is a ``def`` or an ``async def`` (awaited),
+          and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -2567,8 +2592,9 @@ class AsyncHandlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``ManagedBotUpdated`` (never ``context``); the handler runs only if it
-          returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``ManagedBotUpdated``; it is a ``def`` or an ``async def`` (awaited),
+          and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -2598,8 +2624,9 @@ class AsyncHandlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``BotSubscriptionUpdated`` (never ``context``); the handler runs only if
-          it returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``BotSubscriptionUpdated``; it is a ``def`` or an ``async def``
+          (awaited), and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -2628,8 +2655,9 @@ class AsyncHandlers:
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``MessageGenerationStopped`` (never ``context``); the handler runs only
-          if it returns a true value. It is a ``def`` or an ``async def`` (awaited), and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``MessageGenerationStopped``; it is a ``def`` or an ``async def``
+          (awaited), and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -2693,9 +2721,9 @@ class RouterHandlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``Message`` (never ``context``); the handler runs only if it returns a
-          true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
-          ``AsyncBot``, and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``Message``; it is a plain ``def``, or also an ``async def`` (awaited)
+          when the router is included into ``AsyncBot``, and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -2758,9 +2786,9 @@ class RouterHandlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``Message`` (never ``context``); the handler runs only if it returns a
-          true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
-          ``AsyncBot``, and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``Message``; it is a plain ``def``, or also an ``async def`` (awaited)
+          when the router is included into ``AsyncBot``, and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -2822,9 +2850,9 @@ class RouterHandlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``Message`` (never ``context``); the handler runs only if it returns a
-          true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
-          ``AsyncBot``, and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``Message``; it is a plain ``def``, or also an ``async def`` (awaited)
+          when the router is included into ``AsyncBot``, and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -2887,9 +2915,9 @@ class RouterHandlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``Message`` (never ``context``); the handler runs only if it returns a
-          true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
-          ``AsyncBot``, and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``Message``; it is a plain ``def``, or also an ``async def`` (awaited)
+          when the router is included into ``AsyncBot``, and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -2932,9 +2960,9 @@ class RouterHandlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``BusinessConnection`` (never ``context``); the handler runs only if it
-          returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
-          into ``AsyncBot``, and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``BusinessConnection``; it is a plain ``def``, or also an ``async
+          def`` (awaited) when the router is included into ``AsyncBot``, and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -2984,9 +3012,9 @@ class RouterHandlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``Message`` (never ``context``); the handler runs only if it returns a
-          true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
-          ``AsyncBot``, and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``Message``; it is a plain ``def``, or also an ``async def`` (awaited)
+          when the router is included into ``AsyncBot``, and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -3048,9 +3076,9 @@ class RouterHandlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``Message`` (never ``context``); the handler runs only if it returns a
-          true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
-          ``AsyncBot``, and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``Message``; it is a plain ``def``, or also an ``async def`` (awaited)
+          when the router is included into ``AsyncBot``, and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -3090,9 +3118,9 @@ class RouterHandlers:
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``BusinessMessagesDeleted`` (never ``context``); the handler runs only
-          if it returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is
-          included into ``AsyncBot``, and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``BusinessMessagesDeleted``; it is a plain ``def``, or also an ``async
+          def`` (awaited) when the router is included into ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -3140,9 +3168,9 @@ class RouterHandlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``Message`` (never ``context``); the handler runs only if it returns a
-          true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
-          ``AsyncBot``, and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``Message``; it is a plain ``def``, or also an ``async def`` (awaited)
+          when the router is included into ``AsyncBot``, and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -3189,9 +3217,9 @@ class RouterHandlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``MessageReactionUpdated`` (never ``context``); the handler runs only if
-          it returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
-          into ``AsyncBot``, and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``MessageReactionUpdated``; it is a plain ``def``, or also an ``async
+          def`` (awaited) when the router is included into ``AsyncBot``, and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -3222,9 +3250,9 @@ class RouterHandlers:
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``MessageReactionCountUpdated`` (never ``context``); the handler runs
-          only if it returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is
-          included into ``AsyncBot``, and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``MessageReactionCountUpdated``; it is a plain ``def``, or also an
+          ``async def`` (awaited) when the router is included into ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -3255,9 +3283,9 @@ class RouterHandlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``InlineQuery`` (never ``context``); the handler runs only if it returns
-          a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
-          ``AsyncBot``, and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``InlineQuery``; it is a plain ``def``, or also an ``async def``
+          (awaited) when the router is included into ``AsyncBot``, and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -3291,9 +3319,9 @@ class RouterHandlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``ChosenInlineResult`` (never ``context``); the handler runs only if it
-          returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
-          into ``AsyncBot``, and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``ChosenInlineResult``; it is a plain ``def``, or also an ``async
+          def`` (awaited) when the router is included into ``AsyncBot``, and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -3336,9 +3364,9 @@ class RouterHandlers:
         - admin_only: Optional. ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per
           check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never
           matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out (DEC-057).
-        - func: Optional. A callable taking the ``CallbackQuery`` (never ``context``); the handler runs only if it
-          returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
-          into ``AsyncBot``, and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``CallbackQuery``; it is a plain ``def``, or also an ``async def``
+          (awaited) when the router is included into ``AsyncBot``, and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -3382,9 +3410,9 @@ class RouterHandlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``WidgetQuery`` (never ``context``); the handler runs only if it returns
-          a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
-          ``AsyncBot``, and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``WidgetQuery``; it is a plain ``def``, or also an ``async def``
+          (awaited) when the router is included into ``AsyncBot``, and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -3416,9 +3444,9 @@ class RouterHandlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``SharedWidgetQuery`` (never ``context``); the handler runs only if it
-          returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
-          into ``AsyncBot``, and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``SharedWidgetQuery``; it is a plain ``def``, or also an ``async def``
+          (awaited) when the router is included into ``AsyncBot``, and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -3450,9 +3478,9 @@ class RouterHandlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``ShippingQuery`` (never ``context``); the handler runs only if it
-          returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
-          into ``AsyncBot``, and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``ShippingQuery``; it is a plain ``def``, or also an ``async def``
+          (awaited) when the router is included into ``AsyncBot``, and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -3484,9 +3512,9 @@ class RouterHandlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``PreCheckoutQuery`` (never ``context``); the handler runs only if it
-          returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
-          into ``AsyncBot``, and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``PreCheckoutQuery``; it is a plain ``def``, or also an ``async def``
+          (awaited) when the router is included into ``AsyncBot``, and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -3518,9 +3546,9 @@ class RouterHandlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``PaidMediaPurchased`` (never ``context``); the handler runs only if it
-          returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
-          into ``AsyncBot``, and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``PaidMediaPurchased``; it is a plain ``def``, or also an ``async
+          def`` (awaited) when the router is included into ``AsyncBot``, and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -3542,9 +3570,9 @@ class RouterHandlers:
         included (DEC-058), not when an update arrives.
 
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
-        - func: Optional. A callable taking the ``Poll`` (never ``context``); the handler runs only if it returns a true
-          value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
-          ``AsyncBot``, and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``Poll``; it is a plain ``def``, or also an ``async def`` (awaited)
+          when the router is included into ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -3573,9 +3601,9 @@ class RouterHandlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``PollAnswer`` (never ``context``); the handler runs only if it returns
-          a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included into
-          ``AsyncBot``, and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``PollAnswer``; it is a plain ``def``, or also an ``async def``
+          (awaited) when the router is included into ``AsyncBot``, and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -3610,9 +3638,9 @@ class RouterHandlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``ChatMemberUpdated`` (never ``context``); the handler runs only if it
-          returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
-          into ``AsyncBot``, and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``ChatMemberUpdated``; it is a plain ``def``, or also an ``async def``
+          (awaited) when the router is included into ``AsyncBot``, and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -3648,9 +3676,9 @@ class RouterHandlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``ChatMemberUpdated`` (never ``context``); the handler runs only if it
-          returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
-          into ``AsyncBot``, and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``ChatMemberUpdated``; it is a plain ``def``, or also an ``async def``
+          (awaited) when the router is included into ``AsyncBot``, and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -3685,9 +3713,9 @@ class RouterHandlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``ChatJoinRequest`` (never ``context``); the handler runs only if it
-          returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
-          into ``AsyncBot``, and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``ChatJoinRequest``; it is a plain ``def``, or also an ``async def``
+          (awaited) when the router is included into ``AsyncBot``, and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -3716,9 +3744,9 @@ class RouterHandlers:
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``ChatBoostUpdated`` (never ``context``); the handler runs only if it
-          returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
-          into ``AsyncBot``, and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``ChatBoostUpdated``; it is a plain ``def``, or also an ``async def``
+          (awaited) when the router is included into ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -3744,9 +3772,9 @@ class RouterHandlers:
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``ChatBoostRemoved`` (never ``context``); the handler runs only if it
-          returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
-          into ``AsyncBot``, and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``ChatBoostRemoved``; it is a plain ``def``, or also an ``async def``
+          (awaited) when the router is included into ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """
@@ -3775,9 +3803,9 @@ class RouterHandlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``ManagedBotUpdated`` (never ``context``); the handler runs only if it
-          returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
-          into ``AsyncBot``, and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``ManagedBotUpdated``; it is a plain ``def``, or also an ``async def``
+          (awaited) when the router is included into ``AsyncBot``, and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -3808,9 +3836,9 @@ class RouterHandlers:
           ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf
           of a chat) never matches. Read from the bot's storage at most once per update and shared with
           ``context.state`` (DEC-069, DEC-077).
-        - func: Optional. A callable taking the ``BotSubscriptionUpdated`` (never ``context``); the handler runs only if
-          it returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is included
-          into ``AsyncBot``, and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``BotSubscriptionUpdated``; it is a plain ``def``, or also an ``async
+          def`` (awaited) when the router is included into ``AsyncBot``, and runs after the other filters.
         - throttle: Optional. Seconds (a positive number): the handler runs at most once per that many seconds for each
           user in each chat. An update that passed every other filter within the window is skipped, and no other handler
           is tried; the first one of each window goes to ``@bot.on_throttled`` when the bot has one (DEC-093).
@@ -3839,9 +3867,9 @@ class RouterHandlers:
         Filters (all given ones must pass; a list value means any of its values, an empty list is a ``ValueError``):
         - chat_type: Optional. The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update
           without a chat never matches.
-        - func: Optional. A callable taking the ``MessageGenerationStopped`` (never ``context``); the handler runs only
-          if it returns a true value. It is a plain ``def``, or also an ``async def`` (awaited) when the router is
-          included into ``AsyncBot``, and runs after the other filters.
+        - func: Optional. A callable taking the handler's payload (never ``context``); the handler runs only if it
+          returns a true value. Here it takes the ``MessageGenerationStopped``; it is a plain ``def``, or also an
+          ``async def`` (awaited) when the router is included into ``AsyncBot``, and runs after the other filters.
 
         https://core.telegram.org/bots/api#update
         """

@@ -144,12 +144,12 @@ def _render_switches() -> str:
     return _table(("Switch", "Default", "Off", "What it does"), rows)
 
 
-def filter_descriptions() -> dict[str, str]:
-    """Filter argument → the first sentence of its description, from the first decorator (in ``KIND_FILTERS`` order)
-    that takes it."""
+def kind_filter_descriptions() -> dict[str, dict[str, str]]:
+    """Update kind → filter argument → the first sentence of its description in that kind's ``on_<kind>`` docstring,
+    DEC references dropped."""
     from tgforge._generated.handlers import KIND_FILTERS, Handlers
 
-    found: dict[str, str] = {}
+    found: dict[str, dict[str, str]] = {}
     for kind, names in KIND_FILTERS.items():
         doc = inspect.cleandoc(getattr(Handlers, f"on_{kind}").__doc__ or "")
         entries: dict[str, str] = {}
@@ -162,11 +162,31 @@ def filter_descriptions() -> dict[str, str]:
                 entries[name] += " " + line.strip()
             else:
                 name = ""
+        found[kind] = {}
         for filter_name in names:
-            if filter_name not in found:
-                if filter_name not in entries:
-                    raise DocsError(f"on_{kind} does not describe its filter {filter_name!r}")
-                found[filter_name] = _first_sentence(_DEC_REFERENCE.sub("", entries[filter_name]))
+            if filter_name not in entries:
+                raise DocsError(f"on_{kind} does not describe its filter {filter_name!r}")
+            found[kind][filter_name] = _first_sentence(_DEC_REFERENCE.sub("", entries[filter_name]))
+    return found
+
+
+def filter_descriptions() -> dict[str, str]:
+    """Filter argument → the first sentence of its description, in ``KIND_FILTERS`` order of first use.
+
+    The docs show one description per filter, so it must hold for every decorator that takes the filter: the first
+    sentence must be the same in every ``on_<kind>`` docstring (kind-specific details go in later sentences).
+    """
+    found: dict[str, str] = {}
+    first_kind: dict[str, str] = {}
+    for kind, entries in kind_filter_descriptions().items():
+        for name, text in entries.items():
+            if name not in found:
+                found[name], first_kind[name] = text, kind
+            elif found[name] != text:
+                raise DocsError(
+                    f"the first sentence of filter {name!r} differs between on_{first_kind[name]} and on_{kind}: "
+                    f"{found[name]!r} vs {text!r}"
+                )
     return found
 
 

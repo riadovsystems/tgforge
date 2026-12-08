@@ -4356,3 +4356,8 @@ in the documents); the CI step. CI's `lint` job runs the command, then `git diff
 generator rewrote it); option descriptions from the prose of the class docstring (no stable one-liner to cut);
 a hand-written description table in `codegen/` (a second place to keep in step with `Bot`); HTML comments carrying
 attributes (`<!-- generated: errors columns=… -->`): nothing needs them yet.
+
+→ Review round 1: the docs show one description per filter, so its first sentence must be the same in every
+`on_<kind>` docstring that has the filter (the step fails naming both kinds otherwise); kind-specific details go in a
+later sentence. `func=` now reads "A callable taking the handler's payload (never `context`)…", the payload type in
+the second sentence.

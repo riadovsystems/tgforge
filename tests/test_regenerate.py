@@ -170,6 +170,28 @@ def test_args_section_errors() -> None:
     }
 
 
+def test_each_filter_description_holds_for_every_decorator_taking_it() -> None:
+    per_kind = docs.kind_filter_descriptions()
+    assert set(per_kind) == set(KIND_FILTERS)
+    shown = docs.filter_descriptions()
+    for kind, entries in per_kind.items():
+        assert set(entries) == set(KIND_FILTERS[kind]), kind
+        for name, text in entries.items():
+            assert text == shown[name], (kind, name)
+    assert shown["func"].startswith("A callable taking the handler's payload")
+    assert not any(f"`{payload}`" in shown["func"] for payload in ("Message", "CallbackQuery", "Poll"))
+
+
+def test_a_kind_specific_first_sentence_fails(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        docs,
+        "kind_filter_descriptions",
+        lambda: {"message": {"func": "Takes the Message."}, "poll": {"func": "Takes the Poll."}},
+    )
+    with pytest.raises(DocsError, match="filter 'func' differs between on_message and on_poll"):
+        docs.filter_descriptions()
+
+
 def test_bot_options_have_defaults_and_descriptions() -> None:
     options = bot_options()
     assert options["token"] == ("required", "The token from @BotFather.")
