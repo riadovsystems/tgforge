@@ -3490,3 +3490,33 @@ whenever a parse mode is set, which is why a default `parse_mode` must stay out 
 `enc_hook` (msgspec never calls it for structs); walking only a generated list of parameters that can hold such structs
 (a second table to keep right; the walk runs only when `parse_mode` or a link-preview default is set and is cheap);
 a hand-written list of methods (misses new ones after a Bot API upgrade).
+
+## DEC-100. Flood retry: `flood_retries=3`, `max_retry_after=60`, a loop around the connect retry — `active`
+
+Implements the flood retry of DEC-085 (backlog item "Retry on `retry_after`").
+
+**Options.** Both bots take `flood_retries: int = 3` and `max_retry_after: float = 60.0`, keyword-only (DEC-051),
+`DEFAULT_FLOOD_RETRIES` / `DEFAULT_MAX_RETRY_AFTER` in `tgforge.bot`, validated like DEC-061's (`ValueError` for a
+negative, non-finite, `bool` or non-number value). `flood_retries` counts retries after the first answer; `0` switches
+the flood retry off. A `retry_after` equal to `max_retry_after` is waited, one above it is raised at once.
+
+**What is retried.** Exactly a `TooManyRequests` raised by `_parse` (any 429 answer), for every method that goes through
+`_call` (generated methods, shortcuts, `call()`) except `getUpdates` (private `_NOT_FLOOD_RETRIED`; polling, DEC-062).
+A 429 without `retry_after` is raised at once: there is nothing to wait on, and guessing a pause is what the caller
+can do knowingly. The pause is exactly `retry_after` seconds, no jitter or margin (DEC-061's reasoning), through the
+same patched `_sleep` / `_async_sleep`. After the last retry the last `TooManyRequests` is raised as it is.
+
+**Structure.** `_call` builds the `httpx.Request` once and loops: `_send` (the DEC-061 connect-retry loop, unchanged)
+returns an answer, `_parse` decodes it, a `TooManyRequests` goes to `_flood_delay`. Each send of the request has its own
+connect retries (the connect backoff starts again at `connect_backoff` after a 429): a 429 is an answer, so the network
+worked, and a later connect failure is a new event. The worst case is bounded: `(flood_retries + 1) * (connect_retries
++ 1)` sends. The same `httpx.Request` object is sent again: its body is bytes held by the request (DEC-025), so an
+upload is byte-identical, boundary included.
+
+**Reporting.** Each wait is a `WARNING` on `tgforge.bot`: `sendMessage: flood control (<description>); retry 1 of 3 in 7
+s`; the description is the token-redacted one of the error (DEC-032).
+
+**Rejected.** One attempt counter shared by both retries (a 429 would use up the connect retries, and the messages
+"retry n of m" would mix two options); retrying a 429 without `retry_after` after a fixed pause (a guess, and Telegram
+always sends it for flood control); a cap on the sum of all waits (one more option; `flood_retries *
+max_retry_after` already bounds it at 3 minutes by default).

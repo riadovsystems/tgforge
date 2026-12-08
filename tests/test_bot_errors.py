@@ -190,12 +190,12 @@ def test_token_echoed_in_answers_is_redacted(flavor: Flavor) -> None:
 @pytest.mark.parametrize(
     "handler",
     [
-        recorded("error_too_many_requests.json", 429),
         recorded("error_bad_gateway.json", 502),
         recorded("bad_gateway.html", 502, "text/html"),
     ],
 )
 def test_no_automatic_retry(flavor: Flavor, handler: Handler) -> None:
+    """A 5xx may follow an executed call: never retried (DEC-085). A 429 is, ``tests/test_flood_retry.py``."""
     requests: list[httpx.Request] = []
 
     def counting(request: httpx.Request) -> httpx.Response:

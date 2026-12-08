@@ -463,7 +463,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     an explicit value winning, `parse_mode=""`, `entities` suppressing the default, `link_preview=False`, both link
     options rejected, `send_media_group` with two `InputMediaPhoto` captions, `answer_inline` with an
     `InputTextMessageContent`, `edit_text`, `call("sendMessage", …)`; the reproducibility test.
-  - [ ] Retry on `retry_after` (DEC-085): a `TooManyRequests` answer to any call (generated methods, shortcuts,
+  - [x] Retry on `retry_after` (DEC-085, DEC-100): a `TooManyRequests` answer to any call (generated methods, shortcuts,
     `call()`; not `getUpdates`, which polling retries, DEC-062) is sent again as the same built request (DEC-061) after
     exactly `retry_after` seconds, at most `flood_retries=3` times (`0` = off); a `retry_after` above
     `max_retry_after=60` seconds is raised at once. Options on both bots, validated like DEC-061's. Each wait is a

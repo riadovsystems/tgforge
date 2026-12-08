@@ -51,7 +51,10 @@ An error answer raises the ``TelegramError`` subclass from ``error_for`` (DEC-02
 answer that is not an envelope raises a :class:`tgforge.transport.TransportError` (DEC-023). Only a request that never
 left the bot is retried (``connect_retries=``, DEC-045): ``httpx.ConnectError`` (connection refused or reset while
 connecting, DNS failure), ``httpx.ConnectTimeout`` and ``httpx.PoolTimeout``. Nothing else is: not a read or write
-timeout, not a connection lost during the request, not a protocol error, not ``BadResponse``, not an error answer.
+timeout, not a connection lost during the request, not a protocol error, not ``BadResponse``. Of the error answers
+only ``TooManyRequests`` (429, flood control: Telegram did not process the request) is sent again, after exactly its
+``retry_after`` (``flood_retries=``, ``max_retry_after=``, DEC-085); never on ``getUpdates``, which polling retries
+itself. A ``ServerError`` (5xx) is never retried: Telegram may have executed the call before the answer failed.
 
 The token is in every request URL, so it is kept out of what leaves the bot: exception messages and the ``request`` of
 chained ``httpx`` errors, and the ``httpx`` / ``httpcore`` log records (:func:`tgforge.transport.protect_token`). The
@@ -72,7 +75,7 @@ import httpx
 import msgspec
 
 from tgforge._generated import types as _types
-from tgforge._generated.errors import error_for
+from tgforge._generated.errors import TooManyRequests, error_for
 from tgforge._generated.handlers import AsyncHandlers, Handlers
 from tgforge._generated.methods import (
     DEFAULTABLE,
@@ -101,6 +104,8 @@ __all__ = [
     "DEFAULT_BASE_URL",
     "DEFAULT_CONNECT_BACKOFF",
     "DEFAULT_CONNECT_RETRIES",
+    "DEFAULT_FLOOD_RETRIES",
+    "DEFAULT_MAX_RETRY_AFTER",
     "DEFAULT_TIMEOUT",
     "AsyncBot",
     "Bot",
@@ -117,6 +122,15 @@ DEFAULT_CONNECT_RETRIES: Final = 3
 
 DEFAULT_CONNECT_BACKOFF: Final = 0.5
 """Seconds before the first such retry, doubled before each next one (``connect_backoff=``, DEC-045)."""
+
+DEFAULT_FLOOD_RETRIES: Final = 3
+"""How many times a call refused with ``TooManyRequests`` is sent again (``flood_retries=``, DEC-085)."""
+
+DEFAULT_MAX_RETRY_AFTER: Final = 60.0
+"""The longest ``retry_after`` (seconds) the bot waits out; a longer one is raised at once (``max_retry_after=``)."""
+
+_NOT_FLOOD_RETRIED: Final = frozenset({"getUpdates"})
+"""Methods whose ``TooManyRequests`` is raised at once: polling retries ``getUpdates`` itself (DEC-062, DEC-085)."""
 
 _MAX_CONNECT_DELAY: Final = 30.0
 """The longest pause before a retry of a request that never left the bot."""
@@ -353,6 +367,8 @@ class _BotCore:
         transport: object,
         connect_retries: int,
         connect_backoff: float,
+        flood_retries: int,
+        max_retry_after: float,
         defaults: dict[str, Any],
     ) -> None:
         if client is not None and transport is not None:
@@ -366,8 +382,19 @@ class _BotCore:
             or connect_backoff < 0
         ):
             raise ValueError(f"connect_backoff must be a number of seconds >= 0, not {connect_backoff!r}")
+        if isinstance(flood_retries, bool) or not isinstance(flood_retries, int) or flood_retries < 0:
+            raise ValueError(f"flood_retries must be an int >= 0 (0 switches retries off), not {flood_retries!r}")
+        if (
+            isinstance(max_retry_after, bool)
+            or not isinstance(max_retry_after, (int, float))
+            or not math.isfinite(max_retry_after)
+            or max_retry_after < 0
+        ):
+            raise ValueError(f"max_retry_after must be a number of seconds >= 0, not {max_retry_after!r}")
         self._connect_retries = connect_retries
         self._connect_backoff = float(connect_backoff)
+        self._flood_retries = flood_retries
+        self._max_retry_after = float(max_retry_after)
         self._defaults = defaults
         self._nested_defaults = {name: value for name, value in defaults.items() if name in _NESTED_DEFAULTS}
         self._bot_id = _bot_id(token)
@@ -615,6 +642,34 @@ class _BotCore:
         )
         return delay
 
+    def _flood_delay(self, method: str, exc: TooManyRequests, retry: int) -> float | None:
+        """The pause before sending again a request refused with ``exc``, as retry number ``retry``, or ``None`` to
+        raise ``exc`` (DEC-085).
+
+        The pause is exactly ``retry_after``. ``exc`` is raised instead on ``getUpdates`` (polling retries it), when
+        the retries are used up (``flood_retries``, ``0`` = off), when the answer has no ``retry_after`` and when it is
+        above ``max_retry_after``. Each retry is logged as a warning on ``tgforge.bot``; the description is already
+        token-redacted (``_parse``).
+        """
+        retry_after = exc.retry_after
+        if (
+            method in _NOT_FLOOD_RETRIED
+            or retry > self._flood_retries
+            or retry_after is None
+            or retry_after < 0
+            or retry_after > self._max_retry_after
+        ):
+            return None
+        _logger.warning(
+            "%s: flood control (%s); retry %d of %d in %d s",
+            method,
+            exc.description,
+            retry,
+            self._flood_retries,
+            retry_after,
+        )
+        return float(retry_after)
+
     def _network_error(self, method: str, exc: httpx.RequestError, attempts: int) -> NetworkError:
         """The ``NetworkError`` (``TimedOut`` for a timeout) for an ``httpx`` failure, with the token redacted.
 
@@ -643,9 +698,17 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
     it again cannot post a message twice. It is retried up to ``connect_retries`` times (``0`` switches retries off),
     pausing ``connect_backoff`` seconds before the first retry and twice as long before each next one (at most 30
     seconds); the same encoded request is sent again, so an ``InputFile`` stream is not read twice. Nothing else is
-    retried: not read or write timeouts, not a connection lost during the request, not protocol errors, not
-    ``BadResponse``, not any error answer of Telegram. When the retries run out, the last failure raises the usual
-    ``NetworkError`` (``TimedOut`` for a timeout).
+    retried for it: not read or write timeouts, not a connection lost during the request, not protocol errors, not
+    ``BadResponse``. When the retries run out, the last failure raises the usual ``NetworkError`` (``TimedOut`` for a
+    timeout).
+
+    A call that Telegram refuses with ``TooManyRequests`` (429, flood control: the request was not processed) is sent
+    again, the same encoded request, after exactly its ``retry_after`` seconds, for every method, shortcuts and
+    :meth:`call` included, except ``getUpdates`` (``run_polling`` retries it itself) (DEC-085). At most
+    ``flood_retries`` times (``0`` switches this off); a 429 without ``retry_after`` or with a ``retry_after`` above
+    ``max_retry_after`` seconds (60 by default) is raised at once, so a handler is never blocked for long. Each send
+    gets its own connect retries. Each wait is a ``WARNING`` on the ``tgforge.bot`` logger. No other error answer is
+    retried, ``ServerError`` (5xx) included: Telegram may have executed the call before the answer failed.
 
     ``storage=`` keeps the state of :meth:`state` (a new :class:`~tgforge.state.MemoryStorage` by default); it takes a
     sync :class:`~tgforge.state.Storage` only, an :class:`~tgforge.state.AsyncStorage` is for :class:`AsyncBot`.
@@ -676,6 +739,8 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
         transport: httpx.BaseTransport | None = None,
         connect_retries: int = DEFAULT_CONNECT_RETRIES,
         connect_backoff: float = DEFAULT_CONNECT_BACKOFF,
+        flood_retries: int = DEFAULT_FLOOD_RETRIES,
+        max_retry_after: float = DEFAULT_MAX_RETRY_AFTER,
         storage: Storage | None = None,
         parse_mode: str | None = None,
         link_preview: bool | None = None,
@@ -691,6 +756,8 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
             transport=transport,
             connect_retries=connect_retries,
             connect_backoff=connect_backoff,
+            flood_retries=flood_retries,
+            max_retry_after=max_retry_after,
             defaults=_bot_defaults(
                 parse_mode, link_preview, link_preview_options, protect_content, disable_notification
             ),
@@ -718,13 +785,27 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
             self._client.close()
 
     def _call(self, method: str, params: dict[str, Any], return_type: Any) -> Any:
-        # Built once: a retry sends the same request, files already read (DEC-025, DEC-045).
+        # Built once: every retry sends the same request, files already read (DEC-025, DEC-045, DEC-061).
         request = self._client.build_request("POST", **self._request(method, params, self._client.timeout)._asdict())
+        retry = 0
+        while True:
+            response = self._send(method, request)
+            try:
+                return self._parse(method, response, return_type)
+            except TooManyRequests as exc:
+                retry += 1
+                delay = self._flood_delay(method, exc, retry)
+                if delay is None:
+                    raise
+            _sleep(delay)
+
+    def _send(self, method: str, request: httpx.Request) -> httpx.Response:
+        """The answer to ``request``, sent again while it fails before leaving the bot (DEC-045, DEC-061)."""
         attempt = 0
         while True:
             attempt += 1
             try:
-                response = self._client.send(request)
+                return self._client.send(request)
             except httpx.RequestError as exc:
                 delay = self._retry_delay(method, exc, attempt)
                 if delay is None:
@@ -732,8 +813,6 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
             except Exception as exc:  # e.g. raise_for_status() in a response hook of the user's client
                 self._redact(exc)
                 raise
-            else:
-                return self._parse(method, response, return_type)
             _sleep(delay)
 
     def call(self, method: str, /, **params: Any) -> Any:
@@ -780,8 +859,10 @@ class AsyncBot(_BotCore, _AsyncDispatcher, AsyncMethods, AsyncHandlers):
     A request that never left the bot is retried exactly as on :class:`Bot` (DEC-045): only after
     ``httpx.ConnectError``, ``httpx.ConnectTimeout`` or ``httpx.PoolTimeout``, up to ``connect_retries`` times (``0``
     switches retries off), pausing ``connect_backoff`` seconds and twice as long before each next retry (at most 30
-    seconds, with ``asyncio.sleep``). Read and write timeouts, a connection lost during the request, protocol errors,
-    ``BadResponse`` and error answers are never retried.
+    seconds, with ``asyncio.sleep``). Read and write timeouts, a connection lost during the request, protocol errors and
+    ``BadResponse`` are never retried. A ``TooManyRequests`` answer is sent again after exactly its ``retry_after``, as
+    on :class:`Bot` (``flood_retries=``, ``max_retry_after=``, DEC-085; not ``getUpdates``, never a ``ServerError``),
+    pausing with ``asyncio.sleep``.
 
     ``storage=`` takes an :class:`~tgforge.state.AsyncStorage`, called in the event loop, or a sync
     :class:`~tgforge.state.Storage`, called in a worker thread (``asyncio.to_thread``) unless it declares itself
@@ -806,6 +887,8 @@ class AsyncBot(_BotCore, _AsyncDispatcher, AsyncMethods, AsyncHandlers):
         transport: httpx.AsyncBaseTransport | None = None,
         connect_retries: int = DEFAULT_CONNECT_RETRIES,
         connect_backoff: float = DEFAULT_CONNECT_BACKOFF,
+        flood_retries: int = DEFAULT_FLOOD_RETRIES,
+        max_retry_after: float = DEFAULT_MAX_RETRY_AFTER,
         storage: AsyncStorage | Storage | None = None,
         parse_mode: str | None = None,
         link_preview: bool | None = None,
@@ -821,6 +904,8 @@ class AsyncBot(_BotCore, _AsyncDispatcher, AsyncMethods, AsyncHandlers):
             transport=transport,
             connect_retries=connect_retries,
             connect_backoff=connect_backoff,
+            flood_retries=flood_retries,
+            max_retry_after=max_retry_after,
             defaults=_bot_defaults(
                 parse_mode, link_preview, link_preview_options, protect_content, disable_notification
             ),
@@ -848,13 +933,27 @@ class AsyncBot(_BotCore, _AsyncDispatcher, AsyncMethods, AsyncHandlers):
             await self._client.aclose()
 
     async def _call(self, method: str, params: dict[str, Any], return_type: Any) -> Any:
-        # Built once: a retry sends the same request, files already read (DEC-025, DEC-045).
+        # Built once: every retry sends the same request, files already read (DEC-025, DEC-045, DEC-061).
         request = self._client.build_request("POST", **self._request(method, params, self._client.timeout)._asdict())
+        retry = 0
+        while True:
+            response = await self._send(method, request)
+            try:
+                return self._parse(method, response, return_type)
+            except TooManyRequests as exc:
+                retry += 1
+                delay = self._flood_delay(method, exc, retry)
+                if delay is None:
+                    raise
+            await _async_sleep(delay)
+
+    async def _send(self, method: str, request: httpx.Request) -> httpx.Response:
+        """The answer to ``request``, sent again while it fails before leaving the bot (DEC-045, DEC-061)."""
         attempt = 0
         while True:
             attempt += 1
             try:
-                response = await self._client.send(request)
+                return await self._client.send(request)
             except httpx.RequestError as exc:
                 delay = self._retry_delay(method, exc, attempt)
                 if delay is None:
@@ -862,8 +961,6 @@ class AsyncBot(_BotCore, _AsyncDispatcher, AsyncMethods, AsyncHandlers):
             except Exception as exc:  # e.g. raise_for_status() in a response hook of the user's client
                 self._redact(exc)
                 raise
-            else:
-                return self._parse(method, response, return_type)
             await _async_sleep(delay)
 
     async def call(self, method: str, /, **params: Any) -> Any:
