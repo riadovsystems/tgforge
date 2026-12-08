@@ -1,0 +1,283 @@
+"""Generated blocks of the hand-written docs (DEC-120): ``python -m codegen.docs``, a step of ``python -m codegen``.
+
+Every list of the docs that can be derived from code or spec is a marked block, filled here; the prose around it stays
+hand-written. A block is two lines of its own in a Markdown file, with what lies between them replaced::
+
+    <!-- generated: bot-options -->
+    <!-- /generated -->
+
+The name says what goes in (:data:`BLOCKS`). An unknown name, a marker left open, a closing marker without an opening
+one or a marker inside a block fails the command, naming the file and line. The step runs in a fresh process after the
+generator (``python -m codegen`` does that), so it reads the regenerated package: the options of ``Bot(...)`` from the
+signature and the ``Args:`` section of its docstring, the filters from ``KIND_FILTERS`` and the decorators'
+docstrings, the named errors from ``tgforge.errors``, the shortcuts from ``spec/overrides.yaml``.
+
+A new derived list is one entry in :data:`BLOCKS`; a new document with blocks is one entry in :data:`DOCUMENTS`.
+"""
+
+from __future__ import annotations
+
+import argparse
+import inspect
+import re
+import sys
+import textwrap
+from collections.abc import Callable, Mapping
+from pathlib import Path
+
+from codegen.generator import LINE_LENGTH, python_name
+from codegen.overrides import OverridesError, targets
+from codegen.overrides import load as load_overrides
+
+__all__ = ["BLOCKS", "DOCUMENTS", "DocsError", "bot_options", "fill", "main"]
+
+ROOT = Path(__file__).resolve().parents[1]
+
+DOCUMENTS: tuple[str, ...] = ("README.md",)
+"""The hand-written Markdown files with generated blocks, relative to the repository root."""
+
+OPEN = re.compile(r"<!-- generated: ([a-z0-9-]+) -->")
+CLOSE = "<!-- /generated -->"
+_ANY_MARKER = re.compile(r"<!-- /?generated\b")
+
+_DEC_REFERENCE = re.compile(r" \(DEC-\d+(?:, DEC-\d+)*\)")
+_FILTER_LINE = re.compile(r"^- ([a-z_]+): Optional\. (.*)$")
+_ARGS_ENTRY = re.compile(r"^([a-z_]+): (.*)$")
+
+
+class DocsError(ValueError):
+    """A document's markers are wrong, or a block cannot be rendered."""
+
+
+def _markdown(text: str) -> str:
+    """reST inline literals (````x````) as Markdown code spans; pipes escaped for tables."""
+    return text.replace("``", "`").replace("|", "\\|")
+
+
+def _first_sentence(text: str) -> str:
+    """Up to the first ``". "`` outside a code span (a whole one-sentence text unchanged)."""
+    inside = False
+    for index, char in enumerate(text):
+        if char == "`":
+            inside = not inside
+        elif not inside and text.startswith(". ", index):
+            return text[: index + 1]
+    return text
+
+
+def args_section(docstring: str) -> dict[str, str]:
+    """The ``Args:`` section of a Google-style docstring: parameter name → its description on one line."""
+    lines = inspect.cleandoc(docstring).splitlines()
+    try:
+        start = lines.index("Args:") + 1
+    except ValueError:
+        raise DocsError("the docstring has no 'Args:' section") from None
+    entries: dict[str, str] = {}
+    name = ""
+    for line in lines[start:]:
+        if not line.strip():
+            break
+        if line.startswith("        ") and name:
+            entries[name] += " " + line.strip()
+        elif match := _ARGS_ENTRY.match(line.removeprefix("    ")):
+            name = match[1]
+            if name in entries:
+                raise DocsError(f"'Args:' documents {name!r} twice")
+            entries[name] = match[2]
+        else:
+            raise DocsError(f"unexpected line in 'Args:': {line!r}")
+    return entries
+
+
+def _options(cls: type) -> dict[str, inspect.Parameter]:
+    parameters = dict(inspect.signature(cls).parameters)
+    documented = args_section(cls.__doc__ or "")
+    if list(documented) != list(parameters):
+        raise DocsError(
+            f"{cls.__name__}: 'Args:' must document exactly the parameters of __init__ in order: "
+            f"{list(parameters)}, not {list(documented)}"
+        )
+    return parameters
+
+
+def _default(parameter: inspect.Parameter) -> str:
+    if parameter.default is inspect.Parameter.empty:
+        return "required"
+    return f"`{_literal(parameter.default)}`"
+
+
+def _literal(value: object) -> str:
+    """A value as Python source, strings in double quotes as ruff writes them."""
+    return f'"{value}"' if isinstance(value, str) else repr(value)
+
+
+def bot_options() -> dict[str, tuple[str, str]]:
+    """Option of ``Bot(...)`` → (its default as Markdown, its one-line description); ``AsyncBot`` must match."""
+    from tgforge import AsyncBot, Bot
+
+    sync, async_ = _options(Bot), _options(AsyncBot)
+    if [(p.name, p.kind, p.default) for p in sync.values()] != [(p.name, p.kind, p.default) for p in async_.values()]:
+        raise DocsError("Bot and AsyncBot must take the same options with the same defaults")
+    descriptions = args_section(Bot.__doc__ or "")
+    return {name: (_default(parameter), descriptions[name]) for name, parameter in sync.items()}
+
+
+def _table(header: tuple[str, ...], rows: list[tuple[str, ...]]) -> str:
+    lines = ["| " + " | ".join(header) + " |", "|" + "|".join("---" for _ in header) + "|"]
+    lines += ["| " + " | ".join(row) + " |" for row in rows]
+    return "\n".join(lines)
+
+
+def _render_bot_options() -> str:
+    rows = [(f"`{name}`", default, _markdown(text)) for name, (default, text) in bot_options().items()]
+    return _table(("Option", "Default", "What it does"), rows)
+
+
+def _render_switches() -> str:
+    from tgforge.bot import _OFF_SWITCHES
+
+    options = bot_options()
+    rows = []
+    for name, off in _OFF_SWITCHES.items():
+        default, text = options[name]
+        rows.append((f"`{name}`", default, f"`{_literal(off)}`", _markdown(text)))
+    return _table(("Switch", "Default", "Off", "What it does"), rows)
+
+
+def filter_descriptions() -> dict[str, str]:
+    """Filter argument → the first sentence of its description, from the first decorator (in ``KIND_FILTERS`` order)
+    that takes it."""
+    from tgforge._generated.handlers import KIND_FILTERS, Handlers
+
+    found: dict[str, str] = {}
+    for kind, names in KIND_FILTERS.items():
+        doc = inspect.cleandoc(getattr(Handlers, f"on_{kind}").__doc__ or "")
+        entries: dict[str, str] = {}
+        name = ""
+        for line in doc.splitlines():
+            if match := _FILTER_LINE.match(line):
+                name = match[1]
+                entries[name] = match[2]
+            elif name and line.startswith("  ") and line.strip():
+                entries[name] += " " + line.strip()
+            else:
+                name = ""
+        for filter_name in names:
+            if filter_name not in found:
+                if filter_name not in entries:
+                    raise DocsError(f"on_{kind} does not describe its filter {filter_name!r}")
+                found[filter_name] = _first_sentence(_DEC_REFERENCE.sub("", entries[filter_name]))
+    return found
+
+
+def _render_filters() -> str:
+    items = (f"- `{name}=` — {_markdown(text)}" for name, text in filter_descriptions().items())
+    return "\n".join(_wrap(item, "  ") for item in items)
+
+
+def _wrap(text: str, indent: str) -> str:
+    """``text`` wrapped at the line length of the repository, continuation lines indented by ``indent``."""
+    return textwrap.fill(text, LINE_LENGTH, subsequent_indent=indent, break_long_words=False, break_on_hyphens=False)
+
+
+def _render_filter_kinds() -> str:
+    from tgforge._generated.handlers import KIND_FILTERS
+
+    groups: dict[tuple[str, ...], list[str]] = {}
+    for kind, names in KIND_FILTERS.items():
+        groups.setdefault(names, []).append(f"`on_{kind}`")
+    rows = [(", ".join(kinds), ", ".join(f"`{name}=`" for name in names)) for names, kinds in groups.items()]
+    return _table(("Decorators", "Filters"), rows)
+
+
+def _render_errors() -> str:
+    from tgforge._generated.errors import NAMED_ERRORS
+
+    rows = []
+    for code, description, cls in NAMED_ERRORS:
+        base = cls.__mro__[1].__name__
+        hint = getattr(cls, "hint", "")
+        rows.append((f"`{cls.__name__}`", f"`{base}` ({code})", f"“{_markdown(description)}”", _markdown(hint)))
+    return _table(("Error", "Base", "Telegram says", "What to do"), rows)
+
+
+def _render_shortcuts() -> str:
+    try:
+        shortcuts = load_overrides(ROOT / "spec" / "overrides.yaml").shortcuts
+    except (OSError, OverridesError) as error:
+        raise DocsError(str(error)) from error
+    rows = [
+        (
+            f"`{shortcut.name}`",
+            f"`{python_name(shortcut.method)}`",
+            " or ".join(f"`{target}`" for target in targets(shortcut)),
+            _markdown(shortcut.doc),
+        )
+        for shortcut in shortcuts
+    ]
+    return _table(("Shortcut", "Calls", "Takes", "What it does"), rows)
+
+
+BLOCKS: dict[str, Callable[[], str]] = {
+    "bot-options": _render_bot_options,
+    "switches": _render_switches,
+    "filters": _render_filters,
+    "filter-kinds": _render_filter_kinds,
+    "errors": _render_errors,
+    "shortcuts": _render_shortcuts,
+}
+"""Block name → a function rendering its Markdown (no surrounding blank lines)."""
+
+
+def fill(text: str, where: str = "<text>", blocks: Mapping[str, Callable[[], str]] | None = None) -> str:
+    """``text`` with every generated block re-rendered; markers and everything outside blocks are kept as they are."""
+    blocks = BLOCKS if blocks is None else blocks
+    lines = text.split("\n")
+    out: list[str] = []
+    opened = 0  # the line number of the open marker, 0 outside a block
+    for number, line in enumerate(lines, 1):
+        stripped = line.strip()
+        if match := OPEN.fullmatch(stripped):
+            if opened:
+                raise DocsError(f"{where}:{number}: a generated block opened inside the block of line {opened}")
+            name = match[1]
+            if name not in blocks:
+                raise DocsError(f"{where}:{number}: unknown generated block {name!r}; known: {', '.join(blocks)}")
+            out += [line, "", blocks[name](), ""]
+            opened = number
+        elif stripped == CLOSE:
+            if not opened:
+                raise DocsError(f"{where}:{number}: {CLOSE} without an open block")
+            out.append(line)
+            opened = 0
+        elif _ANY_MARKER.search(line):
+            raise DocsError(f"{where}:{number}: malformed generated marker: {line.strip()!r}")
+        elif not opened:
+            out.append(line)
+    if opened:
+        raise DocsError(f"{where}:{opened}: generated block not closed with {CLOSE}")
+    return "\n".join(out)
+
+
+def main(argv: list[str] | None = None) -> int:
+    """CLI: ``python -m codegen.docs`` fills the blocks of every file in :data:`DOCUMENTS` in place.
+
+    The files are those of the repository this ``codegen`` package belongs to (:data:`ROOT`).
+    """
+    cli = argparse.ArgumentParser(prog="codegen.docs", description="Fill the generated blocks of the docs.")
+    cli.parse_args(argv)
+    try:
+        for name in DOCUMENTS:
+            path = ROOT / name
+            text = path.read_bytes().decode("utf-8")
+            filled = fill(text, name)
+            if filled != text:
+                path.write_bytes(filled.encode("utf-8"))
+    except (OSError, DocsError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

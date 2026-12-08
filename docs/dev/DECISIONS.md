@@ -4301,6 +4301,8 @@ thing to remember (documented in the root `AGENTS.md` and ROADMAP).
 **Rejected.** One command per artifact (one forgotten step leaves stale docs); hand-written option lists checked only by
 a mention test (lists drift in wording and defaults); a separate docs tool (a second entry point to keep in sync).
 
+→ The steps, the marker syntax, the block names and their sources are fixed in DEC-122.
+
 ## DEC-121. The DEC-081 name check: bare names and handler parameters, not Bot API fields — `active`
 
 Orchestrator decision (2026-12-08, stage 8 split review). Clarifies how DEC-081 is checked; DEC-081 is unchanged.
@@ -4313,3 +4315,44 @@ rule in the stage 8 docstring item.
 
 **Rejected.** A word regex over the code (rejects `inline_query.query`, a Bot API field); exempting `query` entirely
 (lets `def handle(query)` back in).
+
+## DEC-122. `python -m codegen`: steps in fresh processes; `<!-- generated: name -->` blocks; option lists from `Args:` — `active`
+
+Stage 8 item "One regeneration command and generated lists in the docs" (DEC-120).
+
+**Command.** `codegen/__main__.py` runs the modules of `STEPS` in order, each as `python -m <module> <args>` in a fresh
+process started in the repository root with `src/` and the root first on `PYTHONPATH` (so a copy of the repository
+regenerates itself, not the installed checkout), and stops at the first failing step with its exit code. Today:
+`codegen.generator` (into `src/tgforge/_generated/`), then `codegen.docs`. Every step, the generator included, gets a
+fresh process, so each one reads what the earlier ones wrote; a new derived file is one entry in `STEPS`.
+
+**Markers.** A generated block is a line `<!-- generated: NAME -->` and a line `<!-- /generated -->` (each alone on its
+line, `NAME` lower-case letters, digits and `-`); the command replaces what lies between them with a blank line, the
+rendered list and a blank line, and keeps everything else byte for byte. An unknown name, an unclosed block, a closing
+marker without an opening one, a block inside a block and any other line containing `<!-- generated` / `<!--
+/generated` fail the step naming the file and line, and nothing is written. The documents are listed in
+`codegen.docs.DOCUMENTS` (the README today; the guide joins it), the renderers in `codegen.docs.BLOCKS`:
+`bot-options`, `switches`, `filters`, `filter-kinds`, `errors`, `shortcuts`.
+
+**Sources.** `bot-options`: the parameters of `Bot.__init__` (name, default) and a Google-style `Args:` section at the
+end of the `Bot` docstring, one entry per parameter in signature order (the step fails otherwise); `AsyncBot` has its
+own `Args:` section and must take the same options with the same defaults, its type differences are prose. `switches`:
+`tgforge.bot._OFF_SWITCHES`, the conveniences on by default with their off value (`tests/test_off_switches.py` checks
+it against its scenario). `filters`: the first sentence of each filter's description in the generated `on_<kind>`
+docstrings, from the first kind (in `KIND_FILTERS` order) that takes it, DEC references dropped; `filter-kinds`: the
+decorators grouped by equal filter sets of `KIND_FILTERS`. `errors`: `NAMED_ERRORS` of `tgforge.errors` with each
+class's base, description and `hint`. `shortcuts`: the `shortcuts` section of `overrides.yaml` (name, method in
+snake_case, targets, `doc`). reST literals become Markdown code spans; bullet lists wrap at 120 columns, tables do not
+wrap.
+
+**Checks.** `tests/test_regenerate.py` (DEC-021 generalised): the committed docs blocks are what `fill` renders; a copy
+of `codegen/`, `spec/`, `src/` and the documents, made stale (a block, an edited and a deleted generated module),
+regenerated twice by `python -m codegen` gives identical bytes equal to the committed files; marker errors; the mention
+test (every keyword-only option of `Bot` / `AsyncBot` and every filter argument appears as `` `name=`` or `` `name` ``
+in the documents); the CI step. CI's `lint` job runs the command, then `git diff --exit-code` and an empty
+`git ls-files --others --exclude-standard` over the whole repository.
+
+**Rejected.** Running the docs step in the command's own process (it would import the package as it was before the
+generator rewrote it); option descriptions from the prose of the class docstring (no stable one-liner to cut);
+a hand-written description table in `codegen/` (a second place to keep in step with `Bot`); HTML comments carrying
+attributes (`<!-- generated: errors columns=… -->`): nothing needs them yet.

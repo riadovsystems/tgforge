@@ -1,5 +1,7 @@
 """Completeness and reproducibility of the committed ``src/tgforge/_generated/`` package (DEC-021).
 
+The whole regeneration command, the docs blocks included, is checked in ``tests/test_regenerate.py`` (DEC-120).
+
 The committed package must be exactly what the generator writes for the committed spec and overrides, pass ruff as
 is, contain every spec type and method, and re-export every public name from ``__init__.py``.
 """
@@ -47,9 +49,9 @@ def test_regenerating_into_a_temp_dir_is_byte_identical(tmp_path: Path) -> None:
     fresh = _py_files(out)
     assert set(fresh) == {"__init__.py", *(f"{name}.py" for name in MODULES)}
     committed = _py_files(GENERATED)
-    assert set(committed) == set(fresh), "rerun: python -m codegen.generator --spec spec/bot_api.json --out ..."
+    assert set(committed) == set(fresh), "rerun: uv run --group dev python -m codegen"
     for name, data in fresh.items():
-        assert committed[name] == data, f"{name} is stale: rerun python -m codegen.generator"
+        assert committed[name] == data, f"{name} is stale: rerun uv run --group dev python -m codegen"
     assert fresh == render(SPEC, load_overrides(SPEC_PATH.with_name("overrides.yaml")))
 
 

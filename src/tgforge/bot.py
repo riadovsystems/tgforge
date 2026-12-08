@@ -209,6 +209,15 @@ DEFAULT_FLOOD_RETRIES: Final = 3
 DEFAULT_MAX_RETRY_AFTER: Final = 60.0
 """The longest ``retry_after`` (seconds) the bot waits out; a longer one is raised at once (``max_retry_after=``)."""
 
+_OFF_SWITCHES: Final[dict[str, object]] = {
+    "safe_edits": False,
+    "auto_answer_callbacks": False,
+    "collect_albums": False,
+    "flood_retries": 0,
+}
+"""The automatic conveniences that are on by default and the option value that switches each off (ROADMAP
+requirement 7); the docs list them from here (DEC-120)."""
+
 _NOT_FLOOD_RETRIED: Final = frozenset({"getUpdates"})
 """Methods whose ``TooManyRequests`` is raised at once: polling retries ``getUpdates`` itself (DEC-062, DEC-085)."""
 
@@ -1318,6 +1327,26 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
 
         with Bot(token) as bot:
             me = bot.get_me()
+
+    Args:
+        token: The token from @BotFather.
+        base_url: The Bot API server: a local Bot API server if you run one.
+        client: Your own ``httpx.Client`` (proxies, limits, timeouts); you close it.
+        transport: An ``httpx.BaseTransport`` for the bot's own client (``httpx.MockTransport`` in tests).
+        connect_retries: How many times a request that never left the bot is sent again (``0``: off).
+        connect_backoff: Seconds before the first such retry, doubled before each next one (at most 30).
+        flood_retries: How many times a call refused with ``TooManyRequests`` is sent again (``0``: off).
+        max_retry_after: A ``retry_after`` above this many seconds is raised at once instead of waited out.
+        rate_limit: Pace message sends under Telegram's limits: 1/s per chat, 20/min per group, 30/s in all.
+        safe_edits: The ``edit_*`` shortcuts treat ``MessageNotModified`` (nothing changed) as success.
+        auto_answer_callbacks: Answer a callback query that a matched handler left unanswered.
+        collect_albums: Dispatch an album once, its parts in ``context.album``.
+        storage: Where ``bot.state(...)`` keeps dialog state (a new ``MemoryStorage`` by default).
+        parse_mode: Default ``parse_mode`` of every call (``"HTML"``, ``"MarkdownV2"``).
+        link_preview: ``False`` turns link previews off in every call.
+        link_preview_options: Default ``link_preview_options`` of every call (not together with ``link_preview``).
+        protect_content: Default ``protect_content`` of every call.
+        disable_notification: Default ``disable_notification`` of every call.
     """
 
     def __init__(
@@ -1651,6 +1680,26 @@ class AsyncBot(_BotCore, _AsyncDispatcher, AsyncMethods, AsyncHandlers):
 
         async with AsyncBot(token) as bot:
             me = await bot.get_me()
+
+    Args:
+        token: The token from @BotFather.
+        base_url: The Bot API server: a local Bot API server if you run one.
+        client: Your own ``httpx.AsyncClient`` (proxies, limits, timeouts); you close it.
+        transport: An ``httpx.AsyncBaseTransport`` for the bot's own client (``httpx.MockTransport`` in tests).
+        connect_retries: How many times a request that never left the bot is sent again (``0``: off).
+        connect_backoff: Seconds before the first such retry, doubled before each next one (at most 30).
+        flood_retries: How many times a call refused with ``TooManyRequests`` is sent again (``0``: off).
+        max_retry_after: A ``retry_after`` above this many seconds is raised at once instead of waited out.
+        rate_limit: Pace message sends under Telegram's limits: 1/s per chat, 20/min per group, 30/s in all.
+        safe_edits: The ``edit_*`` shortcuts treat ``MessageNotModified`` (nothing changed) as success.
+        auto_answer_callbacks: Answer a callback query that a matched handler left unanswered.
+        collect_albums: Dispatch an album once, its parts in ``context.album``.
+        storage: Where ``bot.state(...)`` keeps dialog state: an ``AsyncStorage`` or a sync ``Storage``.
+        parse_mode: Default ``parse_mode`` of every call (``"HTML"``, ``"MarkdownV2"``).
+        link_preview: ``False`` turns link previews off in every call.
+        link_preview_options: Default ``link_preview_options`` of every call (not together with ``link_preview``).
+        protect_content: Default ``protect_content`` of every call.
+        disable_notification: Default ``disable_notification`` of every call.
     """
 
     def __init__(

@@ -630,7 +630,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     module or of the generated bot members (`Methods`, `handlers.py`) uses `ctx`, `msg`, `cb` or `query` as a bare name
     or handler parameter in a code example (DEC-121: AST `Name` / `arg` nodes only, so `inline_query.query` and `query=`
     stay allowed), the README check of `tests/test_readme.py` moved to the same rule, and the reproducibility test.
-  - [ ] One regeneration command and generated lists in the docs (DEC-120): `codegen/__main__.py`, run as `uv run
+  - [x] One regeneration command and generated lists in the docs (DEC-120): `codegen/__main__.py`, run as `uv run
     --group dev python -m codegen`, regenerates every derived artifact from the committed spec, overrides and code,
     without network, in a fixed order: `src/tgforge/_generated/` (the generator, its examples included), then the
     generated blocks of the hand-written docs (in a fresh subprocess, so it reads the regenerated package), and each

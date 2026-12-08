@@ -22,6 +22,7 @@ import httpx
 from conftest import RESPONSES, Flavor, record_errors
 
 from tgforge import AsyncBot, Bot
+from tgforge.bot import _OFF_SWITCHES
 from tgforge.errors import MessageNotModified, TooManyRequests
 
 UPDATES = Path(__file__).parent / "fixtures" / "updates"
@@ -157,6 +158,7 @@ def scenario(flavor: Flavor, updates: list[dict[str, Any]], **options: Any) -> t
 
 def test_every_automatic_convenience_has_an_off_switch(flavor: Flavor) -> None:
     parameters = inspect.signature(flavor.bot_class).parameters
+    assert OFF == _OFF_SWITCHES  # the list the docs are generated from (DEC-120)
     for name, default in SWITCHES.items():
         assert parameters[name].kind is inspect.Parameter.KEYWORD_ONLY, name
         assert parameters[name].default == default, name

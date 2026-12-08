@@ -19,7 +19,8 @@ Current work queue: [BACKLOG.md](BACKLOG.md).
 spec/
   bot_api.json        pinned Bot API spec (version + release date inside), produced by codegen/parser
   overrides.yaml      human edits: shortcuts, enums, constraints, examples, error names
-codegen/              docs parser → bot_api.json; generator → src/tgforge/_generated/
+codegen/              docs parser → bot_api.json; generator → src/tgforge/_generated/; docs.py → generated
+                      blocks of the README and the guide (DEC-120)
 src/tgforge/
   _generated/         types.py, methods.py (API methods + shortcuts), enums.py, errors.py, updates.py,
                       handlers.py (on_<kind> decorators for Bot / AsyncBot / Router and per-kind filter

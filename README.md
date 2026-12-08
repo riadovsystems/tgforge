@@ -91,25 +91,76 @@ def ban(message: Message) -> None:
 
 Filters (all given ones must pass; a list means any of its values):
 
-- `chat_type=` — `"private"`, `"group"`, `"supergroup"`, `"channel"`.
-- `content=` — the kind of message: `"text"`, `"photo"`, `"document"`, … (the `Message` field that is set).
-- `commands=` — `"start"` matches `/start`, `/start payload` and `/start@your_bot`, not `/start@another_bot`.
-- `text=` — the exact message text; `regexp=` — a pattern (`str` or `re.Pattern`) searched in the text.
-- `data=` / `prefix=` on `on_callback_query` — the exact callback data, or its beginning.
-- `admin_only=True` — only the chat's creator and administrators (one `getChatMember` call per check).
-- `func=` — any callable taking the payload; the handler runs if it returns a true value.
-- `state=` — the step of the user's dialog ([State](#state)); `throttle=` — at most one run per N seconds per user
-  ([Throttling](#throttling)).
+<!-- generated: filters -->
 
-Each decorator accepts only the filters that make sense for its kind, and a wrong value (`chat_type="privat"`, an
-empty list) is an error when the decorator runs, not when an update arrives.
+- `chat_type=` — The type of the chat the update belongs to (`"private"`, `"group"`, ...); an update without a chat
+  never matches.
+- `content=` — The content of the message: the name of a `Message` field that is set (`"text"`, `"photo"`, ...).
+- `commands=` — The bot command the message text starts with, without the `/` (`"start"` matches `/start`, `/start
+  payload` and `/start@<this bot>`, not `/start@<another bot>`).
+- `text=` — The message text, matched exactly (case and whitespace count); the caption of a media message is not
+  matched.
+- `regexp=` — A pattern (a `str`, compiled with no flags, or a compiled `re.Pattern`) that `re.search` finds in the
+  message text; the caption of a media message is not matched.
+- `state=` — The state of the update's author in its chat (`context.state`): a name matches that state, `""` only no
+  state, `"*"` any state that is set; an update without a state key (no user, or sent on behalf of a chat) never
+  matches.
+- `admin_only=` — `True`: only the chat's creator and administrators, by a `getChatMember` call per check (not cached);
+  a message sent on behalf of the chat itself counts as theirs, a private chat never matches, and a `getChatMember`
+  error propagates; `False` is the same as leaving it out.
+- `func=` — A callable taking the `Message` (never `context`); the handler runs only if it returns a true value.
+- `throttle=` — Seconds (a positive number): the handler runs at most once per that many seconds for each user in each
+  chat.
+- `data=` — The callback data of the button, matched exactly; a query without data (a game) never matches.
+- `prefix=` — A string the callback data starts with (`"order:"` matches `"order:42:confirm"`); a query without data
+  never matches.
+
+<!-- /generated -->
+
+Each decorator accepts only the filters that make sense for its kind (the table below), and a wrong value
+(`chat_type="privat"`, an empty list) is an error when the decorator runs, not when an update arrives.
+
+<!-- generated: filter-kinds -->
+
+| Decorators | Filters |
+|---|---|
+| `on_message`, `on_edited_message`, `on_channel_post`, `on_edited_channel_post`, `on_business_message`, `on_edited_business_message`, `on_guest_message` | `chat_type=`, `content=`, `commands=`, `text=`, `regexp=`, `state=`, `admin_only=`, `func=`, `throttle=` |
+| `on_business_connection`, `on_chosen_inline_result`, `on_shared_widget_query`, `on_shipping_query`, `on_pre_checkout_query`, `on_purchased_paid_media`, `on_poll_answer`, `on_managed_bot`, `on_subscription` | `state=`, `func=`, `throttle=` |
+| `on_deleted_business_messages`, `on_message_reaction_count`, `on_chat_boost`, `on_removed_chat_boost`, `on_stopped_message_generation` | `chat_type=`, `func=` |
+| `on_message_reaction`, `on_inline_query`, `on_widget_query`, `on_my_chat_member`, `on_chat_member`, `on_chat_join_request` | `chat_type=`, `state=`, `func=`, `throttle=` |
+| `on_callback_query` | `chat_type=`, `data=`, `prefix=`, `state=`, `admin_only=`, `func=`, `throttle=` |
+| `on_poll` | `func=` |
+
+<!-- /generated -->
 
 Shortcuts such as `bot.reply_to(message, …)` above are methods of the bot that take a received object and read the
 chat, message or query id from it, so you pass only what you want to say. They have the same names on `Bot` and
 `AsyncBot` and call one generated method (`reply_to` → `send_message`), so the remaining parameters of that method are
-there, and the optional ones are keyword-only. Also there: `answer_to` (same chat, no quote), `edit_text`,
-`edit_caption`, `edit_media`, `edit_reply_markup`, `delete`, `forward`, `copy`, `pin`, `unpin`, `react`,
-`answer_callback`, `answer_inline`, `answer_shipping`, `answer_pre_checkout` and `answer_widget`.
+there, and the optional ones are keyword-only. All of them:
+
+<!-- generated: shortcuts -->
+
+| Shortcut | Calls | Takes | What it does |
+|---|---|---|---|
+| `reply_to` | `send_message` | `Message` | Send a text message into the chat (and topic) of a message, as a reply to it. |
+| `answer_to` | `send_message` | `Message` | Send a text message into the chat (and topic) of a message, without replying to it. |
+| `edit_text` | `edit_message_text` | `Message` or `InaccessibleMessage` | Edit the text of a message. |
+| `edit_caption` | `edit_message_caption` | `Message` or `InaccessibleMessage` | Edit the caption of a message. |
+| `edit_media` | `edit_message_media` | `Message` or `InaccessibleMessage` | Replace the media of a message (or turn a text message into a media one). |
+| `edit_reply_markup` | `edit_message_reply_markup` | `Message` or `InaccessibleMessage` | Edit the inline keyboard of a message. |
+| `delete` | `delete_message` | `Message` or `InaccessibleMessage` | Delete a message. |
+| `answer_callback` | `answer_callback_query` | `CallbackQuery` | Answer a callback query (a pressed inline keyboard button). |
+| `answer_inline` | `answer_inline_query` | `InlineQuery` | Answer an inline query with a list of results. |
+| `answer_shipping` | `answer_shipping_query` | `ShippingQuery` | Answer a shipping query (a flexible-price invoice asked for shipping options). |
+| `answer_pre_checkout` | `answer_pre_checkout_query` | `PreCheckoutQuery` | Answer a pre-checkout query (confirm or reject the order before payment). |
+| `answer_widget` | `answer_widget_query` | `WidgetQuery` or `SharedWidgetQuery` | Answer a query from a widget or a shared widget (optionally with data for the widget). |
+| `forward` | `forward_message` | `Message` or `InaccessibleMessage` | Forward a message to another chat. |
+| `copy` | `copy_message` | `Message` or `InaccessibleMessage` | Copy a message to another chat, without a link to the original. |
+| `pin` | `pin_chat_message` | `Message` or `InaccessibleMessage` | Pin a message in its chat. |
+| `unpin` | `unpin_chat_message` | `Message` or `InaccessibleMessage` | Unpin a message in its chat. |
+| `react` | `set_message_reaction` | `Message` or `InaccessibleMessage` | Set (or, with no reaction, remove) the bot's reaction on a message. |
+
+<!-- /generated -->
 
 ### Routers
 
@@ -174,6 +225,39 @@ def on_error(error: Exception, update: Update | None) -> None:
         return
     log.error("update failed: %s", update, exc_info=error)
 ```
+
+An error answer from Telegram raises a subclass of `TelegramError` for its code (`BadRequest`, `Forbidden`, …); the
+answers bots meet most have a class of their own, and its message ends with what to do:
+
+<!-- generated: errors -->
+
+| Error | Base | Telegram says | What to do |
+|---|---|---|---|
+| `ChatMigrated` | `BadRequest` (400) | “group chat was upgraded to a supergroup chat” | The group became a supergroup: use error.migrate_to_chat_id as the new chat_id and store it instead of the old one. |
+| `WrongFileIdentifier` | `BadRequest` (400) | “wrong file identifier/http url specified” | The file_id is malformed or belongs to another bot, or Telegram could not download the URL: upload the file itself with InputFile. |
+| `ReplyMessageNotFound` | `BadRequest` (400) | “message to be replied not found” | The message to reply to was deleted or is in another chat: check reply_parameters, or set allow_sending_without_reply=True to send anyway. |
+| `MessageToDeleteNotFound` | `BadRequest` (400) | “message to delete not found” | The message is already deleted or the chat_id / message_id pair is wrong; usually safe to ignore when cleaning up. |
+| `MessageToEditNotFound` | `BadRequest` (400) | “message to edit not found” | The message was deleted or the chat_id / message_id pair is wrong: send a new message instead of editing. |
+| `MessageCantBeDeleted` | `BadRequest` (400) | “message can't be deleted” | The message is too old to delete (48 hours for most messages) or the bot lacks the can_delete_messages administrator right in this chat; see deleteMessage. |
+| `MessageCantBeEdited` | `BadRequest` (400) | “message can't be edited” | Bots can edit only their own messages (and inline messages sent via them), within the limits of editMessage*: send a new message instead. |
+| `MessageNotModified` | `BadRequest` (400) | “message is not modified” | The new text, entities and reply markup equal the current ones: skip the edit when nothing changed, or ignore this error. |
+| `MessageTextIsEmpty` | `BadRequest` (400) | “message text is empty” | Pass non-empty text: after parse_mode is applied, the text must still contain at least one visible character. |
+| `CantParseEntities` | `BadRequest` (400) | “can't parse entities” | The text is not valid for parse_mode: escape <, > and & in HTML (special characters in MarkdownV2) and close every tag; the description names the byte offset. |
+| `ButtonDataInvalid` | `BadRequest` (400) | “button_data_invalid” | callback_data must be 1-64 bytes in UTF-8: shorten it, or keep the payload elsewhere and put only a key into the button. |
+| `MessageIsTooLong` | `BadRequest` (400) | “message is too long” | Message text is limited to 4096 characters (captions to 1024) after entity parsing: split it into several messages. |
+| `NotEnoughRights` | `BadRequest` (400) | “not enough rights” | The bot lacks a right this call needs: make it an administrator with that right, or relax the chat's member permissions. |
+| `QueryIsTooOld` | `BadRequest` (400) | “query is too old” | The callback or inline query was answered too late or more than once: answer it right away, before any slow work, and only once. |
+| `ChatNotFound` | `BadRequest` (400) | “chat not found” | The chat_id is wrong, or the bot is not in that chat (never added or removed); a user must start the bot before it can write to them. |
+| `UserNotFound` | `BadRequest` (400) | “user not found” | The user_id is wrong or unknown to the bot: take ids from updates the bot received, not from other bots or clients. |
+| `CantInitiateConversation` | `Forbidden` (403) | “bot can't initiate conversation with a user” | Bots cannot write first: the user must open the bot and press Start (send /start) before the bot can message them. |
+| `BotBlocked` | `Forbidden` (403) | “bot was blocked by the user” | The user blocked the bot: stop sending to them (mark them inactive) until they unblock it, which a my_chat_member update reports. |
+| `BotNotMember` | `Forbidden` (403) | “bot is not a member of” | Add the bot to the chat first (as an administrator to post in a channel), then retry. |
+| `BotKicked` | `Forbidden` (403) | “bot was kicked from” | The bot was removed from this chat: stop sending there until it is added back, which a my_chat_member update reports. |
+| `UserDeactivated` | `Forbidden` (403) | “user is deactivated” | The user's account was deleted: remove them from your recipients. |
+| `WebhookActive` | `Conflict` (409) | “can't use getupdates method while webhook is active” | A webhook is set for this bot: call delete_webhook before long polling, or keep receiving updates through the webhook. |
+| `TerminatedByOtherGetUpdates` | `Conflict` (409) | “terminated by other getupdates request” | Another process is polling with the same token: run exactly one instance of the bot, or revoke the token in @BotFather if you do not know where the other one runs. |
+
+<!-- /generated -->
 
 ### Context
 
@@ -393,10 +477,50 @@ second per chat, 20 per minute per group or channel and 30 in any second across 
 above Telegram's (no extra burst), and in-process: several processes of one bot do not coordinate. Most bots never
 need it; `bot.broadcast(...)` paces itself anyway.
 
+Every option of `Bot(...)`; `AsyncBot(...)` takes the same ones (`client=` an `httpx.AsyncClient`, `transport=` an
+`httpx.AsyncBaseTransport`, `storage=` an `AsyncStorage` or a sync `Storage`):
+
+<!-- generated: bot-options -->
+
+| Option | Default | What it does |
+|---|---|---|
+| `token` | required | The token from @BotFather. |
+| `base_url` | `"https://api.telegram.org"` | The Bot API server: a local Bot API server if you run one. |
+| `client` | `None` | Your own `httpx.Client` (proxies, limits, timeouts); you close it. |
+| `transport` | `None` | An `httpx.BaseTransport` for the bot's own client (`httpx.MockTransport` in tests). |
+| `connect_retries` | `3` | How many times a request that never left the bot is sent again (`0`: off). |
+| `connect_backoff` | `0.5` | Seconds before the first such retry, doubled before each next one (at most 30). |
+| `flood_retries` | `3` | How many times a call refused with `TooManyRequests` is sent again (`0`: off). |
+| `max_retry_after` | `60.0` | A `retry_after` above this many seconds is raised at once instead of waited out. |
+| `rate_limit` | `False` | Pace message sends under Telegram's limits: 1/s per chat, 20/min per group, 30/s in all. |
+| `safe_edits` | `True` | The `edit_*` shortcuts treat `MessageNotModified` (nothing changed) as success. |
+| `auto_answer_callbacks` | `True` | Answer a callback query that a matched handler left unanswered. |
+| `collect_albums` | `True` | Dispatch an album once, its parts in `context.album`. |
+| `storage` | `None` | Where `bot.state(...)` keeps dialog state (a new `MemoryStorage` by default). |
+| `parse_mode` | `None` | Default `parse_mode` of every call (`"HTML"`, `"MarkdownV2"`). |
+| `link_preview` | `None` | `False` turns link previews off in every call. |
+| `link_preview_options` | `None` | Default `link_preview_options` of every call (not together with `link_preview`). |
+| `protect_content` | `None` | Default `protect_content` of every call. |
+| `disable_notification` | `None` | Default `disable_notification` of every call. |
+
+<!-- /generated -->
+
 ### Switching conveniences off
 
-`safe_edits`, `auto_answer_callbacks` and `collect_albums` are on by default, the flood retry too; with all of them off
-and no defaults, the bot sends exactly the requests the plain Bot API calls describe:
+These automatic conveniences are on by default:
+
+<!-- generated: switches -->
+
+| Switch | Default | Off | What it does |
+|---|---|---|---|
+| `safe_edits` | `True` | `False` | The `edit_*` shortcuts treat `MessageNotModified` (nothing changed) as success. |
+| `auto_answer_callbacks` | `True` | `False` | Answer a callback query that a matched handler left unanswered. |
+| `collect_albums` | `True` | `False` | Dispatch an album once, its parts in `context.album`. |
+| `flood_retries` | `3` | `0` | How many times a call refused with `TooManyRequests` is sent again (`0`: off). |
+
+<!-- /generated -->
+
+With all of them off and no defaults, the bot sends exactly the requests the plain Bot API calls describe:
 
 ```python
 plain_bot = Bot(TOKEN, safe_edits=False, auto_answer_callbacks=False, collect_albums=False, flood_retries=0)

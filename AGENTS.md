@@ -11,8 +11,12 @@ Guide for AI agents working **on** tgforge. (A guide for agents writing bots **w
 
 ## Rules
 
-- Generated code (`src/tgforge/_generated/`) is never edited by hand: change the generator, `spec/overrides.yaml` or
-  the parser, then regenerate. Regenerating without changes must produce no diff.
+- Regenerate with `uv run --group dev python -m codegen`: it rewrites every derived file (`src/tgforge/_generated/`, the
+  `<!-- generated: name -->` blocks of the docs, later `llms.txt`) from the committed spec, overrides and code, without
+  network; CI fails on any diff (DEC-120). Derived files are never edited by hand: change the generator,
+  `spec/overrides.yaml`, the parser, a docstring or `codegen/docs.py`, then regenerate. Regenerating without changes
+  must produce no diff. A new derived file is one entry in `STEPS` of `codegen/__main__.py`; a new generated list one
+  entry in `BLOCKS` of `codegen/docs.py`.
 - Public names follow the Bot API docs in snake_case (ROADMAP, "API rules"). Do not invent synonyms.
 - Every change comes with tests. Tests never touch the network: use recorded fixtures and `MockBot`.
 - Before committing: `uv run --group dev ruff check --fix .`, `uv run --group dev ruff format .`,
