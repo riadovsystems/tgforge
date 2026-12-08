@@ -434,7 +434,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     two-step dialog on `Bot` and `AsyncBot` through `run_polling` over scripted `getUpdates` answers with
     `SqliteStorage`, the bot stopped mid-dialog and a new bot on the same file finishing it. Verified by the tests and
     `git status` clean after regenerating.
-- [ ] Stage 7 — conveniences (DEC-081 … DEC-096; ROADMAP "Conveniences": Core and Everyday, "Later" stays out).
+- [x] Stage 7 — conveniences (DEC-081 … DEC-096; ROADMAP "Conveniences": Core and Everyday, "Later" stays out).
   - [x] Split stage 7 into items: maintainer decisions recorded in DEC-081 … DEC-096 and ROADMAP.
   - [x] State fixes (DEC-082, DEC-097, DEC-098): the storage key becomes `"<bot_id>:<chat_id>:<user_id>"`, `bot_id` the
     part of the token before the first `:` (public, never the secret part; a token whose part before `:` is not an
@@ -610,7 +610,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     clock: a second update inside the window skipped and not passed to the next handler, `on_throttled` called once per
     window, after the window handled again, two users independent, the start warning once (and not with an
     `on_throttled`), an invalid value rejected at decoration time, the reproducibility test.
-  - [ ] Stage closure: README sections for every convenience (defaults, retries and the rate limit, safe edits,
+  - [x] Stage closure: README sections for every convenience (defaults, retries and the rate limit, safe edits,
     auto-answer, `split=True`, html, keyboards and pagination, albums, deep links, download, background work, broadcast,
     throttling), sync and async, executed by `tests/test_readme.py` (DEC-066), with full parameter names (`message`,
     `callback_query`, `context`; DEC-081), and the existing README examples renamed to them; the "Not there yet" note and

@@ -42,10 +42,12 @@ until ``bot.stop_webhook()``, with the same workers and graceful shutdown (DEC-0
 
 State lives in the bot's ``storage=`` (:class:`~tgforge.state.MemoryStorage` by default): ``bot.state(message)`` or
 ``bot.state(user_id=…, chat_id=…)`` returns a handle on one user's state and data in one chat (DEC-068, DEC-070,
-DEC-075). Inside a handler that declares ``ctx``, ``ctx.state`` and ``ctx.data`` are the same values of the update's
-author, read once and saved after the handler returns (DEC-070, DEC-076); two updates of one author using them do not
-interleave (a per-key lock, DEC-072, DEC-078), while ``bot.state(...)`` takes no lock. ``bot.data`` is a plain ``dict``
-for objects the whole bot shares, never stored.
+DEC-075). Inside a handler that declares the context (``def handler(message, context)``), ``context.state`` and
+``context.data`` are the same values of the update's author, read once and saved after the handler returns (DEC-070,
+DEC-076); two updates of one author using them do not interleave (a per-key lock, DEC-072, DEC-078), while
+``bot.state(...)`` takes no lock. On ``AsyncBot`` declaring the context alone takes that lock, so the updates of one
+author are handled one after another there; slow work goes to ``bot.run_in_background(...)`` (DEC-097). ``bot.data``
+is a plain ``dict`` for objects the whole bot shares, never stored.
 
 An error answer raises the ``TelegramError`` subclass from ``error_for`` (DEC-020); a network failure, a timeout or an
 answer that is not an envelope raises a :class:`tgforge.transport.TransportError` (DEC-023). Only a request that never
@@ -90,7 +92,18 @@ or a binary file object instead. The file URL, which contains the token, is buil
 ``bot.broadcast(chat_ids, send)`` or ``bot.broadcast(chat_ids, copy=message)`` (awaited on ``AsyncBot``) sends to
 many chats one after another, paced by the rate limiter whatever ``rate_limit=`` says, waits out each 429 in full and
 retries that chat, and returns a :class:`~tgforge.utils.broadcast.BroadcastReport` of the chats sent to, blocked and
-failed (DEC-092, DEC-113).
+failed (DEC-092, DEC-113). An exception that is not an API or transport error stops it and carries the report so far
+as its ``broadcast_report`` attribute.
+
+``bot.run_in_background(function, *args)`` (a plain method on both bots) runs slow work outside the update: a plain
+``def`` in a thread of its own on ``Bot`` (a ``Future`` back), an ``async def`` as a task on ``AsyncBot``; it holds no
+state lock, its exception goes to the error handler with ``update=None``, and shutdown and ``close_client()`` wait for
+it (DEC-094, DEC-112). ``throttle=N`` on a decorator and ``@bot.on_throttled`` are in :mod:`tgforge.dispatcher`
+(DEC-093, DEC-114); markup and keyboard helpers in :mod:`tgforge.utils` (DEC-095).
+
+Every automatic convenience has an off switch (ROADMAP requirement 7): ``safe_edits=False``,
+``auto_answer_callbacks=False``, ``collect_albums=False``, ``flood_retries=0`` and no defaults give exactly the requests
+of the plain Bot API calls; ``rate_limit=`` is off unless asked for.
 """
 
 from __future__ import annotations

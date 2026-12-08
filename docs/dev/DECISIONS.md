@@ -2490,6 +2490,16 @@ the first step's reply; the state left in the README bot's storage is checked. `
 give small in-memory stand-in clients while the README runs (redis-py is not a dev dependency, DEC-080), so the Redis
 example runs as written; the README's `SqliteStorage` is closed by the test, since the bots never close a storage.
 
+→ Stage 7 closure: the "Conveniences" section registers its handlers on the README's `bot` after `run_polling()` has
+returned, so the test sends their updates through `bot.process_update(...)` after the blocks ran (no second polling
+run in the README) and checks the requests; module-level examples (a broadcast, an `AsyncBot` with defaults) are
+checked from the requests they made. The fake answers by request: a repeated identical `editMessageText` gets "message
+is not modified" (the safe edit), a send to one subscriber gets `BotBlocked` (the broadcast report), a GET is the file
+of `bot.download`. The album is flushed by the bot's own 1 s timer (the test waits for its reply, at most 10 s): the
+README shows the real behaviour, not a test clock. Rate-limit waits pass through the patched `_sleep` of
+`tests/conftest.py`, so `rate_limit=True` in the README costs no time. No new placeholder: the broadcast's chat ids are
+literals in the README ("from your database").
+
 ## DEC-067. `ctx` by signature: an optional extra positional argument of handlers, middleware and `on_error` — `active`
 
 Maintainer decision (2026-12-07), for stage 6. Implements ROADMAP "API rules" 8.
@@ -3107,6 +3117,11 @@ names (`callback_query` is a `CallbackQuery`), which is what ROADMAP "API rules"
 
 **Rejected.** Short names in examples (`cb`, `msg`: one more mapping to learn, and agents copy them into new code);
 renaming the concept or `Context` (nothing gained; the class name is not what users type).
+
+→ Stage 7 closure: the README and the `tgforge` / `tgforge.bot` docstrings are renamed (`tests/test_readme.py` checks
+that no README block spells `ctx`, `msg`, `cb` or `query`). The docstrings of the other modules (`tgforge.context`,
+`tgforge.dispatcher`, …) still spell `ctx` / `query` in their examples; they are not in the closure item and are left
+for the stage 8 pass over docs for agents.
 
 ## DEC-082. The state key carries the bot id: `"<bot_id>:<chat_id>:<user_id>"` — `active`
 
