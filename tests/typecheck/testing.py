@@ -26,6 +26,8 @@ async def mock_bots(message: Message) -> None:
     assert_type(bot.set_error("send_message", ChatNotFound(400, "Bad Request: chat not found"), once=True), None)
     bot.set_error("send_message", "chat not found")  # pyright: ignore[reportArgumentType]  # not an exception
     MockBot(client=None)  # pyright: ignore[reportCallIssue]  # no client=: nothing leaves the process
+    takes_bot(MockBot("123:abc", parse_mode="HTML"))  # a token passed first is accepted and ignored
+    assert_type(AsyncMockBot("123:abc").calls, list[Call])
 
     async_bot = AsyncMockBot()
     async_base: AsyncBot = async_bot

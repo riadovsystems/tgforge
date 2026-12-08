@@ -4472,8 +4472,11 @@ outside `_BotCore`); redis-py as a dev dependency (DEC-080).
 
 Stage 8 item "`tgforge.testing.MockBot`, calls and answers" (DEC-115).
 
-**Construction.** `MockBot(**options)` / `AsyncMockBot(**options)` take every keyword option of `Bot` / `AsyncBot`
-except `client=` and `transport=`, and no token: the fixed fake token `1234567890:MockBot-fake-token` (bot id
+**Construction.** `MockBot(token=None, /, **options)` / `AsyncMockBot(...)` take an optional positional-only token,
+ignored (so `examples/` and the guide run by replacing `tgforge.Bot` with `MockBot` in
+`Bot(os.environ["BOT_TOKEN"])`, DEC-115;
+the fixed fake token keeps the bot id and `get_me()` consistent), and every keyword option of `Bot` / `AsyncBot`
+except `client=` and `transport=`; they always use the fixed fake token `1234567890:MockBot-fake-token` (bot id
 `1234567890`). The bot's own `httpx` client gets an in-process transport (`httpx.BaseTransport` /
 `AsyncBaseTransport`) that answers from the prepared answer and never opens a socket; a request it has no answer for
 (the file GET of `download()`) raises `LookupError`. Both share a plain mixin `_MockCore` (`calls`, `set_answer`,

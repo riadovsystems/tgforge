@@ -339,7 +339,8 @@ def _wrong_answer(method: str, return_type: Any, exc: msgspec.ValidationError) -
 class MockBot(_MockCore, Bot):
     """A :class:`~tgforge.bot.Bot` that never leaves the process: for tests (DEC-115).
 
-    Every method, shortcut, decorator and option of ``Bot``, without the token (a fixed fake one) and without
+    Every method, shortcut, decorator and option of ``Bot``, with a fixed fake token (a token passed first is
+    ignored, so ``MockBot(token)`` replaces ``Bot(token)``) and without
     ``client=`` / ``transport=`` (an in-process fake transport). Each request is recorded in :attr:`calls` and
     answered by :meth:`set_answer` / :meth:`set_error`, or by default: ``True`` for a method that returns ``True``, a
     ``Message`` for one that sends or edits a message (the chat and the text or caption from the params, an
@@ -353,6 +354,8 @@ class MockBot(_MockCore, Bot):
 
     def __init__(
         self,
+        token: str | None = None,
+        /,
         *,
         base_url: str = DEFAULT_BASE_URL,
         connect_retries: int = DEFAULT_CONNECT_RETRIES,
@@ -415,6 +418,8 @@ class AsyncMockBot(_MockCore, AsyncBot):
 
     def __init__(
         self,
+        token: str | None = None,
+        /,
         *,
         base_url: str = DEFAULT_BASE_URL,
         connect_retries: int = DEFAULT_CONNECT_RETRIES,

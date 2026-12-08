@@ -257,3 +257,10 @@ def test_no_request_leaves_the_process(bot: MockBot | AsyncMockBot, no_network: 
     with pytest.raises(LookupError, match="answers Bot API calls only"):
         run(bot, lambda b: b.download("a"))
     assert no_network == []
+
+
+def test_a_token_passed_first_is_ignored(mock_class: MockClass) -> None:
+    bot = mock_class("123:abc")  # examples run as MockBot(os.environ["BOT_TOKEN"]) in place of Bot(...)
+    me = run(bot, lambda b: b.get_me())
+    assert (me.id, me.username) == (1234567890, "MockBot")
+    assert "1234567890" in repr(bot.state(user_id=5))  # the state key holds the fake bot id, not 123
