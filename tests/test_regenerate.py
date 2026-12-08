@@ -21,6 +21,7 @@ import yaml
 from codegen import docs
 from codegen.docs import BLOCKS, CLOSE, DOCUMENTS, DocsError, args_section, bot_options, fill
 from codegen.llms import OUTPUTS
+from codegen.site import SITE_DIR
 
 from tgforge import AsyncBot, Bot
 from tgforge._generated.handlers import KIND_FILTERS
@@ -40,6 +41,7 @@ def _derived(root: Path) -> dict[str, bytes]:
     """Every file ``python -m codegen`` writes, by path relative to ``root``."""
     files = sorted((root / "src" / "tgforge" / "_generated").glob("*.py"))
     files += [root / name for name in (*DOCUMENTS, *OUTPUTS)]
+    files += sorted(path for path in (root / SITE_DIR).rglob("*") if path.is_file())
     return {path.relative_to(root).as_posix(): path.read_bytes() for path in files}
 
 
@@ -89,12 +91,15 @@ def _run_command(root: Path) -> subprocess.CompletedProcess[str]:
 def test_command_regenerates_every_derived_file_twice_identically(tmp_path: Path) -> None:
     root = _copy_repository(tmp_path / "repo")
     committed = _derived(ROOT)
-    # Make the copy stale: a docs block, a generated module edited and one deleted, llms-full.txt missing.
+    # Make the copy stale: a docs block, a generated module edited and one deleted, llms-full.txt missing, a site
+    # page renamed since (docs/site/ is not copied: the command writes all of it and removes the rest, DEC-139).
     readme = root / "README.md"
     readme.write_bytes(readme.read_bytes().replace(_block(README, "shortcuts")[0].encode(), STALE_BLOCK.encode()))
     (root / "src" / "tgforge" / "_generated" / "enums.py").write_text("# edited by hand\n", encoding="utf-8")
     (root / "src" / "tgforge" / "_generated" / "errors.py").unlink()
     (root / "llms.txt").write_bytes(b"stale\n")
+    (root / SITE_DIR / "renamed").mkdir(parents=True)
+    (root / SITE_DIR / "renamed" / "page.md").write_bytes(b"# A page renamed since\n")
     first = _run_command(root)
     assert first.returncode == 0, first.stderr
     after_first = _derived(root)
@@ -102,6 +107,8 @@ def test_command_regenerates_every_derived_file_twice_identically(tmp_path: Path
     assert second.returncode == 0, second.stderr
     assert _derived(root) == after_first
     assert after_first == committed, "the committed derived files are stale: rerun uv run --group dev python -m codegen"
+    assert f"{SITE_DIR}/index.md" in committed
+    assert not (root / SITE_DIR / "renamed").exists()
 
 
 def test_command_stops_at_a_failing_step(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
@@ -110,8 +117,8 @@ def test_command_stops_at_a_failing_step(monkeypatch: pytest.MonkeyPatch, capsys
     assert "codegen.no_such_step failed" in capsys.readouterr().err
 
 
-def test_steps_generate_first_then_docs_then_llms() -> None:
-    assert [step[0] for step in command.STEPS] == ["codegen.generator", "codegen.docs", "codegen.llms"]
+def test_steps_generate_first_then_docs_then_llms_then_site() -> None:
+    assert [step[0] for step in command.STEPS] == ["codegen.generator", "codegen.docs", "codegen.llms", "codegen.site"]
 
 
 def test_docs_step_fails_on_an_unknown_block(

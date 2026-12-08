@@ -1,0 +1,35 @@
+# The docs site (DEC-137, DEC-139), built with Zensical (the `docs` dependency group):
+#   uv run --group docs zensical build --strict
+# The only hand-written site file: every page under docs/site/ is written by `python -m codegen`.
+# Nothing here may make a visitor's browser contact a third party (DEC-139): no fonts, analytics or `repo_url` (whose
+# widget asks api.github.com for stars and forks); the repository is a plain footer link.
+site_name: tgforge
+site_url: https://tgforge.riadov.app/
+site_description: "Telegram Bot API for Python: the whole API, typed, updated the day Telegram ships a new version."
+docs_dir: docs/site
+site_dir: build/site
+
+theme:
+  language: en
+  font: false
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: lucide/moon
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: lucide/sun
+        name: Switch to light mode
+
+extra:
+  generator: false
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/riadovsystems/tgforge
+      name: tgforge on GitHub
+
+nav:
+  - Home: index.md

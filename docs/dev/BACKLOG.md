@@ -792,7 +792,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `set_file`, the README and guide blocks running, pyright strict clean, and `python -m codegen` giving no diff.
   - [x] Split stage 9 into items: maintainer decisions recorded in DEC-137 and DEC-138 and ROADMAP; site sources in
     DEC-139.
-  - [ ] Site skeleton and its build (DEC-137, DEC-139): a `docs` dependency group in `pyproject.toml` with Zensical
+  - [x] Site skeleton and its build (DEC-137, DEC-139): a `docs` dependency group in `pyproject.toml` with Zensical
     pinned to an exact version (`uv.lock` the same), not in `dev`, so the test jobs do not install it; a hand-written
     `mkdocs.yml` at the root (`site_name`, `site_url: https://tgforge.riadov.app/`, `repo_url`, `docs_dir: docs/site`,
     `site_dir: build/site`, the theme with a light / dark toggle, built-in search, no external fonts, analytics or

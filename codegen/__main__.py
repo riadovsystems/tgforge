@@ -2,7 +2,7 @@
 
 Runs the :data:`STEPS` in order, each in a fresh Python process started in the repository root, so a later step
 imports what an earlier one wrote (the docs blocks read the regenerated package; ``llms.txt`` / ``llms-full.txt``
-read the filled docs). Stops at the first failing step.
+read the filled docs; the site's pages in ``docs/site/`` read all of them, DEC-139). Stops at the first failing step.
 Fetching and parsing the Bot API docs page stay separate commands (``codegen.fetch_docs``, ``codegen.parser``).
 
 A new derived file is one entry in :data:`STEPS` (a module run with ``python -m`` and its arguments).
@@ -22,6 +22,7 @@ STEPS: tuple[tuple[str, ...], ...] = (
     ("codegen.generator", "--spec", "spec/bot_api.json", "--out", "src/tgforge/_generated"),
     ("codegen.docs",),
     ("codegen.llms",),
+    ("codegen.site",),
 )
 """Module and arguments of each step, paths relative to the repository root."""
 

@@ -43,6 +43,9 @@ dev = [
     "pyyaml>=6",
     "ruff>=0.15",
 ]
+docs = [
+    "zensical==0.1.6",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/tgforge"]

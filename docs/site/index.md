@@ -1,0 +1,27 @@
+# tgforge
+
+**Telegram Bot API for Python — the whole API, fully typed, updated the day Telegram ships a new version.**
+
+> ⚠️ Early development, not released yet (PyPI holds a placeholder). What works now: every Bot API method and type,
+> generated from the docs, on a sync `Bot` and an async `AsyncBot`, file uploads, typed errors, shortcuts such as
+> `bot.reply_to(message, …)`, the dispatcher (handlers with filters, routers, middleware, error handling, long polling
+> and webhooks), the update's context and per-user state in memory, SQLite or Redis, and the conveniences (bot-wide
+> defaults, flood retry, safe edits, auto-answered callbacks, long texts split, HTML and keyboard helpers, albums,
+> deep links, downloads, background work, broadcasts, throttling), `MockBot` for tests, and the help for AI agents (a
+> guide shipped in the package, `llms.txt`, the offline `doc` reference, tested examples). Not there yet: the docs
+> site and the daily auto-update.
+> Roadmap: [docs/dev/ROADMAP.md](https://github.com/riadovsystems/tgforge/blob/main/docs/dev/ROADMAP.md).
+
+## Why
+
+- **The whole Bot API.** Every method and type is generated from the official documentation, so nothing is missing
+  and nothing lags behind.
+- **Same-day updates.** A daily job detects a new Bot API release, regenerates the code and opens a pull request.
+- **Names you already know.** `sendMessage` → `bot.send_message`, parameters exactly as in the
+  [official docs](https://core.telegram.org/bots/api). Conveniences live on top and never rename the base API.
+- **Simple.** One `bot` object, sync or async with the same names, filters as decorator arguments, no magic.
+- **Built for humans and AI agents.** Full type hints checked by pyright strict, `py.typed`, docstrings from the
+  official docs with an example for every method, a [guide for agents writing bots](https://github.com/riadovsystems/tgforge#for-ai-agents) shipped in the
+  package, [`llms.txt`](https://github.com/riadovsystems/tgforge/blob/main/llms.txt), an offline
+  `python -m tgforge doc <name>` reference, [`MockBot`](https://github.com/riadovsystems/tgforge#testing) for tests without the network and
+  [`examples/`](https://github.com/riadovsystems/tgforge/tree/main/examples) tested in CI.

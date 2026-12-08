@@ -47,3 +47,14 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: uv run --group dev pytest -q
+
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+      - name: Strict build of the docs site into build/site/, nothing leaves the runner (DEC-137, DEC-139)
+        run: uv run --group docs zensical build --strict
+      - run: test -f build/site/index.html

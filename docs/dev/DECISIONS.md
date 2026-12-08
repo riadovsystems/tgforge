@@ -5158,10 +5158,30 @@ Bot API names keep the `core.telegram.org` link.
 
 **Checks.** An own offline link checker in `tests/test_site.py` (relative links name a page, anchors a heading or an
 explicit anchor of it), because the tests do not install the engine; the `docs` job of `ci.yml` runs the strict build,
-which fails on a broken link or a page outside `nav`.
+which fails on a broken link or an unknown anchor (see "Build" below: not on a page outside `nav`).
+
+**Build** (skeleton item, checked against the pinned Zensical 0.1.6). The command, for the `docs` job and the deploy
+script alike, run in the repository root: `uv run --group docs zensical build --strict` (it finds `mkdocs.yml` in the
+current directory). It writes the site into `site_dir`, `build/site/` (resolved against the directory of
+`mkdocs.yml`, refused outside it), emptying it first, and keeps a cache in `.cache/` at the root (which ignores itself
+with its own `.gitignore`). `--strict` turns warnings into exit code 1 (a `RuntimeError` traceback after the list of
+issues). It fails on: a link to a missing `.md` page; an unknown `#anchor` on the same page or another page (explicit
+`{ #name }` anchors of `attr_list` count); an unknown key in `mkdocs.yml`. It does not fail on: a page outside `nav`;
+a `nav` entry naming a missing page; a link to a missing non-Markdown file (`missing.txt`). So the `nav` test of
+`tests/test_site.py` checks both directions of `nav`, and the link checker must cover non-page links too. A failed
+strict build still leaves a (partial) `build/site/`: only the exit code says it failed, and the deploy script must
+check it. `tests/test_site.py` pins these findings with the real engine where the `docs` group is installed and skips
+otherwise, so a Zensical upgrade that changes them shows up as a failing test.
 
 **Site settings.** English (DEC-004); the engine's default theme with a light / dark toggle and its built-in search;
-no external fonts, analytics or other third-party requests (a static site that tracks nobody).
+no external fonts, analytics or other third-party requests (a static site that tracks nobody). With Zensical 0.1.6
+that means `theme.font: false` (the default theme loads Inter and JetBrains Mono from Google Fonts) and no `repo_url`:
+the theme's repository widget fetches stars, forks and the latest release from `api.github.com` in the visitor's
+browser, so the repository is a plain link in the footer (`extra.social`) instead. `extra.generator: false` drops the
+"Made with Zensical" line. The theme's script loads polyfills, Mermaid, a lightbox or Pyodide from CDNs only when a page
+uses those features; our pages do not, and a test of the built index finds no third-party `src` / `href` on `link`,
+`script`, `img` or `iframe`. Until the README has its own pages, the index's links to README headings (`#testing`) point
+to the README on GitHub; the pages item rewrites them to the site.
 
 **Rejected.** Hand-written site pages (a second copy of the README and the guide that drifts); `mkdocstrings`
 (DEC-137); generating the pages only at build time, uncommitted (a site change would be invisible in review, and the

@@ -22,7 +22,7 @@ spec/
 codegen/              fetch_docs.py records the docs page; parser.py (with html_tree.py) → bot_api.json, its
                       schema in spec.py; generator.py (with overrides.py, type_expr.py) → src/tgforge/_generated/;
                       docs.py → generated blocks of the README and the guide; llms.py → llms.txt /
-                      llms-full.txt (DEC-118, DEC-120)
+                      llms-full.txt (DEC-118, DEC-120); site.py → docs/site/ (DEC-139)
 src/tgforge/
   _generated/         types.py, methods.py (API methods + shortcuts), enums.py, errors.py, updates.py,
                       handlers.py (on_<kind> decorators for Bot / AsyncBot / Router and per-kind filter
@@ -54,10 +54,12 @@ src/tgforge/
   py.typed            PEP 561 marker: the package ships its types
 codegen/__main__.py   python -m codegen: regenerates every derived file (DEC-120)
 llms.txt  llms-full.txt   generated index and all documentation in one file (DEC-118)
+mkdocs.yml            the docs site's configuration and nav, built with Zensical (DEC-137, DEC-139)
+docs/site/            the site's pages, every file written by python -m codegen (DEC-139)
 tests/                pytest, no network; tests/typecheck/: pyright snippets of the public types (DEC-124)
 examples/             runnable bots, each driven by tests/test_examples.py with MockBot (DEC-131)
 docs/dev/             ROADMAP, DECISIONS, BACKLOG
-.github/workflows/    ci.yml (lint + codegen freshness, typecheck, tests), release.yml
+.github/workflows/    ci.yml (lint + codegen freshness, typecheck, tests, docs build), release.yml
 ```
 
 ## API rules
