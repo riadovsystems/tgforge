@@ -1,4 +1,5 @@
-"""Command line: ``python -m tgforge doc <name>``, the offline reference of the installed version (DEC-130).
+"""Command line: ``python -m tgforge doc <name>``, the offline reference of the installed version (DEC-130), and
+``python -m tgforge agents``, the guide for agents writing bots (DEC-117).
 
 ``doc`` prints the signature, the full docstring and the docs link of a name, read from the installed code with
 :mod:`inspect`, so it always matches the version in use. A name is a Bot API method or a shortcut (``send_message``,
@@ -6,6 +7,9 @@ also ``sendMessage``), another bot member (``run_polling``, ``broadcast``), a de
 (``Message``), an enum alias (``ChatType``), an error (``ChatNotFound``), a ``tgforge.utils`` function (``html.bold``)
 or another public class (``Context``, ``Router``, ``MockBot``). An unknown name prints up to five close matches and
 exits with 2. Plain text, no colours; no console script, only ``python -m tgforge``.
+
+``agents`` prints ``AGENTS.md`` of the installed package as it is, in UTF-8 (``python -m tgforge agents > AGENTS.md``
+puts it into a bot project).
 """
 
 from __future__ import annotations
@@ -21,6 +25,7 @@ import types
 import typing
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
+from importlib import resources
 
 import tgforge
 from tgforge._generated import BOT_API_VERSION
@@ -90,7 +95,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     doc.add_argument("name", nargs="?", help="a method, shortcut, bot member, decorator, type, enum alias or error")
+    commands.add_parser(
+        "agents",
+        help="print the guide for AI agents writing bots with tgforge (> AGENTS.md)",
+        description="Print the guide for AI agents writing bots with tgforge, AGENTS.md of the installed package.",
+    )
     arguments = parser.parse_args(argv)
+    if arguments.command == "agents":
+        _write_utf8(_guide())
+        return 0
     name: str | None = (arguments.name or "").strip() or None
     if name is None:
         print(doc.format_help(), end="")
@@ -105,10 +118,32 @@ def main(argv: Sequence[str] | None = None) -> int:
         if matches:
             print("Close matches: " + ", ".join(matches), file=sys.stderr)
         return 2
-    # A console that cannot show a character (a curly quote on a legacy code page) still gets the rest.
-    encoding = sys.stdout.encoding or "utf-8"
-    print(render(entry).encode(encoding, "backslashreplace").decode(encoding), end="")
+    _write(render(entry))
     return 0
+
+
+def _guide() -> str:
+    """The guide for agents writing bots, ``AGENTS.md`` of the installed package (DEC-117)."""
+    return resources.files("tgforge").joinpath("AGENTS.md").read_text(encoding="utf-8")
+
+
+def _write_utf8(text: str) -> None:
+    """``text`` to stdout as UTF-8 whatever the console's encoding, so ``> AGENTS.md`` gives the file as shipped (a
+    Windows console redirect would otherwise use the ANSI code page); a stream without bytes gets the text."""
+    stream = getattr(sys.stdout, "buffer", None)
+    if stream is None:
+        sys.stdout.write(text)
+        return
+    sys.stdout.flush()
+    stream.write(text.encode("utf-8"))
+    stream.flush()
+
+
+def _write(text: str) -> None:
+    """``text`` to stdout; a console that cannot show a character (a curly quote on a legacy code page) still gets
+    the rest."""
+    encoding = sys.stdout.encoding or "utf-8"
+    print(text.encode(encoding, "backslashreplace").decode(encoding), end="")
 
 
 _DOC_DESCRIPTION = """\

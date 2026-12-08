@@ -1,6 +1,7 @@
 # AGENTS.md
 
-Guide for AI agents working **on** tgforge. (A guide for agents writing bots **with** tgforge comes in stage 8.)
+Guide for AI agents working **on** tgforge. Agents writing bots **with** tgforge read `src/tgforge/AGENTS.md`, shipped in
+the package and printed by `python -m tgforge agents` (DEC-117).
 
 ## Read first
 

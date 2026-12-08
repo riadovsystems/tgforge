@@ -33,7 +33,7 @@ __all__ = ["BLOCKS", "DOCUMENTS", "DocsError", "bot_options", "fill", "main"]
 
 ROOT = Path(__file__).resolve().parents[1]
 
-DOCUMENTS: tuple[str, ...] = ("README.md",)
+DOCUMENTS: tuple[str, ...] = ("README.md", "src/tgforge/AGENTS.md")
 """The hand-written Markdown files with generated blocks, relative to the repository root."""
 
 OPEN = re.compile(r"<!-- generated: ([a-z0-9-]+) -->")

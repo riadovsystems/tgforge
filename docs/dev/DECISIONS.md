@@ -4891,3 +4891,38 @@ so with `content="photo"` a mixed album reached no handler. The webhook example 
 also checks calls on received objects named in full (the payload of each update kind, `update`, `context`) in the
 docstrings and the README: the called name must be an attribute of the type, which caught `message.reply_text(...)` in
 the `on_throttled` docstring (decoded types are plain data, ROADMAP "API rules" 11).
+
+## DEC-133. The guide: handlers in `register(bot)`, blocks run in one namespace, `agents` prints UTF-8 bytes — `active`
+
+Stage 8 item "Guide for agents writing bots with tgforge" (DEC-117).
+
+**File.** `src/tgforge/AGENTS.md`, in the wheel (hatchling ships every file of `src/tgforge`), read by `python -m
+tgforge agents` with `importlib.resources`. It joins `codegen.docs.DOCUMENTS`, so `python -m codegen` fills its blocks
+(all six of `BLOCKS`: `filters`, `filter-kinds`, `errors`, `shortcuts`, `bot-options`, `switches`) and the mention test
+of DEC-122 reads it with the README. Sections: the mental model, a complete bot, handlers and filters, state, keyboards
+and HTML, errors, shortcuts, bot options, `AsyncBot` and long work, testing, what not to do, where to look things up
+(`python -m tgforge doc`, `llms-full.txt` and `examples/` on GitHub until the docs site). The root `AGENTS.md` points
+to it now (its "comes in stage 8" line replaced), since the item says it does.
+
+**Pattern.** The guide's bot puts its handlers in `register(bot: Bot)` and builds the real bot under `__main__`, so a
+test gives the same function a `MockBot` (the README "Testing" pattern). `examples/` build `bot` at module level
+(DEC-131) because their tests import them with `tgforge.Bot` patched; a bot project's own tests cannot do that
+cleanly, and the guide is what agents copy into projects, so it shows the testable shape and says routers reach the
+bot as `context.bot`.
+
+**Checks.** `tests/test_guide.py` executes every `python` block in order in one namespace with `__name__` set to
+`"guide"` (the `__main__` blocks do not run, nothing is patched), calls the guide's own `test_*` functions (an `async
+def` one in its own loop) and drives the other sections' handlers with `feed_*`; the DEC-081 / DEC-121 AST name check
+over the blocks; every block name of `BLOCKS` used; `main(["agents"])` and one `python -m tgforge agents` subprocess
+printing the packaged bytes; `uv build --wheel --offline` into a temporary directory containing `tgforge/AGENTS.md`
+with the same bytes (skipped when `uv` is not on `PATH`; hatchling is in uv's cache once the project was synced). The
+guide's code was also checked once under pyright strict; it is not a permanent pyright target (no file of its own).
+
+**Output.** `agents` writes the file's UTF-8 bytes to `sys.stdout.buffer` (the text when the stream has none), not
+`print` with `backslashreplace` like `doc`: `> AGENTS.md` on a Windows console would otherwise be written in the ANSI
+code page with escapes instead of `→` and the curly quotes of the errors table, and with `\r\n` line ends.
+
+**Rejected.** Module-level `bot` in the guide (its tests would have to patch `tgforge.Bot` before importing the bot
+module); executing each block alone (the sections build on the first block's imports and `register`, as in the
+README); checking the wheel by listing `src/tgforge` (the item asks for the built wheel); wrong code in `python`
+blocks for "what not to do" (it would be executed and name-checked; it is prose with code spans).
