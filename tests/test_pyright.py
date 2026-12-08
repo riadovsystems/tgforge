@@ -33,14 +33,14 @@ def test_pyright_config_is_strict_over_src_and_the_contract() -> None:
 
 
 def test_no_blanket_ignores_in_the_package() -> None:
-    """A suppression in ``src/`` names its pyright rule and says why (DEC-124); none in generated code (DEC-116)."""
+    """A suppression in ``src/`` names its pyright rule and says why (DEC-124); none in generated code (DEC-116).
+    Any other ``# pyright:`` comment (a file-level ``# pyright: basic`` or ``# pyright: reportX=false``) fails."""
     for path in sorted((ROOT / "src").rglob("*.py")):
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             where = f"{path.relative_to(ROOT)}:{number}"
             assert "type: ignore" not in line, where
-            for match in re.finditer(r"# pyright: ignore(\[[A-Za-z, ]+\])?(.*)", line):
-                assert match.group(1), f"{where}: names no rule"
-                assert match.group(2).startswith("  # "), f"{where}: gives no reason"
+            for match in re.finditer(r"# *pyright:(.*)", line):
+                assert re.fullmatch(r" ignore\[[A-Za-z, ]+\]  # .+", match.group(1)), f"{where}: {match.group(0)}"
                 assert "_generated" not in path.parts, where
 
 
