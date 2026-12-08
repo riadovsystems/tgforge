@@ -1,33 +1,33 @@
 """``Context``: what a handler, a middleware and the error handler know about the update in hand (DEC-067).
 
-``ctx`` is passed by signature, never by name: a function that declares one more positional parameter than it needs
+``context`` is passed by signature, never by name: a function that declares one more positional parameter than it needs
 gets it, the others do not::
 
     @bot.on_message(commands="start")
-    def start(message):  # no ctx
+    def start(message):  # no context
         bot.reply_to(message, "Hi!")
 
     @bot.on_callback_query(prefix="order:")
-    def order(query, ctx):  # ctx: the Context of this update
-        bot.answer_callback(query, text=f"Hi, {ctx.user.first_name}")
+    def order(callback_query, context):  # context: the Context of this update
+        bot.answer_callback(callback_query, text=f"Hi, {context.user.first_name}")
 
     @bot.middleware
-    def log(update, call_next, ctx): ...
+    def log(update, call_next, context): ...
 
     @bot.on_error
-    def report(error, update, ctx): ...  # ctx is None for an update that could not be read at all
+    def report(error, update, context): ...  # context is None for an update that could not be read at all
 
 One ``Context`` is built per update, and only when something declared it; the middleware, the handler and the error
 handler of one update get the same object. It holds the bot, the update and the update's author: :attr:`Context.user`
 and :attr:`Context.chat`, ``None`` where the update has none (an inline query has no chat, a channel post no user).
 
-``ctx.state`` and ``ctx.data`` are the state and the data of that user in that chat (DEC-070), plain attribute and
-``dict`` operations on both bots, saved once after the handler returns (not when it raises)::
+``context.state`` and ``context.data`` are the state and the data of that user in that chat (DEC-070), plain attribute
+and ``dict`` operations on both bots, saved once after the handler returns (not when it raises)::
 
     @bot.on_message(commands="order")
-    def order(message, ctx):
-        ctx.state = "ask_address"
-        ctx.data["items"] = ["tea"]
+    def order(message, context):
+        context.state = "ask_address"
+        context.data["items"] = ["tea"]
 """
 
 from __future__ import annotations
@@ -47,15 +47,15 @@ _BotT = TypeVar("_BotT", bound="Bot | AsyncBot")
 class Context(Generic[_BotT]):
     """The context of one update, passed to handlers, middleware and the error handler that declare it (DEC-067).
 
-    Annotate it with the bot it comes from, ``ctx: Context[Bot]`` or ``ctx: Context[AsyncBot]``, to type
-    :attr:`bot`; an unannotated ``ctx`` works the same. Every attribute is read-only. Built by the bot for each update;
-    user code does not construct it.
+    Annotate it with the bot it comes from, ``context: Context[Bot]`` or ``context: Context[AsyncBot]``, to type
+    :attr:`bot`; an unannotated ``context`` works the same. Every attribute is read-only. Built by the bot for each
+    update; user code does not construct it.
 
-    On ``AsyncBot`` declaring ``ctx`` serializes the updates of one author in one chat: the per-key state lock is
-    awaited when the ``ctx`` is handed over, since :attr:`state` and :attr:`data` are attributes and cannot await a
+    On ``AsyncBot`` declaring ``context`` serializes the updates of one author in one chat: the per-key state lock is
+    awaited when the ``context`` is handed over, since :attr:`state` and :attr:`data` are attributes and cannot await a
     lock another task holds (DEC-078, DEC-097). Long work belongs in ``bot.run_in_background(...)`` (DEC-094),
-    which holds no lock; a handler that needs only the user reads ``message.from_user`` (``query.from_user``, …) and
-    does not declare ``ctx``. On ``Bot`` the lock is taken only at the first state access.
+    which holds no lock; a handler that needs only the user reads ``message.from_user`` (``callback_query.from_user``,
+    …) and does not declare ``context``. On ``Bot`` the lock is taken only at the first state access.
     """
 
     __slots__ = ("_album", "_bot", "_chat", "_session", "_update", "_user")
@@ -120,18 +120,18 @@ class Context(Generic[_BotT]):
     def state(self) -> str | None:
         """The state of the update's author in its chat (DEC-068, DEC-070): a ``str``, or ``None`` when none is set.
 
-        Assign it to move the dialog on (``ctx.state = "ask_name"``; ``None`` or ``""`` clears it, a ``StrEnum``
+        Assign it to move the dialog on (``context.state = "ask_name"``; ``None`` or ``""`` clears it, a ``StrEnum``
         member is kept as its value). The change is saved once, after the handler returns, and not saved when the
         handler (or a middleware) raises. ``RuntimeError`` for an update without a user, or sent on behalf of a chat,
-        and on a ``ctx`` kept past the handling of its update (use ``bot.state(...)`` there).
+        and on a ``context`` kept past the handling of its update (use ``bot.state(...)`` there).
 
-        The record is read from the bot's storage at most once per update, the first time ``ctx.state`` or
+        The record is read from the bot's storage at most once per update, the first time ``context.state`` or
         :attr:`data` is used. On ``AsyncBot`` with an ``AsyncStorage`` or a blocking sync storage (run in a worker
-        thread) an attribute cannot await, so there it is read before ``ctx`` is handed to the middleware, handler or
-        error handler that declared it (DEC-076).
+        thread) an attribute cannot await, so there it is read before ``context`` is handed to the middleware, handler
+        or error handler that declared it (DEC-076).
 
         From that first read to the save, another update of the same user in the same chat that uses state waits
-        (DEC-072); on ``AsyncBot`` the wait starts when ``ctx`` is handed over, whatever the storage (DEC-078,
+        (DEC-072); on ``AsyncBot`` the wait starts when ``context`` is handed over, whatever the storage (DEC-078,
         DEC-097).
         ``bot.state(...)`` never waits, and what it writes meanwhile is overwritten if this session changes anything.
         """
@@ -143,8 +143,8 @@ class Context(Generic[_BotT]):
 
     @property
     def data(self) -> dict[str, Any]:
-        """The data of the update's author in its chat: a plain ``dict``, changed in place (``ctx.data["name"] = …``)
-        and saved with :attr:`state`. Its values must be what JSON can carry (``dict``, ``list``, ``str``, ``int``,
+        """The data of the update's author in its chat: a plain ``dict``, changed in place (``context.data["name"] =
+        …``) and saved with :attr:`state`. Its values must be what JSON can carry (``dict``, ``list``, ``str``, ``int``,
         ``float``, ``bool``, ``None``); anything else is a ``TypeError`` at the save."""
         return self._require_session().data
 

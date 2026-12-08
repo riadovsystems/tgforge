@@ -5,7 +5,7 @@ Each filter has a builder registered in :data:`_BUILDERS` under its argument nam
 :func:`build_checks` checks that the kind takes every given filter (``KIND_FILTERS`` of the generated
 ``handlers.py``), drops the ones left at ``None`` and builds one :class:`Check` per filter, in the order of
 :data:`_BUILDERS`: cheap payload filters first, then ``state=`` (one storage read per update, shared with
-``ctx.state``), ``admin_only=`` (a request), ``func=``, then ``throttle=``. A builder may return
+``context.state``), ``admin_only=`` (a request), ``func=``, then ``throttle=``. A builder may return
 ``None`` for a value that filters nothing (``admin_only=False``). A handler runs only if all its checks pass (AND); a
 list value of one filter means any of its values (OR). An empty list is a ``ValueError``, a value of the wrong type
 a ``TypeError``, an unknown value (``chat_type="privat"``) a ``ValueError``, all when the decorator is called.

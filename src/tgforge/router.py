@@ -12,7 +12,7 @@ go into a ``Bot`` or an ``AsyncBot``::
 
     bot.include(admin)
 
-Filter values and the handler's arity (the payload, and optionally ``ctx``, DEC-067) are checked when the decorator
+Filter values and the handler's arity (the payload, and optionally ``context``, DEC-067) are checked when the decorator
 runs, as on a bot. The handler's kind (``def`` or
 ``async def``) and an ``async def`` ``func=`` are checked when the router is included into a bot, before any update is
 dispatched. ``bot.include(router)`` places the router's handlers at the point of the call; ``router.include(other)``

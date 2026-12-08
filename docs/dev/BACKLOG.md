@@ -622,7 +622,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `run_polling` over scripted `getUpdates` answers. Verified by the tests and `git status` clean after regenerating.
 - [ ] Stage 8 — agent experience (DEC-115 … DEC-121; ROADMAP "For AI agents"; no docs site, no release).
   - [x] Split stage 8 into items: maintainer decisions recorded in DEC-115 … DEC-121 and ROADMAP.
-  - [ ] Full parameter names in the docstrings (DEC-081 leftover): the examples and prose of every hand-written module
+  - [x] Full parameter names in the docstrings (DEC-081 leftover): the examples and prose of every hand-written module
     (`tgforge.context`, `tgforge.dispatcher`, `tgforge.bot`, `tgforge.router`, `tgforge.state`, `tgforge.utils`, …) and
     the generator's hand-written docstring templates spell handler parameters `message`, `callback_query`,
     `inline_query`, `update`, `error`, `context` (`ctx.state` → `context.state`); regenerate. Code, class names and DEC

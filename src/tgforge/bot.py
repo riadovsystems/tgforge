@@ -842,13 +842,13 @@ class _BotCore:
     def data(self) -> dict[str, Any]:
         """A plain ``dict`` for objects the whole bot shares (a database pool, configuration), the same object for the
         bot's lifetime (DEC-070): kept in this process only, never written to the storage and not locked. Per-user
-        dialog data is ``ctx.data``::
+        dialog data is ``context.data``::
 
             bot.data["db"] = connect()
 
             @bot.on_message()
-            def handle(message, ctx):
-                ctx.bot.data["db"].save(message.text)
+            def handle(message, context):
+                context.bot.data["db"].save(message.text)
         """
         return self._data
 
@@ -1615,8 +1615,8 @@ class Bot(_BotCore, _SyncDispatcher, Methods, Handlers):
 
         The handle takes no lock (DEC-072), so a handler may call it for its own user without waiting for itself: what
         it writes goes straight to the storage and may be overwritten by the session of an update of the same user in
-        the same chat being handled at that moment, if that session changed ``ctx.state`` / ``ctx.data`` (the last
-        write wins, as between processes); a session that changed nothing writes nothing and leaves it.
+        the same chat being handled at that moment, if that session changed ``context.state`` / ``context.data`` (the
+        last write wins, as between processes); a session that changed nothing writes nothing and leaves it.
         """
         return StateHandle(self._storage, self._state_key(obj, user_id, chat_id))
 

@@ -11,28 +11,28 @@ them pass. Kinds of callables (DEC-052): ``Bot`` takes plain ``def`` handlers an
 ``async def`` handlers and ``func=`` filters of either kind (an awaitable result is awaited). The wrong kind raises
 ``TypeError`` when the decorator runs, naming the callable.
 
-A handler, a middleware or the error handler that declares one more positional parameter than it needs gets ``ctx``
+A handler, a middleware or the error handler that declares one more positional parameter than it needs gets ``context``
 (DEC-067): the :class:`~tgforge.context.Context` of the update, built the first time one of them asks for it and the
 same object for all of them. Its ``user`` and ``chat`` come from the generated ``USER_PATHS`` and ``CHAT_PATHS``
 tables. Nobody declares it: nothing is built.
 
-``ctx.state`` / ``ctx.data`` (DEC-070, DEC-076) are a session made with the ``Context``: its record is read from the
-bot's storage at most once per update (the first time ``ctx.state`` / ``ctx.data`` is used; on ``AsyncBot`` over an
-``AsyncStorage`` or a blocking sync storage before the ``ctx`` is first handed to a function, since an attribute cannot
-await) and written back once after the
+``context.state`` / ``context.data`` (DEC-070, DEC-076) are a session made with the ``Context``: its record is read from
+the bot's storage at most once per update (the first time ``context.state`` / ``context.data`` is used; on ``AsyncBot``
+over an ``AsyncStorage`` or a blocking sync storage before the ``context`` is first handed to a function, since an
+attribute cannot await) and written back once after the
 middleware chain and the handler returned, only when it changed; nothing is written when they raise.
 
 ``state=`` (DEC-069, DEC-077) reads the same session: a handler's ``state=`` check makes it (without a ``Context``
-when nobody declared ``ctx``) and reads the record there, once per update whatever the number of handlers tried, and
-the ``ctx.state`` of the handler that runs is that record. An update without a state key never matches ``state=`` and
-reads nothing.
+when nobody declared ``context``) and reads the record there, once per update whatever the number of handlers tried, and
+the ``context.state`` of the handler that runs is that record. An update without a state key never matches ``state=``
+and reads nothing.
 
 Updates of one state key that use state are not interleaved (DEC-072, DEC-078): the update holds an in-process lock of
 its key (``tgforge.state._lock``, made on demand and dropped when free) from its session's first read to the end of its
 dispatch, write-back and error handler included. On ``Bot`` the first read takes it; on ``AsyncBot`` it is awaited
-before a ``ctx`` or a ``state=`` check gets the session, since a property cannot wait. Updates of other keys, and those
-that use no state, are not held up. ``bot.state(...)`` never takes it: its writes go straight to the storage, and the
-last write wins.
+before a ``context`` or a ``state=`` check gets the session, since a property cannot wait. Updates of other keys, and
+those that use no state, are not held up. ``bot.state(...)`` never takes it: its writes go straight to the storage, and
+the last write wins.
 
 ``commands=`` needs the bot's usernames: ``_bot_usernames`` calls ``get_me()`` once, lazily, the first time a command
 that names a bot (``/start@name``) has to be checked, and caches the answer for the life of the bot (DEC-054). A failed
@@ -44,7 +44,7 @@ lets its errors propagate (DEC-057).
 ``throttle=N`` (DEC-093) is asked last, once every other filter of the handler passed: its window is per handler and
 per state key (the author in the chat, with the bot id; DEC-068, DEC-082), in process memory. Inside the window the
 update is skipped and no other handler is tried; the first such update of each window goes to the one
-``@bot.on_throttled`` handler, called like a handler with the payload (and ``ctx`` when declared), later ones are
+``@bot.on_throttled`` handler, called like a handler with the payload (and ``context`` when declared), later ones are
 dropped silently. An update without a state key is never throttled. An album is one dispatch, so one hit (DEC-089). A
 throttled callback query is answered like a matched one (DEC-087). ``run_polling`` / ``run_webhook`` log one
 ``WARNING`` at start when ``throttle=`` is used and no ``on_throttled`` is registered.
@@ -106,18 +106,19 @@ With ``collect_albums=True`` (DEC-089, DEC-109) an update whose payload is a ``m
 ``_collect`` holds it per ``(kind, chat id, media_group_id)`` in the bot's ``_Albums``. An album is flushed 1 s after
 its last part arrived (by a timer: a daemon thread on ``Bot``, a task on ``AsyncBot``, running while albums are held),
 at once when its tenth part arrives, and at the graceful shutdown of ``run_polling`` / ``run_webhook``; its parts are
-sorted by ``message_id`` and dispatched once as the first part's update, ``ctx.album`` holding all of them, a handler
-matching only when every part passes its filters. The timer only hands the album over: to the workers of the running
-``run_polling`` / ``run_webhook``, otherwise (``process_update`` in a framework's view) to a thread or task of its own.
-An album completed by the part in hand (the tenth part, or a part arriving after its album's second was up) is
+sorted by ``message_id`` and dispatched once as the first part's update, ``context.album`` holding all of them, a
+handler matching only when every part passes its filters. The timer only hands the album over: to the workers of the
+running ``run_polling`` / ``run_webhook``, otherwise (``process_update`` in a framework's view) to a thread or task of
+its own. An album completed by the part in hand (the tenth part, or a part arriving after its album's second was up) is
 dispatched right there, by the worker or the ``process_update`` call that received that part. The clock is
 ``_album_clock``, looked up at call time so tests can replace it.
 
 ``run_in_background(function, *args, **kwargs)`` (a plain method on both bots, DEC-094, DEC-112) runs work outside the
 update: on ``Bot`` a plain ``def`` in a daemon thread of its own (not the update workers), returning a
 ``concurrent.futures.Future``; on ``AsyncBot`` an ``async def`` as a task of the running loop, returning it. No state
-lock and no ``ctx``; an ``Exception`` goes to the error handler with ``update=None`` and stays the future's or task's
-exception. The graceful shutdown of ``run_polling`` / ``run_webhook`` and ``close_client()`` wait for what is pending.
+lock and no ``context``; an ``Exception`` goes to the error handler with ``update=None`` and stays the future's or
+task's exception. The graceful shutdown of ``run_polling`` / ``run_webhook`` and ``close_client()`` wait for what is
+pending.
 """
 
 from __future__ import annotations
@@ -279,7 +280,7 @@ _Middleware = TypeVar(
     "_Middleware",
     bound=Callable[[Update, Callable[[], Any]], object] | Callable[[Update, Callable[[], Any], Context[Any]], object],
 )
-"""A middleware: ``(update, call_next)`` or ``(update, call_next, ctx)`` (DEC-067); ``call_next()`` returns ``None``
+"""A middleware: ``(update, call_next)`` or ``(update, call_next, context)`` (DEC-067); ``call_next()`` returns ``None``
 on ``Bot``, an awaitable on ``AsyncBot``."""
 
 _ErrorHandler = TypeVar(
@@ -287,11 +288,11 @@ _ErrorHandler = TypeVar(
     bound=Callable[[Exception, "Update | None"], object]
     | Callable[[Exception, "Update | None", "Context[Any] | None"], object],
 )
-"""An error handler: ``(error, update)`` or ``(error, update, ctx)`` (DEC-067); ``update`` and ``ctx`` are ``None``
-only for an :class:`UndecodableUpdate` without id and for an error of ``run_in_background`` work (DEC-094)."""
+"""An error handler: ``(error, update)`` or ``(error, update, context)`` (DEC-067); ``update`` and ``context`` are
+``None`` only for an :class:`UndecodableUpdate` without id and for an error of ``run_in_background`` work (DEC-094)."""
 
 _ThrottledHandler = TypeVar("_ThrottledHandler", bound=Callable[[Any], object] | Callable[[Any, Context[Any]], object])
-"""The ``on_throttled`` handler: ``(payload)`` or ``(payload, ctx)``, like a handler (DEC-067, DEC-093)."""
+"""The ``on_throttled`` handler: ``(payload)`` or ``(payload, context)``, like a handler (DEC-067, DEC-093)."""
 
 _P = ParamSpec("_P")
 _T = TypeVar("_T")
@@ -306,7 +307,7 @@ def _is_admin(member: ChatMember) -> bool:
 
 
 class _Handler(NamedTuple):
-    """One registered handler with the checks of its filters, in check order (DEC-053), whether it takes ``ctx``
+    """One registered handler with the checks of its filters, in check order (DEC-053), whether it takes ``context``
     (DEC-067) and the windows of its ``throttle=`` (DEC-093), asked after the checks."""
 
     callback: Callable[..., Any]
@@ -323,14 +324,14 @@ def _handler(callback: Callable[..., Any], checks: tuple[Check, ...], takes_ctx:
 
 
 class _Wrapper(NamedTuple):
-    """A registered middleware and whether it takes ``ctx`` (DEC-067)."""
+    """A registered middleware and whether it takes ``context`` (DEC-067)."""
 
     callback: Callable[..., Any]
     takes_ctx: bool
 
 
 def _check_arity(handler: Callable[..., Any], payload: str) -> bool:
-    """A handler takes the payload and, optionally, ``ctx`` (DEC-052, DEC-067); whether it takes ``ctx``."""
+    """A handler takes the payload and, optionally, ``context`` (DEC-052, DEC-067); whether it takes ``context``."""
     return _takes_ctx(
         handler,
         1,
@@ -340,12 +341,12 @@ def _check_arity(handler: Callable[..., Any], payload: str) -> bool:
 
 
 def _takes_ctx(function: Callable[..., Any], count: int, message: str) -> bool:
-    """``function`` takes ``count`` positional arguments, or ``count + 1`` with ``ctx`` last (DEC-067), and no required
-    keywords; ``TypeError`` otherwise. ``True`` when it takes ``ctx``.
+    """``function`` takes ``count`` positional arguments, or ``count + 1`` with ``context`` last (DEC-067), and no
+    required keywords; ``TypeError`` otherwise. ``True`` when it takes ``context``.
 
-    ``ctx`` is passed by position, so the extra parameter has no default (one with a default would make "is ``ctx``
-    passed?" a question the reader cannot answer); ``*args`` is refused as before. A callable without a readable
-    signature (some builtins) is accepted and gets no ``ctx``.
+    ``context`` is passed by position, so the extra parameter has no default (one with a default would make "is
+    ``context`` passed?" a question the reader cannot answer); ``*args`` is refused as before. A callable without a
+    readable signature (some builtins) is accepted and gets no ``context``.
     """
     try:
         signature = inspect.signature(function)
@@ -398,10 +399,11 @@ def _build_context(bot: Any, update: Update, album: list[Message] | None = None)
 def _state_key_parts(update: Update) -> tuple[int, int] | None:
     """``(chat_id, user_id)`` of the state key of ``update`` (DEC-068, DEC-073), or ``None`` when it has no state.
 
-    The author is the one of ``ctx.user`` (``USER_PATHS``); none, or a message sent on behalf of a chat
+    The author is the one of ``context.user`` (``USER_PATHS``); none, or a message sent on behalf of a chat
     (``SENDER_CHAT_PATHS`` set: an anonymous group admin, a channel, an automatic forward, whose ``from`` is
-    Telegram's placeholder user), means no state. The chat is the one of ``ctx.chat`` (``CHAT_PATHS``), or the user's
-    private chat (``chat_id = user_id``) when the update has none (an inline query, a callback from an inline message).
+    Telegram's placeholder user), means no state. The chat is the one of ``context.chat`` (``CHAT_PATHS``), or the
+    user's private chat (``chat_id = user_id``) when the update has none (an inline query, a callback from an inline
+    message).
     """
     found = update_kind_payload(update)
     if found is None:
@@ -435,10 +437,10 @@ def _payload_state_key_parts(kind: UpdateKind, payload: object) -> tuple[int, in
 
 class _ContextSlot:
     """The ``Context`` of one update, built the first time a middleware, handler or error handler declares it and
-    shared by all of them (DEC-067), with the session of its ``ctx.state`` / ``ctx.data`` (DEC-076).
+    shared by all of them (DEC-067), with the session of its ``context.state`` / ``context.data`` (DEC-076).
 
-    The session is made on its own when a ``state=`` filter needs it before any ``ctx`` (DEC-077); a ``Context`` built
-    later gets that same session, so the record is read once per update."""
+    The session is made on its own when a ``state=`` filter needs it before any ``context`` (DEC-077); a ``Context``
+    built later gets that same session, so the record is read once per update."""
 
     __slots__ = ("_bot", "_context", "_session_class", "_update", "album", "answer_query", "session")
 
@@ -491,7 +493,7 @@ class _ContextSlot:
 
     async def aget(self) -> Context[Any]:
         """:meth:`get` on ``AsyncBot``: the key's lock is held (DEC-078) and the session's record read (DEC-076) before
-        ``ctx`` reaches a function."""
+        ``context`` reaches a function."""
         context = self.get()
         await self.aget_session()
         return context
@@ -503,11 +505,11 @@ class _ContextSlot:
 
 
 async def _async_error_context(slot: _ContextSlot | None) -> Context[Any] | None:
-    """The ``ctx`` of an error handler on ``AsyncBot`` (``None`` without an update), its key's lock held and its
+    """The ``context`` of an error handler on ``AsyncBot`` (``None`` without an update), its key's lock held and its
     session read when it can be.
 
     A failed read (often the very error being reported) does not keep the error handler from running: it gets the
-    ``ctx`` anyway, and ``ctx.state`` / ``ctx.data`` on it raise ``RuntimeError``.
+    ``context`` anyway, and ``context.state`` / ``context.data`` on it raise ``RuntimeError``.
     """
     if slot is None:
         return None
@@ -611,7 +613,7 @@ class _Dispatcher:
         self._usernames: frozenset[str] | None = None  # filled by the first _bot_usernames (DEC-054)
         self._middlewares: list[_Wrapper] = []  # registration order, the first outermost (DEC-043)
         self._error_handler: Callable[..., Any] | None = None  # set once by on_error (DEC-044)
-        self._error_takes_ctx = False  # the error handler declared ctx (DEC-067)
+        self._error_takes_ctx = False  # the error handler declared context (DEC-067)
         self._throttled_handler: Callable[..., Any] | None = None  # set once by on_throttled (DEC-093)
         self._throttled_takes_ctx = False
         self._polling = False  # run_polling is running (DEC-046)
@@ -641,7 +643,7 @@ class _Dispatcher:
         those no handler matches included. ``call_next()`` runs the next middleware or, after the last one, the first
         matching handler; it takes no arguments and returns ``None``, and calling it a second time for the same update
         is a ``RuntimeError``. Not calling it skips the update. The first registered middleware is the outermost. A
-        middleware that declares a third positional parameter gets ``ctx``, the :class:`~tgforge.context.Context` of
+        middleware that declares a third positional parameter gets ``context``, the :class:`~tgforge.context.Context` of
         the update, the same object the handler and the error handler get (DEC-067). On ``Bot`` it is a plain ``def``;
         on ``AsyncBot`` an ``async def`` that does ``await call_next()``. The wrong kind, or a function that does not
         take two or three positional arguments (the third without a default), is a ``TypeError`` here. Returns the
@@ -672,7 +674,7 @@ class _Dispatcher:
         the ``tgforge.dispatcher`` logger. An exception the error handler raises is logged and contained.
         ``KeyboardInterrupt`` and other ``BaseException`` that are not an ``Exception`` are never caught.
 
-        A third positional parameter gets ``ctx``, the :class:`~tgforge.context.Context` of the update (the one its
+        A third positional parameter gets ``context``, the :class:`~tgforge.context.Context` of the update (the one its
         middleware and handler got), or ``None`` when there is no update (DEC-067), background work included.
 
         On ``Bot`` it is a plain ``def``, on ``AsyncBot`` an ``async def``. The wrong kind, a function that does not
@@ -704,8 +706,8 @@ class _Dispatcher:
         A handler with ``throttle=N`` runs at most once per ``N`` seconds for each user in each chat; an update that
         passed its other filters inside that window is skipped, and no other handler is tried. The first such update of
         each window is passed here, like to a handler: the payload (a ``Message``, a ``CallbackQuery``, ...) and, when a
-        second positional parameter is declared, ``ctx`` (DEC-067); later ones in that window are dropped silently, so
-        a "slow down" reply is sent once, not for every message. An exception it raises goes to the error handler.
+        second positional parameter is declared, ``context`` (DEC-067); later ones in that window are dropped silently,
+        so a "slow down" reply is sent once, not for every message. An exception it raises goes to the error handler.
         Without it, throttled updates are dropped silently and ``run_polling`` / ``run_webhook`` log a warning at
         start::
 
@@ -1315,10 +1317,10 @@ class _SyncDispatcher(_Dispatcher):
         Updates are handled in a pool of ``workers`` threads (2 by default, DEC-047): at most ``workers`` at a time,
         and fetching waits while all of them are busy. With more than one worker, two updates of one chat may be
         handled at the same time and finish in any order; ``workers=1`` handles one update after another. Handlers
-        share the bot, so state they change needs a lock of its own. ``ctx.state`` / ``ctx.data`` have one (DEC-072):
-        two updates of one user in one chat that use them (or ``state=``) run their state part one after the other, from
-        the first read of ``ctx.state`` / ``ctx.data`` to the save; ``bot.state(...)`` takes no lock, and between
-        processes the last write wins.
+        share the bot, so state they change needs a lock of its own. ``context.state`` / ``context.data`` have one
+        (DEC-072): two updates of one user in one chat that use them (or ``state=``) run their state part one after the
+        other, from the first read of ``context.state`` / ``context.data`` to the save; ``bot.state(...)`` takes no
+        lock, and between processes the last write wins.
 
         A failure that time heals is retried forever: a network failure or timeout (``NetworkError``, ``TimedOut``),
         an answer that is not a Bot API envelope (``BadResponse``), ``ServerError`` (5xx) and ``TooManyRequests``. The
@@ -1649,8 +1651,8 @@ class _SyncDispatcher(_Dispatcher):
     ) -> None:
         """Hand ``error`` to the error handler, or log it; an error handler's own exception is logged (DEC-044).
 
-        ``slot`` holds the ``ctx`` of the update whose dispatch failed; without it a ``ctx`` is built when declared.
-        ``source`` names what raised it in log records when no update did (background work, DEC-112)."""
+        ``slot`` holds the ``context`` of the update whose dispatch failed; without it a ``context`` is built when
+        declared. ``source`` names what raised it in log records when no update did (background work, DEC-112)."""
         handler = self._error_handler
         if handler is None:
             self._log_error(error, update, source)
@@ -1676,7 +1678,7 @@ class _SyncDispatcher(_Dispatcher):
 
         For slow work (a report, a big download, an external API): the handler returns right away, its worker takes
         the next update and the state lock of the update is released (DEC-072), since the work runs outside the update,
-        with no ``ctx``. Pass it what it needs, such as the chat id::
+        with no ``context``. Pass it what it needs, such as the chat id::
 
             @bot.on_message(commands="report")
             def report(message):
@@ -1884,9 +1886,9 @@ class _AsyncDispatcher(_Dispatcher):
         Each update is handled in a task of its own, at most ``workers`` at a time (2 by default, DEC-047); fetching
         waits while all of them are busy, and ``workers=1`` handles one update after another. With more than one, two
         updates of one chat may be handled at the same time and finish in any order, except that two updates of one user
-        in one chat that use ``ctx`` or ``state=`` run one after the other (DEC-072, DEC-078): the second waits from the
-        point its ``ctx`` or ``state=`` check would be handed over until the first is saved. ``bot.state(...)`` takes no
-        lock, and between processes the last write wins.
+        in one chat that use ``context`` or ``state=`` run one after the other (DEC-072, DEC-078): the second waits from
+        the point its ``context`` or ``state=`` check would be handed over until the first is saved. ``bot.state(...)``
+        takes no lock, and between processes the last write wins.
 
         Graceful shutdown (DEC-047): :meth:`stop_polling` interrupts a ``getUpdates`` in progress (what it would have
         brought is left for the next run) or lets the batch in hand be handed out, waits for the handlers in flight and
@@ -2257,7 +2259,7 @@ class _AsyncDispatcher(_Dispatcher):
             handled = False
             await self._report(error, update, slot)
         finally:
-            slot.release()  # held since ctx or state= first needed it, write-back and error handler included (DEC-078)
+            slot.release()  # held since context or state= first needed it, write-back and error handler too (DEC-078)
             query_id = self._unanswered(slot)
         if query_id is not None:
             await self._auto_answer(query_id, update)
@@ -2275,8 +2277,8 @@ class _AsyncDispatcher(_Dispatcher):
     ) -> None:
         """Hand ``error`` to the error handler, or log it; an error handler's own exception is logged (DEC-044).
 
-        ``slot`` holds the ``ctx`` of the update whose dispatch failed; without it a ``ctx`` is built when declared.
-        ``source`` names what raised it in log records when no update did (background work, DEC-112)."""
+        ``slot`` holds the ``context`` of the update whose dispatch failed; without it a ``context`` is built when
+        declared. ``source`` names what raised it in log records when no update did (background work, DEC-112)."""
         handler = self._error_handler
         if handler is None:
             self._log_error(error, update, source)
@@ -2302,7 +2304,7 @@ class _AsyncDispatcher(_Dispatcher):
         once (DEC-094); a plain method (not awaited), callable from a handler or any coroutine of that loop.
 
         The same as :meth:`tgforge.bot.Bot.run_in_background` with an ``async def``: the handler returns right away
-        and the update's state lock is released, the work runs outside the update with no ``ctx``; an ``Exception``
+        and the update's state lock is released, the work runs outside the update with no ``context``; an ``Exception``
         goes to the error handler with ``update=None`` and is also the task's exception (await the task to get its
         result or that exception; nothing is logged as never retrieved). The graceful shutdown of :meth:`run_polling` /
         :meth:`run_webhook` and ``close_client()`` wait for every task, tasks started meanwhile included; cancelled

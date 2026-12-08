@@ -248,7 +248,7 @@ class _TokenLogFilter(logging.Filter):
     """Replaces every registered bot token in a log record with ``<token>``; never drops a record (DEC-032).
 
     A record whose message contains a token (also inside ``bytes`` arguments, rendered as ``b'…'``) gets the redacted
-    text as ``msg`` and no ``args``; an attached exception is redacted in place like a raised one.
+    text as ``record.msg`` and no ``args``; an attached exception is redacted in place like a raised one.
     """
 
     def filter(self, record: logging.LogRecord) -> bool:

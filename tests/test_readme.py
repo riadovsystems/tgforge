@@ -13,6 +13,7 @@ README fails here, and so does any error a handler logs.
 
 from __future__ import annotations
 
+import ast
 import asyncio
 import json
 import logging
@@ -230,10 +231,17 @@ def test_readme_has_the_state_examples() -> None:
 
 
 def test_readme_names_handler_parameters_in_full() -> None:
-    # DEC-081: message, callback_query, context; never msg, cb, query or ctx
+    # DEC-081, DEC-121: message, callback_query, context; never msg, cb, query or ctx as a bare name or parameter
+    # (attributes and keywords such as ``inline_query.query`` and ``query=`` are Bot API names and stay allowed)
     code = "\n".join(blocks())
-    for short in ("ctx", "msg", "cb", "query"):
-        assert re.search(rf"\b{short}\b", code) is None, short
+    short = {"ctx", "msg", "cb", "query"}
+    used = {
+        node.id if isinstance(node, ast.Name) else node.arg
+        for block in blocks()
+        for node in ast.walk(ast.parse(block))
+        if (isinstance(node, ast.Name) and node.id in short) or (isinstance(node, ast.arg) and node.arg in short)
+    }
+    assert used == set()
     assert "callback_query: CallbackQuery" in code
 
 

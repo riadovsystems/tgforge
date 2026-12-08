@@ -105,3 +105,48 @@ def test_example_call_binds(where: str, call: str) -> None:
             inspect.signature(method).bind(object(), *args, **kwargs)
         except TypeError as error:
             pytest.fail(f"{where}: {call}: {error}")
+
+
+# DEC-081, DEC-121: handler parameters are spelled in full. Bare names and parameters only (AST ``Name`` / ``arg``
+# nodes), so the Bot API names ``inline_query.query`` and ``query=`` stay allowed.
+SHORT_NAMES = frozenset({"ctx", "msg", "cb", "query"})
+
+
+def _generated_docstrings() -> Iterator[tuple[str, str]]:
+    for name in ("methods.py", "handlers.py"):
+        path = ROOT / "src" / "tgforge" / "_generated" / name
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+                doc = ast.get_docstring(node)
+                if doc:
+                    yield f"_generated/{name}:{getattr(node, 'name', '')}", doc
+
+
+def _short_names(snippet: str) -> set[str]:
+    tree = _parse(snippet)
+    found: set[str] = set()
+    for node in ast.walk(tree) if tree else ():
+        if isinstance(node, ast.Name) and node.id in SHORT_NAMES:
+            found.add(node.id)
+        elif isinstance(node, ast.arg) and node.arg in SHORT_NAMES:
+            found.add(node.arg)
+    return found
+
+
+def _short_name_uses() -> list[str]:
+    found: list[str] = []
+    for where, doc in [*_docstrings(), *_generated_docstrings()]:
+        for snippet in _snippets(doc):
+            found.extend(f"{where}: {name} in {snippet.strip()[:60]!r}" for name in sorted(_short_names(snippet)))
+    return found
+
+
+def test_docstrings_name_handler_parameters_in_full() -> None:
+    assert _short_name_uses() == []
+
+
+def test_short_name_rule_allows_bot_api_fields() -> None:
+    assert _short_names("inline_query.query") == set()
+    assert _short_names("bot.answer_inline_query(inline_query.id, [], query=text)") == set()
+    assert _short_names("def handle(query): ...") == {"query"}
+    assert _short_names("ctx.state") == {"ctx"}

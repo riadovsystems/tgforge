@@ -9,7 +9,7 @@ Encoded record (compact JSON object)::
 
 ``v`` is the format version: it grows only for a change an older tgforge could not read correctly; a field added by a
 newer tgforge keeps the version, and an older tgforge keeps such fields as they were (``Record.extra``) when it writes
-the record back. ``step`` is reserved for the persisted dialog step of a later ``ctx.ask`` (ROADMAP "Later") and is
+the record back. ``step`` is reserved for the persisted dialog step of a later ``context.ask`` (ROADMAP "Later") and is
 written only when set.
 """
 
@@ -36,7 +36,7 @@ class Record(msgspec.Struct, kw_only=True):
     """The key's data: what JSON carries (``dict`` with ``str`` keys, ``list``, ``str``, ``int``, ``float``, ``bool``,
     ``None``)."""
     step: Any = None
-    """Reserved for the persisted dialog step of ``ctx.ask`` (ROADMAP "Later"); ``None`` today."""
+    """Reserved for the persisted dialog step of ``context.ask`` (ROADMAP "Later"); ``None`` today."""
     extra: dict[str, Any] = msgspec.field(default_factory=dict)
     """Fields of the stored record this tgforge does not know (written by a newer one), written back unchanged."""
 

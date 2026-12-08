@@ -2275,9 +2275,9 @@ state author (DEC-068, DEC-073)."""
 CONTEXT_CLASS = "Context"
 """``tgforge.context.Context``: the optional extra positional argument of handlers (DEC-067)."""
 HANDLER_SHAPE = "_Handler"
-"""``handlers.py`` alias: a sync handler of a payload, ``(payload)`` or ``(payload, ctx)`` (DEC-067)."""
+"""``handlers.py`` alias: a sync handler of a payload, ``(payload)`` or ``(payload, context)`` (DEC-067)."""
 ASYNC_HANDLER_SHAPE = "_AsyncHandler"
-"""``handlers.py`` alias: an async handler of a payload, ``(payload)`` or ``(payload, ctx)`` (DEC-067)."""
+"""``handlers.py`` alias: an async handler of a payload, ``(payload)`` or ``(payload, context)`` (DEC-067)."""
 _HANDLERS_RESERVED = frozenset(
     {
         "Any",
@@ -2305,7 +2305,7 @@ _HANDLERS_RESERVED = frozenset(
 CHAT_TYPE = "Chat"
 """The type whose ``type`` field is the chat type of ``chat_type=`` (DEC-053)."""
 USER_TYPE = "User"
-"""The type of the author of an update: ``ctx.user`` (DEC-067, DEC-068)."""
+"""The type of the author of an update: ``context.user`` (DEC-067, DEC-068)."""
 SENDER_CHAT_FIELD = "sender_chat"
 """The payload field of type ``Chat`` set when a message is sent on behalf of a chat (an anonymous group admin, a
 channel, an automatic forward from a linked channel); ``from`` is then Telegram's placeholder user (DEC-073)."""
@@ -2381,7 +2381,7 @@ def _has_chat(by_name: dict[str, TypeDef], type_name: str) -> bool:
 
 
 def user_paths(spec: Spec) -> dict[str, tuple[tuple[str, ...], ...]]:
-    """Update kind → attribute paths from its payload to the author of the update, for ``ctx.user`` (DEC-067).
+    """Update kind → attribute paths from its payload to the author of the update, for ``context.user`` (DEC-067).
 
     The first field of :data:`AUTHOR_FIELDS` the payload has with type ``User`` (``from_user`` of a ``Message`` or a
     ``CallbackQuery``, ``user`` of a ``PollAnswer``). Kinds whose payload has neither (``poll``, ``chat_boost``) are
@@ -2404,7 +2404,7 @@ def sender_chat_paths(spec: Spec) -> dict[str, tuple[tuple[str, ...], ...]]:
     """Update kind → attribute paths from its payload to the chat it was sent on behalf of (DEC-073).
 
     The payload's own :data:`SENDER_CHAT_FIELD` of type ``Chat`` (the ``Message`` kinds). When it is set the author
-    field holds a placeholder user, so the update has no state key (DEC-068); ``ctx.user`` still mirrors the field.
+    field holds a placeholder user, so the update has no state key (DEC-068); ``context.user`` still mirrors the field.
     Only the payload's own field counts: a callback query on such a message is pressed by a real user.
     """
     by_name = {t.name: t for t in spec.types}
@@ -2418,7 +2418,7 @@ def sender_chat_paths(spec: Spec) -> dict[str, tuple[tuple[str, ...], ...]]:
 
 
 def chat_paths(spec: Spec) -> dict[str, tuple[tuple[str, ...], ...]]:
-    """Update kind → attribute paths from its payload to the chat the update belongs to, for ``ctx.chat`` (DEC-067).
+    """Update kind → attribute paths from its payload to the chat the update belongs to, for ``context.chat`` (DEC-067).
 
     The chat sources of :func:`chat_type_plans` without its ``chat_type`` string: a field ``chat`` of type ``Chat``,
     then a field ``message`` whose type (every member of a union) has one (``CallbackQuery``). Kinds with neither
@@ -2522,7 +2522,7 @@ def decorator_names(spec: Spec) -> list[str]:
 def _handler_var(payload: str, *, sync: bool) -> str:
     """The private ``TypeVar`` of a handler of ``payload``: ``_MessageHandler`` / ``_AsyncMessageHandler``.
 
-    Bound to ``_Handler[Payload]`` / ``_AsyncHandler[Payload]``: ``(payload)`` or ``(payload, ctx)`` (DEC-067).
+    Bound to ``_Handler[Payload]`` / ``_AsyncHandler[Payload]``: ``(payload)`` or ``(payload, context)`` (DEC-067).
     ``Router`` uses the sync one: its results are ``object``, which admits both kinds (DEC-058)."""
     return f"_{'' if sync else 'Async'}{payload}Handler"
 
@@ -2550,7 +2550,7 @@ def _decorator_doc(kind: UpdateKindPlan, description: str, filters: list[str], *
         f"Register a handler of ``{kind.name}`` updates: {description.strip()}",
         "",
         f"The handler is {handler} taking the ``{kind.payload}``, the value of ``Update.{kind.name}``, and "
-        "optionally a second positional argument, the ``tgforge.context.Context`` of the update (``ctx``), passed "
+        "optionally a second positional argument, the ``tgforge.context.Context`` of the update (``context``), passed "
         "only when declared (DEC-067). Handlers of a kind are tried in registration order; the first whose filters "
         f"all pass handles the update and no other handler is tried (DEC-041). The decorator returns the handler "
         f"unchanged; {errors}",
@@ -2594,10 +2594,10 @@ def _decorator_doc(kind: UpdateKindPlan, description: str, filters: list[str], *
         )
     if "state" in filters:
         lines.append(
-            "- state: Optional. The state of the update's author in its chat (``ctx.state``): a name matches that "
+            "- state: Optional. The state of the update's author in its chat (``context.state``): a name matches that "
             'state, ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or '
             "sent on behalf of a chat) never matches. Read from the bot's storage at most once per update and shared "
-            "with ``ctx.state`` (DEC-069, DEC-077)."
+            "with ``context.state`` (DEC-069, DEC-077)."
         )
     if "admin_only" in filters:
         lines.append(
@@ -2607,7 +2607,7 @@ def _decorator_doc(kind: UpdateKindPlan, description: str, filters: list[str], *
             "(DEC-057)."
         )
     lines += [
-        f"- func: Optional. A callable taking the ``{kind.payload}`` (never ``ctx``); the handler runs only if it "
+        f"- func: Optional. A callable taking the ``{kind.payload}`` (never ``context``); the handler runs only if it "
         f"returns a true value. It is {func}, and runs after the other filters.",
     ]
     if "throttle" in filters:
@@ -2666,7 +2666,7 @@ def _handlers_class(
     if flavour == "router":
         about = (
             "``on_<kind>`` decorators, one per update kind (DEC-041), for a ``Router``: handlers take the payload of "
-            "the update (and ``ctx`` when they declare it, DEC-067) and are plain ``def`` (for ``Bot``) or "
+            "the update (and ``context`` when they declare it, DEC-067) and are plain ``def`` (for ``Bot``) or "
             "``async def`` (for ``AsyncBot``) functions, checked when included into a bot (DEC-058).\n\n"
             "Each decorator passes its kind and filters to :meth:`_register`, which the router implements; the "
             "decorators are the same as the bots' (registration does no I/O)."
@@ -2675,7 +2675,7 @@ def _handlers_class(
         handler = "plain ``def``" if flavour == "sync" else "``async def``"
         about = (
             f"``on_<kind>`` decorators, one per update kind (DEC-041): handlers are {handler} functions taking the "
-            "payload of the update, and ``ctx`` when they declare it (DEC-067).\n\n"
+            "payload of the update, and ``context`` when they declare it (DEC-067).\n\n"
             "Each decorator passes its kind and filters to :meth:`_register`, which the bot implements; the "
             "decorators themselves are plain methods on both bots (registration does no I/O)."
         )
@@ -2760,7 +2760,9 @@ def _render_handlers(spec: Spec) -> str:
             [f"Callable[[_Payload], {returns}]", f"Callable[[_Payload, {CONTEXT_CLASS}[Any]], {returns}]"],
             0,
         )
-        + docstring(f"{about}: ``(payload)`` or ``(payload, ctx)``, ``ctx`` passed only when declared (DEC-067).")
+        + docstring(
+            f"{about}: ``(payload)`` or ``(payload, context)``, ``context`` passed only when declared (DEC-067)."
+        )
         for shape, returns, about in (
             (HANDLER_SHAPE, "object", "A handler of ``Bot`` or of a ``Router``"),
             (ASYNC_HANDLER_SHAPE, "Awaitable[object]", "A handler of ``AsyncBot``"),
@@ -2800,7 +2802,7 @@ def _render_handlers(spec: Spec) -> str:
             USER_PATHS,
             "dict[UpdateKind, tuple[tuple[str, ...], ...]]",
             "Attribute paths from the payload to the author of the update (a ``User``), tried in order; the first "
-            "value that is not ``None`` is ``ctx.user``. Kinds without an author are absent (DEC-067).",
+            "value that is not ``None`` is ``context.user``. Kinds without an author are absent (DEC-067).",
             [(kind, _tuple_literal(_strings_literal(path) for path in found)) for kind, found in authors.items()],
         ),
         "\n",
@@ -2808,7 +2810,7 @@ def _render_handlers(spec: Spec) -> str:
             CHAT_PATHS,
             "dict[UpdateKind, tuple[tuple[str, ...], ...]]",
             "Attribute paths from the payload to the chat of the update (a ``Chat``), tried in order; the first value "
-            "that is not ``None`` is ``ctx.chat``. Kinds without a chat are absent (DEC-067).",
+            "that is not ``None`` is ``context.chat``. Kinds without a chat are absent (DEC-067).",
             [(kind, _tuple_literal(_strings_literal(path) for path in found)) for kind, found in chats.items()],
         ),
         "\n",
@@ -2829,10 +2831,10 @@ def _render_handlers(spec: Spec) -> str:
             "included) (DEC-041, DEC-052, DEC-058).\n\n"
             "Each decorator is typed with the payload of its kind (``on_message`` takes a handler of ``Message``), "
             "takes the filters its payload supports as keyword-only arguments and returns the handler unchanged. All "
-            "mixins have the same decorators and parameters; a handler may also take ``ctx`` as a second positional "
-            "argument (DEC-067). The tables below tell the dispatcher which filters each kind takes, where its "
-            "payload carries the chat type (DEC-053), and where its author and chat are (``ctx.user`` and "
-            "``ctx.chat``, DEC-067)."
+            "mixins have the same decorators and parameters; a handler may also take ``context`` as a second "
+            "positional argument (DEC-067). The tables below tell the dispatcher which filters each kind takes, where "
+            "its payload carries the chat type (DEC-053), and where its author and chat are (``context.user`` and "
+            "``context.chat``, DEC-067)."
         ),
         "\n",
         "from __future__ import annotations\n",

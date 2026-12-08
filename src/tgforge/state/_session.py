@@ -1,14 +1,15 @@
-"""The session behind ``ctx.state`` / ``ctx.data``: one record per update, saved once after it (DEC-070, DEC-076).
+"""The session behind ``context.state`` / ``context.data``: one record per update, saved once after it (DEC-070,
+DEC-076).
 
 The dispatcher makes a session together with the update's ``Context`` and saves it after the middleware chain and the
 handler returned; nothing is saved when they raise. A session that was never read is never saved, and a record that
 reads back unchanged is not written.
 
 An update holds the per-key lock of its key (DEC-072, DEC-078) from the session's first read to the end of its
-dispatch, write-back included: on ``Bot`` taken by that read, on ``AsyncBot`` awaited before a ``ctx`` or the session
-is handed to a function (a property cannot await). The dispatcher calls :meth:`_Session.release` at the end; from then
-on the session is finished and ``ctx.state`` / ``ctx.data`` raise ``RuntimeError`` (DEC-078): nothing would be saved,
-and a read would take a lock nobody releases.
+dispatch, write-back included: on ``Bot`` taken by that read, on ``AsyncBot`` awaited before a ``context`` or the
+session is handed to a function (a property cannot await). The dispatcher calls :meth:`_Session.release` at the end;
+from then on the session is finished and ``context.state`` / ``context.data`` raise ``RuntimeError`` (DEC-078): nothing
+would be saved, and a read would take a lock nobody releases.
 """
 
 from __future__ import annotations
@@ -46,7 +47,7 @@ class _Session:
             self._locks.release(self.key)
 
     def _check_live(self, name: str) -> None:
-        """``RuntimeError`` once the update was handled: ``ctx`` kept past it has no state (DEC-078)."""
+        """``RuntimeError`` once the update was handled: ``context`` kept past it has no state (DEC-078)."""
         if self._done:
             raise RuntimeError(
                 f"ctx.{name} used after the update was handled: nothing would be saved; use bot.state(...) outside the "
@@ -99,7 +100,8 @@ class _Session:
 
 
 class SyncSession(_Session):
-    """The session of a ``Bot`` update: read from the storage the first time ``ctx.state`` / ``ctx.data`` is used."""
+    """The session of a ``Bot`` update: read from the storage the first time ``context.state`` / ``context.data`` is
+    used."""
 
     __slots__ = ("_guard", "_storage", "_sync_locks")
 
@@ -107,8 +109,8 @@ class SyncSession(_Session):
         super().__init__(locks, kind, key)
         self._storage = storage
         self._sync_locks = locks
-        # a kept ctx may be read from another thread while the dispatch releases: taking the key's lock and finishing
-        # the session must not interleave, or the lock would be taken after the release and never let go
+        # a kept context may be read from another thread while the dispatch releases: taking the key's lock and
+        # finishing the session must not interleave, or the lock would be taken after the release and never let go
         self._guard = threading.Lock()
 
     def release(self) -> None:
@@ -149,12 +151,12 @@ class AsyncSession(_Session):
     """The session of an ``AsyncBot`` update (DEC-076).
 
     Over a non-blocking sync storage (``MemoryStorage``, ``nonblocking = True``) it is read lazily, like on ``Bot``, the
-    first time ``ctx.state`` / ``ctx.data`` is used. Over an ``AsyncStorage`` or a blocking sync storage (run in a
-    worker thread) reading ``ctx.state`` cannot await, so :meth:`load` is awaited before a ``ctx`` is handed to a
-    function.
+    first time ``context.state`` / ``context.data`` is used. Over an ``AsyncStorage`` or a blocking sync storage (run in
+    a worker thread) reading ``context.state`` cannot await, so :meth:`load` is awaited before a ``context`` is handed
+    to a function.
 
-    :meth:`lock` is awaited before a ``ctx`` or the session is handed to a function, whatever the storage: a lazy read
-    in a property could not wait for the lock either (DEC-078).
+    :meth:`lock` is awaited before a ``context`` or the session is handed to a function, whatever the storage: a lazy
+    read in a property could not wait for the lock either (DEC-078).
     """
 
     __slots__ = ("_async_locks", "_direct", "_read", "_storage")
@@ -179,7 +181,7 @@ class AsyncSession(_Session):
             raise
 
     async def load(self) -> None:
-        """Read the record before ``ctx`` is handed over, unless the storage can be read lazily."""
+        """Read the record before ``context`` is handed over, unless the storage can be read lazily."""
         if self._read or self.key is None or self._direct is not None:
             return
         self._read = True
