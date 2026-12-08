@@ -1,12 +1,15 @@
-"""``tgforge.testing``: ``MockBot`` / ``AsyncMockBot`` record calls and answer them (DEC-115, DEC-125)."""
+"""``tgforge.testing``: ``MockBot`` / ``AsyncMockBot`` record calls, answer them and serve files (DEC-115, DEC-125,
+DEC-136)."""
 
 from __future__ import annotations
 
 import asyncio
 import inspect
+import io
 import subprocess
 import sys
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -15,7 +18,7 @@ import tgforge.testing
 from tgforge import AsyncBot, Bot, InputFile
 from tgforge.errors import ChatNotFound, TelegramError, TooManyRequests
 from tgforge.testing import AsyncMockBot, Call, MockBot
-from tgforge.types import BotFullInfo, Chat, File, Message, MessageId
+from tgforge.types import BotFullInfo, Chat, File, Message, MessageId, PhotoSize
 
 MockClass = type[MockBot] | type[AsyncMockBot]
 
@@ -253,10 +256,86 @@ def test_split_is_recorded_as_several_calls(bot: MockBot | AsyncMockBot) -> None
 def test_no_request_leaves_the_process(bot: MockBot | AsyncMockBot, no_network: list[str]) -> None:
     run(bot, lambda b: b.send_message("Hi", chat_id=1))
     run(bot, lambda b: b.send_photo(InputFile(b"x", filename="x.jpg"), chat_id=1))
-    bot.set_answer("get_file", {"file_id": "a", "file_unique_id": "b", "file_path": "x.jpg"})
-    with pytest.raises(LookupError, match="answers Bot API calls only"):
+    bot.set_answer("get_file", {"file_id": "a", "file_unique_id": "b", "file_path": "x.jpg"}, once=True)
+    with pytest.raises(LookupError, match=r"files set with bot\.set_file\(file_id, data\) only"):
         run(bot, lambda b: b.download("a"))
+    bot.set_file("b", b"data")
+    assert run(bot, lambda b: b.download("b")) == b"data"
     assert no_network == []
+
+
+# --- set_file (DEC-136) ---------------------------------------------------------------------------------------------
+
+
+def test_set_file_answers_get_file(bot: MockBot | AsyncMockBot) -> None:
+    bot.set_file("doc-1", b"%PDF-1.7")
+    file = run(bot, lambda b: b.get_file("doc-1"))
+    assert isinstance(file, File)
+    assert file.file_id == "doc-1"
+    assert file.file_size == 8
+    assert file.file_path == "mock_files/file_1"
+    assert bot.calls == [Call("get_file", {"file_id": "doc-1"})]
+
+
+def test_set_file_download_by_id_file_and_received_object(bot: MockBot | AsyncMockBot) -> None:
+    bot.set_file("doc-1", b"one")
+    bot.set_file("photo-2", b"two")
+    assert run(bot, lambda b: b.download("doc-1")) == b"one"
+    photo = PhotoSize(file_id="photo-2", file_unique_id="p", width=1, height=1)
+    assert run(bot, lambda b: b.download(photo)) == b"two"
+    file = run(bot, lambda b: b.get_file("photo-2"))
+    bot.calls.clear()
+    assert run(bot, lambda b: b.download(file)) == b"two"
+    assert bot.calls == []  # a File needs no second get_file, and the file request is not a call
+
+
+def test_set_file_download_with_save_to(bot: MockBot | AsyncMockBot, tmp_path: Path) -> None:
+    data = bytes(range(256)) * 600  # several chunks
+    bot.set_file("doc-1", data)
+    target = tmp_path / "doc.bin"
+    assert run(bot, lambda b: b.download("doc-1", save_to=target)) is None
+    assert target.read_bytes() == data
+    assert [p.name for p in tmp_path.iterdir()] == ["doc.bin"]
+    out = io.BytesIO()
+    run(bot, lambda b: b.download("doc-1", save_to=out))
+    assert out.getvalue() == data
+
+
+def test_set_file_again_replaces_the_bytes(bot: MockBot | AsyncMockBot) -> None:
+    bot.set_file("doc-1", b"old")
+    bot.set_file("doc-2", b"other")
+    bot.set_file("doc-1", b"new")
+    assert run(bot, lambda b: b.download("doc-1")) == b"new"
+    assert run(bot, lambda b: b.get_file("doc-1")).file_path == "mock_files/file_1"
+    assert run(bot, lambda b: b.get_file("doc-2")).file_path == "mock_files/file_2"
+
+
+def test_set_file_unknown_ids_keep_the_lookup_error(bot: MockBot | AsyncMockBot) -> None:
+    bot.set_file("doc-1", b"x")
+    with pytest.raises(LookupError, match=r"no answer for get_file"):
+        run(bot, lambda b: b.download("other"))
+    with pytest.raises(LookupError, match=r"no answer for get_file"):
+        run(bot, lambda b: b.get_file("other"))
+    unknown = File(file_id="other", file_unique_id="o", file_path="mock_files/file_9")
+    with pytest.raises(LookupError, match="has no answer"):
+        run(bot, lambda b: b.download(unknown))
+
+
+def test_set_answer_for_get_file_comes_before_set_file(bot: MockBot | AsyncMockBot) -> None:
+    bot.set_file("doc-1", b"x")
+    bot.set_answer("get_file", {"file_id": "doc-1", "file_unique_id": "u", "file_path": "elsewhere"}, once=True)
+    assert run(bot, lambda b: b.get_file("doc-1")).file_path == "elsewhere"
+    assert run(bot, lambda b: b.get_file("doc-1")).file_path == "mock_files/file_1"
+
+
+def test_set_file_checks_its_arguments(bot: MockBot | AsyncMockBot) -> None:
+    with pytest.raises(TypeError, match="file_id as a non-empty str"):
+        bot.set_file("", b"x")
+    with pytest.raises(TypeError, match="file_id as a non-empty str"):
+        bot.set_file(1, b"x")  # type: ignore[arg-type]
+    with pytest.raises(TypeError, match="as bytes"):
+        bot.set_file("doc-1", "text")  # type: ignore[arg-type]
+    assert inspect.iscoroutinefunction(AsyncMockBot.set_file) is False
 
 
 def test_a_token_passed_first_is_ignored(mock_class: MockClass) -> None:

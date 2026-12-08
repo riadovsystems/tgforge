@@ -664,6 +664,13 @@ def _download_source(file: object) -> tuple[str, str | None]:
     )
 
 
+def _retry_after_header(response: httpx.Response) -> int | None:
+    """The ``Retry-After`` header of a 429 download answer in whole seconds, or ``None`` when absent or not a
+    number of seconds (an HTTP date is not used: Telegram counts in seconds)."""
+    value = response.headers.get("Retry-After", "").strip()
+    return int(value) if value.isascii() and value.isdigit() else None
+
+
 def _fetched_path(file: File) -> str:
     """The ``file_path`` of a ``getFile`` result."""
     if not file.file_path:
@@ -1133,11 +1140,31 @@ class _BotCore:
         protect_token(self._token)
         return f"{self._base_url}/file/bot{self._token}/{quote(file_path, safe='/')}"
 
-    def _download_failed(self, response: httpx.Response) -> NoReturn:
-        """Raise for a download answered with a status other than 2xx (body already read): the ``TelegramError`` of a
-        Bot API error answer (``NotFound`` for a 404), else ``BadResponse``."""
-        self._parse(_DOWNLOAD, response, Any)
-        raise self._bad_response(_DOWNLOAD, response, "an error status with an ok answer")
+    def _download_error(self, response: httpx.Response) -> TelegramError | BadResponse:
+        """The error for a download answered with a status other than 2xx (body already read): the ``TelegramError``
+        of a Bot API error answer (``NotFound`` for a 404), else ``BadResponse``.
+
+        A 429 takes its ``retry_after`` from the answer's ``parameters``, else from a ``Retry-After`` header in
+        seconds; with such a header even a body that is not an envelope is a ``TooManyRequests``, so the flood retry of
+        :meth:`Bot.download` can wait it out (DEC-136).
+        """
+        error: TelegramError | BadResponse
+        try:
+            self._parse(_DOWNLOAD, response, Any)
+        except (TelegramError, BadResponse) as exc:
+            error = exc
+        else:
+            error = self._bad_response(_DOWNLOAD, response, "an error status with an ok answer")
+        if response.status_code != 429 or (isinstance(error, TooManyRequests) and error.retry_after is not None):
+            return error
+        retry_after = _retry_after_header(response)
+        if retry_after is None or not isinstance(error, (TooManyRequests, BadResponse)):
+            return error
+        if isinstance(error, TooManyRequests):
+            parameters = msgspec.structs.replace(error.parameters or ResponseParameters(), retry_after=retry_after)
+            return TooManyRequests(error.error_code, error.description, parameters)
+        description = f"Too Many Requests: retry after {retry_after}"
+        return TooManyRequests(429, description, ResponseParameters(retry_after=retry_after))
 
     def _redact(self, exc: BaseException) -> None:
         """Remove the token from an exception raised while sending (an event hook's, a transport's), in place."""
@@ -1595,8 +1622,10 @@ class Bot(_BotCore, SyncDispatcher, Methods, Handlers):
         path; a file object gets the chunks as they arrive, so after a failure it may hold part of the file.
 
         The download URL contains the token, so it is never returned, logged or put in an exception (DEC-032). A
-        request that never left the bot is retried like any call (``connect_retries=``); nothing else is, not even a
-        ``TooManyRequests``. Failures raise :class:`~tgforge.transport.TransportError` (``method="download"``) or the
+        request that never left the bot is retried like any call (``connect_retries=``), and a ``TooManyRequests``
+        answer to the download is waited out and the download started again, as for any call (``flood_retries=``,
+        ``max_retry_after=``; ``retry_after`` from the answer or its ``Retry-After`` header); nothing else is retried.
+        Failures raise :class:`~tgforge.transport.TransportError` (``method="download"``) or the
         ``TelegramError`` of the answer (``NotFound`` for a 404). Telegram serves files of up to 20 MB this way. With
         a local Bot API server started with ``--local``, ``get_file`` gives a path on that server's disk: that is a
         ``ValueError`` here, read the file from the disk.
@@ -1606,11 +1635,8 @@ class Bot(_BotCore, SyncDispatcher, Methods, Handlers):
         if file_path is None:
             file_path = _fetched_path(self.get_file(file_id))
         request = self._client.build_request("GET", self._file_url(file_path))
-        response = self._send(_DOWNLOAD, request, stream=True)
+        response = self._download_response(request)
         try:
-            if not response.is_success:
-                response.read()
-                self._download_failed(response)
             if save_to is None:
                 return response.read()
             if isinstance(save_to, (str, os.PathLike)):
@@ -1634,6 +1660,31 @@ class Bot(_BotCore, SyncDispatcher, Methods, Handlers):
             raise
         finally:
             response.close()
+
+    def _download_response(self, request: httpx.Request) -> httpx.Response:
+        """The streamed 2xx answer to the file GET ``request``; an error answer raises, a ``TooManyRequests`` only
+        once the flood retry gives up (DEC-136): the same GET is sent again after ``retry_after``, so the download
+        starts from scratch (nothing was written yet, the status comes before the body)."""
+        retry = 0
+        while True:
+            response = self._send(_DOWNLOAD, request, stream=True)
+            if response.is_success:
+                return response
+            try:
+                response.read()
+                error = self._download_error(response)
+            except httpx.RequestError as exc:  # the error body failed to arrive
+                raise self._network_error(_DOWNLOAD, exc, 1) from exc
+            except Exception as exc:
+                self._redact(exc)
+                raise
+            finally:
+                response.close()
+            retry += 1
+            delay = self._flood_delay(_DOWNLOAD, error, retry) if isinstance(error, TooManyRequests) else None
+            if delay is None:
+                raise error
+            _sleep(delay)
 
     def state(self, obj: object = None, /, *, user_id: int | None = None, chat_id: int | None = None) -> StateHandle:
         """The state and data of one user in one chat (DEC-068, DEC-070): a handle whose methods read and write the
@@ -1913,11 +1964,8 @@ class AsyncBot(_BotCore, AsyncDispatcher, AsyncMethods, AsyncHandlers):
         if file_path is None:
             file_path = _fetched_path(await self.get_file(file_id))
         request = self._client.build_request("GET", self._file_url(file_path))
-        response = await self._send(_DOWNLOAD, request, stream=True)
+        response = await self._download_response(request)
         try:
-            if not response.is_success:
-                await response.aread()
-                self._download_failed(response)
             if save_to is None:
                 return await response.aread()
             if isinstance(save_to, (str, os.PathLike)):
@@ -1944,6 +1992,29 @@ class AsyncBot(_BotCore, AsyncDispatcher, AsyncMethods, AsyncHandlers):
             raise
         finally:
             await response.aclose()
+
+    async def _download_response(self, request: httpx.Request) -> httpx.Response:
+        """As :meth:`Bot._download_response`, awaited: the flood retry of the file GET (DEC-136)."""
+        retry = 0
+        while True:
+            response = await self._send(_DOWNLOAD, request, stream=True)
+            if response.is_success:
+                return response
+            try:
+                await response.aread()
+                error = self._download_error(response)
+            except httpx.RequestError as exc:  # the error body failed to arrive
+                raise self._network_error(_DOWNLOAD, exc, 1) from exc
+            except Exception as exc:
+                self._redact(exc)
+                raise
+            finally:
+                await response.aclose()
+            retry += 1
+            delay = self._flood_delay(_DOWNLOAD, error, retry) if isinstance(error, TooManyRequests) else None
+            if delay is None:
+                raise error
+            await _async_sleep(delay)
 
     def state(
         self, obj: object = None, /, *, user_id: int | None = None, chat_id: int | None = None

@@ -777,6 +777,18 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     keyboard, a callback, a dialog step, a named error from `set_error` reaching `on_error`), the same file pyright
     clean. Verified by the tests, pyright clean, and `git status` clean after `python -m codegen`. (DEC-135)
 - [ ] Stage 9 — docs site.
+  - [x] Download flood retry and `MockBot.set_file` (maintainer decisions of 2026-12-08, DEC-136): `bot.download` on
+    `Bot` and `AsyncBot` honours the global flood handling of API calls: a 429 answer to the file GET is waited out
+    (`retry_after` from the JSON body, else the `Retry-After` header; capped by `max_retry_after`, at most
+    `flood_retries` times, `0` = off) and the download restarted from scratch (`getFile` is already retried; a
+    `.part` file is removed as before). `MockBot.set_file(file_id, data)` / `AsyncMockBot.set_file` (a plain method,
+    like `set_answer`): `get_file` answers a `File` (`file_size = len(data)`, a fake `file_path`) and
+    `bot.download(...)` returns or saves the bytes, with or without `save_to=`; unknown file ids keep the
+    `LookupError`. `tests/test_examples.py` uses it instead of patching `tgforge.testing._respond`; the README and
+    guide "Testing" sections show it in running code, `tests/typecheck/testing.py` pins its types. Verified by offline
+    `httpx.MockTransport` tests on both bots (retry then success, giving up after `flood_retries`, a `retry_after`
+    over `max_retry_after` raised at once, the header, no leftover `.part` file), `MockBot` / `AsyncMockBot` tests of
+    `set_file`, the README and guide blocks running, pyright strict clean, and `python -m codegen` giving no diff.
   - [ ] Split stage 9 into items: read ROADMAP, DECISIONS and the code of the previous stages; replace this
     line with items (one focused change with tests each, ending in "Verified by …"), like stage 1 and 2.
 - [ ] Stage 10 — auto-update and first generated release.

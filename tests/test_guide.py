@@ -57,6 +57,7 @@ def test_guide_tests_pass() -> None:
     tests = {name: value for name, value in namespace.items() if name.startswith("test_") and callable(value)}
     assert sorted(tests) == [
         "test_blocked_user_is_dropped",
+        "test_downloaded_file",
         "test_errors_reach_on_error",
         "test_question_dialog",
         "test_report_in_background",
@@ -180,6 +181,7 @@ def test_guide_covers_the_item() -> None:
         "never block the event loop",
         "No token in code, logs",
         "MockBot",
+        "bot.set_file(file_id, data)",
     ):
         assert words in guide, words
 

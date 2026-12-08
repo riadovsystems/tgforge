@@ -22,7 +22,6 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any
 
-import httpx
 import pytest
 from conftest import ROOT
 
@@ -376,21 +375,10 @@ def file_contents(file_id: str) -> bytes:
     return f"contents of {file_id}".encode()
 
 
-def test_media_and_albums(load: Load, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    # MockBot answers Bot API calls only: serve the file downloads (GET /file/bot<token>/<file_path>) here
-    respond = tgforge.testing._respond  # the fake transport of MockBot (DEC-125)
-
-    def respond_with_files(request: httpx.Request) -> httpx.Response:
-        if request.method == "GET" and request.url.path.startswith("/file/bot"):
-            return httpx.Response(200, content=file_contents(request.url.path.rsplit("/", 1)[1]))
-        return respond(request)
-
-    monkeypatch.setattr(tgforge.testing, "_respond", respond_with_files)
+def test_media_and_albums(load: Load, tmp_path: Path) -> None:
     bot = load("media_and_albums").bot
-    bot.set_answer(
-        "get_file",
-        lambda params: {"file_id": params["file_id"], "file_unique_id": "u", "file_path": params["file_id"]},
-    )
+    for file_id in ("p1", "p2", "p3", "p4", "p5", "v1", "doc1", "p9"):  # get_file and download() of these (DEC-136)
+        bot.set_file(file_id, file_contents(file_id))
     inbox = tmp_path / "inbox" / str(PHOTO_CHAT)
 
     # One photo: its largest size saved

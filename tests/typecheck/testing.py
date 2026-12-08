@@ -1,4 +1,4 @@
-"""Types of ``tgforge.testing`` (DEC-115, DEC-125): checked by pyright, never run."""
+"""Types of ``tgforge.testing`` (DEC-115, DEC-125, DEC-136): checked by pyright, never run."""
 
 from __future__ import annotations
 
@@ -52,3 +52,13 @@ async def feeding(message: Message) -> None:
     assert_type(await async_bot.feed_update(b"{}"), None)
     assert_type(bot.flush_albums(), None)
     assert_type(await async_bot.flush_albums(), None)
+
+
+async def files() -> None:
+    bot = MockBot()
+    assert_type(bot.set_file("doc-1", b"%PDF-1.7"), None)
+    assert_type(bot.download("doc-1"), bytes)
+    bot.set_file("doc-1", "text")  # pyright: ignore[reportArgumentType]  # bytes only: encode a str first
+    async_bot = AsyncMockBot()
+    assert_type(async_bot.set_file("doc-1", b"%PDF-1.7"), None)  # a plain method, like set_answer
+    assert_type(await async_bot.download("doc-1"), bytes)

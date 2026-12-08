@@ -638,8 +638,9 @@ def turn_page(callback_query: CallbackQuery) -> None:
 
 `bot.download(file)` returns the bytes of a received file: a `file_id`, a `File` or any object with a `file_id`
 (`PhotoSize`, `Document`, …). `save_to=` (a path or a binary file object) streams it there instead; a path is written
-to a temporary file beside it and moved into place when complete. The file URL contains the token, so it is built and
-used inside the bot only: never returned, logged or put in an exception.
+to a temporary file beside it and moved into place when complete. A `429` answer to the download is waited out and
+the download started again, like any call (`flood_retries=`, `max_retry_after=`). The file URL contains the token, so
+it is built and used inside the bot only: never returned, logged or put in an exception.
 
 ```python
 from pathlib import Path
@@ -769,7 +770,9 @@ asyncio.run(evening_news())
 
 `tgforge.testing.MockBot` is a `Bot` that never leaves the process: every call is recorded in `bot.calls` as
 `Call(method, params)` and answered with a plausible result (`True`, a `Message` in the chat it was sent to, the bot
-user `MockBot` for `get_me()`); `bot.set_answer(method, result)` and `bot.set_error(method, error)` choose the answer.
+user `MockBot` for `get_me()`); `bot.set_answer(method, result)` and `bot.set_error(method, error)` choose the answer,
+and `bot.set_file(file_id, data)` makes a file downloadable: `get_file` and `bot.download` of it work, with or without
+`save_to=`.
 `bot.feed_message(text, user_id=…)`, `bot.feed_callback_query(data, user_id=…)` and `bot.feed_update(data)` hand
 it an update as Telegram would send it (a leading `/command` is a command): it goes through middleware, filters,
 handlers and the conveniences, and the call returns when the handler is done. A handler that raises makes `feed_*`
@@ -834,6 +837,23 @@ def test_receipt_album() -> None:
     assert bot.calls == []  # the parts are held
     bot.flush_albums()
     assert [call.params["text"] for call in bot.calls] == ["Got 3 receipts"]
+
+
+def test_document_size() -> None:
+    bot = MockBot()
+
+    @bot.on_message(content="document")
+    def size(message: Message) -> None:
+        if message.document is not None:
+            data = bot.download(message.document)
+            bot.reply_to(message, f"{len(data)} bytes")
+
+    bot.set_file("doc-1", b"%PDF-1.7 ...")  # get_file and bot.download of this file id now work
+    document = {"file_id": "doc-1", "file_unique_id": "d1", "file_name": "invoice.pdf"}
+    message = {"message_id": 1, "date": 1, "chat": {"id": USER_ID, "type": "private"}, "document": document}
+    bot.feed_update({"update_id": 1, "message": message})
+    assert [call.method for call in bot.calls] == ["get_file", "send_message"]
+    assert bot.calls[-1].params["text"] == "12 bytes"
 ```
 
 `AsyncMockBot` is the same for `AsyncBot`, its `feed_*` awaited:

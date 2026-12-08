@@ -14,6 +14,7 @@ in-process fake transport and a fixed fake token: no request ever leaves the pro
 
     bot.set_error("send_message", ChatNotFound, once=True)  # the next send_message raises ChatNotFound
     bot.set_answer("get_chat", lambda params: ChatFullInfo(id=params["chat_id"], ...))
+    bot.set_file(document.file_id, b"%PDF-1.7")  # get_file and download() of that file now work
 
 Updates are fed with ``bot.feed_message(text, user_id=…)``, ``bot.feed_callback_query(data, user_id=…)`` and
 ``bot.feed_update(data)`` (DEC-126): dispatched through middleware, filters and handlers in the calling thread or task,
@@ -306,24 +307,43 @@ def _enc_hook(obj: Any) -> object:
 _ENCODER: Final = msgspec.json.Encoder(enc_hook=_enc_hook)
 
 
-def _respond(request: httpx.Request) -> httpx.Response:
-    """The fake transport: the answer the mock bot prepared for this request, as a Bot API envelope."""
+_FILE_MARKER: Final = f"/file/bot{_TOKEN}/"
+"""What precedes the ``file_path`` in the path of a file download of a mock bot (any ``base_url``)."""
+
+_Files = Callable[[str], "bytes | None"]
+"""The files a mock bot serves: the bytes set with ``set_file`` for a ``file_path``, else ``None``."""
+
+
+def _respond(request: httpx.Request, files: _Files) -> httpx.Response:
+    """The fake transport: the answer the mock bot prepared for this request, as a Bot API envelope, or the bytes of a
+    file set with ``set_file`` for a file download (DEC-136)."""
     body = _answer_body.get()
-    if body is None:
+    if body is not None:
+        return httpx.Response(200, content=body, headers={"Content-Type": "application/json"})
+    _, marker, file_path = request.url.path.partition(_FILE_MARKER)
+    data = files(file_path) if request.method == "GET" and marker else None
+    if data is None:
         raise LookupError(
-            f"MockBot answers Bot API calls only; this {request.method} request (a file download?) has no answer"
+            f"MockBot answers Bot API calls and the files set with bot.set_file(file_id, data) only; this "
+            f"{request.method} request (a file download?) has no answer"
         )
-    return httpx.Response(200, content=body, headers={"Content-Type": "application/json"})
+    return httpx.Response(200, content=data)
 
 
 class _Transport(httpx.BaseTransport):
+    def __init__(self, files: _Files) -> None:
+        self._files = files
+
     def handle_request(self, request: httpx.Request) -> httpx.Response:
-        return _respond(request)
+        return _respond(request, self._files)
 
 
 class _AsyncTransport(httpx.AsyncBaseTransport):
+    def __init__(self, files: _Files) -> None:
+        self._files = files
+
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
-        return _respond(request)
+        return _respond(request, self._files)
 
 
 class _MockCore:
@@ -340,6 +360,46 @@ class _MockCore:
         self._last_message_id = 0
         self._last_update_id = 0
         self._last_query_id = 0
+        self._file_paths: dict[str, str] = {}  # file_id -> its fake file_path
+        self._file_data: dict[str, bytes] = {}  # file_path -> the bytes served
+
+    def set_file(self, file_id: str, data: bytes) -> None:
+        """Make the file ``file_id`` downloadable (DEC-136): ``get_file(file_id)`` answers a ``File`` (``file_size``
+        ``len(data)``, a fake ``file_path``) and ``download()`` of that file id, its ``File`` or a received object
+        with it (``PhotoSize``, ``Document``, …) returns ``data``, or writes it to ``save_to=``, through the real
+        download path::
+
+            bot.set_file("BQACAgIAAxkBAAIC", b"%PDF-1.7")
+            assert bot.download("BQACAgIAAxkBAAIC") == b"%PDF-1.7"
+
+        Setting a file id again replaces its bytes. An answer set for ``get_file`` with :meth:`set_answer` /
+        :meth:`set_error` comes first; ``get_file`` of a file id nobody set still raises ``LookupError``. The
+        ``get_file`` call is recorded in :attr:`calls`; the file request itself is not a Bot API call and is not.
+        """
+        if not is_instance(file_id, str) or not file_id:
+            raise TypeError(f"set_file() takes the file_id as a non-empty str, not {file_id!r}")
+        if not is_instance(data, bytes):
+            given = type(data).__name__
+            raise TypeError(f"set_file() takes the file contents as bytes (b'...', text.encode()), not {given}")
+        with self._mock_lock:
+            file_path = self._file_paths.setdefault(file_id, f"mock_files/file_{len(self._file_paths) + 1}")
+            self._file_data[file_path] = data
+
+    def _served_file(self, file_path: str) -> bytes | None:
+        """The bytes set with :meth:`set_file` for ``file_path``, else ``None`` (the fake transport asks)."""
+        with self._mock_lock:
+            return self._file_data.get(file_path)
+
+    def _set_file_answer(self, params: dict[str, Any]) -> dict[str, object] | None:
+        """The ``get_file`` answer for a file id set with :meth:`set_file`, else ``None``."""
+        file_id = params.get("file_id")
+        with self._mock_lock:
+            file_path = self._file_paths.get(file_id) if isinstance(file_id, str) else None
+            if file_path is None:
+                return None
+            size = len(self._file_data[file_path])
+        unique_id = file_path.rsplit("/", 1)[-1]
+        return {"file_id": file_id, "file_unique_id": unique_id, "file_size": size, "file_path": file_path}
 
     def set_answer(
         self, method: str, result: Callable[[dict[str, Any]], object] | object, *, once: bool = False
@@ -413,6 +473,8 @@ class _MockCore:
             return self._message(params)
         if return_type == _MESSAGE_OR_TRUE:
             return True
+        if name == "get_file" and (file := self._set_file_answer(params)) is not None:
+            return file
         raise LookupError(
             f"MockBot has no answer for {name} (it returns {_type_name(return_type)}): "
             f"call bot.set_answer({name!r}, result) before it"
@@ -515,7 +577,8 @@ class MockBot(_MockCore, Bot):
     answered by :meth:`set_answer` / :meth:`set_error`, or by default: ``True`` for a method that returns ``True``, a
     ``Message`` for one that sends or edits a message (the chat and the text or caption from the params, an
     increasing ``message_id``), a ``MessageId`` for ``copy_message``, the bot user ``MockBot`` for ``get_me()``;
-    any other method raises ``LookupError`` until an answer is set. Updates reach the handlers through
+    any other method raises ``LookupError`` until an answer is set. :meth:`set_file` makes a file downloadable
+    (``get_file`` and ``download()``). Updates reach the handlers through
     :meth:`feed_message`, :meth:`feed_callback_query` and :meth:`feed_update`, held albums through
     :meth:`flush_albums`::
 
@@ -549,7 +612,7 @@ class MockBot(_MockCore, Bot):
         super().__init__(
             _TOKEN,
             base_url=base_url,
-            transport=_Transport(),
+            transport=_Transport(self._served_file),
             connect_retries=connect_retries,
             connect_backoff=connect_backoff,
             flood_retries=flood_retries,
@@ -665,8 +728,8 @@ class MockBot(_MockCore, Bot):
 class AsyncMockBot(_MockCore, AsyncBot):
     """An :class:`~tgforge.bot.AsyncBot` that never leaves the process: :class:`MockBot` for ``asyncio``.
 
-    The same recording and answers as :class:`MockBot` (:meth:`set_answer` and :meth:`set_error` are plain methods
-    here too, an answer function a plain ``def``); the bot's methods are awaited::
+    The same recording and answers as :class:`MockBot` (:meth:`set_answer`, :meth:`set_error` and :meth:`set_file` are
+    plain methods here too, an answer function a plain ``def``); the bot's methods are awaited::
 
         bot = AsyncMockBot()
         await bot.send_message("Hi", chat_id=42)
@@ -698,7 +761,7 @@ class AsyncMockBot(_MockCore, AsyncBot):
         super().__init__(
             _TOKEN,
             base_url=base_url,
-            transport=_AsyncTransport(),
+            transport=_AsyncTransport(self._served_file),
             connect_retries=connect_retries,
             connect_backoff=connect_backoff,
             flood_retries=flood_retries,

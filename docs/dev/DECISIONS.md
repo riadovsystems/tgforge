@@ -3973,6 +3973,8 @@ for `deep_link`; checking the payload in `start_payload` (it reads what was sent
 
 ## DEC-111. `download()`: a streamed GET through `_send`, a `.part` file beside the path, no flood retry — `active`
 
+→ The "no flood retry" of the download is replaced in DEC-136: a 429 to the file GET is waited out like a call's.
+
 Implements DEC-091 (backlog item "`bot.download()`").
 
 **Input.** `file` is a `file_id` `str`, a `File` (its `file_path` is used as is, no second `getFile`; a `File` without
@@ -4480,6 +4482,8 @@ outside `_BotCore`); redis-py as a dev dependency (DEC-080).
 
 ## DEC-125. `MockBot` calls and answers: recorded in `_call`, answered through a fake transport, defaults by return type — `active`
 
+→ `set_file(file_id, data)` answers `get_file` and the file GET of `download()` for that file id (DEC-136).
+
 Stage 8 item "`tgforge.testing.MockBot`, calls and answers" (DEC-115).
 
 **Construction.** `MockBot(token=None, /, **options)` / `AsyncMockBot(...)` take an optional positional-only token,
@@ -4852,6 +4856,8 @@ for the examples (they are ordinary tests in the `test` matrix, and pyright alre
 
 ## DEC-132. More examples: a directory example runs `main.py`, router modules use `context.bot`, downloads served by the test — `active`
 
+→ `test_media_and_albums` now serves its downloads with `bot.set_file` instead of wrapping `_respond` (DEC-136).
+
 Stage 8 item "More examples" (DEC-131). Six more entries of `examples/`, each driven by a `test_<name>`:
 `async_bot.py` (a booking dialog on `AsyncBot`, default `MemoryStorage`), `routers/` (a bot split into modules),
 `media_and_albums.py` (albums through `context.album`, `bot.download` with and without `save_to=`, uploads with
@@ -5018,3 +5024,46 @@ under strict. The rest of `tests/` stays outside strict (DEC-124): fixtures and 
 
 **Rejected.** A `# pyright: strict` comment in the file (the CI `typecheck` job, which runs the config's `include`,
 would not see it); moving the test into `tests/typecheck/` (that directory holds snippets that are checked, never run).
+
+## DEC-136. `download()` flood retry and `MockBot.set_file`: the call's retry around the file GET, files by fake path — `active`
+
+Stage 9 item "Download flood retry and `MockBot.set_file`". Maintainer decision (2026-12-08): `bot.download` honours
+the same global flood handling as API methods, and the mock bots get a public way to serve files. Replaces the "no
+flood retry" of DEC-111 and the test-side serving of DEC-132.
+
+**Flood retry of the download.** `Bot._download_response` / `AsyncBot._download_response` loop around the streamed GET
+(the same built `httpx.Request` each time, through `_send`, so the connect retries of DEC-061 apply per send as in
+`_call`): a 2xx answer is returned for reading; any other answer has its body read and turned into an error by
+`_BotCore._download_error`; a `TooManyRequests` goes to the same `_flood_delay` as a call (method name `download` in
+the warning), so `flood_retries` (`0` = off), `max_retry_after` (a larger `retry_after` raised at once), a 429 without
+`retry_after` raised at once and the broadcast scope of DEC-113 (no retry inside this bot's `broadcast()`) all hold as
+for API calls. The pause goes through the patched `_sleep` / `_async_sleep`. A 429 comes before any body, so nothing
+was written yet: the retry restarts the download from scratch, and a `save_to=` path still gets its `.part` file only
+once a 2xx answer arrived (removed on failure as before). The `getFile` step is a `_call` and was already retried; it
+is not repeated when the file GET is.
+
+**Where `retry_after` comes from.** The JSON envelope's `parameters.retry_after` first; when it is missing (or the body
+is not an envelope), a `Retry-After` header of whole seconds (digits only; an HTTP date or anything else is ignored:
+Telegram counts in seconds). With such a header, a 429 whose body is not an envelope is a `TooManyRequests` (description
+`"Too Many Requests: retry after N"`, `retry_after` N) rather than `BadResponse`, so it can be retried and, when the
+retries give up, the caller catches the same class as for a call. Without either, today's errors stay: an envelope's
+`TooManyRequests` without `retry_after`, or `BadResponse`.
+
+**`MockBot.set_file(file_id, data)`**, the same plain method on `AsyncMockBot` (like `set_answer`, DEC-125), in
+`_MockCore`. `file_id` is a non-empty `str` and `data` `bytes` (`TypeError` otherwise; a `str` must be encoded by the
+test, which knows the encoding). Each new file id gets the fake `file_path` `mock_files/file_<n>` (n counts the file
+ids set on this bot); setting it again replaces the bytes and keeps the path. `get_file` of a set file id answers
+`{"file_id", "file_unique_id": "file_<n>", "file_size": len(data), "file_path"}` as the default answer of DEC-125: an
+answer set with `set_answer` / `set_error` for `get_file` comes first, and a file id nobody set still raises the
+`LookupError` naming `set_answer`. The fake transport now also serves a GET whose path contains
+`/file/bot<fake token>/` followed by a set `file_path` (any `base_url`), with the bytes as a 200 answer; any other
+request without a prepared answer keeps the `LookupError`, whose message now names `set_file`. So `download()` runs its
+real path (`get_file`, the streamed GET, chunks, the `.part` file) for a file id, its `File` or a received object.
+The `get_file` call is recorded in `calls`; the file GET is not (not a Bot API call, as before).
+
+**Rejected.** Retrying the download inside `_call` (a GET without an envelope, streamed, and not a Bot API method);
+also honouring an HTTP-date `Retry-After` (Telegram never sends one; one more parse path); a separate
+`download_retries` option (the maintainer asked for the global flood handling); `set_file` returning the `File` (a
+second way to get what `get_file` answers, and `set_answer` returns `None`); accepting `str` data (an encoding guess);
+keying the served files by a path derived from the file id (file ids may hold characters that change under URL
+quoting; a counter is predictable).

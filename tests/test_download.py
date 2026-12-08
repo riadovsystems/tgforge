@@ -1,5 +1,5 @@
 """``bot.download()`` (DEC-091, DEC-111) on both bots over ``httpx.MockTransport``: bytes or ``save_to=``, ``getFile``
-only when needed, errors, connect retries, and the token kept out of everything (DEC-032)."""
+only when needed, errors, connect and flood retries (DEC-136), and the token kept out of everything (DEC-032)."""
 
 from __future__ import annotations
 
@@ -301,12 +301,112 @@ def test_ok_envelope_with_an_error_status_is_a_bad_response(flavor: Flavor) -> N
         _run(flavor, FileServer(status=500, error=b'{"ok":true,"result":1}'), lambda bot: bot.download(PHOTO))
 
 
-def test_429_is_not_retried(flavor: Flavor, retry_sleeps: list[float]) -> None:
-    body = (RESPONSES / "error_too_many_requests.json").read_bytes()
-    server = FileServer(status=429, error=body)
+# --- flood retry (DEC-136) -------------------------------------------------------------------------------------------
+
+FLOOD = (RESPONSES / "error_too_many_requests.json").read_bytes()  # retry_after 17
+
+
+class FloodServer(FileServer):
+    """``FileServer`` whose first ``floods`` file requests are answered 429 with ``error`` and ``headers``."""
+
+    def __init__(self, floods: int, *, error: bytes = FLOOD, headers: dict[str, str] | None = None) -> None:
+        super().__init__()
+        self.floods = floods
+        self.flood_error = error
+        self.headers = headers or {}
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        if "/file/" in str(request.url) and self.floods > 0:
+            self.floods -= 1
+            self.requests.append((request.method, str(request.url)))
+            return httpx.Response(429, content=self.flood_error, headers=self.headers)
+        return super().__call__(request)
+
+
+def test_429_is_waited_out_and_the_download_restarted(flavor: Flavor, retry_sleeps: list[float]) -> None:
+    server = FloodServer(2)
+    assert _run(flavor, server, lambda bot: bot.download(PHOTO)) == CONTENT
+    assert server.methods == ["getFile", "FILE", "FILE", "FILE"]  # getFile is not repeated
+    assert retry_sleeps == [17.0, 17.0]
+
+
+def test_429_retry_to_a_path_leaves_no_part_file(flavor: Flavor, retry_sleeps: list[float], tmp_path: Path) -> None:
+    target = tmp_path / "photo.jpg"
+    _run(flavor, FloodServer(1), lambda bot: bot.download(PHOTO, save_to=target))
+    assert target.read_bytes() == CONTENT
+    assert [p.name for p in tmp_path.iterdir()] == ["photo.jpg"]
+    assert retry_sleeps == [17.0]
+
+
+def test_429_retry_logs_a_warning(flavor: Flavor, retry_sleeps: list[float], caplog: pytest.LogCaptureFixture) -> None:
+    with caplog.at_level(logging.WARNING, logger="tgforge.bot"):
+        _run(flavor, FloodServer(1), lambda bot: bot.download(PHOTO))
+    assert [r.getMessage() for r in caplog.records] == [
+        "download: flood control (Too Many Requests: retry after 17); retry 1 of 3 in 17 s"
+    ]
+
+
+def test_429_gives_up_after_flood_retries(flavor: Flavor, retry_sleeps: list[float], tmp_path: Path) -> None:
+    server = FloodServer(10)
+    with pytest.raises(TooManyRequests) as info:
+        _run(flavor, server, lambda bot: bot.download(PHOTO, save_to=tmp_path / "photo.jpg"), flood_retries=2)
+    assert info.value.retry_after == 17
+    assert server.methods == ["getFile", "FILE", "FILE", "FILE"]
+    assert retry_sleeps == [17.0, 17.0]
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_429_not_retried_with_flood_retries_0(flavor: Flavor, retry_sleeps: list[float]) -> None:
+    server = FloodServer(1)
     with pytest.raises(TooManyRequests):
-        _run(flavor, server, lambda bot: bot.download(PHOTO))
+        _run(flavor, server, lambda bot: bot.download(PHOTO), flood_retries=0)
     assert server.methods == ["getFile", "FILE"]
+    assert retry_sleeps == []
+
+
+def test_429_over_max_retry_after_is_raised_at_once(flavor: Flavor, retry_sleeps: list[float]) -> None:
+    server = FloodServer(1)
+    with pytest.raises(TooManyRequests):
+        _run(flavor, server, lambda bot: bot.download(PHOTO), max_retry_after=16)
+    assert server.methods == ["getFile", "FILE"]
+    assert retry_sleeps == []
+    assert _run(flavor, FloodServer(1), lambda bot: bot.download(PHOTO), max_retry_after=17) == CONTENT
+
+
+def test_429_retry_after_from_the_header(flavor: Flavor, retry_sleeps: list[float]) -> None:
+    server = FloodServer(1, error=b"<html>Too Many Requests</html>", headers={"Retry-After": "5"})
+    assert _run(flavor, server, lambda bot: bot.download(PHOTO)) == CONTENT
+    assert retry_sleeps == [5.0]
+    envelope = b'{"ok":false,"error_code":429,"description":"Too Many Requests"}'
+    server = FloodServer(1, error=envelope, headers={"Retry-After": "3"})
+    assert _run(flavor, server, lambda bot: bot.download(PHOTO)) == CONTENT
+    assert retry_sleeps == [5.0, 3.0]
+
+
+def test_429_body_retry_after_wins_over_the_header(flavor: Flavor, retry_sleeps: list[float]) -> None:
+    _run(flavor, FloodServer(1, headers={"Retry-After": "5"}), lambda bot: bot.download(PHOTO))
+    assert retry_sleeps == [17.0]
+
+
+def test_429_header_gives_up_as_too_many_requests(flavor: Flavor, retry_sleeps: list[float]) -> None:
+    server = FloodServer(10, error=b"slow down", headers={"Retry-After": "5"})
+    with pytest.raises(TooManyRequests) as info:
+        _run(flavor, server, lambda bot: bot.download(PHOTO), flood_retries=1)
+    assert info.value.retry_after == 5
+    assert info.value.error_code == 429
+    assert info.value.description == "Too Many Requests: retry after 5"
+
+
+@pytest.mark.parametrize("header", [None, "Wed, 21 Oct 2026 07:28:00 GMT", "-1", "soon"])
+def test_429_without_a_usable_retry_after_is_raised_at_once(
+    flavor: Flavor, retry_sleeps: list[float], header: str | None
+) -> None:
+    headers = {} if header is None else {"Retry-After": header}
+    envelope = b'{"ok":false,"error_code":429,"description":"Too Many Requests"}'
+    with pytest.raises(TooManyRequests):
+        _run(flavor, FloodServer(1, error=envelope, headers=headers), lambda bot: bot.download(PHOTO))
+    with pytest.raises(BadResponse):
+        _run(flavor, FloodServer(1, error=b"slow down", headers=headers), lambda bot: bot.download(PHOTO))
     assert retry_sleeps == []
 
 
