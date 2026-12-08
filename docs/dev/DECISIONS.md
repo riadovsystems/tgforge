@@ -635,6 +635,8 @@ code and pushes the clash problem to every caller); `from .module import *` (opa
 `__all__` (F401 on every import and an unclear public set); lazy `__getattr__` imports (the package is imported as a
 whole anyway, `methods.py` needs `types.py`).
 
+→ The CI step and the reproducibility test cover every derived file (DEC-120).
+
 ## DEC-022. `Bot` core: constructor, client injection, `aclose`, decoder cache — `active`
 
 → The async class name (`AsyncBot`) and its close method (`close_client()`) are replaced in DEC-031.
@@ -3123,6 +3125,9 @@ that no README block spells `ctx`, `msg`, `cb` or `query`). The docstrings of th
 `tgforge.dispatcher`, …) still spell `ctx` / `query` in their examples; they are not in the closure item and are left
 for the stage 8 pass over docs for agents.
 
+→ The name check covers bare names and handler parameters only; Bot API fields and keywords (`inline_query.query`,
+`query=`) are allowed (DEC-121).
+
 ## DEC-082. The state key carries the bot id: `"<bot_id>:<chat_id>:<user_id>"` — `active`
 
 Maintainer decision (2026-12-08), first item of stage 7. Extends DEC-068 and replaces the key format of DEC-074.
@@ -4156,12 +4161,14 @@ assert bot.calls[-1].params["text"] == "Hi"
 
 **Calls.** Every request through `_call` is recorded in order in `bot.calls` as `Call(method, params)`, `method` in
 snake_case (the name users call; shortcuts are recorded as the method they send), `params` as sent (bot defaults
-applied). **Answers.** `set_answer(method, result)` and `set_error(method, error)`; without one, `True`, a synthesized
+applied). **Answers.** `set_answer(method, result, *, once=False)` and `set_error(method, error, *, once=False)`:
+by default the answer holds for every later call of the method; `once=True` queues it for the next call only (queued
+answers are used first, in order, then the standing one). Without one, `True`, a synthesized
 `Message` (chat and text from the params) or a `MessageId` where the return type allows, otherwise a `LookupError`
 naming `set_answer` (a silent placeholder would let a wrong test pass). **Updates.** `feed_message`,
 `feed_callback_query` and `feed_update` build plausible updates and dispatch them in the caller's thread / task, the
-handlers finished when the call returns; a handler exception without `on_error` is raised out of `feed_*`. Item
-details (keywords, the synthesized values) go to the items' DEC entries.
+handlers finished when the call returns; a handler exception without `on_error` is raised out of `feed_*`. The
+exact synthesized values go to the item's DEC entry.
 
 **Reason.** Tests read like the bot they test; agents learn one object. `examples/` and the guide are run against it
 by replacing `tgforge.Bot` with `MockBot`.
@@ -4174,7 +4181,9 @@ call recorder only (every test builds update JSON by hand).
 Maintainer decision (2026-12-08, option (a)). Replaces DEC-106's "no type checker is a dev dependency".
 
 `pyright[nodejs]` (the PyPI package with Node.js in a wheel, so `uv run pyright` works the same locally and in CI)
-joins the `dev` group; `[tool.pyright]` in `pyproject.toml` sets `strict` over `src/` and `examples/` and
+joins the `dev` group pinned to an exact version (`pyright[nodejs]==X.Y.Z`, the version in `uv.lock` the same), so
+a new pyright release never turns CI red by itself; it is updated deliberately, in its own commit with the fixes it
+needs. `[tool.pyright]` in `pyproject.toml` sets `strict` over `src/` and `examples/` and
 `pythonVersion = "3.11"`. `tests/` is not under strict except `tests/typing/`, snippet files with `assert_type` that pin
 the public typing contract. A `typecheck` job in `ci.yml` runs it on one Python version. Generated code is made clean
 by the generator (DEC-001), never by hand; a `# type: ignore` needs the pyright rule and the reason in a DEC entry.
@@ -4226,16 +4235,35 @@ Maintainer decision (2026-12-08, option (b): all methods, not only the common on
 
 **Generated default.** The generator writes an `Example::` block for every method and shortcut of `Methods` /
 `AsyncMethods` (awaited on the async one): one call with the required parameters filled from a value table keyed by
-parameter name first, then by type (realistic literals: `chat_id=123456789`, `text="Hello"`, a `file_id` string for a
-file, the first value of a `Literal`, a required struct built from its own required fields; the table is fixed in the
-item's DEC entry), full parameter names (DEC-081). A required parameter no rule covers fails generation, so a new Bot
-API method gets an example the day it appears or a new rule.
+parameter name first, then by type, full parameter names (DEC-081):
+
+| Rule | Value |
+| --- | --- |
+| `chat_id`, `from_chat_id` | `123456789` |
+| `user_id` | `987654321` |
+| `message_id` / `message_ids` | `42` / `[42, 43]` |
+| `text`, `caption` | `"Hello"` |
+| `url` (and names ending in `_url`) | `"https://example.com"` |
+| `callback_query_id` and the other `…_query_id` | `"4382bfdwdsb323b2d9"` |
+| a file parameter (`InputFile` or `String`) | a `file_id`-like string, `"AgACAgIAAxkBAAIBOWZ"` |
+| a shortcut's object | the payload name: `message`, `callback_query`, `inline_query`, … |
+| `Integer` / `Float` / `Boolean` / `String` | `1` / `1.0` / `True` / `"example"` |
+| a `Literal` alias | its first value |
+| `Array of X` | a one-element list of X's value |
+| a struct | built from its own required fields by the same rules |
+| a union | its first member |
+
+Names win over types. A type no rule covers, or a struct whose required fields lead back to itself, fails generation
+naming the method and parameter, so a new Bot API method gets an example the day it appears or a new rule. New name
+rows may be added later without a new DEC.
 
 **Hand-written override.** An `examples` section in `overrides.yaml` (name → code block) replaces the default for the
-common methods and shortcuts; the generator checks the name and that the block calls its method.
+common methods and shortcuts; the generator checks the name and that the block calls its method. A hand-written
+example may make other calls too (send first, then edit).
 
 **Checks.** Every example, generated or hand-written, sync and async, runs in the tests against `MockBot` /
-`AsyncMockBot` (DEC-115) and must make its own call; `tests/test_docstring_calls.py` binds each call to the signature.
+`AsyncMockBot` (DEC-115): a generated example makes exactly its own call, a hand-written one makes its own call
+among any others; `tests/test_docstring_calls.py` binds each call to the signature.
 
 **Reason.** Agents copy the example next to the method; generating the default keeps ~170 examples correct across Bot
 API versions, and the override spends human effort only where it pays.
@@ -4255,7 +4283,8 @@ docstring examples included, DEC-119), the generated blocks of the README and th
 
 **Generated blocks.** In hand-written Markdown, every list that can be derived from code or spec is a marked block
 filled by the command: the options of `Bot(...)` / `AsyncBot(...)`, the filter arguments per decorator, the named
-errors with their hints, the convenience switches. Hand-written prose is kept for explanations only. The marker
+errors with their hints, the convenience switches, the shortcuts (name, the method it calls, the object it takes).
+Hand-written prose is kept for explanations only. The marker
 syntax is fixed in the item that adds it.
 
 **Freshness.** The CI `lint` job runs the command and fails on any diff or untracked file in the repository; the
@@ -4271,3 +4300,16 @@ thing to remember (documented in the root `AGENTS.md` and ROADMAP).
 
 **Rejected.** One command per artifact (one forgotten step leaves stale docs); hand-written option lists checked only by
 a mention test (lists drift in wording and defaults); a separate docs tool (a second entry point to keep in sync).
+
+## DEC-121. The DEC-081 name check: bare names and handler parameters, not Bot API fields — `active`
+
+Orchestrator decision (2026-12-08, stage 8 split review). Clarifies how DEC-081 is checked; DEC-081 is unchanged.
+
+The checks of README, guide, docstring and example code (`ctx`, `msg`, `cb`, `query`) look at bare names only: function
+parameters (handlers, middleware, error handlers) and names read or assigned (AST `Name` / `arg` nodes). Attribute
+access and keywords are allowed, because they are Bot API names (ROADMAP "API rules" 1): `inline_query.query`,
+`answer_inline_query(..., query=...)` and the like. The README check of `tests/test_readme.py` moves to the same AST
+rule in the stage 8 docstring item.
+
+**Rejected.** A word regex over the code (rejects `inline_query.query`, a Bot API field); exempting `query` entirely
+(lets `def handle(query)` back in).

@@ -131,7 +131,7 @@ publishes to PyPI via Trusted Publishing (DEC-002 for version numbers).
 7. **Conveniences** — state fixes (bot id in the key; the lazy `AsyncBot` lock withdrawn; DEC-082, DEC-097), then
    the core and everyday lists above (DEC-084 … DEC-096).
 8. **Agent experience** — `MockBot`, pyright strict, docstring examples, CLI `doc`, `examples/` in CI, the guide for
-   agents, `llms.txt`, one regeneration command (DEC-115 … DEC-120).
+   agents, `llms.txt`, one regeneration command (DEC-115 … DEC-121).
 9. **Docs site** — MkDocs Material from docstrings + `llms.txt`.
 10. **Auto-update** — daily parser → PR; first generated release `X.Y.0`.
 11. **Pilot** — a real bot migrated; lessons → DECISIONS and API fixes.
