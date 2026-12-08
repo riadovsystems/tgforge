@@ -106,6 +106,33 @@ def test_keyboards_and_html() -> None:
     assert bot.calls[1].params["text"] == "Page 3"
 
 
+def test_long_texts_mass_sends_albums_throttling() -> None:
+    namespace = run_guide()
+    bot = MockBot()
+    namespace["register_more"](bot)
+    bot.feed_message("/terms", user_id=USER_ID)
+    parts = [call.params for call in bot.calls]
+    assert len(parts) > 1 and all(len(part["text"]) <= 4096 for part in parts)
+    assert "reply_parameters" in parts[0] and "reply_parameters" not in parts[1]
+    bot.calls.clear()
+    for message_id in (301, 302):
+        photo = {"file_id": f"p{message_id}", "file_unique_id": f"u{message_id}", "width": 1, "height": 1}
+        chat = {"id": USER_ID, "type": "private"}
+        part = {"message_id": message_id, "date": 1, "chat": chat, "media_group_id": "a1", "photo": [photo]}
+        bot.feed_update({"update_id": message_id, "message": part})
+    bot.flush_albums()
+    assert [call.params["text"] for call in bot.calls] == ["Got 2 photos"]
+    bot.calls.clear()
+    bot.feed_message("/announce Shop closed on Monday", user_id=USER_ID)
+    bot.feed_message("/announce again", user_id=USER_ID)  # inside the 60 s window: on_throttled
+    bot.feed_message("/announce", user_id=2002)  # not staff: no handler
+    bot.close_client()  # waits for the broadcast in the background
+    sent = [(call.params["chat_id"], call.params["text"]) for call in bot.calls]
+    assert (USER_ID, "One announcement a minute, please.") in sent
+    assert [chat_id for chat_id, text in sent if text == "Shop closed on Monday"] == [1001, 1002, 1003]
+    assert len(sent) == 4
+
+
 def test_errors_section() -> None:
     namespace = run_guide()
     bot = MockBot()
@@ -142,7 +169,7 @@ def test_guide_has_every_generated_list() -> None:
 def test_guide_covers_the_item() -> None:
     guide = text()
     for words in (
-        "python -m tgforge agents > AGENTS.md",
+        "python -m tgforge agents -o AGENTS.md",
         "python -m tgforge doc <name>",
         "llms-full.txt",
         "examples/",
@@ -167,6 +194,21 @@ def test_root_agents_md_points_to_the_guide() -> None:
 def test_agents_command_prints_the_packaged_guide(capsysbinary: pytest.CaptureFixture[bytes]) -> None:
     assert cli.main(["agents"]) == 0
     assert capsysbinary.readouterr().out == GUIDE.read_bytes()
+
+
+def test_agents_output_writes_the_bytes(tmp_path: Path, capsysbinary: pytest.CaptureFixture[bytes]) -> None:
+    target = tmp_path / "AGENTS.md"
+    target.write_text("an older guide\n", encoding="utf-8")
+    assert cli.main(["agents", "--output", str(target)]) == 0
+    assert target.read_bytes() == GUIDE.read_bytes()  # replaced, no BOM, LF line ends
+    assert cli.main(["agents", "-o", str(tmp_path / "copy.md")]) == 0
+    assert (tmp_path / "copy.md").read_bytes() == GUIDE.read_bytes()
+    assert capsysbinary.readouterr().out == b""
+
+
+def test_agents_output_error(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert cli.main(["agents", "-o", str(tmp_path / "missing" / "AGENTS.md")]) == 1
+    assert "cannot write" in capsys.readouterr().err
 
 
 def test_python_m_tgforge_agents() -> None:

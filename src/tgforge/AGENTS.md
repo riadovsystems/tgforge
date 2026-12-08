@@ -1,8 +1,9 @@
 # Writing Telegram bots with tgforge
 
 A guide for AI agents (and people) writing a bot **with** tgforge. It ships inside the package, so it matches the
-installed version: `python -m tgforge agents` prints it, `python -m tgforge agents > AGENTS.md` puts it into a bot
-project. Every list below is generated from the installed code; the code blocks are run by tgforge's own tests.
+installed version: `python -m tgforge agents` prints it, `python -m tgforge agents -o AGENTS.md` writes it into a bot
+project (as shipped, in UTF-8; a shell's `>` may re-encode it, as Windows PowerShell 5.1 does). Every list below is
+generated from the installed code; the code blocks are run by tgforge's own tests.
 
 ## The mental model
 
@@ -190,7 +191,10 @@ log = logging.getLogger("support_bot")
 
 
 def notify(bot: Bot, chat_id: int, text: str) -> bool:
-    """Send a notification; False when the chat can no longer get messages."""
+    """Tell one customer that their order changed; False when the chat can no longer get messages.
+
+    For many chats at once, use bot.broadcast(...) (see "Long texts, mass sends, albums, throttling").
+    """
     try:
         bot.send_message(text, chat_id=chat_id)
     except (BotBlocked, ChatNotFound):
@@ -231,7 +235,7 @@ def register_errors(bot: Bot) -> None:
 | `CantParseEntities` | `BadRequest` (400) | “can't parse entities” | The text is not valid for parse_mode: escape <, > and & in HTML (special characters in MarkdownV2) and close every tag; the description names the byte offset. |
 | `ButtonDataInvalid` | `BadRequest` (400) | “button_data_invalid” | callback_data must be 1-64 bytes in UTF-8: shorten it, or keep the payload elsewhere and put only a key into the button. |
 | `ChatAdminRequired` | `BadRequest` (400) | “chat_admin_required” | This call needs the bot to be an administrator of the chat: promote it with the right the method's docs name. |
-| `MessageIsTooLong` | `BadRequest` (400) | “message is too long” | Message text is limited to 4096 characters (captions to 1024) after entity parsing: split it into several messages. |
+| `MessageIsTooLong` | `BadRequest` (400) | “message is too long” | Message text is limited to 4096 characters (captions to 1024) after entity parsing: send it with split=True (send_message, send_<media> with a caption, reply_to, answer_to), which sends several messages. |
 | `ButtonUrlInvalid` | `BadRequest` (400) | “button_url_invalid” | An inline button's url is not a valid link: use an absolute http://, https:// or tg:// URL without spaces. |
 | `MessageCantBeForwarded` | `BadRequest` (400) | “can't be forwarded” | The message has protected content or is a service message, so it cannot be forwarded or copied: send its content as a new message instead. |
 | `MessageIdInvalid` | `BadRequest` (400) | “message_id_invalid” | The message_id is not a message of this chat: take message ids from updates of that same chat. |
@@ -279,6 +283,55 @@ Methods of the bot that take a received object; the other parameters are those o
 | `react` | `set_message_reaction` | `Message` or `InaccessibleMessage` | Set (or, with no reaction, remove) the bot's reaction on a message. |
 
 <!-- /generated -->
+
+## Long texts, mass sends, albums, throttling
+
+- **Long texts:** `split=True` on `send_message`, on the `send_<media>` methods with a caption and on `reply_to` /
+  `answer_to` sends a text over 4096 characters (a caption over 1024) as several messages, cut at paragraphs, HTML
+  tags closed and reopened, and returns the list of them.
+- **Mass sends:** `bot.broadcast(chat_ids, send)` calls `send(chat_id)` for each chat, or `bot.broadcast(chat_ids,
+  copy=message)` copies one prepared message; it is paced under Telegram's limits, waits out `429`s, goes on past
+  failures and returns a report (`sent`, `blocked`, `failed`). Start it from a handler with `bot.run_in_background`.
+  `rate_limit=True` paces every other send of the bot too (off by default; most bots never need it).
+- **Albums:** with `collect_albums=True` (the default) photos and videos sent together reach `on_message` once, the
+  first part as `message` and every part in `context.album`.
+- **Throttling:** `throttle=N` on a decorator runs the handler at most once per `N` seconds per user in a chat; the
+  first update dropped in each window goes to `@bot.on_throttled`.
+
+```python
+TERMS = "\n\n".join(f"{number}. " + "Orders ship within two days of payment. " * 30 for number in range(1, 6))
+STAFF = {1001}  # user ids allowed to announce
+SUBSCRIBERS = [1001, 1002, 1003]  # from your database
+
+
+def from_staff(message: Message) -> bool:
+    return message.from_user is not None and message.from_user.id in STAFF
+
+
+def send_announcement(bot: Bot, text: str) -> None:
+    report = bot.broadcast(SUBSCRIBERS, lambda chat_id: bot.send_message(text, chat_id=chat_id))
+    log.info("announcement: %d sent, %d blocked, %d failed", len(report.sent), len(report.blocked), len(report.failed))
+
+
+def register_more(bot: Bot) -> None:
+    @bot.on_message(commands="terms")
+    def terms(message: Message) -> None:
+        bot.reply_to(message, TERMS, split=True)  # several messages, the reply on the first
+
+    @bot.on_message(commands="announce", func=from_staff, throttle=60)
+    def announce(message: Message) -> None:
+        text = (message.text or "").removeprefix("/announce").strip()
+        bot.run_in_background(send_announcement, bot, text)  # returns at once
+
+    @bot.on_throttled
+    def slow_down(message: Message) -> None:
+        bot.answer_to(message, "One announcement a minute, please.")
+
+    @bot.on_message(content="photo")
+    def photos(message: Message, context: Context[Bot]) -> None:
+        album = context.album or [message]
+        bot.reply_to(message, f"Got {len(album)} photos")
+```
 
 ## Bot options
 
@@ -329,8 +382,11 @@ On `AsyncBot` every handler is `async def` and every call is awaited; never bloc
 `requests`, no sync database driver in a handler): await an async library or `asyncio.to_thread(...)`. Work that takes
 long (a report, a big download, an external API) goes to `bot.run_in_background(function, *args)` on both bots: it
 returns at once (not awaited), runs a plain `def` in a thread on `Bot` and an `async def` as a task on `AsyncBot`, gets
-no `context` (pass it what it needs) and sends its exception to `on_error` with `update=None`. On `AsyncBot` a handler
-that declares `context` holds its user's lock to the end, another reason to move long work out.
+no `context` (pass it what it needs) and sends its exception to `on_error` with `update=None`. Updates of one user in
+one chat that use state run one at a time, under a lock held to the end of the update (error handler included): on
+`Bot` from the first read of `context.state` / `context.data` or a `state=` check; on `AsyncBot` as soon as the
+handler declares `context` or a `state=` check runs. Long work under that lock stalls the user's next update, another
+reason to move it out.
 
 ```python
 import asyncio
@@ -428,6 +484,9 @@ async def test_report_in_background() -> None:
   `inline_query`, `update`, `error`, `context`.
 - No `async def` handler on `Bot` and no plain `def` handler on `AsyncBot` (a `TypeError` at decoration).
 - No blocking work in an `AsyncBot` handler and no long work in any handler: `bot.run_in_background(...)`.
+- No splitting long texts by hand (and no catching `MessageIsTooLong` to retry shorter): `split=True`.
+- No hand-written loop sending to many chats (`for chat_id in subscribers: bot.send_message(...)`): it hits flood
+  limits and stops at the first blocked user; `bot.broadcast(...)`.
 - No token in code, logs, messages or exceptions: read it from the environment (`os.environ["BOT_TOKEN"]`) or a
   secret store; tgforge never logs it.
 - No answering a callback query only to stop the spinner, and no catching `MessageNotModified` around `edit_text`: the
@@ -446,4 +505,5 @@ async def test_report_in_background() -> None:
   whole reference in one file.
 - [`examples/`](https://github.com/riadovsystems/tgforge/tree/main/examples): complete bots (commands and keyboards,
   dialogs with state, `AsyncBot`, routers, albums and downloads, webhooks, broadcasts, inline mode), each tested with
-  `MockBot`.
+  `MockBot`. They build `bot` at module level to stay short (their tests patch `tgforge.Bot`); in a project, put the
+  handlers in `register(bot)` as above.

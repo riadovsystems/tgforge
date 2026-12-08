@@ -4920,7 +4920,20 @@ guide's code was also checked once under pyright strict; it is not a permanent p
 
 **Output.** `agents` writes the file's UTF-8 bytes to `sys.stdout.buffer` (the text when the stream has none), not
 `print` with `backslashreplace` like `doc`: `> AGENTS.md` on a Windows console would otherwise be written in the ANSI
-code page with escapes instead of `→` and the curly quotes of the errors table, and with `\r\n` line ends.
+code page with escapes instead of `→` and the curly quotes of the errors table, and with `\r\n` line ends. That
+fixes `cmd.exe`, not the shell: Windows PowerShell 5.1 decodes a native command's output in its console code page and
+`>` re-encodes it as UTF-16 (5.1) or with a BOM and `\r\n`, so the guide's first paragraph shows `python -m tgforge
+agents -o AGENTS.md`, which writes the packaged bytes itself (an existing file replaced; an unwritable path is exit
+code 1 with the reason on stderr).
+
+**Review round 1.** The guide gained "Long texts, mass sends, albums, throttling" (`split=True`, `bot.broadcast`,
+`rate_limit=True`, `context.album`, `throttle=` with `@bot.on_throttled`, a block run by the tests) and two "What not
+to do" bullets (no hand splitting, no hand-written mass-send loop); `notify()` is now one customer's notification
+pointing to `broadcast`. The `MessageIsTooLong` hint in `overrides.yaml` now names `split=True` instead of "split it
+into several messages". The lock sentence states both bots, as `tgforge.dispatcher` implements it: on `Bot` the lock
+is taken at the first read of `context.state` / `context.data` or a `state=` check, on `AsyncBot` when `context` is
+handed to a function or a `state=` check runs; either way it is held to the end of the update. The `examples/` link
+says why they build `bot` at module level and that a project uses `register(bot)`.
 
 **Rejected.** Module-level `bot` in the guide (its tests would have to patch `tgforge.Bot` before importing the bot
 module); executing each block alone (the sections build on the first block's imports and `register`, as in the

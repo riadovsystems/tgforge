@@ -8,8 +8,8 @@ also ``sendMessage``), another bot member (``run_polling``, ``broadcast``), a de
 or another public class (``Context``, ``Router``, ``MockBot``). An unknown name prints up to five close matches and
 exits with 2. Plain text, no colours; no console script, only ``python -m tgforge``.
 
-``agents`` prints ``AGENTS.md`` of the installed package as it is, in UTF-8 (``python -m tgforge agents > AGENTS.md``
-puts it into a bot project).
+``agents`` prints ``AGENTS.md`` of the installed package as it is, in UTF-8; ``-o AGENTS.md`` writes it into a bot
+project byte for byte (a shell redirect may re-encode it).
 """
 
 from __future__ import annotations
@@ -26,6 +26,7 @@ import typing
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from importlib import resources
+from pathlib import Path
 
 import tgforge
 from tgforge._generated import BOT_API_VERSION
@@ -95,14 +96,24 @@ def main(argv: Sequence[str] | None = None) -> int:
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     doc.add_argument("name", nargs="?", help="a method, shortcut, bot member, decorator, type, enum alias or error")
-    commands.add_parser(
+    agents = commands.add_parser(
         "agents",
-        help="print the guide for AI agents writing bots with tgforge (> AGENTS.md)",
+        help="print the guide for AI agents writing bots with tgforge (-o AGENTS.md writes it)",
         description="Print the guide for AI agents writing bots with tgforge, AGENTS.md of the installed package.",
+    )
+    agents.add_argument(
+        "-o", "--output", metavar="PATH", help="write the guide to PATH as shipped (UTF-8) instead of printing it"
     )
     arguments = parser.parse_args(argv)
     if arguments.command == "agents":
-        _write_utf8(_guide())
+        if arguments.output is None:
+            _write_utf8(_guide())
+            return 0
+        try:
+            Path(arguments.output).write_bytes(_guide().encode("utf-8"))
+        except OSError as error:
+            print(f"python -m tgforge agents: cannot write {arguments.output}: {error}", file=sys.stderr)
+            return 1
         return 0
     name: str | None = (arguments.name or "").strip() or None
     if name is None:

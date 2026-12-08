@@ -71,8 +71,8 @@ errors:
     error_code: 400
     description: "message is too long"
     hint: >-
-      Message text is limited to 4096 characters (captions to 1024) after entity parsing: split it into several
-      messages.
+      Message text is limited to 4096 characters (captions to 1024) after entity parsing: send it with split=True
+      (send_message, send_<media> with a caption, reply_to, answer_to), which sends several messages.
   - name: CantParseEntities
     error_code: 400
     description: "can't parse entities"

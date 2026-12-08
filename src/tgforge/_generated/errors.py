@@ -295,13 +295,13 @@ class MessageTextIsEmpty(BadRequest):
 class MessageIsTooLong(BadRequest):
     """``error_code`` 400 with a description containing “message is too long”.
 
-    Hint: Message text is limited to 4096 characters (captions to 1024) after entity parsing: split it into several
-    messages.
+    Hint: Message text is limited to 4096 characters (captions to 1024) after entity parsing: send it with split=True
+    (send_message, send_<media> with a caption, reply_to, answer_to), which sends several messages.
     """
 
     hint: ClassVar[str] = (
-        "Message text is limited to 4096 characters (captions to 1024) after entity parsing: split it into several "
-        "messages."
+        "Message text is limited to 4096 characters (captions to 1024) after entity parsing: send it with split=True "
+        "(send_message, send_<media> with a caption, reply_to, answer_to), which sends several messages."
     )
 
 
