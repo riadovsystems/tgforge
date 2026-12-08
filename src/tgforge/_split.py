@@ -2,8 +2,9 @@
 
 A part's length is measured as Telegram measures it: in UTF-16 code units of the text after entity parsing (the
 visible text, never the HTML markup). Each part is cut at the last paragraph break that fits, else the last sentence
-end, else the last space between words, else between two characters; a word or character cut ends the part with
-``...`` and starts the next one with ``...`` (both counted in the limit). The whitespace at a cut is dropped.
+end, else the last space between words (never a non-breaking one), else between two characters, taking a break only
+if it falls in the last half of the part when any break does (the fill floor); a word or character cut ends the part
+with ``...`` and starts the next one with ``...`` (both counted in the limit). The whitespace at a cut is dropped.
 
 - :func:`split_text` splits plain text;
 - :func:`split_html` splits ``parse_mode="HTML"`` markup: tags open at a cut are closed at the end of the part and
@@ -35,14 +36,15 @@ MIN_LIMIT = 2 * len(MARKER) + 2
 """The smallest limit that always leaves room for one character (an astral one is two UTF-16 units) and both markers."""
 
 _MARKER_LENGTH = len(MARKER)
-_WHITESPACE = re.compile(r"\s+")
+# Whitespace a part may be cut at: any but the non-breaking spaces U+00A0, U+2007 and U+202F.
+_WHITESPACE = re.compile("[^\\S   ]+")
 _SENTENCE_ENDS = frozenset(".!?…。！？")
 _CLOSERS = frozenset("\"')]»”’")
 
 # A tag Telegram's HTML parser takes (`<b>`, `</b>`, `<a href="…">`, `<blockquote expandable>`) or a character
 # reference it decodes: every numerical one and the four named ones of the Bot API docs. Anything else is text.
 _HTML_TOKEN = re.compile(
-    r"<(?P<slash>/?)(?P<name>[a-zA-Z][a-zA-Z0-9-]*)(?:\s[^>]*)?>"
+    r"<(?P<slash>/?)(?P<name>[a-zA-Z][a-zA-Z0-9-]*)(?:\s(?:[^>\"']|\"[^\"]*\"|'[^']*')*)?>"
     r"|&(?:#(?P<decimal>[0-9]+)|#[xX](?P<hex>[0-9a-fA-F]+)|(?P<named>amp|lt|gt|quot));"
 )
 _NAMED_REFERENCES = {"amp": "&", "lt": "<", "gt": ">", "quot": '"'}
@@ -112,19 +114,19 @@ def _plan(text: str, limit: int) -> list[_Part]:
         fits = bisect_right(prefix, prefix[position] + budget) - 1
         first = bisect_right(run_starts, position)
         candidates = runs[first : bisect_right(run_starts, fits)]
-        cut = next((run for run in reversed(candidates) if text.count("\n", *run) >= 2), None)
-        if cut is None:
-            cut = next((run for run in reversed(candidates) if _ends_sentence(text, run)), None)
-        if cut is not None:
-            parts.append(_Part(position, cut[0], lead, False))
-            position, lead = cut[1], False
-            continue
+        paragraph = next((run for run in reversed(candidates) if text.count("\n", *run) >= 2), None)
+        sentence = next((run for run in reversed(candidates) if _ends_sentence(text, run)), None)
         fits = bisect_right(prefix, prefix[position] + budget - _MARKER_LENGTH) - 1
         words = runs[first : bisect_right(run_starts, fits)]
-        if words:
-            start, end = words[-1]
-            parts.append(_Part(position, start, lead, True))
-            position, lead = end, True
+        word = words[-1] if words else None
+        breaks = ((paragraph, False), (sentence, False), (word, True))
+        # Fill floor (DEC-105): a break in the last half of the window wins by kind; with none there, any break does.
+        late = [(run, trail) for run, trail in breaks if run and 2 * (prefix[run[0]] - prefix[position]) >= budget]
+        cut = next(iter(late), None) or next(((run, trail) for run, trail in breaks if run), None)
+        if cut is not None:
+            (start, end), trail = cut
+            parts.append(_Part(position, start, lead, trail))
+            position, lead = end, trail
             continue
         if fits <= position:  # pragma: no cover - MIN_LIMIT always leaves room for one character
             raise ValueError(f"limit {limit} leaves no room for a character")

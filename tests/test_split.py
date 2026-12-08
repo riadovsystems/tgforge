@@ -75,8 +75,31 @@ def test_sentence_ends_with_closing_quote_and_line_breaks() -> None:
     assert split_text("line one\nline two", 12) == ["line one", "line two"]
 
 
-def test_last_paragraph_is_preferred_over_a_later_sentence() -> None:
-    assert split_text("One.\n\nTwo. Three. Four.", 17) == ["One.", "Two. Three. Four."]
+def test_paragraph_in_the_last_half_is_preferred_over_a_later_sentence() -> None:
+    assert split_text("One two three.\n\nFour. Five. Six.", 20) == ["One two three.", "Four. Five. Six."]
+
+
+def test_fill_floor_skips_an_early_paragraph_break() -> None:
+    sentences = "This is a sentence. " * 400
+    parts = split_text("Title\n\n" + sentences.strip(), 4096)
+    assert len(parts) == 2
+    assert parts[0].startswith("Title\n\nThis is a sentence.")
+    assert parts[0].endswith("sentence.")
+    assert all(utf16_length(part) <= 4096 for part in parts)
+
+
+def test_fill_floor_prefers_a_late_word_over_an_early_sentence() -> None:
+    assert split_text("Hi. abcdefgh ijklmnop qrstuvwx", 24) == ["Hi. abcdefgh ijklmnop...", "...qrstuvwx"]
+
+
+def test_early_break_is_taken_when_none_falls_in_the_last_half() -> None:
+    assert split_text("Hi.\n\n" + "x" * 40, 20) == ["Hi.", "x" * 17 + "...", "..." + "x" * 14 + "...", "..." + "x" * 9]
+
+
+def test_non_breaking_spaces_are_never_cut() -> None:
+    for space in "   ":
+        assert split_text(f"aaaa{space}bbbb cccc{space}dddd", 13) == [f"aaaa{space}bbbb...", f"...cccc{space}dddd"]
+    assert split_text("aaaa bbbb cccc", 10) == ["aaaa bb...", "...bb cccc"]
 
 
 @pytest.mark.parametrize("limit", LIMITS)
@@ -134,12 +157,13 @@ def test_nested_tags_across_a_cut_are_closed_and_reopened() -> None:
 def test_pre_block_with_language_is_reopened() -> None:
     code = "\n".join(f"line_{n} = {n}" for n in range(20))
     parts = split_html(f'Intro.\n\n<pre><code class="language-python">{code}</code></pre>', 64)
-    assert parts[0] == "Intro."
+    assert parts[0].startswith('Intro.\n\n<pre><code class="language-python">line_0 = 0\n')
     for part in parts[1:]:
         assert part.startswith('<pre><code class="language-python">')
+    for part in parts:
         assert part.endswith("</code></pre>")
         assert len(visible(part)) <= 64
-    assert "\n".join(visible(part) for part in parts[1:]) == code
+    assert "\n".join(visible(part) for part in parts) == "Intro.\n\n" + code
 
 
 def test_inline_code_cut_at_a_word() -> None:
@@ -157,6 +181,16 @@ def test_character_references_are_never_cut_and_count_as_one_character() -> None
         assert utf16_length(visible(part)) <= 10
         assert re.search(r"&(?![a-z]+;|#)", part) is None
     assert "".join(unmark(visible(part)) for part in parts) == ('&<>"&' + EMOJI) * 4
+
+
+def test_quoted_attribute_with_a_raw_greater_than_sign() -> None:
+    parts = split_html('<b>one two <a href="https://x.y/?a>b">link text here</a></b>', 12)
+    assert parts == [
+        "<b>one two</b>...",
+        '...<b><a href="https://x.y/?a>b">link</a></b>...',
+        '...<b><a href="https://x.y/?a>b">text here</a></b>',
+    ]
+    assert split_html("<a href='q>r'>x</a> " + "y " * 10, 12)[0] == "<a href='q>r'>x</a> y y y y..."
 
 
 def test_text_outside_tags_is_escaped_again() -> None:

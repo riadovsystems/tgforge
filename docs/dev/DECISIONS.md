@@ -3696,16 +3696,23 @@ item.
 of entity offsets, and at least the code point count, so a part that fits by it fits whatever Telegram counts. The
 markers `...` count in the limit; a limit below 8 (two markers and one astral character) is a `ValueError`.
 
-**Cuts.** Every cut is at a run of whitespace (`\s+`), which is dropped (Telegram trims a message's ends anyway), or
-between two code points (a surrogate pair is never split). Within the longest prefix that fits, the last run with two
-or more line breaks is taken (paragraph); else the last run that contains a line break or follows `.`, `!`, `?`, `…`
-(also `。！？`), maybe behind closing quotes or brackets (sentence); else, with room left for the end marker, the last
-run (word); else as many code points as fit (character). The last paragraph break wins even when a later sentence end
-would fill the part more: DEC-088's order, kept simple and predictable. Only word and character cuts add `...` (end of
-the part and start of the next).
+**Cuts.** Every cut is at a run of breakable whitespace (`\s` except the non-breaking spaces U+00A0, U+2007 and
+U+202F, which are never cut), dropped at the cut (Telegram trims a message's ends anyway), or between two code points
+(a surrogate pair is never split). Within the longest prefix that fits (the window), the candidate breaks are the last
+run with two or more line breaks (paragraph), the last run that contains a line break or follows `.`, `!`, `?`, `…`
+(also `。！？`), maybe behind closing quotes or brackets (sentence), and, with room left for the end marker, the last
+run (word).
 
-**HTML.** The markup is parsed into visible text and tag ranges (tags `<name …>` / `</name>`, case-insensitive; the
-four named references and every numerical one are one character; any other `<` or `&` is text). An unclosed tag, a
+**Fill floor.** DEC-088's order is a preference between kinds of break, not "any position": a break counts only when
+it starts in the last half of the window (in UTF-16 units). The first kind in the order paragraph, sentence, word whose
+last break is in the last half is taken; if none of them is, the cut keeps the plain order over the whole window
+(paragraph, else sentence, else word, else as many code points as fit). So `"Title\n\n"` followed by 8000 characters
+of sentences does not send the title alone: the first part ends at the last sentence that fits. Only word and
+character cuts add `...` (end of the part and start of the next).
+
+**HTML.** The markup is parsed into visible text and tag ranges (tags `<name …>` / `</name>`, case-insensitive, a
+quoted attribute value may hold `>`; the four named references and every numerical one are one character; any other
+`<` or `&` is text). An unclosed tag, a
 closing tag that does not match the innermost open one, or a reference to a surrogate or beyond U+10FFFF is a
 `ValueError` (Telegram would reject the text). A text that fits is returned as given; otherwise each part is rendered
 again: text escaped as in DEC-104 (`&`, `<`, `>`), each tag covering part of it opened with its original opening tag
@@ -3717,5 +3724,5 @@ leading marker, a copy made with `msgspec.structs.replace`; an entity spanning a
 
 **Rejected.** Cutting the original markup in place (needs tracking of every reference and tag boundary, and closing
 tags by hand anyway); keeping the whitespace at a cut in one of the parts (Telegram trims it, and it would count in the
-limit); a minimum fill before accepting a paragraph cut (a heuristic DEC-088 does not ask for); counting code points
-(below Telegram's entity unit for astral characters).
+limit); counting code points (below Telegram's entity unit for astral characters); taking the last paragraph break
+wherever it falls (a heading alone in a message and one more send).
