@@ -28,6 +28,7 @@ DEFAULT_ROOT = Path("/srv/tgforge-site")
 REPOSITORY = Path(__file__).resolve().parent.parent
 TMP_MARK = ".tmp-"
 _VERSION_TAG = re.compile(r"v(\d+(?:\.\d+)*)")
+_RELEASE = re.compile(r"[0-9a-f]{40}")  # a commit id: nothing else in releases/ is ours
 
 Switch = Callable[[Path, str], None]
 Read = Callable[[Path], str | None]
@@ -74,7 +75,7 @@ def _newest_tag(repo: Path) -> str:
         if match:
             versions.append((tuple(int(part) for part in match.group(1).split(".")), tag))
     if not versions:
-        raise DeployError("no v* tag to deploy: pass --ref (for the first deploy: --ref main)")
+        raise DeployError("no v* tag to deploy: pass --ref <a pushed branch or commit that has mkdocs.yml>")
     return max(versions)[1]
 
 
@@ -94,11 +95,12 @@ def _resolve(repo: Path, ref: str) -> str:
 
 
 def _releases(root: Path) -> list[str]:
-    """The complete releases (a ``.tmp-`` directory is still being copied, or left by a killed run)."""
+    """The complete releases: directories named by a commit id (a ``.tmp-`` one is still being copied or was left by a
+    killed run; anything else was put there by hand). Only these are ever removed or rolled back to."""
     folder = root / "releases"
     if not folder.is_dir():
         return []
-    return sorted(path.name for path in folder.iterdir() if path.is_dir() and TMP_MARK not in path.name)
+    return sorted(path.name for path in folder.iterdir() if path.is_dir() and _RELEASE.fullmatch(path.name))
 
 
 def _build(repo: Path, root: Path, commit: str, build_command: Sequence[str]) -> None:
@@ -143,7 +145,7 @@ def deploy(
     ).returncode:
         raise DeployError(
             f"{ref} ({commit[:12]}) has no mkdocs.yml: it is older than the site; "
-            "deploy --ref main (or a commit) until a release tag contains the site"
+            "deploy --ref <a pushed branch or commit that has mkdocs.yml> until a release tag contains the site"
         )
     previous = read(root)
     if previous == commit:

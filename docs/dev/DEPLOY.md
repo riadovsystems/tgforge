@@ -34,44 +34,53 @@ The site `https://tgforge.riadov.app` is static files on the maintainer's VPS, d
    switch needs no reload). With Caddy, in the `Caddyfile`:
 
    ```text
-   http://127.0.0.1:8080 {
+   http://:8080 {
+       bind 127.0.0.1
        root * /srv/tgforge-site/current
        file_server
    }
    ```
 
-   (nginx works the same: `root /srv/tgforge-site/current;` in a `server` listening on `127.0.0.1:8080`.) `llms.txt`
-   and `llms-full.txt` are at the site root and are served as text by their extension.
-5. A Cloudflare tunnel from `tgforge.riadov.app` to that server:
-
-   ```sh
-   cloudflared tunnel login
-   cloudflared tunnel create tgforge-site
-   cloudflared tunnel route dns tgforge-site tgforge.riadov.app
-   ```
-
-   and in `~/.cloudflared/config.yml`:
+   The site address has no host on purpose: a host there would add a Host matcher, and cloudflared forwards
+   `Host: tgforge.riadov.app`. (nginx works the same: `root /srv/tgforge-site/current;` in a default `server`
+   listening on `127.0.0.1:8080`.) `llms.txt` and `llms-full.txt` are at the site root and are served as text by
+   their extension.
+5. The existing Cloudflare tunnel (it already runs on the VPS): add an ingress rule to the existing tunnel's config,
+   before its catch-all rule,
 
    ```yaml
-   tunnel: tgforge-site
-   credentials-file: /home/<user>/.cloudflared/<tunnel id>.json
-   ingress:
-     - hostname: tgforge.riadov.app
-       service: http://127.0.0.1:8080
-     - service: http_status:404
+   - hostname: tgforge.riadov.app
+     service: http://127.0.0.1:8080
    ```
 
-   then `sudo cloudflared service install` so it runs at boot.
+   add the DNS route and restart the existing cloudflared service:
+
+   ```sh
+   cloudflared tunnel route dns <tunnel> tgforge.riadov.app
+   ```
 
 ## First deploy
 
 The only release tag, `v0.0.1`, is older than the site (it has no `mkdocs.yml`) and the script refuses it. Until a
-release tag contains the site, deploy the branch (taken from `origin` after the fetch) or a commit:
+release tag contains the site, deploy a pushed branch (taken from `origin` after the fetch) or commit that has
+`mkdocs.yml`. While the local `main` is not pushed yet, push it to a temporary branch from the maintainer's machine:
+
+```sh
+git push origin HEAD:site-preview
+```
+
+then on the VPS check that branch out first (the checkout's own `scripts/deploy_site.py` is the one that runs, and
+the current one may not exist yet) and deploy it:
 
 ```sh
 cd ~/tgforge
-python3 scripts/deploy_site.py --ref main
+git fetch origin site-preview
+git checkout --detach origin/site-preview
+python3 scripts/deploy_site.py --ref site-preview
 ```
+
+Delete the temporary branch (`git push origin --delete site-preview`) once `main` is pushed; later deploys use
+`--ref main` or, from the first release that contains the site, no `--ref` at all.
 
 ## Every release
 

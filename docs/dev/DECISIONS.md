@@ -5143,7 +5143,17 @@ so the exit-code check is the real one) and a fake pointer; `main()` uses the re
 - `build/site/` is removed before the build, and a build exiting 0 without `build/site/index.html` is a failure too.
 - The previous release is the only other complete directory in `releases/` (names without `.tmp-`); retention keeps
   at most two, so `--rollback` needs no state file. More than one other release (left by hand) is an error.
-- Retention removes only complete releases, never a `.tmp-<pid>` directory, which may belong to another run.
+- Retention removes only complete releases, never a `.tmp-<pid>` directory, which may belong to another run. A
+  release is a directory whose name is a full SHA-1 commit id (`[0-9a-f]{40}`); anything else in `releases/` (a
+  `.tmp-` copy, a directory put there by hand) is ignored by retention and by `--rollback`'s "other release" count.
+  A SHA-256 repository would need the pattern widened.
+- The refusals (no tag, a ref without `mkdocs.yml`) say `--ref <a pushed branch or commit that has mkdocs.yml>`, not
+  `--ref main`: while `main` is unpushed that advice would be circular. The first deploy from an unpushed `main` goes
+  through a pushed temporary branch (`site-preview`, `docs/dev/DEPLOY.md`), checked out on the VPS before the run,
+  since the checkout's own copy of the script is the one that runs.
+- `DEPLOY.md`'s Caddy site address is `http://:8080` with `bind 127.0.0.1`, not `http://127.0.0.1:8080`: a host in
+  the address adds a Host matcher, and cloudflared forwards `Host: tgforge.riadov.app`. The site joins the
+  maintainer's existing tunnel (an ingress rule before its catch-all, a DNS route, a restart), not a new one.
 - The real-symlink test's probe creates two directory symlinks and renames one over the other with `os.replace`, the
   operations `switch_pointer` makes: Windows refuses `os.replace` over a directory symlink (`WinError 5`) even when
   `os.symlink` is allowed, so a probe of `os.symlink` alone would not decide whether the test can run there.

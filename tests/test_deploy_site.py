@@ -189,7 +189,7 @@ def test_a_branch_is_taken_from_origin_after_the_fetch(tmp_path: Path, setup: Se
 
 def test_a_ref_without_mkdocs_yml_is_refused(setup: Setup) -> None:
     setup.deploy("v0.9.0")
-    with pytest.raises(deploy_site.DeployError, match="--ref main"):
+    with pytest.raises(deploy_site.DeployError, match="--ref <a pushed branch or commit that has mkdocs.yml>"):
         setup.deploy("v0.0.1")
     assert setup.current() == setup.commit("v0.9.0")
     assert setup.releases() == [setup.commit("v0.9.0")]
@@ -266,6 +266,21 @@ def test_rollback_toggles(setup: Setup) -> None:
     assert setup.releases() == sorted([setup.commit("v0.9.0"), setup.commit("v0.10.0")])
 
 
+def test_a_foreign_directory_in_releases_is_never_touched(setup: Setup) -> None:
+    foreign = setup.root / "releases" / "notes"  # put there by hand: not a commit id
+    foreign.mkdir(parents=True)
+    (foreign / "keep.txt").write_text("mine")
+    setup.deploy("v0.9.0")
+    with pytest.raises(deploy_site.DeployError, match="no previous release"):
+        setup.rollback()  # the foreign directory is not a release to roll back to
+    setup.deploy("v0.10.0")
+    setup.deploy("main")
+    setup.rollback()  # exactly one other release, the foreign directory not counted
+    assert setup.current() == setup.commit("v0.10.0")
+    assert (foreign / "keep.txt").read_text() == "mine"
+    assert setup.releases() == sorted([setup.commit("v0.10.0"), setup.commit("main"), "notes"])
+
+
 def test_rollback_without_a_previous_release_is_an_error(setup: Setup) -> None:
     with pytest.raises(deploy_site.DeployError, match="nothing is deployed"):
         setup.rollback()
@@ -280,7 +295,7 @@ def test_no_tag_and_no_ref_is_an_error(tmp_path: Path, monkeypatch: pytest.Monke
         monkeypatch.setenv(name, value)
     origin = make_origin(tmp_path / "repo", [("site main\n", None)])
     git(tmp_path, "clone", "--quiet", str(origin), "checkout")
-    with pytest.raises(deploy_site.DeployError, match="pass --ref"):
+    with pytest.raises(deploy_site.DeployError, match="pass --ref <a pushed branch or commit that has mkdocs.yml>"):
         deploy_site.deploy(None, tmp_path / "root", repo=tmp_path / "checkout", switch=fake_switch, read=fake_read)
     assert not (tmp_path / "root").exists()
 
