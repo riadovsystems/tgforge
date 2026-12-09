@@ -8811,7 +8811,7 @@ RichBlock = (
 
 ### `RichBlockParagraph`
 
-Type (tgforge.types). A text paragraph, corresponding to the HTML tag &lt;p>.
+Type (tgforge.types). A text paragraph, corresponding to the HTML tag <p>.
 
 ```python
 class RichBlockParagraph
@@ -8820,7 +8820,7 @@ RichBlockParagraph(*, text: RichText)
 
 ### `RichBlockSectionHeading`
 
-Type (tgforge.types). A section heading, corresponding to the HTML tags &lt;h1>, &lt;h2>, &lt;h3>, &lt;h4>, &lt;h5>, or &lt;h6>.
+Type (tgforge.types). A section heading, corresponding to the HTML tags <h1>, <h2>, <h3>, <h4>, <h5>, or <h6>.
 
 ```python
 class RichBlockSectionHeading
@@ -8829,7 +8829,7 @@ RichBlockSectionHeading(*, text: RichText, size: int)
 
 ### `RichBlockPreformatted`
 
-Type (tgforge.types). A preformatted text block, corresponding to the nested HTML tags &lt;pre> and &lt;code>.
+Type (tgforge.types). A preformatted text block, corresponding to the nested HTML tags <pre> and <code>.
 
 ```python
 class RichBlockPreformatted
@@ -8838,7 +8838,7 @@ RichBlockPreformatted(*, text: RichText, language: str | None = None)
 
 ### `RichBlockFooter`
 
-Type (tgforge.types). A footer, corresponding to the HTML tag &lt;footer>.
+Type (tgforge.types). A footer, corresponding to the HTML tag <footer>.
 
 ```python
 class RichBlockFooter
@@ -8847,7 +8847,7 @@ RichBlockFooter(*, text: RichText)
 
 ### `RichBlockDivider`
 
-Type (tgforge.types). A divider, corresponding to the HTML tag &lt;hr/>.
+Type (tgforge.types). A divider, corresponding to the HTML tag <hr/>.
 
 ```python
 class RichBlockDivider
@@ -8856,7 +8856,7 @@ RichBlockDivider()
 
 ### `RichBlockMathematicalExpression`
 
-Type (tgforge.types). A block with a mathematical expression in LaTeX format, corresponding to the custom HTML tag &lt;tg-math-block>.
+Type (tgforge.types). A block with a mathematical expression in LaTeX format, corresponding to the custom HTML tag <tg-math-block>.
 
 ```python
 class RichBlockMathematicalExpression
@@ -8865,7 +8865,7 @@ RichBlockMathematicalExpression(*, expression: str)
 
 ### `RichBlockAnchor`
 
-Type (tgforge.types). A block with an anchor, corresponding to the HTML tag &lt;a> with the attribute name.
+Type (tgforge.types). A block with an anchor, corresponding to the HTML tag <a> with the attribute name.
 
 ```python
 class RichBlockAnchor
@@ -8874,7 +8874,7 @@ RichBlockAnchor(*, name: str)
 
 ### `RichBlockList`
 
-Type (tgforge.types). A list of blocks, corresponding to the HTML tag &lt;ul> or &lt;ol> with multiple nested tags &lt;li>.
+Type (tgforge.types). A list of blocks, corresponding to the HTML tag <ul> or <ol> with multiple nested tags <li>.
 
 ```python
 class RichBlockList
@@ -8883,7 +8883,7 @@ RichBlockList(*, items: list[RichBlockListItem])
 
 ### `RichBlockBlockQuotation`
 
-Type (tgforge.types). A block quotation, corresponding to the HTML tag &lt;blockquote>.
+Type (tgforge.types). A block quotation, corresponding to the HTML tag <blockquote>.
 
 ```python
 class RichBlockBlockQuotation
@@ -8896,7 +8896,7 @@ RichBlockBlockQuotation(
 
 ### `RichBlockExpandableBlockQuotation`
 
-Type (tgforge.types). A block quotation, corresponding to the HTML tag &lt;blockquote> with the custom attribute "expandable".
+Type (tgforge.types). A block quotation, corresponding to the HTML tag <blockquote> with the custom attribute "expandable".
 
 ```python
 class RichBlockExpandableBlockQuotation
@@ -8909,7 +8909,7 @@ RichBlockExpandableBlockQuotation(
 
 ### `RichBlockPullQuotation`
 
-Type (tgforge.types). A quotation with centered text, loosely corresponding to the HTML tag &lt;aside>.
+Type (tgforge.types). A quotation with centered text, loosely corresponding to the HTML tag <aside>.
 
 ```python
 class RichBlockPullQuotation
@@ -8918,7 +8918,7 @@ RichBlockPullQuotation(*, text: RichText, credit: RichText | None = None)
 
 ### `RichBlockCollage`
 
-Type (tgforge.types). A collage, corresponding to the custom HTML tag &lt;tg-collage>.
+Type (tgforge.types). A collage, corresponding to the custom HTML tag <tg-collage>.
 
 ```python
 class RichBlockCollage
@@ -8931,7 +8931,7 @@ RichBlockCollage(
 
 ### `RichBlockSlideshow`
 
-Type (tgforge.types). A slideshow, corresponding to the custom HTML tag &lt;tg-slideshow>.
+Type (tgforge.types). A slideshow, corresponding to the custom HTML tag <tg-slideshow>.
 
 ```python
 class RichBlockSlideshow
@@ -8944,7 +8944,7 @@ RichBlockSlideshow(
 
 ### `RichBlockTable`
 
-Type (tgforge.types). A table, corresponding to the HTML tag &lt;table>.
+Type (tgforge.types). A table, corresponding to the HTML tag <table>.
 
 ```python
 class RichBlockTable
@@ -8960,7 +8960,7 @@ RichBlockTable(
 
 ### `RichBlockDetails`
 
-Type (tgforge.types). An expandable block for details disclosure, corresponding to the HTML tag &lt;details>.
+Type (tgforge.types). An expandable block for details disclosure, corresponding to the HTML tag <details>.
 
 ```python
 class RichBlockDetails
@@ -8974,7 +8974,7 @@ RichBlockDetails(
 
 ### `RichBlockMap`
 
-Type (tgforge.types). A block with a map, corresponding to the custom HTML tag &lt;tg-map>.
+Type (tgforge.types). A block with a map, corresponding to the custom HTML tag <tg-map>.
 
 ```python
 class RichBlockMap
@@ -8983,7 +8983,7 @@ RichBlockMap(*, location: Location, zoom: int, width: int, height: int, caption:
 
 ### `RichBlockButtons`
 
-Type (tgforge.types). A block containing a list of buttons that are shown in one row, corresponding to the custom HTML tag &lt;tg-button-row>.
+Type (tgforge.types). A block containing a list of buttons that are shown in one row, corresponding to the custom HTML tag <tg-button-row>.
 
 ```python
 class RichBlockButtons
@@ -8992,7 +8992,7 @@ RichBlockButtons(*, buttons: list[RichMessageButton], align: Literal['left', 'ce
 
 ### `RichBlockAnimation`
 
-Type (tgforge.types). A block with an animation, corresponding to the HTML tag &lt;video>.
+Type (tgforge.types). A block with an animation, corresponding to the HTML tag <video>.
 
 ```python
 class RichBlockAnimation
@@ -9006,7 +9006,7 @@ RichBlockAnimation(
 
 ### `RichBlockAudio`
 
-Type (tgforge.types). A block with a music file, corresponding to the HTML tag &lt;audio>.
+Type (tgforge.types). A block with a music file, corresponding to the HTML tag <audio>.
 
 ```python
 class RichBlockAudio
@@ -9015,7 +9015,7 @@ RichBlockAudio(*, audio: Audio, caption: RichBlockCaption | None = None)
 
 ### `RichBlockDocument`
 
-Type (tgforge.types). A block with a general file, corresponding to the custom HTML tag &lt;tg-document>.
+Type (tgforge.types). A block with a general file, corresponding to the custom HTML tag <tg-document>.
 
 ```python
 class RichBlockDocument
@@ -9024,7 +9024,7 @@ RichBlockDocument(*, document: Document, caption: RichBlockCaption | None = None
 
 ### `RichBlockPhoto`
 
-Type (tgforge.types). A block with a photo, corresponding to the HTML tag &lt;img>.
+Type (tgforge.types). A block with a photo, corresponding to the HTML tag <img>.
 
 ```python
 class RichBlockPhoto
@@ -9038,7 +9038,7 @@ RichBlockPhoto(
 
 ### `RichBlockVideo`
 
-Type (tgforge.types). A block with a video, corresponding to the HTML tag &lt;video>.
+Type (tgforge.types). A block with a video, corresponding to the HTML tag <video>.
 
 ```python
 class RichBlockVideo
@@ -9047,7 +9047,7 @@ RichBlockVideo(*, video: Video, has_spoiler: Literal[True] | None = None, captio
 
 ### `RichBlockVoiceNote`
 
-Type (tgforge.types). A block with a voice note, corresponding to the HTML tag &lt;audio>.
+Type (tgforge.types). A block with a voice note, corresponding to the HTML tag <audio>.
 
 ```python
 class RichBlockVoiceNote
@@ -9056,7 +9056,7 @@ RichBlockVoiceNote(*, voice_note: Voice, caption: RichBlockCaption | None = None
 
 ### `RichBlockThinking`
 
-Type (tgforge.types). A block with a “Thinking…” placeholder, corresponding to the custom HTML tag &lt;tg-thinking>.
+Type (tgforge.types). A block with a “Thinking…” placeholder, corresponding to the custom HTML tag <tg-thinking>.
 
 ```python
 class RichBlockThinking
@@ -9114,7 +9114,7 @@ InputRichBlock = (
 
 ### `InputRichBlockParagraph`
 
-Type (tgforge.types). A text paragraph, corresponding to the HTML tag &lt;p>.
+Type (tgforge.types). A text paragraph, corresponding to the HTML tag <p>.
 
 ```python
 class InputRichBlockParagraph
@@ -9123,7 +9123,7 @@ InputRichBlockParagraph(*, text: RichText)
 
 ### `InputRichBlockSectionHeading`
 
-Type (tgforge.types). A section heading, corresponding to the HTML tags &lt;h1>, &lt;h2>, &lt;h3>, &lt;h4>, &lt;h5>, or &lt;h6>.
+Type (tgforge.types). A section heading, corresponding to the HTML tags <h1>, <h2>, <h3>, <h4>, <h5>, or <h6>.
 
 ```python
 class InputRichBlockSectionHeading
@@ -9132,7 +9132,7 @@ InputRichBlockSectionHeading(*, text: RichText, size: int)
 
 ### `InputRichBlockPreformatted`
 
-Type (tgforge.types). A preformatted text block, corresponding to the nested HTML tags &lt;pre> and &lt;code>.
+Type (tgforge.types). A preformatted text block, corresponding to the nested HTML tags <pre> and <code>.
 
 ```python
 class InputRichBlockPreformatted
@@ -9141,7 +9141,7 @@ InputRichBlockPreformatted(*, text: RichText, language: str | None = None)
 
 ### `InputRichBlockFooter`
 
-Type (tgforge.types). A footer, corresponding to the HTML tag &lt;footer>.
+Type (tgforge.types). A footer, corresponding to the HTML tag <footer>.
 
 ```python
 class InputRichBlockFooter
@@ -9150,7 +9150,7 @@ InputRichBlockFooter(*, text: RichText)
 
 ### `InputRichBlockDivider`
 
-Type (tgforge.types). A divider, corresponding to the HTML tag &lt;hr/>.
+Type (tgforge.types). A divider, corresponding to the HTML tag <hr/>.
 
 ```python
 class InputRichBlockDivider
@@ -9159,7 +9159,7 @@ InputRichBlockDivider()
 
 ### `InputRichBlockMathematicalExpression`
 
-Type (tgforge.types). A block with a mathematical expression in LaTeX format, corresponding to the custom HTML tag &lt;tg-math-block>.
+Type (tgforge.types). A block with a mathematical expression in LaTeX format, corresponding to the custom HTML tag <tg-math-block>.
 
 ```python
 class InputRichBlockMathematicalExpression
@@ -9168,7 +9168,7 @@ InputRichBlockMathematicalExpression(*, expression: str)
 
 ### `InputRichBlockAnchor`
 
-Type (tgforge.types). A block with an anchor, corresponding to the HTML tag &lt;a> with the attribute name.
+Type (tgforge.types). A block with an anchor, corresponding to the HTML tag <a> with the attribute name.
 
 ```python
 class InputRichBlockAnchor
@@ -9177,7 +9177,7 @@ InputRichBlockAnchor(*, name: str)
 
 ### `InputRichBlockList`
 
-Type (tgforge.types). A list of blocks, corresponding to the HTML tag &lt;ul> or &lt;ol> with multiple nested tags &lt;li>.
+Type (tgforge.types). A list of blocks, corresponding to the HTML tag <ul> or <ol> with multiple nested tags <li>.
 
 ```python
 class InputRichBlockList
@@ -9186,7 +9186,7 @@ InputRichBlockList(*, items: list[InputRichBlockListItem])
 
 ### `InputRichBlockBlockQuotation`
 
-Type (tgforge.types). A block quotation, corresponding to the HTML tag &lt;blockquote>.
+Type (tgforge.types). A block quotation, corresponding to the HTML tag <blockquote>.
 
 ```python
 class InputRichBlockBlockQuotation
@@ -9199,7 +9199,7 @@ InputRichBlockBlockQuotation(
 
 ### `InputRichBlockExpandableBlockQuotation`
 
-Type (tgforge.types). A block quotation, corresponding to the HTML tag &lt;blockquote> with the custom attribute "expandable".
+Type (tgforge.types). A block quotation, corresponding to the HTML tag <blockquote> with the custom attribute "expandable".
 
 ```python
 class InputRichBlockExpandableBlockQuotation
@@ -9212,7 +9212,7 @@ InputRichBlockExpandableBlockQuotation(
 
 ### `InputRichBlockPullQuotation`
 
-Type (tgforge.types). A quotation with centered text, loosely corresponding to the HTML tag &lt;aside>.
+Type (tgforge.types). A quotation with centered text, loosely corresponding to the HTML tag <aside>.
 
 ```python
 class InputRichBlockPullQuotation
@@ -9221,7 +9221,7 @@ InputRichBlockPullQuotation(*, text: RichText, credit: RichText | None = None)
 
 ### `InputRichBlockCollage`
 
-Type (tgforge.types). A collage, corresponding to the custom HTML tag &lt;tg-collage>.
+Type (tgforge.types). A collage, corresponding to the custom HTML tag <tg-collage>.
 
 ```python
 class InputRichBlockCollage
@@ -9234,7 +9234,7 @@ InputRichBlockCollage(
 
 ### `InputRichBlockSlideshow`
 
-Type (tgforge.types). A slideshow, corresponding to the custom HTML tag &lt;tg-slideshow>.
+Type (tgforge.types). A slideshow, corresponding to the custom HTML tag <tg-slideshow>.
 
 ```python
 class InputRichBlockSlideshow
@@ -9247,7 +9247,7 @@ InputRichBlockSlideshow(
 
 ### `InputRichBlockTable`
 
-Type (tgforge.types). A table, corresponding to the HTML tag &lt;table>.
+Type (tgforge.types). A table, corresponding to the HTML tag <table>.
 
 ```python
 class InputRichBlockTable
@@ -9263,7 +9263,7 @@ InputRichBlockTable(
 
 ### `InputRichBlockDetails`
 
-Type (tgforge.types). An expandable block for details disclosure, corresponding to the HTML tag &lt;details>.
+Type (tgforge.types). An expandable block for details disclosure, corresponding to the HTML tag <details>.
 
 ```python
 class InputRichBlockDetails
@@ -9277,7 +9277,7 @@ InputRichBlockDetails(
 
 ### `InputRichBlockMap`
 
-Type (tgforge.types). A block with a map, corresponding to the custom HTML tag &lt;tg-map>.
+Type (tgforge.types). A block with a map, corresponding to the custom HTML tag <tg-map>.
 
 ```python
 class InputRichBlockMap
@@ -9293,7 +9293,7 @@ InputRichBlockMap(
 
 ### `InputRichBlockButtons`
 
-Type (tgforge.types). A block containing a list of buttons that are shown in one row, corresponding to the custom HTML tag &lt;tg-button-row>.
+Type (tgforge.types). A block containing a list of buttons that are shown in one row, corresponding to the custom HTML tag <tg-button-row>.
 
 ```python
 class InputRichBlockButtons
@@ -9306,7 +9306,7 @@ InputRichBlockButtons(
 
 ### `InputRichBlockAnimation`
 
-Type (tgforge.types). A block with an animation, corresponding to the HTML tag &lt;video>.
+Type (tgforge.types). A block with an animation, corresponding to the HTML tag <video>.
 
 ```python
 class InputRichBlockAnimation
@@ -9315,7 +9315,7 @@ InputRichBlockAnimation(*, animation: InputMediaAnimation, caption: RichBlockCap
 
 ### `InputRichBlockAudio`
 
-Type (tgforge.types). A block with a music file, corresponding to the HTML tag &lt;audio>.
+Type (tgforge.types). A block with a music file, corresponding to the HTML tag <audio>.
 
 ```python
 class InputRichBlockAudio
@@ -9324,7 +9324,7 @@ InputRichBlockAudio(*, audio: InputMediaAudio, caption: RichBlockCaption | None 
 
 ### `InputRichBlockDocument`
 
-Type (tgforge.types). A block with a general file, corresponding to the custom HTML tag &lt;tg-document>.
+Type (tgforge.types). A block with a general file, corresponding to the custom HTML tag <tg-document>.
 
 ```python
 class InputRichBlockDocument
@@ -9333,7 +9333,7 @@ InputRichBlockDocument(*, document: InputMediaDocument, caption: RichBlockCaptio
 
 ### `InputRichBlockPhoto`
 
-Type (tgforge.types). A block with a photo, corresponding to the HTML tag &lt;img>.
+Type (tgforge.types). A block with a photo, corresponding to the HTML tag <img>.
 
 ```python
 class InputRichBlockPhoto
@@ -9342,7 +9342,7 @@ InputRichBlockPhoto(*, photo: InputMediaPhoto, caption: RichBlockCaption | None 
 
 ### `InputRichBlockVideo`
 
-Type (tgforge.types). A block with a video, corresponding to the HTML tag &lt;video>.
+Type (tgforge.types). A block with a video, corresponding to the HTML tag <video>.
 
 ```python
 class InputRichBlockVideo
@@ -9351,7 +9351,7 @@ InputRichBlockVideo(*, video: InputMediaVideo, caption: RichBlockCaption | None 
 
 ### `InputRichBlockVoiceNote`
 
-Type (tgforge.types). A block with a voice note, corresponding to the HTML tag &lt;audio>.
+Type (tgforge.types). A block with a voice note, corresponding to the HTML tag <audio>.
 
 ```python
 class InputRichBlockVoiceNote
@@ -9360,7 +9360,7 @@ InputRichBlockVoiceNote(*, voice_note: InputMediaVoiceNote, caption: RichBlockCa
 
 ### `InputRichBlockThinking`
 
-Type (tgforge.types). A block with a “Thinking…” placeholder, corresponding to the custom HTML tag &lt;tg-thinking>.
+Type (tgforge.types). A block with a “Thinking…” placeholder, corresponding to the custom HTML tag <tg-thinking>.
 
 ```python
 class InputRichBlockThinking

@@ -217,6 +217,11 @@ def test_conveniences_with_their_options(reference: str) -> None:
     assert "### `html.bold`" in conveniences
 
 
+def test_reference_text_is_not_markdown_escaped(reference: str) -> None:
+    entry = reference.split("### `RichBlockParagraph`\n\n", 1)[1].split("\n", 1)[0]
+    assert entry == "Type (tgforge.types). A text paragraph, corresponding to the HTML tag <p>."
+
+
 def test_no_dec_reference_outside_the_hand_written_docs() -> None:
     """The reference and the index never show a DEC number; the README / guide text is copied as written."""
     assert "DEC-" not in committed("llms.txt")

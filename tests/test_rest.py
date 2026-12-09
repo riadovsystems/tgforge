@@ -33,6 +33,7 @@ def link(name: str, role: bool) -> str | None:
         ("One key (a user in a chat, DEC-068), returned.", "One key (a user in a chat), returned."),
         ("Retried (``flood_retries=``, DEC-085; not ``getUpdates``).", "Retried (`flood_retries=`; not `getUpdates`)."),
         ("The HTML tag <p>. More.", "The HTML tag &lt;p>."),
+        ("Calls __init__ here.", "Calls \\_\\_init\\_\\_ here."),
     ],
 )
 def test_first_sentence(doc: str, line: str) -> None:
@@ -83,3 +84,14 @@ def test_markdown(doc: str, converted: str) -> None:
 
 def test_without_a_linker_roles_and_literals_are_code() -> None:
     assert markdown(":meth:`stop` and ``Message``") == "`stop` and `Message`"
+
+
+def test_without_escaping_plain_text_stays_as_written() -> None:
+    assert markdown("The HTML tag <p> and *x*. More.", first_sentence=True, escape=False) == "The HTML tag <p> and *x*."
+
+
+def test_a_dunder_renders_without_emphasis() -> None:
+    renderer = pytest.importorskip("markdown", reason="Python-Markdown comes with the docs group")
+    html = renderer.markdown(markdown("Calls __init__ here, and _this_ too, snake_case kept."))
+    assert "<em>" not in html and "<strong>" not in html
+    assert "__init__" in html and "snake_case" in html

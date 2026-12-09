@@ -249,7 +249,7 @@ def _entry_text(entry: _Entry) -> str:
     from tgforge.__main__ import _docstring, _signature_text
 
     lines = [f"### `{entry.name}`", ""]
-    description = markdown(_docstring(entry), first_sentence=True)
+    description = markdown(_docstring(entry), first_sentence=True, escape=False)
     lines.append(f"{entry.kind[:1].upper()}{entry.kind[1:]}." + (f" {description}" if description else ""))
     if what := hint(entry):
         lines += ["", f"What to do: {what}"]

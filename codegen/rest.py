@@ -29,7 +29,7 @@ _ABBREVIATIONS = ("e.g", "i.e", "etc")
 _ITEM = re.compile(r"^- ")
 _LEADING = re.compile(r"^(?:[#>+]|\d+(?=\. ))")
 _NAMED_ITEM = re.compile(r"^(\w+): ")
-_SPECIAL = re.compile(r"\\|\*|\[|\]|\{|\}|<|&(?=#?\w+;)|(?<!\w)_|_(?!\w)")
+_SPECIAL = re.compile(r"\\|\*|\[|\]|\{|\}|<|&(?=#?\w+;)|(?<![A-Za-z0-9])_|_(?![A-Za-z0-9])")
 _ESCAPES = {"<": "&lt;", "&": "&amp;"}
 
 
@@ -46,12 +46,14 @@ def _code(text: str) -> str:
     return f"{fence}{padded}{fence}"
 
 
-def _escape(text: str) -> str:
+def _escape(text: str, escape: bool = True) -> str:
     """Plain docstring text as Markdown that renders as written (no emphasis, HTML, links or attribute lists)."""
+    if not escape:
+        return text
     return _SPECIAL.sub(lambda match: _ESCAPES.get(match[0], "\\" + match[0]), text)
 
 
-def _inline(text: str, link: Callable[[str, bool], str | None] | None) -> str:
+def _inline(text: str, link: Callable[[str, bool], str | None] | None, escape: bool = True) -> str:
     """One paragraph's text as Markdown: reST literals and roles as code spans (a role, or a literal naming an entry,
     as a link when ``link`` gives one), bare URLs as links, DEC references dropped, the rest escaped.
 
@@ -61,7 +63,7 @@ def _inline(text: str, link: Callable[[str, bool], str | None] | None) -> str:
     parts: list[str] = []
     position = 0
     for match in _INLINE.finditer(text):
-        parts.append(_escape(text[position : match.start()]))
+        parts.append(_escape(text[position : match.start()], escape))
         position = match.end()
         if match["url"]:
             parts.append(f"<{match['url']}>")
@@ -74,7 +76,7 @@ def _inline(text: str, link: Callable[[str, bool], str | None] | None) -> str:
             shown = match["literal"] or match["code"]
             url = link(shown, False) if link else None
         parts.append(f"[{_code(shown)}]({url})" if url else _code(shown))
-    parts.append(_escape(text[position:]))
+    parts.append(_escape(text[position:], escape))
     return "".join(parts)
 
 
@@ -101,19 +103,25 @@ def _literal(lines: list[str], *, python: bool) -> str:
     return f"```python\n{body}\n```"
 
 
-def markdown(doc: str, *, link: Callable[[str, bool], str | None] | None = None, first_sentence: bool = False) -> str:
+def markdown(
+    doc: str,
+    *,
+    link: Callable[[str, bool], str | None] | None = None,
+    first_sentence: bool = False,
+    escape: bool = True,
+) -> str:
     """A docstring as Markdown.
 
     Paragraphs (their lines joined), ``- `` lists (an item's indented lines joined into it, a ``- name: text`` item's
     name as code), a paragraph ending in ``::`` as ``:`` (``Example::`` → ``Example:``) followed by its literal block
     as a fenced block (``python`` for ``Example::``), inline text by :func:`_inline`. With ``first_sentence``, only
     the first sentence of the first paragraph (a closing ``::`` as ``:``). The blocks are separated by a blank line,
-    the items of a list are not.
+    the items of a list are not. ``escape=False`` leaves plain text as written (``llms-full.txt`` is read raw).
     """
     lines = doc.strip("\n").splitlines()
     if first_sentence:
         paragraph = " ".join(line.strip() for line in "\n".join(lines).split("\n\n", 1)[0].splitlines())
-        sentence = _first_sentence(_inline(paragraph, link))
+        sentence = _first_sentence(_inline(paragraph, link, escape))
         return sentence[:-1] if sentence.endswith("::") else sentence
     blocks: list[str] = []
     index = 0
@@ -132,7 +140,7 @@ def markdown(doc: str, *, link: Callable[[str, bool], str | None] | None = None,
                     index += 1
                 text = " ".join(item)
                 named = _NAMED_ITEM.match(text)
-                converted = _inline(text[named.end() :] if named else text, link)
+                converted = _inline(text[named.end() :] if named else text, link, escape)
                 if named:
                     converted = f"{_code(named[1])}: {converted}"
                 items.append(f"- {_block_start(converted)}")
@@ -148,7 +156,7 @@ def markdown(doc: str, *, link: Callable[[str, bool], str | None] | None = None,
         if literal:
             text = text[:-2].rstrip() if text == "::" or text.endswith(" ::") else text[:-1]
         if text:
-            blocks.append(_block_start(_inline(text, link)))
+            blocks.append(_block_start(_inline(text, link, escape)))
         if literal:
             block: list[str] = []
             while index < len(lines) and (

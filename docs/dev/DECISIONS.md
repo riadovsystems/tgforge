@@ -5239,8 +5239,9 @@ parses, else `text` (today every block parses). Inline: double-backquoted litera
 spans, roles as code spans (with `~` the last dotted part), bare URLs as `<url>`, DEC references dropped (`(DEC-n)`,
 `, DEC-n)` and now `, DEC-n;`), and plain text escaped so it renders as written: `\`, `*`, `[`, `]`, `{`, `}` and a
 non-intraword `_` backslash-escaped, `<` as `&lt;`, `&` before an entity name as `&amp;`, a block starting with `#`,
-`>`, `+` or `1.` escaped. The escaping applies to `llms-full.txt` as well (it is Markdown too): its only change was
-`<p>`-style tag names in some type descriptions now written `&lt;p>`, which a Markdown reader would otherwise swallow.
+`>`, `+` or `1.` escaped. `llms-full.txt` is read raw by LLMs, so it calls
+`markdown` with `escape=False` and keeps plain text as written (`<p>`). An underscore counts as intraword only between
+letters or digits, so a bare dunder (`__init__`) is escaped whole and never renders as emphasis.
 
 Links between entries (`codegen.site._linker`): a role links to the entry of any name `doc` knows for it
 (`send_message`, `Bot.send_message`, `tgforge.types.Message`), a `tgforge.` path also by its last part
