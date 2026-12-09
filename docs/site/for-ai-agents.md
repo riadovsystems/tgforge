@@ -3,7 +3,7 @@
 An agent writing a bot (or a person new to tgforge) has everything offline, for the installed version:
 
 - `python -m tgforge agents -o AGENTS.md` writes the guide for agents writing bots into a bot project
-  ([`src/tgforge/AGENTS.md`](guide.md)): the mental
+  ([the guide](guide.md), `src/tgforge/AGENTS.md` in the package): the mental
   model, a complete bot, the accepted patterns and what not to do. `python -m tgforge agents` prints it.
 - `python -m tgforge doc <name>` prints the signature, every parameter, an example and the Bot API docs link of a
   method (`send_message`, also `sendMessage`), shortcut, bot member, decorator, type, enum, error or helper; a typo

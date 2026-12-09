@@ -64,7 +64,7 @@ def test_bot_member(capsys: pytest.CaptureFixture[str], name: str) -> None:
     assert code == 0
     assert out.startswith(f"{name} - bot member; awaited on AsyncBot\n\nbot.{name}(")
     assert "(self" not in out
-    assert out.endswith(f"Docs: {cli.REPOSITORY}\n")
+    assert out.endswith(f"Docs: {cli.SITE_URL}/reference/other-bot-members-and-decorators/#{name}\n")
 
 
 def test_bot_property(capsys: pytest.CaptureFixture[str]) -> None:
@@ -129,6 +129,32 @@ def test_every_known_name_renders() -> None:
         text = cli.render(entry)
         assert text.startswith(f"{entry.name} - "), entry.name
         assert text.endswith(f"Docs: {entry.link}\n"), entry.name
+
+
+@pytest.mark.parametrize(
+    ("name", "link"),
+    [
+        ("ChatNotFound", "reference/errors/#ChatNotFound"),
+        ("html.bold", "reference/conveniences/#html.bold"),
+        ("Context", "reference/other-classes-and-functions/#Context"),
+        ("InputFile", "reference/types/#InputFile"),
+        ("middleware", "reference/other-bot-members-and-decorators/#middleware"),
+    ],
+)
+def test_a_name_outside_the_bot_api_links_its_site_entry(
+    capsys: pytest.CaptureFixture[str], name: str, link: str
+) -> None:
+    """DEC-130, DEC-137: the entry on the site; ``tests/test_site.py`` checks every such anchor exists."""
+    code, out, _ = doc(capsys, name)
+    assert code == 0
+    assert out.endswith(f"\n\nDocs: https://tgforge.riadov.app/{link}\n")
+
+
+def test_every_link_is_the_bot_api_or_the_site() -> None:
+    for entry in cli._entries().values():  # pyright: ignore[reportPrivateUsage]
+        assert entry.link.startswith((BOT_API, f"{cli.SITE_URL}/reference/")), entry.name
+        if entry.link.startswith(cli.SITE_URL):
+            assert entry.link.endswith(f"/#{entry.name}"), entry.name
 
 
 def test_unknown_name_suggests_close_matches(capsys: pytest.CaptureFixture[str]) -> None:

@@ -20,6 +20,7 @@ import sys
 import textwrap
 import tomllib
 from collections import Counter
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -27,7 +28,7 @@ import pytest
 import yaml
 from codegen import site
 from codegen.generator import python_name
-from codegen.llms import BLOB, GUIDE, RAW, REPOSITORY, examples, headings, hint, reference_sections
+from codegen.llms import BLOB, GUIDE, RAW, REPOSITORY, SITE_URL, examples, headings, hint, reference_sections
 from codegen.overrides import load as load_overrides
 from codegen.rest import markdown, prose
 from codegen.site import (
@@ -208,6 +209,82 @@ def test_a_github_file_link_becomes_a_site_link_once_the_site_has_the_file() -> 
     assert pages["for-ai-agents.md"] == "# For AI agents\n\nThe [`AGENTS.md`](guide.md) and [`llms.txt`](llms.txt).\n"
 
 
+def test_a_site_link_becomes_a_relative_link() -> None:
+    """A ``SITE_URL`` link in the README or the guide (shown as is on GitHub and PyPI) is the relative link on the
+    site, so the strict build and the link checker check it (DEC-137)."""
+    links = (
+        f"[why]({SITE_URL}/#why), [long]({SITE_URL}/conveniences/#long-texts), [it]({SITE_URL}/testing/), "
+        f"[guide]({SITE_URL}/guide/#testing), [llms]({SITE_URL}/llms.txt), [home]({SITE_URL}/)"
+    )
+    pages = render_pages(FIXTURE_README.replace("Neither.", links), FIXTURE_GUIDE, extra=frozenset({"llms.txt"}))
+    assert pages["testing.md"] == (
+        "# Testing\n\n[why](index.md#why), [long](conveniences.md#long-texts), [it](testing.md), "
+        "[guide](guide.md#testing), [llms](llms.txt), [home](index.md)\n"
+    )
+    files = {"index.md", "reference/types.md", "reference/errors.md", "examples/index.md", "llms.txt"}
+    assert site._relative("reference/types.md", f"{SITE_URL}/reference/errors/#X", files) == "errors.md#X"
+    assert site._relative("reference/types.md", f"{SITE_URL}/reference/types/#Y", files) == "#Y"
+    assert site._relative("reference/types.md", f"{SITE_URL}/examples/", files) == "../examples/index.md"
+    assert site._relative("reference/types.md", f"{SITE_URL}/llms.txt", files) == "../llms.txt"
+    for url in (f"{SITE_URL}/nowhere/", f"{SITE_URL}/llms-full.txt", f"{SITE_URL}/reference/types"):
+        with pytest.raises(SiteError, match="which is no page of the site"):
+            site._relative("index.md", url, files)
+    with pytest.raises(SiteError, match="AGENTS.md: a link to https://tgforge.riadov.app/gone/"):
+        render_pages(FIXTURE_README, FIXTURE_GUIDE + f"\n[x]({SITE_URL}/gone/)\n")
+
+
+def site_link_problems(urls: list[str], files: dict[str, str]) -> list[str]:
+    """Every ``SITE_URL`` link of ``urls`` that names no file of the site (``files``: path under ``docs/site/`` →
+    text), or an anchor its Markdown page does not have. The site serves ``a/b.md`` and ``a/b/index.md`` at
+    ``/a/b/``, ``index.md`` at ``/`` and any other file at its path."""
+    problems: list[str] = []
+    for url in urls:
+        if not url.startswith(f"{SITE_URL}/"):
+            problems.append(f"{url}: not on the site")
+            continue
+        path, _, anchor = url.removeprefix(f"{SITE_URL}/").partition("#")
+        if not path:
+            candidates = ["index.md"]
+        elif path.endswith("/"):
+            candidates = [f"{path[:-1]}.md", f"{path}index.md"]
+        else:
+            candidates = [path]
+        target = next((name for name in candidates if name in files), None)
+        if target is None:
+            problems.append(f"{url}: no such page")
+        elif anchor and (not target.endswith(".md") or anchor not in anchors(files[target])):
+            problems.append(f"{url}: no such anchor")
+    return problems
+
+
+def test_every_site_link_of_doc_and_llms_txt_resolves() -> None:
+    """``python -m tgforge doc`` links a name outside the Bot API to its entry on the site, ``llms.txt`` links the
+    site's pages (DEC-130, DEC-134, DEC-137): each names a generated page and one of its anchors."""
+    files = site_files(ROOT)
+    doc_links = sorted({entry.link for entry in _entries().values() if not entry.link.startswith(site.BOT_API)})
+    assert len(doc_links) > 100
+    assert site_link_problems(doc_links, files) == []
+    index_links = link_targets(files["llms.txt"])
+    assert len(index_links) > 50
+    assert site_link_problems(index_links, files) == []
+    broken = [f"{SITE_URL}/reference/types/#Nope", f"{SITE_URL}/nowhere/", f"{SITE_URL}/llms.txt#x", REPOSITORY]
+    assert site_link_problems(broken, files) == [
+        f"{SITE_URL}/reference/types/#Nope: no such anchor",
+        f"{SITE_URL}/nowhere/: no such page",
+        f"{SITE_URL}/llms.txt#x: no such anchor",
+        f"{REPOSITORY}: not on the site",
+    ]
+
+
+def test_a_doc_link_that_is_not_its_entry_fails() -> None:
+    sections = reference_sections(ROOT)
+    errors = next(section for section in sections if section.title == "Errors")
+    entry = errors.entries[0]
+    errors.entries[0] = replace(entry, link=f"{SITE_URL}/reference/types/#{entry.name}")
+    with pytest.raises(SiteError, match=f"{entry.name}: python -m tgforge doc links .*, not its reference entry"):
+        reference_pages(sections)
+
+
 def test_llms_files_are_copied_to_the_site_root() -> None:
     assert LLMS_FILES == ("llms.txt", "llms-full.txt")
     pages = render(ROOT)
@@ -270,7 +347,7 @@ def test_readme_links_point_to_the_site() -> None:
     pages = render(ROOT)
     assert "a [guide for agents writing bots](for-ai-agents.md)" in pages["index.md"]
     assert "[`MockBot`](testing.md)" in pages["index.md"]
-    assert "[`src/tgforge/AGENTS.md`](guide.md)" in pages["for-ai-agents.md"]
+    assert "([the guide](guide.md), `src/tgforge/AGENTS.md` in the package)" in pages["for-ai-agents.md"]
     assert "[`llms.txt`](llms.txt)" in pages["index.md"]
     assert "[`llms-full.txt`](llms-full.txt)" in pages["for-ai-agents.md"]
     assert "[`llms-full.txt`](llms-full.txt)" in pages["guide.md"]
@@ -280,6 +357,7 @@ def test_readme_links_point_to_the_site() -> None:
     assert f"{BLOB}/llms.txt" not in text
     assert f"{RAW}/llms-full.txt" not in text
     assert f"{REPOSITORY}#" not in text
+    assert SITE_URL not in text  # every site link of the README and the guide is relative on the site
 
 
 def test_an_unknown_readme_anchor_fails() -> None:
@@ -759,6 +837,7 @@ def test_nav_check_fails() -> None:
 
 def test_site_settings() -> None:
     assert MKDOCS["site_url"] == "https://tgforge.riadov.app/"
+    assert MKDOCS["site_url"] == f"{SITE_URL}/"  # one address (DEC-137): SITE_URL is what doc and llms.txt link
     assert MKDOCS["docs_dir"] == SITE_DIR
     assert MKDOCS["site_dir"] == "build/site"
     theme = MKDOCS["theme"]

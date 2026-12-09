@@ -33,6 +33,7 @@ from codegen.overrides import OverridesError
 from codegen.overrides import load as load_overrides
 from codegen.rest import markdown
 from codegen.spec import Spec, decode
+from tgforge.__main__ import SITE_URL, _site_link
 
 if TYPE_CHECKING:
     from tgforge.__main__ import _Entry
@@ -47,23 +48,23 @@ __all__ = [
     "README",
     "Section",
     "REPOSITORY",
+    "SITE_URL",
     "examples",
     "headings",
     "hint",
     "main",
     "reference_sections",
     "render",
-    "slug",
 ]
 
 ROOT = Path(__file__).resolve().parents[1]
 
 REPOSITORY = "https://github.com/riadovsystems/tgforge"
-"""Where the links point until the docs site (stage 9)."""
+"""The repository: the links to source files (``examples/``) point to it; the docs links to the site (DEC-137)."""
 BLOB = f"{REPOSITORY}/blob/main"
 RAW = "https://raw.githubusercontent.com/riadovsystems/tgforge/main"
-FULL_URL = f"{RAW}/llms-full.txt"
-"""The link to ``llms-full.txt``: the raw file, which an agent can fetch as text (the guide links it too)."""
+FULL_URL = _site_link("llms-full.txt")
+"""The link to ``llms-full.txt``: the site serves it as text at its root (the guide and the README link it too)."""
 
 README = "README.md"
 GUIDE = "src/tgforge/AGENTS.md"
@@ -135,25 +136,9 @@ def headings(text: str) -> list[tuple[int, str]]:
     return found
 
 
-def slug(title: str) -> str:
-    """GitHub's anchor of a heading: lower case, punctuation dropped, spaces as ``-``."""
-    return re.sub(r"[^\w\- ]", "", title.lower()).replace(" ", "-")
-
-
-def _section_links(text: str, url: str) -> list[str]:
-    """A link per ``##`` / ``###`` heading of a document (``###`` indented under its ``##``)."""
-    seen: dict[str, int] = {}
-    links: list[str] = []
-    for level, title in headings(text):
-        anchor = slug(title)
-        count = seen.get(anchor, 0)
-        seen[anchor] = count + 1
-        if count:
-            anchor = f"{anchor}-{count}"
-        if level in (2, 3):
-            indent = "  " * (level - 2)
-            links.append(f"{indent}- [{title}]({url}#{anchor})")
-    return links
+def _section_links(found: list[tuple[int, str, str]]) -> list[str]:
+    """A link per ``##`` / ``###`` heading (level, title, URL) of a document, ``###`` indented under its ``##``."""
+    return [f"{'  ' * (level - 2)}- [{title}]({url})" for level, title, url in found if level in (2, 3)]
 
 
 @dataclass(frozen=True)
@@ -221,6 +206,8 @@ def _summary(spec: Spec) -> str:
 
 def render_index(root: Path = ROOT) -> str:
     """The text of ``llms.txt``."""
+    from codegen.site import GUIDE_PAGE, example_page, guide_headings, readme_headings
+
     spec = _load_spec(root)
     guide, readme = _read(root, GUIDE), _read(root, README)
     lines = [
@@ -232,24 +219,25 @@ def render_index(root: Path = ROOT) -> str:
         "",
         "## Docs",
         "",
-        f"- [Guide for agents writing bots]({BLOB}/{GUIDE}): how to write a bot with tgforge, the conventions and "
-        "what not to do; shipped in the package, `python -m tgforge agents -o AGENTS.md` writes it into a project.",
+        f"- [Guide for agents writing bots]({_site_link(GUIDE_PAGE)}): how to write a bot with tgforge, the "
+        "conventions and what not to do; shipped in the package, `python -m tgforge agents -o AGENTS.md` writes it "
+        "into a project.",
         f"- [llms-full.txt]({FULL_URL}): all the documentation in one file: the guide, the README and the reference "
         "of every method, shortcut, type, error and convenience.",
-        f"- [README]({BLOB}/{README}): the overview with an example per feature.",
-        f"- [Examples]({REPOSITORY}/tree/main/{EXAMPLES}): complete bots, each tested with `MockBot`.",
+        f"- [README]({_site_link('index.md')}): the overview with an example per feature, a page per topic.",
+        f"- [Examples]({_site_link(f'{EXAMPLES}/index.md')}): complete bots, each tested with `MockBot`.",
         "",
         "## Guide",
         "",
-        *_section_links(guide, f"{BLOB}/{GUIDE}"),
+        *_section_links(guide_headings(guide)),
         "",
         "## README",
         "",
-        *_section_links(readme, f"{BLOB}/{README}"),
+        *_section_links(readme_headings(readme)),
         "",
         "## Examples",
         "",
-        *(f"- [{example.shown}]({example.link}): {example.summary}" for example in examples(root)),
+        *(f"- [{example.shown}]({_site_link(example_page(example))}): {example.summary}" for example in examples(root)),
         "",
     ]
     return "\n".join(lines)

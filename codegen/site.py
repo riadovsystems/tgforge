@@ -52,6 +52,7 @@ from codegen.llms import (
     RAW,
     README,
     REPOSITORY,
+    SITE_URL,
     Example,
     LlmsError,
     Section,
@@ -61,6 +62,7 @@ from codegen.llms import (
     without_markers,
 )
 from codegen.rest import markdown, prose
+from tgforge.__main__ import _site_link
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -74,10 +76,12 @@ __all__ = [
     "anchors",
     "example_page",
     "example_pages",
+    "guide_headings",
     "llms_files",
     "main",
     "map_links",
     "page_name",
+    "readme_headings",
     "reference_page",
     "reference_pages",
     "render",
@@ -192,24 +196,24 @@ def slugify(title: str) -> str:
     return re.sub(r"[-\s]+", "-", text)
 
 
-def _headings(text: str) -> list[str]:
-    """The Markdown titles of the headings of a page, in order, as the engine finds them.
+def _headings(text: str) -> list[tuple[int, str]]:
+    """The headings of a page, in order, as the engine finds them: (level, Markdown title).
 
     Outside fenced code, after any blockquote ``>`` prefix: a line starting with ``#`` to ``######`` (trailing ``#``
-    dropped), or a non-blank line followed by a line of ``=`` or ``-`` (setext).
+    dropped), or a non-blank line followed by a line of ``=`` (level 1) or ``-`` (level 2) (setext).
     """
-    titles: list[str] = []
+    found: list[tuple[int, str]] = []
     previous = ""
     for outside, line in _outside_fences(text):
         line = _QUOTE.sub("", line) if outside else ""
         if match := _ATX.match(line):
-            titles.append(match[1].strip())
+            found.append((len(line) - len(line.lstrip("#")), match[1].strip()))
             line = ""
         elif _SETEXT.match(line) and previous.strip() and not _ATX.match(previous):
-            titles.append(previous.strip())
+            found.append((1 if line.startswith("=") else 2, previous.strip()))
             line = ""
         previous = line
-    return titles
+    return found
 
 
 def _unique(anchor: str, taken: set[str]) -> str:
@@ -231,7 +235,7 @@ def anchors(text: str) -> list[str]:
     A heading ending in an ``attr_list`` with ``#name`` (``{ #name }``) has the id ``name``; these are reserved
     first, then every other heading gets :func:`slugify` of its title, made unique by :func:`_unique`.
     """
-    titles = _headings(text)
+    titles = [title for _, title in _headings(text)]
     explicit = [match[1] if (match := _EXPLICIT.search(title)) else None for title in titles]
     taken = {anchor for anchor in explicit if anchor}
     found: list[str] = []
@@ -285,6 +289,25 @@ def map_links(text: str, change: Callable[[str], str]) -> str:
     return "\n".join(lines)
 
 
+def _relative(page: str, url: str, files: set[str]) -> str:
+    """A ``SITE_URL`` link on ``page`` as the relative link to the site file it names (``…/testing/#x`` →
+    ``testing.md#x``), so the strict build and the link checker check it; a link to no file of the site is an error."""
+    path, _, anchor = url.removeprefix(SITE_URL).removeprefix("/").partition("#")
+    if not path:
+        candidates = ["index.md"]
+    elif path.endswith("/"):
+        candidates = [f"{path.removesuffix('/')}.md", f"{path}index.md"]
+    else:
+        candidates = [path]
+    target = next((name for name in candidates if name in files), None)
+    if target is None:
+        raise SiteError(f"{README}: a link to {url}, which is no page of the site")
+    if target == page:
+        return f"#{anchor}" if anchor else posixpath.basename(page)
+    relative = posixpath.relpath(target, posixpath.dirname(page) or ".")
+    return relative + (f"#{anchor}" if anchor else "")
+
+
 def _rewrite_links(page: str, text: str, owners: dict[str, tuple[str, bool]], files: set[str]) -> str:
     """``text`` of ``page`` with README anchor links pointing to their page and GitHub file links to site files."""
 
@@ -298,13 +321,20 @@ def _rewrite_links(page: str, text: str, owners: dict[str, tuple[str, bool]], fi
                 url = owner if is_title else f"{owner}#{anchor}"
         elif FILE_PAGES.get(url) in files:
             url = FILE_PAGES[url]
+        elif url == SITE_URL or url.startswith(f"{SITE_URL}/"):
+            url = _relative(page, url, files)
         return url
 
     return map_links(text, target)
 
 
-def render_pages(readme: str, guide: str, extra: frozenset[str] = frozenset()) -> dict[str, str]:
-    """Page path → text for the pages from the README and the guide (``extra``: the site's other files)."""
+def _readme_page(title: str | None) -> str:
+    """The page that shows the README section ``title`` (``None``: the top)."""
+    return "index.md" if title is None or title in INDEX_SECTIONS else page_name(title)
+
+
+def _readme_pages(readme: str) -> dict[str, str]:
+    """Page path → text for the pages from the README, before their links are rewritten."""
     sections = _sections(without_markers(readme))
     named = dict(sections)
     if "Why" not in named:
@@ -318,6 +348,40 @@ def render_pages(readme: str, guide: str, extra: frozenset[str] = frozenset()) -
         if name in pages or name == GUIDE_PAGE:
             raise SiteError(f"{README}: the section '## {title}' would be the page {name}, which is taken")
         pages[name] = _promoted(section) + "\n"
+    return pages
+
+
+def readme_headings(readme: str) -> list[tuple[int, str, str]]:
+    """Every heading of the README, in order: its level in the README, its title and its URL on the site (DEC-139).
+
+    A section's heading is its page (``https://tgforge.riadov.app/testing/``); any other heading is its page and
+    anchor (``…/conveniences/#long-texts``, ``…/#why`` for a section the index keeps). ``llms.txt`` links these.
+    """
+    pages = _readme_pages(readme)
+    shown = {name: iter(zip(_headings(text), anchors(text), strict=True)) for name, text in pages.items()}
+    found: list[tuple[int, str, str]] = []
+    for title, section in _sections(without_markers(readme)):
+        page = _readme_page(title)
+        promoted = page != "index.md"
+        for position in range(len(_headings(section))):
+            (level, heading), anchor = next(shown[page])
+            url = _site_link(page) if promoted and position == 0 else _site_link(page, anchor)
+            found.append((level + promoted, heading, url))
+    return found
+
+
+def guide_headings(guide: str) -> list[tuple[int, str, str]]:
+    """Every heading of the guide, in order: its level, its title and its URL on the site (``…/guide/#anchor``)."""
+    text = without_markers(guide)
+    return [
+        (level, title, _site_link(GUIDE_PAGE, anchor))
+        for (level, title), anchor in zip(_headings(text), anchors(text), strict=True)
+    ]
+
+
+def render_pages(readme: str, guide: str, extra: frozenset[str] = frozenset()) -> dict[str, str]:
+    """Page path → text for the pages from the README and the guide (``extra``: the site's other files)."""
+    pages = _readme_pages(readme)
     owners: dict[str, tuple[str, bool]] = {}
     for name, text in pages.items():
         for position, anchor in enumerate(anchors(text)):
@@ -401,6 +465,10 @@ def reference_pages(sections: list[Section]) -> dict[str, str]:
     from tgforge.__main__ import _entries
 
     pages = {entry.name: reference_page(section.title) for section in sections for entry in section.entries}
+    for section in sections:
+        for entry in section.entries:
+            if not entry.link.startswith(BOT_API) and entry.link != _site_link(pages[entry.name], entry.name):
+                raise SiteError(f"{entry.name}: python -m tgforge doc links {entry.link}, not its reference entry")
     keys = {key: entry for key, entry in _entries().items() if entry.name in pages}
     texts: dict[str, str] = {}
     for section in sections:

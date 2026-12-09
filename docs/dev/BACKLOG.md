@@ -839,7 +839,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     for byte equal to the root files, which stay where they are. Verified by tests: the copies equal the root files,
     the strict build keeps them at the site root (checked by the `docs` job: `build/site/llms.txt` exists), and the
     reproducibility test.
-  - [ ] Links move to the site (DEC-130, DEC-134, DEC-137, DEC-139): one `SITE_URL` constant
+  - [x] Links move to the site (DEC-130, DEC-134, DEC-137, DEC-139, DEC-140): one `SITE_URL` constant
     (`https://tgforge.riadov.app`, equal to `site_url` of `mkdocs.yml`, checked by a test) used by `codegen/llms.py`
     and `tgforge.__main__`. `python -m tgforge doc` prints the reference anchor on the site for a name that has no Bot
     API link (hand-written bot members, errors, utils, other classes) instead of the repository; `llms.txt` links the

@@ -4821,6 +4821,8 @@ and the spec is not in the wheel); colours or Markdown (agents read the output);
 `tgforge.BOT_API_VERSION`; bare `tgforge.utils` names (`bold`): `html.bold` is how the code calls them and leaves no
 collision with bot members; constants (`SECRET_TOKEN_HEADER`, `UPDATE_KIND_TYPES`): a value is not a reference page.
 
+→ A name without a Bot API link now links its entry on the docs site (`SITE_URL`), not the repository: DEC-140.
+
 ## DEC-131. `examples/`: plain scripts imported with `MockBot` in place of `Bot`, a `test_<name>` each, strict pyright — `active`
 
 Stage 8 item "`examples/` and their CI: a harness and the first examples" (DEC-115, DEC-116, ROADMAP "For AI agents").
@@ -5304,3 +5306,45 @@ to `SITE_URL` with the next item.
 (DEC-137); generating the pages only at build time, uncommitted (a site change would be invisible in review, and the
 stage 10 update PR would not show it; DEC-120 commits every derived file); a page per name (~800 files for what an
 anchor gives).
+
+## DEC-140. Links move to the site: one `SITE_URL`, hand-written names link their reference entry, `llms.txt` the pages — `active`
+
+Stage 9 item "Links move to the site", from DEC-130, DEC-134, DEC-137 and DEC-139.
+
+**One constant.** `tgforge.__main__.SITE_URL = "https://tgforge.riadov.app"` (in the package, since `doc` prints it;
+`codegen.llms` imports it, `codegen.site` through it), equal to `site_url` of `mkdocs.yml` without its final `/`
+(`tests/test_site.py`). One function turns a file of `docs/site/` into its URL, `tgforge.__main__._site_link(path,
+anchor="")`, as the engine serves it with its default directory URLs: `reference/types.md` → `/reference/types/`,
+`examples/index.md` → `/examples/`, `index.md` → `/`, any other file at its path (`/llms.txt`).
+
+**`doc`.** A name without a Bot API link (hand-written bot members and decorators, errors, the `tgforge.utils`
+helpers, the other classes and functions, a type outside the spec) links its entry on the site,
+`SITE_URL/reference/<section>/#<name>` (`html.bold` → `…/reference/conveniences/#html.bold`). The package has no spec
+or `overrides.yaml`, so `tgforge.__main__._reference_page(entry)` sorts an entry into its section by its kind, the
+rule `codegen.llms.reference_sections` follows (bot members, then any class of the generated types module, which
+puts `InputFile`, a spec type exported only at the top level, among the types); the site step fails when an entry's
+link is not the page and anchor it writes the entry on, so the two can never drift silently. Bot API names keep
+their `core.telegram.org` link.
+
+**`llms.txt`.** Every link is a site URL: the guide page, `llms-full.txt` at the site root (`FULL_URL`, also in the
+README and the guide), the index for the README, the examples index; the `Guide` and `README` lists link each `##` /
+`###` heading where the site shows it (`codegen.site.readme_headings` / `guide_headings`: a README section's heading
+is its page, `…/testing/`; any other heading its page and the engine's anchor, `…/conveniences/#long-texts`,
+`…/#why` for the sections the index keeps); the `Examples` list links each example's page. GitHub's anchor rule
+(`codegen.llms.slug`) is no longer used and is removed.
+
+**README and guide.** Their "where to look things up" links (`llms.txt`, `llms-full.txt`, the guide in "For AI
+agents") are `SITE_URL` links, so GitHub and PyPI readers reach the site. On the site the step rewrites every
+`SITE_URL` link of a README or guide page to the relative link of the file it names (`codegen.site._relative`), so
+the strict build and the offline link checker check it; a `SITE_URL` link to no file of the site is an error of the
+step. Links to source files stay on GitHub: `examples/` and its files, `docs/dev/`, `LICENSE`.
+
+**Checks.** `tests/test_cli_doc.py`: every link is a Bot API link or `SITE_URL/reference/…/#<name>`, examples per
+kind. `tests/test_site.py`: every `doc` link and every `llms.txt` link names a generated page (or file) of
+`docs/site/` and an anchor of it (`site_link_problems`, offline: the site is not deployed yet, so nothing is
+fetched), the relative rewrite, the drift guard, `SITE_URL` equal to `site_url`, no absolute site link left on a
+page. `tests/test_llms.py`: the index links only site URLs, one per guide / README heading and example, in order.
+
+**Rejected.** A copy of `SITE_URL` in `codegen` (two addresses to move); `doc` importing `codegen` for the sections
+(not in the wheel); a page per name (DEC-139); keeping absolute `SITE_URL` links on the site pages (neither the strict
+build nor the link checker would check them).

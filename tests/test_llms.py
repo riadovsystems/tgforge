@@ -16,7 +16,7 @@ import pytest
 import yaml
 from codegen import llms
 from codegen.generator import python_name
-from codegen.llms import FULL_HEADER, FULL_URL, GUIDE, INDEX_HEADER, OUTPUTS, README, headings, slug
+from codegen.llms import FULL_HEADER, FULL_URL, GUIDE, INDEX_HEADER, OUTPUTS, README, SITE_URL, headings
 from codegen.spec import decode
 
 from tgforge._generated.errors import NAMED_ERRORS
@@ -122,43 +122,29 @@ def test_index_follows_llmstxt_format() -> None:
 
 
 def test_index_links() -> None:
+    """Every link of ``llms.txt`` is a page of the site (DEC-137); ``tests/test_site.py`` checks they resolve."""
     text = committed("llms.txt")
-    blob = "https://github.com/riadovsystems/tgforge/blob/main"
     assert f"({FULL_URL})" in text
-    assert f"({blob}/src/tgforge/AGENTS.md)" in text
-    assert f"({blob}/README.md)" in text
-    assert "(https://github.com/riadovsystems/tgforge/tree/main/examples)" in text
-    for level, title in headings(committed(README)):
-        if level in (2, 3):
-            assert f"[{title}]({blob}/README.md#" in text, title
-    for level, title in headings(committed(GUIDE)):
-        if level == 2:
-            assert f"[{title}]({blob}/src/tgforge/AGENTS.md#{slug(title)})" in text, title
-    for path in sorted((ROOT / "examples").glob("*.py")):
-        assert f"[{path.name}]({blob}/examples/{path.name}): " in text
-    assert "[routers/](https://github.com/riadovsystems/tgforge/tree/main/examples/routers): " in text
+    assert f"({SITE_URL}/guide/)" in text
+    assert f"[README]({SITE_URL}/)" in text
+    assert f"[Examples]({SITE_URL}/examples/)" in text
+    links = re.findall(r"\]\(([^)]+)\)", text)
+    assert links and all(link.startswith(f"{SITE_URL}/") for link in links)
+    titles = re.findall(r"^ *- \[(.+?)\]\(", text.split("\n## Guide\n")[1], re.M)
+    readme = [title for level, title in headings(committed(README)) if level in (2, 3)]
+    guide = [title for level, title in headings(committed(GUIDE)) if level in (2, 3)]
+    assert titles == guide + readme + [example.shown for example in llms.examples(ROOT)]
+    assert f"[Testing]({SITE_URL}/testing/)" in text
+    assert f"  - [Long texts]({SITE_URL}/conveniences/#long-texts)" in text
+    assert f"[Why]({SITE_URL}/#why)" in text
+    assert f"[Testing]({SITE_URL}/guide/#testing)" in text
+    assert f"[echo.py]({SITE_URL}/examples/echo/): " in text
+    assert f"[routers/]({SITE_URL}/examples/routers/): " in text
 
 
 def test_index_summary_counts_come_from_the_spec() -> None:
     text = committed("llms.txt")
     assert f"all {len(SPEC.methods)} methods and {len(SPEC.types)} types of Bot API {SPEC.version}" in text
-
-
-@pytest.mark.parametrize(
-    ("title", "anchor"),
-    [
-        ("Bot options: defaults, retries, rate limit", "bot-options-defaults-retries-rate-limit"),
-        ("Long texts, mass sends, albums, throttling", "long-texts-mass-sends-albums-throttling"),
-        ("`MockBot` and AsyncBot", "mockbot-and-asyncbot"),
-    ],
-)
-def test_slug_is_githubs_anchor(title: str, anchor: str) -> None:
-    assert slug(title) == anchor
-
-
-def test_section_links_number_repeated_headings() -> None:
-    links = llms._section_links("## A\n### Notes\n## B\n### Notes\n```\n## not a heading\n```\n", "u")
-    assert links == ["- [A](u#a)", "  - [Notes](u#notes)", "- [B](u#b)", "  - [Notes](u#notes-1)"]
 
 
 # --- llms-full.txt ----------------------------------------------------------------------------------------------------
@@ -238,6 +224,6 @@ def test_guide_links_llms_full() -> None:
     assert f"[`llms-full.txt`]({FULL_URL})" in committed(GUIDE)
 
 
-def test_full_url_is_the_committed_file() -> None:
-    assert FULL_URL == "https://raw.githubusercontent.com/riadovsystems/tgforge/main/llms-full.txt"
+def test_full_url_is_the_file_on_the_site() -> None:
+    assert FULL_URL == "https://tgforge.riadov.app/llms-full.txt"
     assert all((ROOT / name).is_file() for name in OUTPUTS)

@@ -30,14 +30,16 @@ from pathlib import Path
 
 import tgforge
 from tgforge._generated import BOT_API_VERSION
+from tgforge._generated import types as _generated_types
 from tgforge._generated.handlers import Handlers
 from tgforge._generated.methods import Methods
 from tgforge.bot import AsyncBot, Bot
 
 __all__ = ["main"]
 
-REPOSITORY = "https://github.com/riadovsystems/tgforge"
-"""The docs link of a name that is not part of the Bot API, until the docs site (stage 9)."""
+SITE_URL = "https://tgforge.riadov.app"
+"""The docs site (DEC-137): the docs link of a name that is not part of the Bot API is its entry there, and
+``llms.txt`` links its pages. Equal to ``site_url`` of ``mkdocs.yml`` (a test keeps them equal)."""
 
 LINE_WIDTH = 120
 """A signature longer than this goes one parameter per line."""
@@ -78,7 +80,7 @@ class _Entry:
     shown_as: str
     """The name in the signature line (``bot.send_message``, ``html.bold``)."""
     link: str
-    """The docs link."""
+    """The docs link: the Bot API docs, or the entry on the site (``""`` until :func:`_entries` sets it)."""
     doc: str = ""
     """The docstring when ``obj`` cannot carry one (an alias)."""
     bases: tuple[str, ...] = ()
@@ -213,38 +215,77 @@ def _entries() -> dict[str, _Entry]:
             elif typing.get_origin(obj) is not None:  # a union of types (ChatMember, InputMedia, ...)
                 doc = aliases_docs.get(name, "")
                 links = _BOT_API_LINK.findall(doc)
-                link = links[-1] if links else REPOSITORY
+                link = links[-1] if links else ""
                 add(_Entry(name, f"type ({module_name})", obj, name, link, doc), f"{module_name}.{name}")
     for module_name in _ALIAS_MODULES:
         for name, obj in _module_names(module_name):
             if typing.get_origin(obj) is not None:
                 doc = aliases_docs.get(name, "")
                 owner = _OWNER_FIELD.search(doc)
-                link = f"https://core.telegram.org/bots/api#{owner.group(1).lower()}" if owner else REPOSITORY
+                link = f"https://core.telegram.org/bots/api#{owner.group(1).lower()}" if owner else ""
                 add(_Entry(name, f"type alias ({module_name})", obj, name, link, doc), f"{module_name}.{name}")
     for module_name in _ERROR_MODULES:
         for name, obj in _module_names(module_name):
             if inspect.isclass(obj):
-                add(_Entry(name, f"error ({module_name})", obj, name, REPOSITORY), f"{module_name}.{name}")
+                add(_Entry(name, f"error ({module_name})", obj, name, ""), f"{module_name}.{name}")
             elif inspect.isfunction(obj):
-                add(_Entry(name, f"function ({module_name})", obj, name, REPOSITORY), f"{module_name}.{name}")
+                add(_Entry(name, f"function ({module_name})", obj, name, ""), f"{module_name}.{name}")
     for module_name in _CLASS_MODULES:
         for name, obj in _module_names(module_name):
             if inspect.isclass(obj) or inspect.isfunction(obj):
                 what = "class" if inspect.isclass(obj) else "function"
-                add(_Entry(name, f"{what} ({module_name})", obj, name, REPOSITORY), f"{module_name}.{name}")
+                add(_Entry(name, f"{what} ({module_name})", obj, name, ""), f"{module_name}.{name}")
     for module_name in _UTILS_MODULES:
         short = module_name.rpartition(".")[2]
         for name, obj in _module_names(module_name):
             what = "class" if inspect.isclass(obj) else "function"
             qualified = f"{short}.{name}"
-            add(_Entry(qualified, f"{what} ({module_name})", obj, qualified, REPOSITORY), f"{module_name}.{name}")
+            add(_Entry(qualified, f"{what} ({module_name})", obj, qualified, ""), f"{module_name}.{name}")
     public = {id(entry.obj): entry.name for entry in entries.values() if inspect.isclass(entry.obj)}
     for key, entry in entries.items():
         if inspect.isclass(entry.obj):
-            bases = tuple(public[id(base)] for base in entry.obj.__bases__ if id(base) in public)
-            entries[key] = replace(entry, bases=bases)
+            entry = replace(entry, bases=tuple(public[id(base)] for base in entry.obj.__bases__ if id(base) in public))
+        if not entry.link:  # not a Bot API name: its entry on the site
+            entry = replace(entry, link=_site_link(_reference_page(entry), entry.name))
+        entries[key] = entry
     return entries
+
+
+def _reference_page(entry: _Entry) -> str:
+    """The page of the site's reference that holds ``entry`` (``reference/types.md``): the section its kind belongs
+    to, as ``codegen.llms.reference_sections`` sorts the names (the site step fails if they disagree)."""
+    kind = entry.kind
+    if kind.startswith("Bot API method"):
+        section = "bot-api-methods"
+    elif kind.startswith("shortcut"):
+        section = "shortcuts"
+    elif entry.shown_as.startswith("bot."):
+        section = "other-bot-members-and-decorators"
+    elif kind.startswith("type alias ("):
+        section = "enums-and-other-type-aliases"
+    elif kind.startswith("type (") or getattr(_generated_types, entry.name, None) is entry.obj:
+        section = "types"  # every Bot API type, InputFile (a top-level name) too
+    elif kind.startswith(("error (", "function (tgforge.errors)")):
+        section = "errors"
+    elif kind.startswith(("function (tgforge.utils.", "class (tgforge.utils.")):
+        section = "conveniences"
+    else:
+        section = "other-classes-and-functions"
+    return f"reference/{section}.md"
+
+
+def _site_link(path: str, anchor: str = "") -> str:
+    """The URL of a file of the site's sources (``docs/site/``) as the site serves it: a Markdown page as its
+    directory (``reference/types.md`` -> ``/reference/types/``, ``examples/index.md`` -> ``/examples/``, ``index.md``
+    -> ``/``), any other file as it is (``/llms.txt``); then ``#anchor`` when given."""
+    if path.endswith(".md"):
+        stem = path.removesuffix(".md")
+        if stem == "index" or stem.endswith("/index"):
+            stem = stem.removesuffix("index")
+        else:
+            stem += "/"
+        path = stem
+    return f"{SITE_URL}/{path}" + (f"#{anchor}" if anchor else "")
 
 
 def _bot_member(name: str) -> _Entry:
@@ -262,16 +303,16 @@ def _bot_member(name: str) -> _Entry:
     suffix = f"; {', '.join(on)}" if on else ""
     if name in vars(Methods):
         links = _BOT_API_LINK.findall(doc)
-        link = links[-1] if links else REPOSITORY
+        link = links[-1] if links else ""
         if link.rpartition("#")[2] == name.replace("_", ""):
             camel = re.sub(r"_([a-z])", lambda match: match.group(1).upper(), name)
             return _Entry(name, f"Bot API method {camel}{suffix}", obj, f"bot.{name}", link)
         return _Entry(name, f"shortcut{suffix}", obj, f"bot.{name}", link)
     if name in vars(Handlers):
         links = _BOT_API_LINK.findall(doc)
-        return _Entry(name, f"decorator{suffix}", obj, f"bot.{name}", links[-1] if links else REPOSITORY)
+        return _Entry(name, f"decorator{suffix}", obj, f"bot.{name}", links[-1] if links else "")
     kind = "decorator" if name.startswith("on_") or name == "middleware" else "bot member"
-    return _Entry(name, f"{kind}{suffix}", obj, f"bot.{name}", REPOSITORY)
+    return _Entry(name, f"{kind}{suffix}", obj, f"bot.{name}", "")
 
 
 def _lookup(name: str, entries: dict[str, _Entry]) -> _Entry | None:
@@ -310,7 +351,7 @@ def _module_names(module_name: str) -> list[tuple[str, object]]:
 
 def _bot_api_link(obj: object) -> str:
     links = _BOT_API_LINK.findall(inspect.getdoc(obj) or "")
-    return links[-1] if links else REPOSITORY
+    return links[-1] if links else ""
 
 
 def _alias_docstrings() -> dict[str, str]:
