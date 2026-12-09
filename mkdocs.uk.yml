@@ -24,11 +24,11 @@ theme:
 
 nav:
   - Головна: index.md
-  - Calling the API: calling-the-api.md
-  - Handling updates: handling-updates.md
-  - Conveniences: conveniences.md
-  - Testing: testing.md
-  - For AI agents: for-ai-agents.md
+  - Виклик API: calling-the-api.md
+  - Обробка оновлень: handling-updates.md
+  - Зручності: conveniences.md
+  - Тестування: testing.md
+  - Для ШІ-агентів: for-ai-agents.md
   - Guide for agents: guide.md
-  - Package layout: package-layout.md
-  - Versioning: versioning.md
+  - Структура пакета: package-layout.md
+  - Версіонування: versioning.md

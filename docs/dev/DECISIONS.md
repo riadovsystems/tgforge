@@ -5548,6 +5548,26 @@ language into one output:
   source's in order. Placement does not check freshness (a stale translation is still placed), so `python -m codegen`
   never fails on an English change; the test does.
 
+**Terms** (Ukrainian README item; the guide and the Russian items reuse them, one term per concept on every page).
+Code, names in backticks, file names, URLs, the library's own English messages and the code blocks stay as they are;
+prose quotes are «…», the apostrophe is `'`, spelling the 2019 Ukrainian orthography. A heading is translated, its
+anchor is the English one (`## Маршрутизатори { #routers }`). Ukrainian:
+- update → оновлення (update kind → тип оновлення); handler → обробник; error handler → обробник помилок;
+  filter → фільтр; dispatcher → диспетчер; router → маршрутизатор (`Router` in code); middleware → middleware (Latin,
+  masculine: «перший зареєстрований middleware»);
+- shortcut → скорочення; convenience → зручність; context → контекст; state → стан; storage → сховище;
+  lock → блокування; worker → воркер (`workers=` in code); background work → фонові задачі;
+- long polling → long polling (Latin, also a heading; "polling" alone where English says it); webhook → вебхук;
+  callback query → callback query (Latin, as in the Bot API); inline query → inline query; inline mode → inline-режим;
+  inline keyboard → inline-клавіатура; button → кнопка; keyboard → клавіатура; pagination → пагінація;
+- rate limit → rate limit (Latin; the limiter → обмежувач швидкості); throttling → обмеження частоти; retry → повтор;
+  defaults → типові значення («типово» for "by default"); safe edits → безпечне редагування;
+- album → альбом; deep link → deep link (Latin, also the heading); payload → payload; broadcast → розсилка;
+  download → завантаження файлу (from Telegram); upload → надсилання файлу (to Telegram);
+- AI agent → ШІ-агент; guide → посібник; reference → довідник; example → приклад; extra (pip) → extra;
+  raise → кидати виняток; awaited → з `await`; keyword-only → передаються лише за іменем; release → реліз;
+  pull request → pull request; type hints → анотації типів; pyright strict → pyright у режимі strict.
+
 **Build and deploy.** One build command covers every language (it replaces the single `zensical build --strict` of
 DEC-139 if several builds are needed); the `docs` job and `BUILD_COMMAND` of `scripts/deploy_site.py` run it, so the
 maintainer's VPS deploy (DEC-138, `docs/dev/DEPLOY.md`) stays one command; the script's build check requires every

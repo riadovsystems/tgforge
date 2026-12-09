@@ -1,6 +1,5 @@
-# Versioning
+# Версіонування { #versioning }
 
-*Цю сторінку ще не перекладено українською, тож нижче — англійський оригінал.*
-
-Once the generated API lands, `tgforge X.Y.Z` follows **Telegram Bot API X.Y**; `Z` counts tgforge releases for that
-Bot API version. `tgforge.BOT_API_VERSION` tells which one you have. Details: [DEC-002](https://github.com/riadovsystems/tgforge/blob/main/docs/dev/DECISIONS.md).
+Щойно з'явиться згенерований API, `tgforge X.Y.Z` відповідатиме **Telegram Bot API X.Y**; `Z` лічить релізи tgforge
+для цієї версії Bot API. Яка версія у вас, показує `tgforge.BOT_API_VERSION`. Докладніше:
+[DEC-002](https://github.com/riadovsystems/tgforge/blob/main/docs/dev/DECISIONS.md).

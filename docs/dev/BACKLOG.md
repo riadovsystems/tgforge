@@ -932,7 +932,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     missing or different anchor and a changed code block failing, the fallback page for a missing translation, the
     link checker over all languages, and the reproducibility test. Also done here (DEC-142): the language switcher
     links the same page in each language (`docs/overrides/partials/alternate.html`), the home on an English-only page.
-  - [ ] Ukrainian translation of the README pages (DEC-142): `docs/i18n/uk/` for `index.md`, `calling-the-api.md`,
+  - [x] Ukrainian translation of the README pages (DEC-142): `docs/i18n/uk/` for `index.md`, `calling-the-api.md`,
     `handling-updates.md`, `conveniences.md`, `testing.md`, `for-ai-agents.md`, `package-layout.md`, `versioning.md`,
     from the English text as it is, faithful and plain; code blocks, API names, parameters and file names unchanged;
     one term per concept across pages (the chosen terms listed in DEC-142); the `nav` labels of `mkdocs.uk.yml` (or its

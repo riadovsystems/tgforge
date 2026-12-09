@@ -1,10 +1,8 @@
-# Package layout
+# Структура пакета { #package-layout }
 
-*Цю сторінку ще не перекладено українською, тож нижче — англійський оригінал.*
-
-The top level holds only `Bot`, `AsyncBot`, `InputFile` and the version; everything else is in `tgforge.types`,
-`tgforge.errors`, `tgforge.enums`, `tgforge.updates`, `tgforge.router`, `tgforge.webhook`, `tgforge.context`
-(`Context`), `tgforge.state` (the storages and the `bot.state(...)` handles), `tgforge.state.redis` (with the
-`redis` extra), `tgforge.utils.html`, `tgforge.utils.keyboards`, `tgforge.utils.broadcast` (`BroadcastReport`) and
-`tgforge.testing` (`MockBot`, `AsyncMockBot`). A method that tgforge does not know yet is one call away: `bot.call("newMethod", chat_id=CHAT_ID)` returns the plain
-decoded JSON.
+На верхньому рівні лише `Bot`, `AsyncBot`, `InputFile` і версія; усе інше — у `tgforge.types`, `tgforge.errors`,
+`tgforge.enums`, `tgforge.updates`, `tgforge.router`, `tgforge.webhook`, `tgforge.context` (`Context`),
+`tgforge.state` (сховища й дескриптори `bot.state(...)`), `tgforge.state.redis` (з extra `redis`),
+`tgforge.utils.html`, `tgforge.utils.keyboards`, `tgforge.utils.broadcast` (`BroadcastReport`) і `tgforge.testing`
+(`MockBot`, `AsyncMockBot`). Метод, якого tgforge ще не знає, — це один виклик: `bot.call("newMethod", chat_id=CHAT_ID)`
+повертає звичайний декодований JSON.

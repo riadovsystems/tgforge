@@ -1,0 +1,320 @@
+<!-- source: handling-updates.md sha256:c53fb710991841ed8d3079234a2a6a877242a745422e9038653ddb3412b28714 -->
+
+# Обробка оновлень { #handling-updates }
+
+Обробники реєструють декораторами `on_<kind>`, по одному на кожен тип оновлення (`on_message`, `on_callback_query`,
+`on_inline_query`, `on_chat_member`, …). Обробник отримує вміст оновлення: `Message`, `CallbackQuery` тощо. Фільтри —
+це іменовані аргументи декоратора. Обробники одного типу перебираються в порядку реєстрації; оновлення обробляє перший,
+у якого пройшли всі фільтри.
+
+```python
+from tgforge import Bot
+from tgforge.types import Message
+
+bot = Bot(TOKEN)
+
+
+@bot.on_message(commands="start")
+def start(message: Message) -> None:
+    bot.reply_to(message, "Hi! Send me an order number, like #17.")
+
+
+@bot.on_message(text=["hi", "hello"], chat_type="private")
+def greet(message: Message) -> None:
+    bot.answer_to(message, "Hello!")
+
+
+@bot.on_message(regexp=r"#\d+")
+def order(message: Message) -> None:
+    bot.reply_to(message, "Order #17 is ready", parse_mode="HTML")
+
+
+@bot.on_message(commands="ban", chat_type=["group", "supergroup"], admin_only=True)
+def ban(message: Message) -> None:
+    bot.answer_to(message, "Only admins get here")
+```
+
+Фільтри (мають пройти всі задані; список означає будь-яке з його значень):
+
+<!-- generated: filters -->
+<!-- /generated -->
+
+Кожен декоратор приймає лише ті фільтри, що мають сенс для його типу (таблиця нижче), а хибне значення
+(`chat_type="privat"`, порожній список) — це помилка вже тоді, коли виконується декоратор, а не коли надходить
+оновлення.
+
+<!-- generated: filter-kinds -->
+<!-- /generated -->
+
+Скорочення на кшталт `bot.reply_to(message, …)` вище — це методи бота, що приймають отриманий об'єкт і беруть із
+нього ідентифікатор чату, повідомлення чи запиту, тож ви передаєте лише те, що хочете сказати. Вони мають однакові
+імена в `Bot` і `AsyncBot` та викликають один згенерований метод (`reply_to` → `send_message`), тому решта параметрів
+цього методу теж доступна, а необов'язкові з них передаються лише за іменем. Усі скорочення:
+
+<!-- generated: shortcuts -->
+<!-- /generated -->
+
+## Маршрутизатори { #routers }
+
+`Router` має ті самі декоратори й фільтри; `bot.include(router)` додає його обробники в це місце черги. Маршрутизаторові
+байдуже, чи його підключать до `Bot`, чи до `AsyncBot`, тож модуль з обробниками можна використовувати повторно.
+
+```python
+from tgforge.router import Router
+from tgforge.types import CallbackQuery
+
+orders = Router()
+
+
+@orders.on_callback_query(prefix="order:")
+def order_button(callback_query: CallbackQuery) -> None:
+    bot.answer_callback(callback_query, text="Confirmed")
+    if callback_query.message is not None:
+        bot.edit_text(callback_query.message, text="Order #17 confirmed")
+
+
+bot.include(orders)
+```
+
+## Middleware { #middleware }
+
+Middleware обгортає обробку кожного оновлення, зокрема й тих, яким не підійшов жоден обробник. Він отримує `Update` і
+`call_next`; якщо не викликати `call_next()`, оновлення буде пропущено. Перший зареєстрований middleware
+обгортає всі інші.
+
+```python
+import logging
+import time
+
+from tgforge.types import Update
+
+log = logging.getLogger("orders_bot")
+
+
+@bot.middleware
+def timing(update: Update, call_next) -> None:
+    started = time.monotonic()
+    call_next()
+    log.info("update %s took %.3f s", update.update_id, time.monotonic() - started)
+```
+
+## Помилки { #errors }
+
+Виняток з обробника, фільтра чи middleware потрапляє разом з оновленням до обробника помилок, а обробка оновлень триває
+далі. Якщо обробника помилок немає, виняток записується в лог разом із traceback (токен у логи ніколи не потрапляє).
+Оновлення, яке ця версія не може декодувати, надходить як `UndecodableUpdate` із сирими даними. Виняток із роботи,
+запущеної через `bot.run_in_background(...)`, надходить зі значенням `None` в `update` (і `context`): вона виконувалася
+поза будь-яким оновленням.
+
+```python
+from tgforge.errors import BotBlocked, UndecodableUpdate
+
+
+@bot.on_error
+def on_error(error: Exception, update: Update | None) -> None:
+    if isinstance(error, BotBlocked):
+        return  # the user blocked the bot
+    if isinstance(error, UndecodableUpdate):
+        log.warning("skipped an update tgforge cannot read yet: %r", error.raw)
+        return
+    log.error("update failed: %s", update, exc_info=error)
+```
+
+Відповідь Telegram з помилкою стає винятком, підкласом `TelegramError` за її кодом (`BadRequest`, `Forbidden`, …); помилки, які
+боти отримують найчастіше, мають власні класи, і їхнє повідомлення закінчується порадою, що робити:
+
+<!-- generated: errors -->
+<!-- /generated -->
+
+## Контекст { #context }
+
+Обробник, middleware чи обробник помилок, що оголошує ще один позиційний параметр, отримує контекст оновлення (тут він
+названий `context`; підійде будь-яка назва, бо його передають за позицією): `context.bot`, `context.update` (увесь
+`Update`) і його автора, `context.user` та `context.chat` (`None`, якщо в оновленні їх немає: у дописі каналу немає
+користувача, в inline query — чату). Для функцій, які його не оголошують, нічого не створюється, а middleware,
+обробник і обробник помилок одного оновлення отримують той самий об'єкт. Анотуйте його як `Context[Bot]` або
+`Context[AsyncBot]`, щоб типізувати `context.bot`.
+
+```python
+from tgforge.context import Context
+
+
+@bot.middleware
+def audit(update: Update, call_next, context: Context[Bot]) -> None:
+    if context.user is not None and context.chat is not None:
+        log.info("update %s from user %s in chat %s", update.update_id, context.user.id, context.chat.id)
+    call_next()
+```
+
+## Стан { #state }
+
+Стан належить користувачеві в чаті: той самий користувач веде один діалог в особистих повідомленнях, а інший — у групі.
+`context.state` — стан цього користувача в цьому чаті (`str` або `None`, якщо його не задано), а `context.data` —
+`dict` з його даними; робота з ними — звичайні операції з атрибутом і `dict`, однакові в `Bot` і `AsyncBot`; вони
+зберігаються один раз, коли обробник повертається, і не зберігаються, якщо він кидає виняток. Фільтр `state=` вибирає
+обробник для кроку: назва, список назв, `""` — без стану, `"*"` — будь-який стан.
+
+```python
+@bot.on_message(commands="order")
+def new_order(message: Message, context: Context[Bot]) -> None:
+    context.state = "address"
+    context.data["items"] = bot.data["menu"][:1]
+    bot.reply_to(message, "Where should we deliver it?")
+
+
+@bot.on_message(state="address", content="text")
+def address(message: Message, context: Context[Bot]) -> None:
+    context.data["address"] = message.text
+    context.state = None  # the dialog is over; the data stays for the next order
+    discount = context.data.get("discount", 0)
+    bot.reply_to(message, f"{', '.join(context.data['items'])} to {message.text}, {discount}% off")
+
+
+@bot.on_message(commands="cancel", state="*")
+def cancel(message: Message, context: Context[Bot]) -> None:
+    context.state = None
+    bot.answer_to(message, "Cancelled")
+```
+
+`bot.state(...)` дає доступ до стану користувача там, де оновлення під рукою немає: в адмінському інструменті,
+запланованій задачі, іншому потоці. Передайте отриманий об'єкт (`bot.state(message)`, `bot.state(callback_query)`)
+або ідентифікатори (`user_id=` сам по собі — це особистий чат користувача, для групи додайте `chat_id=`). Його методи
+`get()`, `set(state)`, `clear()`, `get_data()`, `set_data(data)` і `update_data(**values)` читають і записують
+сховище одразу; в `AsyncBot` їх викликають з `await`.
+
+```python
+def give_discount(user_id: int, percent: int) -> None:
+    """Called by an admin command or a scheduler."""
+    bot.state(user_id=user_id).update_data(discount=percent)
+
+
+give_discount(USER_ID, 10)
+```
+
+`bot.data` — звичайний `dict`, спільний для всіх обробників і middleware бота; він живе в пам'яті й ніколи не
+зберігається: місце для конфігурації, пулів з'єднань з базою даних та інших об'єктів, що не належать окремому
+користувачеві.
+
+```python
+bot.data["menu"] = ["tea", "coffee"]
+```
+
+Якщо `workers=` більше за 1, два оновлення того самого користувача в тому самому чаті, які використовують стан, ніколи
+не обробляються одночасно: кожне тримає внутрішньопроцесне блокування для цього ключа, доки його не оброблено (разом
+зі збереженням, а після помилки — і з обробником помилок), а інші користувачі й далі обробляються паралельно. У `Bot`
+блокування береться під час першого читання стану (`context.state`, `context.data` або перевірка `state=`); в
+`AsyncBot` — щойно `context` передано middleware, обробникові чи обробникові помилок або виконується перевірка
+`state=`, тож там уже саме оголошення `context` вважається використанням стану й робить оновлення одного користувача в
+одному чаті послідовними (`context.state` — це атрибут, і він не може чекати через `await` на блокування, яке тримає
+інше оновлення). Довгій роботі місце в `bot.run_in_background(...)`, що не тримає блокування, а обробник, якому
+потрібен лише користувач, читає `message.from_user` (`callback_query.from_user`, …) замість того, щоб оголошувати `context`.
+`bot.state(...)` блокування не бере (обробник може викликати його для свого ж користувача): його записи йдуть просто в
+сховище, і якщо оновлення цього користувача саме обробляється й змінює `context.state` / `context.data`, перемагає
+його збереження. Між процесами, що ділять одне сховище, теж перемагає останній запис.
+
+## Сховища { #storages }
+
+Стан живе в сховищі бота, `storage=` у `Bot(...)` / `AsyncBot(...)`. Типове `MemoryStorage()` тримає його в процесі,
+і після перезапуску він втрачається. `SqliteStorage` зберігає його у файлі бази даних SQLite (стандартна бібліотека,
+без сервера), тож перезапущений бот продовжує діалоги; у цьому файлі можуть бути й ваші власні таблиці. Обидва
+працюють з обома ботами (`AsyncBot` виконує SQLite в робочому потоці). Боти ніколи не закривають сховище: це робить
+той, хто його створив (`close()` або блок `with`).
+
+```python
+from tgforge.state import SqliteStorage
+
+storage = SqliteStorage("bot_state.sqlite3", ttl=30 * 24 * 3600)  # forget dialogs untouched for 30 days
+shop_bot = Bot(TOKEN, storage=storage)
+```
+
+Термін дії типово вимкнено: `ttl=` (у секундах, є в кожному вбудованому сховищі) задає, через скільки часу після
+останнього запису стан і дані ключа зникають. Для Redis потрібен extra, `pip install "tgforge[redis]"`, і він має
+окремий модуль: `RedisStorage` приймає клієнт `redis.Redis` (обидва боти; `AsyncBot` виконує його в робочому
+потоці), `AsyncRedisStorage` — клієнт `redis.asyncio.Redis` (лише `AsyncBot`). Їхні ключі починаються з `prefix=`
+(типово `"tgforge:"`), а термін дії відстежує сам Redis.
+
+```python
+import redis
+import redis.asyncio
+
+from tgforge.state.redis import AsyncRedisStorage, RedisStorage
+
+redis_bot = Bot(TOKEN, storage=RedisStorage(redis.Redis(host="localhost"), ttl=24 * 3600))
+async_redis_bot = AsyncBot(TOKEN, storage=AsyncRedisStorage(redis.asyncio.Redis(), prefix="shop:"))
+```
+
+Кілька ботів можуть ділити одне сховище (один файл SQLite, одну базу Redis): кожен ключ починається з id бота, тобто
+частини токена до `:`, тож їхні діалоги ніколи не змішуються (`tgforge:<bot id>:<chat id>:<user id>` у Redis). Токен,
+у якого на цьому місці немає цілого числа, спричиняє `ValueError` під час створення бота.
+
+Власне сховище — це три методи над байтами: `get(key)`, `set(key, value)` і `delete(key)` (`async def` для
+`AsyncBot`); формат запису й ключ визначає tgforge (`tgforge.state.Storage` / `AsyncStorage`).
+
+## Long polling { #long-polling }
+
+```python
+bot.run_polling()
+```
+
+`run_polling()` працює, доки не буде викликано `bot.stop_polling()` (з обробника чи іншого потоку) або натиснуто
+Ctrl+C. Він запитує в Telegram лише ті типи оновлень, для яких є обробники (`allowed_updates=`, щоб вибрати
+самостійно), повторює запити після мережевих збоїв і відповідей `429` / `5xx` з наростаючою затримкою, а на хибному
+токені (`Unauthorized`) чи другому запущеному екземплярі (`Conflict`) зупиняється з помилкою. Оновлення обробляють
+одночасно `workers=2` потоки (`workers=1` — по одному); зупинка чекає на обробники, що саме виконуються, і підтверджує
+оброблені оновлення, тож жодне не буде доставлено двічі.
+
+## AsyncBot { #asyncbot }
+
+Те саме з обробниками, middleware й обробником помилок на `async def` та з `await`; `workers` — це задачі.
+
+```python
+import asyncio
+
+from tgforge import AsyncBot
+from tgforge.types import Message
+
+
+async def main() -> None:
+    async with AsyncBot(TOKEN) as bot:
+
+        @bot.on_message(commands="start")
+        async def start(message: Message) -> None:
+            await bot.reply_to(message, "Hi!")
+
+        @bot.on_message(content="photo")
+        async def photo(message: Message) -> None:
+            await bot.answer_to(message, "Nice photo", disable_notification=True)
+
+        await bot.run_polling(workers=8)
+
+
+asyncio.run(main())
+```
+
+## Вебхук { #webhook }
+
+`run_webhook(url)` обслуговує вебхук засобами стандартної бібліотеки й розрахований на роботу за зворотним проксі
+(nginx, Caddy), який завершує HTTPS: типово він слухає `127.0.0.1:8080`, викликає `setWebhook` з випадковим секретним
+токеном і типами оновлень, для яких є обробники, і відхиляє запити без цього секрету. `stop_webhook()` зупиняє його
+так само плавно, як і polling. В `AsyncBot` його викликають з `await`.
+
+```python
+bot.run_webhook("https://bot.example.com/telegram", port=8080)
+```
+
+З вебфреймворком перевірте заголовок із секретом і передайте тіло запиту в `process_update` (з `await` в `AsyncBot`),
+який запускає middleware, обробники й обробник помилок для цього оновлення:
+
+```python
+from tgforge.webhook import SECRET_TOKEN_HEADER, check_secret_token
+
+
+def telegram_view(headers: dict[str, str], body: bytes) -> int:
+    """The view of POST /telegram in your framework; returns the HTTP status."""
+    if not check_secret_token(headers.get(SECRET_TOKEN_HEADER), SECRET):
+        return 403
+    bot.process_update(body)
+    return 200
+```
+
+Вебхук встановлюють один раз: `bot.set_webhook(url, secret_token=SECRET)`.

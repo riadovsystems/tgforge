@@ -1,20 +1,18 @@
-# For AI agents
+# Для ШІ-агентів { #for-ai-agents }
 
-*Цю сторінку ще не перекладено українською, тож нижче — англійський оригінал.*
+Агент, який пише бота (або людина, що вперше бачить tgforge), має все потрібне офлайн, для встановленої версії:
 
-An agent writing a bot (or a person new to tgforge) has everything offline, for the installed version:
-
-- `python -m tgforge agents -o AGENTS.md` writes the guide for agents writing bots into a bot project
-  ([the guide](guide.md), `src/tgforge/AGENTS.md` in the package): the mental
-  model, a complete bot, the accepted patterns and what not to do. `python -m tgforge agents` prints it.
-- `python -m tgforge doc <name>` prints the signature, every parameter, an example and the Bot API docs link of a
-  method (`send_message`, also `sendMessage`), shortcut, bot member, decorator, type, enum, error or helper; a typo
-  gets the closest names.
-- [`llms.txt`](/llms.txt) is the index of the docs (llmstxt.org);
-  [`llms-full.txt`](/llms-full.txt) is the guide, this
-  README and the reference of every method, shortcut, type, error and convenience in one file.
-- [`examples/`](https://github.com/riadovsystems/tgforge/tree/main/examples) holds complete bots (commands and
-  keyboards, dialogs with state, `AsyncBot`, routers, albums and downloads, webhooks, broadcasts, inline mode), each
-  driven by a test with `MockBot` and type-checked by pyright strict in CI.
-- An error answer says what to do (`ChatNotFound`: "The chat_id is wrong, or the bot is not in that chat; …"), and a
-  misspelt member names the right one (`bot.sendMessage` → "did you mean bot.send_message?").
+- `python -m tgforge agents -o AGENTS.md` записує в проєкт бота посібник для агентів, які пишуть ботів
+  ([посібник](guide.md), `src/tgforge/AGENTS.md` у пакеті): модель роботи бібліотеки,
+  повний бот, прийняті патерни й те, чого робити не слід. `python -m tgforge agents` виводить його на екран.
+- `python -m tgforge doc <name>` виводить сигнатуру, кожен параметр, приклад і посилання на документацію Bot API для
+  методу (`send_message`, а також `sendMessage`), скорочення, члена бота, декоратора, типу, переліку, помилки чи
+  помічника; у разі опечатки пропонує найближчі імена.
+- [`llms.txt`](/llms.txt) — покажчик документації (llmstxt.org);
+  [`llms-full.txt`](/llms-full.txt) — посібник, цей README і довідник усіх методів,
+  скорочень, типів, помилок і зручностей в одному файлі.
+- [`examples/`](https://github.com/riadovsystems/tgforge/tree/main/examples) містить готових ботів (команди й
+  клавіатури, діалоги зі станом, `AsyncBot`, маршрутизатори, альбоми й завантаження файлів, вебхуки, розсилки,
+  inline-режим); кожного з них проганяє тест із `MockBot`, а pyright у режимі strict перевіряє їхні типи в CI.
+- Помилка у відповіді підказує, що робити (`ChatNotFound`: «The chat_id is wrong, or the bot is not in that chat; …»),
+  а в разі помилки в імені члена названо правильне ім'я (`bot.sendMessage` → «did you mean bot.send_message?»).

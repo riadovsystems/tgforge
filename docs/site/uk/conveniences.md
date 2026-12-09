@@ -1,17 +1,16 @@
-# Conveniences
+# Зручності { #conveniences }
 
-*Цю сторінку ще не перекладено українською, тож нижче — англійський оригінал.*
+Шар поверх Bot API, який ніколи його не перейменовує: згенеровані методи зберігають свої імена й параметри, а кожну
+автоматичну зручність можна вимкнути. Кожна працює так само в `AsyncBot`, з `await` там, де є виклик.
 
-A layer on top of the Bot API that never renames it: the generated methods keep their names and parameters, and every
-automatic convenience has an off switch. Each works the same on `AsyncBot`, awaited where the call is.
+## Параметри бота: типові значення, повтори, rate limit { #bot-options-defaults-retries-rate-limit }
 
-## Bot options: defaults, retries, rate limit
-
-Defaults given once to `Bot(...)` / `AsyncBot(...)` fill the parameter wherever a call leaves it out: `parse_mode`,
-`link_preview` (`False` turns link previews off; `link_preview_options=` for full control), `protect_content` and
-`disable_notification`. They reach the methods, the shortcuts and `bot.call(...)`, and the structures sent inside a
-call (the captions of a media group, the texts of inline results). An explicit value wins; `parse_mode=""` sends one
-call as plain text, and a call with `entities=` gets no default `parse_mode`.
+Типові значення, один раз передані в `Bot(...)` / `AsyncBot(...)`, підставляються в параметр скрізь, де виклик його
+пропускає: `parse_mode`, `link_preview` (`False` вимикає попередній перегляд посилань; `link_preview_options=` — для
+повного контролю), `protect_content` і `disable_notification`. Вони доходять до методів, скорочень і `bot.call(...)`,
+а також до структур, що надсилаються всередині виклику (підписів медіагрупи, текстів inline-результатів). Явне
+значення має перевагу; `parse_mode=""` надсилає один виклик як звичайний текст, а виклик з `entities=` не отримує
+типового `parse_mode`.
 
 ```python
 store_bot = Bot(TOKEN, parse_mode="HTML", link_preview=False, disable_notification=True, rate_limit=True)
@@ -19,19 +18,20 @@ store_bot.send_message("<b>Tea</b> is back in stock: https://example.com/tea", c
 store_bot.send_message("Write <b> for bold", chat_id=CHAT_ID, parse_mode="")  # this one is plain text
 ```
 
-A `429 Too Many Requests` answer means Telegram did not process the request, so the bot sends it again after exactly
-the `retry_after` it names, logging a warning: up to `flood_retries=3` times, and a `retry_after` above
-`max_retry_after=60` seconds is raised at once, so a handler never hangs for an hour. Nothing else is repeated: a
-`5xx` answer may come after Telegram executed the call, so it is raised (only a request that never left the bot is
-retried, `connect_retries=`).
+Відповідь `429 Too Many Requests` означає, що Telegram не обробив запит, тож бот надсилає його ще раз рівно через
+вказаний у ній `retry_after` і пише в лог попередження: щонайбільше `flood_retries=3` рази, а при `retry_after` понад
+`max_retry_after=60` секунд виняток кидається одразу, тож обробник ніколи не зависне на годину. Нічого іншого не
+повторюється: відповідь `5xx` може прийти вже після того, як Telegram виконав виклик, тому на неї кидається виняток
+(повторюється лише запит, який так і не залишив бота, `connect_retries=`).
 
-`rate_limit=True` (off by default) paces the calls that send a message into a chat before they leave: at most 1 per
-second per chat, 20 per minute per group or channel and 30 in any second across the bot. The limits are strict, never
-above Telegram's (no extra burst), and in-process: several processes of one bot do not coordinate. Most bots never
-need it; `bot.broadcast(...)` paces itself anyway.
+`rate_limit=True` (типово вимкнено) розподіляє в часі виклики, що надсилають повідомлення в чат, ще до відправлення:
+щонайбільше 1 на секунду на чат, 20 на хвилину на групу чи канал і 30 за будь-яку секунду на бота загалом. Обмеження
+суворі, ніколи не вищі за ліміти Telegram (без додаткових сплесків), і діють у межах процесу: кілька процесів одного
+бота між собою не узгоджуються. Більшості ботів це не потрібно; `bot.broadcast(...)` і так сам розподіляє свої
+виклики.
 
-Every option of `Bot(...)`; `AsyncBot(...)` takes the same ones (`client=` an `httpx.AsyncClient`, `transport=` an
-`httpx.AsyncBaseTransport`, `storage=` an `AsyncStorage` or a sync `Storage`):
+Усі параметри `Bot(...)`; `AsyncBot(...)` приймає ті самі (`client=` — `httpx.AsyncClient`, `transport=` —
+`httpx.AsyncBaseTransport`, `storage=` — `AsyncStorage` або синхронне `Storage`):
 
 | Option | Default | What it does |
 |---|---|---|
@@ -54,9 +54,9 @@ Every option of `Bot(...)`; `AsyncBot(...)` takes the same ones (`client=` an `h
 | `protect_content` | `None` | Default `protect_content` of every call. |
 | `disable_notification` | `None` | Default `disable_notification` of every call. |
 
-## Switching conveniences off
+## Як вимкнути зручності { #switching-conveniences-off }
 
-These automatic conveniences are on by default:
+Ці автоматичні зручності типово увімкнені:
 
 | Switch | Default | Off | What it does |
 |---|---|---|---|
@@ -65,18 +65,19 @@ These automatic conveniences are on by default:
 | `collect_albums` | `True` | `False` | Dispatch an album once, its parts in `context.album`. |
 | `flood_retries` | `3` | `0` | How many times a call refused with `TooManyRequests` is sent again (`0`: off). |
 
-With all of them off and no defaults, the bot sends exactly the requests the plain Bot API calls describe:
+Коли всі вони вимкнені й типових значень немає, бот надсилає саме ті запити, які описують звичайні виклики Bot API:
 
 ```python
 plain_bot = Bot(TOKEN, safe_edits=False, auto_answer_callbacks=False, collect_albums=False, flood_retries=0)
 ```
 
-## HTML
+## HTML { #html }
 
-`tgforge.utils.html` writes markup for `parse_mode="HTML"`: `bold`, `italic`, `underline`, `strikethrough`,
-`spoiler`, `code`, `pre`, `link`, `mention`, `blockquote`, `custom_emoji`, `escape` and `join`. Plain `str` arguments
-are escaped (a customer's `<name>` stays text), and the results are an `Html` string that is not escaped again, so
-helpers nest. `+` and f-strings give a plain `str`: combine with `html.join(...)`.
+`tgforge.utils.html` формує розмітку для `parse_mode="HTML"`: `bold`, `italic`, `underline`, `strikethrough`,
+`spoiler`, `code`, `pre`, `link`, `mention`, `blockquote`, `custom_emoji`, `escape` і `join`. Звичайні аргументи
+`str` екрануються (`<name>` клієнта лишається текстом), а результати — це рядок `Html`, який повторно не
+екранується, тож помічники можна вкладати один в одний. `+` і f-рядки дають звичайний `str`: поєднуйте через
+`html.join(...)`.
 
 ```python
 from tgforge.utils import html
@@ -86,14 +87,15 @@ receipt = html.join([html.bold("Order #17"), " for ", customer, "\n", html.link(
 bot.send_message(receipt, chat_id=CHAT_ID, parse_mode="HTML")
 ```
 
-## Long texts
+## Довгі тексти { #long-texts }
 
-`split=True` on `send_message`, on the `send_<media>` methods with a caption, and on `reply_to` / `answer_to` sends a
-text over 4096 characters (a caption over 1024) as several messages and returns the list of them. It cuts at a
-paragraph, else a sentence, else a word (marked with `...`), and in HTML closes the tags open at a cut and reopens them
-in the next part. The reply goes on the first message, `reply_markup` on the last; each part is one request, with the
-defaults, retries and rate limit. Plain text, HTML and `entities=` are split; Markdown is a `ValueError`. If a part
-fails, the parts before it stay sent.
+`split=True` у `send_message`, у методах `send_<media>` з підписом і в `reply_to` / `answer_to` надсилає текст
+довший за 4096 символів (підпис — довший за 1024) кількома повідомленнями й повертає їхній список. Текст розрізається
+по межі абзацу, інакше речення, інакше слова (з позначкою `...`), а в HTML теги, відкриті в місці розрізу, закриваються
+й знову відкриваються в наступній частині. Відповідь (reply) прив'язується до першого повідомлення, `reply_markup` —
+до останнього; кожна частина — окремий запит, з типовими значеннями, повторами й rate limit. Ділити можна звичайний
+текст, HTML і `entities=`; Markdown дає `ValueError`. Якщо частина не надіслалася, попередні частини так і лишаються
+надісланими.
 
 ```python
 TERMS = "\n\n".join(f"<b>{n}.</b> " + "Goods are delivered within two days of the order. " * 12 for n in range(1, 11))
@@ -105,13 +107,13 @@ def terms(message: Message) -> None:
     log.info("terms sent in %d messages", len(parts))
 ```
 
-## Keyboards and pagination
+## Клавіатури й пагінація { #keyboards-and-pagination }
 
-`tgforge.utils.keyboards` builds the generated keyboard types: `button(text, data=…)` (or `url=`, …: exactly one
-action; `data` over Telegram's 64 bytes is a `ValueError` naming the button), `inline_keyboard(buttons, columns=…)`
-and `reply_keyboard(buttons, columns=…, resize_keyboard=…)` from a flat list cut into rows or from rows as given.
-`pagination(page, pages, prefix=…)` is a row `«` `‹` `2/5` `›` `»` whose data `f"{prefix}{page}"` the `prefix=`
-filter reads back, and `page_of(items, page, per_page=…)` slices the items of a page (pages count from 1).
+`tgforge.utils.keyboards` будує згенеровані типи клавіатур: `button(text, data=…)` (або `url=`, …: рівно одна дія;
+`data` понад 64 байти, дозволені Telegram, дає `ValueError` з назвою кнопки), `inline_keyboard(buttons, columns=…)` і
+`reply_keyboard(buttons, columns=…, resize_keyboard=…)` з плаского списку, порізаного на рядки, або з готових рядків.
+`pagination(page, pages, prefix=…)` — це рядок `«` `‹` `2/5` `›` `»`, чиї дані `f"{prefix}{page}"` розбирає
+фільтр `prefix=`, а `page_of(items, page, per_page=…)` повертає елементи сторінки (сторінки нумеруються з 1).
 
 ```python
 from tgforge.types import CallbackQuery, InlineKeyboardMarkup
@@ -138,17 +140,18 @@ def ask_delivery(message: Message) -> None:
     bot.reply_to(message, "When should we deliver?", reply_markup=days)
 ```
 
-## Callback queries: auto-answer and safe edits
+## Callback query: автовідповідь і безпечне редагування { #callback-queries-auto-answer-and-safe-edits }
 
-Telegram shows a spinner on a pressed button until the bot answers the callback query. With
-`auto_answer_callbacks=True` (the default), when a handler matched the query and did not answer it, the bot sends an
-empty answer after the handler (and after the error handler, if it raised); a handler that answers itself, with a
-text or an alert, is left alone. A query no handler matches is not answered.
+Telegram показує індикатор завантаження на натиснутій кнопці, доки бот не відповість на callback query. З
+`auto_answer_callbacks=True` (типово), якщо обробник підійшов до запиту, але не відповів на нього, бот надсилає
+порожню відповідь після обробника (і після обробника помилок, якщо той кинув виняток); обробник, що відповідає сам,
+текстом чи сповіщенням (alert), лишається як є. На запит, до якого не підійшов жоден обробник, відповідь не
+надсилається.
 
-The edit shortcuts (`edit_text`, `edit_caption`, `edit_media`, `edit_reply_markup`) with `safe_edits=True` (the
-default) treat Telegram's "message is not modified" as success, which is what a button pressed twice gets.
-`edit_text(..., fallback="send")` sends the text as a new message when the message is gone or can no longer be edited.
-The generated `edit_message_*` methods are never changed.
+Скорочення для редагування (`edit_text`, `edit_caption`, `edit_media`, `edit_reply_markup`) із `safe_edits=True`
+(типово) вважають помилку Telegram «message is not modified» успіхом: саме таку помилку отримує кнопка, натиснута двічі.
+`edit_text(..., fallback="send")` надсилає текст новим повідомленням, якщо старого вже немає або його більше не можна
+редагувати. Згенеровані методи `edit_message_*` ніколи не змінюються.
 
 ```python
 @bot.on_callback_query(prefix="catalog:")
@@ -159,13 +162,14 @@ def turn_page(callback_query: CallbackQuery) -> None:
     # no answer_callback(...) here: the bot answers after the handler
 ```
 
-## Downloads
+## Завантаження файлів { #downloads }
 
-`bot.download(file)` returns the bytes of a received file: a `file_id`, a `File` or any object with a `file_id`
-(`PhotoSize`, `Document`, …). `save_to=` (a path or a binary file object) streams it there instead; a path is written
-to a temporary file beside it and moved into place when complete. A `429` answer to the download is waited out and
-the download started again, like any call (`flood_retries=`, `max_retry_after=`). The file URL contains the token, so
-it is built and used inside the bot only: never returned, logged or put in an exception.
+`bot.download(file)` повертає байти отриманого файлу: `file_id`, `File` або будь-якого об'єкта з `file_id`
+(`PhotoSize`, `Document`, …). `save_to=` (шлях або двійковий файловий об'єкт) натомість передає його туди потоком;
+якщо це шлях, файл спершу записується в тимчасовий файл поруч і переміщується на місце, коли завантаження завершено.
+Після відповіді `429` на завантаження бот чекає й починає завантаження знову, як і для будь-якого виклику
+(`flood_retries=`, `max_retry_after=`). URL файлу містить токен, тому він створюється й використовується лише
+всередині бота: ніколи не повертається, не пишеться в лог і не потрапляє у виняток.
 
 ```python
 from pathlib import Path
@@ -182,24 +186,24 @@ def save_photos(chat_id: int, photos: list[PhotoSize]) -> None:
     bot.send_message(f"Saved {len(photos)} photos", chat_id=chat_id)
 ```
 
-## Background work
+## Фонові задачі { #background-work }
 
-`bot.run_in_background(function, *args)` starts slow work (a download, a report, an external API) outside the update
-and returns at once: a `concurrent.futures.Future` on `Bot` (a plain `def`, in a thread of its own), an `asyncio.Task`
-on `AsyncBot` (an `async def`). The handler returns, its worker takes the next update and the user's state lock is
-released: on `AsyncBot` a handler that declares `context` holds that lock to its end, so long work there belongs here.
-The work gets no `context`; pass it what it needs. Its exception goes to the error handler with `update=None`.
-Stopping polling or the webhook, and `close_client()`, wait for it.
+`bot.run_in_background(function, *args)` запускає повільну роботу (завантаження, звіт, зовнішній API) поза
+оновленням і одразу повертає керування: в `Bot` — `concurrent.futures.Future` (звичайна `def`, в окремому потоці), в
+`AsyncBot` — `asyncio.Task` (`async def`). Обробник повертається, його воркер бере наступне оновлення, а блокування
+стану користувача звільняється: в `AsyncBot` обробник, що оголошує `context`, тримає це блокування до кінця, тож
+довгій роботі місце тут. Робота не отримує `context`; передайте їй те, що потрібно. Її виняток потрапляє до обробника
+помилок з `update=None`. Зупинка polling чи вебхука, а також `close_client()` чекають на неї.
 
-## Albums
+## Альбоми { #albums }
 
-With `collect_albums=True` (the default), the photos and videos a user sends together arrive as one update: the parts
-are held until 1 s after the last one (or the tenth), then `on_message` runs once, with the first part as `message`
-and every part, in order, in `context.album` (`[message]` for a message outside an album). A handler takes the album
-only when every part passes its filters (`content="photo"` and a video inside: the next handler is tried). The timer
-needs a long-lived process: with `process_update` in a short-lived event loop per request, a due album waits for the
-next update. Stopping polling or the webhook dispatches the albums held. Behind a load balancer, each process sees only
-its own parts of an album.
+З `collect_albums=True` (типово) фото й відео, які користувач надсилає разом, надходять одним оновленням: частини
+притримуються до 1 с після останньої (або до десятої), після чого `on_message` спрацьовує один раз — з першою
+частиною в `message` і всіма частинами по порядку в `context.album` (`[message]` для повідомлення поза альбомом).
+Обробник бере альбом, лише якщо кожна частина проходить його фільтри (`content="photo"`, а всередині відео — тоді
+пробується наступний обробник). Таймерові потрібен процес, що працює довго: з `process_update` у короткоживучому
+циклі подій на кожен запит альбом, якому вже час, чекає на наступне оновлення. Зупинка polling чи вебхука передає
+обробникам усі притримані альбоми. За балансувальником навантаження кожен процес бачить лише свої частини альбому.
 
 ```python
 @bot.on_message(content="photo")
@@ -210,11 +214,11 @@ def photos(message: Message, context: Context[Bot]) -> None:
     bot.run_in_background(save_photos, message.chat.id, biggest)
 ```
 
-## Deep links
+## Deep links { #deep-links }
 
-`bot.deep_link(payload)` is a `https://t.me/<bot username>?start=<payload>` link (`group=True`: add the bot to a
-group); the payload is 1-64 characters of `A-Z`, `a-z`, `0-9`, `_` and `-`. Whoever opens it sends `/start <payload>`,
-read back as `message.start_payload` (`None` for any other message).
+`bot.deep_link(payload)` — це посилання `https://t.me/<bot username>?start=<payload>` (`group=True` — додати бота до
+групи); payload — від 1 до 64 символів з `A-Z`, `a-z`, `0-9`, `_` і `-`. Хто його відкриє, той надішле
+`/start <payload>`, і payload можна прочитати як `message.start_payload` (`None` для будь-якого іншого повідомлення).
 
 ```python
 @bot.on_message(commands="invite")
@@ -230,16 +234,17 @@ def referrer(message: Message) -> int | None:
     return int(payload.removeprefix("ref_"))
 ```
 
-## Broadcasts
+## Розсилки { #broadcasts }
 
-`bot.broadcast(chat_ids, send)` calls `send(chat_id)` for each chat, one after another; `bot.broadcast(chat_ids,
-copy=message)` copies a prepared message (media and buttons kept) instead. It is paced by the rate limiter whatever
-`rate_limit=` says, waits out a `429` in full and retries that chat up to `flood_retries` times, and goes on past
-failures. The returned report lists `sent` and `blocked` chat ids (the bot was blocked, the user deleted, the bot
-kicked, the chat not found; with `copy=` a chat not found is a failure, since the source chat may be the one missing)
-and `failed` `(chat_id, error)` pairs: other API and network errors. Any other exception (a bug in `send`, Ctrl+C)
-stops it and propagates with the report so far as its `broadcast_report` attribute, so a second run can skip the
-chats in `error.broadcast_report.sent`. From a handler, start it with `bot.run_in_background(bot.broadcast, chat_ids, send)`.
+`bot.broadcast(chat_ids, send)` викликає `send(chat_id)` для кожного чату по черзі; `bot.broadcast(chat_ids,
+copy=message)` натомість копіює заздалегідь підготовлене повідомлення (з медіа й кнопками). Розсилку завжди
+розподіляє в часі обмежувач швидкості, хай що каже `rate_limit=`, на `429` вона чекає весь вказаний час, повторює для того чату до
+`flood_retries` разів і йде далі попри збої. Звіт, який вона повертає, містить списки `sent` і `blocked` з
+ідентифікаторами чатів (бота заблоковано, користувача видалено, бота вилучено з чату, чат не знайдено; з `copy=`
+ненайдений чат — це збій, бо бракувати може саме чату-джерела) і пари `failed` `(chat_id, error)`: інші помилки API
+й мережі. Будь-який інший виняток (баг у `send`, Ctrl+C) зупиняє розсилку й поширюється далі зі звітом на той момент в
+атрибуті `broadcast_report`, тож повторний запуск може пропустити чати з `error.broadcast_report.sent`. З обробника
+запускайте її через `bot.run_in_background(bot.broadcast, chat_ids, send)`.
 
 ```python
 def send_news(chat_id: int) -> None:
@@ -251,12 +256,13 @@ report = bot.broadcast(subscribers, send_news)
 log.info("news: %d sent, %d blocked, %d failed", len(report.sent), len(report.blocked), len(report.failed))
 ```
 
-## Throttling
+## Обмеження частоти { #throttling }
 
-`throttle=N` lets a handler run at most once per `N` seconds for each user in each chat. An update inside that window
-is dropped (no other handler is tried); the first one of each window goes to `@bot.on_throttled`, so the user hears
-"slow down" once, not for every message. Without an `on_throttled`, throttled updates are dropped silently and
-`run_polling` / `run_webhook` log a warning at start saying so. The windows are kept in the process.
+`throttle=N` дозволяє обробникові спрацьовувати щонайбільше раз на `N` секунд для кожного користувача в кожному
+чаті. Оновлення всередині цього вікна відкидається (інші обробники не пробуються); перше з кожного вікна потрапляє
+до `@bot.on_throttled`, тож користувач почує «не так швидко» один раз, а не на кожне повідомлення. Без
+`on_throttled` такі оновлення відкидаються мовчки, і `run_polling` / `run_webhook` під час запуску пишуть про це
+попередження в лог. Вікна зберігаються в процесі.
 
 ```python
 @bot.on_message(commands="report", throttle=30)
@@ -269,10 +275,10 @@ def slow_down(message: Message) -> None:
     bot.answer_to(message, "One report per 30 seconds, please")
 ```
 
-## On AsyncBot
+## В AsyncBot { #on-asyncbot }
 
-The same names, awaited where the call is (`download`, `deep_link`, `broadcast`, the sends); `run_in_background` takes
-an `async def` and is not awaited, and `send` of a broadcast is an `async def`.
+Ті самі імена, з `await` там, де є виклик (`download`, `deep_link`, `broadcast`, методи надсилання);
+`run_in_background` приймає `async def` і викликається без `await`, а `send` розсилки — це `async def`.
 
 ```python
 async def evening_news() -> None:
