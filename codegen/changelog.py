@@ -16,7 +16,7 @@ from typing import TypeVar
 import msgspec
 
 from codegen.generator import python_name
-from codegen.spec import ArrayOf, Field, Method, OneOf, Primitive, Spec, TypeDef, TypeName, TypeRef, decode
+from codegen.spec import ArrayOf, Field, Method, Primitive, Spec, TypeDef, TypeName, TypeRef, decode
 
 __all__ = ["main", "spec_diff", "type_text"]
 
@@ -29,9 +29,7 @@ def type_text(ref: TypeRef) -> str:
         return ref.name
     if isinstance(ref, ArrayOf):
         return f"Array of {type_text(ref.item)}"
-    if isinstance(ref, OneOf):
-        return " or ".join(type_text(option) for option in ref.options)
-    raise TypeError(f"not a type expression: {ref!r}")
+    return " or ".join(type_text(option) for option in ref.options)
 
 
 def _code(text: str) -> str:
