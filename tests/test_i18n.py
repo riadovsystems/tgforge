@@ -1,9 +1,10 @@
 """The translations of the docs site (DEC-142): ``docs/i18n/<lang>/<page>``, written by hand, checked offline.
 
-Each hand-written page (the README pages and the guide) may have a translation per language of
-:data:`codegen.site.LANGUAGES`. Its first line is the fingerprint of its English source (:func:`codegen.site.
-source_pages`: the page before link rewriting, the bodies of ``<!-- generated -->`` blocks left out), so a changed
-English sentence makes it stale and a regenerated block does not. Every heading carries an explicit anchor equal to
+Each hand-written page (the README pages and the guide) has a translation per language of
+:data:`codegen.site.LANGUAGES`; a missing one fails ``python -m codegen``. Its first line is the fingerprint of its
+English source (:func:`codegen.site.source_pages`: the page before link rewriting, the bodies of
+``<!-- generated -->`` blocks left out), so a changed English sentence makes it stale and a regenerated block does
+not. Every heading carries an explicit anchor equal to
 the English page's, in order (the engine's default slug drops Cyrillic), and every fenced code block is the English
 one, in order. ``python -m codegen`` places a translation at ``docs/site/<lang>/<page>`` with the English links and
 blocks (:func:`codegen.site.translated_pages`); nothing here calls a translation service or the network.
@@ -13,6 +14,8 @@ from __future__ import annotations
 
 import re
 import shutil
+import subprocess
+import sys
 from collections.abc import Callable
 from pathlib import Path
 
@@ -20,9 +23,9 @@ import pytest
 from codegen import site
 from codegen.llms import BLOB, GUIDE, README
 from codegen.site import (
-    FALLBACK_NOTES,
     I18N_DIR,
     LANGUAGES,
+    SITE_DIR,
     SiteError,
     anchors,
     fingerprint_line,
@@ -33,7 +36,7 @@ from codegen.site import (
     translation_body,
     translations,
 )
-from test_site import all_nav_problems, link_problems
+from test_site import _copy_for_the_command, all_nav_problems, link_problems, site_files
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -107,6 +110,19 @@ def translation(page: str, body: str, readme: str = README_TEXT, guide: str = GU
     return f"{fingerprint_line(page, source_pages(readme, guide)[page])}\n\n{body}"
 
 
+def every_translation(
+    chosen: dict[str, str] | None = None, readme: str = README_TEXT, guide: str = GUIDE_TEXT
+) -> dict[str, str]:
+    """A translation file of every hand-written page in every language: the English source as it is (what
+    ``--source`` writes, a well-formed translation), or the file given in ``chosen`` (``uk/testing.md`` → text)."""
+    files = {
+        f"{language}/{page}": translation(page, source, readme, guide)
+        for language in LANGUAGES
+        for page, source in source_pages(readme, guide).items()
+    }
+    return {**files, **(chosen or {})}
+
+
 _FENCE = re.compile(r"^\s*(```|~~~)")
 
 
@@ -155,13 +171,13 @@ def translation_problems(readme: str, guide: str, sources: dict[str, str]) -> li
 
 
 def test_the_committed_translations_follow_the_rules() -> None:
-    """Every file under ``docs/i18n/`` is a current, well-formed translation (none yet is fine)."""
+    """``docs/i18n/`` holds a current, well-formed translation of every hand-written page in every language, and
+    nothing else: a changed English page fails here until both translations and their fingerprints are updated."""
     readme = (ROOT / README).read_bytes().decode("utf-8")
     guide = (ROOT / GUIDE).read_bytes().decode("utf-8")
     sources = translations(ROOT)
-    assert {path.partition("/")[0] for path in sources} <= set(LANGUAGES)
+    assert set(sources) == {f"{language}/{page}" for language in LANGUAGES for page in source_pages(readme, guide)}
     assert translation_problems(readme, guide, sources) == []
-    assert set(FALLBACK_NOTES) == set(LANGUAGES)
 
 
 # --- The source and its fingerprint -----------------------------------------------------------------------------------
@@ -208,7 +224,7 @@ def test_a_changed_generated_block_keeps_a_translation_current() -> None:
     readme = README_TEXT.replace("the user blocked the bot.", "the user blocked the bot (403).")
     guide = GUIDE_TEXT.replace("A list.", "A longer list.")
     assert translation_problems(readme, guide, sources) == []
-    placed = translated_pages(readme, guide, sources, extra=EXTRA)
+    placed = translated_pages(readme, guide, every_translation(sources), extra=EXTRA)
     assert "the user blocked the bot (403)." in placed["uk/calling-the-api.md"]
     assert "A longer list." in placed["ru/guide.md"]
 
@@ -240,7 +256,7 @@ def test_anchor_and_code_rules(change: tuple[str, str], problem: str) -> None:
 
 
 def test_a_translation_is_placed_with_its_links_rewritten_and_its_block_filled() -> None:
-    sources = {"uk/calling-the-api.md": translation("calling-the-api.md", TRANSLATION)}
+    sources = every_translation({"uk/calling-the-api.md": translation("calling-the-api.md", TRANSLATION)})
     placed = translated_pages(README_TEXT, GUIDE_TEXT, sources, extra=EXTRA)
     assert placed["uk/calling-the-api.md"] == (
         "# Виклики API { #calling-the-api }\n\n"
@@ -251,20 +267,26 @@ def test_a_translation_is_placed_with_its_links_rewritten_and_its_block_filled()
     assert set(placed) == {
         f"{language}/{name}" for language in LANGUAGES for name in source_pages(README_TEXT, GUIDE_TEXT)
     }
-
-
-def test_a_page_with_no_translation_is_the_english_page_with_a_note() -> None:
-    placed = translated_pages(README_TEXT, GUIDE_TEXT, {}, extra=EXTRA)
     english = render_pages(README_TEXT, GUIDE_TEXT, extra=EXTRA)
-    for language in LANGUAGES:
-        title, _, rest = english["testing.md"].partition("\n")
-        assert placed[f"{language}/testing.md"] == f"{title}\n\n*{FALLBACK_NOTES[language]}*\n{rest}"
-    assert placed["uk/index.md"].startswith(
-        "# tgforge\n\n*Цю сторінку ще не перекладено українською, тож нижче — англійський оригінал.*\n\n"
-    )
     assert "[the types](/reference/types/#Message)" in placed["ru/calling-the-api.md"]  # English-only: site path
     assert "[the types](reference/types.md#Message)" in english["calling-the-api.md"]
     assert "[a call](calling-the-api.md#a-call)" in placed["ru/index.md"]  # a translated page: relative
+
+
+def test_a_missing_translation_fails() -> None:
+    """Every hand-written page is translated into every language (DEC-142): a missing one is an error naming every
+    missing file and the command that starts one, not an English page in its place."""
+    sources = every_translation()
+    del sources["uk/testing.md"], sources["ru/guide.md"]
+    with pytest.raises(SiteError) as error:
+        translated_pages(README_TEXT, GUIDE_TEXT, sources, extra=EXTRA)
+    assert str(error.value) == (
+        f"{I18N_DIR}/uk/testing.md, {I18N_DIR}/ru/guide.md: missing; every hand-written page is translated into "
+        "every language, by hand (DEC-142): start one with python -m codegen.site --source testing.md -o "
+        f"{I18N_DIR}/uk/testing.md"
+    )
+    with pytest.raises(SiteError, match="missing"):
+        translated_pages(README_TEXT, GUIDE_TEXT, {}, extra=EXTRA)
 
 
 @pytest.mark.parametrize(
@@ -279,7 +301,7 @@ def test_a_page_with_no_translation_is_the_english_page_with_a_note() -> None:
 )
 def test_a_malformed_translation_fails(path: str, text: str, message: str) -> None:
     with pytest.raises(SiteError, match=re.escape(message)) as error:
-        translated_pages(README_TEXT, GUIDE_TEXT, {path: text}, extra=EXTRA)
+        translated_pages(README_TEXT, GUIDE_TEXT, every_translation({path: text}), extra=EXTRA)
     assert str(error.value).startswith(f"{I18N_DIR}/{path}")
 
 
@@ -293,51 +315,93 @@ def test_a_malformed_translation_fails(path: str, text: str, message: str) -> No
     ids=["missing", "with-a-body", "other-name"],
 )
 def test_the_generated_blocks_must_be_the_english_ones_with_an_empty_body(body: str) -> None:
-    sources = {"uk/calling-the-api.md": translation("calling-the-api.md", body)}
+    sources = every_translation({"uk/calling-the-api.md": translation("calling-the-api.md", body)})
     with pytest.raises(SiteError, match="the generated blocks must be the English ones with an empty body: errors"):
         translated_pages(README_TEXT, GUIDE_TEXT, sources, extra=EXTRA)
 
 
 def test_a_translated_link_to_no_heading_fails() -> None:
     body = TRANSLATION.replace("(#testing)", "(#nowhere)")
-    sources = {"uk/calling-the-api.md": translation("calling-the-api.md", body)}
+    sources = every_translation({"uk/calling-the-api.md": translation("calling-the-api.md", body)})
     with pytest.raises(SiteError, match=r"docs/i18n/uk/calling-the-api\.md: .*#nowhere"):
         translated_pages(README_TEXT, GUIDE_TEXT, sources, extra=EXTRA)
 
 
-def test_main_places_the_translations(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """``python -m codegen.site`` reads ``docs/i18n/`` of the repository: a translation of the real README replaces
-    the fallback page, links checked over every language."""
-    readme = (ROOT / README).read_bytes().decode("utf-8")
-    guide = (ROOT / GUIDE).read_bytes().decode("utf-8")
-    english = source_pages(readme, guide)["versioning.md"]
-    assert english.startswith("# Versioning\n\n")
-    assert anchors(english) == ["versioning"]
-    body = english.replace("# Versioning\n", "# Версії { #versioning }\n", 1)
-    root = tmp_path / "repo"
-    for name in (README, GUIDE, "llms.txt", "llms-full.txt"):
-        (root / name).parent.mkdir(parents=True, exist_ok=True)
-        (root / name).write_bytes((ROOT / name).read_bytes())
-    for directory in ("examples", "spec"):
-        shutil.copytree(ROOT / directory, root / directory, ignore=shutil.ignore_patterns("__pycache__"))
-    (root / I18N_DIR / "uk").mkdir(parents=True)
-    (root / I18N_DIR / "uk" / "versioning.md").write_bytes(
-        f"{fingerprint_line('versioning.md', english)}\n\n{body}".encode()
-    )
-    monkeypatch.setattr(site, "ROOT", root)
-    assert site.main([]) == 0
-    files = {
+def _site_of(root: Path) -> dict[str, str]:
+    return {
         path.relative_to(root / site.SITE_DIR).as_posix(): path.read_bytes().decode("utf-8")
         for path in (root / site.SITE_DIR).rglob("*")
         if path.is_file()
     }
-    assert files == render(root)
-    assert FALLBACK_NOTES["uk"] not in files["uk/versioning.md"]
-    assert FALLBACK_NOTES["ru"] in files["ru/versioning.md"]
+
+
+def test_main_places_the_translations(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """``python -m codegen.site`` reads ``docs/i18n/`` of the repository and places every translation, links checked
+    over every language; with a translation missing it fails naming the files, and writes nothing."""
+    root = tmp_path / "repo"
+    for name in (README, GUIDE, "llms.txt", "llms-full.txt"):
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_bytes((ROOT / name).read_bytes())
+    for directory in ("examples", "spec", I18N_DIR):
+        shutil.copytree(ROOT / directory, root / directory, ignore=shutil.ignore_patterns("__pycache__"))
+    monkeypatch.setattr(site, "ROOT", root)
+    assert site.main([]) == 0
+    files = _site_of(root)
+    assert files == render(root) == render(ROOT)
+    assert files["uk/versioning.md"].startswith("# Версіонування { #versioning }\n")  # the translation
     assert anchors(files["uk/versioning.md"]) == anchors(files["versioning.md"])
     assert link_problems(files) == []
     assert all_nav_problems({name for name in files if name.endswith(".md")}) == []
-    assert translation_problems(readme, guide, translations(root)) == []
+    (root / I18N_DIR / "uk" / "versioning.md").unlink()
+    (root / I18N_DIR / "ru" / "guide.md").unlink()
+    assert site.main([]) == 1
+    assert (
+        f"error: {I18N_DIR}/uk/versioning.md, {I18N_DIR}/ru/guide.md: missing; every hand-written page is translated"
+        in capsys.readouterr().err
+    )
+    assert _site_of(root) == files
+
+
+def test_a_changed_readme_sentence_end_to_end(tmp_path: Path) -> None:
+    """End to end on a copy of the repository (DEC-142): a changed README sentence makes both translations of its
+    page stale until each is updated; then ``python -m codegen`` restores a deleted translated page, writes the
+    change, and the link checker is green over every language."""
+    root = _copy_for_the_command(tmp_path / "repo")
+    readme = (root / README).read_bytes().decode("utf-8")
+    guide = (root / GUIDE).read_bytes().decode("utf-8")
+    sentence = next(
+        line
+        for line in source_pages(readme, guide)["testing.md"].split("\n")
+        if line[:1].isalpha() and readme.count(line) == 1
+    )
+    changed = readme.replace(sentence, f"{sentence} Changed.")
+    (root / README).write_bytes(changed.encode())
+    sources = translations(root)
+    assert [problem.partition(":")[0] for problem in translation_problems(changed, guide, sources)] == [
+        "ru/testing.md",
+        "uk/testing.md",
+    ]
+    new_line = fingerprint_line("testing.md", source_pages(changed, guide)["testing.md"])
+    for language in LANGUAGES:  # the translator's update: the change translated, the first line renewed
+        path = root / I18N_DIR / language / "testing.md"
+        _, body = translation_body(f"{language}/testing.md", path.read_bytes().decode("utf-8"))
+        path.write_bytes(f"{new_line}\n\n{body}".encode())
+        remaining = translation_problems(changed, guide, translations(root))
+        assert [problem.partition(":")[0] for problem in remaining] == (["ru/testing.md"] if language == "uk" else [])
+    deleted = root / SITE_DIR / "uk" / "testing.md"
+    deleted.unlink()
+    result = subprocess.run(  # noqa: S603 - fixed arguments, the copied repository's codegen
+        [sys.executable, "-m", "codegen"], cwd=root, capture_output=True, text=True, check=False
+    )
+    assert result.returncode == 0, result.stderr
+    files = site_files(root)
+    assert deleted.is_file()
+    assert files == render(root)
+    assert f"{sentence} Changed." in files["testing.md"]
+    assert link_problems(files) == []
+    assert all_nav_problems({name for name in files if name.endswith(".md")}) == []
 
 
 def test_source_cli_prints_the_start_of_a_translation(capsysbinary: pytest.CaptureFixture[bytes]) -> None:

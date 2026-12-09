@@ -5562,10 +5562,9 @@ language into one output:
   heading, using the English owners since the anchors are equal; GitHub file links to site pages; `SITE_URL` links to
   relative ones); finally every relative link to a page the language does not have (the reference, the examples,
   `llms.txt`) becomes its site path (`english_link`: `/reference/types/#Message`, `/llms.txt`), relative links between
-  hand-written pages stay relative. A page with no translation is the English page, links done the same way, with the
-  language's note (`FALLBACK_NOTES`, italic, under the title; the only non-English text in the code, removed by the
-  closure) — so every language has every hand-written page from now on and its `nav` lists them in the English order
-  (labels translated with their pages).
+  hand-written pages stay relative. Until the closure, a page with no translation was the English page with a
+  one-line note in the language (`FALLBACK_NOTES`); the closure removed it (below), so every language has every
+  hand-written page, from its translation, and its `nav` lists them in the English order (labels translated).
 - **Rules** (`tests/test_i18n.py`, offline, no LLM or network): the fingerprint line equals the current one (else the
   failure names the page and the new line); every heading of a translation has an explicit anchor (`{ #anchor }`) and
   the anchors equal the English source's in order; every fenced code block (fences included) equals the English
@@ -5619,6 +5618,23 @@ the Ukrainian; prose quotes «…», dashes —, «ё» written everywhere it be
 - for the guide: mental model → модель работы; worker thread → рабочий поток; flood wait → flood-ограничение;
   error response → ответ Telegram с ошибкой, its text → сообщение об ошибке; bot member → атрибут бота;
   enum → перечисление; helper → помощник; payload of an update → содержимое обновления; short names → короткие имена.
+
+**Closure** (stage 9's last item). Every hand-written page has both translations, so the fallback is gone:
+`translated_pages` raises `SiteError` when a translation is missing, naming every missing file and the command that
+starts the first one (`python -m codegen.site --source <page> -o docs/i18n/<lang>/<page>`); `python -m codegen` then
+fails and writes nothing. A missing translation fails the step rather than only a test because nothing else could
+stand in for it: an English page under `/uk/` is what the fallback did, and a page left out would break the language's
+`nav` and the switcher. A stale one still fails only the test (`tests/test_i18n.py`), as above, so an English edit
+regenerates and the test names both translations to update. `codegen/site.py` now holds no non-English text; the
+exception to DEC-004 is `docs/i18n/` and the language configs' `nav` labels and palette toggle names, plus the flag's
+three labels in `docs/overrides/`. The rule for agents is in the root `AGENTS.md`: an agent who changes an English
+hand-written page (the README or the guide) updates both translations and their fingerprint lines in the same commit,
+by hand, never by code or CI; a new hand-written page (a new `##` section of the README) gets both translations
+before `python -m codegen` passes. Checked by an end-to-end test on a copy of the repository (`tests/test_i18n.py`):
+a changed README sentence makes both translations of its page stale until each is updated, then `python -m codegen`
+restores a deleted `docs/site/uk/` page and the link checker is green over every language. `docs/dev/DEPLOY.md`
+matches the build: its container command runs `scripts/deploy_site.py`, whose `BUILD_COMMAND` is the one build of
+every language (`uv run --group docs python scripts/build_site.py`, the `docs` job's command, equal by a test).
 
 **Build and deploy.** One build command covers every language (it replaces the single `zensical build --strict` of
 DEC-139 if several builds are needed); the `docs` job and `BUILD_COMMAND` of `scripts/deploy_site.py` run it, so the

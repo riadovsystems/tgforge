@@ -3,7 +3,8 @@
 **Telegram Bot API for Python — the whole API, fully typed, updated the day Telegram ships a new version.**
 
 **Documentation:** [tgforge.riadov.app](index.md): the guide, a page per topic, the reference of
-every name and the examples.
+every name and the examples; the guide and the topic pages are also in Ukrainian and Russian (the language menu in
+the site's header).
 
 > ⚠️ Early development, not released yet (PyPI holds a placeholder). What works now: every Bot API method and type,
 > generated from the docs, on a sync `Bot` and an async `AsyncBot`, file uploads, typed errors, shortcuts such as

@@ -25,7 +25,16 @@ the package and printed by `python -m tgforge agents` (DEC-117).
   theme override `docs/overrides/` and the translations `docs/i18n/<lang>/<page>` (each starting with the fingerprint
   line of its English source, written by `uv run --group dev python -m codegen.site --source <page> -o <path>`, not
   a shell redirect, which in PowerShell adds a BOM or writes UTF-16) are hand-written; a new page must be listed in
-  its language's `nav`. Check a site change with the one strict build of every language, `uv run --group docs python scripts/build_site.py` (into `build/site/`, ignored by git).
+  its language's `nav`. Check a site change with the one strict build of every language,
+  `uv run --group docs python scripts/build_site.py` (into `build/site/`, ignored by git).
+- Translations (DEC-142): changing an English hand-written page (the README, the guide `src/tgforge/AGENTS.md`)
+  means updating both translations, `docs/i18n/uk/<page>` and `docs/i18n/ru/<page>`, and their fingerprint lines in
+  the same commit: translate the change by hand (never machine-translated by code or CI), then take the new first
+  line from `uv run --group dev python -m codegen.site --source <page> -o <scratch file>`; `tests/test_i18n.py` fails
+  on a stale fingerprint and names the new line. A new hand-written page (a new `##` section of the README) gets both
+  translations, started with `--source <page> -o docs/i18n/<lang>/<page>`, and its `nav` entry in every language
+  config; `python -m codegen` fails while one is missing. Only a regenerated `<!-- generated -->` block never needs a
+  translation update.
 - The site is deployed by the maintainer only, by hand on his VPS with `scripts/deploy_site.py` (`docs/dev/DEPLOY.md`,
   DEC-138). Agents may change and test the script offline, never run it against the VPS, and never deploy.
 - Public names follow the Bot API docs in snake_case (ROADMAP, "API rules"). Do not invent synonyms.
@@ -34,5 +43,6 @@ the package and printed by `python -m tgforge agents` (DEC-117).
 - Before committing: `uv run --group dev ruff check --fix .`, `uv run --group dev ruff format .`,
   `uv run --group dev pytest -q` — all green.
 - Mark the item done in `docs/dev/BACKLOG.md`; record non-obvious choices in `docs/dev/DECISIONS.md`.
-- English everywhere in the repository (DEC-004).
+- English everywhere in the repository (DEC-004), except `docs/i18n/`, the one place not in English (with the
+  translated labels of the language configs and of the flag in `docs/overrides/`; DEC-142).
 - Never publish releases or push tags; releases are made by the maintainer.

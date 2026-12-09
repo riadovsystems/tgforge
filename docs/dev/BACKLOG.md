@@ -776,7 +776,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     with public imports only: a bot written in the guide's style tested with `MockBot` and `AsyncMockBot` (`/start`, a
     keyboard, a callback, a dialog step, a named error from `set_error` reaching `on_error`), the same file pyright
     clean. Verified by the tests, pyright clean, and `git status` clean after `python -m codegen`. (DEC-135)
-- [ ] Stage 9 — docs site (DEC-136 … DEC-139, DEC-142; ROADMAP stage 9; nothing is published by an agent: deploys are the
+- [x] Stage 9 — docs site (DEC-136 … DEC-139, DEC-142; ROADMAP stage 9; nothing is published by an agent: deploys are the
   maintainer's, by hand).
   - [x] Download flood retry and `MockBot.set_file` (maintainer decisions of 2026-12-08, DEC-136): `bot.download` on
     `Bot` and `AsyncBot` honours the global flood handling of API calls: a 429 answer to the file GET is waited out
@@ -954,7 +954,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     override has no `http(s)://`, `url(` or `@import` to anything but `data:`; it has the label, the
     `prefers-reduced-motion` rule and both colours; every language config uses it) and the `docs` job (the flag and its
     label in `index.html` of every language; the strict build green); screenshots in light and dark in the report.
-  - [ ] Stage closure for the translations (DEC-142): the fallback note removed from `codegen/site.py` and a missing
+  - [x] Stage closure for the translations (DEC-142): the fallback note removed from `codegen/site.py` and a missing
     translation of a hand-written page made a test failure; the root `AGENTS.md` Rules: changing an English
     hand-written page (README, guide) means updating both translations and their fingerprints in the same commit (the
     test fails otherwise; never machine-translated by code or CI), a new hand-written page gets both translations,

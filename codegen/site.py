@@ -32,8 +32,8 @@ The site is also in Ukrainian and Russian (DEC-142): each translated language :d
 pages (the README pages and the guide) are translated: a translation is ``docs/i18n/<lang>/<page>``, written by hand,
 starting with the fingerprint line of its English source (:func:`source_pages`, :func:`fingerprint_line`) and keeping
 the English ``<!-- generated -->`` markers with an empty body, which :func:`translated_pages` fills with the English
-block. A page with no translation yet is the English page with a one-line note in the language
-(:data:`FALLBACK_NOTES`). A translated page gets the same link rewriting as English and links an English-only page by
+block. Every hand-written page has a translation in every language: a missing one is an error naming the file and
+the command that starts it. A translated page gets the same link rewriting as English and links an English-only page by
 its path on the site (:func:`english_link`, ``/llms.txt`` or ``/reference/types/#Message``), the one form the strict
 build of a language accepts for a page outside its ``docs_dir``. ``python -m codegen.site --source PAGE -o PATH``
 writes a page's English source with its fingerprint line (UTF-8, no BOM; without ``-o`` it prints them): the start
@@ -83,7 +83,6 @@ if TYPE_CHECKING:
     from tgforge.__main__ import _Entry
 
 __all__ = [
-    "FALLBACK_NOTES",
     "I18N_DIR",
     "LANGUAGES",
     "LLMS_FILES",
@@ -141,13 +140,6 @@ keep a copy (stdlib scripts that cannot import this), checked equal by tests."""
 I18N_DIR = "docs/i18n"
 """The translations, relative to the repository root: ``docs/i18n/<lang>/<page>``, one file per hand-written page and
 language, written by hand (DEC-142); :func:`translated_pages` places them under ``docs/site/<lang>/``."""
-
-FALLBACK_NOTES = {
-    "uk": "Цю сторінку ще не перекладено українською, тож нижче — англійський оригінал.",
-    "ru": "Эта страница ещё не переведена на русский, поэтому ниже — английский оригинал.",
-}
-"""The one-line note of each language above the English text of a hand-written page with no translation yet
-(DEC-142), the only non-English text in the code; the stage closure removes it once every page is translated."""
 
 FILE_PAGES = {
     f"{BLOB}/{GUIDE}": GUIDE_PAGE,
@@ -497,12 +489,6 @@ def _filled(path: str, translation: str, english: str) -> str:
     return _BLOCK.sub(lambda _: next(filled)[0], translation)
 
 
-def _with_note(text: str, note: str) -> str:
-    """An English page with a one-line note under its title (the first line)."""
-    title, _, rest = text.partition("\n")
-    return f"{title}\n\n*{note}*\n{rest}"
-
-
 def _localised(page: str, text: str, translated: set[str]) -> str:
     """``text`` of a translated ``page`` with each relative link to a page the language does not have (the
     reference, the examples, ``llms.txt``) pointing to the English one by its site path (:func:`english_link`)."""
@@ -523,9 +509,10 @@ def translated_pages(
     """Page path → text of every hand-written page in every language of :data:`LANGUAGES` (``uk/testing.md``).
 
     ``sources``: the translations (:func:`translations`, ``uk/testing.md`` → the file). A translation is placed
-    without its fingerprint line, its generated blocks filled with the English ones and the marker lines dropped; a
-    page with no translation is the English page with the language's note (:data:`FALLBACK_NOTES`). Both get the
-    links of the English page (:func:`render_pages`), English-only pages by their site path (:func:`_localised`).
+    without its fingerprint line, its generated blocks filled with the English ones and the marker lines dropped,
+    with the links of the English page (:func:`render_pages`), English-only pages by their site path
+    (:func:`_localised`). Every hand-written page must have a translation in every language (DEC-142): a missing one
+    is an error naming the files and ``--source PAGE -o PATH``, the way to start one.
     """
     hand_written = _hand_written(readme, guide)
     english = {name: without_markers(text) for name, text in hand_written.items()}
@@ -536,14 +523,19 @@ def translated_pages(
     if stray:
         languages, names = ", ".join(LANGUAGES), ", ".join(english)
         raise SiteError(f"{I18N_DIR}/{stray[0]}: a translation is <language>/<page>, of {languages} and {names}")
+    missing = [path for language in LANGUAGES for name in english if (path := f"{language}/{name}") not in sources]
+    if missing:
+        files = ", ".join(f"{I18N_DIR}/{path}" for path in missing)
+        page = missing[0].partition("/")[2]
+        raise SiteError(
+            f"{files}: missing; every hand-written page is translated into every language, by hand (DEC-142): start "
+            f"one with python -m codegen.site --source {page} -o {I18N_DIR}/{missing[0]}"
+        )
     pages: dict[str, str] = {}
     for language in LANGUAGES:
         for name, text in hand_written.items():
             path = f"{language}/{name}"
-            if path in sources:
-                body = without_markers(_filled(path, translation_body(path, sources[path])[1], text))
-            else:
-                body = _with_note(english[name], FALLBACK_NOTES[language])
+            body = without_markers(_filled(path, translation_body(path, sources[path])[1], text))
             try:
                 pages[path] = _localised(name, rewrite(name, body), set(english))
             except SiteError as error:

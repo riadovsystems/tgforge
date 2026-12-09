@@ -39,7 +39,6 @@ from codegen.overrides import load as load_overrides
 from codegen.rest import markdown, prose
 from codegen.site import (
     EXAMPLES_DIR,
-    FALLBACK_NOTES,
     I18N_DIR,
     LANGUAGES,
     LLMS_FILES,
@@ -48,6 +47,7 @@ from codegen.site import (
     SiteError,
     anchors,
     example_pages,
+    fingerprint_line,
     llms_files,
     map_links,
     page_name,
@@ -55,6 +55,7 @@ from codegen.site import (
     render,
     render_pages,
     slugify,
+    source_pages,
     translated_pages,
     write,
 )
@@ -453,6 +454,23 @@ def _fixture_repository(root: Path, readme: str) -> None:
     (root / "examples" / "echo.py").write_bytes(FIXTURE_EXAMPLE.encode())
     for name in LLMS_FILES:
         (root / name).write_bytes(f"# {name}\n".encode())
+    for path, text in fixture_translations(readme).items():
+        (root / I18N_DIR / path).parent.mkdir(parents=True, exist_ok=True)
+        (root / I18N_DIR / path).write_bytes(text.encode())
+
+
+def fixture_translations(readme: str = FIXTURE_README) -> dict[str, str]:
+    """A translation file of every hand-written page of ``readme`` and the fixture guide in every language: the
+    English source with its fingerprint line, what ``--source`` writes (none for a README the site cannot split)."""
+    try:
+        sources = source_pages(readme, FIXTURE_GUIDE)
+    except SiteError:
+        return {}
+    return {
+        f"{language}/{page}": f"{fingerprint_line(page, source)}\n\n{source}"
+        for language in LANGUAGES
+        for page, source in sources.items()
+    }
 
 
 FIXTURE_EXAMPLE = '"""Echo bot: sends every text back.\n\nRun it:\n\n    python examples/echo.py\n"""\n\nprint("hi")\n'
@@ -471,7 +489,7 @@ def test_main_writes_the_pages(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
         "llms.txt": "# llms.txt\n",
         "llms-full.txt": "# llms-full.txt\n",
     }
-    translated = translated_pages(FIXTURE_README, FIXTURE_GUIDE, {}, extra=frozenset(others))
+    translated = translated_pages(FIXTURE_README, FIXTURE_GUIDE, fixture_translations(), extra=frozenset(others))
     assert site_files(tmp_path) == {**pages, **others, **translated}
     assert set(translated) == {f"{language}/{name}" for language in LANGUAGES for name in pages}
     assert set(example_pages(tmp_path)) == {"examples/index.md", "examples/echo.md"}
@@ -931,25 +949,18 @@ def test_nav_lists_every_page_once() -> None:
 
 
 def test_every_language_has_every_hand_written_page() -> None:
-    """Each language has the README pages and the guide, and only those (DEC-142); a page with no translation in
-    ``docs/i18n/`` is the English page with the language's note under its title."""
+    """Each language has the README pages and the guide, and only those (DEC-142), each from its translation in
+    ``docs/i18n/`` (a missing one fails the step, ``tests/test_i18n.py``): no page of a language is English."""
     pages = render(ROOT)
     hand_written = set(readme_pages())  # with the guide
     assert LANGUAGES == ("uk", "ru")
     assert {name for name in pages if name.split("/", 1)[0] in LANGUAGES} == {
         f"{language}/{name}" for language in LANGUAGES for name in hand_written
     }
-    sources = site.translations(ROOT)
+    assert set(site.translations(ROOT)) == {f"{language}/{name}" for language in LANGUAGES for name in hand_written}
     for language in LANGUAGES:
         for name in hand_written:
-            if f"{language}/{name}" not in sources:
-                title, _, rest = pages[name].partition("\n")
-                noted = f"{title}\n\n*{FALLBACK_NOTES[language]}*\n{rest}"
-                assert pages[f"{language}/{name}"] == site._localised(name, noted, hand_written), name
-    if not sources:
-        assert pages["uk/index.md"].startswith(
-            "# tgforge\n\n*Цю сторінку ще не перекладено українською, тож нижче — англійський оригінал.*\n\n"
-        )
+            assert pages[f"{language}/{name}"].partition("\n")[0] != pages[name].partition("\n")[0], (language, name)
     assert "](llms.txt)" in pages["for-ai-agents.md"]
     assert "](/llms.txt)" in pages["uk/for-ai-agents.md"]  # an English-only file by its site path
     assert site.english_link("index.md") == "/"
@@ -1479,7 +1490,7 @@ def _copy_for_the_command(destination: Path) -> Path:
         "src",
         "examples",
         SITE_DIR,
-        *([I18N_DIR] if (ROOT / I18N_DIR).is_dir() else []),
+        I18N_DIR,
     ):
         shutil.copytree(ROOT / directory, destination / directory, ignore=ignore)
     for name in ("README.md", "llms.txt", "llms-full.txt", "mkdocs.yml"):
