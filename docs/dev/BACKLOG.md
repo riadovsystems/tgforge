@@ -973,8 +973,133 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     engine, the site build, and a grep of `docs/i18n/` finding no «маршрутизатор», «обмежувач швидкості», download
     «завантаж…», «помічник» or «помощник».
 - [ ] Stage 10 — auto-update and first generated release.
-  - [ ] Split stage 10 into items: read ROADMAP, DECISIONS and the code of the previous stages; replace this
-    line with items (one focused change with tests each, ending in "Verified by …"), like stage 1 and 2.
+  - [x] Split stage 10 into items: maintainer decisions of 2026-12-09 recorded in DEC-143.
+  - [ ] Spec diff as changelog text (DEC-143): `codegen/changelog.py`, `python -m codegen.changelog diff --old <spec>
+    --new <spec> [-o FILE]` (bytes in, UTF-8 Markdown with LF out, like DEC-011), on a pure function over two
+    `codegen.spec.Spec` values. One line per change, docs names in code spans, docs order, in fixed sections: the
+    version line (`Bot API 10.5 → 10.6 (2027-01-15)`, or "docs revised, Bot API 10.5" when the version and date are
+    the same); added / removed methods (with the Python name, `sendX` → `bot.send_x`); changed methods (parameter
+    added or removed, required flag, parameter type, return type); added / removed types; changed types (field added
+    or removed, optional ↔ required, field type, union members, discriminator, `Field.values` added or removed); one
+    last line naming the methods and types whose descriptions changed, without the text. No change → an empty
+    output and exit 0. Verified by table tests on small inline specs (one per kind of change), the committed spec
+    against itself empty, a copy of the committed spec with one added method and one added `Message` field giving an
+    exact expected text, a version-only change, and the same bytes on a second run.
+  - [ ] `CHANGELOG.md` and release notes from it (DEC-143): a root `CHANGELOG.md` (an `## Unreleased` section, then
+    `## 0.0.1 — 2026-12-07`, the placeholder), the one source of the auto PR's changes, the GitHub Release notes and
+    the file. In `codegen/changelog.py`: `add_unreleased(changelog, block)` (a block appended under `## Unreleased`,
+    used by the update item), `python -m codegen.changelog notes VERSION` (prints the section body; a missing or
+    empty section, or a version whose `X.Y` is not the version of `spec/bot_api.json` (DEC-002; `0.0.x` exempt), is
+    an error) and `python -m codegen.changelog release VERSION [--date D]` (checks DEC-002 numbering: `X.Y` equal to
+    the spec version, `Z` = 0 for a new `X.Y`, else the previous `Z` + 1 from the file; `## Unreleased` not empty;
+    renames it to `## VERSION — DATE`, opens a new empty `## Unreleased`, sets `project.version` in `pyproject.toml`
+    by an exact one-line replacement, and prints the `uv lock` to run next). `CHANGELOG.md` in the sdist `include`
+    and a `Changelog` entry in `project.urls`. Verified by tests: `add_unreleased` on an empty and a filled
+    `Unreleased`; `notes` on fixture files (section body exact, missing section, wrong `X.Y`); `release` on a copy of
+    `pyproject.toml` and a fixture changelog (`10.5.0` first, then `10.5.1`, `10.6.0` after a spec bump, `10.5.2`
+    with an empty `Unreleased` refused, a skipped `Z` refused); the sdist list test of `tests/test_site.py` updated.
+  - [ ] Local update step (DEC-143): `codegen/update.py`, `python -m codegen.update [--html FILE] [--body FILE]`, the
+    whole local part of the daily job: fetch the docs page with `codegen.fetch_docs` to a temporary file (or take
+    `--html`), parse it with `codegen.parser`; a `DocsParseError` → outcome `parser-failed`, the error written to the
+    body file, nothing in the repository changed; a spec equal to `spec/bot_api.json` byte for byte → `unchanged`,
+    nothing changed (a page that changed without changing the spec is not committed); otherwise `changed`: the page
+    written to `tests/fixtures/bot_api.html`, the spec to `spec/bot_api.json`, `python -m codegen` run, the diff of
+    the previous item (committed spec → new spec) added to `CHANGELOG.md` with `add_unreleased` under a
+    `### Bot API changes` heading, and the body file written (a title line `Bot API X.Y: <n> changes`, the same
+    block byte for byte, a placeholder for the checks). The outcome and the version go to `$GITHUB_OUTPUT` when it is
+    set, else to stdout; a network failure of the fetch exits non-zero (the scheduled run fails and GitHub notifies),
+    distinct from `parser-failed`. The DEC-012 reference fixture is never touched. The codegen run is injected, so
+    the tests stay fast. Verified by offline tests on a temporary copy of the files it touches: the recorded fixture →
+    `unchanged` with no file changed; the fixture with one added method section → `changed`, fixture and spec
+    written, the codegen hook called once, `CHANGELOG.md` and the body holding the identical block; a page without
+    `dev_page_content` → `parser-failed` with the parser's message and no file changed; `$GITHUB_OUTPUT` lines; no
+    network (`tests/test_no_network.py` guard).
+  - [ ] GitHub side of the update (DEC-143): `scripts/update_pr.py` (stdlib, pyright strict), every `git` / `gh` call
+    through one injected runner. `changed`: commit as `github-actions[bot]` on the fixed branch `auto/bot-api-update`
+    rebuilt from `main`, force-pushed only when the remote branch is absent or all its commits since `main` are the
+    bot's; otherwise (someone is working on the PR) it only comments on the PR that a newer docs change exists and
+    pushes nothing; then opens the PR (label `bot-api-update`, draft when any check failed) or edits the title and
+    body of the open one. `parser-failed`: one open issue with label `bot-api-parser` (created, or commented with the
+    new error and the run link). `unchanged` with that issue open: a comment and the issue closed. Labels created
+    idempotently (`gh label create --force`). Branch name and labels are module constants. Verified by tests with a
+    fake runner recording the calls (new PR, existing PR edited, draft on a failed check, issue created / commented /
+    closed, nothing done on `unchanged` without an issue) and with a temporary bare repo as `origin` (a bot-only
+    branch force-pushed; a branch with a commit by another author left alone and only commented on).
+  - [ ] The daily workflow and pinned actions (DEC-143): `.github/workflows/update.yml`, `on: schedule` (daily, an
+    off-the-hour minute) and `workflow_dispatch` only; `if: github.repository == 'riadovsystems/tgforge'`;
+    top-level `permissions: {}`, the one job `contents: write`, `pull-requests: write`, `issues: write`,
+    `actions: write`; a `concurrency` group, not cancelling; `GH_TOKEN: ${{ github.token }}`, no other secret. Steps: checkout,
+    setup-uv, `python -m codegen.update`; when `changed`: `ruff format --check`, pytest, pyright and the site build
+    (`uv run --group docs python scripts/build_site.py`), each `continue-on-error` with its outcome passed on as an
+    environment variable; then `scripts/update_pr.py`, which after pushing the branch dispatches `ci.yml` on it
+    (`gh workflow run ci.yml --ref auto/bot-api-update`, the default token, so the PR shows the real CI). No `${{ … }}` expression from an event or step output inside
+    a `run:` script (passed through `env:`). Every `uses:` of `ci.yml`, `release.yml` and `update.yml` pinned to a
+    full commit SHA with a `# vX.Y.Z` comment. `ci.yml` gains `workflow_dispatch`, because a PR opened with the
+    default token triggers no `pull_request` run. Verified by `tests/test_workflows.py` (pyyaml, offline): the
+    triggers (`ci.yml` has `workflow_dispatch`), the `if`, the permissions of every workflow and job (`actions:
+    write` only in `update.yml`),
+    no `pull_request_target` / `workflow_run`, no secret but `github.token`, every `uses:` a 40-hex SHA with a
+    version comment, no `${{` inside `run:` of `update.yml`, the module and script names in `run:` existing, the site
+    build equal to `BUILD_COMMAND` of `scripts/deploy_site.py`, the branch and labels equal to `scripts/update_pr.py`;
+    and by the fake-runner tests of `scripts/update_pr.py` extended: after a push, one `gh workflow run ci.yml --ref
+    auto/bot-api-update` call; none when nothing was pushed.
+  - [ ] Release workflow: GitHub Release and checks (DEC-002, DEC-143): the `build` job of `release.yml` also runs
+    `python -m codegen.changelog notes "$GITHUB_REF_NAME"` (the tag through `env`, not `${{ }}`) into `notes.md`
+    (so a tag without a `CHANGELOG.md` section or with the wrong `X.Y` fails before publishing) and `twine check
+    --strict dist/*` (twine pinned, run with `uvx`), and uploads `notes.md` with `dist/`; `publish` unchanged (Trusted
+    Publishing, environment `pypi`, `id-token: write` only there); a third job `github-release` after `publish`, the
+    only one with `contents: write`, runs `gh release create "$GITHUB_REF_NAME" --verify-tag --notes-file notes.md
+    dist/*`. Verified by `tests/test_workflows.py`: the job order `build` → `publish` → `github-release`, each job's
+    permissions, the `notes` command matching the CLI of `codegen.changelog`, the tag never inside `${{ }}` in `run:`,
+    and the pinned `uses:`.
+  - [ ] Maintainer runbook `docs/dev/UPDATING.md` (DEC-143): what the daily job does and its outcomes; the one-time
+    GitHub setting ("Allow GitHub Actions to create and approve pull requests"; default workflow permissions stay
+    read); keeping the schedule alive: GitHub disables scheduled workflows in a public repository after 60 days
+    without activity (how it shows: the job's last run in the Actions tab and GitHub's notice e-mail; re-enable with
+    "Enable workflow" there or `gh workflow enable update.yml`; the job does not keep itself alive, which would need
+    commits or another token); the ready-to-paste prompt for Claude Desktop (the Code tab, the same Claude Code agent),
+    used when the auto PR appears: check out `auto/bot-api-update`, read the PR body and the CI run the job started
+    (rerun with `gh workflow run ci.yml --ref auto/bot-api-update` after local commits are pushed), review the
+    generated diff;
+    per new method or type decide on hand-written examples (`spec/overrides.yaml`), shortcuts and conveniences, error
+    hints, guide / README text; keep translations in sync (the root `AGENTS.md` rule, `python -m codegen.site --source
+    … -o …`); refresh the DEC-012 reference if it exists for the new version, else report it; the full checks (ruff,
+    pytest, pyright, `python -m codegen` without diff, the site build); then the gates. A table of who does what:
+    Claude alone: review, local edits and commits on the branch, the checks, drafting `CHANGELOG.md` lines;
+    maintainer's OK: every push, marking ready and merging (squash), the release commit (`python -m codegen.changelog
+    release X.Y.Z` + `uv lock`), the tag `vX.Y.Z` and its push (publishes to PyPI and creates the GitHub Release),
+    the site deploy after the release run is green (`ssh vps`, DEPLOY.md's container command with no `ARGS`, the
+    newest tag, DEC-138). A parser-issue section (fix the parser against the recorded page, the issue closes itself on
+    the next good run). The root `AGENTS.md` points to it in one line. Verified by `tests/test_updating_doc.py`: every
+    module, subcommand, script and workflow named in the runbook exists, the branch and labels equal the script
+    constants, the deploy command equal to DEPLOY.md's, the prompt block present and naming every gate, the 60-day
+    section present with `gh workflow enable update.yml`.
+  - [ ] First generated release `X.Y.0` prepared, not published (DEC-002, DEC-143): `X.Y` is the spec version at the
+    time (10.5 today). `python -m codegen.changelog release X.Y.0` + `uv lock` on a hand-written `Unreleased` (the
+    first generated release: the whole Bot API X.Y, dispatcher, state, conveniences, testing, the docs site);
+    classifier `Development Status :: 3 - Alpha`; `project.urls` `Documentation` = `SITE_URL`; the README as PyPI
+    shows it: no relative link, and its in-page anchors (`#testing`, `#for-ai-agents`, which PyPI does not resolve)
+    pointing to the site pages, with both translations updated (root `AGENTS.md` rule). A dry run: `uv build`, then
+    `twine check --strict` on the sdist and wheel (run by hand, output in the report). A "First release" checklist
+    in `docs/dev/UPDATING.md`: the PyPI Trusted Publisher (owner, repo, `release.yml`, environment `pypi`) and the
+    GitHub environment still match; push `main`; tag `vX.Y.0` and push it; the release run green; the PyPI page and
+    the GitHub Release notes checked; `pip install tgforge==X.Y.0` in a fresh venv printing `BOT_API_VERSION`; then
+    the site deploy with no `ARGS`. The tag and the upload are the maintainer's; agents never tag or publish.
+    Verified by tests: the built wheel's `METADATA` (version, `Description-Content-Type: text/markdown`, the
+    description equal to the README, the project URLs, `Requires-Python`, `Requires-Dist`) from an offline `uv build`;
+    `project.version` equal in `pyproject.toml`, `uv.lock` and the newest `CHANGELOG.md` section, its `X.Y` equal to
+    `BOT_API_VERSION`; `notes X.Y.0` non-empty; every README link absolute; `tests/test_i18n.py` green.
+  - [ ] Stage closure: README ("Not there yet" without the auto-update) with both translations and fingerprints
+    updated; ROADMAP "Updates and releases" (DEC-143: the draft PR on failing checks, `CHANGELOG.md` as the one
+    source, the runbook) and layout lines (`codegen/changelog.py`, `codegen/update.py`, `scripts/update_pr.py`,
+    `update.yml`, `CHANGELOG.md`, `docs/dev/UPDATING.md`) checked against the code; `docs/dev/DEPLOY.md` "Deploys"
+    for the time after the first release; the root `AGENTS.md` Rules (a user-visible hand-written change adds a line
+    under `## Unreleased`); DEC-143 `active` with its findings. An end-to-end test on a copy of the repository: the
+    recorded page with an added method and an added `Message` field through `python -m codegen.update --html …`
+    (the real `python -m codegen`) → spec, `_generated/`, docs blocks and `docs/site/` updated, the `CHANGELOG.md`
+    block equal to the body's, `python -m codegen` afterwards without diff; then `scripts/update_pr.py` with the fake
+    runner on those outputs. The maintainer's steps (the GitHub setting, the first release checklist) listed in the
+    final report, not done. Verified by the tests, CI, and `git status` clean after `python -m codegen`.
 - [ ] Stage 11 — pilot bot.
   - [ ] Split stage 11 into items: read ROADMAP, DECISIONS and the code of the previous stages; replace this
     line with items (one focused change with tests each, ending in "Verified by …"), like stage 1 and 2.
