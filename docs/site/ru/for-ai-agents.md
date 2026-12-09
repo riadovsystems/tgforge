@@ -14,7 +14,7 @@
   методам-сокращениям, типам, ошибкам и удобствам в одном файле.
 - В [`examples/`](https://github.com/riadovsystems/tgforge/tree/main/examples) лежат готовые боты (команды и
   клавиатуры, диалоги с состоянием, `AsyncBot`, роутеры, альбомы и скачивание файлов, вебхуки, рассылки,
-  inline-режим); каждого прогоняет тест с `MockBot`, а pyright в режиме strict проверяет их типы в CI.
+  inline-режим); каждый проверяется тестом с `MockBot`, а pyright в режиме strict проверяет их типы в CI.
 - Сообщение об ошибке подсказывает, что делать (`ChatNotFound`: «The chat_id is wrong, or the bot is not in that chat;
-  …»), а если имя атрибута написано с ошибкой, называется правильное (`bot.sendMessage` → «did you mean
+  …»), а если имя атрибута написано с ошибкой, подсказывается правильное (`bot.sendMessage` → «did you mean
   bot.send_message?»).

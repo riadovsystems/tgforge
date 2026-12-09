@@ -5577,14 +5577,14 @@ the Ukrainian; prose quotes «…», dashes —, «ё» written everywhere it be
   filter → фильтр; dispatcher → диспетчер; router → роутер (`Router` in code; the word Russian-speaking Python
   developers use, not «маршрутизатор»); middleware → middleware (Latin, masculine: «первый зарегистрированный
   middleware»);
-- shortcut → метод-сокращение at its first mention on a page, сокращение after (not the slang «шорткат»);
+- shortcut → метод-сокращение everywhere, bare «сокращение» only right after the full term (not the slang «шорткат»);
   convenience → удобство; context → контекст; state → состояние; storage → хранилище; lock → блокировка;
   worker → воркер (`workers=` in code); background work → фоновая работа (задача only for an asyncio task or a job);
 - long polling → long polling (Latin, also a heading; "polling" alone where English says it); webhook → вебхук;
   callback query → callback query (Latin); inline query → inline query; inline mode → inline-режим;
   inline keyboard → inline-клавиатура; button → кнопка; keyboard → клавиатура; pagination → пагинация;
-- rate limit → rate limit (Latin; the limiter → ограничитель скорости); throttling → ограничение частоты;
-  retry → повтор; defaults → значения по умолчанию («по умолчанию» for "by default"); safe edits → безопасное
+- rate limit → rate limit (Latin; the limiter → ограничитель частоты отправки; to pace → притормаживать);
+  throttling → ограничение частоты; album parts held → части накапливаются (not «придерживаются»); retry → повтор; defaults → значения по умолчанию («по умолчанию» for "by default"); safe edits → безопасное
   редактирование;
 - album → альбом; deep link → deep link (Latin, also the heading); payload → payload; broadcast → рассылка;
   download → скачивание файла (from Telegram; «загрузка» is ambiguous in Russian); upload → отправка файла (to
