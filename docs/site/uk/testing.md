@@ -3,7 +3,7 @@
 `tgforge.testing.MockBot` — це `Bot`, який ніколи не виходить за межі процесу: кожен виклик записується в `bot.calls`
 як `Call(method, params)` і отримує правдоподібний результат (`True`, `Message` у чаті, куди його надіслано,
 користувача-бота `MockBot` для `get_me()`); `bot.set_answer(method, result)` і `bot.set_error(method, error)` задають
-відповідь, а `bot.set_file(file_id, data)` робить файл доступним для завантаження: `get_file` і `bot.download` для нього
+відповідь, а `bot.set_file(file_id, data)` робить файл доступним для отримання: `get_file` і `bot.download` для нього
 працюють, із `save_to=` чи без.
 `bot.feed_message(text, user_id=…)`, `bot.feed_callback_query(data, user_id=…)` і `bot.feed_update(data)` передають
 йому оновлення таким, яким його надіслав би Telegram (`/command` на початку — це команда): воно проходить крізь

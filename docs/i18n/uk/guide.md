@@ -83,7 +83,7 @@ if __name__ == "__main__":
 `run_polling()` працює до Ctrl+C або виклику `bot.stop_polling()`; `run_webhook(url)` обслуговує вебхук за зворотним
 проксі, а `bot.process_update(body)` передає обробникам одне оновлення з вашого власного вебфреймворку. Великий бот
 розносить обробники по модулях за допомогою `tgforge.router.Router` (ті самі декоратори) і `bot.include(router)`;
-обробники маршрутизатора звертаються до бота через `context.bot`.
+обробники роутера звертаються до бота через `context.bot`.
 
 ## Обробники й фільтри { #handlers-and-filters }
 
@@ -265,7 +265,7 @@ def register_more(bot: Bot) -> None:
 
 В `AsyncBot` кожен обробник — `async def`, а кожен виклик робиться з `await`; ніколи не блокуйте цикл подій (жодних
 `time.sleep`, `requests` чи синхронного драйвера бази даних в обробнику): чекайте через `await` на асинхронну
-бібліотеку або на `asyncio.to_thread(...)`. Тривалій роботі (звіт, завантаження великого файлу, зовнішній API) місце
+бібліотеку або на `asyncio.to_thread(...)`. Тривалій роботі (звіт, отримання великого файлу, зовнішній API) місце
 в `bot.run_in_background(function, *args)`, що є в обох ботах. Цей метод одразу повертає керування (без `await`) і виконує
 звичайну `def` в окремому потоці в `Bot`, а `async def` — як задачу в `AsyncBot`; робота не отримує `context`
 (передайте їй те, що потрібно), а її виняток потрапляє до `on_error` з `update=None`. Оновлення одного користувача в
@@ -308,7 +308,7 @@ if __name__ == "__main__":
 запит не виходить за межі процесу. Кожен виклик записується в `bot.calls` як `Call(method, params)` (`method` у
 snake_case, а скорочення записується як метод, який воно викликає) і отримує правдоподібну відповідь;
 `bot.set_answer(method, result)` і `bot.set_error(method, error)` задають її, а `bot.set_file(file_id, data)` робить
-файл доступним для завантаження (`get_file` і `bot.download`). `feed_message(text, user_id=…)`,
+файл доступним для отримання (`get_file` і `bot.download`). `feed_message(text, user_id=…)`,
 `feed_callback_query(data, user_id=…)` і `feed_update(data)` передають оновлення крізь middleware, фільтри, обробники
 й зручності, а виклик повертається, коли обробник завершився (в `AsyncMockBot` їх викликають з `await`); виняток
 обробника виходить із `feed_*`, хіба що його перехопить `on_error`. `flush_albums()` передає далі притримані частини
@@ -403,10 +403,10 @@ def test_downloaded_file() -> None:
 
 - `python -m tgforge doc <name>`: сигнатура, кожен параметр, приклад і посилання на документацію для методу
   (`send_message`, а також `sendMessage`), методу-скорочення (`reply_to`), атрибута бота (`run_polling`), декоратора
-  (`on_message`), типу (`Message`), переліку (`ChatType`), помилки (`ChatNotFound`) чи помічника (`html.bold`), офлайн,
+  (`on_message`), типу (`Message`), переліку (`ChatType`), помилки (`ChatNotFound`) чи допоміжної функції (`html.bold`), офлайн,
   для встановленої версії.
 - [`llms-full.txt`](https://tgforge.riadov.app/llms-full.txt): цей посібник, README і весь довідник в одному файлі.
 - [`examples/`](https://github.com/riadovsystems/tgforge/tree/main/examples): готові боти (команди й клавіатури,
-  діалоги зі станом, `AsyncBot`, маршрутизатори, альбоми й завантаження файлів, вебхуки, розсилки, inline-режим),
+  діалоги зі станом, `AsyncBot`, роутери, альбоми й отримання файлів, вебхуки, розсилки, inline-режим),
   кожен протестований з `MockBot`. Щоб лишатися короткими, вони створюють `bot` на рівні модуля (їхні тести
   підміняють `tgforge.Bot`); у проєкті помістіть обробники в `register(bot)`, як вище.

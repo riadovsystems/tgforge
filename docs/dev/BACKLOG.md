@@ -964,6 +964,14 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     copy of the repository: a changed README sentence failing the staleness test until both translations are updated,
     a deleted `docs/site/uk/` page restored by `python -m codegen`, the link checker green over all languages. Verified
     by the tests, the `docs` job, and `git status` clean after `python -m codegen`.
+  - [x] Translation terms (maintainer, 2026-12-09; DEC-142 "Terms"): Ukrainian router → «роутер» (headings too, the
+    `{ #routers }` anchor kept), download from Telegram → «отримання файлу» (only where «завантаж…» meant that; the
+    button's «індикатор завантаження» stays), the limiter → «обмежувач частоти надсилання»; helper → «допоміжна
+    функція» / «вспомогательная функция» where it is a function (every one on the pages is), «допоміжний клас» for a
+    class; shortcut, defaults, worker and the Latin terms unchanged; the glossary lines updated with the date. English
+    unchanged, so the fingerprints stay valid. Verified by `tests/test_i18n.py` and `tests/test_site.py` with the real
+    engine, the site build, and a grep of `docs/i18n/` finding no «маршрутизатор», «обмежувач швидкості», download
+    «завантаж…», «помічник» or «помощник».
 - [ ] Stage 10 — auto-update and first generated release.
   - [ ] Split stage 10 into items: read ROADMAP, DECISIONS and the code of the previous stages; replace this
     line with items (one focused change with tests each, ending in "Verified by …"), like stage 1 and 2.

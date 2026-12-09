@@ -5571,28 +5571,36 @@ language into one output:
   source's in order. Placement does not check freshness (a stale translation is still placed), so `python -m codegen`
   never fails on an English change; the test does.
 
-**Terms** (Ukrainian README item; the guide and the Russian items reuse them, one term per concept on every page).
+**Terms** (Ukrainian README item; the guide and the Russian items reuse them, one term per concept on every page;
+revised by the maintainer on 2026-12-09, as marked: «роутер», «отримання файлу», «обмежувач частоти надсилання»,
+«допоміжна функція»; shortcut, defaults, worker and the Latin terms unchanged).
 Code, names in backticks, file names, URLs, the library's own English messages and the code blocks stay as they are;
 prose quotes are «…», the apostrophe is `'`, spelling the 2019 Ukrainian orthography. A heading is translated, its
-anchor is the English one (`## Маршрутизатори { #routers }`). Ukrainian:
+anchor is the English one (`## Роутери { #routers }`). Ukrainian:
 - update → оновлення (update kind → тип оновлення); handler → обробник; error handler → обробник помилок;
-  filter → фільтр; dispatcher → диспетчер; router → маршрутизатор (`Router` in code); middleware → middleware (Latin,
-  masculine: «перший зареєстрований middleware»);
+  filter → фільтр; dispatcher → диспетчер; router → роутер (`Router` in code; 2026-12-09, as in Russian,
+  was «маршрутизатор»; роутера, роутери, роутерів…); middleware → middleware (Latin, masculine: «перший
+  зареєстрований middleware»);
 - shortcut → метод-скорочення at its first mention on a page, скорочення after; convenience → зручність; context → контекст; state → стан; storage → сховище;
   lock → блокування; worker → воркер (`workers=` in code); background work → фонова робота (задача only for an asyncio task or a job);
 - long polling → long polling (Latin, also a heading; "polling" alone where English says it); webhook → вебхук;
   callback query → callback query (Latin, as in the Bot API); inline query → inline query; inline mode → inline-режим;
   inline keyboard → inline-клавіатура; button → кнопка; keyboard → клавіатура; pagination → пагінація;
-- rate limit → rate limit (Latin; the limiter → обмежувач швидкості); throttling → обмеження частоти; retry → повтор;
+- rate limit → rate limit (Latin; the limiter → обмежувач частоти надсилання, 2026-12-09, was «обмежувач
+  швидкості»); throttling → обмеження частоти; retry → повтор;
   defaults → типові значення («типово» for "by default"); safe edits → безпечне редагування;
 - album → альбом; deep link → deep link (Latin, also the heading); payload → payload; broadcast → розсилка;
-  download → завантаження файлу (from Telegram); upload → надсилання файлу (to Telegram);
+  download → отримання файлу (from Telegram; 2026-12-09, was «завантаження файлу», which also reads as uploading:
+  «отримати файл», «повертає байти отриманого файлу»; «індикатор завантаження» of a button is a loading spinner and
+  stays); upload → надсилання файлу (to Telegram);
 - AI agent → ШІ-агент; guide → посібник; reference → довідник; example → приклад; extra (pip) → extra;
   raise → кидати виняток; awaited → з `await`; keyword-only → передаються лише за іменем; release → реліз;
   pull request → pull request; type hints → анотації типів; pyright strict → pyright у режимі strict.
 - added with the guide: mental model → модель роботи; worker thread → робочий потік; flood wait → flood-обмеження;
   error response → відповідь Telegram з помилкою, its text → повідомлення про помилку; bot member → атрибут бота;
-  enum → перелік; helper → помічник; payload of an update → вміст оновлення; short names → короткі імена.
+  enum → перелік; helper → допоміжна функція (2026-12-09, was «помічник»; every helper the pages name is a
+  function of `tgforge.utils`: `html.bold` and its siblings, the keyboard builders, the `doc` lookup's example; a
+  helper that is a class, such as `Html`, would be «допоміжний клас»); payload of an update → вміст оновлення; short names → короткі імена.
 
 Russian (Russian README item; the Russian guide reuses them). Same rules: translated from the English source, not from
 the Ukrainian; prose quotes «…», dashes —, «ё» written everywhere it belongs (ещё, всё, передаёт). The same concepts:
@@ -5617,7 +5625,8 @@ the Ukrainian; prose quotes «…», dashes —, «ё» written everywhere it be
   pull request → pull request; type hints → аннотации типов; pyright strict → pyright в режиме strict;
 - for the guide: mental model → модель работы; worker thread → рабочий поток; flood wait → flood-ограничение;
   error response → ответ Telegram с ошибкой, its text → сообщение об ошибке; bot member → атрибут бота;
-  enum → перечисление; helper → помощник; payload of an update → содержимое обновления; short names → короткие имена.
+  enum → перечисление; helper → вспомогательная функция (2026-12-09, was «помощник»; as in
+  Ukrainian, a class would be «вспомогательный класс»); payload of an update → содержимое обновления; short names → короткие имена.
 
 **Closure** (stage 9's last item). Every hand-written page has both translations, so the fallback is gone:
 `translated_pages` raises `SiteError` when a translation is missing, naming every missing file and the command that

@@ -404,7 +404,7 @@ def test_downloaded_file() -> None:
 
 - `python -m tgforge doc <name>`: сигнатура, все параметры, пример и ссылка на документацию для метода
   (`send_message`, а также `sendMessage`), метода-сокращения (`reply_to`), атрибута бота (`run_polling`), декоратора
-  (`on_message`), типа (`Message`), перечисления (`ChatType`), ошибки (`ChatNotFound`) или помощника (`html.bold`) —
+  (`on_message`), типа (`Message`), перечисления (`ChatType`), ошибки (`ChatNotFound`) или вспомогательной функции (`html.bold`) —
   офлайн, для установленной версии.
 - [`llms-full.txt`](https://tgforge.riadov.app/llms-full.txt): это руководство, README и весь справочник в одном
   файле.

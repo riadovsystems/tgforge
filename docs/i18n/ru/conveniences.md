@@ -57,7 +57,7 @@ plain_bot = Bot(TOKEN, safe_edits=False, auto_answer_callbacks=False, collect_al
 `tgforge.utils.html` формирует разметку для `parse_mode="HTML"`: `bold`, `italic`, `underline`, `strikethrough`,
 `spoiler`, `code`, `pre`, `link`, `mention`, `blockquote`, `custom_emoji`, `escape` и `join`. Обычные аргументы `str`
 экранируются (`<name>` покупателя остаётся текстом), а результаты — строки `Html`, которые повторно не
-экранируются, так что помощники можно вкладывать друг в друга. `+` и f-строки дают обычный `str`: объединяйте через
+экранируются, так что вспомогательные функции можно вкладывать друг в друга. `+` и f-строки дают обычный `str`: объединяйте через
 `html.join(...)`.
 
 ```python

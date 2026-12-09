@@ -94,9 +94,9 @@ def ban(message: Message) -> None:
 | `unpin` | `unpin_chat_message` | `Message` or `InaccessibleMessage` | Unpin a message in its chat. |
 | `react` | `set_message_reaction` | `Message` or `InaccessibleMessage` | Set (or, with no reaction, remove) the bot's reaction on a message. |
 
-## Маршрутизатори { #routers }
+## Роутери { #routers }
 
-`Router` має ті самі декоратори й фільтри; `bot.include(router)` додає його обробники в цьому місці порядку обробників. Маршрутизаторові
+`Router` має ті самі декоратори й фільтри; `bot.include(router)` додає його обробники в цьому місці порядку обробників. Роутеру
 байдуже, чи його підключать до `Bot`, чи до `AsyncBot`, тож модуль з обробниками можна використовувати повторно.
 
 ```python
