@@ -5414,3 +5414,8 @@ the maintainer pushes after the first deploy works. That deploy goes from a temp
 the VPS the checkout is moved to `origin/site-preview` first and `python3 scripts/deploy_site.py --ref site-preview`
 deploys it, since the only tag, `v0.0.1`, has no `mkdocs.yml`. Then `main` is pushed, `site-preview` deleted, and later
 deploys use `--ref main` until a release tag contains the site.
+
+→ Done on 2026-12-09 by Claude at the maintainer's request. The real VPS has no Caddy, no host Python 3.11 and no uv:
+the stack's `nginx` container serves the root `/opt/stack/sites/tgforge.riadov.app` through a vhost in the stack
+repository, the tunnel already routes `*.riadov.app` (no ingress or DNS change), and the script runs in the
+`ghcr.io/astral-sh/uv` image. `docs/dev/DEPLOY.md` now describes that setup.

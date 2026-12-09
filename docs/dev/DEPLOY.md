@@ -5,107 +5,78 @@ The site `https://tgforge.riadov.app` is static files on the maintainer's VPS, d
 
 ## Layout on the VPS
 
+The VPS runs everything in Docker (the maintainer's `stack`, `/opt/stack`): the `nginx` container serves
+`/opt/stack/sites` as `/var/www`, and the `cloudflared` container routes every `*.riadov.app` host to `nginx:8080`.
+
 ```text
-~/tgforge/                 the repository checkout the script runs in (always detached after a deploy)
-/srv/tgforge-site/         the root (--root, this is the default)
-  releases/<commit>/       a built site; at most two are kept
-  current -> releases/<commit>   the served directory, a symlink switched atomically
+/opt/stack/libs/tgforge/                 the repository checkout the script runs in (detached after a deploy)
+/opt/stack/sites/tgforge.riadov.app/     the root (--root)
+  releases/<commit>/                     a built site; at most two are kept
+  current -> releases/<commit>           the served directory, a relative symlink switched atomically
+/opt/stack/docker/nginx/conf.d/tgforge.riadov.app.conf   the vhost (kept in the stack repository)
 ```
 
-## One-time setup
+The host has no Python 3.11 and no uv, so the script runs in the `ghcr.io/astral-sh/uv:python3.13-bookworm` image
+(it has git, Python and uv; the build installs the pinned Zensical from `uv.lock`). The symlink is relative, so the
+path inside the container does not matter.
 
-1. Tools: `git`, Python 3.11 or newer (`python3`), and [uv](https://docs.astral.sh/uv/) on `PATH` (the build runs
-   `uv run --group docs zensical build --strict`, which installs the pinned Zensical from `uv.lock`).
-2. The checkout, read-only over HTTPS (no keys on the server):
+## One-time setup (done 2026-12-09)
+
+1. The checkout, read-only over HTTPS (no keys on the server). Do not edit files in it: the script refuses a checkout
+   with local changes.
 
    ```sh
-   git clone https://github.com/riadovsystems/tgforge.git ~/tgforge
+   git clone https://github.com/riadovsystems/tgforge.git /opt/stack/libs/tgforge
+   mkdir -p /opt/stack/sites/tgforge.riadov.app
    ```
 
-   Do not edit files in it: the script refuses a checkout with local changes.
-3. The root, owned by the user who deploys:
+2. The vhost `tgforge.riadov.app.conf` in the stack's `docker/nginx/conf.d/`: `listen 8080`,
+   `server_name tgforge.riadov.app`, `root /var/www/tgforge.riadov.app/current`, `error_page 404 /404.html`.
+   nginx follows the symlink on every request, so a switch needs no reload. Then
+   `docker exec nginx nginx -t && docker exec nginx nginx -s reload`.
+3. Cloudflare: nothing to do, the tunnel already sends `*.riadov.app` to nginx.
 
-   ```sh
-   sudo mkdir -p /srv/tgforge-site
-   sudo chown "$USER" /srv/tgforge-site
-   ```
+## Running the script
 
-4. A static server on localhost serving `/srv/tgforge-site/current` (it follows the symlink on every request, so a
-   switch needs no reload). With Caddy, in the `Caddyfile`:
-
-   ```text
-   http://:8080 {
-       bind 127.0.0.1
-       root * /srv/tgforge-site/current
-       file_server
-   }
-   ```
-
-   The site address has no host on purpose: a host there would add a Host matcher, and cloudflared forwards
-   `Host: tgforge.riadov.app`. (nginx works the same: `root /srv/tgforge-site/current;` in a default `server`
-   listening on `127.0.0.1:8080`.) `llms.txt` and `llms-full.txt` are at the site root and are served as text by
-   their extension.
-5. The existing Cloudflare tunnel (it already runs on the VPS): add an ingress rule to the existing tunnel's config,
-   before its catch-all rule,
-
-   ```yaml
-   - hostname: tgforge.riadov.app
-     service: http://127.0.0.1:8080
-   ```
-
-   add the DNS route and restart the existing cloudflared service:
-
-   ```sh
-   cloudflared tunnel route dns <tunnel> tgforge.riadov.app
-   ```
-
-## First deploy
-
-The only release tag, `v0.0.1`, is older than the site (it has no `mkdocs.yml`) and the script refuses it. Until a
-release tag contains the site, deploy a pushed branch (taken from `origin` after the fetch) or commit that has
-`mkdocs.yml`. While the local `main` is not pushed yet, push it to a temporary branch from the maintainer's machine:
+Every run is the same container command; only the arguments after `deploy_site.py` change:
 
 ```sh
-git push origin HEAD:site-preview
+cd /opt/stack/libs/tgforge
+docker run --rm \
+  -v /opt/stack/libs/tgforge:/src -v /opt/stack/sites/tgforge.riadov.app:/site \
+  -v tgforge_uv_cache:/root/.cache/uv -w /src -e UV_LINK_MODE=copy \
+  ghcr.io/astral-sh/uv:python3.13-bookworm \
+  sh -c 'git config --global --add safe.directory /src && python scripts/deploy_site.py --root /site ARGS'
 ```
 
-then on the VPS check that branch out first (the checkout's own `scripts/deploy_site.py` is the one that runs, and
-the current one may not exist yet) and deploy it:
+The checkout's own `scripts/deploy_site.py` is the one that runs, so check out the ref you deploy first when the
+script itself changed (`git fetch origin && git checkout --detach origin/main`).
 
-```sh
-cd ~/tgforge
-git fetch origin site-preview
-git checkout --detach origin/site-preview
-python3 scripts/deploy_site.py --ref site-preview
-```
+## Deploys
 
-Delete the temporary branch (`git push origin --delete site-preview`) once `main` is pushed; later deploys use
-`--ref main` or, from the first release that contains the site, no `--ref` at all.
+- Now: `ARGS` = `--ref main`. The only release tag, `v0.0.1`, is older than the site (it has no `mkdocs.yml`) and the
+  script refuses it. A pushed branch also works (`--ref <branch>`, taken from `origin` after the fetch); the first
+  deploy went from a temporary branch `site-preview` while `main` was not pushed yet.
+- From the first release that contains the site, after pushing a `v*` tag: no `ARGS`. The script fetches the tags,
+  checks out the newest `v*` tag (version order), builds it strictly into `build/site/`, copies it into
+  `releases/<commit>/` and switches `current`.
 
-## Every release
-
-After pushing a `v*` tag:
-
-```sh
-cd ~/tgforge
-python3 scripts/deploy_site.py
-```
-
-It fetches the tags, checks out the newest `v*` tag (version order), builds it strictly into `build/site/`, copies it
-into `releases/<commit>/` and switches `current`. A ref already `current` is reported and left alone; a release still
-on disk (the previous one) is switched to without building. Any refusal or failure (local changes, a ref without
-`mkdocs.yml`, a failed build) prints `error: ...`, exits with 1 and leaves `current` as it was.
+A ref already `current` is reported and left alone; a release still on disk (the previous one) is switched to without
+building. Any refusal or failure (local changes, a ref without `mkdocs.yml`, a failed build) prints `error: ...`,
+exits with 1 and leaves `current` as it was.
 
 ## Rollback
 
-```sh
-python3 scripts/deploy_site.py --rollback
-```
-
-swaps `current` and the previous release; running it again swaps back. Nothing is deleted. With only one release it
-is an error.
+`ARGS` = `--rollback` swaps `current` and the previous release; running it again swaps back. Nothing is deleted. With
+only one release it is an error.
 
 ## Cleanup
 
 A run killed while copying may leave `releases/<commit>.tmp-<pid>/`; the script never touches another run's
 directory, so remove it by hand when no deploy is running.
+
+## Elsewhere
+
+On a plain server without Docker: git, Python 3.11 or newer and uv on `PATH`, run
+`python3 scripts/deploy_site.py --root <dir>` in the checkout, and serve `<dir>/current` with any static server that
+follows symlinks. The script's default root is `/srv/tgforge-site`.
