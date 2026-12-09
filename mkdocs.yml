@@ -39,6 +39,17 @@ nav:
   - Testing: testing.md
   - For AI agents: for-ai-agents.md
   - Guide for agents: guide.md
+  - Examples:
+      - examples/index.md
+      - admin_broadcast.py: examples/admin_broadcast.md
+      - async_bot.py: examples/async_bot.md
+      - commands_and_keyboard.py: examples/commands_and_keyboard.md
+      - dialog_with_state.py: examples/dialog_with_state.md
+      - echo.py: examples/echo.md
+      - inline_mode.py: examples/inline_mode.md
+      - media_and_albums.py: examples/media_and_albums.md
+      - routers/: examples/routers.md
+      - webhook.py: examples/webhook.md
   - Package layout: package-layout.md
   - Versioning: versioning.md
   - Reference:

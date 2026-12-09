@@ -42,10 +42,12 @@ __all__ = [
     "FULL_URL",
     "GUIDE",
     "INDEX_HEADER",
+    "Example",
     "LlmsError",
     "README",
     "Section",
     "REPOSITORY",
+    "examples",
     "headings",
     "hint",
     "main",
@@ -154,22 +156,49 @@ def _section_links(text: str, url: str) -> list[str]:
     return links
 
 
-def _example_summaries(root: Path) -> list[tuple[str, str, str]]:
-    """Every example: (shown name, link, the first line of its docstring), in file name order; a directory example
-    by its ``main.py`` (DEC-132)."""
-    found: list[tuple[str, str, str]] = []
+@dataclass(frozen=True)
+class Example:
+    """An entry of ``examples/``: a script, or a directory run by its ``main.py`` (DEC-131, DEC-132)."""
+
+    name: str
+    """The file or directory name: ``echo.py``, ``routers``."""
+    link: str
+    """Its page on GitHub (a directory's tree)."""
+    files: list[str]
+    """Its Python files relative to the repository root, the entry point first (a directory's others by name)."""
+    docstring: str
+    """The entry point's module docstring."""
+
+    @property
+    def shown(self) -> str:
+        """The name as listed: ``echo.py``, a directory with a slash (``routers/``)."""
+        return self.name if self.name.endswith(".py") else f"{self.name}/"
+
+    @property
+    def summary(self) -> str:
+        """The first line of the docstring."""
+        return self.docstring.splitlines()[0]
+
+
+def examples(root: Path) -> list[Example]:
+    """Every example, in file name order: each ``*.py`` file of ``examples/``, and each directory with a ``main.py``
+    as one example of its ``*.py`` files, ``main.py`` first (DEC-132). An entry point without a docstring is an
+    error."""
+    found: list[Example] = []
     directory = root / EXAMPLES
     for path in sorted(directory.iterdir(), key=lambda path: path.name):
         if path.is_dir() and (path / "main.py").is_file():
-            source, shown, link = path / "main.py", f"{path.name}/", f"{REPOSITORY}/tree/main/{EXAMPLES}/{path.name}"
+            others = sorted(file.name for file in path.glob("*.py") if file.name != "main.py")
+            files = [f"{EXAMPLES}/{path.name}/{name}" for name in ["main.py", *others]]
+            link = f"{REPOSITORY}/tree/main/{EXAMPLES}/{path.name}"
         elif path.suffix == ".py":
-            source, shown, link = path, path.name, f"{BLOB}/{EXAMPLES}/{path.name}"
+            files, link = [f"{EXAMPLES}/{path.name}"], f"{BLOB}/{EXAMPLES}/{path.name}"
         else:
             continue
-        docstring = ast.get_docstring(ast.parse(source.read_bytes().decode("utf-8"))) or ""
+        docstring = ast.get_docstring(ast.parse((root / files[0]).read_bytes().decode("utf-8"))) or ""
         if not docstring:
-            raise LlmsError(f"{source.relative_to(root).as_posix()} has no docstring")
-        found.append((shown, link, docstring.splitlines()[0]))
+            raise LlmsError(f"{files[0]} has no docstring")
+        found.append(Example(path.name, link, files, docstring))
     return found
 
 
@@ -220,7 +249,7 @@ def render_index(root: Path = ROOT) -> str:
         "",
         "## Examples",
         "",
-        *(f"- [{shown}]({link}): {summary}" for shown, link, summary in _example_summaries(root)),
+        *(f"- [{example.shown}]({example.link}): {example.summary}" for example in examples(root)),
         "",
     ]
     return "\n".join(lines)

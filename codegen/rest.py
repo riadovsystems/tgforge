@@ -4,7 +4,8 @@ The docstrings of tgforge are reST-flavoured plain text: double-backquoted liter
 ...), paragraphs, ``- name: text`` lists right under their label line (``Parameters:``, ``Filters (...):``), literal
 blocks after a paragraph ending in ``::`` (``Example::``), bare URLs, and DEC references for the maintainers.
 :func:`markdown` turns a whole docstring into Markdown blocks (``first_sentence=True``: only the first sentence of
-its first paragraph, on one line, what ``llms-full.txt`` shows).
+its first paragraph, on one line, what ``llms-full.txt`` shows). :func:`prose` converts the docstrings of the
+examples, written as Markdown reads them (an indented block is code).
 """
 
 from __future__ import annotations
@@ -16,7 +17,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-__all__ = ["markdown"]
+__all__ = ["markdown", "prose"]
 
 _INLINE = re.compile(
     r"(?P<role>:\w+:`(?P<tilde>~)?(?P<target>[^`]+)`)"
@@ -166,4 +167,29 @@ def markdown(
                 index += 1
             if any(line.strip() for line in block):
                 blocks.append(_literal(block, python=text == "Example:"))
+    return "\n\n".join(blocks)
+
+
+def prose(doc: str) -> str:
+    """An example's module docstring as Markdown (DEC-139): the examples write it as Markdown reads it, so an indented
+    block after a blank line is code (a fenced block, ``python`` when it parses, else ``text``, as after ``::``) and
+    the rest is paragraphs, each converted by :func:`markdown`."""
+    lines = doc.strip("\n").splitlines()
+    blocks: list[str] = []
+    index = 0
+    while index < len(lines):
+        if not lines[index].strip():
+            index += 1
+            continue
+        block: list[str] = []
+        if lines[index][:1].isspace():
+            while index < len(lines) and (not lines[index].strip() or lines[index][:1].isspace()):
+                block.append(lines[index])
+                index += 1
+            blocks.append(_literal(block, python=False))
+        else:
+            while index < len(lines) and lines[index].strip():
+                block.append(lines[index])
+                index += 1
+            blocks.append(markdown("\n".join(block)))
     return "\n\n".join(blocks)

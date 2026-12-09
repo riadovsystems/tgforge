@@ -27,14 +27,16 @@ import pytest
 import yaml
 from codegen import site
 from codegen.generator import python_name
-from codegen.llms import BLOB, GUIDE, REPOSITORY, headings, hint, reference_sections
+from codegen.llms import BLOB, GUIDE, REPOSITORY, examples, headings, hint, reference_sections
 from codegen.overrides import load as load_overrides
-from codegen.rest import markdown
+from codegen.rest import markdown, prose
 from codegen.site import (
+    EXAMPLES_DIR,
     REFERENCE_DIR,
     SITE_DIR,
     SiteError,
     anchors,
+    example_pages,
     map_links,
     page_name,
     reference_pages,
@@ -205,8 +207,9 @@ def test_a_github_file_link_becomes_a_site_link_once_the_site_has_the_file() -> 
 
 
 def readme_pages() -> dict[str, str]:
-    """The pages from the README and the guide (every page but the reference)."""
-    return {name: text for name, text in render(ROOT).items() if not name.startswith(f"{REFERENCE_DIR}/")}
+    """The pages from the README and the guide (every page but the reference and the examples)."""
+    other = (f"{REFERENCE_DIR}/", f"{EXAMPLES_DIR}/")
+    return {name: text for name, text in render(ROOT).items() if not name.startswith(other)}
 
 
 def test_the_readme_split_into_pages() -> None:
@@ -314,13 +317,23 @@ def _fixture_repository(root: Path, readme: str) -> None:
         (root / name).write_bytes((ROOT / name).read_bytes())
     (root / GUIDE).parent.mkdir(parents=True)
     (root / GUIDE).write_bytes(FIXTURE_GUIDE.encode())
+    (root / "examples").mkdir()
+    (root / "examples" / "echo.py").write_bytes(FIXTURE_EXAMPLE.encode())
+
+
+FIXTURE_EXAMPLE = '"""Echo bot: sends every text back.\n\nRun it:\n\n    python examples/echo.py\n"""\n\nprint("hi")\n'
 
 
 def test_main_writes_the_pages(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     _fixture_repository(tmp_path, FIXTURE_README)
     monkeypatch.setattr(site, "ROOT", tmp_path)
     assert site.main([]) == 0
-    assert site_files(tmp_path) == {**FIXTURE_PAGES, **reference_pages(reference_sections(ROOT))}
+    assert site_files(tmp_path) == {
+        **FIXTURE_PAGES,
+        **reference_pages(reference_sections(ROOT)),
+        **example_pages(tmp_path),
+    }
+    assert set(example_pages(tmp_path)) == {"examples/index.md", "examples/echo.md"}
 
 
 def test_main_fails_on_a_bad_readme(
@@ -571,6 +584,105 @@ def test_every_link_of_the_reference_resolves() -> None:
     assert link_problems(broken) == ["reference/shortcuts.md: types.md#NoSuchType: no such anchor"]
 
 
+# --- The examples -----------------------------------------------------------------------------------------------------
+
+SOURCE_BLOCK = re.compile(r"^```python\n(.*?)^```$", re.M | re.S)
+
+
+def example_files(root: Path) -> list[Path]:
+    """Every file of ``examples/`` (Python's caches aside)."""
+    directory = root / "examples"
+    return sorted(path for path in directory.rglob("*") if path.is_file() and "__pycache__" not in path.parts)
+
+
+def test_every_example_file_is_on_its_page_with_its_exact_source() -> None:
+    pages = render(ROOT)
+    files = example_files(ROOT)
+    assert len(files) >= 10
+    for path in files:
+        relative = path.relative_to(ROOT / "examples")
+        page = pages[f"{EXAMPLES_DIR}/{relative.parts[0].removesuffix('.py')}.md"]
+        source = path.read_bytes().decode("utf-8")
+        assert SOURCE_BLOCK.findall(page).count(source) == 1, relative
+        assert f"[`examples/{relative.as_posix()}`]({BLOB}/examples/{relative.as_posix()}) on GitHub:" in page
+
+
+def test_the_examples_index_lists_every_example() -> None:
+    pages = render(ROOT)
+    llms_lines = _source("llms.txt").split("## Examples\n\n", 1)[1].splitlines()
+    index = pages[f"{EXAMPLES_DIR}/index.md"]
+    items = [line for line in index.splitlines() if line.startswith("- ")]
+    assert len(items) == len(examples(ROOT)) == len(llms_lines)
+    for item, example, llms_line in zip(items, examples(ROOT), llms_lines, strict=True):
+        page = f"{example.name.removesuffix('.py')}.md"
+        assert item == f"- [`{example.shown}`]({page}): {markdown(example.summary)}"
+        assert llms_line.endswith(f": {example.summary}")  # the same first line as llms.txt
+        assert pages[f"{EXAMPLES_DIR}/{page}"].startswith(f"# `{example.shown}`\n\n{prose(example.docstring)}\n\n")
+
+
+def test_a_directory_example_is_one_page_main_first() -> None:
+    page = render(ROOT)[f"{EXAMPLES_DIR}/routers.md"]
+    assert [line for line in page.splitlines() if line.startswith("## ")] == [
+        "## `main.py`",
+        "## `catalog.py`",
+        "## `welcome.py`",
+    ]
+    assert f"[`examples/routers/`]({REPOSITORY}/tree/main/examples/routers) on GitHub" in page
+
+
+def test_a_new_example_gets_a_page_and_must_be_listed_in_nav(tmp_path: Path) -> None:
+    shutil.copytree(ROOT / "examples", tmp_path / "examples", ignore=shutil.ignore_patterns("__pycache__"))
+    new = '"""A new bot: says hi.\n\nIt shows `Bot`."""\n\nprint("hi")\n'
+    (tmp_path / "examples" / "new_bot.py").write_bytes(new.encode())
+    (tmp_path / "examples" / "shop").mkdir()
+    (tmp_path / "examples" / "shop" / "main.py").write_bytes(b'"""A shop: its main."""\n')
+    (tmp_path / "examples" / "shop" / "cart.py").write_bytes(b'"""The cart."""\n')
+    pages = example_pages(tmp_path)
+    assert pages["examples/new_bot.md"] == (
+        "# `new_bot.py`\n\nA new bot: says hi.\n\nIt shows `Bot`.\n\n"
+        f"[`examples/new_bot.py`]({BLOB}/examples/new_bot.py) on GitHub:\n\n```python\n{new}```\n"
+    )
+    assert "- [`new_bot.py`](new_bot.md): A new bot: says hi." in pages["examples/index.md"]
+    assert re.findall(r"^## `(.+)`$", pages["examples/shop.md"], re.M) == ["main.py", "cart.py"]
+    site_pages = {name for name in {**render(ROOT), **pages} if name.endswith(".md")}
+    assert nav_problems(MKDOCS["nav"], site_pages) == [
+        "examples/new_bot.md: a page outside nav",
+        "examples/shop.md: a page outside nav",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("name", "source", "message"),
+    [
+        ("index.py", '"""Taken."""\n', "its page examples/index.md is taken"),
+        ("fence.py", '"""Fence."""\nX = """\n```\n"""\n', "a fence line in the source"),
+        ("no_newline.py", '"""No newline."""', "no final newline"),
+    ],
+)
+def test_an_example_the_site_cannot_show_fails(tmp_path: Path, name: str, source: str, message: str) -> None:
+    (tmp_path / "examples").mkdir()
+    (tmp_path / "examples" / name).write_bytes(source.encode())
+    with pytest.raises(SiteError, match=message):
+        example_pages(tmp_path)
+
+
+@pytest.mark.parametrize(
+    ("doc", "converted"),
+    [
+        ("One line with `code`.", "One line with `code`."),
+        ("Joined\nlines *here*.", "Joined lines \\*here\\*."),
+        ("Run it:\n\n    BOT_TOKEN=x python a.py", "Run it:\n\n```text\nBOT_TOKEN=x python a.py\n```"),
+        (
+            "Flask:\n\n    @app.post('/')\n    def view():\n\n        return ''",
+            ("Flask:\n\n```python\n@app.post('/')\ndef view():\n\n    return ''\n```"),
+        ),
+        ("A:\n\n    a \\\n        b\n\nThen.", "A:\n\n```text\na \\\n    b\n```\n\nThen."),
+    ],
+)
+def test_prose(doc: str, converted: str) -> None:
+    assert prose(doc) == converted
+
+
 # --- mkdocs.yml -------------------------------------------------------------------------------------------------------
 
 
@@ -799,7 +911,8 @@ def test_anchors_are_the_engines_ids(project: Path) -> None:
     assert result.returncode == 0, result.stdout + result.stderr
     pages = {**render(ROOT), "tricky.md": TRICKY_PAGE}
     for name, text in pages.items():
-        html_path = "index.html" if name == "index.md" else f"{name.removesuffix('.md')}/index.html"
+        stem = name.removesuffix(".md")
+        html_path = f"{stem}.html" if stem == "index" or stem.endswith("/index") else f"{stem}/index.html"
         html = (project / "build" / "site" / html_path).read_text(encoding="utf-8")
         assert re.findall(r'<h[1-6] id="([^"]+)"', html) == anchors(text), name
     assert anchors(TRICKY_PAGE)[1:] == TRICKY_ANCHORS

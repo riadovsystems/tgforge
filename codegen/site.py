@@ -1,7 +1,7 @@
 """The docs site's pages (DEC-139): ``python -m codegen.site``, the fourth step of ``python -m codegen``.
 
 Every file under ``docs/site/`` (the ``docs_dir`` of the hand-written ``mkdocs.yml``) is written here, from the
-README, the guide and the docstrings, later ``examples/``; a file there that this step did not write is removed,
+README, the guide, the docstrings and ``examples/``; a file there that this step did not write is removed,
 so a renamed page leaves nothing behind. The pages are committed and covered by the CI freshness check (DEC-120);
 the ``docs`` job of ``ci.yml`` builds them with Zensical's strict build (DEC-137, DEC-139) and publishes nothing.
 
@@ -17,6 +17,11 @@ same entries (:func:`codegen.llms.reference_sections`, the names of ``python -m 
 with the name as its explicit anchor (``{ #send_message }``), `doc`'s kind line and signature, the whole docstring as
 Markdown (:func:`codegen.rest.markdown`, the conversion ``llms-full.txt`` uses too) with links between entries, the
 hint of an error and the Bot API docs link.
+
+The examples are ``examples/index.md``, listing every example with the first line of its docstring (as ``llms.txt``
+does), and a page each (``examples/echo.md``; a directory example one page with each of its files, ``main.py``
+first): the docstring as prose (:func:`codegen.rest.prose`), a link to the file on GitHub and its source byte for
+byte in a ``python`` block.
 
 Anchors follow the engine's rule (:func:`anchors`, DEC-139), so the offline link checker of ``tests/test_site.py``
 sees the same ids as the build.
@@ -36,8 +41,22 @@ import unicodedata
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from codegen.llms import BLOB, GUIDE, RAW, README, LlmsError, Section, hint, reference_sections, without_markers
-from codegen.rest import markdown
+from codegen.llms import (
+    BLOB,
+    EXAMPLES,
+    GUIDE,
+    RAW,
+    README,
+    REPOSITORY,
+    Example,
+    LlmsError,
+    Section,
+    examples,
+    hint,
+    reference_sections,
+    without_markers,
+)
+from codegen.rest import markdown, prose
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -48,6 +67,8 @@ __all__ = [
     "SITE_DIR",
     "SiteError",
     "anchors",
+    "example_page",
+    "example_pages",
     "main",
     "map_links",
     "page_name",
@@ -71,6 +92,9 @@ GUIDE_PAGE = "guide.md"
 
 REFERENCE_DIR = "reference"
 """The directory of the reference pages, one per section of the reference (DEC-139)."""
+
+EXAMPLES_DIR = "examples"
+"""The directory of the examples pages: its ``index.md`` and a page per example (DEC-139)."""
 
 BOT_API = "https://core.telegram.org/bots/api"
 
@@ -377,12 +401,61 @@ def reference_pages(sections: list[Section]) -> dict[str, str]:
     return texts
 
 
+def example_page(example: Example) -> str:
+    """The page of an example: ``examples/echo.md`` for ``echo.py``, ``examples/routers.md`` for ``routers/``."""
+    return f"{EXAMPLES_DIR}/{example.name.removesuffix('.py')}.md"
+
+
+def _source_block(path: str, source: str) -> str:
+    """``source`` byte for byte in a ``python`` block; one that would end the block early, or that does not end in a
+    newline, is an error (the page could not hold it as it is)."""
+    if not source.endswith("\n") or any(_FENCE.match(line) for line in source.split("\n")):
+        raise SiteError(f"{path}: a fence line in the source, or no final newline; its page cannot show it as it is")
+    return f"```python\n{source}```"
+
+
+def _example_text(root: Path, example: Example) -> str:
+    """The page of one example: its title, its docstring as prose, then each file's GitHub link and source."""
+    parts = [f"# `{example.shown}`", prose(example.docstring)]
+    sources = {path: (root / path).read_bytes().decode("utf-8") for path in example.files}
+    if len(example.files) == 1:
+        [(path, source)] = sources.items()
+        parts += [f"[`{path}`]({example.link}) on GitHub:", _source_block(path, source)]
+    else:
+        parts.append(f"The files of [`{EXAMPLES}/{example.shown}`]({example.link}) on GitHub, `main.py` first.")
+        for path, source in sources.items():
+            name = posixpath.basename(path)
+            parts += [f"## `{name}`", f"[`{path}`]({BLOB}/{path}) on GitHub:", _source_block(path, source)]
+    return "\n\n".join(parts) + "\n"
+
+
+def example_pages(root: Path) -> dict[str, str]:
+    """Page path → text for the examples: ``examples/index.md`` and one page per example (:func:`example_page`)."""
+    found = examples(root)
+    index = [
+        "# Examples",
+        "Complete bots, each a script you run with your bot's token and each tested in CI with `MockBot`. Their "
+        f"sources are in [`{EXAMPLES}/`]({REPOSITORY}/tree/main/{EXAMPLES}) on GitHub.",
+        "\n".join(
+            f"- [`{example.shown}`]({posixpath.basename(example_page(example))}): {markdown(example.summary)}"
+            for example in found
+        ),
+    ]
+    pages = {f"{EXAMPLES_DIR}/index.md": "\n\n".join(index) + "\n"}
+    for example in found:
+        page = example_page(example)
+        if page in pages:
+            raise SiteError(f"{EXAMPLES}/{example.shown}: its page {page} is taken")
+        pages[page] = _example_text(root, example)
+    return pages
+
+
 def render(root: Path = ROOT) -> dict[str, str]:
     """Page path relative to :data:`SITE_DIR` → its text, for every file of the site."""
     readme = (root / README).read_bytes().decode("utf-8")
     guide = (root / GUIDE).read_bytes().decode("utf-8")
-    reference = reference_pages(reference_sections(root))
-    return {**render_pages(readme, guide, extra=frozenset(reference)), **reference}
+    others = {**reference_pages(reference_sections(root)), **example_pages(root)}
+    return {**render_pages(readme, guide, extra=frozenset(others)), **others}
 
 
 def write(root: Path, files: dict[str, str]) -> None:

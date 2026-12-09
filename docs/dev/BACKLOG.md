@@ -829,7 +829,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     error and `doc` name has exactly one entry; table tests of the conversion; every `Example::` of a docstring equal
     to the `python` block of its entry; the link checker over the reference (a `:meth:` link resolving); and the
     reproducibility test.
-  - [ ] Examples pages (DEC-139): `examples/index.md` listing every example with the first line of its docstring (as
+  - [x] Examples pages (DEC-139): `examples/index.md` listing every example with the first line of its docstring (as
     `llms.txt` does, DEC-134), and one page per example (a directory example one page with each of its files, `main.py`
     first, DEC-132) with its docstring as prose and its source byte for byte in a `python` block, and a link to the
     file on GitHub. Verified by tests: every file of `examples/` on a page with its exact source, a new example file in

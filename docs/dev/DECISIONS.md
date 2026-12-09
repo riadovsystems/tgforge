@@ -5264,6 +5264,27 @@ Markdown files and would reflow the docstring examples (wrapped for a docstring'
 longer equal what `python -m codegen` writes nor the docstrings (`tests/test_site.py` requires every `Example::` byte
 for byte). Derived files are formatted by their generator, not by ruff.
 
+**Examples pages** (examples item). The step and `llms.txt` read the examples through one function,
+`codegen.llms.examples(root)` (`Example`: name, GitHub link, files, docstring): every `*.py` of `examples/` and every
+directory with a `main.py`, in file name order, a directory's files `main.py` first and then by name, so the site
+index and the `Examples` list of `llms.txt` show the same examples with the same first docstring line. Pages, in
+`examples/` of the site: `examples/index.md` (a sentence linking `examples/` on GitHub, then `- [\`echo.py\`](echo.md):
+<first line>`), and `examples/<name without .py>.md` per example (`routers/` → `examples/routers.md`): the title
+`` # `echo.py` `` (`` `routers/` `` for a directory), the entry point's docstring as prose, then for a script
+`` [`examples/echo.py`](…blob…) on GitHub: `` and the source; for a directory a line linking its tree, then a
+`` ## `main.py` `` section per file with its link and source. The source is the file's text exactly, in a ```` ```python ````
+block (no ruff, no dedent); a source with a line Python-Markdown would read as a fence (`` ``` `` or `~~~` at a line
+start, which would end the block early) or without a final newline is an error of the step, as is an example whose
+page is taken (`index.py`, or `echo.py` beside a directory `echo/`), rather than a page that silently differs. The
+docstrings of the examples are Markdown, not reST (an indented block after a plain `:` paragraph is a command line or
+a Flask snippet), so `markdown` would join their code into a paragraph; they go through `codegen.rest.prose`: an
+indented block is a fenced block (`python` when it parses, else `text`, the rule of `::` blocks) and every other
+paragraph goes through `markdown` (escaping, URLs). `mkdocs.yml` lists them under "Examples" after "Guide for
+agents", the index first, each by its shown name; a new example's page fails the `nav` check until it is listed. Links
+to the source files stay on GitHub (later items move only the docs links to the site). Under the engine a page
+`examples/index.md` is served as `examples/index.html` (not `examples/index/index.html`), which the engine anchor test
+now knows.
+
 **Rejected.** Hand-written site pages (a second copy of the README and the guide that drifts); `mkdocstrings`
 (DEC-137); generating the pages only at build time, uncommitted (a site change would be invisible in review, and the
 stage 10 update PR would not show it; DEC-120 commits every derived file); a page per name (~800 files for what an

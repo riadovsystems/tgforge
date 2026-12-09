@@ -84,7 +84,7 @@ def test_an_example_without_docstring_fails(tmp_path: Path) -> None:
     (tmp_path / "examples").mkdir()
     (tmp_path / "examples" / "bare.py").write_text("print('hi')\n", encoding="utf-8")
     with pytest.raises(llms.LlmsError, match=r"examples/bare\.py has no docstring"):
-        llms._example_summaries(tmp_path)
+        llms.examples(tmp_path)
 
 
 def test_a_spec_method_missing_from_the_package_fails(monkeypatch: pytest.MonkeyPatch) -> None:
