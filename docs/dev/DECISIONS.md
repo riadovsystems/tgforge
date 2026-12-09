@@ -5700,8 +5700,9 @@ activity. The job does not keep itself alive (that would need commits of its own
 how to notice it (the last run in the Actions tab, GitHub's notice e-mail) and re-enable it (`gh workflow enable
 update.yml`).
 
-**Pending maintainer answers.** The draft PR on failing checks, the `3 - Alpha` classifier and the squash merge
-are proposals awaiting the maintainer's answer.
+**Maintainer answers (2026-12-09).** Confirmed: the PR with failing checks is opened as a draft, the first release
+is `Development Status :: 3 - Alpha`, the update PR is merged with squash. The maintainer enables "Allow GitHub
+Actions to create and approve pull requests" in the repository settings.
 
 **The changelog.** `CHANGELOG.md` at the root is the one source: the spec diff (`python -m codegen.changelog diff`,
 deterministic, one line per change in docs order) is added under `## Unreleased` by the job, and the PR body carries
