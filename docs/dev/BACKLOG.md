@@ -776,7 +776,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     with public imports only: a bot written in the guide's style tested with `MockBot` and `AsyncMockBot` (`/start`, a
     keyboard, a callback, a dialog step, a named error from `set_error` reaching `on_error`), the same file pyright
     clean. Verified by the tests, pyright clean, and `git status` clean after `python -m codegen`. (DEC-135)
-- [x] Stage 9 — docs site (DEC-136 … DEC-139; ROADMAP stage 9; nothing is published by an agent: deploys are the
+- [ ] Stage 9 — docs site (DEC-136 … DEC-139, DEC-142; ROADMAP stage 9; nothing is published by an agent: deploys are the
   maintainer's, by hand).
   - [x] Download flood retry and `MockBot.set_file` (maintainer decisions of 2026-12-08, DEC-136): `bot.download` on
     `Bot` and `AsyncBot` honours the global flood handling of API calls: a 429 answer to the file GET is waited out
@@ -881,6 +881,88 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     the whole site. The maintainer's steps to publish (the VPS setup of `docs/dev/DEPLOY.md`, then the first deploy
     with `--ref main` or a commit, since the only tag `v0.0.1` has no site) listed in the final report, not done.
     Verified by the tests, the `docs` job, and `git status` clean after `python -m codegen`. (DEC-141)
+  - [x] Split the site translations and the flag into items (maintainer decisions of 2026-12-09): recorded in DEC-142,
+    an exception to DEC-004 for translated site text.
+  - [ ] Multilingual build skeleton, language switcher and one build command (DEC-142): first settle, offline and with
+    evidence, whether the pinned Zensical 0.1.6 builds several languages natively or needs one build per language
+    combined into one output. Preliminary evidence (DEC-142): its `config.py` knows `theme.language` and an
+    `alternate` icon, `INHERIT`, `exclude_docs` and `not_in_nav`, and `zensical_ui` ships `partials/languages/uk.html`,
+    `ru.html` and `partials/alternate.html` (the Material `extra.alternate` selector), but no i18n plugin was found.
+    Confirm by building, and record in DEC-142: the build layout (English at `build/site/`, Ukrainian at
+    `build/site/uk/`, Russian at `build/site/ru/`; the build order if the English build empties `site_dir`); the
+    per-language configuration (hand-written `mkdocs.uk.yml` / `mkdocs.ru.yml` or whatever the engine needs, sharing
+    the theme through `INHERIT` if it works; `theme.language`, `site_url` with the language path, translated `nav`
+    labels); how the English build ignores `docs/site/uk/` and `docs/site/ru/` (`exclude_docs` or another way); what
+    the strict build does with a link from a translated page to an English-only page (`../reference/…` outside
+    `docs_dir`, or an absolute `SITE_URL` link) and which form the site uses; what the switcher does on a page that
+    exists in one language only (same page or the target language's home); what search covers per language; that the
+    theme UI (nav, search, buttons, `<html lang>`) follows the language. The switcher (`extra.alternate`: English `/`,
+    Українська `/uk/`, Русский `/ru/`) on every page of every language. One build command for everything (for
+    instance `uv run --group docs python scripts/build_site.py`, stdlib, every language strictly, stopping at the first
+    failure), used by the `docs` job, by `BUILD_COMMAND` of `scripts/deploy_site.py` (whose build check then requires
+    `index.html` of every language, its `LANGUAGES` kept equal to the codegen constant by a test), the `mkdocs.yml`
+    header comment and the root `AGENTS.md`; DEPLOY.md's container command keeps working unchanged (one command, the
+    image already has `uv`), its text updated. Until the translations exist, `codegen/site.py` writes a stub
+    `docs/site/<lang>/index.md` per language (one sentence in the language and a link to the English home). Verified
+    by `tests/test_site.py` (the stubs written and deterministic, a stray file under `docs/site/uk/` removed, every
+    `nav` entry of every language config an existing page and every page of a language in its `nav`, the `alternate`
+    list identical in every config, the link checker over all languages, the reproducibility test),
+    `tests/test_deploy_site.py` (`BUILD_COMMAND` equal to the `docs` job's command; a build without
+    `build/site/uk/index.html` refused, `current` and the kept releases unchanged), and the `docs` job (the one command,
+    `index.html` of every language present, `<html lang="uk">` / `"ru"` in the translated builds, the engine tests
+    under `TGFORGE_REQUIRE_ZENSICAL=1` including a broken link in a translated page failing the build).
+  - [ ] Translation sources, fingerprints and placement (DEC-142): one file per hand-written page and language,
+    `docs/i18n/<lang>/<page>` for `index.md` (README title, tagline, "Why", "License"), `calling-the-api.md`,
+    `handling-updates.md`, `conveniences.md`, `testing.md`, `for-ai-agents.md`, `package-layout.md`, `versioning.md`
+    (README pages) and `guide.md` (`src/tgforge/AGENTS.md`); the reference, examples pages and `llms*.txt` stay
+    English only. Each file starts with a fingerprint line of its English source (for instance `<!-- source: guide.md
+    sha256:<hex> -->`): the sha256 of the English page text as `codegen/site.py` takes it from the README or the guide,
+    before link rewriting, with the bodies of `<!-- generated -->` blocks left out, so a regenerated list (and the
+    daily auto-update, stage 10) never makes a translation stale; the exact normalisation recorded in DEC-142. A
+    translation keeps the English block markers with an empty body and `codegen/site.py` fills them with the English
+    block. `python -m codegen` places each translation at `docs/site/<lang>/<page>` with the marker lines dropped and
+    the same link rewriting as English (README anchors to the page that holds the heading, links to English-only pages
+    in the form item 1 chose); a page with no translation yet is the English page with a one-line note in the language
+    (removed by the closure). Rules checked by `tests/test_i18n.py`, offline, no LLM or network in code or CI: a stale
+    fingerprint fails, naming the page and the new fingerprint; every heading of a translation carries an explicit
+    anchor (`{ #anchor }`), and the anchors equal the English page's in order (Python-Markdown's default slug drops
+    Cyrillic, DEC-139, and equal anchors keep links and the switcher stable); every fenced code block equals the
+    English page's in order. Verified by tests: a fixture translation placed with its links rewritten and its block
+    filled, a changed English sentence failing the staleness check, a changed generated block not failing it, a
+    missing or different anchor and a changed code block failing, the fallback page for a missing translation, the
+    link checker over all languages, and the reproducibility test.
+  - [ ] Ukrainian translation of the README pages (DEC-142): `docs/i18n/uk/` for `index.md`, `calling-the-api.md`,
+    `handling-updates.md`, `conveniences.md`, `testing.md`, `for-ai-agents.md`, `package-layout.md`, `versioning.md`,
+    from the English text as it is, faithful and plain; code blocks, API names, parameters and file names unchanged;
+    one term per concept across pages (the chosen terms listed in DEC-142); the `nav` labels of `mkdocs.uk.yml` (or its
+    equivalent) translated. Verified by `tests/test_i18n.py` (fingerprints current, anchors and code blocks equal),
+    the link checker, no fallback note left on these pages, and the strict build in the `docs` job.
+  - [ ] Ukrainian translation of the guide (DEC-142): `docs/i18n/uk/guide.md` from `src/tgforge/AGENTS.md`, same rules
+    and terms as the README pages. Verified as the item above.
+  - [ ] Russian translation of the README pages (DEC-142): `docs/i18n/ru/` for the same eight pages, same rules, the
+    Russian terms listed in DEC-142, the `nav` labels of the Russian config translated. Verified as the Ukrainian
+    README item.
+  - [ ] Russian translation of the guide (DEC-142): `docs/i18n/ru/guide.md`. Verified as the Ukrainian README item.
+  - [ ] Ukrainian flag next to the logo (DEC-142): a small flag (blue `#0057B7` over yellow `#FFD700`) beside the site
+    logo in the header on every page of every language, subtly waving (a CSS animation of an inline SVG, emoji-sized),
+    from a hand-written theme override (`theme.custom_dir`, for instance `docs/overrides/`, outside the derived
+    `docs/site/`), shared by every language config: no external request (inline SVG and CSS, no font or image URL),
+    `role="img"` with an accessible label in the page's language ("Flag of Ukraine", «Прапор України», «Флаг Украины»),
+    static under `prefers-reduced-motion: reduce`, legible in the light and dark palettes; check the engine's own logo
+    partial before overriding it and record the override point in DEC-142. Verified by `tests/test_site.py` (the
+    override has no `http(s)://`, `url(` or `@import` to anything but `data:`; it has the label, the
+    `prefers-reduced-motion` rule and both colours; every language config uses it) and the `docs` job (the flag and its
+    label in `index.html` of every language; the strict build green); screenshots in light and dark in the report.
+  - [ ] Stage closure for the translations (DEC-142): the fallback note removed from `codegen/site.py` and a missing
+    translation of a hand-written page made a test failure; the root `AGENTS.md` Rules: changing an English
+    hand-written page (README, guide) means updating both translations and their fingerprints in the same commit (the
+    test fails otherwise; never machine-translated by code or CI), a new hand-written page gets both translations,
+    `docs/i18n/` is the one place in the repository not in English (DEC-004 exception); README (a line that the site is
+    also in Ukrainian and Russian), ROADMAP stage 9 and layout lines (`docs/i18n/`, the language configs, the build
+    script, the theme override) checked against the code; DEC-142 `active` with its findings. An end-to-end test on a
+    copy of the repository: a changed README sentence failing the staleness test until both translations are updated,
+    a deleted `docs/site/uk/` page restored by `python -m codegen`, the link checker green over all languages. Verified
+    by the tests, the `docs` job, and `git status` clean after `python -m codegen`.
 - [ ] Stage 10 — auto-update and first generated release.
   - [ ] Split stage 10 into items: read ROADMAP, DECISIONS and the code of the previous stages; replace this
     line with items (one focused change with tests each, ending in "Verified by …"), like stage 1 and 2.

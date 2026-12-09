@@ -5419,3 +5419,58 @@ deploys use `--ref main` until a release tag contains the site.
 the stack's `nginx` container serves the root `/opt/stack/sites/tgforge.riadov.app` through a vhost in the stack
 repository, the tunnel already routes `*.riadov.app` (no ingress or DNS change), and the script runs in the
 `ghcr.io/astral-sh/uv` image. `docs/dev/DEPLOY.md` now describes that setup.
+
+## DEC-142. The site in Ukrainian and Russian, a Ukrainian flag by the logo; translations an exception to DEC-004 — `open`
+
+Maintainer decisions (2026-12-09), fixed; the engine question below is open until the first item of the split
+(stage 9, "Multilingual build skeleton …") settles it with evidence and makes this entry `active`.
+
+**Languages.** English at `/`, Ukrainian at `/uk/`, Russian at `/ru/`, with a language switcher on every page. Only the
+hand-written pages are translated: the index (from the README's title, tagline, "Why" and "License"), the README pages
+(`calling-the-api.md`, `handling-updates.md`, `conveniences.md`, `testing.md`, `for-ai-agents.md`,
+`package-layout.md`, `versioning.md`) and the guide (`guide.md`). The reference, the examples pages and `llms.txt` /
+`llms-full.txt` stay English only; translated pages link to the English ones. The theme UI (nav labels, search,
+buttons, `<html lang>`) is in the page's language where the engine allows.
+
+**Exception to DEC-004.** The repository stays English, except the translated site text: `docs/i18n/uk/` and
+`docs/i18n/ru/`, one file per hand-written page, and the translated `nav` labels of the language configs. Nothing else
+(code, docstrings, README, `docs/dev/`, commit messages) changes language.
+
+**Maintained by hand, checked offline.** The agent who changes an English hand-written page (the README or the guide)
+updates both translations in the same commit. Each translation records a fingerprint (sha256) of its English source;
+a test fails when the source changed and the translation did not. No code, test or CI job calls a translation service
+or an LLM, and nothing touches the network. The fingerprint leaves out the bodies of `<!-- generated -->` blocks
+(translations take those blocks from English when placed), so a regenerated list does not make a translation stale.
+The daily auto-update (stage 10) changes only the spec, the generated code and the English reference (and at most
+generated blocks), so it never invalidates a translation and never needs one.
+
+**Placement.** `python -m codegen` (`codegen/site.py`) places the translations into `docs/site/uk/…` and
+`docs/site/ru/…` with the same link rewriting as English; they are derived like the rest of `docs/site/` (DEC-139).
+The site tests (link checker, `nav`, stray pages, the engine's strict build) cover every language. Translated headings
+carry explicit anchors equal to the English ones: Python-Markdown's default slug, the engine's (DEC-139), drops
+Cyrillic, and equal anchors keep links and the switcher stable.
+
+**Engine (open).** Whether the pinned Zensical 0.1.6 builds several languages natively. Preliminary evidence from the
+installed package (offline): `zensical/config.py` knows `theme.language` (default `en`), an `alternate` icon
+(`lucide/languages`), `INHERIT`, `exclude_docs` and `not_in_nav`; `zensical_ui` ships `partials/languages/uk.html` and
+`ru.html` (theme UI strings) and `partials/alternate.html` (Material's `extra.alternate` selector); no i18n plugin was
+found. So the likely shape is one strict build per language (own config with `theme.language` and the language
+`site_url`, English at `build/site/`, the others at `build/site/<lang>/`) combined into one output, with
+`extra.alternate` as the switcher. The first item records here: the confirmed shape, the build order, how the English
+build ignores the translated directories, the link form from a translated page to an English-only page that the strict
+build accepts, what the switcher does on an English-only page, and what search covers per language.
+
+**Build and deploy.** One build command covers every language (it replaces the single `zensical build --strict` of
+DEC-139 if several builds are needed); the `docs` job and `BUILD_COMMAND` of `scripts/deploy_site.py` run it, so the
+maintainer's VPS deploy (DEC-138, `docs/dev/DEPLOY.md`) stays one command; the script's build check requires every
+language's `index.html`.
+
+**The flag.** A small Ukrainian flag beside the site logo, waving subtly (inline SVG and CSS animation, emoji-sized), a
+light hint of who the developer is: no external request, an accessible label in the page's language, static under
+`prefers-reduced-motion`, legible in the light and dark palettes; from a hand-written theme override outside the
+derived `docs/site/`.
+
+**Rejected.** Translating the reference and examples (they change with every Bot API release and would always lag);
+machine translation in code or CI (network, keys, unreviewed text); translations outside the library repository (they
+would drift from the English source with nothing to notice); a third-party i18n plugin (the engine is pinned, DEC-137,
+and the site makes no request a visitor did not ask for).
