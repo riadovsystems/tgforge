@@ -59,6 +59,8 @@ aiohttp (httpx gives one client for sync and async).
 Code, docstrings, README, docs, issues and commit messages are in English: the library is public and international.
 Planning lives in `docs/dev/ROADMAP.md` (stages) and `docs/dev/BACKLOG.md` (next items); decisions — in this file.
 
+→ Translated site text in `docs/i18n/{uk,ru}/` and the language configs' `nav` labels are an exception: DEC-142.
+
 ## DEC-005. Recorded docs fixture, stdlib-only fetcher — `active`
 
 `codegen/fetch_docs.py` saves https://core.telegram.org/bots/api to `tests/fixtures/bot_api.html`; the recorded page
@@ -5205,6 +5207,8 @@ a `nav` entry naming a missing page; a link to a missing non-Markdown file (`mis
 strict build still leaves a (partial) `build/site/`: only the exit code says it failed, and the deploy script must
 check it. `tests/test_site.py` pins these findings with the real engine where the `docs` group is installed (always
 in the `docs` job, see "Checks"; skipped in the test jobs), so a Zensical upgrade that changes them fails CI.
+
+→ One build command for every language: DEC-142.
 
 **Site settings.** English (DEC-004); the engine's default theme with a light / dark toggle and its built-in search;
 no external fonts, analytics or other third-party requests (a static site that tracks nobody). With Zensical 0.1.6
