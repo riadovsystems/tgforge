@@ -7,11 +7,17 @@
 {% extends "base.html" %}
 {% block extrahead %}
   <style>
-    /* The logo link holds the theme's icon and the flag side by side, in the header and in the drawer. */
-    .md-logo:has(.tg-flag), .md-nav .md-nav__title[for=__drawer] .md-logo:has(.tg-flag) {
-      display: inline-flex; align-items: center; gap: .3rem; width: auto;
+    /* The logo link holds the theme's icon and the flag side by side, wherever the theme shows the logo: in the
+       header on wide screens, in the drawer on narrow ones (the theme hides the header logo below 76.25em, and
+       `display` is only set inside the same breakpoints, so that layout is kept). */
+    :where(.md-logo):has(.tg-flag) { align-items: center; gap: .3rem; }
+    :where(.md-logo):has(.tg-flag) > svg { flex: none; }
+    @media screen and (min-width: 76.25em) {
+      .md-header__button.md-logo:has(.tg-flag) { display: inline-flex; }
     }
-    .md-logo:has(.tg-flag) > svg { flex: none; }
+    @media screen and (max-width: 76.234375em) {
+      .md-nav .md-nav__title[for=__drawer] .md-logo:has(.tg-flag) { display: inline-flex; width: auto; }
+    }
     .md-logo svg.tg-flag, .md-nav .md-nav__title[for=__drawer] .md-logo svg.tg-flag {
       width: 1.5rem; height: 1.2rem; overflow: visible;
       filter: drop-shadow(0 0 .04rem rgb(0 0 0 / .35));

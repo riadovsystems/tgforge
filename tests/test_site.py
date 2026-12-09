@@ -1034,6 +1034,18 @@ def test_the_flag_beside_the_logo() -> None:
     assert "@keyframes tg-flag-wave" in style
     reduced = style.split("@media (prefers-reduced-motion: reduce)", 1)[1]
     assert "animation-play-state: paused" in reduced.split("}", 1)[0]
+    # The theme's layout is kept: its header logo is hidden below 76.25em by `.md-header__button.md-logo` (0,2,0), so
+    # the override sets `display` on the logo only inside the theme's own breakpoints, never in a rule that applies at
+    # every width; the shared rule is `:where(.md-logo)` (DEC-142).
+    css = style.split("<style>", 1)[1].split("</style>", 1)[0]
+    top_level = re.sub(r"@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}", "", css)
+    assert "@media" not in top_level
+    assert [rule for rule in re.findall(r"([^{}]*)\{([^{}]*)\}", top_level) if "display" in rule[1]] == []
+    assert ":where(.md-logo):has(.tg-flag) {" in top_level
+    assert re.findall(r"@media ([^{]*)\{\s*([^{]*)\{\s*display", css) == [
+        ("screen and (min-width: 76.25em) ", ".md-header__button.md-logo:has(.tg-flag) "),
+        ("screen and (max-width: 76.234375em) ", ".md-nav .md-nav__title[for=__drawer] .md-logo:has(.tg-flag) "),
+    ]
 
 
 def test_the_build_script_builds_every_language_english_first() -> None:
