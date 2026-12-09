@@ -23,6 +23,10 @@ does), and a page each (``examples/echo.md``; a directory example one page with 
 first): the docstring as prose (:func:`codegen.rest.prose`), a link to the file on GitHub and its source byte for
 byte in a ``python`` block.
 
+``llms.txt`` and ``llms-full.txt`` are copied to the site root byte for byte (DEC-118: the site publishes the same
+files, served as text at ``https://tgforge.riadov.app/llms.txt``); the root files, written by the step before, stay
+the sources. The README's and the guide's GitHub links to them point to the site's copies (:data:`FILE_PAGES`).
+
 Anchors follow the engine's rule (:func:`anchors`, DEC-139), so the offline link checker of ``tests/test_site.py``
 sees the same ids as the build.
 
@@ -64,11 +68,13 @@ if TYPE_CHECKING:
     from tgforge.__main__ import _Entry
 
 __all__ = [
+    "LLMS_FILES",
     "SITE_DIR",
     "SiteError",
     "anchors",
     "example_page",
     "example_pages",
+    "llms_files",
     "main",
     "map_links",
     "page_name",
@@ -96,6 +102,9 @@ REFERENCE_DIR = "reference"
 EXAMPLES_DIR = "examples"
 """The directory of the examples pages: its ``index.md`` and a page per example (DEC-139)."""
 
+LLMS_FILES = ("llms.txt", "llms-full.txt")
+"""The repository-root files copied to the site root as they are (DEC-118, DEC-139)."""
+
 BOT_API = "https://core.telegram.org/bots/api"
 
 FILE_PAGES = {
@@ -103,7 +112,7 @@ FILE_PAGES = {
     f"{BLOB}/llms.txt": "llms.txt",
     f"{RAW}/llms-full.txt": "llms-full.txt",
 }
-"""A GitHub link to a repository file → the site file that replaces it, used once the site has that file."""
+"""A GitHub link to a repository file → the site file that replaces it (only if the site has that file)."""
 
 _FENCE = re.compile(r"^\s*(```|~~~)")
 _SECTION = re.compile(r"^## (.+)$")
@@ -452,11 +461,21 @@ def example_pages(root: Path) -> dict[str, str]:
     return pages
 
 
+def llms_files(root: Path) -> dict[str, str]:
+    """File name → text for :data:`LLMS_FILES`, read from the repository root as they are (DEC-118)."""
+    files: dict[str, str] = {}
+    for name in LLMS_FILES:
+        if not (root / name).is_file():
+            raise SiteError(f"{name}: missing at the repository root; run python -m codegen.llms first")
+        files[name] = (root / name).read_bytes().decode("utf-8")
+    return files
+
+
 def render(root: Path = ROOT) -> dict[str, str]:
-    """Page path relative to :data:`SITE_DIR` → its text, for every file of the site."""
+    """Path relative to :data:`SITE_DIR` → its text, for every file of the site."""
     readme = (root / README).read_bytes().decode("utf-8")
     guide = (root / GUIDE).read_bytes().decode("utf-8")
-    others = {**reference_pages(reference_sections(root)), **example_pages(root)}
+    others = {**reference_pages(reference_sections(root)), **example_pages(root), **llms_files(root)}
     return {**render_pages(readme, guide, extra=frozenset(others)), **others}
 
 

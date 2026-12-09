@@ -27,16 +27,18 @@ import pytest
 import yaml
 from codegen import site
 from codegen.generator import python_name
-from codegen.llms import BLOB, GUIDE, REPOSITORY, examples, headings, hint, reference_sections
+from codegen.llms import BLOB, GUIDE, RAW, REPOSITORY, examples, headings, hint, reference_sections
 from codegen.overrides import load as load_overrides
 from codegen.rest import markdown, prose
 from codegen.site import (
     EXAMPLES_DIR,
+    LLMS_FILES,
     REFERENCE_DIR,
     SITE_DIR,
     SiteError,
     anchors,
     example_pages,
+    llms_files,
     map_links,
     page_name,
     reference_pages,
@@ -206,10 +208,25 @@ def test_a_github_file_link_becomes_a_site_link_once_the_site_has_the_file() -> 
     assert pages["for-ai-agents.md"] == "# For AI agents\n\nThe [`AGENTS.md`](guide.md) and [`llms.txt`](llms.txt).\n"
 
 
+def test_llms_files_are_copied_to_the_site_root() -> None:
+    assert LLMS_FILES == ("llms.txt", "llms-full.txt")
+    pages = render(ROOT)
+    for name in LLMS_FILES:
+        assert (ROOT / SITE_DIR / name).read_bytes() == (ROOT / name).read_bytes(), name
+        assert pages[name] == _source(name)
+    assert llms_files(ROOT) == {name: _source(name) for name in LLMS_FILES}
+
+
+def test_a_missing_llms_file_fails(tmp_path: Path) -> None:
+    (tmp_path / "llms.txt").write_bytes(b"# tgforge\n")
+    with pytest.raises(SiteError, match="llms-full.txt: missing at the repository root"):
+        llms_files(tmp_path)
+
+
 def readme_pages() -> dict[str, str]:
     """The pages from the README and the guide (every page but the reference and the examples)."""
     other = (f"{REFERENCE_DIR}/", f"{EXAMPLES_DIR}/")
-    return {name: text for name, text in render(ROOT).items() if not name.startswith(other)}
+    return {name: text for name, text in render(ROOT).items() if not name.startswith(other) and name not in LLMS_FILES}
 
 
 def test_the_readme_split_into_pages() -> None:
@@ -254,9 +271,14 @@ def test_readme_links_point_to_the_site() -> None:
     assert "a [guide for agents writing bots](for-ai-agents.md)" in pages["index.md"]
     assert "[`MockBot`](testing.md)" in pages["index.md"]
     assert "[`src/tgforge/AGENTS.md`](guide.md)" in pages["for-ai-agents.md"]
-    text = "\n".join(pages.values())
+    assert "[`llms.txt`](llms.txt)" in pages["index.md"]
+    assert "[`llms-full.txt`](llms-full.txt)" in pages["for-ai-agents.md"]
+    assert "[`llms-full.txt`](llms-full.txt)" in pages["guide.md"]
+    text = "\n".join(text for name, text in pages.items() if name.endswith(".md"))
     assert "](#" not in pages["index.md"]
     assert f"{BLOB}/{GUIDE}" not in text
+    assert f"{BLOB}/llms.txt" not in text
+    assert f"{RAW}/llms-full.txt" not in text
     assert f"{REPOSITORY}#" not in text
 
 
@@ -319,6 +341,8 @@ def _fixture_repository(root: Path, readme: str) -> None:
     (root / GUIDE).write_bytes(FIXTURE_GUIDE.encode())
     (root / "examples").mkdir()
     (root / "examples" / "echo.py").write_bytes(FIXTURE_EXAMPLE.encode())
+    for name in LLMS_FILES:
+        (root / name).write_bytes(f"# {name}\n".encode())
 
 
 FIXTURE_EXAMPLE = '"""Echo bot: sends every text back.\n\nRun it:\n\n    python examples/echo.py\n"""\n\nprint("hi")\n'
@@ -328,10 +352,15 @@ def test_main_writes_the_pages(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
     _fixture_repository(tmp_path, FIXTURE_README)
     monkeypatch.setattr(site, "ROOT", tmp_path)
     assert site.main([]) == 0
+    pages = render_pages(FIXTURE_README, FIXTURE_GUIDE, extra=frozenset(LLMS_FILES))
+    agents = FIXTURE_PAGES["for-ai-agents.md"].replace(f"{BLOB}/llms.txt", "llms.txt")
+    assert pages == {**FIXTURE_PAGES, "for-ai-agents.md": agents}
     assert site_files(tmp_path) == {
-        **FIXTURE_PAGES,
+        **pages,
         **reference_pages(reference_sections(ROOT)),
         **example_pages(tmp_path),
+        "llms.txt": "# llms.txt\n",
+        "llms-full.txt": "# llms-full.txt\n",
     }
     assert set(example_pages(tmp_path)) == {"examples/index.md", "examples/echo.md"}
 
@@ -762,6 +791,7 @@ def test_ci_builds_the_site_and_publishes_nothing() -> None:
     runs = [step.get("run", "") for step in docs["steps"]]
     assert BUILD in runs
     assert "test -f build/site/index.html" in runs
+    assert "cmp llms.txt build/site/llms.txt && cmp llms-full.txt build/site/llms-full.txt" in runs
     engine_steps = [step for step in docs["steps"] if step.get("run") == ENGINE_TESTS]
     assert [step.get("env") for step in engine_steps] == [{REQUIRE_ENGINE: "1"}]
     assert "matrix" not in docs.get("strategy", {})
@@ -809,6 +839,9 @@ def test_strict_build_of_the_site(project: Path) -> None:
     html = (output / "index.html").read_text(encoding="utf-8")
     loaded = re.findall(r'<(?:link|script|img|iframe)[^>]+(?:src|href)="((?:https?:)?//[^"]*)"', html)
     assert [url for url in loaded if not url.startswith(MKDOCS["site_url"])] == [], "a third-party request"
+    for name in LLMS_FILES:  # served as they are at the site root (DEC-118), not turned into pages
+        assert (output / name).read_bytes() == (ROOT / name).read_bytes(), name
+        assert not (output / name.removesuffix(".txt")).exists(), name
 
 
 @pytest.mark.parametrize(
@@ -917,6 +950,8 @@ def test_anchors_are_the_engines_ids(project: Path) -> None:
     assert result.returncode == 0, result.stdout + result.stderr
     pages = {**render(ROOT), "tricky.md": TRICKY_PAGE}
     for name, text in pages.items():
+        if not name.endswith(".md"):
+            continue
         stem = name.removesuffix(".md")
         html_path = f"{stem}.html" if stem == "index" or stem.endswith("/index") else f"{stem}/index.html"
         html = (project / "build" / "site" / html_path).read_text(encoding="utf-8")

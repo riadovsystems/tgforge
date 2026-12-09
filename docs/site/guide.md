@@ -489,7 +489,7 @@ def test_downloaded_file() -> None:
   (`send_message`, also `sendMessage`), shortcut (`reply_to`), bot member (`run_polling`), decorator (`on_message`),
   type (`Message`), enum (`ChatType`), error (`ChatNotFound`) or helper (`html.bold`), offline, for the installed
   version.
-- [`llms-full.txt`](https://raw.githubusercontent.com/riadovsystems/tgforge/main/llms-full.txt): this guide, the
+- [`llms-full.txt`](llms-full.txt): this guide, the
   README and the whole reference in one file.
 - [`examples/`](https://github.com/riadovsystems/tgforge/tree/main/examples): complete bots (commands and keyboards,
   dialogs with state, `AsyncBot`, routers, albums and downloads, webhooks, broadcasts, inline mode), each tested with

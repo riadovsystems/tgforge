@@ -58,6 +58,8 @@ jobs:
       - name: Strict build of the docs site into build/site/, nothing leaves the runner (DEC-137, DEC-139)
         run: uv run --group docs zensical build --strict
       - run: test -f build/site/index.html
+      - name: llms.txt and llms-full.txt served at the site root byte for byte (DEC-118, DEC-139)
+        run: cmp llms.txt build/site/llms.txt && cmp llms-full.txt build/site/llms-full.txt
       - name: The site tests with the engine installed (anchor rule, strict-build findings), never skipped here (DEC-139)
         run: uv run --group dev --group docs pytest -q tests/test_site.py
         env:

@@ -834,7 +834,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     first, DEC-132) with its docstring as prose and its source byte for byte in a `python` block, and a link to the
     file on GitHub. Verified by tests: every file of `examples/` on a page with its exact source, a new example file in
     a fixture getting a page and the `nav` check failing until it is listed, and the reproducibility test.
-  - [ ] `llms.txt` and `llms-full.txt` on the site (DEC-118, DEC-139): the step copies both to the site root
+  - [x] `llms.txt` and `llms-full.txt` on the site (DEC-118, DEC-139): the step copies both to the site root
     (`docs/site/llms.txt`, `docs/site/llms-full.txt`, served as text at `https://tgforge.riadov.app/llms.txt`), byte
     for byte equal to the root files, which stay where they are. Verified by tests: the copies equal the root files,
     the strict build keeps them at the site root (checked by the `docs` job: `build/site/llms.txt` exists), and the

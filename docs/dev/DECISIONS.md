@@ -5193,9 +5193,8 @@ heading is the page's `#` title; the heading ids do not change with the level. A
 `guide.md` as it is. The `<!-- generated -->` marker lines are dropped (`without_markers`, as in `llms-full.txt`). A
 README link `#x` points to the first page, in README order, with a heading of id `x`: the bare page when it is that
 page's title (`testing.md`), `page.md#x` otherwise (`conveniences.md#long-texts`), `#x` on the same page. A GitHub link
-to a repository file the site holds becomes the site file (`FILE_PAGES` of `codegen/site.py`: the guide now; `llms.txt`
-and `llms-full.txt` take effect the moment the site has them), so no link points to a page of the site that does not
-exist yet. The nav lists the README pages in order, the guide after "For AI agents".
+to a repository file the site holds becomes the site file (`FILE_PAGES` of `codegen/site.py`: the guide, and since the
+llms item `llms.txt` and `llms-full.txt`), so no link points to a page of the site that does not exist yet. The nav lists the README pages in order, the guide after "For AI agents".
 
 **Anchor rule.** `codegen.site.anchors` is the engine's: Python-Markdown's `toc` with its default `slugify` (Zensical
 0.1.6 enables `toc` with `permalink` and `attr_list` by default). Headings are found as Python-Markdown finds them:
@@ -5289,6 +5288,17 @@ are generated, committed and checked for freshness, so the ref a deploy builds f
 generation time. Under the engine a page
 `examples/index.md` is served as `examples/index.html` (not `examples/index/index.html`), which the engine anchor test
 now knows.
+
+**`llms.txt` and `llms-full.txt` on the site** (llms item). The step copies both from the repository root into
+`docs/site/` as they are (`LLMS_FILES`, `codegen.site.llms_files`: read as UTF-8 and written back, so byte for byte;
+a missing root file is an error of the step, which runs after `codegen.llms`); the root files stay the sources. The
+pinned Zensical copies a non-Markdown file of `docs_dir` unchanged to the same path of `site_dir` (no page, no
+sitemap entry), so they are served at `https://tgforge.riadov.app/llms.txt` and `/llms-full.txt`. The README's and the
+guide's GitHub links to them (`blob/main/llms.txt`, `raw.githubusercontent.com/.../llms-full.txt`) become the
+relative site links through `FILE_PAGES`, which the strict build and the link checker resolve. Checked by tests (the
+copies equal the root files; with the engine, the built `build/site/llms.txt` and `llms-full.txt` equal them byte for
+byte) and by a `cmp` step of the `docs` job after the strict build. The links of `llms.txt` itself and of `doc` move
+to `SITE_URL` with the next item.
 
 **Rejected.** Hand-written site pages (a second copy of the README and the guide that drifts); `mkdocstrings`
 (DEC-137); generating the pages only at build time, uncommitted (a site change would be invisible in review, and the
