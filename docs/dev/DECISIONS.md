@@ -5621,8 +5621,8 @@ the Ukrainian; prose quotes «…», dashes —, «ё» written everywhere it be
 
 **Closure** (stage 9's last item). Every hand-written page has both translations, so the fallback is gone:
 `translated_pages` raises `SiteError` when a translation is missing, naming every missing file and the command that
-starts the first one (`python -m codegen.site --source <page> -o docs/i18n/<lang>/<page>`); `python -m codegen` then
-fails and writes nothing. A missing translation fails the step rather than only a test because nothing else could
+starts the first one (`python -m codegen.site --source <page> -o docs/i18n/<lang>/<page>`); the site step of
+`python -m codegen` then fails and writes nothing under `docs/site/` (the earlier steps have already run). A missing translation fails the step rather than only a test because nothing else could
 stand in for it: an English page under `/uk/` is what the fallback did, and a page left out would break the language's
 `nav` and the switcher. A stale one still fails only the test (`tests/test_i18n.py`), as above, so an English edit
 regenerates and the test names both translations to update. `codegen/site.py` now holds no non-English text; the
