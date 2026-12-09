@@ -23,9 +23,9 @@ the package and printed by `python -m tgforge agents` (DEC-117).
   the README, the guide, a docstring, an example or `codegen/site.py`. `mkdocs.yml` (theme, `nav`, `site_url`), the
   language configs `mkdocs.uk.yml` / `mkdocs.ru.yml` (inheriting it, for `docs/site/uk/` and `docs/site/ru/`), the
   theme override `docs/overrides/` and the translations `docs/i18n/<lang>/<page>` (each starting with the fingerprint
-  line of its English source: `uv run --group dev python -m codegen.site --source <page>`) are hand-written; a new
-  page must be listed in its language's `nav`. Check a site change with the one strict build of
-  every language, `uv run --group docs python scripts/build_site.py` (into `build/site/`, ignored by git).
+  line of its English source, written by `uv run --group dev python -m codegen.site --source <page> -o <path>`, not
+  a shell redirect, which in PowerShell adds a BOM or writes UTF-16) are hand-written; a new page must be listed in
+  its language's `nav`. Check a site change with the one strict build of every language, `uv run --group docs python scripts/build_site.py` (into `build/site/`, ignored by git).
 - The site is deployed by the maintainer only, by hand on his VPS with `scripts/deploy_site.py` (`docs/dev/DEPLOY.md`,
   DEC-138). Agents may change and test the script offline, never run it against the VPS, and never deploy.
 - Public names follow the Bot API docs in snake_case (ROADMAP, "API rules"). Do not invent synonyms.

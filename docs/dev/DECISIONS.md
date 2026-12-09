@@ -5528,7 +5528,10 @@ language into one output:
   the translation's first line `<!-- source: <page> sha256:<hex> -->`, then one blank line and the translated page.
   So a regenerated block (or the stage 10 auto-update) never makes a translation stale; adding or removing a block
   does, as the translation must then add or remove its markers. `uv run --group dev python -m codegen.site --source
-  <page>` prints the fingerprint line and the source: the start of a translation, and the way to refresh the line.
+  <page> -o <path>` writes the fingerprint line and the source (UTF-8, no BOM, LF; without `-o` it prints them): the
+  start of a translation, and the way to refresh the line. Not a shell redirect: PowerShell's `>` adds a BOM (pwsh)
+  or writes UTF-16 (Windows PowerShell 5.1), so a translation file that is not UTF-8 without a BOM fails
+  `python -m codegen` with an error naming the file and the `-o` form.
 - **Placement.** `codegen.site.translated_pages`: the fingerprint line dropped; each block, kept with its English
   name and an empty body in the English order, filled with the English block (another name, order or a body is an
   error); the marker lines dropped; then the English page's link rewriting (a README anchor to the page that holds the

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import re
 import shutil
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -347,3 +348,54 @@ def test_source_cli_prints_the_start_of_a_translation(capsysbinary: pytest.Captu
     assert capsysbinary.readouterr().out.decode("utf-8") == f"{fingerprint_line('testing.md', source)}\n\n{source}"
     assert site.main(["--source", "reference/types.md"]) == 1
     assert "no hand-written page" in capsysbinary.readouterr().err.decode("utf-8")
+
+
+def test_source_cli_writes_utf8_without_bom(tmp_path: Path, capsysbinary: pytest.CaptureFixture[bytes]) -> None:
+    """``--source PAGE -o PATH`` writes the start of a translation as UTF-8, no BOM, LF: what ``translations`` reads
+    (a PowerShell redirect would add a BOM or write UTF-16)."""
+    readme = (ROOT / README).read_bytes().decode("utf-8")
+    guide = (ROOT / GUIDE).read_bytes().decode("utf-8")
+    source = source_pages(readme, guide)["index.md"]  # holds non-ASCII text (the warning sign)
+    assert not source.isascii()
+    output = tmp_path / "index.md"
+    assert site.main(["--source", "index.md", "-o", str(output)]) == 0
+    assert capsysbinary.readouterr().out == b""
+    data = output.read_bytes()
+    assert data == f"{fingerprint_line('index.md', source)}\n\n{source}".encode()
+    assert not data.startswith(b"\xef\xbb\xbf")
+    assert b"\r\n" not in data
+    with pytest.raises(SystemExit):
+        site.main(["-o", str(tmp_path / "other.md")])  # -o needs --source
+    assert not (tmp_path / "other.md").exists()
+
+
+@pytest.mark.parametrize(
+    "encode",
+    [lambda text: b"\xef\xbb\xbf" + text.encode(), lambda text: text.encode("utf-16")],
+    ids=["utf-8-bom", "utf-16"],
+)
+def test_a_translation_not_in_utf8_without_bom_fails(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsysbinary: pytest.CaptureFixture[bytes],
+    encode: Callable[[str], bytes],
+) -> None:
+    """A translation saved by a PowerShell redirect: a clear error naming the file and ``-o``, from
+    :func:`translations` and from ``python -m codegen.site``, nothing written."""
+    readme = (ROOT / README).read_bytes().decode("utf-8")
+    guide = (ROOT / GUIDE).read_bytes().decode("utf-8")
+    source = source_pages(readme, guide)["testing.md"]
+    (tmp_path / I18N_DIR / "uk").mkdir(parents=True)
+    (tmp_path / I18N_DIR / "uk" / "testing.md").write_bytes(
+        encode(f"{fingerprint_line('testing.md', source)}\n\n# T\n")
+    )
+    message = f"{I18N_DIR}/uk/testing.md: not UTF-8 without a BOM"
+    with pytest.raises(SiteError, match=re.escape(message)):
+        translations(tmp_path)
+    monkeypatch.setattr(site, "ROOT", tmp_path)
+    monkeypatch.setattr(site, "render", lambda root: {**translations(root)})  # the error comes from reading
+    assert site.main([]) == 1
+    err = capsysbinary.readouterr().err.decode("utf-8")
+    assert message in err
+    assert "--source <page> -o <path>" in err
+    assert not (tmp_path / site.SITE_DIR).exists()

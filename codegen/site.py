@@ -35,8 +35,9 @@ the English ``<!-- generated -->`` markers with an empty body, which :func:`tran
 block. A page with no translation yet is the English page with a one-line note in the language
 (:data:`FALLBACK_NOTES`). A translated page gets the same link rewriting as English and links an English-only page by
 its path on the site (:func:`english_link`, ``/llms.txt`` or ``/reference/types/#Message``), the one form the strict
-build of a language accepts for a page outside its ``docs_dir``. ``python -m codegen.site --source PAGE`` prints a
-page's English source with its fingerprint line: the start of a translation.
+build of a language accepts for a page outside its ``docs_dir``. ``python -m codegen.site --source PAGE -o PATH``
+writes a page's English source with its fingerprint line (UTF-8, no BOM; without ``-o`` it prints them): the start
+of a translation. A translation file must be UTF-8 without a BOM (:func:`translations`).
 
 Anchors follow the engine's rule (:func:`anchors`, DEC-139), so the offline link checker of ``tests/test_site.py``
 sees the same ids as the build.
@@ -551,13 +552,27 @@ def translated_pages(
 
 
 def translations(root: Path) -> dict[str, str]:
-    """``uk/testing.md`` → text, for every file under :data:`I18N_DIR` of ``root`` (none when it is missing)."""
+    """``uk/testing.md`` → text, for every file under :data:`I18N_DIR` of ``root`` (none when it is missing).
+
+    A file must be UTF-8 without a BOM: one saved by a shell redirect in PowerShell (a BOM, or UTF-16) is an error
+    naming the file and ``--source PAGE -o PATH``, the way to write one."""
     directory = root / I18N_DIR
-    return {
-        path.relative_to(directory).as_posix(): path.read_bytes().decode("utf-8")
-        for path in sorted(directory.rglob("*"))
-        if path.is_file()
-    }
+    found: dict[str, str] = {}
+    for path in sorted(directory.rglob("*")):
+        if not path.is_file():
+            continue
+        name = path.relative_to(directory).as_posix()
+        data = path.read_bytes()
+        try:
+            if data.startswith(b"\xef\xbb\xbf"):
+                raise UnicodeError
+            found[name] = data.decode("utf-8")
+        except UnicodeError:
+            raise SiteError(
+                f"{I18N_DIR}/{name}: not UTF-8 without a BOM (a PowerShell redirect?); write the start of a "
+                f"translation with python -m codegen.site --source <page> -o <path>"
+            ) from None
+    return found
 
 
 def reference_page(title: str) -> str:
@@ -747,18 +762,31 @@ def main(argv: list[str] | None = None) -> int:
         "--source",
         metavar="PAGE",
         help="print the English source of a hand-written page (guide.md) with its fingerprint line, the start of a "
-        "translation (DEC-142), and write nothing",
+        "translation (DEC-142), and write nothing else",
+    )
+    cli.add_argument(
+        "-o",
+        "--output",
+        metavar="PATH",
+        help="with --source: write it to PATH (UTF-8, no BOM, LF) instead of printing it; use this rather than a shell "
+        "redirect, which in PowerShell adds a BOM or writes UTF-16",
     )
     args = cli.parse_args(argv)
+    if args.output is not None and args.source is None:
+        cli.error("-o/--output needs --source")
     try:
         if args.source is not None:
             readme = (ROOT / README).read_bytes().decode("utf-8")
             sources = source_pages(readme, (ROOT / GUIDE).read_bytes().decode("utf-8"))
             if args.source not in sources:
                 raise SiteError(f"{args.source}: no hand-written page; one of {', '.join(sources)}")
-            text = f"{fingerprint_line(args.source, sources[args.source])}\n\n{sources[args.source]}"
-            sys.stdout.buffer.write(text.encode("utf-8"))
-            sys.stdout.flush()
+            data = f"{fingerprint_line(args.source, sources[args.source])}\n\n{sources[args.source]}".encode()
+            if args.output is not None:
+                Path(args.output).write_bytes(data)
+            else:
+                sys.stdout.flush()
+                sys.stdout.buffer.write(data)
+                sys.stdout.flush()
             return 0
         write(ROOT, render(ROOT))
     except (OSError, SiteError, LlmsError) as error:

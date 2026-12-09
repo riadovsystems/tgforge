@@ -1283,6 +1283,21 @@ def test_switcher_links() -> None:
     assert {name for name in pages if name.startswith("uk/")} == {f"uk/{name}" for name in readme_pages()}
 
 
+def test_every_page_outside_english_only_is_in_every_language() -> None:
+    """The switcher links ``/<lang>/<page>`` for every English page outside ``extra.english_only``, so each such page
+    must be a hand-written page, which every language has: a new English-only page (``faq.md``, or one in a new
+    directory) fails here until its directory is listed in ``english_only`` (DEC-142)."""
+    english_only = tuple(f"{directory}/" for directory in MKDOCS["extra"]["english_only"])
+    translated = tuple(f"{language}/" for language in LANGUAGES)
+
+    def unlisted(pages: set[str]) -> set[str]:
+        shared = {name for name in pages if name.endswith(".md") and not name.startswith((*english_only, *translated))}
+        return shared - set(readme_pages())
+
+    assert unlisted(set(render(ROOT))) == set()
+    assert unlisted({*render(ROOT), "faq.md", "recipes/index.md", "reference/new.md"}) == {"faq.md", "recipes/index.md"}
+
+
 def test_the_one_build_command_builds_every_language(project: Path) -> None:
     """English at ``build/site/``, each translated language at ``build/site/<lang>/`` in its own language, the
     switcher on every page, each language's search and sitemap its own pages only (DEC-142)."""
