@@ -1,10 +1,11 @@
 """pyright strict over the package, the examples and the public typing contract (DEC-116, DEC-123, DEC-124, DEC-131,
-DEC-135).
+DEC-135, DEC-138).
 
-``src/`` (generated and hand-written code), the scripts of ``examples/``, the snippets of ``tests/typecheck/`` and the
-stage 8 end-to-end test written as a user would (``tests/test_agent_style_end_to_end.py``) type-check clean under the
-strict config. The snippets pin the public types with ``assert_type``; an expected type
-error is a line with ``# pyright: ignore[<rule>]``, which fails as unnecessary when the error goes away.
+``src/`` (generated and hand-written code), the scripts of ``examples/``, the deploy script of ``scripts/``, the
+snippets of ``tests/typecheck/`` and the stage 8 end-to-end test written as a user would
+(``tests/test_agent_style_end_to_end.py``) type-check clean under the strict config. The snippets pin the public
+types with ``assert_type``; an expected type error is a line with ``# pyright: ignore[<rule>]``, which fails as
+unnecessary when the error goes away.
 """
 
 from __future__ import annotations
@@ -17,11 +18,11 @@ from conftest import ROOT, run_pyright
 
 TYPECHECK = ROOT / "tests" / "typecheck"
 AGENT_STYLE = ROOT / "tests" / "test_agent_style_end_to_end.py"
-STRICT = ["src", "examples", "tests/typecheck", "tests/test_agent_style_end_to_end.py"]
+STRICT = ["src", "examples", "scripts", "tests/typecheck", "tests/test_agent_style_end_to_end.py"]
 
 
 def test_src_examples_and_typing_contract_are_strict_clean() -> None:
-    result = run_pyright(ROOT / "src", ROOT / "examples", TYPECHECK, AGENT_STYLE)
+    result = run_pyright(ROOT / "src", ROOT / "examples", ROOT / "scripts", TYPECHECK, AGENT_STYLE)
     assert result.returncode == 0, result.stdout
     assert "0 errors, 0 warnings" in result.stdout, result.stdout
 

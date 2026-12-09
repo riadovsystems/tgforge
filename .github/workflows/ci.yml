@@ -30,7 +30,7 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.11"
-      - name: pyright strict over src/, examples/, tests/typecheck/ and the stage 8 end-to-end test (DEC-116, DEC-124, DEC-131, DEC-135)
+      - name: pyright strict over src/, examples/, scripts/, tests/typecheck/ and the stage 8 end-to-end test (DEC-116, DEC-124, DEC-131, DEC-135, DEC-138)
         run: uv run --group dev pyright
         env:
           PYRIGHT_PYTHON_IGNORE_WARNINGS: "1"

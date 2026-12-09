@@ -848,7 +848,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     on GitHub. Verified by tests: every `doc` name's link is a Bot API link or `SITE_URL` plus an anchor that exists on
     the generated reference pages, every link of `llms.txt` that starts with `SITE_URL` resolving to a generated page
     or anchor, `tests/test_cli_doc.py` and `tests/test_llms.py` updated, and `python -m codegen` giving no diff.
-  - [ ] Manual deploy script for the maintainer's VPS (DEC-138): `scripts/deploy_site.py`, stdlib only, run by hand on
+  - [x] Manual deploy script for the maintainer's VPS (DEC-138): `scripts/deploy_site.py`, stdlib only, run by hand on
     the VPS from the repository checkout (`python3 scripts/deploy_site.py [--ref REF] [--root DIR] [--rollback]`):
     refuses a dirty checkout (`git status --porcelain` not empty); `git fetch --tags origin`, then `git checkout
     --detach` of `--ref` or by default the newest `v*` tag (version order; none → an error asking for `--ref`); a ref

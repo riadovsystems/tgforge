@@ -72,8 +72,8 @@ select = ["E", "F", "I", "UP", "B", "S"]
 "tests/*" = ["S101"]
 
 [tool.pyright]
-include = ["src", "examples", "tests/typecheck", "tests/test_agent_style_end_to_end.py"]
-strict = ["src", "examples", "tests/typecheck", "tests/test_agent_style_end_to_end.py"]
+include = ["src", "examples", "scripts", "tests/typecheck", "tests/test_agent_style_end_to_end.py"]
+strict = ["src", "examples", "scripts", "tests/typecheck", "tests/test_agent_style_end_to_end.py"]
 pythonVersion = "3.11"
 enableTypeIgnoreComments = false
 reportUnnecessaryTypeIgnoreComment = "error"
