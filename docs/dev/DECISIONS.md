@@ -5571,6 +5571,31 @@ anchor is the English one (`## Маршрутизатори { #routers }`). Ukra
   error response → відповідь Telegram з помилкою, its text → повідомлення про помилку; bot member → атрибут бота;
   enum → перелік; helper → помічник; payload of an update → вміст оновлення; short names → короткі імена.
 
+Russian (Russian README item; the Russian guide reuses them). Same rules: translated from the English source, not from
+the Ukrainian; prose quotes «…», dashes —, «ё» written everywhere it belongs (ещё, всё, передаёт). The same concepts:
+- update → обновление (update kind → тип обновления); handler → обработчик; error handler → обработчик ошибок;
+  filter → фильтр; dispatcher → диспетчер; router → роутер (`Router` in code; the word Russian-speaking Python
+  developers use, not «маршрутизатор»); middleware → middleware (Latin, masculine: «первый зарегистрированный
+  middleware»);
+- shortcut → метод-сокращение at its first mention on a page, сокращение after (not the slang «шорткат»);
+  convenience → удобство; context → контекст; state → состояние; storage → хранилище; lock → блокировка;
+  worker → воркер (`workers=` in code); background work → фоновая работа (задача only for an asyncio task or a job);
+- long polling → long polling (Latin, also a heading; "polling" alone where English says it); webhook → вебхук;
+  callback query → callback query (Latin); inline query → inline query; inline mode → inline-режим;
+  inline keyboard → inline-клавиатура; button → кнопка; keyboard → клавиатура; pagination → пагинация;
+- rate limit → rate limit (Latin; the limiter → ограничитель скорости); throttling → ограничение частоты;
+  retry → повтор; defaults → значения по умолчанию («по умолчанию» for "by default"); safe edits → безопасное
+  редактирование;
+- album → альбом; deep link → deep link (Latin, also the heading); payload → payload; broadcast → рассылка;
+  download → скачивание файла (from Telegram; «загрузка» is ambiguous in Russian); upload → отправка файла (to
+  Telegram);
+- AI agent → ИИ-агент; guide → руководство; reference → справочник; example → пример; extra (pip) → extra;
+  raise → выбрасывать исключение; awaited → с `await`; keyword-only → передаются только по имени; release → релиз;
+  pull request → pull request; type hints → аннотации типов; pyright strict → pyright в режиме strict;
+- for the guide: mental model → модель работы; worker thread → рабочий поток; flood wait → flood-ограничение;
+  error response → ответ Telegram с ошибкой, its text → сообщение об ошибке; bot member → атрибут бота;
+  enum → перечисление; helper → помощник; payload of an update → содержимое обновления; short names → короткие имена.
+
 **Build and deploy.** One build command covers every language (it replaces the single `zensical build --strict` of
 DEC-139 if several builds are needed); the `docs` job and `BUILD_COMMAND` of `scripts/deploy_site.py` run it, so the
 maintainer's VPS deploy (DEC-138, `docs/dev/DEPLOY.md`) stays one command; the script's build check requires every

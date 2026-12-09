@@ -940,7 +940,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     the link checker, no fallback note left on these pages, and the strict build in the `docs` job.
   - [x] Ukrainian translation of the guide (DEC-142): `docs/i18n/uk/guide.md` from `src/tgforge/AGENTS.md`, same rules
     and terms as the README pages. Verified as the item above.
-  - [ ] Russian translation of the README pages (DEC-142): `docs/i18n/ru/` for the same eight pages, same rules, the
+  - [x] Russian translation of the README pages (DEC-142): `docs/i18n/ru/` for the same eight pages, same rules, the
     Russian terms listed in DEC-142, the `nav` labels of the Russian config translated. Verified as the Ukrainian
     README item.
   - [ ] Russian translation of the guide (DEC-142): `docs/i18n/ru/guide.md`. Verified as the Ukrainian README item.

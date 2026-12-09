@@ -1,18 +1,17 @@
-# Testing
+# Тестирование { #testing }
 
-*Эта страница ещё не переведена на русский, поэтому ниже — английский оригинал.*
-
-`tgforge.testing.MockBot` is a `Bot` that never leaves the process: every call is recorded in `bot.calls` as
-`Call(method, params)` and answered with a plausible result (`True`, a `Message` in the chat it was sent to, the bot
-user `MockBot` for `get_me()`); `bot.set_answer(method, result)` and `bot.set_error(method, error)` choose the answer,
-and `bot.set_file(file_id, data)` makes a file downloadable: `get_file` and `bot.download` of it work, with or without
-`save_to=`.
-`bot.feed_message(text, user_id=…)`, `bot.feed_callback_query(data, user_id=…)` and `bot.feed_update(data)` hand
-it an update as Telegram would send it (a leading `/command` is a command): it goes through middleware, filters,
-handlers and the conveniences, and the call returns when the handler is done. A handler that raises makes `feed_*`
-raise, so the test fails, unless an `on_error` handler takes the error. Album parts are held as on a real bot, where
-the album goes to the handler a second after its last part; `bot.flush_albums()` stands for that second and
-dispatches every album held. Write the handlers in a function that takes the bot, and give it a `MockBot` in tests:
+`tgforge.testing.MockBot` — это `Bot`, который никогда не выходит за пределы процесса: каждый вызов записывается в
+`bot.calls` как `Call(method, params)` и получает правдоподобный результат (`True`, `Message` в чате, куда его
+отправили, пользователя-бота `MockBot` для `get_me()`); `bot.set_answer(method, result)` и
+`bot.set_error(method, error)` задают ответ, а `bot.set_file(file_id, data)` делает файл доступным для скачивания:
+`get_file` и `bot.download` для него работают, с `save_to=` или без.
+`bot.feed_message(text, user_id=…)`, `bot.feed_callback_query(data, user_id=…)` и `bot.feed_update(data)` передают
+ему обновление в том виде, в каком его прислал бы Telegram (`/command` в начале — это команда): оно проходит через
+middleware, фильтры, обработчики и удобства, а вызов возвращается, когда обработчик завершился. Если обработчик
+выбрасывает исключение, `feed_*` тоже его выбрасывает, и тест падает, если только ошибку не перехватит обработчик
+`on_error`. Части альбома придерживаются, как у настоящего бота, где альбом попадает в обработчик через секунду после
+последней части; `bot.flush_albums()` заменяет эту секунду и передаёт дальше все придержанные альбомы. Пишите
+обработчики в функции, которая принимает бота, а в тестах передавайте ей `MockBot`:
 
 ```python
 from tgforge import Bot
@@ -90,7 +89,7 @@ def test_document_size() -> None:
     assert bot.calls[-1].params["text"] == "12 bytes"
 ```
 
-`AsyncMockBot` is the same for `AsyncBot`, its `feed_*` awaited:
+`AsyncMockBot` — то же самое для `AsyncBot`, его `feed_*` вызывают с `await`:
 
 ```python
 from tgforge import AsyncBot

@@ -1,8 +1,6 @@
-# Calling the API
+# Вызов API { #calling-the-api }
 
-*Эта страница ещё не переведена на русский, поэтому ниже — английский оригинал.*
-
-Direct Bot API calls. `Bot` is the sync client; `AsyncBot` has the same methods and parameters, awaited.
+Прямые вызовы Bot API. `Bot` — синхронный клиент; у `AsyncBot` те же методы и параметры, только с `await`.
 
 ```python
 from tgforge import Bot, InputFile
