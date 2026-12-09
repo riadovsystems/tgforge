@@ -938,7 +938,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     one term per concept across pages (the chosen terms listed in DEC-142); the `nav` labels of `mkdocs.uk.yml` (or its
     equivalent) translated. Verified by `tests/test_i18n.py` (fingerprints current, anchors and code blocks equal),
     the link checker, no fallback note left on these pages, and the strict build in the `docs` job.
-  - [ ] Ukrainian translation of the guide (DEC-142): `docs/i18n/uk/guide.md` from `src/tgforge/AGENTS.md`, same rules
+  - [x] Ukrainian translation of the guide (DEC-142): `docs/i18n/uk/guide.md` from `src/tgforge/AGENTS.md`, same rules
     and terms as the README pages. Verified as the item above.
   - [ ] Russian translation of the README pages (DEC-142): `docs/i18n/ru/` for the same eight pages, same rules, the
     Russian terms listed in DEC-142, the `nav` labels of the Russian config translated. Verified as the Ukrainian

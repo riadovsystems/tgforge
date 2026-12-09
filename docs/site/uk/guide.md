@@ -1,34 +1,36 @@
-# Writing Telegram bots with tgforge
+# Як писати Telegram-ботів із tgforge { #writing-telegram-bots-with-tgforge }
 
-*Цю сторінку ще не перекладено українською, тож нижче — англійський оригінал.*
+Посібник для ШІ-агентів (і людей), які пишуть бота **з** tgforge. Він постачається в пакеті, тож відповідає
+встановленій версії: `python -m tgforge agents` виводить його на екран, а `python -m tgforge agents -o AGENTS.md`
+записує в проєкт бота (як є, в UTF-8; `>` оболонки може змінити кодування, як це робить Windows PowerShell 5.1).
+Кожен список нижче згенеровано зі встановленого коду, а блоки коду запускають власні тести tgforge.
 
-A guide for AI agents (and people) writing a bot **with** tgforge. It ships inside the package, so it matches the
-installed version: `python -m tgforge agents` prints it, `python -m tgforge agents -o AGENTS.md` writes it into a bot
-project (as shipped, in UTF-8; a shell's `>` may re-encode it, as Windows PowerShell 5.1 does). Every list below is
-generated from the installed code; the code blocks are run by tgforge's own tests.
+## Модель роботи { #the-mental-model }
 
-## The mental model
+- **Один об'єкт `bot`.** `Bot` синхронний: обробники — звичайні `def`, і виконуються вони в робочих потоках.
+  `AsyncBot` асинхронний: обробники — `async def`, а кожен виклик робиться з `await`. В обох ті самі імена й
+  параметри; для кожного бота оберіть один із них.
+- **Імена — з Bot API, у snake_case.** `sendMessage` → `bot.send_message`, параметри точно як у
+  [документації Bot API](https://core.telegram.org/bots/api); перейменовано лише те, що конфліктує з Python (`from` →
+  `from_user`). Обов'язкові параметри йдуть першими й можуть бути позиційними, а решта передаються лише за іменем:
+  `bot.send_message("Hi", chat_id=42)`.
+- **Отримані об'єкти — це звичайні типізовані дані.** `Message`, `CallbackQuery` та інші мають поля, але не методи.
+  Щоб щось зробити з таким об'єктом, викличте бота: **метод-скорочення** приймає отриманий об'єкт і бере з нього
+  ідентифікатор чату, повідомлення чи запиту (`bot.reply_to(message, "Hi")`,
+  `bot.answer_callback(callback_query, text="Done")`, `bot.edit_text(message, text=…)`).
+- **Обробники — це декоратори, а фільтри — їхні іменовані аргументи.** `@bot.on_message(commands="start")`,
+  `@bot.on_callback_query(prefix="order:")`. Обробники одного типу перебираються в порядку реєстрації; оновлення
+  обробляє перший, у якого пройшли всі фільтри. Обробник приймає вміст оновлення (`message`, `callback_query`, …) і,
+  за бажанням, другий позиційний параметр — `context` (`context.state`, `context.data`, `context.user`,
+  `context.chat`, `context.bot`).
+- **Зручності типово увімкнені**, і кожну можна вимкнути: на callback query бот відповідає після обробника,
+  скорочення для редагування ігнорують «message is not modified», альбоми надходять одним оновленням, а після
+  flood-обмеження запит повторюється.
 
-- **One `bot` object.** `Bot` is sync: handlers are plain `def` and run in worker threads. `AsyncBot` is async: handlers
-  are `async def` and every call is awaited. Both have the same names and parameters; pick one per bot.
-- **Names are the Bot API's, in snake_case.** `sendMessage` → `bot.send_message`, parameters exactly as in the
-  [Bot API docs](https://core.telegram.org/bots/api); only Python clashes are renamed (`from` → `from_user`). Required
-  parameters come first and may be positional, everything else is keyword-only: `bot.send_message("Hi", chat_id=42)`.
-- **Received objects are plain typed data.** `Message`, `CallbackQuery` and the rest have fields, no methods. To act
-  on one, call the bot: a **shortcut** takes the received object and reads the chat, message or query id from it
-  (`bot.reply_to(message, "Hi")`, `bot.answer_callback(callback_query, text="Done")`, `bot.edit_text(message, text=…)`).
-- **Handlers are decorators with filters as keyword arguments.** `@bot.on_message(commands="start")`,
-  `@bot.on_callback_query(prefix="order:")`. Handlers of a kind are tried in registration order; the first whose
-  filters all pass handles the update. A handler takes the payload (`message`, `callback_query`, …) and optionally a
-  second positional parameter, `context` (`context.state`, `context.data`, `context.user`, `context.chat`,
-  `context.bot`).
-- **Conveniences are on by default**, each with an off switch: callback queries answered after the handler, "message
-  is not modified" ignored by the edit shortcuts, albums delivered as one update, flood waits retried.
+## Повний бот { #a-complete-bot }
 
-## A complete bot
-
-Put the handlers in a function that takes the bot; build the real bot under `__main__`. Tests then give the same
-function a `MockBot` (see "Testing").
+Помістіть обробники у функцію, яка приймає бота, а справжнього бота створюйте під `__main__`. Тоді тести передають
+цій самій функції `MockBot` (див. «Тестування»).
 
 ```python
 """Support bot: /start shows two buttons; "Ask a question" starts a one-step dialog."""
@@ -76,15 +78,16 @@ if __name__ == "__main__":
     bot.run_polling()
 ```
 
-`run_polling()` runs until Ctrl+C or `bot.stop_polling()`; `run_webhook(url)` serves a webhook behind a reverse proxy,
-and `bot.process_update(body)` hands one update from your own web framework to the handlers. A big bot splits its
-handlers into modules with `tgforge.router.Router` (same decorators) and `bot.include(router)`; a router's handlers
-reach the bot as `context.bot`.
+`run_polling()` працює до Ctrl+C або виклику `bot.stop_polling()`; `run_webhook(url)` обслуговує вебхук за зворотним
+проксі, а `bot.process_update(body)` передає обробникам одне оновлення з вашого власного вебфреймворку. Великий бот
+розносить обробники по модулях за допомогою `tgforge.router.Router` (ті самі декоратори) і `bot.include(router)`;
+обробники маршрутизатора звертаються до бота через `context.bot`.
 
-## Handlers and filters
+## Обробники й фільтри { #handlers-and-filters }
 
-All given filters must pass; a list means any of its values. A wrong value (`chat_type="privat"`) fails when the
-decorator runs, not when an update arrives. For a condition no filter covers, use `func=`.
+Мають пройти всі задані фільтри; список означає будь-яке з його значень. Хибне значення (`chat_type="privat"`) дає
+помилку вже тоді, коли виконується декоратор, а не коли надходить оновлення. Для умови, якої не покриває жоден фільтр,
+використовуйте `func=`.
 
 - `chat_type=` — The type of the chat the update belongs to (`"private"`, `"group"`, ...); an update without a chat
   never matches.
@@ -108,7 +111,7 @@ decorator runs, not when an update arrives. For a condition no filter covers, us
 - `prefix=` — A string the callback data starts with (`"order:"` matches `"order:42:confirm"`); a query without data
   never matches.
 
-Each decorator takes only the filters that make sense for its kind:
+Кожен декоратор приймає лише ті фільтри, що мають сенс для його типу:
 
 | Decorators | Filters |
 |---|---|
@@ -119,24 +122,27 @@ Each decorator takes only the filters that make sense for its kind:
 | `on_callback_query` | `chat_type=`, `data=`, `prefix=`, `state=`, `admin_only=`, `func=`, `throttle=` |
 | `on_poll` | `func=` |
 
-Optional fields are `None` when absent: `message.text` for a photo, `message.from_user` in a channel,
-`callback_query.message` for an old message. Check before use; the types say which fields can be `None`.
+Необов'язкові поля дорівнюють `None`, коли їх немає: `message.text` у повідомленні з фото, `message.from_user` у каналі,
+`callback_query.message` для старого повідомлення. Перевіряйте їх перед використанням; з типів видно, які поля можуть
+бути `None`.
 
-## State
+## Стан { #state }
 
-`context.state` (a `str` or `None`) and `context.data` (a `dict`) belong to the update's user in that chat, are saved
-after the handler returns (not when it raises), and are matched by the `state=` filter: a name, a list of names, `""`
-for no state, `"*"` for any. Outside a handler, `bot.state(user_id=…)` (`.get()`, `.set(...)`, `.clear()`,
-`.get_data()`, `.update_data(...)`) reads and writes the storage directly. State lives in memory by default;
-`storage=SqliteStorage("bot.sqlite3")` (from `tgforge.state`) keeps dialogs across restarts. `bot.data` is a plain
-`dict` for bot-wide objects (configuration, a database pool), never stored.
+`context.state` (`str` або `None`) і `context.data` (`dict`) належать користувачеві, від якого надійшло оновлення, у
+цьому чаті; вони зберігаються після завершення обробника (але не тоді, коли він кидає виняток), і з ними звіряється
+фільтр `state=`: назва, список назв, `""` — без стану, `"*"` — будь-який стан. Поза обробником `bot.state(user_id=…)`
+(`.get()`, `.set(...)`, `.clear()`, `.get_data()`, `.update_data(...)`) читає зі сховища й записує в нього напряму.
+Типово стан живе в пам'яті; `storage=SqliteStorage("bot.sqlite3")` (з `tgforge.state`) зберігає діалоги між
+перезапусками. `bot.data` — звичайний `dict` для об'єктів, спільних для всього бота (конфігурація, пул з'єднань із
+базою даних); він ніколи не зберігається.
 
-## Keyboards and HTML
+## Клавіатури й HTML { #keyboards-and-html }
 
-`tgforge.utils.keyboards` builds keyboards: `button(text, data=…)` (or `url=`, …), `inline_keyboard(buttons,
-columns=…)`, `reply_keyboard(...)`, `pagination(page, pages, prefix=…)` and `page_of(items, page, per_page=…)`.
-Callback `data` is at most 64 bytes: keep ids in it (`"order:42"`) and read them back with `prefix=`.
-`tgforge.utils.html` escapes user text and builds markup for `parse_mode="HTML"`.
+`tgforge.utils.keyboards` будує клавіатури: `button(text, data=…)` (або `url=`, …),
+`inline_keyboard(buttons, columns=…)`, `reply_keyboard(...)`, `pagination(page, pages, prefix=…)` і
+`page_of(items, page, per_page=…)`. Callback-дані `data` — щонайбільше 64 байти: зберігайте в них ідентифікатори
+(`"order:42"`) і діставайте їх назад через `prefix=`. `tgforge.utils.html` екранує текст користувача й формує розмітку
+для `parse_mode="HTML"`.
 
 ```python
 from tgforge.types import InlineKeyboardMarkup
@@ -168,12 +174,13 @@ def register_orders(bot: Bot) -> None:
             bot.edit_text(callback_query.message, text=f"Page {page}", reply_markup=orders_page(page))
 ```
 
-## Errors
+## Помилки { #errors }
 
-An error answer from Telegram raises a subclass of `TelegramError` (`tgforge.errors`) for its code (`BadRequest`,
-`Forbidden`, …); the answers bots meet most have a named class whose message ends with what to do. Catch the class,
-never match the message text. An exception in a handler goes to `@bot.on_error` (`(error, update)` or
-`(error, update, context)`) and dispatching goes on; without one it is logged.
+Відповідь Telegram з помилкою стає винятком — підкласом `TelegramError` (`tgforge.errors`) за її кодом (`BadRequest`,
+`Forbidden`, …); помилки, які боти отримують найчастіше, мають власні класи, і повідомлення такої помилки закінчується
+порадою, що робити. Перехоплюйте клас і ніколи не порівнюйте текст повідомлення. Виняток з обробника потрапляє до
+`@bot.on_error` (`(error, update)` або `(error, update, context)`), а обробка оновлень триває далі; якщо обробника
+помилок немає, виняток записується в лог.
 
 ```python
 import logging
@@ -246,9 +253,9 @@ def register_errors(bot: Bot) -> None:
 | `WebhookActive` | `Conflict` (409) | “can't use getupdates method while webhook is active” | A webhook is set for this bot: call delete_webhook before long polling, or keep receiving updates through the webhook. |
 | `TerminatedByOtherGetUpdates` | `Conflict` (409) | “terminated by other getupdates request” | Another process is polling with the same token: run exactly one instance of the bot, or revoke the token in @BotFather if you do not know where the other one runs. |
 
-## Shortcuts
+## Методи-скорочення { #shortcuts }
 
-Methods of the bot that take a received object; the other parameters are those of the method they call.
+Методи бота, що приймають отриманий об'єкт; решта їхніх параметрів — ті самі, що й у методу, який вони викликають.
 
 | Shortcut | Calls | Takes | What it does |
 |---|---|---|---|
@@ -270,19 +277,20 @@ Methods of the bot that take a received object; the other parameters are those o
 | `unpin` | `unpin_chat_message` | `Message` or `InaccessibleMessage` | Unpin a message in its chat. |
 | `react` | `set_message_reaction` | `Message` or `InaccessibleMessage` | Set (or, with no reaction, remove) the bot's reaction on a message. |
 
-## Long texts, mass sends, albums, throttling
+## Довгі тексти, розсилки, альбоми, обмеження частоти { #long-texts-mass-sends-albums-throttling }
 
-- **Long texts:** `split=True` on `send_message`, on the `send_<media>` methods with a caption and on `reply_to` /
-  `answer_to` sends a text over 4096 characters (a caption over 1024) as several messages, cut at paragraphs, HTML
-  tags closed and reopened, and returns the list of them.
-- **Mass sends:** `bot.broadcast(chat_ids, send)` calls `send(chat_id)` for each chat, or `bot.broadcast(chat_ids,
-  copy=message)` copies one prepared message; it is paced under Telegram's limits, waits out `429`s, goes on past
-  failures and returns a report (`sent`, `blocked`, `failed`). Start it from a handler with `bot.run_in_background`.
-  `rate_limit=True` paces every other send of the bot too (off by default; most bots never need it).
-- **Albums:** with `collect_albums=True` (the default) photos and videos sent together reach `on_message` once, the
-  first part as `message` and every part in `context.album`.
-- **Throttling:** `throttle=N` on a decorator runs the handler at most once per `N` seconds per user in a chat; the
-  first update dropped in each window goes to `@bot.on_throttled`.
+- **Довгі тексти:** `split=True` у `send_message`, у методах `send_<media>` з підписом і в `reply_to` / `answer_to`
+  надсилає текст, довший за 4096 символів (підпис — за 1024), кількома повідомленнями: розрізає його на межах абзаців,
+  закриває HTML-теги й знову відкриває їх у наступній частині, а повертає список надісланих повідомлень.
+- **Розсилки:** `bot.broadcast(chat_ids, send)` викликає `send(chat_id)` для кожного чату, а
+  `bot.broadcast(chat_ids, copy=message)` копіює одне підготовлене повідомлення; розсилка розподіляє виклики в часі в
+  межах лімітів Telegram, перечікує `429`, іде далі попри збої й повертає звіт (`sent`, `blocked`, `failed`).
+  Запускайте її з обробника через `bot.run_in_background`. `rate_limit=True` розподіляє в часі й усі інші надсилання
+  бота (типово вимкнено; більшості ботів це взагалі не потрібно).
+- **Альбоми:** з `collect_albums=True` (типово) фото й відео, надіслані разом, надходять до `on_message` один раз:
+  перша частина — в `message`, а всі частини — в `context.album`.
+- **Обмеження частоти:** `throttle=N` у декораторі дозволяє обробникові спрацьовувати щонайбільше раз на `N` секунд
+  для кожного користувача в чаті; перше відкинуте в кожному вікні оновлення потрапляє до `@bot.on_throttled`.
 
 ```python
 TERMS = "\n\n".join(f"{number}. " + "Orders ship within two days of payment. " * 30 for number in range(1, 6))
@@ -319,10 +327,10 @@ def register_more(bot: Bot) -> None:
         bot.reply_to(message, f"Got {len(album)} photos")
 ```
 
-## Bot options
+## Параметри бота { #bot-options }
 
-Given once to `Bot(...)` / `AsyncBot(...)`; defaults such as `parse_mode` fill every call that leaves them out, an
-explicit argument wins.
+Передаються один раз у `Bot(...)` / `AsyncBot(...)`; типові значення, як-от `parse_mode`, підставляються в кожен
+виклик, що їх пропускає, а явний аргумент має перевагу.
 
 | Option | Default | What it does |
 |---|---|---|
@@ -345,7 +353,7 @@ explicit argument wins.
 | `protect_content` | `None` | Default `protect_content` of every call. |
 | `disable_notification` | `None` | Default `disable_notification` of every call. |
 
-The conveniences on by default, and how to switch each off:
+Типово увімкнені зручності й те, як вимкнути кожну з них:
 
 | Switch | Default | Off | What it does |
 |---|---|---|---|
@@ -354,17 +362,18 @@ The conveniences on by default, and how to switch each off:
 | `collect_albums` | `True` | `False` | Dispatch an album once, its parts in `context.album`. |
 | `flood_retries` | `3` | `0` | How many times a call refused with `TooManyRequests` is sent again (`0`: off). |
 
-## AsyncBot and long work
+## AsyncBot і довга робота { #asyncbot-and-long-work }
 
-On `AsyncBot` every handler is `async def` and every call is awaited; never block the event loop (no `time.sleep`, no
-`requests`, no sync database driver in a handler): await an async library or `asyncio.to_thread(...)`. Work that takes
-long (a report, a big download, an external API) goes to `bot.run_in_background(function, *args)` on both bots: it
-returns at once (not awaited), runs a plain `def` in a thread on `Bot` and an `async def` as a task on `AsyncBot`, gets
-no `context` (pass it what it needs) and sends its exception to `on_error` with `update=None`. Updates of one user in
-one chat that use state run one at a time, under a lock held to the end of the update (error handler included): on
-`Bot` from the first read of `context.state` / `context.data` or a `state=` check; on `AsyncBot` as soon as the
-handler declares `context` or a `state=` check runs. Long work under that lock stalls the user's next update, another
-reason to move it out.
+В `AsyncBot` кожен обробник — `async def`, а кожен виклик робиться з `await`; ніколи не блокуйте цикл подій (жодних
+`time.sleep`, `requests` чи синхронного драйвера бази даних в обробнику): чекайте через `await` на асинхронну
+бібліотеку або на `asyncio.to_thread(...)`. Тривалій роботі (звіт, завантаження великого файлу, зовнішній API) місце
+в `bot.run_in_background(function, *args)`, що є в обох ботах. Він одразу повертає керування (без `await`) і виконує
+звичайну `def` в окремому потоці в `Bot`, а `async def` — як задачу в `AsyncBot`; робота не отримує `context`
+(передайте їй те, що потрібно), а її виняток потрапляє до `on_error` з `update=None`. Оновлення одного користувача в
+одному чаті, які використовують стан, обробляються по одному, під блокуванням, що тримається до кінця оновлення (разом
+з обробником помилок): у `Bot` — від першого читання `context.state` / `context.data` чи перевірки `state=`; в
+`AsyncBot` — щойно обробник оголошує `context` або виконується перевірка `state=`. Довга робота під цим блокуванням
+затримує наступне оновлення користувача — ще одна причина винести її окремо.
 
 ```python
 import asyncio
@@ -394,16 +403,17 @@ if __name__ == "__main__":
     asyncio.run(main())
 ```
 
-## Testing
+## Тестування { #testing }
 
-`tgforge.testing.MockBot` (`AsyncMockBot` for `AsyncBot`) is the real bot over a fake Bot API: no request leaves the
-process. Every call is recorded in `bot.calls` as `Call(method, params)` (`method` in snake_case, a shortcut recorded
-as the method it calls) and gets a plausible answer; `bot.set_answer(method, result)` and `bot.set_error(method,
-error)` choose one; `bot.set_file(file_id, data)` makes a file downloadable (`get_file` and `bot.download`).
-`feed_message(text, user_id=…)`, `feed_callback_query(data, user_id=…)` and `feed_update(data)` dispatch an update
-through middleware, filters, handlers and conveniences and return when the handler is done (awaited on
-`AsyncMockBot`); a handler's exception is raised out of `feed_*` unless `on_error` takes it. `flush_albums()`
-dispatches the album parts held. With pytest, these are ordinary test functions:
+`tgforge.testing.MockBot` (`AsyncMockBot` для `AsyncBot`) — це справжній бот поверх несправжнього Bot API: жоден
+запит не виходить за межі процесу. Кожен виклик записується в `bot.calls` як `Call(method, params)` (`method` у
+snake_case, а скорочення записується як метод, який воно викликає) і отримує правдоподібну відповідь;
+`bot.set_answer(method, result)` і `bot.set_error(method, error)` задають її, а `bot.set_file(file_id, data)` робить
+файл доступним для завантаження (`get_file` і `bot.download`). `feed_message(text, user_id=…)`,
+`feed_callback_query(data, user_id=…)` і `feed_update(data)` передають оновлення крізь middleware, фільтри, обробники
+й зручності, а виклик повертається, коли обробник завершився (в `AsyncMockBot` їх викликають з `await`); виняток
+обробника виходить із `feed_*`, хіба що його перехопить `on_error`. `flush_albums()` передає далі притримані частини
+альбомів. З pytest це звичайні тестові функції:
 
 ```python
 import io
@@ -460,40 +470,44 @@ def test_downloaded_file() -> None:
     assert saved.getvalue() == b"name,qty\nsoap,3\n"
 ```
 
-## What not to do
+## Чого не робити { #what-not-to-do }
 
-- No methods on received objects: not `message.reply(...)`, `message.answer(...)`, `callback_query.answer()`, but
+- Жодних методів в отриманих об'єктів: не `message.reply(...)`, `message.answer(...)`, `callback_query.answer()`, а
   `bot.reply_to(message, ...)`, `bot.answer_to(message, ...)`, `bot.answer_callback(callback_query, ...)`.
-- No aiogram or pyTelegramBotAPI idioms: no `Dispatcher`, `@dp.message(...)`, `@bot.message_handler(...)`, `F`
-  filters (`F.text == "hi"`), filter objects or `types.Message` imports from other libraries. Filters are keyword
-  arguments (`text="hi"`); anything else is `func=`.
-- No positional `chat_id` first: `bot.send_message(chat_id, text)` is another library's order; here it is
-  `bot.send_message(text, chat_id=chat_id)`. Not sure of a signature: `python -m tgforge doc <name>`.
-- No camelCase (`bot.sendMessage`, `message.from`): snake_case, `message.from_user`.
-- No short names: not `ctx`, `msg`, `cb`, `query` as parameters or variables, but `message`, `callback_query`,
+- Жодних ідіом aiogram чи pyTelegramBotAPI: ні `Dispatcher`, ні `@dp.message(...)`, ні `@bot.message_handler(...)`,
+  ні фільтрів `F` (`F.text == "hi"`), ні об'єктів-фільтрів, ні імпорту `types.Message` з інших бібліотек. Фільтри — це
+  іменовані аргументи (`text="hi"`); усе інше — `func=`.
+- Жодного позиційного `chat_id` на першому місці: `bot.send_message(chat_id, text)` — це порядок іншої бібліотеки, а
+  тут — `bot.send_message(text, chat_id=chat_id)`. Якщо не певні щодо сигнатури — `python -m tgforge doc <name>`.
+- Жодного camelCase (`bot.sendMessage`, `message.from`): лише snake_case, `message.from_user`.
+- Жодних коротких імен: не `ctx`, `msg`, `cb`, `query` для параметрів чи змінних, а `message`, `callback_query`,
   `inline_query`, `update`, `error`, `context`.
-- No `async def` handler on `Bot` and no plain `def` handler on `AsyncBot` (a `TypeError` at decoration).
-- No blocking work in an `AsyncBot` handler and no long work in any handler: `bot.run_in_background(...)`.
-- No splitting long texts by hand (and no catching `MessageIsTooLong` to retry shorter): `split=True`.
-- No hand-written loop sending to many chats (`for chat_id in subscribers: bot.send_message(...)`): it hits flood
-  limits and stops at the first blocked user; `bot.broadcast(...)`.
-- No token in code, logs, messages or exceptions: read it from the environment (`os.environ["BOT_TOKEN"]`) or a
-  secret store; tgforge never logs it.
-- No answering a callback query only to stop the spinner, and no catching `MessageNotModified` around `edit_text`: the
-  conveniences do both. Parse no `/command` by hand: `commands=`, and `message.start_payload` for deep links.
-- No `bot.call("sendMessage", ...)` for a method tgforge has; `bot.call` is for a method newer than the installed
-  version. No imports from `tgforge._generated` or other private modules.
-- No second polling process for the same token (`TerminatedByOtherGetUpdates`): one process polls, or use a webhook.
+- Жодного обробника на `async def` у `Bot` і жодного обробника на звичайній `def` в `AsyncBot` (`TypeError` під час
+  застосування декоратора).
+- Жодної блокувальної роботи в обробнику `AsyncBot` і жодної довгої роботи в будь-якому обробнику:
+  `bot.run_in_background(...)`.
+- Жодного поділу довгих текстів уручну (і жодного перехоплення `MessageIsTooLong`, щоб повторити коротшим текстом):
+  `split=True`.
+- Жодного написаного вручну циклу надсилання в багато чатів (`for chat_id in subscribers: bot.send_message(...)`): він
+  наштовхується на flood-обмеження й зупиняється на першому користувачеві, що заблокував бота; `bot.broadcast(...)`.
+- Жодного токена в коді, логах, повідомленнях чи винятках: читайте його зі змінних середовища
+  (`os.environ["BOT_TOKEN"]`) або зі сховища секретів; tgforge ніколи не пише його в лог.
+- Жодних відповідей на callback query лише для того, щоб прибрати індикатор завантаження, і жодного перехоплення
+  `MessageNotModified` навколо `edit_text`: і те, і те беруть на себе зручності. Не розбирайте `/command` вручну:
+  `commands=`, а для deep links — `message.start_payload`.
+- Жодного `bot.call("sendMessage", ...)` для методу, який у tgforge є; `bot.call` — для методу, новішого за
+  встановлену версію. Жодних імпортів з `tgforge._generated` чи інших приватних модулів.
+- Жодного другого процесу з polling для того самого токена (`TerminatedByOtherGetUpdates`): polling веде один процес,
+  або ж використовуйте вебхук.
 
-## Where to look things up
+## Де шукати довідку { #where-to-look-things-up }
 
-- `python -m tgforge doc <name>`: the signature, every parameter, an example and the docs link of a method
-  (`send_message`, also `sendMessage`), shortcut (`reply_to`), bot member (`run_polling`), decorator (`on_message`),
-  type (`Message`), enum (`ChatType`), error (`ChatNotFound`) or helper (`html.bold`), offline, for the installed
-  version.
-- [`llms-full.txt`](/llms-full.txt): this guide, the
-  README and the whole reference in one file.
-- [`examples/`](https://github.com/riadovsystems/tgforge/tree/main/examples): complete bots (commands and keyboards,
-  dialogs with state, `AsyncBot`, routers, albums and downloads, webhooks, broadcasts, inline mode), each tested with
-  `MockBot`. They build `bot` at module level to stay short (their tests patch `tgforge.Bot`); in a project, put the
-  handlers in `register(bot)` as above.
+- `python -m tgforge doc <name>`: сигнатура, кожен параметр, приклад і посилання на документацію для методу
+  (`send_message`, а також `sendMessage`), методу-скорочення (`reply_to`), атрибута бота (`run_polling`), декоратора
+  (`on_message`), типу (`Message`), переліку (`ChatType`), помилки (`ChatNotFound`) чи помічника (`html.bold`), офлайн,
+  для встановленої версії.
+- [`llms-full.txt`](/llms-full.txt): цей посібник, README і весь довідник в одному файлі.
+- [`examples/`](https://github.com/riadovsystems/tgforge/tree/main/examples): готові боти (команди й клавіатури,
+  діалоги зі станом, `AsyncBot`, маршрутизатори, альбоми й завантаження файлів, вебхуки, розсилки, inline-режим),
+  кожен протестований з `MockBot`. Щоб лишатися короткими, вони створюють `bot` на рівні модуля (їхні тести
+  підміняють `tgforge.Bot`); у проєкті помістіть обробники в `register(bot)`, як вище.

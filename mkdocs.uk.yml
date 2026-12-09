@@ -29,6 +29,6 @@ nav:
   - Зручності: conveniences.md
   - Тестування: testing.md
   - Для ШІ-агентів: for-ai-agents.md
-  - Guide for agents: guide.md
+  - Посібник для агентів: guide.md
   - Структура пакета: package-layout.md
   - Версіонування: versioning.md

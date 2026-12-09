@@ -5567,6 +5567,9 @@ anchor is the English one (`## Маршрутизатори { #routers }`). Ukra
 - AI agent → ШІ-агент; guide → посібник; reference → довідник; example → приклад; extra (pip) → extra;
   raise → кидати виняток; awaited → з `await`; keyword-only → передаються лише за іменем; release → реліз;
   pull request → pull request; type hints → анотації типів; pyright strict → pyright у режимі strict.
+- added with the guide: mental model → модель роботи; worker thread → робочий потік; flood wait → flood-обмеження;
+  error response → відповідь Telegram з помилкою, its text → повідомлення про помилку; bot member → атрибут бота;
+  enum → перелік; helper → помічник; payload of an update → вміст оновлення; short names → короткі імена.
 
 **Build and deploy.** One build command covers every language (it replaces the single `zensical build --strict` of
 DEC-139 if several builds are needed); the `docs` job and `BUILD_COMMAND` of `scripts/deploy_site.py` run it, so the
