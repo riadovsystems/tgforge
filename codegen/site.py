@@ -28,11 +28,15 @@ files, served as text at ``https://tgforge.riadov.app/llms.txt``); the root file
 the sources. The README's and the guide's GitHub links to them point to the site's copies (:data:`FILE_PAGES`).
 
 The site is also in Ukrainian and Russian (DEC-142): each translated language :data:`LANGUAGES` has its pages under
-``docs/site/<lang>/``, built by its own ``mkdocs.<lang>.yml`` into ``build/site/<lang>/``. Until the translations
-exist, each language's home is a stub (:func:`stub_pages`): one sentence in the language and a link to the English
-home. A translated page links an English-only page by its path on the site (:func:`english_link`, ``/`` or
-``/reference/types/#Message``), the one form the strict build of a language accepts for a page outside its
-``docs_dir``.
+``docs/site/<lang>/``, built by its own ``mkdocs.<lang>.yml`` into ``build/site/<lang>/``. Only the hand-written
+pages (the README pages and the guide) are translated: a translation is ``docs/i18n/<lang>/<page>``, written by hand,
+starting with the fingerprint line of its English source (:func:`source_pages`, :func:`fingerprint_line`) and keeping
+the English ``<!-- generated -->`` markers with an empty body, which :func:`translated_pages` fills with the English
+block. A page with no translation yet is the English page with a one-line note in the language
+(:data:`FALLBACK_NOTES`). A translated page gets the same link rewriting as English and links an English-only page by
+its path on the site (:func:`english_link`, ``/llms.txt`` or ``/reference/types/#Message``), the one form the strict
+build of a language accepts for a page outside its ``docs_dir``. ``python -m codegen.site --source PAGE`` prints a
+page's English source with its fingerprint line: the start of a translation.
 
 Anchors follow the engine's rule (:func:`anchors`, DEC-139), so the offline link checker of ``tests/test_site.py``
 sees the same ids as the build.
@@ -43,6 +47,7 @@ The bytes are deterministic (no dates) and LF-terminated.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import html
 import inspect
 import posixpath
@@ -77,14 +82,17 @@ if TYPE_CHECKING:
     from tgforge.__main__ import _Entry
 
 __all__ = [
+    "FALLBACK_NOTES",
+    "I18N_DIR",
+    "LANGUAGES",
     "LLMS_FILES",
     "SITE_DIR",
-    "LANGUAGES",
     "SiteError",
     "anchors",
     "english_link",
     "example_page",
     "example_pages",
+    "fingerprint_line",
     "guide_headings",
     "llms_files",
     "main",
@@ -96,7 +104,10 @@ __all__ = [
     "render",
     "render_pages",
     "slugify",
-    "stub_pages",
+    "source_pages",
+    "translated_pages",
+    "translation_body",
+    "translations",
     "write",
 ]
 
@@ -126,11 +137,16 @@ LANGUAGES = ("uk", "ru")
 configuration ``mkdocs.<lang>.yml``, served at ``/<lang>/``. ``scripts/build_site.py`` and ``scripts/deploy_site.py``
 keep a copy (stdlib scripts that cannot import this), checked equal by tests."""
 
-STUBS = {
-    "uk": "Український переклад документації ще готується; поки що читайте [англійську версію]({home}).",
-    "ru": "Русский перевод документации ещё готовится; пока читайте [английскую версию]({home}).",
+I18N_DIR = "docs/i18n"
+"""The translations, relative to the repository root: ``docs/i18n/<lang>/<page>``, one file per hand-written page and
+language, written by hand (DEC-142); :func:`translated_pages` places them under ``docs/site/<lang>/``."""
+
+FALLBACK_NOTES = {
+    "uk": "Цю сторінку ще не перекладено українською, тож нижче — англійський оригінал.",
+    "ru": "Эта страница ещё не переведена на русский, поэтому ниже — английский оригинал.",
 }
-"""The one sentence of each language's stub home until its translations exist (DEC-142)."""
+"""The one-line note of each language above the English text of a hand-written page with no translation yet
+(DEC-142), the only non-English text in the code; the stage closure removes it once every page is translated."""
 
 FILE_PAGES = {
     f"{BLOB}/{GUIDE}": GUIDE_PAGE,
@@ -140,6 +156,8 @@ FILE_PAGES = {
 """A GitHub link to a repository file → the site file that replaces it (only if the site has that file)."""
 
 _FENCE = re.compile(r"^\s*(```|~~~)")
+_BLOCK = re.compile(r"^( *<!-- generated: ([a-z0-9-]+) -->)\n(.*?)^( *<!-- /generated -->)$", re.M | re.S)
+_SOURCE_LINE = re.compile(r"<!-- source: (\S+) sha256:([0-9a-f]{64}) -->")
 _SECTION = re.compile(r"^## (.+)$")
 _QUOTE = re.compile(r"^(?: {0,3}> ?)+")
 _ATX = re.compile(r"^#{1,6}((?:\\.|[^\\])*?)#*\s*$")
@@ -354,9 +372,10 @@ def _readme_page(title: str | None) -> str:
     return "index.md" if title is None or title in INDEX_SECTIONS else page_name(title)
 
 
-def _readme_pages(readme: str) -> dict[str, str]:
-    """Page path → text for the pages from the README, before their links are rewritten."""
-    sections = _sections(without_markers(readme))
+def _readme_pages(readme: str, markers: bool = False) -> dict[str, str]:
+    """Page path → text for the pages from the README, before their links are rewritten (``markers``: with the
+    ``<!-- generated -->`` marker lines kept)."""
+    sections = _sections(readme if markers else without_markers(readme))
     named = dict(sections)
     if "Why" not in named:
         raise SiteError(f"{README}: no '## Why' section for the site's index")
@@ -400,22 +419,145 @@ def guide_headings(guide: str) -> list[tuple[int, str, str]]:
     ]
 
 
+def _hand_written(readme: str, guide: str) -> dict[str, str]:
+    """Page path → text for the hand-written pages (the README pages, then the guide) with their ``<!-- generated
+    -->`` marker lines and blocks, before their links are rewritten."""
+    return {**_readme_pages(readme, markers=True), GUIDE_PAGE: guide.rstrip("\n") + "\n"}
+
+
+def _link_rewriter(english: dict[str, str], extra: frozenset[str]) -> Callable[[str, str], str]:
+    """The link rewriting of the hand-written pages (``english``: their texts without markers), for a page name and
+    a text of that page in any language: a README anchor link to the page that holds the heading, a GitHub file link
+    to its site file, a ``SITE_URL`` link to the relative link (``extra``: the site's other files)."""
+    owners: dict[str, tuple[str, bool]] = {}
+    for name, text in english.items():
+        if name != GUIDE_PAGE:
+            for position, anchor in enumerate(anchors(text)):
+                owners.setdefault(anchor, (name, position == 0 and name != "index.md"))
+    guide_owners = {anchor: (GUIDE_PAGE, False) for anchor in anchors(english[GUIDE_PAGE])}
+    files = {*english, *extra}
+
+    def rewrite(page: str, text: str) -> str:
+        if page != GUIDE_PAGE:
+            return _rewrite_links(page, text, owners, files)
+        try:
+            return _rewrite_links(GUIDE_PAGE, text, guide_owners, files)
+        except SiteError as error:
+            raise SiteError(str(error).replace(README, GUIDE)) from None
+
+    return rewrite
+
+
 def render_pages(readme: str, guide: str, extra: frozenset[str] = frozenset()) -> dict[str, str]:
     """Page path → text for the pages from the README and the guide (``extra``: the site's other files)."""
-    pages = _readme_pages(readme)
-    owners: dict[str, tuple[str, bool]] = {}
-    for name, text in pages.items():
-        for position, anchor in enumerate(anchors(text)):
-            owners.setdefault(anchor, (name, position == 0 and name != "index.md"))
-    guide_text = without_markers(guide).rstrip("\n") + "\n"
-    files = {*pages, GUIDE_PAGE, *extra}
-    pages = {name: _rewrite_links(name, text, owners, files) for name, text in pages.items()}
-    guide_owners = {anchor: (GUIDE_PAGE, False) for anchor in anchors(guide_text)}
-    try:
-        pages[GUIDE_PAGE] = _rewrite_links(GUIDE_PAGE, guide_text, guide_owners, files)
-    except SiteError as error:
-        raise SiteError(str(error).replace(README, GUIDE)) from None
+    english = {name: without_markers(text) for name, text in _hand_written(readme, guide).items()}
+    rewrite = _link_rewriter(english, extra)
+    return {name: rewrite(name, text) for name, text in english.items()}
+
+
+def _without_blocks(text: str) -> str:
+    """``text`` with the body of every ``<!-- generated -->`` block removed: each marker pair two adjacent lines."""
+    return _BLOCK.sub(lambda match: f"{match[1]}\n{match[4]}", text)
+
+
+def source_pages(readme: str, guide: str) -> dict[str, str]:
+    """Page path → the English source of each hand-written page, the text a translation follows and fingerprints
+    (DEC-142): the page as cut from the README (or the whole guide) before link rewriting, its ``<!-- generated -->``
+    marker lines kept and their bodies left out, so a regenerated block never makes a translation stale."""
+    return {name: _without_blocks(text) for name, text in _hand_written(readme, guide).items()}
+
+
+def fingerprint_line(page: str, source: str) -> str:
+    """The first line of a translation of ``page``: the sha256 of its English ``source`` (:func:`source_pages`)
+    as UTF-8 (``<!-- source: guide.md sha256:… -->``)."""
+    return f"<!-- source: {page} sha256:{hashlib.sha256(source.encode('utf-8')).hexdigest()} -->"
+
+
+def translation_body(path: str, text: str) -> tuple[str, str]:
+    """A translation file (``path``: ``uk/guide.md``) split into its fingerprint line and the page after it (blank
+    lines after the fingerprint dropped); a first line that is no fingerprint of that page is an error."""
+    first, _, body = text.partition("\n")
+    match = _SOURCE_LINE.fullmatch(first)
+    page = path.partition("/")[2]
+    if match is None or match[1] != page:
+        raise SiteError(f"{I18N_DIR}/{path}: the first line must be the fingerprint of {page}: <!-- source: {page} …")
+    return first, body.lstrip("\n")
+
+
+def _filled(path: str, translation: str, english: str) -> str:
+    """``translation`` with each ``<!-- generated -->`` block, kept with an empty body, filled with the English one
+    (``english``: the page with its blocks), in order; other names or bodies are an error."""
+    blocks = list(_BLOCK.finditer(english))
+    found = list(_BLOCK.finditer(translation))
+    if [block[2] for block in found] != [block[2] for block in blocks] or any(block[3] for block in found):
+        names = ", ".join(block[2] for block in blocks) or "none"
+        raise SiteError(f"{I18N_DIR}/{path}: the generated blocks must be the English ones with an empty body: {names}")
+    filled = iter(blocks)
+    return _BLOCK.sub(lambda _: next(filled)[0], translation)
+
+
+def _with_note(text: str, note: str) -> str:
+    """An English page with a one-line note under its title (the first line)."""
+    title, _, rest = text.partition("\n")
+    return f"{title}\n\n*{note}*\n{rest}"
+
+
+def _localised(page: str, text: str, translated: set[str]) -> str:
+    """``text`` of a translated ``page`` with each relative link to a page the language does not have (the
+    reference, the examples, ``llms.txt``) pointing to the English one by its site path (:func:`english_link`)."""
+
+    def target(url: str) -> str:
+        if re.match(r"[a-zA-Z][a-zA-Z0-9+.-]*:|/|#", url):
+            return url
+        path, _, anchor = url.partition("#")
+        name = posixpath.normpath(posixpath.join(posixpath.dirname(page), path))
+        return url if name in translated else english_link(name, anchor)
+
+    return map_links(text, target)
+
+
+def translated_pages(
+    readme: str, guide: str, sources: dict[str, str], extra: frozenset[str] = frozenset()
+) -> dict[str, str]:
+    """Page path → text of every hand-written page in every language of :data:`LANGUAGES` (``uk/testing.md``).
+
+    ``sources``: the translations (:func:`translations`, ``uk/testing.md`` → the file). A translation is placed
+    without its fingerprint line, its generated blocks filled with the English ones and the marker lines dropped; a
+    page with no translation is the English page with the language's note (:data:`FALLBACK_NOTES`). Both get the
+    links of the English page (:func:`render_pages`), English-only pages by their site path (:func:`_localised`).
+    """
+    hand_written = _hand_written(readme, guide)
+    english = {name: without_markers(text) for name, text in hand_written.items()}
+    rewrite = _link_rewriter(english, extra)
+    stray = [
+        path for path in sources if path.partition("/")[0] not in LANGUAGES or path.partition("/")[2] not in english
+    ]
+    if stray:
+        languages, names = ", ".join(LANGUAGES), ", ".join(english)
+        raise SiteError(f"{I18N_DIR}/{stray[0]}: a translation is <language>/<page>, of {languages} and {names}")
+    pages: dict[str, str] = {}
+    for language in LANGUAGES:
+        for name, text in hand_written.items():
+            path = f"{language}/{name}"
+            if path in sources:
+                body = without_markers(_filled(path, translation_body(path, sources[path])[1], text))
+            else:
+                body = _with_note(english[name], FALLBACK_NOTES[language])
+            try:
+                pages[path] = _localised(name, rewrite(name, body), set(english))
+            except SiteError as error:
+                raise SiteError(f"{I18N_DIR}/{path}: {error}") from None
     return pages
+
+
+def translations(root: Path) -> dict[str, str]:
+    """``uk/testing.md`` → text, for every file under :data:`I18N_DIR` of ``root`` (none when it is missing)."""
+    directory = root / I18N_DIR
+    return {
+        path.relative_to(directory).as_posix(): path.read_bytes().decode("utf-8")
+        for path in sorted(directory.rglob("*"))
+        if path.is_file()
+    }
 
 
 def reference_page(title: str) -> str:
@@ -561,15 +703,6 @@ def english_link(page: str, anchor: str = "") -> str:
     return _site_link(page, anchor).removeprefix(SITE_URL)
 
 
-def stub_pages() -> dict[str, str]:
-    """Page path → text of each translated language's home until its translations exist: ``uk/index.md``, a title
-    and one sentence in the language linking the English home (DEC-142)."""
-    return {
-        f"{language}/index.md": f"# tgforge\n\n{STUBS[language].format(home=english_link('index.md'))}\n"
-        for language in LANGUAGES
-    }
-
-
 def llms_files(root: Path) -> dict[str, str]:
     """File name → text for :data:`LLMS_FILES`, read from the repository root as they are (DEC-118)."""
     files: dict[str, str] = {}
@@ -585,7 +718,9 @@ def render(root: Path = ROOT) -> dict[str, str]:
     readme = (root / README).read_bytes().decode("utf-8")
     guide = (root / GUIDE).read_bytes().decode("utf-8")
     others = {**reference_pages(reference_sections(root)), **example_pages(root), **llms_files(root)}
-    return {**render_pages(readme, guide, extra=frozenset(others)), **others, **stub_pages()}
+    extra = frozenset(others)
+    translated = translated_pages(readme, guide, translations(root), extra=extra)
+    return {**render_pages(readme, guide, extra=extra), **others, **translated}
 
 
 def write(root: Path, files: dict[str, str]) -> None:
@@ -608,8 +743,23 @@ def write(root: Path, files: dict[str, str]) -> None:
 def main(argv: list[str] | None = None) -> int:
     """CLI: ``python -m codegen.site`` writes the pages into :data:`SITE_DIR` of the repository (:data:`ROOT`)."""
     cli = argparse.ArgumentParser(prog="codegen.site", description="Write the docs site's pages (DEC-139).")
-    cli.parse_args(argv)
+    cli.add_argument(
+        "--source",
+        metavar="PAGE",
+        help="print the English source of a hand-written page (guide.md) with its fingerprint line, the start of a "
+        "translation (DEC-142), and write nothing",
+    )
+    args = cli.parse_args(argv)
     try:
+        if args.source is not None:
+            readme = (ROOT / README).read_bytes().decode("utf-8")
+            sources = source_pages(readme, (ROOT / GUIDE).read_bytes().decode("utf-8"))
+            if args.source not in sources:
+                raise SiteError(f"{args.source}: no hand-written page; one of {', '.join(sources)}")
+            text = f"{fingerprint_line(args.source, sources[args.source])}\n\n{sources[args.source]}"
+            sys.stdout.buffer.write(text.encode("utf-8"))
+            sys.stdout.flush()
+            return 0
         write(ROOT, render(ROOT))
     except (OSError, SiteError, LlmsError) as error:
         print(f"error: {error}", file=sys.stderr)

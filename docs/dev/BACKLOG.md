@@ -911,7 +911,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `build/site/uk/index.html` refused, `current` and the kept releases unchanged), and the `docs` job (the one command,
     `index.html` of every language present, `<html lang="uk">` / `"ru"` in the translated builds, the engine tests
     under `TGFORGE_REQUIRE_ZENSICAL=1` including a broken link in a translated page failing the build).
-  - [ ] Translation sources, fingerprints and placement (DEC-142): one file per hand-written page and language,
+  - [x] Translation sources, fingerprints and placement (DEC-142): one file per hand-written page and language,
     `docs/i18n/<lang>/<page>` for `index.md` (README title, tagline, "Why", "License"), `calling-the-api.md`,
     `handling-updates.md`, `conveniences.md`, `testing.md`, `for-ai-agents.md`, `package-layout.md`, `versioning.md`
     (README pages) and `guide.md` (`src/tgforge/AGENTS.md`); the reference, examples pages and `llms*.txt` stay
@@ -930,7 +930,8 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     English page's in order. Verified by tests: a fixture translation placed with its links rewritten and its block
     filled, a changed English sentence failing the staleness check, a changed generated block not failing it, a
     missing or different anchor and a changed code block failing, the fallback page for a missing translation, the
-    link checker over all languages, and the reproducibility test.
+    link checker over all languages, and the reproducibility test. Also done here (DEC-142): the language switcher
+    links the same page in each language (`docs/overrides/partials/alternate.html`), the home on an English-only page.
   - [ ] Ukrainian translation of the README pages (DEC-142): `docs/i18n/uk/` for `index.md`, `calling-the-api.md`,
     `handling-updates.md`, `conveniences.md`, `testing.md`, `for-ai-agents.md`, `package-layout.md`, `versioning.md`,
     from the English text as it is, faithful and plain; code blocks, API names, parameters and file names unchanged;

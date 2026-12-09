@@ -5491,18 +5491,59 @@ language into one output:
   sitemap lists it, else the target's home. With English at the root that works only from English to a translated
   language, and not reliably: the English prefix (`https://tgforge.riadov.app`) also matches `/uk/` links, so which
   language a click is matched to depends on which sitemap arrived first. From a translated page to English, and on a
-  page English only has (the reference, the examples), the switch goes to the target language's home. Accepted: the
-  translated sites are small, and their nav leads on.
+  page English only has (the reference, the examples), the switch went to the target language's home. **Fixed by the
+  translation-sources item** without touching the theme's script: the hand-written
+  `docs/overrides/partials/alternate.html`
+  (`theme.custom_dir: docs/overrides` in `mkdocs.yml`, inherited by every language; the engine resolves it against the
+  configuration's directory and puts it before the theme) is the theme's partial with a link per page:
+  `alt.link ~ page.url` (`/uk/testing/`, English always the plain path `/testing/`) where every language has the page,
+  the language's home (`/uk/`) on a page in a top-level directory of `extra.english_only` (`[reference, examples]`,
+  equal by a test to the directories of English-only pages). The `<link rel="alternate" hreflang>` of the head stay the
+  language homes, which is what the script fetches sitemaps from. The script then either does not intercept the click
+  (a link under the English prefix while the page is under it too: always the case on English and from a translated
+  page to English) and the per-page link is followed, or intercepts it and computes the same page from the sitemap,
+  which now lists every hand-written page in every language: same result either way. Checked in a browser on
+  `build/site/` served by `python -m http.server`: `/testing/` → Українська `/uk/testing/` → Русский `/ru/testing/` →
+  English `/testing/`, `/reference/types/` → Українська `/uk/`; pinned by `tests/test_site.py` on the built HTML of
+  every page of every language (`switcher_links`). The 404 page links each language's home.
 - **Search** is per build: each language has its own `search.json` (`"lang":["uk"]`) over its own pages only. The
   reference and the examples are searched on the English site.
 - **Theme UI.** `theme.language` sets `<html lang>` and the theme's strings (search, the switcher's label, the table of
   contents, the header) from `partials/languages/uk.html` / `ru.html`; the toggle names and the nav labels come from
   the language config. Still English: the heading permalink's title ("Permanent link", `toc`'s `permalink_title`, a
   Markdown extension setting not changed per language) and `site_description`.
-- **Until the translations exist** (the next items), `codegen/site.py` writes a stub `docs/site/<lang>/index.md` per
-  language: the title and one sentence in the language linking the English home (`STUBS`, the only non-English text
-  in the code; the translation item replaces it with `docs/i18n/`). The 404 page is English: nginx serves
-  `/404.html` for every path (`docs/dev/DEPLOY.md`).
+- **Until the translations exist** (the skeleton item), `codegen/site.py` wrote a stub `docs/site/<lang>/index.md`
+  per language; the translation-sources item replaced it (below). The 404 page is English: nginx serves `/404.html`
+  for every path (`docs/dev/DEPLOY.md`).
+
+**Translation sources, fingerprints and placement** (stage 9 item, `codegen/site.py`, `tests/test_i18n.py`):
+- **Files.** `docs/i18n/<lang>/<page>`, one per hand-written page (`index.md`, the README pages, `guide.md`; the set
+  is the pages `codegen/site.py` cuts from the README and the guide, not a list of its own) and language, written by
+  hand. Any other file there (another language, a page that is not hand-written) fails `python -m codegen`.
+- **The English source and its fingerprint.** `codegen.site.source_pages`: the page as `codegen/site.py` cuts it, before
+  any link rewriting: the index is the README's top, "Why" and "License" joined by one blank line; a README page is its
+  `##` section with every heading one level up; the guide is the whole file, trailing newlines made one. The
+  `<!-- generated: name -->` and `<!-- /generated -->` lines are kept and everything between a pair is removed, so they
+  are two adjacent lines. The fingerprint is the sha256 of that text as UTF-8 (LF line ends, as committed), written as
+  the translation's first line `<!-- source: <page> sha256:<hex> -->`, then one blank line and the translated page.
+  So a regenerated block (or the stage 10 auto-update) never makes a translation stale; adding or removing a block
+  does, as the translation must then add or remove its markers. `uv run --group dev python -m codegen.site --source
+  <page>` prints the fingerprint line and the source: the start of a translation, and the way to refresh the line.
+- **Placement.** `codegen.site.translated_pages`: the fingerprint line dropped; each block, kept with its English
+  name and an empty body in the English order, filled with the English block (another name, order or a body is an
+  error); the marker lines dropped; then the English page's link rewriting (a README anchor to the page that holds the
+  heading, using the English owners since the anchors are equal; GitHub file links to site pages; `SITE_URL` links to
+  relative ones); finally every relative link to a page the language does not have (the reference, the examples,
+  `llms.txt`) becomes its site path (`english_link`: `/reference/types/#Message`, `/llms.txt`), relative links between
+  hand-written pages stay relative. A page with no translation is the English page, links done the same way, with the
+  language's note (`FALLBACK_NOTES`, italic, under the title; the only non-English text in the code, removed by the
+  closure) — so every language has every hand-written page from now on and its `nav` lists them in the English order
+  (labels translated with their pages).
+- **Rules** (`tests/test_i18n.py`, offline, no LLM or network): the fingerprint line equals the current one (else the
+  failure names the page and the new line); every heading of a translation has an explicit anchor (`{ #anchor }`) and
+  the anchors equal the English source's in order; every fenced code block (fences included) equals the English
+  source's in order. Placement does not check freshness (a stale translation is still placed), so `python -m codegen`
+  never fails on an English change; the test does.
 
 **Build and deploy.** One build command covers every language (it replaces the single `zensical build --strict` of
 DEC-139 if several builds are needed); the `docs` job and `BUILD_COMMAND` of `scripts/deploy_site.py` run it, so the

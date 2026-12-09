@@ -39,6 +39,8 @@ from codegen.overrides import load as load_overrides
 from codegen.rest import markdown, prose
 from codegen.site import (
     EXAMPLES_DIR,
+    FALLBACK_NOTES,
+    I18N_DIR,
     LANGUAGES,
     LLMS_FILES,
     REFERENCE_DIR,
@@ -53,7 +55,7 @@ from codegen.site import (
     render,
     render_pages,
     slugify,
-    stub_pages,
+    translated_pages,
     write,
 )
 from codegen.spec import decode
@@ -64,6 +66,8 @@ from tgforge._generated.errors import NAMED_ERRORS
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = decode((ROOT / "spec" / "bot_api.json").read_bytes())
 MKDOCS = yaml.safe_load((ROOT / "mkdocs.yml").read_text(encoding="utf-8"))
+OVERRIDES = ROOT / "docs" / "overrides"
+"""The hand-written theme override shared by every language (`theme.custom_dir`): the switcher's partial (DEC-142)."""
 BUILD = "uv run --group docs python scripts/build_site.py"
 """The one strict build command of every language (DEC-142), used by the ``docs`` job and the deploy script."""
 CONFIGS = {"en": "mkdocs.yml", **{language: f"mkdocs.{language}.yml" for language in LANGUAGES}}
@@ -458,14 +462,15 @@ def test_main_writes_the_pages(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
     pages = render_pages(FIXTURE_README, FIXTURE_GUIDE, extra=frozenset(LLMS_FILES))
     agents = FIXTURE_PAGES["for-ai-agents.md"].replace(f"{BLOB}/llms.txt", "llms.txt")
     assert pages == {**FIXTURE_PAGES, "for-ai-agents.md": agents}
-    assert site_files(tmp_path) == {
-        **pages,
+    others = {
         **reference_pages(reference_sections(ROOT)),
         **example_pages(tmp_path),
         "llms.txt": "# llms.txt\n",
         "llms-full.txt": "# llms-full.txt\n",
-        **stub_pages(),
     }
+    translated = translated_pages(FIXTURE_README, FIXTURE_GUIDE, {}, extra=frozenset(others))
+    assert site_files(tmp_path) == {**pages, **others, **translated}
+    assert set(translated) == {f"{language}/{name}" for language in LANGUAGES for name in pages}
     assert set(example_pages(tmp_path)) == {"examples/index.md", "examples/echo.md"}
 
 
@@ -922,20 +927,28 @@ def test_nav_lists_every_page_once() -> None:
     assert all_nav_problems({*pages, "uk/new.md", "ru/index.md"}) == ["uk/new.md: a page outside nav"]
 
 
-def test_stub_pages_per_language() -> None:
-    """Until the translations exist, each language's home is a stub linking the English home (DEC-142)."""
+def test_every_language_has_every_hand_written_page() -> None:
+    """Each language has the README pages and the guide, and only those (DEC-142); a page with no translation in
+    ``docs/i18n/`` is the English page with the language's note under its title."""
     pages = render(ROOT)
+    hand_written = set(readme_pages())  # with the guide
     assert LANGUAGES == ("uk", "ru")
-    assert {name for name in pages if name.split("/", 1)[0] in LANGUAGES} == {"uk/index.md", "ru/index.md"}
-    assert (
-        pages["uk/index.md"]
-        == stub_pages()["uk/index.md"]
-        == ("# tgforge\n\nУкраїнський переклад документації ще готується; поки що читайте [англійську версію](/).\n")
-    )
-    assert pages["ru/index.md"] == (
-        "# tgforge\n\nРусский перевод документации ещё готовится; пока читайте [английскую версию](/).\n"
-    )
-    assert stub_pages() == stub_pages()
+    assert {name for name in pages if name.split("/", 1)[0] in LANGUAGES} == {
+        f"{language}/{name}" for language in LANGUAGES for name in hand_written
+    }
+    sources = site.translations(ROOT)
+    for language in LANGUAGES:
+        for name in hand_written:
+            if f"{language}/{name}" not in sources:
+                title, _, rest = pages[name].partition("\n")
+                noted = f"{title}\n\n*{FALLBACK_NOTES[language]}*\n{rest}"
+                assert pages[f"{language}/{name}"] == site._localised(name, noted, hand_written), name
+    if not sources:
+        assert pages["uk/index.md"].startswith(
+            "# tgforge\n\n*Цю сторінку ще не перекладено українською, тож нижче — англійський оригінал.*\n\n"
+        )
+    assert "](llms.txt)" in pages["for-ai-agents.md"]
+    assert "](/llms.txt)" in pages["uk/for-ai-agents.md"]  # an English-only file by its site path
     assert site.english_link("index.md") == "/"
     assert site.english_link("reference/types.md", "Message") == "/reference/types/#Message"
     assert site.english_link("examples/index.md") == "/examples/"
@@ -944,8 +957,9 @@ def test_stub_pages_per_language() -> None:
 def test_write_removes_a_stray_translated_page(tmp_path: Path) -> None:
     (tmp_path / SITE_DIR / "uk").mkdir(parents=True)
     (tmp_path / SITE_DIR / "uk" / "stray.md").write_bytes(b"# Stray\n")
-    write(tmp_path, {"index.md": "# Index\n", **stub_pages()})
-    assert site_files(tmp_path) == {"index.md": "# Index\n", **stub_pages()}
+    pages = {"index.md": "# Index\n", "uk/index.md": "# Головна\n", "ru/index.md": "# Главная\n"}
+    write(tmp_path, pages)
+    assert site_files(tmp_path) == pages
 
 
 def test_language_configs() -> None:
@@ -959,6 +973,13 @@ def test_language_configs() -> None:
     assert MKDOCS["extra"]["alternate"] == alternate
     assert [entry["lang"] for entry in alternate] == list(CONFIGS)
     assert MKDOCS["exclude_docs"].split() == [f"/{language}/" for language in LANGUAGES]
+    assert MKDOCS["theme"]["custom_dir"] == "docs/overrides"  # the switcher's partial, outside docs/site/
+    assert sorted(path.relative_to(ROOT / "docs" / "overrides").as_posix() for path in OVERRIDES.rglob("*.html")) == [
+        "partials/alternate.html"
+    ]
+    switcher = (OVERRIDES / "partials" / "alternate.html").read_text(encoding="utf-8")
+    assert not re.search(r"https?:|//|url\(|@import|<script", switcher)  # no third-party request (DEC-139)
+    assert "config.extra.english_only" in switcher
     for language in LANGUAGES:
         name = CONFIGS[language]
         own = yaml.safe_load((ROOT / name).read_text(encoding="utf-8"))
@@ -971,6 +992,7 @@ def test_language_configs() -> None:
         assert config["site_dir"] == f"build/site/{language}"
         assert config["theme"]["language"] == language
         assert config["theme"]["font"] is False
+        assert config["theme"]["custom_dir"] == MKDOCS["theme"]["custom_dir"]
         english, translated = MKDOCS["theme"]["palette"], config["theme"]["palette"]
         assert [{**entry, "toggle": entry["toggle"]["icon"]} for entry in translated] == [
             {**entry, "toggle": entry["toggle"]["icon"]} for entry in english
@@ -1092,6 +1114,7 @@ def project(tmp_path: Path) -> Path:
     (tmp_path / "scripts").mkdir()
     shutil.copyfile(ROOT / "scripts" / "build_site.py", tmp_path / "scripts" / "build_site.py")
     shutil.copytree(ROOT / SITE_DIR, tmp_path / SITE_DIR)
+    shutil.copytree(OVERRIDES, tmp_path / "docs" / "overrides")
     return tmp_path
 
 
@@ -1229,27 +1252,58 @@ def built_pages(output: Path) -> list[Path]:
     return sorted(path for path in output.rglob("index.html") if "assets" not in path.parts)
 
 
+def page_url(name: str) -> str:
+    """The URL of a page of a language's ``docs_dir`` relative to that language's root (``testing/``, ``""``)."""
+    return site.english_link(name).removeprefix("/")
+
+
+def switcher_links(path: str) -> list[tuple[str, str]]:
+    """The switcher's (link, language) on the built page at ``path`` (``uk/testing/``, ``reference/types/``): the
+    same page in every language where every language has it, a language's home on a page only English has, English
+    always by its plain path (``docs/overrides/partials/alternate.html``, DEC-142)."""
+    first = path.split("/", 1)[0]
+    here = path.split("/", 1)[1] if first in LANGUAGES else path
+    english_only = here.split("/", 1)[0] in MKDOCS["extra"]["english_only"]
+    return [
+        (entry["link"] if english_only and entry["lang"] != "en" else entry["link"] + here, entry["lang"])
+        for entry in MKDOCS["extra"]["alternate"]
+    ]
+
+
+def test_switcher_links() -> None:
+    assert switcher_links("testing/") == [("/testing/", "en"), ("/uk/testing/", "uk"), ("/ru/testing/", "ru")]
+    assert switcher_links("ru/guide/") == [("/guide/", "en"), ("/uk/guide/", "uk"), ("/ru/guide/", "ru")]
+    assert switcher_links("uk/") == switcher_links("") == [("/", "en"), ("/uk/", "uk"), ("/ru/", "ru")]
+    assert switcher_links("reference/types/") == [("/reference/types/", "en"), ("/uk/", "uk"), ("/ru/", "ru")]
+    assert switcher_links("examples/echo/") == [("/examples/echo/", "en"), ("/uk/", "uk"), ("/ru/", "ru")]
+    # The English-only directories are exactly the top-level directories of English pages no language has.
+    pages = render(ROOT)
+    english_only = {name.split("/", 1)[0] for name in pages if name.endswith(".md") and "/" in name}
+    assert sorted(english_only - set(LANGUAGES)) == sorted(MKDOCS["extra"]["english_only"])
+    assert {name for name in pages if name.startswith("uk/")} == {f"uk/{name}" for name in readme_pages()}
+
+
 def test_the_one_build_command_builds_every_language(project: Path) -> None:
     """English at ``build/site/``, each translated language at ``build/site/<lang>/`` in its own language, the
     switcher on every page, each language's search and sitemap its own pages only (DEC-142)."""
     result = build_all(project)
     assert result.returncode == 0, result.stdout + result.stderr
     output = project / "build" / "site"
-    switcher = [(entry["link"], entry["lang"]) for entry in MKDOCS["extra"]["alternate"]]
     pages = built_pages(output)
     assert len(pages) > 20
+    hand_written = sorted(f"{page_url(name)}index.html" for name in readme_pages())
     for page in pages:
         html = page.read_text(encoding="utf-8")
         relative = page.relative_to(output).as_posix()
         language = relative.split("/", 1)[0] if relative.split("/", 1)[0] in LANGUAGES else "en"
         assert f'<html lang="{language}"' in html, relative
         found = re.findall(r'<a href="([^"]*)" hreflang="([^"]*)" class="md-select__link">', html)
-        assert found == switcher, relative
+        assert found == switcher_links(relative.removesuffix("index.html")), relative
     for language in LANGUAGES:
         built = output / language
-        assert [page.relative_to(built).as_posix() for page in built_pages(built)] == ["index.html"]
-        html = (built / "index.html").read_text(encoding="utf-8")
-        assert '<a href="/">' in html  # the stub's link to the English home, as written (DEC-142)
+        assert sorted(page.relative_to(built).as_posix() for page in built_pages(built)) == hand_written
+        html = (built / "for-ai-agents" / "index.html").read_text(encoding="utf-8")
+        assert '<a href="/llms.txt">' in html  # an English-only file by its site path, as written (DEC-142)
         name = load_config(CONFIGS[language])["nav"][0]
         assert next(iter(name)) in html  # the translated nav label
         search = (built / "search.json").read_text(encoding="utf-8")
@@ -1280,7 +1334,7 @@ def test_a_broken_link_in_a_translated_page_fails_the_build(project: Path) -> No
         ("/reference/types/#Message", True),  # a site path: left alone by the build, checked by link_problems
         (f"{SITE_URL}/reference/types/#Message", True),
         ("../reference/types.md#Message", False),  # outside the language's docs_dir
-        ("../index.md#why", False),  # taken as the language's own home, which has no #why
+        ("../index.md#no-such-anchor", False),  # taken as the language's own home, its anchors checked there
     ],
 )
 def test_how_a_translated_page_can_link_an_english_page(project: Path, link: str, passes: bool) -> None:
@@ -1349,7 +1403,14 @@ def test_the_packages_hold_no_site_file(tmp_path: Path) -> None:
 def _copy_for_the_command(destination: Path) -> Path:
     """What ``python -m codegen`` reads and writes, with the committed ``docs/site/``."""
     ignore = shutil.ignore_patterns("__pycache__", "*.egg-info")
-    for directory in ("codegen", "spec", "src", "examples", SITE_DIR):
+    for directory in (
+        "codegen",
+        "spec",
+        "src",
+        "examples",
+        SITE_DIR,
+        *([I18N_DIR] if (ROOT / I18N_DIR).is_dir() else []),
+    ):
         shutil.copytree(ROOT / directory, destination / directory, ignore=ignore)
     for name in ("README.md", "llms.txt", "llms-full.txt", "mkdocs.yml"):
         shutil.copyfile(ROOT / name, destination / name)

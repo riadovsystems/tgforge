@@ -1,6 +1,8 @@
 # The Ukrainian docs site at /uk/ (DEC-142): mkdocs.yml with these keys replaced; built with the
 # other languages by `uv run --group docs python scripts/build_site.py`, after the English build (which empties
-# build/site/). Its pages are docs/site/uk/, written by `python -m codegen`; the labels below are translated.
+# build/site/). Its pages are docs/site/uk/, written by `python -m codegen` from docs/i18n/uk/ (the English page with
+# a note while a page has no translation); the nav lists the hand-written pages in the English order, each label
+# translated with its page.
 INHERIT: mkdocs.yml
 site_url: https://tgforge.riadov.app/uk/
 docs_dir: docs/site/uk
@@ -22,3 +24,11 @@ theme:
 
 nav:
   - Головна: index.md
+  - Calling the API: calling-the-api.md
+  - Handling updates: handling-updates.md
+  - Conveniences: conveniences.md
+  - Testing: testing.md
+  - For AI agents: for-ai-agents.md
+  - Guide for agents: guide.md
+  - Package layout: package-layout.md
+  - Versioning: versioning.md

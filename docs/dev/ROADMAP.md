@@ -58,6 +58,8 @@ llms.txt  llms-full.txt   generated index and all documentation in one file (DEC
 mkdocs.yml            the docs site's configuration and nav, built with Zensical (DEC-137, DEC-139); mkdocs.uk.yml,
                       mkdocs.ru.yml: the Ukrainian and Russian sites, inheriting it (DEC-142)
 docs/site/            the site's pages, every file written by python -m codegen (DEC-139); uk/, ru/ translated (DEC-142)
+docs/i18n/            the translations of the hand-written pages, docs/i18n/<lang>/<page>, by hand (DEC-142)
+docs/overrides/       the theme override of every language: the language switcher's partial (DEC-142)
 tests/                pytest, no network; tests/typecheck/: pyright snippets of the public types (DEC-124)
 examples/             runnable bots, each driven by tests/test_examples.py with MockBot (DEC-131)
 scripts/              deploy_site.py: the maintainer's manual deploy of the site on his VPS (DEC-138); build_site.py:

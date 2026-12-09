@@ -1,7 +1,8 @@
 # The docs site (DEC-137, DEC-139), built with Zensical (the `docs` dependency group), every language at once (DEC-142):
 #   uv run --group docs python scripts/build_site.py
 # This file builds the English site; mkdocs.uk.yml and mkdocs.ru.yml inherit it (INHERIT) for /uk/ and /ru/.
-# The only hand-written site files, with them: every page under docs/site/ is written by `python -m codegen`.
+# The only hand-written site files, with them and the theme override docs/overrides/ (the language switcher): every
+# page under docs/site/ is written by `python -m codegen`, the translated ones from docs/i18n/ (DEC-142).
 # Nothing here may make a visitor's browser contact a third party (DEC-139): no fonts, analytics or `repo_url` (whose
 # widget asks api.github.com for stars and forks); the repository is a plain footer link.
 site_name: tgforge
@@ -15,6 +16,7 @@ exclude_docs: |
   /ru/
 
 theme:
+  custom_dir: docs/overrides  # the language switcher links the same page (partials/alternate.html, DEC-142)
   language: en
   font: false
   palette:
@@ -31,7 +33,10 @@ theme:
 
 extra:
   generator: false
-  # The language switcher, the same in every language (inherited): site paths, so it works on any host (DEC-142).
+  # The pages only English has (top-level directories of docs/site/): the switcher links a language's home there.
+  english_only: [reference, examples]
+  # The language switcher, the same in every language (inherited): site paths, so it works on any host (DEC-142);
+  # docs/overrides/partials/alternate.html adds the current page to each link where that language has it.
   alternate:
     - name: English
       link: /
