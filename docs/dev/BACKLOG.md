@@ -943,7 +943,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
   - [x] Russian translation of the README pages (DEC-142): `docs/i18n/ru/` for the same eight pages, same rules, the
     Russian terms listed in DEC-142, the `nav` labels of the Russian config translated. Verified as the Ukrainian
     README item.
-  - [ ] Russian translation of the guide (DEC-142): `docs/i18n/ru/guide.md`. Verified as the Ukrainian README item.
+  - [x] Russian translation of the guide (DEC-142): `docs/i18n/ru/guide.md`. Verified as the Ukrainian README item.
   - [ ] Ukrainian flag next to the logo (DEC-142): a small flag (blue `#0057B7` over yellow `#FFD700`) beside the site
     logo in the header on every page of every language, subtly waving (a CSS animation of an inline SVG, emoji-sized),
     from a hand-written theme override (`theme.custom_dir`, for instance `docs/overrides/`, outside the derived
