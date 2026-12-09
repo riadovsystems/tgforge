@@ -5424,10 +5424,10 @@ the stack's `nginx` container serves the root `/opt/stack/sites/tgforge.riadov.a
 repository, the tunnel already routes `*.riadov.app` (no ingress or DNS change), and the script runs in the
 `ghcr.io/astral-sh/uv` image. `docs/dev/DEPLOY.md` now describes that setup.
 
-## DEC-142. The site in Ukrainian and Russian, a Ukrainian flag by the logo; translations an exception to DEC-004 — `open`
+## DEC-142. The site in Ukrainian and Russian, a Ukrainian flag by the logo; translations an exception to DEC-004 — `active`
 
-Maintainer decisions (2026-12-09), fixed; the engine question below is open until the first item of the split
-(stage 9, "Multilingual build skeleton …") settles it with evidence and makes this entry `active`.
+Maintainer decisions (2026-12-09), fixed; the engine question below was settled with evidence by the first item of
+the split (stage 9, "Multilingual build skeleton …"), which made this entry `active`.
 
 **Languages.** English at `/`, Ukrainian at `/uk/`, Russian at `/ru/`, with a language switcher on every page. Only the
 hand-written pages are translated: the index (from the README's title, tagline, "Why" and "License"), the README pages
@@ -5454,15 +5454,55 @@ The site tests (link checker, `nav`, stray pages, the engine's strict build) cov
 carry explicit anchors equal to the English ones: Python-Markdown's default slug, the engine's (DEC-139), drops
 Cyrillic, and equal anchors keep links and the switcher stable.
 
-**Engine (open).** Whether the pinned Zensical 0.1.6 builds several languages natively. Preliminary evidence from the
-installed package (offline): `zensical/config.py` knows `theme.language` (default `en`), an `alternate` icon
-(`lucide/languages`), `INHERIT`, `exclude_docs` and `not_in_nav`; `zensical_ui` ships `partials/languages/uk.html` and
-`ru.html` (theme UI strings) and `partials/alternate.html` (Material's `extra.alternate` selector); no i18n plugin was
-found. So the likely shape is one strict build per language (own config with `theme.language` and the language
-`site_url`, English at `build/site/`, the others at `build/site/<lang>/`) combined into one output, with
-`extra.alternate` as the switcher. The first item records here: the confirmed shape, the build order, how the English
-build ignores the translated directories, the link form from a translated page to an English-only page that the strict
-build accepts, what the switcher does on an English-only page, and what search covers per language.
+**Engine** (skeleton item, checked by building with the pinned Zensical 0.1.6). It has no multilingual build: no
+i18n plugin, and `zensical build` takes one configuration (`--config-file`). So the site is one strict build per
+language into one output:
+- **Configurations.** `mkdocs.yml` (English) and the hand-written `mkdocs.uk.yml` / `mkdocs.ru.yml` at the root,
+  each `INHERIT: mkdocs.yml` (the engine's `_merge_inherited`: mappings merged, lists and scalars replaced) with its
+  own `site_url` (`https://tgforge.riadov.app/uk/`), `docs_dir` (`docs/site/uk`), `site_dir` (`build/site/uk`),
+  `theme.language`, `theme.palette` (the list is replaced, so it is repeated with the toggle names translated) and
+  `nav` (labels translated). The engine requires `site_dir` and `docs_dir` inside the configuration's directory and
+  not inside one another, which this layout meets. Inherited unchanged: the theme, `font: false`, `extra.social` and
+  the switcher, so it cannot differ between languages (`tests/test_site.py` checks the merged configs).
+- **The English build ignores the translations** with `exclude_docs: /uk/ /ru/` (gitignore-style, anchored at
+  `docs_dir`): no page, no sitemap entry, no search entry from them.
+- **Build order.** The English build empties `site_dir` (`build/site/`, so `build/site/uk/` too) before writing; a
+  translated build empties only its own `build/site/<lang>/`. So English first, then `uk`, then `ru`. The shared
+  `.cache/` gives correct output across the three builds.
+- **One build command:** `uv run --group docs python scripts/build_site.py` (stdlib; `LANGUAGES` there, in
+  `scripts/deploy_site.py` and `codegen.site.LANGUAGES` kept equal by tests). It runs the three strict builds in that
+  order with `--config-file` and stops at the first failure with its exit code. The `docs` job runs it (then checks
+  `index.html` of every language and `<html lang="uk">` / `"ru"`), so does `BUILD_COMMAND` of the deploy script,
+  whose build check now requires `build/site/<lang>/index.html` of every language. The container command of
+  `docs/dev/DEPLOY.md` is unchanged (the image has `uv`). A commit older than the script fails at the build step,
+  nothing deployed (rollback needs no build).
+- **Links from a translated page to an English page.** A relative link out of the language's `docs_dir`
+  (`../reference/types.md`) fails the strict build ("page does not exist"); `../index.md` does not fail but is taken
+  as the language's own `index.md` (its anchors are checked against that page) while the HTML says `../`: misleading.
+  A path from the site root (`/reference/types/#Message`, `/` for the English home) and an absolute `SITE_URL` link are
+  left alone by the build. The site uses the root path (`codegen.site.english_link`, from `_site_link`): it works on
+  any host serving `build/site/` (a local preview too) and matches the switcher's links. The engine does not check it,
+  so the offline link checker does: a link starting with `/` must name a file served there (the directory-URL rule of
+  DEC-140) and its anchor; a relative link of a translated page must stay in its language's directory.
+- **The switcher** is the theme's `extra.alternate` (English `/`, Українська `/uk/`, Русский `/ru/`), defined once in
+  `mkdocs.yml`: a `md-select` menu in the header of every page plus `<link rel="alternate" hreflang>` in its head.
+  The links are plain site paths. The theme's script (read from `bundle.*.min.js`, not exercised in a browser) fetches
+  each alternate's `sitemap.xml` and, on a click, opens the current page's path under the target language if that
+  sitemap lists it, else the target's home. With English at the root that works only from English to a translated
+  language, and not reliably: the English prefix (`https://tgforge.riadov.app`) also matches `/uk/` links, so which
+  language a click is matched to depends on which sitemap arrived first. From a translated page to English, and on a
+  page English only has (the reference, the examples), the switch goes to the target language's home. Accepted: the
+  translated sites are small, and their nav leads on.
+- **Search** is per build: each language has its own `search.json` (`"lang":["uk"]`) over its own pages only. The
+  reference and the examples are searched on the English site.
+- **Theme UI.** `theme.language` sets `<html lang>` and the theme's strings (search, the switcher's label, the table of
+  contents, the header) from `partials/languages/uk.html` / `ru.html`; the toggle names and the nav labels come from
+  the language config. Still English: the heading permalink's title ("Permanent link", `toc`'s `permalink_title`, a
+  Markdown extension setting not changed per language) and `site_description`.
+- **Until the translations exist** (the next items), `codegen/site.py` writes a stub `docs/site/<lang>/index.md` per
+  language: the title and one sentence in the language linking the English home (`STUBS`, the only non-English text
+  in the code; the translation item replaces it with `docs/i18n/`). The 404 page is English: nginx serves
+  `/404.html` for every path (`docs/dev/DEPLOY.md`).
 
 **Build and deploy.** One build command covers every language (it replaces the single `zensical build --strict` of
 DEC-139 if several builds are needed); the `docs` job and `BUILD_COMMAND` of `scripts/deploy_site.py` run it, so the

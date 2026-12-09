@@ -1,0 +1,24 @@
+# The Russian docs site at /ru/ (DEC-142): mkdocs.yml with these keys replaced; built with the
+# other languages by `uv run --group docs python scripts/build_site.py`, after the English build (which empties
+# build/site/). Its pages are docs/site/ru/, written by `python -m codegen`; the labels below are translated.
+INHERIT: mkdocs.yml
+site_url: https://tgforge.riadov.app/ru/
+docs_dir: docs/site/ru
+site_dir: build/site/ru
+
+theme:
+  language: ru
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: lucide/moon
+        name: Включить тёмную тему
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: lucide/sun
+        name: Включить светлую тему
+
+nav:
+  - Главная: index.md

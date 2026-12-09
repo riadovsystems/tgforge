@@ -27,6 +27,13 @@ byte in a ``python`` block.
 files, served as text at ``https://tgforge.riadov.app/llms.txt``); the root files, written by the step before, stay
 the sources. The README's and the guide's GitHub links to them point to the site's copies (:data:`FILE_PAGES`).
 
+The site is also in Ukrainian and Russian (DEC-142): each translated language :data:`LANGUAGES` has its pages under
+``docs/site/<lang>/``, built by its own ``mkdocs.<lang>.yml`` into ``build/site/<lang>/``. Until the translations
+exist, each language's home is a stub (:func:`stub_pages`): one sentence in the language and a link to the English
+home. A translated page links an English-only page by its path on the site (:func:`english_link`, ``/`` or
+``/reference/types/#Message``), the one form the strict build of a language accepts for a page outside its
+``docs_dir``.
+
 Anchors follow the engine's rule (:func:`anchors`, DEC-139), so the offline link checker of ``tests/test_site.py``
 sees the same ids as the build.
 
@@ -72,8 +79,10 @@ if TYPE_CHECKING:
 __all__ = [
     "LLMS_FILES",
     "SITE_DIR",
+    "LANGUAGES",
     "SiteError",
     "anchors",
+    "english_link",
     "example_page",
     "example_pages",
     "guide_headings",
@@ -87,6 +96,7 @@ __all__ = [
     "render",
     "render_pages",
     "slugify",
+    "stub_pages",
     "write",
 ]
 
@@ -110,6 +120,17 @@ LLMS_FILES = ("llms.txt", "llms-full.txt")
 """The repository-root files copied to the site root as they are (DEC-118, DEC-139)."""
 
 BOT_API = "https://core.telegram.org/bots/api"
+
+LANGUAGES = ("uk", "ru")
+"""The translated languages (DEC-142), in the switcher's order after English: pages under ``docs/site/<lang>/``,
+configuration ``mkdocs.<lang>.yml``, served at ``/<lang>/``. ``scripts/build_site.py`` and ``scripts/deploy_site.py``
+keep a copy (stdlib scripts that cannot import this), checked equal by tests."""
+
+STUBS = {
+    "uk": "Український переклад документації ще готується; поки що читайте [англійську версію]({home}).",
+    "ru": "Русский перевод документации ещё готовится; пока читайте [английскую версию]({home}).",
+}
+"""The one sentence of each language's stub home until its translations exist (DEC-142)."""
 
 FILE_PAGES = {
     f"{BLOB}/{GUIDE}": GUIDE_PAGE,
@@ -529,6 +550,26 @@ def example_pages(root: Path) -> dict[str, str]:
     return pages
 
 
+def english_link(page: str, anchor: str = "") -> str:
+    """The link from a translated page to the English ``page`` (a file of :data:`SITE_DIR`): its path on the site,
+    ``/`` for ``index.md``, ``/reference/types/#Message`` (DEC-142).
+
+    A relative link out of a language's ``docs_dir`` (``../reference/types.md``) fails that language's strict build,
+    and ``../index.md`` is even taken as the language's own home; a path from the site root is left alone by the
+    build, works on any host serving ``build/site/``, and is checked by the offline link checker instead.
+    """
+    return _site_link(page, anchor).removeprefix(SITE_URL)
+
+
+def stub_pages() -> dict[str, str]:
+    """Page path → text of each translated language's home until its translations exist: ``uk/index.md``, a title
+    and one sentence in the language linking the English home (DEC-142)."""
+    return {
+        f"{language}/index.md": f"# tgforge\n\n{STUBS[language].format(home=english_link('index.md'))}\n"
+        for language in LANGUAGES
+    }
+
+
 def llms_files(root: Path) -> dict[str, str]:
     """File name → text for :data:`LLMS_FILES`, read from the repository root as they are (DEC-118)."""
     files: dict[str, str] = {}
@@ -544,7 +585,7 @@ def render(root: Path = ROOT) -> dict[str, str]:
     readme = (root / README).read_bytes().decode("utf-8")
     guide = (root / GUIDE).read_bytes().decode("utf-8")
     others = {**reference_pages(reference_sections(root)), **example_pages(root), **llms_files(root)}
-    return {**render_pages(readme, guide, extra=frozenset(others)), **others}
+    return {**render_pages(readme, guide, extra=frozenset(others)), **others, **stub_pages()}
 
 
 def write(root: Path, files: dict[str, str]) -> None:

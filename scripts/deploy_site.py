@@ -5,10 +5,11 @@ Run in the repository checkout on the VPS::
 
     python3 scripts/deploy_site.py [--ref REF] [--root DIR] [--rollback]
 
-It fetches the tags, checks out (detached) ``--ref`` or the newest ``v*`` tag, builds the site with the strict command
-of DEC-139 into ``build/site/``, copies it into ``<root>/releases/<commit>/`` and switches the ``<root>/current``
-symlink to it atomically. Only the release ``current`` points to and the one before it are kept. ``--rollback`` swaps
-``current`` and the previous release. Standard library only.
+It fetches the tags, checks out (detached) ``--ref`` or the newest ``v*`` tag, builds the site in every language with
+the one strict build command of DEC-142 (``scripts/build_site.py``) into ``build/site/``, copies it into
+``<root>/releases/<commit>/`` and switches the ``<root>/current`` symlink to it atomically. Only the release
+``current`` points to and the one before it are kept. ``--rollback`` swaps ``current`` and the previous release.
+Standard library only.
 """
 
 from __future__ import annotations
@@ -22,7 +23,8 @@ import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
-BUILD_COMMAND: tuple[str, ...] = ("uv", "run", "--group", "docs", "zensical", "build", "--strict")  # DEC-139
+BUILD_COMMAND: tuple[str, ...] = ("uv", "run", "--group", "docs", "python", "scripts/build_site.py")  # DEC-142
+LANGUAGES = ("uk", "ru")  # the translated languages, each at build/site/<lang>/ (codegen.site.LANGUAGES, DEC-142)
 BUILD_DIR = Path("build") / "site"
 DEFAULT_ROOT = Path("/srv/tgforge-site")
 REPOSITORY = Path(__file__).resolve().parent.parent
@@ -111,8 +113,9 @@ def _build(repo: Path, root: Path, commit: str, build_command: Sequence[str]) ->
     returncode = subprocess.run(list(build_command), cwd=repo, check=False).returncode  # noqa: S603
     if returncode != 0:  # a failed strict build still leaves a partial build/site/ (DEC-139)
         raise DeployError(f"the build failed (exit code {returncode}); nothing deployed")
-    if not (site / "index.html").is_file():
-        raise DeployError(f"the build wrote no {BUILD_DIR.as_posix()}/index.html; nothing deployed")
+    for index in [Path("index.html"), *(Path(language) / "index.html" for language in LANGUAGES)]:
+        if not (site / index).is_file():
+            raise DeployError(f"the build wrote no {(BUILD_DIR / index).as_posix()}; nothing deployed")
     tmp = root / "releases" / f"{commit}{TMP_MARK}{os.getpid()}"
     try:
         shutil.copytree(site, tmp)

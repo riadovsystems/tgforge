@@ -55,11 +55,13 @@ src/tgforge/
   py.typed            PEP 561 marker: the package ships its types
 codegen/__main__.py   python -m codegen: regenerates every derived file (DEC-120)
 llms.txt  llms-full.txt   generated index and all documentation in one file (DEC-118)
-mkdocs.yml            the docs site's configuration and nav, built with Zensical (DEC-137, DEC-139)
-docs/site/            the site's pages, every file written by python -m codegen (DEC-139)
+mkdocs.yml            the docs site's configuration and nav, built with Zensical (DEC-137, DEC-139); mkdocs.uk.yml,
+                      mkdocs.ru.yml: the Ukrainian and Russian sites, inheriting it (DEC-142)
+docs/site/            the site's pages, every file written by python -m codegen (DEC-139); uk/, ru/ translated (DEC-142)
 tests/                pytest, no network; tests/typecheck/: pyright snippets of the public types (DEC-124)
 examples/             runnable bots, each driven by tests/test_examples.py with MockBot (DEC-131)
-scripts/              deploy_site.py: the maintainer's manual deploy of the site on his VPS, stdlib only (DEC-138)
+scripts/              deploy_site.py: the maintainer's manual deploy of the site on his VPS (DEC-138); build_site.py:
+                      the one strict build of every language (DEC-142); stdlib only
 docs/dev/             ROADMAP, DECISIONS, BACKLOG, DEPLOY (the site's VPS setup, first deploy and rollback)
 .github/workflows/    ci.yml (lint + codegen freshness, typecheck, tests, docs build), release.yml
 ```

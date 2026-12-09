@@ -2,8 +2,9 @@
 
 A temporary bare repository plays ``origin`` with ``v*`` tags (``v0.0.1`` without ``mkdocs.yml``, like the real one),
 the VPS checkout is a clone of it, the build is a small Python command writing ``build/site/index.html`` from the
-checked-out ``mkdocs.yml``, and the ``current`` pointer is a plain file holding the release name, except in the one
-test of the real :func:`switch_pointer`, which needs symlinks.
+checked-out ``mkdocs.yml`` and an ``index.html`` per translated language (``build/site/uk/index.html``), and the
+``current`` pointer is a plain file holding the release name, except in the one test of the real
+:func:`switch_pointer`, which needs symlinks.
 """
 
 from __future__ import annotations
@@ -17,9 +18,13 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from types import ModuleType
+from typing import Any
 
 import pytest
+import yaml
+from codegen.site import LANGUAGES
 
+ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = Path(__file__).parent.parent / "scripts" / "deploy_site.py"
 
 
@@ -51,6 +56,9 @@ with open(sys.argv[1], "a") as log:
 site = pathlib.Path("build/site")
 site.mkdir(parents=True)
 (site / "index.html").write_text(pathlib.Path("mkdocs.yml").read_text())
+for language in sys.argv[3].split(",") if sys.argv[3] else []:
+    (site / language).mkdir()
+    (site / language / "index.html").write_text(language)
 sys.exit(int(sys.argv[2]))
 """
 
@@ -96,18 +104,18 @@ class Setup:
     def commit(self, ref: str) -> str:
         return git(self.origin, "rev-parse", f"{ref}^{{commit}}")
 
-    def build_command(self, exit_code: int = 0) -> list[str]:
-        return [sys.executable, "-c", BUILD, str(self.builds), str(exit_code)]
+    def build_command(self, exit_code: int = 0, languages: tuple[str, ...] = LANGUAGES) -> list[str]:
+        return [sys.executable, "-c", BUILD, str(self.builds), str(exit_code), ",".join(languages)]
 
     def build_count(self) -> int:
         return len(self.builds.read_text().splitlines()) if self.builds.exists() else 0
 
-    def deploy(self, ref: str | None, exit_code: int = 0) -> None:
+    def deploy(self, ref: str | None, exit_code: int = 0, languages: tuple[str, ...] = LANGUAGES) -> None:
         deploy_site.deploy(
             ref,
             self.root,
             repo=self.checkout,
-            build_command=self.build_command(exit_code),
+            build_command=self.build_command(exit_code, languages),
             switch=fake_switch,
             read=fake_read,
         )
@@ -213,6 +221,29 @@ def test_a_failing_build_deploys_nothing(setup: Setup) -> None:
     assert setup.releases() == sorted([setup.commit("v0.9.0"), setup.commit("v0.10.0")])
 
 
+def test_a_build_without_a_language_is_refused(setup: Setup) -> None:
+    """The one build command builds every language (DEC-142): a build without ``build/site/uk/index.html`` deploys
+    nothing, even with exit code 0."""
+    setup.deploy("v0.9.0")
+    setup.deploy("v0.10.0")
+    with pytest.raises(deploy_site.DeployError, match="the build wrote no build/site/uk/index.html; nothing deployed"):
+        setup.deploy("main", languages=("ru",))
+    assert setup.current() == setup.commit("v0.10.0")
+    assert setup.releases() == sorted([setup.commit("v0.9.0"), setup.commit("v0.10.0")])
+    assert (setup.root / "releases" / setup.commit("v0.10.0") / "uk" / "index.html").read_text() == "uk"
+
+
+def test_the_build_command_is_the_docs_jobs() -> None:
+    """The deploy builds exactly what CI builds: the one command of every language (DEC-142), whose languages are the
+    site step's."""
+    workflow = yaml.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    runs = [step.get("run") for step in workflow["jobs"]["docs"]["steps"]]
+    assert " ".join(deploy_site.BUILD_COMMAND) in runs
+    assert deploy_site.BUILD_COMMAND == ("uv", "run", "--group", "docs", "python", "scripts/build_site.py")
+    assert deploy_site.LANGUAGES == LANGUAGES
+    assert (ROOT / "scripts" / "build_site.py").is_file()
+
+
 def test_a_failing_copy_removes_only_its_own_tmp_directory(setup: Setup, monkeypatch: pytest.MonkeyPatch) -> None:
     setup.deploy("v0.9.0")
     other = setup.root / "releases" / f"{setup.commit('main')}.tmp-1"  # a concurrent or killed run's directory
@@ -220,9 +251,10 @@ def test_a_failing_copy_removes_only_its_own_tmp_directory(setup: Setup, monkeyp
 
     copytree = shutil.copytree
 
-    def failing_copy(source: Path, target: Path) -> None:
-        copytree(source, target)
-        raise OSError("disk full")
+    def failing_copy(source: Path, target: Path, *args: Any, **kwargs: Any) -> None:
+        copytree(source, target, *args, **kwargs)
+        if deploy_site.TMP_MARK in Path(target).name:  # the whole copy, not copytree's own call for build/site/uk/
+            raise OSError("disk full")
 
     monkeypatch.setattr(deploy_site.shutil, "copytree", failing_copy)
     with pytest.raises(OSError, match="disk full"):

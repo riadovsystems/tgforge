@@ -883,7 +883,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     Verified by the tests, the `docs` job, and `git status` clean after `python -m codegen`. (DEC-141)
   - [x] Split the site translations and the flag into items (maintainer decisions of 2026-12-09): recorded in DEC-142,
     an exception to DEC-004 for translated site text.
-  - [ ] Multilingual build skeleton, language switcher and one build command (DEC-142): first settle, offline and with
+  - [x] Multilingual build skeleton, language switcher and one build command (DEC-142): first settle, offline and with
     evidence, whether the pinned Zensical 0.1.6 builds several languages natively or needs one build per language
     combined into one output. Preliminary evidence (DEC-142): its `config.py` knows `theme.language` and an
     `alternate` icon, `INHERIT`, `exclude_docs` and `not_in_nav`, and `zensical_ui` ships `partials/languages/uk.html`,

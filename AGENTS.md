@@ -18,11 +18,12 @@ the package and printed by `python -m tgforge agents` (DEC-117).
   the generator, `spec/overrides.yaml`, the parser, a docstring, `codegen/docs.py`, `codegen/llms.py` or
   `codegen/site.py`, then regenerate. Regenerating without changes must produce no diff. A new derived file is one
   entry in `STEPS` of `codegen/__main__.py`; a new generated list one entry in `BLOCKS` of `codegen/docs.py`.
-- The docs site (DEC-137 … DEC-139): every file under `docs/site/` is derived (written by `codegen/site.py`, the last
-  step of `python -m codegen`, which removes any file there it did not write), never edited by hand; change the README,
-  the guide, a docstring, an example or `codegen/site.py`. `mkdocs.yml` (theme, `nav`, `site_url`) is hand-written; a
-  new page must be listed in its `nav`. Check a site change with the strict build, `uv run --group docs zensical build
-  --strict` (into `build/site/`, ignored by git).
+- The docs site (DEC-137 … DEC-139, DEC-142): every file under `docs/site/` is derived (written by `codegen/site.py`,
+  the last step of `python -m codegen`, which removes any file there it did not write), never edited by hand; change
+  the README, the guide, a docstring, an example or `codegen/site.py`. `mkdocs.yml` (theme, `nav`, `site_url`) and
+  the language configs `mkdocs.uk.yml` / `mkdocs.ru.yml` (inheriting it, for `docs/site/uk/` and `docs/site/ru/`) are
+  hand-written; a new page must be listed in its language's `nav`. Check a site change with the one strict build of
+  every language, `uv run --group docs python scripts/build_site.py` (into `build/site/`, ignored by git).
 - The site is deployed by the maintainer only, by hand on his VPS with `scripts/deploy_site.py` (`docs/dev/DEPLOY.md`,
   DEC-138). Agents may change and test the script offline, never run it against the VPS, and never deploy.
 - Public names follow the Bot API docs in snake_case (ROADMAP, "API rules"). Do not invent synonyms.

@@ -1,6 +1,7 @@
-# The docs site (DEC-137, DEC-139), built with Zensical (the `docs` dependency group):
-#   uv run --group docs zensical build --strict
-# The only hand-written site file: every page under docs/site/ is written by `python -m codegen`.
+# The docs site (DEC-137, DEC-139), built with Zensical (the `docs` dependency group), every language at once (DEC-142):
+#   uv run --group docs python scripts/build_site.py
+# This file builds the English site; mkdocs.uk.yml and mkdocs.ru.yml inherit it (INHERIT) for /uk/ and /ru/.
+# The only hand-written site files, with them: every page under docs/site/ is written by `python -m codegen`.
 # Nothing here may make a visitor's browser contact a third party (DEC-139): no fonts, analytics or `repo_url` (whose
 # widget asks api.github.com for stars and forks); the repository is a plain footer link.
 site_name: tgforge
@@ -8,6 +9,10 @@ site_url: https://tgforge.riadov.app/
 site_description: "Telegram Bot API for Python: the whole API, typed, updated the day Telegram ships a new version."
 docs_dir: docs/site
 site_dir: build/site
+# The translated pages are built by their own configuration (DEC-142).
+exclude_docs: |
+  /uk/
+  /ru/
 
 theme:
   language: en
@@ -26,6 +31,17 @@ theme:
 
 extra:
   generator: false
+  # The language switcher, the same in every language (inherited): site paths, so it works on any host (DEC-142).
+  alternate:
+    - name: English
+      link: /
+      lang: en
+    - name: Українська
+      link: /uk/
+      lang: uk
+    - name: Русский
+      link: /ru/
+      lang: ru
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/riadovsystems/tgforge

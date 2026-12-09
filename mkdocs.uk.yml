@@ -1,0 +1,24 @@
+# The Ukrainian docs site at /uk/ (DEC-142): mkdocs.yml with these keys replaced; built with the
+# other languages by `uv run --group docs python scripts/build_site.py`, after the English build (which empties
+# build/site/). Its pages are docs/site/uk/, written by `python -m codegen`; the labels below are translated.
+INHERIT: mkdocs.yml
+site_url: https://tgforge.riadov.app/uk/
+docs_dir: docs/site/uk
+site_dir: build/site/uk
+
+theme:
+  language: uk
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: lucide/moon
+        name: Увімкнути темну тему
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: lucide/sun
+        name: Увімкнути світлу тему
+
+nav:
+  - Головна: index.md

@@ -17,7 +17,10 @@ The VPS runs everything in Docker (the maintainer's `stack`, `/opt/stack`): the 
 ```
 
 The host has no Python 3.11 and no uv, so the script runs in the `ghcr.io/astral-sh/uv:python3.13-bookworm` image
-(it has git, Python and uv; the build installs the pinned Zensical from `uv.lock`). The symlink is relative, so the
+(it has git, Python and uv; the build installs the pinned Zensical from `uv.lock`). The build is one command for every
+language, `uv run --group docs python scripts/build_site.py` (DEC-142): English into `build/site/`, Ukrainian and
+Russian into `build/site/uk/` and `build/site/ru/`, so a release holds all three and nginx serves `/uk/` and `/ru/`
+from the same `current` with no change to the vhost. The symlink is relative, so the
 path inside the container does not matter.
 
 ## One-time setup (done 2026-12-09)
@@ -58,12 +61,13 @@ script itself changed (`git fetch origin && git checkout --detach origin/main`).
   script refuses it. A pushed branch also works (`--ref <branch>`, taken from `origin` after the fetch); the first
   deploy went from a temporary branch `site-preview` while `main` was not pushed yet.
 - From the first release that contains the site, after pushing a `v*` tag: no `ARGS`. The script fetches the tags,
-  checks out the newest `v*` tag (version order), builds it strictly into `build/site/`, copies it into
+  checks out the newest `v*` tag (version order), builds every language strictly into `build/site/`, copies it into
   `releases/<commit>/` and switches `current`.
 
 A ref already `current` is reported and left alone; a release still on disk (the previous one) is switched to without
-building. Any refusal or failure (local changes, a ref without `mkdocs.yml`, a failed build) prints `error: ...`,
-exits with 1 and leaves `current` as it was.
+building. Any refusal or failure (local changes, a ref without `mkdocs.yml`, a failed build of any language, a build missing
+`index.html` of a language) prints `error: ...`, exits with 1 and leaves `current` as it was. A commit older than
+`scripts/build_site.py` (before the translated site) fails at the build step the same way: deploy a newer ref.
 
 ## Rollback
 

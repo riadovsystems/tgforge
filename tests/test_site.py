@@ -5,12 +5,15 @@ itself is run twice in ``tests/test_regenerate.py``). ``mkdocs.yml`` is the only
 lists every page and nothing else, because the strict build of the pinned Zensical checks neither (DEC-139). The
 reference pages show the entries of ``python -m tgforge doc`` in the sections of ``llms-full.txt``. The
 offline link checker here (:func:`link_problems`) checks every relative link of the site, by the anchor rule of
-:func:`codegen.site.anchors`. The engine is in the ``docs`` dependency group, not in ``dev``: the tests that run it
-skip when it is not installed.
+:func:`codegen.site.anchors`. The site is also in Ukrainian and Russian (DEC-142): each language has its pages under
+``docs/site/<lang>/`` and its configuration ``mkdocs.<lang>.yml``, with a ``nav`` of its own, and one command builds
+them all (``scripts/build_site.py``). The engine is in the ``docs`` dependency group, not in ``dev``: the tests that
+run it skip when it is not installed.
 """
 
 from __future__ import annotations
 
+import importlib.util
 import os
 import posixpath
 import re
@@ -24,6 +27,7 @@ import zipfile
 from collections import Counter
 from dataclasses import replace
 from pathlib import Path
+from types import ModuleType
 from typing import Any
 
 import pytest
@@ -35,6 +39,7 @@ from codegen.overrides import load as load_overrides
 from codegen.rest import markdown, prose
 from codegen.site import (
     EXAMPLES_DIR,
+    LANGUAGES,
     LLMS_FILES,
     REFERENCE_DIR,
     SITE_DIR,
@@ -48,6 +53,7 @@ from codegen.site import (
     render,
     render_pages,
     slugify,
+    stub_pages,
     write,
 )
 from codegen.spec import decode
@@ -58,8 +64,10 @@ from tgforge._generated.errors import NAMED_ERRORS
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = decode((ROOT / "spec" / "bot_api.json").read_bytes())
 MKDOCS = yaml.safe_load((ROOT / "mkdocs.yml").read_text(encoding="utf-8"))
-BUILD = "uv run --group docs zensical build --strict"
-"""The strict build command of DEC-139, used by the ``docs`` job and the deploy script."""
+BUILD = "uv run --group docs python scripts/build_site.py"
+"""The one strict build command of every language (DEC-142), used by the ``docs`` job and the deploy script."""
+CONFIGS = {"en": "mkdocs.yml", **{language: f"mkdocs.{language}.yml" for language in LANGUAGES}}
+"""Each language's configuration; the translated ones inherit ``mkdocs.yml`` (``INHERIT``)."""
 ENGINE_TESTS = "uv run --group dev --group docs pytest -q tests/test_site.py"
 """How the ``docs`` job runs this file with the engine installed, so the engine's findings are checked in CI."""
 REQUIRE_ENGINE = "TGFORGE_REQUIRE_ZENSICAL"
@@ -191,6 +199,15 @@ def _source(name: str) -> str:
     return (ROOT / name).read_bytes().decode("utf-8")
 
 
+def _script(name: str) -> ModuleType:
+    """A stdlib script of ``scripts/`` as a module (``scripts/`` is no package)."""
+    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / f"{name}.py")
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 # --- The pages --------------------------------------------------------------------------------------------------------
 
 
@@ -235,6 +252,18 @@ def test_a_site_link_becomes_a_relative_link() -> None:
         render_pages(FIXTURE_README, FIXTURE_GUIDE + f"\n[x]({SITE_URL}/gone/)\n")
 
 
+def served_file(path: str, files: dict[str, str] | set[str]) -> str | None:
+    """The file of the site served at the site path ``path`` (without its leading ``/``), or ``None``: ``a/b.md`` and
+    ``a/b/index.md`` are served at ``a/b/``, ``index.md`` at the empty path, any other file at its path."""
+    if not path:
+        candidates = ["index.md"]
+    elif path.endswith("/"):
+        candidates = [f"{path[:-1]}.md", f"{path}index.md"]
+    else:
+        candidates = [path]
+    return next((name for name in candidates if name in files), None)
+
+
 def site_link_problems(urls: list[str], files: dict[str, str]) -> list[str]:
     """Every ``SITE_URL`` link of ``urls`` that names no file of the site (``files``: path under ``docs/site/`` →
     text), or an anchor its Markdown page does not have. The site serves ``a/b.md`` and ``a/b/index.md`` at
@@ -245,13 +274,7 @@ def site_link_problems(urls: list[str], files: dict[str, str]) -> list[str]:
             problems.append(f"{url}: not on the site")
             continue
         path, _, anchor = url.removeprefix(f"{SITE_URL}/").partition("#")
-        if not path:
-            candidates = ["index.md"]
-        elif path.endswith("/"):
-            candidates = [f"{path[:-1]}.md", f"{path}index.md"]
-        else:
-            candidates = [path]
-        target = next((name for name in candidates if name in files), None)
+        target = served_file(path, files)
         if target is None:
             problems.append(f"{url}: no such page")
         elif anchor and (not target.endswith(".md") or anchor not in anchors(files[target])):
@@ -304,7 +327,7 @@ def test_a_missing_llms_file_fails(tmp_path: Path) -> None:
 
 def readme_pages() -> dict[str, str]:
     """The pages from the README and the guide (every page but the reference and the examples)."""
-    other = (f"{REFERENCE_DIR}/", f"{EXAMPLES_DIR}/")
+    other = (f"{REFERENCE_DIR}/", f"{EXAMPLES_DIR}/", *(f"{language}/" for language in LANGUAGES))
     return {name: text for name, text in render(ROOT).items() if not name.startswith(other) and name not in LLMS_FILES}
 
 
@@ -441,6 +464,7 @@ def test_main_writes_the_pages(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
         **example_pages(tmp_path),
         "llms.txt": "# llms.txt\n",
         "llms-full.txt": "# llms-full.txt\n",
+        **stub_pages(),
     }
     assert set(example_pages(tmp_path)) == {"examples/index.md", "examples/echo.md"}
 
@@ -475,17 +499,27 @@ def link_problems(files: dict[str, str]) -> list[str]:
 
     A relative link (no scheme) must name an existing file of the site, relative to its page; its ``#anchor`` (also
     on the same page) must be one of :func:`codegen.site.anchors` of the target page. Links in code are not links.
+    A link starting with ``/`` is a path on the site (:func:`served_file`), the form a translated page links an
+    English page with (DEC-142); a relative link of a translated page must stay in its language's directory, since
+    each language is built from its own ``docs_dir`` (the engine takes ``../index.md`` as the language's own home).
     """
     problems: list[str] = []
     ids: dict[str, set[str]] = {}  # each page's anchors, computed once
     for name, text in files.items():
         if not name.endswith(".md"):
             continue
+        language = name.split("/", 1)[0] if name.split("/", 1)[0] in LANGUAGES else None
         for url in link_targets(text):
             if re.match(r"[a-zA-Z][a-zA-Z0-9+.-]*:|//", url):
                 continue
             path, _, anchor = url.partition("#")
-            target = posixpath.normpath(posixpath.join(posixpath.dirname(name), path)) if path else name
+            if path.startswith("/"):
+                target = served_file(path[1:], files) or path
+            else:
+                target = posixpath.normpath(posixpath.join(posixpath.dirname(name), path)) if path else name
+                if language and not target.startswith(f"{language}/"):
+                    problems.append(f"{name}: {url}: leaves {language}/; link an English page by its site path")
+                    continue
             if target not in files:
                 problems.append(f"{name}: {url}: no such file")
             elif anchor and (
@@ -523,6 +557,26 @@ def test_link_checker_fails() -> None:
         "forms.md: d.png: no such file",
         "forms.md: e.txt: no such file",
         "forms.md: missing.txt: no such file",
+    ]
+
+
+def test_link_checker_over_the_languages() -> None:
+    """A translated page links English pages by their site path and stays in its directory otherwise (DEC-142)."""
+    files = {
+        "index.md": "# Home\n\n## Why\n",
+        "reference/types.md": "# Types\n\n### `Message` { #Message }\n",
+        "uk/index.md": (
+            "# Головна { #home }\n\n[a](/) [b](/reference/types/#Message) [c](/#why) [d](page.md) [e](#home)\n\n"
+            "[f](/reference/types/#Nope) [g](/nowhere/) [h](../index.md) [i](../reference/types.md#Message)\n"
+        ),
+        "uk/page.md": "# Page\n\n[j](index.md#home) [k](/uk/#home) [l](index.md#gone)\n",
+    }
+    assert link_problems(files) == [
+        "uk/index.md: /reference/types/#Nope: no such anchor",
+        "uk/index.md: /nowhere/: no such file",
+        "uk/index.md: ../index.md: leaves uk/; link an English page by its site path",
+        "uk/index.md: ../reference/types.md#Message: leaves uk/; link an English page by its site path",
+        "uk/page.md: index.md#gone: no such anchor",
     ]
 
 
@@ -754,7 +808,7 @@ def test_a_new_example_gets_a_page_and_must_be_listed_in_nav(tmp_path: Path) -> 
     assert "- [`new_bot.py`](new_bot.md): A new bot: says hi." in pages["examples/index.md"]
     assert re.findall(r"^## `(.+)`$", pages["examples/shop.md"], re.M) == ["main.py", "cart.py"]
     site_pages = {name for name in {**render(ROOT), **pages} if name.endswith(".md")}
-    assert nav_problems(MKDOCS["nav"], site_pages) == [
+    assert all_nav_problems(site_pages) == [
         "examples/new_bot.md: a page outside nav",
         "examples/shop.md: a page outside nav",
     ]
@@ -822,10 +876,114 @@ def nav_problems(nav: list[Any], pages: set[str]) -> list[str]:
     return problems
 
 
+def load_config(name: str, root: Path = ROOT) -> dict[str, Any]:
+    """A configuration as the engine reads it: an ``INHERIT``-ed parent merged under it, mappings merged and lists
+    and scalars replaced (``zensical.config._merge_inherited``)."""
+    config: dict[str, Any] = yaml.safe_load((root / name).read_text(encoding="utf-8"))
+    if "INHERIT" not in config:
+        return config
+
+    def merged(parent: dict[str, Any], child: dict[str, Any]) -> dict[str, Any]:
+        result = dict(parent)
+        for key, value in child.items():
+            both = isinstance(result.get(key), dict) and isinstance(value, dict)
+            result[key] = merged(result[key], value) if both else value
+        return result
+
+    parent = posixpath.normpath(posixpath.join(posixpath.dirname(name), config.pop("INHERIT")))
+    return merged(load_config(parent, root), config)
+
+
+def language_pages(pages: set[str], language: str) -> set[str]:
+    """The pages of one language's ``docs_dir``: English the pages outside every ``<lang>/``, a translated language
+    its own, relative to its directory."""
+    if language == "en":
+        return {page for page in pages if page.split("/", 1)[0] not in LANGUAGES}
+    return {page.removeprefix(f"{language}/") for page in pages if page.startswith(f"{language}/")}
+
+
+def all_nav_problems(pages: set[str]) -> list[str]:
+    """:func:`nav_problems` of every language's configuration against its pages, a translated page with its
+    language's directory."""
+    problems: list[str] = []
+    for language, name in CONFIGS.items():
+        prefix = "" if language == "en" else f"{language}/"
+        found = nav_problems(load_config(name)["nav"], language_pages(pages, language))
+        problems += [f"{prefix}{problem}" for problem in found]
+    return problems
+
+
 def test_nav_lists_every_page_once() -> None:
     pages = {name for name in render(ROOT) if name.endswith(".md")}
-    assert nav_problems(MKDOCS["nav"], pages) == []
-    assert nav_pages(MKDOCS["nav"])[0] == "index.md"
+    assert all_nav_problems(pages) == []
+    assert nav_problems(MKDOCS["nav"], language_pages(pages, "en")) == []
+    for name in CONFIGS.values():
+        assert nav_pages(load_config(name)["nav"])[0] == "index.md", name
+    assert all_nav_problems({*pages, "uk/new.md", "ru/index.md"}) == ["uk/new.md: a page outside nav"]
+
+
+def test_stub_pages_per_language() -> None:
+    """Until the translations exist, each language's home is a stub linking the English home (DEC-142)."""
+    pages = render(ROOT)
+    assert LANGUAGES == ("uk", "ru")
+    assert {name for name in pages if name.split("/", 1)[0] in LANGUAGES} == {"uk/index.md", "ru/index.md"}
+    assert (
+        pages["uk/index.md"]
+        == stub_pages()["uk/index.md"]
+        == ("# tgforge\n\nУкраїнський переклад документації ще готується; поки що читайте [англійську версію](/).\n")
+    )
+    assert pages["ru/index.md"] == (
+        "# tgforge\n\nРусский перевод документации ещё готовится; пока читайте [английскую версию](/).\n"
+    )
+    assert stub_pages() == stub_pages()
+    assert site.english_link("index.md") == "/"
+    assert site.english_link("reference/types.md", "Message") == "/reference/types/#Message"
+    assert site.english_link("examples/index.md") == "/examples/"
+
+
+def test_write_removes_a_stray_translated_page(tmp_path: Path) -> None:
+    (tmp_path / SITE_DIR / "uk").mkdir(parents=True)
+    (tmp_path / SITE_DIR / "uk" / "stray.md").write_bytes(b"# Stray\n")
+    write(tmp_path, {"index.md": "# Index\n", **stub_pages()})
+    assert site_files(tmp_path) == {"index.md": "# Index\n", **stub_pages()}
+
+
+def test_language_configs() -> None:
+    """Each translated language: its own ``docs_dir``, ``site_dir`` and ``site_url`` under ``/<lang>/``, its theme
+    language, the English theme otherwise (``INHERIT``), and the same switcher in every language (DEC-142)."""
+    alternate = [
+        {"name": "English", "link": "/", "lang": "en"},
+        {"name": "Українська", "link": "/uk/", "lang": "uk"},
+        {"name": "Русский", "link": "/ru/", "lang": "ru"},
+    ]
+    assert MKDOCS["extra"]["alternate"] == alternate
+    assert [entry["lang"] for entry in alternate] == list(CONFIGS)
+    assert MKDOCS["exclude_docs"].split() == [f"/{language}/" for language in LANGUAGES]
+    for language in LANGUAGES:
+        name = CONFIGS[language]
+        own = yaml.safe_load((ROOT / name).read_text(encoding="utf-8"))
+        assert own["INHERIT"] == "mkdocs.yml"
+        assert "extra" not in own, name  # the switcher is inherited, so it cannot differ
+        config = load_config(name)
+        assert config["extra"]["alternate"] == alternate
+        assert config["site_url"] == f"{SITE_URL}/{language}/"
+        assert config["docs_dir"] == f"{SITE_DIR}/{language}"
+        assert config["site_dir"] == f"build/site/{language}"
+        assert config["theme"]["language"] == language
+        assert config["theme"]["font"] is False
+        english, translated = MKDOCS["theme"]["palette"], config["theme"]["palette"]
+        assert [{**entry, "toggle": entry["toggle"]["icon"]} for entry in translated] == [
+            {**entry, "toggle": entry["toggle"]["icon"]} for entry in english
+        ]
+        assert all(t["toggle"]["name"] != e["toggle"]["name"] for t, e in zip(translated, english, strict=True))
+        assert config["extra"]["social"] == MKDOCS["extra"]["social"]
+        assert not {"repo_url", "google_analytics", "plugins", "extra_javascript", "extra_css"} & set(config)
+
+
+def test_the_build_script_builds_every_language_english_first() -> None:
+    build_site = _script("build_site")
+    assert build_site.LANGUAGES == LANGUAGES
+    assert build_site.config_files() == list(CONFIGS.values())
 
 
 def test_nav_check_fails() -> None:
@@ -871,7 +1029,13 @@ def test_ci_builds_the_site_and_publishes_nothing() -> None:
     docs = workflow["jobs"]["docs"]
     runs = [step.get("run", "") for step in docs["steps"]]
     assert BUILD in runs
-    assert "test -f build/site/index.html" in runs
+    indexes = ["build/site/index.html", *(f"build/site/{language}/index.html" for language in LANGUAGES)]
+    assert " && ".join(f"test -f {index}" for index in indexes) in runs
+    assert (
+        " && ".join(f"grep -q '<html lang=\"{language}\"' build/site/{language}/index.html" for language in LANGUAGES)
+        in runs
+    )
+    assert runs.index(BUILD) < runs.index(ENGINE_TESTS)
     assert "cmp llms.txt build/site/llms.txt && cmp llms-full.txt build/site/llms-full.txt" in runs
     engine_steps = [step for step in docs["steps"] if step.get("run") == ENGINE_TESTS]
     assert [step.get("env") for step in engine_steps] == [{REQUIRE_ENGINE: "1"}]
@@ -888,16 +1052,33 @@ def test_ci_builds_the_site_and_publishes_nothing() -> None:
 # --- The build (only where the docs group is installed) ---------------------------------------------------------------
 
 
-def build(root: Path) -> subprocess.CompletedProcess[str]:
-    """Zensical's strict build in ``root`` (the ``zensical`` command of :data:`BUILD`)."""
+ENGINE_ENV = {**{k: v for k, v in os.environ.items() if k != "FORCE_COLOR"}, "NO_COLOR": "1"}
+
+
+def build(root: Path, config: str = "mkdocs.yml") -> subprocess.CompletedProcess[str]:
+    """Zensical's strict build of one language's ``config`` in ``root`` (what :data:`BUILD` runs per language)."""
     return subprocess.run(  # noqa: S603 - fixed arguments
-        [sys.executable, "-m", "zensical", "build", "--strict"],
+        [sys.executable, "-m", "zensical", "build", "--strict", "--config-file", config],
         cwd=root,
         capture_output=True,
         text=True,
         encoding="utf-8",
         errors="replace",
-        env={**{k: v for k, v in os.environ.items() if k != "FORCE_COLOR"}, "NO_COLOR": "1"},
+        env=ENGINE_ENV,
+        check=False,
+    )
+
+
+def build_all(root: Path) -> subprocess.CompletedProcess[str]:
+    """The one build command of every language in ``root`` (:data:`BUILD`: ``scripts/build_site.py``)."""
+    return subprocess.run(  # noqa: S603 - fixed arguments
+        [sys.executable, "scripts/build_site.py"],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        env=ENGINE_ENV,
         check=False,
     )
 
@@ -906,7 +1087,10 @@ def build(root: Path) -> subprocess.CompletedProcess[str]:
 def project(tmp_path: Path) -> Path:
     if os.environ.get(REQUIRE_ENGINE) != "1":  # the docs job sets it: there a missing engine fails, never skips
         pytest.importorskip("zensical", reason="the docs group is not installed (uv sync --group docs)")
-    shutil.copyfile(ROOT / "mkdocs.yml", tmp_path / "mkdocs.yml")
+    for name in CONFIGS.values():
+        shutil.copyfile(ROOT / name, tmp_path / name)
+    (tmp_path / "scripts").mkdir()
+    shutil.copyfile(ROOT / "scripts" / "build_site.py", tmp_path / "scripts" / "build_site.py")
     shutil.copytree(ROOT / SITE_DIR, tmp_path / SITE_DIR)
     return tmp_path
 
@@ -1027,7 +1211,7 @@ TRICKY_ANCHORS = [
 def test_anchors_are_the_engines_ids(project: Path) -> None:
     """:func:`codegen.site.anchors` gives exactly the heading ids of the built pages (the link checker's rule)."""
     (project / SITE_DIR / "tricky.md").write_bytes(TRICKY_PAGE.encode())
-    result = build(project)
+    result = build_all(project)
     assert result.returncode == 0, result.stdout + result.stderr
     pages = {**render(ROOT), "tricky.md": TRICKY_PAGE}
     for name, text in pages.items():
@@ -1038,6 +1222,75 @@ def test_anchors_are_the_engines_ids(project: Path) -> None:
         html = (project / "build" / "site" / html_path).read_text(encoding="utf-8")
         assert re.findall(r'<h[1-6] id="([^"]+)"', html) == anchors(text), name
     assert anchors(TRICKY_PAGE)[1:] == TRICKY_ANCHORS
+
+
+def built_pages(output: Path) -> list[Path]:
+    """Every page of a build (its sitemap's pages: no 404 page, no asset)."""
+    return sorted(path for path in output.rglob("index.html") if "assets" not in path.parts)
+
+
+def test_the_one_build_command_builds_every_language(project: Path) -> None:
+    """English at ``build/site/``, each translated language at ``build/site/<lang>/`` in its own language, the
+    switcher on every page, each language's search and sitemap its own pages only (DEC-142)."""
+    result = build_all(project)
+    assert result.returncode == 0, result.stdout + result.stderr
+    output = project / "build" / "site"
+    switcher = [(entry["link"], entry["lang"]) for entry in MKDOCS["extra"]["alternate"]]
+    pages = built_pages(output)
+    assert len(pages) > 20
+    for page in pages:
+        html = page.read_text(encoding="utf-8")
+        relative = page.relative_to(output).as_posix()
+        language = relative.split("/", 1)[0] if relative.split("/", 1)[0] in LANGUAGES else "en"
+        assert f'<html lang="{language}"' in html, relative
+        found = re.findall(r'<a href="([^"]*)" hreflang="([^"]*)" class="md-select__link">', html)
+        assert found == switcher, relative
+    for language in LANGUAGES:
+        built = output / language
+        assert [page.relative_to(built).as_posix() for page in built_pages(built)] == ["index.html"]
+        html = (built / "index.html").read_text(encoding="utf-8")
+        assert '<a href="/">' in html  # the stub's link to the English home, as written (DEC-142)
+        name = load_config(CONFIGS[language])["nav"][0]
+        assert next(iter(name)) in html  # the translated nav label
+        search = (built / "search.json").read_text(encoding="utf-8")
+        assert search.startswith(f'{{"config":{{"lang":["{language}"]')
+        assert f"<loc>{SITE_URL}/{language}/</loc>" in (built / "sitemap.xml").read_text(encoding="utf-8")
+    sitemap = (output / "sitemap.xml").read_text(encoding="utf-8")
+    assert f"<loc>{SITE_URL}/testing/</loc>" in sitemap
+    assert not any(f"{SITE_URL}/{language}/" in sitemap for language in LANGUAGES)  # exclude_docs
+    assert '"lang":["en"]' in (output / "search.json").read_text(encoding="utf-8")
+    assert "Українськ" not in (output / "search.json").read_text(encoding="utf-8")
+
+
+def test_a_broken_link_in_a_translated_page_fails_the_build(project: Path) -> None:
+    """The one command stops at the first failing language: ``uk`` fails, ``ru`` is not built."""
+    page = project / SITE_DIR / "uk" / "index.md"
+    page.write_bytes(page.read_bytes() + b"\n[a](missing.md)\n")
+    result = build_all(project)
+    assert result.returncode != 0
+    assert "does not exist" in result.stdout + result.stderr
+    assert "the strict build of mkdocs.uk.yml failed" in result.stderr
+    assert (project / "build" / "site" / "index.html").is_file()
+    assert not (project / "build" / "site" / "ru").exists()
+
+
+@pytest.mark.parametrize(
+    ("link", "passes"),
+    [
+        ("/reference/types/#Message", True),  # a site path: left alone by the build, checked by link_problems
+        (f"{SITE_URL}/reference/types/#Message", True),
+        ("../reference/types.md#Message", False),  # outside the language's docs_dir
+        ("../index.md#why", False),  # taken as the language's own home, which has no #why
+    ],
+)
+def test_how_a_translated_page_can_link_an_english_page(project: Path, link: str, passes: bool) -> None:
+    """Pinned findings of DEC-142: only a site path or an absolute link reaches an English page from a translated
+    one; the site uses the site path (:func:`codegen.site.english_link`)."""
+    assert build(project).returncode == 0
+    page = project / SITE_DIR / "uk" / "index.md"
+    page.write_bytes(page.read_bytes() + f"\n[a]({link})\n".encode())
+    result = build(project, CONFIGS["uk"])
+    assert (result.returncode == 0) is passes, result.stdout + result.stderr
 
 
 # --- Stage closure: the README, the packages, the command end to end --------------------------------------------------
@@ -1120,4 +1373,4 @@ def test_the_command_restores_the_site_and_every_link_resolves(tmp_path: Path) -
     assert files == site_files(ROOT)
     assert deleted.is_file()
     assert link_problems(files) == []
-    assert nav_problems(MKDOCS["nav"], {name for name in files if name.endswith(".md")}) == []
+    assert all_nav_problems({name for name in files if name.endswith(".md")}) == []

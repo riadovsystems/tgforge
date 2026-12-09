@@ -55,9 +55,11 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.13"
-      - name: Strict build of the docs site into build/site/, nothing leaves the runner (DEC-137, DEC-139)
-        run: uv run --group docs zensical build --strict
-      - run: test -f build/site/index.html
+      - name: Strict build of the docs site in every language into build/site/, nothing leaves the runner (DEC-137, DEC-139, DEC-142)
+        run: uv run --group docs python scripts/build_site.py
+      - run: test -f build/site/index.html && test -f build/site/uk/index.html && test -f build/site/ru/index.html
+      - name: The translated builds are in their language (DEC-142)
+        run: grep -q '<html lang="uk"' build/site/uk/index.html && grep -q '<html lang="ru"' build/site/ru/index.html
       - name: llms.txt and llms-full.txt served at the site root byte for byte (DEC-118, DEC-139)
         run: cmp llms.txt build/site/llms.txt && cmp llms-full.txt build/site/llms-full.txt
       - name: The site tests with the engine installed (anchor rule, strict-build findings), never skipped here (DEC-139)
