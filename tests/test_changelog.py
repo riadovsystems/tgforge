@@ -1,6 +1,7 @@
 """``codegen.changelog``: the spec diff as changelog text (DEC-143, DEC-144)."""
 
 import datetime
+import os
 import re
 from pathlib import Path
 
@@ -270,6 +271,8 @@ def test_notes_print_the_section_body(tmp_path: Path, capsys: pytest.CaptureFixt
         (RELEASED.replace("- First.\n- Second.\n\n", ""), "10.5.0", "section '## 10.5.0 — 2027-01-02' is empty"),
         (RELEASED, "10.4.0", "X.Y must be the Bot API version of the spec, 10.5"),
         (RELEASED, "10.5", "is not X.Y.Z"),
+        (RELEASED, "10.05.0", "is not X.Y.Z"),
+        (RELEASED, "10.05.1", "is not X.Y.Z"),
     ],
 )
 def test_notes_errors(
@@ -336,6 +339,9 @@ def test_release_sequence(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
         (FILLED, "10.6.0", "10.5", "X.Y must be the Bot API version of the spec, 10.5"),
         (FILLED, "10.6.1", "10.6", "the next 10.6 release is 10.6.0"),
         (EMPTY.replace("## Unreleased\n\n", ""), "10.5.0", "10.5", "no '## Unreleased' section"),
+        (FILLED, "10.05.1", "10.5", "is not X.Y.Z"),
+        (FILLED, "010.5.0", "10.5", "is not X.Y.Z"),
+        (FILLED, "10.5.00", "10.5", "is not X.Y.Z"),
     ],
 )
 def test_release_refused(
@@ -346,6 +352,26 @@ def test_release_refused(
     assert message in capsys.readouterr().err
     assert log.read_bytes().decode() == changelog
     assert project.read_bytes().decode() == PYPROJECT
+
+
+def test_release_writes_no_file_when_a_write_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """``pyproject.toml`` cannot be replaced (say, read-only): ``CHANGELOG.md``, replaced first, gets its bytes back."""
+    log, _, project = _files(tmp_path, FILLED)
+    real_replace = os.replace
+
+    def replace(source: str | os.PathLike[str], target: str | os.PathLike[str]) -> None:
+        if Path(target) == project:
+            raise PermissionError(f"read-only: {target}")
+        real_replace(source, target)
+
+    monkeypatch.setattr("codegen.changelog.os.replace", replace)
+    assert _release(tmp_path, "10.5.0", "2027-01-02") == 1
+    assert "read-only" in capsys.readouterr().err
+    assert log.read_bytes().decode() == FILLED
+    assert project.read_bytes().decode() == PYPROJECT
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["CHANGELOG.md", "bot_api.json", "pyproject.toml"]
 
 
 def test_set_project_version_needs_one_line() -> None:

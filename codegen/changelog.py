@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import os
 import re
 import sys
 from collections.abc import Callable, Iterable, Sequence
@@ -37,8 +38,10 @@ __all__ = [
 
 ROOT = Path(__file__).resolve().parents[1]
 UNRELEASED = "Unreleased"
-_RELEASE = re.compile(r"(\d+)\.(\d+)\.(\d+) — (\d{4}-\d{2}-\d{2})")
-_VERSION = re.compile(r"(\d+)\.(\d+)\.(\d+)")
+_PART = r"(0|[1-9]\d*)"
+"""One version number without leading zeros, so the version written is the one PyPI shows (``10.05.1`` refused)."""
+_VERSION = re.compile(rf"{_PART}\.{_PART}\.{_PART}")
+_RELEASE = re.compile(rf"{_VERSION.pattern} — (\d{{4}}-\d{{2}}-\d{{2}})")
 _PROJECT_VERSION = re.compile(r'version = "[^"]*"')
 
 _Item = TypeVar("_Item", Method, TypeDef)
@@ -308,12 +311,31 @@ def _notes(args: argparse.Namespace) -> int:
     return 0
 
 
+def _write_all(files: dict[Path, bytes]) -> None:
+    """Write every file or none (DEC-145): each to a temporary file next to it, then ``os.replace`` them in turn; a
+    failure removes the temporary files and puts back the original bytes of the files already replaced."""
+    originals = {path: path.read_bytes() for path in files}
+    temporaries = {path: path.with_name(path.name + ".tmp") for path in files}
+    replaced: list[Path] = []
+    try:
+        for path, data in files.items():
+            temporaries[path].write_bytes(data)
+        for path in files:
+            os.replace(temporaries[path], path)
+            replaced.append(path)
+    except BaseException:
+        for path in replaced:
+            path.write_bytes(originals[path])
+        for temporary in temporaries.values():
+            temporary.unlink(missing_ok=True)
+        raise
+
+
 def _release(args: argparse.Namespace) -> int:
     date = datetime.date.fromisoformat(args.date) if args.date else datetime.date.today()
     changelog = release(_read(args.changelog), args.version, date, _spec_version(args.spec))
     pyproject = set_project_version(_read(args.pyproject), args.version)
-    Path(args.changelog).write_bytes(changelog.encode())
-    Path(args.pyproject).write_bytes(pyproject.encode())
+    _write_all({Path(args.changelog): changelog.encode(), Path(args.pyproject): pyproject.encode()})
     print(f"Released {args.version} in {args.changelog} and {args.pyproject}. Next: uv lock")
     return 0
 

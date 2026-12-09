@@ -5771,8 +5771,10 @@ tools rewrite the file in one form (one blank line between blocks, UTF-8, LF, on
 the same bytes on every run. `codegen.changelog` has pure functions over strings (`add_unreleased`, `release_notes`,
 `release`, `set_project_version`) and a thin CLI: `notes` and `release` read the repository's `CHANGELOG.md`,
 `spec/bot_api.json` and `pyproject.toml` unless `--changelog` / `--spec` / `--pyproject` name other files (the tests'
-copies), and a failed check prints `error: ...`, exits 1 and writes nothing (both new texts are computed before
-either file is written).
+copies), and a failed check prints `error: ...`, exits 1 and writes nothing (both new texts are computed first, each
+written to a `.tmp` file next to its target and `os.replace`d in turn; a failed replace puts back the original bytes).
+A version is canonical: each of `X`, `Y`, `Z` is `0` or has no leading zero (`10.05.1` refused), so the file, the tag
+and PyPI's normalised version agree.
 
 The checks: `X.Y` of the version equal to the spec's `version`; for `release`, `Z` = 0 when the file has no release
 of that `X.Y`, else the highest `Z` of it + 1 (a repeated or skipped `Z` is refused), and a non-empty `Unreleased`
