@@ -5659,3 +5659,61 @@ derived `docs/site/`.
 machine translation in code or CI (network, keys, unreviewed text); translations outside the library repository (they
 would drift from the English source with nothing to notice); a third-party i18n plugin (the engine is pinned, DEC-137,
 and the site makes no request a visitor did not ask for).
+
+## DEC-143. Auto-update: a daily job opens one PR; `CHANGELOG.md` the one source of notes; releases stay the maintainer's — `open`
+
+Maintainer decisions (2026-12-09, stage 10 split); draft until the stage closure makes it `active` with its findings.
+
+**The daily job.** `.github/workflows/update.yml`, on a daily `schedule` and `workflow_dispatch`, only in
+`riadovsystems/tgforge`. `python -m codegen.update` fetches the docs page (`codegen.fetch_docs`, DEC-005) and parses
+it (`codegen.parser`). Three outcomes: the spec is byte for byte the committed one → nothing is done, and a page that
+changed without changing the spec is not committed; the spec changed → the recorded page and the spec are written,
+`python -m codegen` runs (DEC-120), the spec diff goes into `CHANGELOG.md`, then ruff, pytest, pyright and the site
+build run and one PR on the fixed branch `auto/bot-api-update` is opened or updated, with the changelog in its body;
+the parser raised `DocsParseError` (Telegram changed the page layout) → no PR, one open issue (label
+`bot-api-parser`) is opened or commented, and closed on the next good run. A failing fetch (network) fails the run;
+GitHub notifies the maintainer. No API keys and no LLM calls in CI; no Telegram notification (the maintainer follows
+@BotNews and gets GitHub notifications).
+
+**A PR with failing checks is still opened, as a draft.** Only the parser failure gives an issue, because then there
+is no spec to review. Any later failure (a test pinned to the old page, the DEC-012 cross-check on a new Bot API
+version until the reference is refreshed, a generator rule a new construct breaks) is fixed on the PR branch, so the
+PR is opened as a draft with each check's result in its body.
+
+**The branch.** Rebuilt from `main` on every run, so the body always describes `main` → the newest docs. It is
+force-pushed only when all its commits since `main` are the job's; once someone has committed on it, the job pushes
+nothing and comments on the PR that a newer change exists.
+
+**Security.** The repository is public: top-level `permissions: {}`, the one job `contents: write`,
+`pull-requests: write`, `issues: write`; only the default token (`github.token`), no other secret; every `uses:` of
+every workflow pinned to a full commit SHA with a version comment; no event or step-output expression inside a `run:`
+script (passed through `env:`); no `pull_request_target` or `workflow_run`. A PR opened with the default token starts
+no `pull_request` workflow, so `ci.yml` gains `workflow_dispatch` and the runbook starts it on the branch. One
+repository setting is the maintainer's: "Allow GitHub Actions to create and approve pull requests".
+
+**The changelog.** `CHANGELOG.md` at the root is the one source: the spec diff (`python -m codegen.changelog diff`,
+deterministic, one line per change in docs order) is added under `## Unreleased` by the job, and the PR body carries
+the same block byte for byte; hand-written lines (conveniences, fixes, deprecations, DEC-002) go under `## Unreleased`
+too; `python -m codegen.changelog release X.Y.Z` turns `Unreleased` into `## X.Y.Z — DATE` and sets
+`project.version`; the release workflow takes the GitHub Release notes from that section (`notes X.Y.Z`). So the PR
+body, the file and the release notes cannot disagree.
+
+**Releases.** DEC-002 numbering, checked by the tools: `X.Y` equal to the spec version, `Z` = 0 for a new Bot API
+version, else the previous `Z` + 1. A `vX.Y.Z` tag runs `release.yml`: the existing Trusted Publishing to PyPI, plus
+`twine check --strict`, the notes check, and a GitHub Release with the notes and the built files (the only job with
+`contents: write`). The first generated release is `X.Y.0` of the spec version at the time (10.5.0 today),
+`Development Status :: 3 - Alpha`; the agents prepare it and its checklist; the tag and the upload are the
+maintainer's. Agents never tag or publish.
+
+**The runbook.** `docs/dev/UPDATING.md`: what the job does, the one-time setting, and a ready-to-paste prompt for
+Claude Code used when the auto PR appears (review; examples, shortcuts, error hints and guide / README text for new
+methods and types; translations in sync, DEC-142; the full checks). Claude alone: review, local edits and commits, the
+checks. The maintainer's OK: every push, the merge, the release commit, the tag (which publishes), and the site
+deploy after the release (`docs/dev/DEPLOY.md`, `ssh vps`; with no `ARGS` the script deploys the newest tag,
+DEC-138).
+
+**Rejected.** A Telegram notification (not needed); an LLM writing the changelog or reviewing in CI (keys, cost,
+unreviewed text); a broken PR when the parser fails (nothing to review); a new branch per run (several PRs for one
+update); GitHub Release notes generated from commits or PR titles (would disagree with the file); `CHANGELOG.md`
+regenerated by `python -m codegen` from the spec at the last tag (needs git history in the sdist and in tests); a
+personal access token or a GitHub App for the PR (a secret in a public repository, only to let CI start by itself).
