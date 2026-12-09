@@ -35,6 +35,7 @@ redis = ["redis>=5"]
 Homepage = "https://github.com/riadovsystems/tgforge"
 Source = "https://github.com/riadovsystems/tgforge"
 Issues = "https://github.com/riadovsystems/tgforge/issues"
+Changelog = "https://github.com/riadovsystems/tgforge/blob/main/CHANGELOG.md"
 
 [dependency-groups]
 dev = [
@@ -51,7 +52,7 @@ docs = [
 packages = ["src/tgforge"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src/tgforge", "codegen", "spec", "tests", "examples", "README.md", "LICENSE"]
+include = ["src/tgforge", "codegen", "spec", "tests", "examples", "README.md", "LICENSE", "CHANGELOG.md"]
 # The include patterns are gitignore-style: "examples" also matches docs/site/examples/ (DEC-141). The site is not in
 # the sdist.
 exclude = ["/docs"]

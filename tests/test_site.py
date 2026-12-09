@@ -1443,7 +1443,7 @@ def test_readme_links_the_site_near_the_top() -> None:
     assert "**Documentation:** [tgforge.riadov.app](index.md)" in render(ROOT)["index.md"]
 
 
-SDIST_INCLUDE = ["src/tgforge", "codegen", "spec", "tests", "examples", "README.md", "LICENSE"]
+SDIST_INCLUDE = ["src/tgforge", "codegen", "spec", "tests", "examples", "README.md", "LICENSE", "CHANGELOG.md"]
 """The sdist's ``include`` of ``pyproject.toml``, unchanged by the site (``docs/site/``, ``mkdocs.yml``, the deploy
 script are not in the sdist)."""
 
@@ -1471,7 +1471,7 @@ def test_the_packages_hold_no_site_file(tmp_path: Path) -> None:
         wheel_names = archive.namelist()
     with tarfile.open(sdist) as archive:
         sdist_names = [name.split("/", 1)[1] for name in archive.getnames() if "/" in name]
-    assert "tgforge/AGENTS.md" in wheel_names and "README.md" in sdist_names
+    assert "tgforge/AGENTS.md" in wheel_names and {"README.md", "CHANGELOG.md"} <= set(sdist_names)
     for names in (wheel_names, sdist_names):
         site_files_in = [
             name

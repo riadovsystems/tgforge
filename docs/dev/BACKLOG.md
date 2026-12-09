@@ -985,7 +985,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     output and exit 0. Verified by table tests on small inline specs (one per kind of change), the committed spec
     against itself empty, a copy of the committed spec with one added method and one added `Message` field giving an
     exact expected text, a version-only change, and the same bytes on a second run.
-  - [ ] `CHANGELOG.md` and release notes from it (DEC-143): a root `CHANGELOG.md` (an `## Unreleased` section, then
+  - [x] `CHANGELOG.md` and release notes from it (DEC-143, DEC-145): a root `CHANGELOG.md` (an `## Unreleased` section, then
     `## 0.0.1 — 2026-12-07`, the placeholder), the one source of the auto PR's changes, the GitHub Release notes and
     the file. In `codegen/changelog.py`: `add_unreleased(changelog, block)` (a block appended under `## Unreleased`,
     used by the update item), `python -m codegen.changelog notes VERSION` (prints the section body; a missing or

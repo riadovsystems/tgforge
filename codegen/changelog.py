@@ -1,13 +1,19 @@
-"""The changelog tools (DEC-143): ``python -m codegen.changelog diff --old <spec> --new <spec> [-o FILE]``.
+"""The changelog tools (DEC-143): ``python -m codegen.changelog diff | notes | release``.
 
 :func:`spec_diff` turns two :class:`codegen.spec.Spec` values into the Markdown block the update job adds to
 ``CHANGELOG.md`` and the PR body (DEC-144): one line per change, docs names in code spans, in fixed sections and in
 docs order, so the same two specs always give the same bytes. No change gives an empty text.
+
+``CHANGELOG.md`` (DEC-145) is the one source of the release notes: :func:`add_unreleased` appends a block under
+``## Unreleased``, :func:`release_notes` reads the body of ``## X.Y.Z — DATE`` and :func:`release` turns
+``Unreleased`` into that section, checking the DEC-002 numbering.
 """
 
 from __future__ import annotations
 
 import argparse
+import datetime
+import re
 import sys
 from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
@@ -18,7 +24,22 @@ import msgspec
 from codegen.generator import python_name
 from codegen.spec import ArrayOf, Field, Method, Primitive, Spec, TypeDef, TypeName, TypeRef, decode
 
-__all__ = ["main", "spec_diff", "type_text"]
+__all__ = [
+    "ChangelogError",
+    "add_unreleased",
+    "main",
+    "release",
+    "release_notes",
+    "set_project_version",
+    "spec_diff",
+    "type_text",
+]
+
+ROOT = Path(__file__).resolve().parents[1]
+UNRELEASED = "Unreleased"
+_RELEASE = re.compile(r"(\d+)\.(\d+)\.(\d+) — (\d{4}-\d{2}-\d{2})")
+_VERSION = re.compile(r"(\d+)\.(\d+)\.(\d+)")
+_PROJECT_VERSION = re.compile(r'version = "[^"]*"')
 
 _Item = TypeVar("_Item", Method, TypeDef)
 
@@ -145,6 +166,158 @@ def spec_diff(old: Spec, new: Spec) -> str:
     return "\n\n".join(blocks) + "\n"
 
 
+class ChangelogError(ValueError):
+    """``CHANGELOG.md``, a version or ``pyproject.toml`` does not satisfy DEC-002 / DEC-145."""
+
+
+def _sections(text: str) -> tuple[list[str], list[tuple[str, list[str]]]]:
+    """The lines before the first ``## `` heading, then each ``## `` heading's title and body lines, both stripped of
+    leading and trailing blank lines."""
+    preamble: list[str] = []
+    sections: list[tuple[str, list[str]]] = []
+    for line in text.splitlines():
+        if line.startswith("## "):
+            sections.append((line[3:].strip(), []))
+        elif sections:
+            sections[-1][1].append(line)
+        else:
+            preamble.append(line)
+    return _strip(preamble), [(title, _strip(body)) for title, body in sections]
+
+
+def _strip(lines: list[str]) -> list[str]:
+    start = 0
+    while start < len(lines) and not lines[start].strip():
+        start += 1
+    end = len(lines)
+    while end > start and not lines[end - 1].strip():
+        end -= 1
+    return lines[start:end]
+
+
+def _render(preamble: list[str], sections: list[tuple[str, list[str]]]) -> str:
+    """The file again: one blank line between blocks, LF, one final newline."""
+    blocks = ["\n".join(preamble)] if preamble else []
+    blocks.extend("\n".join([f"## {title}", *([""] + body if body else [])]) for title, body in sections)
+    return "\n\n".join(blocks) + "\n"
+
+
+def _unreleased(sections: list[tuple[str, list[str]]]) -> int:
+    for index, (title, _) in enumerate(sections):
+        if title == UNRELEASED:
+            return index
+    raise ChangelogError(f"no '## {UNRELEASED}' section")
+
+
+def add_unreleased(changelog: str, block: str) -> str:
+    """``changelog`` with ``block`` appended at the end of ``## Unreleased`` (after one blank line)."""
+    preamble, sections = _sections(changelog)
+    index = _unreleased(sections)
+    title, body = sections[index]
+    added = _strip(block.splitlines())
+    sections[index] = (title, body + [""] + added if body and added else body + added)
+    return _render(preamble, sections)
+
+
+def _parse_version(version: str) -> tuple[int, int, int]:
+    match = _VERSION.fullmatch(version)
+    if match is None:
+        raise ChangelogError(f"version {version!r} is not X.Y.Z (DEC-002)")
+    major, minor, patch = (int(part) for part in match.groups())
+    return major, minor, patch
+
+
+def _check_bot_api(version: str, spec_version: str) -> None:
+    major, minor, _ = _parse_version(version)
+    if f"{major}.{minor}" != spec_version:
+        raise ChangelogError(
+            f"version {version}: X.Y must be the Bot API version of the spec, {spec_version} (DEC-002)"
+        )
+
+
+def release_notes(changelog: str, version: str, spec_version: str) -> str:
+    """The body of ``## version — DATE``, ending in a newline: the GitHub Release notes.
+
+    A missing or empty section is an error, and so is a version whose ``X.Y`` is not ``spec_version`` (DEC-002), except
+    the ``0.0.x`` placeholders.
+    """
+    if not version.startswith("0.0."):
+        _check_bot_api(version, spec_version)
+    _, sections = _sections(changelog)
+    for title, body in sections:
+        if _RELEASE.fullmatch(title) is not None and title.split(" ", 1)[0] == version:
+            if not body:
+                raise ChangelogError(f"section '## {title}' is empty")
+            return "\n".join(body) + "\n"
+    raise ChangelogError(f"no '## {version} — DATE' section")
+
+
+def release(changelog: str, version: str, date: datetime.date, spec_version: str) -> str:
+    """``changelog`` with ``## Unreleased`` renamed to ``## version — date`` and a new empty one above it.
+
+    DEC-002 numbering is checked: ``X.Y`` is ``spec_version``; ``Z`` is 0 when no release of that ``X.Y`` is in the
+    file, else the previous ``Z`` + 1. An empty ``Unreleased`` is an error (a release always says what changed).
+    """
+    major, minor, patch = _parse_version(version)
+    _check_bot_api(version, spec_version)
+    preamble, sections = _sections(changelog)
+    index = _unreleased(sections)
+    if not sections[index][1]:
+        raise ChangelogError(f"'## {UNRELEASED}' is empty: nothing to release")
+    previous = [
+        int(match.group(3))
+        for title, _ in sections
+        if (match := _RELEASE.fullmatch(title)) is not None and match.group(1, 2) == (str(major), str(minor))
+    ]
+    expected = max(previous) + 1 if previous else 0
+    if patch != expected:
+        raise ChangelogError(
+            f"version {version}: the next {major}.{minor} release is {major}.{minor}.{expected} (DEC-002)"
+        )
+    sections[index] = (f"{version} — {date.isoformat()}", sections[index][1])
+    sections.insert(index, (UNRELEASED, []))
+    return _render(preamble, sections)
+
+
+def set_project_version(pyproject: str, version: str) -> str:
+    """``pyproject`` with its one ``version = "..."`` line replaced; no such line, or several, is an error."""
+    lines = pyproject.split("\n")
+    found = [index for index, line in enumerate(lines) if _PROJECT_VERSION.fullmatch(line)]
+    if len(found) != 1:
+        raise ChangelogError(f"pyproject.toml has {len(found)} 'version = \"...\"' lines, expected one")
+    lines[found[0]] = f'version = "{version}"'
+    return "\n".join(lines)
+
+
+def _write_stdout(data: bytes) -> None:
+    sys.stdout.flush()
+    sys.stdout.buffer.write(data)
+    sys.stdout.flush()
+
+
+def _spec_version(path: str) -> str:
+    return decode(Path(path).read_bytes()).version
+
+
+def _read(path: str) -> str:
+    return Path(path).read_bytes().decode()
+
+
+def _notes(args: argparse.Namespace) -> int:
+    _write_stdout(release_notes(_read(args.changelog), args.version, _spec_version(args.spec)).encode())
+    return 0
+
+
+def _release(args: argparse.Namespace) -> int:
+    date = datetime.date.fromisoformat(args.date) if args.date else datetime.date.today()
+    changelog = release(_read(args.changelog), args.version, date, _spec_version(args.spec))
+    pyproject = set_project_version(_read(args.pyproject), args.version)
+    Path(args.changelog).write_bytes(changelog.encode())
+    Path(args.pyproject).write_bytes(pyproject.encode())
+    print(f"Released {args.version} in {args.changelog} and {args.pyproject}. Next: uv lock")
+    return 0
+
+
 def _diff(args: argparse.Namespace) -> int:
     try:
         old = decode(Path(args.old).read_bytes())
@@ -156,14 +329,17 @@ def _diff(args: argparse.Namespace) -> int:
     if args.output is not None:
         Path(args.output).write_bytes(data)
     else:
-        sys.stdout.flush()
-        sys.stdout.buffer.write(data)
-        sys.stdout.flush()
+        _write_stdout(data)
     return 0
 
 
 def main(argv: list[str] | None = None) -> int:
-    """CLI: ``python -m codegen.changelog diff --old <spec> --new <spec> [-o FILE]`` (bytes in, UTF-8 LF out)."""
+    """CLI: ``diff --old <spec> --new <spec> [-o FILE]``, ``notes VERSION``, ``release VERSION [--date D]``.
+
+    ``notes`` and ``release`` read ``CHANGELOG.md``, ``spec/bot_api.json`` and ``pyproject.toml`` of the repository
+    unless ``--changelog`` / ``--spec`` / ``--pyproject`` name other files; a failed check prints ``error: ...`` and
+    exits 1 with no file changed.
+    """
     cli = argparse.ArgumentParser(prog="codegen.changelog", description="Changelog tools (DEC-143).")
     commands = cli.add_subparsers(dest="command", required=True)
     diff = commands.add_parser("diff", help="the changes between two bot_api.json files as Markdown (DEC-144)")
@@ -172,8 +348,22 @@ def main(argv: list[str] | None = None) -> int:
     diff.add_argument(
         "-o", "--output", metavar="FILE", help="write the text to FILE (UTF-8, LF) instead of printing it"
     )
+    notes = commands.add_parser("notes", help="print the CHANGELOG.md section of VERSION (the release notes)")
+    release_cli = commands.add_parser("release", help="turn '## Unreleased' into VERSION and set project.version")
+    for command in (notes, release_cli):
+        command.add_argument("version", metavar="VERSION", help="X.Y.Z (DEC-002)")
+        command.add_argument("--changelog", default=str(ROOT / "CHANGELOG.md"), metavar="FILE")
+        command.add_argument("--spec", default=str(ROOT / "spec" / "bot_api.json"), metavar="SPEC")
+    release_cli.add_argument("--pyproject", default=str(ROOT / "pyproject.toml"), metavar="FILE")
+    release_cli.add_argument("--date", metavar="YYYY-MM-DD", help="the release date (default: today)")
     args = cli.parse_args(argv)
-    return _diff(args)
+    if args.command == "diff":
+        return _diff(args)
+    try:
+        return _notes(args) if args.command == "notes" else _release(args)
+    except (ChangelogError, OSError, ValueError, msgspec.DecodeError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

@@ -5761,3 +5761,29 @@ deterministic and readable by a reviewer as is; fixed headings keep it scannable
 
 **Rejected.** A unified text diff of the JSON (unreadable); the description text in the changelog (noise); sorting
 by name (docs order follows the page a reviewer compares with).
+
+## DEC-145. `CHANGELOG.md`: `## X.Y.Z — DATE` sections under one `## Unreleased`, checked by the tools — `active`
+
+`CHANGELOG.md` (DEC-143) is a short preamble, then `## Unreleased`, then one `## X.Y.Z — YYYY-MM-DD` section per
+release, newest first (an em dash, an ISO date). Only `## ` lines split it; a section's body is the lines up to the
+next `## `, without leading and trailing blank lines, so `###` headings and the DEC-144 lines live inside a body. The
+tools rewrite the file in one form (one blank line between blocks, UTF-8, LF, one final newline), so their output is
+the same bytes on every run. `codegen.changelog` has pure functions over strings (`add_unreleased`, `release_notes`,
+`release`, `set_project_version`) and a thin CLI: `notes` and `release` read the repository's `CHANGELOG.md`,
+`spec/bot_api.json` and `pyproject.toml` unless `--changelog` / `--spec` / `--pyproject` name other files (the tests'
+copies), and a failed check prints `error: ...`, exits 1 and writes nothing (both new texts are computed before
+either file is written).
+
+The checks: `X.Y` of the version equal to the spec's `version`; for `release`, `Z` = 0 when the file has no release
+of that `X.Y`, else the highest `Z` of it + 1 (a repeated or skipped `Z` is refused), and a non-empty `Unreleased`
+(a release always says what changed); for `notes`, the section exists and is not empty, the `X.Y` check waived for
+the `0.0.x` placeholders. `project.version` is set by replacing the one line matching `version = "..."` exactly; none
+or several is an error, not a guess. `release` does not run `uv lock` (it prints it as the next step): the tool stays
+offline and edits only text files.
+
+**Reason.** The release workflow and the update job need the same parse; a strict format with exact checks makes a
+wrong version or an empty release fail before a tag, not on PyPI.
+
+**Rejected.** A TOML parser/writer for `pyproject.toml` (loses comments and layout); "Keep a Changelog" brackets and
+link references (more format for no reader gain); `release` choosing the next version itself (the maintainer types
+it, the tool checks it).
