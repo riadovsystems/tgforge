@@ -13,11 +13,18 @@ the package and printed by `python -m tgforge agents` (DEC-117).
 ## Rules
 
 - Regenerate with `uv run --group dev python -m codegen`: it rewrites every derived file (`src/tgforge/_generated/`, the
-  `<!-- generated: name -->` blocks of the docs, `llms.txt` / `llms-full.txt`) from the committed spec, overrides and
-  code, without network; CI fails on any diff (DEC-120). Derived files are never edited by hand: change the generator,
-  `spec/overrides.yaml`, the parser, a docstring, `codegen/docs.py` or `codegen/llms.py`, then regenerate. Regenerating
-  without changes must produce no diff. A new derived file is one entry in `STEPS` of `codegen/__main__.py`; a new
-  generated list one entry in `BLOCKS` of `codegen/docs.py`.
+  `<!-- generated: name -->` blocks of the docs, `llms.txt` / `llms-full.txt`, `docs/site/`) from the committed spec,
+  overrides and code, without network; CI fails on any diff (DEC-120). Derived files are never edited by hand: change
+  the generator, `spec/overrides.yaml`, the parser, a docstring, `codegen/docs.py`, `codegen/llms.py` or
+  `codegen/site.py`, then regenerate. Regenerating without changes must produce no diff. A new derived file is one
+  entry in `STEPS` of `codegen/__main__.py`; a new generated list one entry in `BLOCKS` of `codegen/docs.py`.
+- The docs site (DEC-137 … DEC-139): every file under `docs/site/` is derived (written by `codegen/site.py`, the last
+  step of `python -m codegen`, which removes any file there it did not write), never edited by hand; change the README,
+  the guide, a docstring, an example or `codegen/site.py`. `mkdocs.yml` (theme, `nav`, `site_url`) is hand-written; a
+  new page must be listed in its `nav`. Check a site change with the strict build, `uv run --group docs zensical build
+  --strict` (into `build/site/`, ignored by git).
+- The site is deployed by the maintainer only, by hand on his VPS with `scripts/deploy_site.py` (`docs/dev/DEPLOY.md`,
+  DEC-138). Agents may change and test the script offline, never run it against the VPS, and never deploy.
 - Public names follow the Bot API docs in snake_case (ROADMAP, "API rules"). Do not invent synonyms.
 - Every change comes with tests. Tests never touch the network: use recorded fixtures, `httpx.MockTransport` and
   `MockBot` / `AsyncMockBot` (`tgforge.testing`, DEC-115).

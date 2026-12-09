@@ -776,7 +776,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     with public imports only: a bot written in the guide's style tested with `MockBot` and `AsyncMockBot` (`/start`, a
     keyboard, a callback, a dialog step, a named error from `set_error` reaching `on_error`), the same file pyright
     clean. Verified by the tests, pyright clean, and `git status` clean after `python -m codegen`. (DEC-135)
-- [ ] Stage 9 — docs site (DEC-136 … DEC-139; ROADMAP stage 9; nothing is published by an agent: deploys are the
+- [x] Stage 9 — docs site (DEC-136 … DEC-139; ROADMAP stage 9; nothing is published by an agent: deploys are the
   maintainer's, by hand).
   - [x] Download flood retry and `MockBot.set_file` (maintainer decisions of 2026-12-08, DEC-136): `bot.download` on
     `Bot` and `AsyncBot` honours the global flood handling of API calls: a 429 answer to the file GET is waited out
@@ -872,7 +872,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     build, a second run a no-op, retention after three deploys (two releases left, `current`'s among them), `--rollback`
     twice (back and forth), `--rollback` with no previous release an error, no tag and no `--ref` an error; the real
     `switch_pointer` tested with symlinks, skipped only when an `os.symlink` probe in a temporary directory fails.
-  - [ ] Stage closure: README ("Not there yet" without the docs site; a "Documentation" link to `SITE_URL` near the
+  - [x] Stage closure: README ("Not there yet" without the docs site; a "Documentation" link to `SITE_URL` near the
     top), the root `AGENTS.md` (Rules: `docs/site/` is derived, never edited by hand; `mkdocs.yml` is; the deploy
     script is the maintainer's), ROADMAP layout lines (`mkdocs.yml`, `docs/site/`, `codegen/site.py`,
     `scripts/deploy_site.py`, `docs/dev/DEPLOY.md`) checked against the code, the sdist `include` unchanged (the site
@@ -880,7 +880,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     a stale reference page and a deleted examples page restored by `python -m codegen`, the link checker green over
     the whole site. The maintainer's steps to publish (the VPS setup of `docs/dev/DEPLOY.md`, then the first deploy
     with `--ref main` or a commit, since the only tag `v0.0.1` has no site) listed in the final report, not done.
-    Verified by the tests, the `docs` job, and `git status` clean after `python -m codegen`.
+    Verified by the tests, the `docs` job, and `git status` clean after `python -m codegen`. (DEC-141)
 - [ ] Stage 10 — auto-update and first generated release.
   - [ ] Split stage 10 into items: read ROADMAP, DECISIONS and the code of the previous stages; replace this
     line with items (one focused change with tests each, ending in "Verified by …"), like stage 1 and 2.

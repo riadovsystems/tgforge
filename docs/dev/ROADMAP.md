@@ -59,7 +59,8 @@ mkdocs.yml            the docs site's configuration and nav, built with Zensical
 docs/site/            the site's pages, every file written by python -m codegen (DEC-139)
 tests/                pytest, no network; tests/typecheck/: pyright snippets of the public types (DEC-124)
 examples/             runnable bots, each driven by tests/test_examples.py with MockBot (DEC-131)
-docs/dev/             ROADMAP, DECISIONS, BACKLOG
+scripts/              deploy_site.py: the maintainer's manual deploy of the site on his VPS, stdlib only (DEC-138)
+docs/dev/             ROADMAP, DECISIONS, BACKLOG, DEPLOY (the site's VPS setup, first deploy and rollback)
 .github/workflows/    ci.yml (lint + codegen freshness, typecheck, tests, docs build), release.yml
 ```
 

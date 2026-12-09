@@ -5377,3 +5377,40 @@ page. `tests/test_llms.py`: the index links only site URLs, one per guide / READ
 **Rejected.** A copy of `SITE_URL` in `codegen` (two addresses to move); `doc` importing `codegen` for the sections
 (not in the wheel); a page per name (DEC-139); keeping absolute `SITE_URL` links on the site pages (neither the strict
 build nor the link checker would check them).
+
+## DEC-141. Stage 9 closure: the sdist excludes `/docs`, the command restores the site end to end, deploys stay the maintainer's — `active`
+
+Stage 9 item "Stage closure".
+
+**README and package docstring.** A `**Documentation:**` line with the `SITE_URL` link right under the tagline, before
+the note, so GitHub and PyPI readers find the site first; the note lists the docs site among what works and only the
+daily auto-update as missing. The line belongs to the README's top, so the site's index shows it too, as a link to
+itself (`index.md`, by DEC-140's relative rewrite): harmless, and cheaper than a special case in `codegen/site.py`. The
+`tgforge` docstring points to the site instead of "`llms.txt` / `llms-full.txt` in the repository".
+
+**The sdist.** The item asked for the sdist `include` unchanged and no site in the sdist. Building it showed that the
+two did not hold together: hatch's include patterns are gitignore-style, so `"examples"` matched
+`docs/site/examples/` as well, and the sdist carried the ten examples pages. The `include` stays as it was and
+`exclude = ["/docs"]` (anchored, the whole `docs/` tree: `docs/dev/` was never in it either) takes them out; anchoring
+every include pattern (`"/examples"`) would have fixed it too, but would change the list the item fixed.
+`tests/test_site.py` builds both packages offline (`uv build --offline`, as the guide's wheel test) and requires no
+`docs/`, `scripts/`, `build/`, `mkdocs.yml` or `llms*.txt` in either.
+
+**End to end.** `tests/test_site.py` copies what `python -m codegen` reads and writes, with the committed
+`docs/site/`, makes a reference page stale and deletes an examples page, runs the command, and requires the site equal
+to the committed one, the offline link checker green over every page and `nav` matching the pages. (The command's
+own reproducibility test in `tests/test_regenerate.py` starts without `docs/site/`; this one starts from a damaged
+copy of it.)
+
+**Rules for agents.** The root `AGENTS.md`: `docs/site/` is derived (written by `codegen/site.py`, never by hand),
+`mkdocs.yml` is hand-written and its `nav` lists every page, the strict build checks a site change, and the deploy is
+the maintainer's alone (`scripts/deploy_site.py`, `docs/dev/DEPLOY.md`): agents change and test the script offline,
+never run it against the VPS.
+
+**Publishing (not done by an agent).** At closure the stage's commits are merged into the local `main`, not pushed:
+the maintainer pushes after the first deploy works. That deploy goes from a temporary pushed branch, `site-preview`
+(`git push origin HEAD:site-preview` from his machine), after the one-time VPS setup of `docs/dev/DEPLOY.md`
+(checkout, `uv`, root directory, Caddy on `127.0.0.1:8080`, an ingress rule and DNS route on the existing tunnel); on
+the VPS the checkout is moved to `origin/site-preview` first and `python3 scripts/deploy_site.py --ref site-preview`
+deploys it, since the only tag, `v0.0.1`, has no `mkdocs.yml`. Then `main` is pushed, `site-preview` deleted, and later
+deploys use `--ref main` until a release tag contains the site.

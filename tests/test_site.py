@@ -17,8 +17,10 @@ import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import textwrap
 import tomllib
+import zipfile
 from collections import Counter
 from dataclasses import replace
 from pathlib import Path
@@ -1036,3 +1038,86 @@ def test_anchors_are_the_engines_ids(project: Path) -> None:
         html = (project / "build" / "site" / html_path).read_text(encoding="utf-8")
         assert re.findall(r'<h[1-6] id="([^"]+)"', html) == anchors(text), name
     assert anchors(TRICKY_PAGE)[1:] == TRICKY_ANCHORS
+
+
+# --- Stage closure: the README, the packages, the command end to end --------------------------------------------------
+
+
+def test_readme_links_the_site_near_the_top() -> None:
+    """The README (GitHub, PyPI) links the site before its first section; its note no longer lists the site as
+    missing. On the site the same line is the index's link to itself."""
+    readme = _source("README.md")
+    top = readme.split("\n## ", 1)[0]
+    assert f"**Documentation:** [tgforge.riadov.app]({SITE_URL})" in top
+    note = " ".join(line.removeprefix("> ") for line in top.splitlines() if line.startswith(">"))
+    assert "Not there yet: the daily auto-update." in note
+    assert "Not there yet: the docs" not in note
+    assert "**Documentation:** [tgforge.riadov.app](index.md)" in render(ROOT)["index.md"]
+
+
+SDIST_INCLUDE = ["src/tgforge", "codegen", "spec", "tests", "examples", "README.md", "LICENSE"]
+"""The sdist's ``include`` of ``pyproject.toml``, unchanged by the site (``docs/site/``, ``mkdocs.yml``, the deploy
+script are not in the sdist)."""
+
+
+def test_the_packages_hold_no_site_file(tmp_path: Path) -> None:
+    """The wheel ships the package only and the sdist the sources the tests need; no site page, ``mkdocs.yml`` or deploy
+    script in either (DEC-139: the site is built from the repository, not from a package)."""
+    pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    sdist = pyproject["tool"]["hatch"]["build"]["targets"]["sdist"]
+    assert sdist["include"] == SDIST_INCLUDE
+    assert sdist["exclude"] == ["/docs"]  # "examples" of the include also matches docs/site/examples/ (DEC-141)
+    uv = shutil.which("uv")
+    if uv is None:
+        pytest.skip("uv is not on PATH")
+    result = subprocess.run(  # noqa: S603 - fixed arguments, the repository's own build
+        [uv, "build", "--offline", "--no-progress", "--out-dir", str(tmp_path), str(ROOT)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    (wheel,) = tmp_path.glob("*.whl")
+    (sdist,) = tmp_path.glob("*.tar.gz")
+    with zipfile.ZipFile(wheel) as archive:
+        wheel_names = archive.namelist()
+    with tarfile.open(sdist) as archive:
+        sdist_names = [name.split("/", 1)[1] for name in archive.getnames() if "/" in name]
+    assert "tgforge/AGENTS.md" in wheel_names and "README.md" in sdist_names
+    for names in (wheel_names, sdist_names):
+        site_files_in = [
+            name
+            for name in names
+            if name.startswith(("docs/", "scripts/", "build/")) or name in {"mkdocs.yml", "llms.txt", "llms-full.txt"}
+        ]
+        assert site_files_in == []
+
+
+def _copy_for_the_command(destination: Path) -> Path:
+    """What ``python -m codegen`` reads and writes, with the committed ``docs/site/``."""
+    ignore = shutil.ignore_patterns("__pycache__", "*.egg-info")
+    for directory in ("codegen", "spec", "src", "examples", SITE_DIR):
+        shutil.copytree(ROOT / directory, destination / directory, ignore=ignore)
+    for name in ("README.md", "llms.txt", "llms-full.txt", "mkdocs.yml"):
+        shutil.copyfile(ROOT / name, destination / name)
+    return destination
+
+
+def test_the_command_restores_the_site_and_every_link_resolves(tmp_path: Path) -> None:
+    """End to end on a copy of the repository: a stale reference page and a deleted examples page are restored by
+    ``python -m codegen``, the site equals the committed one, and the link checker is green over all of it."""
+    root = _copy_for_the_command(tmp_path / "repo")
+    stale = root / SITE_DIR / REFERENCE_DIR / "types.md"
+    stale.write_bytes(stale.read_bytes().replace(b"### `Message`", b"### `Message` (stale)", 1))
+    deleted = root / SITE_DIR / EXAMPLES_DIR / "echo.md"
+    deleted.unlink()
+    assert site_files(root) != site_files(ROOT)
+    result = subprocess.run(  # noqa: S603 - fixed arguments, the copied repository's codegen
+        [sys.executable, "-m", "codegen"], cwd=root, capture_output=True, text=True, check=False
+    )
+    assert result.returncode == 0, result.stderr
+    files = site_files(root)
+    assert files == site_files(ROOT)
+    assert deleted.is_file()
+    assert link_problems(files) == []
+    assert nav_problems(MKDOCS["nav"], {name for name in files if name.endswith(".md")}) == []

@@ -504,14 +504,17 @@ def test_downloaded_file() -> None:
 
 **Telegram Bot API for Python — the whole API, fully typed, updated the day Telegram ships a new version.**
 
+**Documentation:** [tgforge.riadov.app](https://tgforge.riadov.app): the guide, a page per topic, the reference of
+every name and the examples.
+
 > ⚠️ Early development, not released yet (PyPI holds a placeholder). What works now: every Bot API method and type,
 > generated from the docs, on a sync `Bot` and an async `AsyncBot`, file uploads, typed errors, shortcuts such as
 > `bot.reply_to(message, …)`, the dispatcher (handlers with filters, routers, middleware, error handling, long polling
 > and webhooks), the update's context and per-user state in memory, SQLite or Redis, and the conveniences (bot-wide
 > defaults, flood retry, safe edits, auto-answered callbacks, long texts split, HTML and keyboard helpers, albums,
 > deep links, downloads, background work, broadcasts, throttling), `MockBot` for tests, and the help for AI agents (a
-> guide shipped in the package, `llms.txt`, the offline `doc` reference, tested examples). Not there yet: the docs
-> site and the daily auto-update.
+> guide shipped in the package, `llms.txt`, the offline `doc` reference, tested examples), and the docs
+> site. Not there yet: the daily auto-update.
 > Roadmap: [docs/dev/ROADMAP.md](https://github.com/riadovsystems/tgforge/blob/main/docs/dev/ROADMAP.md).
 
 ## Why

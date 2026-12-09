@@ -52,6 +52,9 @@ packages = ["src/tgforge"]
 
 [tool.hatch.build.targets.sdist]
 include = ["src/tgforge", "codegen", "spec", "tests", "examples", "README.md", "LICENSE"]
+# The include patterns are gitignore-style: "examples" also matches docs/site/examples/ (DEC-141). The site is not in
+# the sdist.
+exclude = ["/docs"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

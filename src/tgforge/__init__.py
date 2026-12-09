@@ -45,9 +45,10 @@ imported by the package either.
 
 Offline help for the installed version (DEC-117, DEC-118): ``python -m tgforge agents`` prints the guide for AI agents
 (and people) writing bots with tgforge, ``python -m tgforge doc <name>`` the signature, parameters, example and docs
-link of a method, type, error, decorator or helper; ``llms.txt`` / ``llms-full.txt`` in the repository hold all the
-documentation for language models, and ``examples/`` complete bots tested with ``MockBot``.
-See https://github.com/riadovsystems/tgforge for the roadmap.
+link of a method, type, error, decorator or helper. The documentation site, https://tgforge.riadov.app (DEC-137), has
+the guide, the README's topics, the reference of every name, the examples (complete bots tested with ``MockBot``) and
+``llms.txt`` / ``llms-full.txt``, all the documentation for language models. See
+https://github.com/riadovsystems/tgforge for the roadmap.
 """
 
 from tgforge import context as context
