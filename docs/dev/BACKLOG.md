@@ -974,7 +974,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     «завантаж…», «помічник» or «помощник».
 - [ ] Stage 10 — auto-update and first generated release.
   - [x] Split stage 10 into items: maintainer decisions of 2026-12-09 recorded in DEC-143.
-  - [ ] Spec diff as changelog text (DEC-143): `codegen/changelog.py`, `python -m codegen.changelog diff --old <spec>
+  - [x] Spec diff as changelog text (DEC-143, DEC-144): `codegen/changelog.py`, `python -m codegen.changelog diff --old <spec>
     --new <spec> [-o FILE]` (bytes in, UTF-8 Markdown with LF out, like DEC-011), on a pure function over two
     `codegen.spec.Spec` values. One line per change, docs names in code spans, docs order, in fixed sections: the
     version line (`Bot API 10.5 → 10.6 (2027-01-15)`, or "docs revised, Bot API 10.5" when the version and date are
