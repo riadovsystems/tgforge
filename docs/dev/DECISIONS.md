@@ -5506,6 +5506,27 @@ language into one output:
   `build/site/` served by `python -m http.server`: `/testing/` → Українська `/uk/testing/` → Русский `/ru/testing/` →
   English `/testing/`, `/reference/types/` → Українська `/uk/`; pinned by `tests/test_site.py` on the built HTML of
   every page of every language (`switcher_links`). The 404 page links each language's home.
+- **The flag by the logo** (stage 9 item). The engine's logo is `partials/logo.html` (the configured image, else the
+  icon `theme.icon.logo`, here the theme's default book), included inside the logo link of the header
+  (`partials/header.html`) and of the navigation drawer's title (`partials/nav.html`). The override point is that
+  partial: the hand-written `docs/overrides/partials/logo.html` is the theme's partial (its logic copied, five lines)
+  followed by an inline SVG flag, so the flag stands beside the logo wherever the theme puts it, at every width (on a
+  narrow screen the header still shows the logo, and the drawer too) and in every language, with no copy of the larger
+  header template. The style is in `docs/overrides/main.html` (`{% extends "base.html" %}`, a `<style>` in the
+  `extrahead` block, once per page rather than in the partial included twice; not `extra_css`, which the language
+  configs must not set): the logo link becomes an inline flex row; the flag is twelve vertical slices of the two
+  stripes (`#0057B7` over `#FFD700`) that rise and fall one after another (a 3.2 s ease-in-out `translateY`, its
+  amplitude growing from the hoist, still, to the fly) with a white sheen whose opacity follows the wave, so it waves
+  by CSS only, with no SVG `id` (the partial is rendered twice per page) and no SMIL (which a media query cannot stop).
+  Under `prefers-reduced-motion: reduce` the animations are paused: each slice keeps its delayed phase, so the flag is
+  still, gently curved. `role="img"`, `aria-label` and a `<title>` (the hover tooltip) carry the label in the page's
+  language (`config.theme.language`: "Flag of Ukraine", «Прапор України», «Флаг Украины»); the enclosing logo link
+  keeps its own name (`aria-label="tgforge"`), which screen readers announce for the link. These three labels are
+  the one non-English text of the override, under the DEC-004 exception of this entry. A faint drop shadow keeps the
+  yellow edge visible on the white header; the dark palette needs nothing more. Checked in a browser on `build/site/`
+  served by `python -m http.server`: desktop and 375 px wide, light and dark, the drawer, all three languages.
+  Pinned by `tests/test_site.py` (the override files, no URL but `data:`, the labels, both colours, the reduced-motion
+  rule; the flag twice and labelled on every built page of every language) and by a step of the `docs` job.
 - **Search** is per build: each language has its own `search.json` (`"lang":["uk"]`) over its own pages only. The
   reference and the examples are searched on the English site.
 - **Theme UI.** `theme.language` sets `<html lang>` and the theme's strings (search, the switcher's label, the table of

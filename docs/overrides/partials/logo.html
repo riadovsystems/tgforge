@@ -1,0 +1,24 @@
+{#-
+  The site logo with a small Ukrainian flag beside it (DEC-142), hand-written: the theme's partials/logo.html (the
+  logo icon, unchanged) followed by an inline SVG flag, in the header and in the navigation drawer. Its label is in
+  the page's language; its style (a slow wave, frozen under prefers-reduced-motion) is in main.html. No external
+  request: no image, font or stylesheet URL. Shared by every language config (theme.custom_dir).
+-#}
+{% if config.theme.logo %}
+  <img src="{{ config.theme.logo | url }}" alt="{{ config.site_name }}">
+{% else %}
+  {% set icon = config.theme.icon.logo or "material/library" %}
+  {% include ".icons/" ~ icon ~ ".svg" %}
+{% endif %}
+{% set labels = {"en": "Flag of Ukraine", "uk": "Прапор України", "ru": "Флаг Украины"} %}
+{% set label = labels[config.theme.language] | default(labels.en) %}
+<svg class="tg-flag" viewBox="0 0 30 24" role="img" aria-label="{{ label }}" focusable="false">
+  <title>{{ label }}</title>
+  {%- for slice in range(12) %}
+  <g class="tg-flag__slice" style="--i: {{ slice }}">
+    <rect x="{{ slice * 2.5 }}" y="2" width="{{ 2.5 if loop.last else 2.8 }}" height="10" fill="#0057B7"/>
+    <rect x="{{ slice * 2.5 }}" y="12" width="{{ 2.5 if loop.last else 2.8 }}" height="10" fill="#FFD700"/>
+    <rect class="tg-flag__sheen" x="{{ slice * 2.5 }}" y="2" width="2.5" height="20" fill="#FFFFFF"/>
+  </g>
+  {%- endfor %}
+</svg>

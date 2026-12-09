@@ -67,7 +67,10 @@ ROOT = Path(__file__).resolve().parents[1]
 SPEC = decode((ROOT / "spec" / "bot_api.json").read_bytes())
 MKDOCS = yaml.safe_load((ROOT / "mkdocs.yml").read_text(encoding="utf-8"))
 OVERRIDES = ROOT / "docs" / "overrides"
-"""The hand-written theme override shared by every language (`theme.custom_dir`): the switcher's partial (DEC-142)."""
+"""The hand-written theme override shared by every language (`theme.custom_dir`): the switcher's partial, the logo
+partial with the Ukrainian flag and ``main.html`` with the flag's style (DEC-142)."""
+FLAG_LABELS = {"en": "Flag of Ukraine", "uk": "Прапор України", "ru": "Флаг Украины"}
+"""The accessible label of the flag beside the logo in each language (DEC-142)."""
 BUILD = "uv run --group docs python scripts/build_site.py"
 """The one strict build command of every language (DEC-142), used by the ``docs`` job and the deploy script."""
 CONFIGS = {"en": "mkdocs.yml", **{language: f"mkdocs.{language}.yml" for language in LANGUAGES}}
@@ -974,8 +977,11 @@ def test_language_configs() -> None:
     assert [entry["lang"] for entry in alternate] == list(CONFIGS)
     assert MKDOCS["exclude_docs"].split() == [f"/{language}/" for language in LANGUAGES]
     assert MKDOCS["theme"]["custom_dir"] == "docs/overrides"  # the switcher's partial, outside docs/site/
-    assert sorted(path.relative_to(ROOT / "docs" / "overrides").as_posix() for path in OVERRIDES.rglob("*.html")) == [
-        "partials/alternate.html"
+    assert sorted(path.relative_to(OVERRIDES).as_posix() for path in OVERRIDES.rglob("*")) == [
+        "main.html",
+        "partials",
+        "partials/alternate.html",
+        "partials/logo.html",
     ]
     switcher = (OVERRIDES / "partials" / "alternate.html").read_text(encoding="utf-8")
     assert not re.search(r"https?:|//|url\(|@import|<script", switcher)  # no third-party request (DEC-139)
@@ -1000,6 +1006,34 @@ def test_language_configs() -> None:
         assert all(t["toggle"]["name"] != e["toggle"]["name"] for t, e in zip(translated, english, strict=True))
         assert config["extra"]["social"] == MKDOCS["extra"]["social"]
         assert not {"repo_url", "google_analytics", "plugins", "extra_javascript", "extra_css"} & set(config)
+
+
+def test_the_override_requests_nothing() -> None:
+    """No file of the theme override makes the browser fetch anything (DEC-139): no URL, ``url(`` or ``@import`` but
+    a ``data:`` one, no script."""
+    for path in OVERRIDES.rglob("*.html"):
+        text = path.read_text(encoding="utf-8")
+        assert not re.search(r"https?:|//|@import|<script|src=\"(?!\{\{)", text), path
+        assert re.findall(r"url\(\s*['\"]?(?!data:)", text) == [], path
+
+
+def test_the_flag_beside_the_logo() -> None:
+    """The Ukrainian flag (DEC-142): an inline SVG in the logo partial, in both colours, ``role="img"`` with its
+    label in every language, waving by CSS that pauses under ``prefers-reduced-motion: reduce``."""
+    logo = (OVERRIDES / "partials" / "logo.html").read_text(encoding="utf-8")
+    style = (OVERRIDES / "main.html").read_text(encoding="utf-8")
+    assert '<svg class="tg-flag"' in logo
+    assert 'role="img" aria-label="{{ label }}"' in logo
+    assert "<title>{{ label }}</title>" in logo
+    for language, label in FLAG_LABELS.items():
+        assert f'"{language}": "{label}"' in logo
+    assert {"#0057B7", "#FFD700"} <= set(re.findall(r'fill="(#[0-9A-F]{6})"', logo))
+    assert '{% include ".icons/" ~ icon ~ ".svg" %}' in logo  # the theme's own logo stays
+    assert '{% extends "base.html" %}' in style
+    assert "{% block extrahead %}" in style
+    assert "@keyframes tg-flag-wave" in style
+    reduced = style.split("@media (prefers-reduced-motion: reduce)", 1)[1]
+    assert "animation-play-state: paused" in reduced.split("}", 1)[0]
 
 
 def test_the_build_script_builds_every_language_english_first() -> None:
@@ -1057,6 +1091,9 @@ def test_ci_builds_the_site_and_publishes_nothing() -> None:
         " && ".join(f"grep -q '<html lang=\"{language}\"' build/site/{language}/index.html" for language in LANGUAGES)
         in runs
     )
+    assert list(FLAG_LABELS) == list(CONFIGS)
+    labelled = zip(FLAG_LABELS.values(), indexes, strict=True)
+    assert " && ".join(f"grep -q 'aria-label=\"{label}\"' {index}" for label, index in labelled) in runs
     assert runs.index(BUILD) < runs.index(ENGINE_TESTS)
     assert "cmp llms.txt build/site/llms.txt && cmp llms-full.txt build/site/llms-full.txt" in runs
     engine_steps = [step for step in docs["steps"] if step.get("run") == ENGINE_TESTS]
@@ -1314,6 +1351,12 @@ def test_the_one_build_command_builds_every_language(project: Path) -> None:
         assert f'<html lang="{language}"' in html, relative
         found = re.findall(r'<a href="([^"]*)" hreflang="([^"]*)" class="md-select__link">', html)
         assert found == switcher_links(relative.removesuffix("index.html")), relative
+        # The flag beside the logo, in the header and in the drawer, labelled in the page's language (DEC-142).
+        label = FLAG_LABELS[language]
+        flag = f'<svg class="tg-flag" viewBox="0 0 30 24" role="img" aria-label="{label}" focusable="false">'
+        assert html.count(flag) == 2, relative
+        assert html.count(f"<title>{label}</title>") == 2, relative
+        assert "@media (prefers-reduced-motion: reduce)" in html, relative
     for language in LANGUAGES:
         built = output / language
         assert sorted(page.relative_to(built).as_posix() for page in built_pages(built)) == hand_written
