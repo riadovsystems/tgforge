@@ -2,7 +2,7 @@
 
 На верхньому рівні лише `Bot`, `AsyncBot`, `InputFile` і версія; усе інше — у `tgforge.types`, `tgforge.errors`,
 `tgforge.enums`, `tgforge.updates`, `tgforge.router`, `tgforge.webhook`, `tgforge.context` (`Context`),
-`tgforge.state` (сховища й дескриптори `bot.state(...)`), `tgforge.state.redis` (з extra `redis`),
+`tgforge.state` (сховища й об'єкти `bot.state(...)`), `tgforge.state.redis` (з extra `redis`),
 `tgforge.utils.html`, `tgforge.utils.keyboards`, `tgforge.utils.broadcast` (`BroadcastReport`) і `tgforge.testing`
 (`MockBot`, `AsyncMockBot`). Метод, якого tgforge ще не знає, — це один виклик: `bot.call("newMethod", chat_id=CHAT_ID)`
 повертає звичайний декодований JSON.

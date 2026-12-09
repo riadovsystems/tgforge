@@ -5555,8 +5555,8 @@ anchor is the English one (`## Маршрутизатори { #routers }`). Ukra
 - update → оновлення (update kind → тип оновлення); handler → обробник; error handler → обробник помилок;
   filter → фільтр; dispatcher → диспетчер; router → маршрутизатор (`Router` in code); middleware → middleware (Latin,
   masculine: «перший зареєстрований middleware»);
-- shortcut → скорочення; convenience → зручність; context → контекст; state → стан; storage → сховище;
-  lock → блокування; worker → воркер (`workers=` in code); background work → фонові задачі;
+- shortcut → метод-скорочення at its first mention on a page, скорочення after; convenience → зручність; context → контекст; state → стан; storage → сховище;
+  lock → блокування; worker → воркер (`workers=` in code); background work → фонова робота (задача only for an asyncio task or a job);
 - long polling → long polling (Latin, also a heading; "polling" alone where English says it); webhook → вебхук;
   callback query → callback query (Latin, as in the Bot API); inline query → inline query; inline mode → inline-режим;
   inline keyboard → inline-клавіатура; button → кнопка; keyboard → клавіатура; pagination → пагінація;
