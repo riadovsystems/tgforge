@@ -615,7 +615,7 @@ def test_the_examples_index_lists_every_example() -> None:
     assert len(items) == len(examples(ROOT)) == len(llms_lines)
     for item, example, llms_line in zip(items, examples(ROOT), llms_lines, strict=True):
         page = f"{example.name.removesuffix('.py')}.md"
-        assert item == f"- [`{example.shown}`]({page}): {markdown(example.summary)}"
+        assert item == f"- [`{example.shown}`]({page}): {prose(example.summary)}"
         assert llms_line.endswith(f": {example.summary}")  # the same first line as llms.txt
         assert pages[f"{EXAMPLES_DIR}/{page}"].startswith(f"# `{example.shown}`\n\n{prose(example.docstring)}\n\n")
 
@@ -657,6 +657,7 @@ def test_a_new_example_gets_a_page_and_must_be_listed_in_nav(tmp_path: Path) -> 
         ("index.py", '"""Taken."""\n', "its page examples/index.md is taken"),
         ("fence.py", '"""Fence."""\nX = """\n```\n"""\n', "a fence line in the source"),
         ("no_newline.py", '"""No newline."""', "no final newline"),
+        ("tab.py", '"""Tab."""\nif True:\n\tpass\n', "a tab in the source"),
     ],
 )
 def test_an_example_the_site_cannot_show_fails(tmp_path: Path, name: str, source: str, message: str) -> None:
@@ -670,7 +671,12 @@ def test_an_example_the_site_cannot_show_fails(tmp_path: Path, name: str, source
     ("doc", "converted"),
     [
         ("One line with `code`.", "One line with `code`."),
-        ("Joined\nlines *here*.", "Joined lines \\*here\\*."),
+        ("Joined\nlines *here* and _there_.", "Joined lines *here* and _there_."),
+        ("See [a link](https://example.com).", "See [a link](https://example.com)."),
+        ("At https://example.com/x, or <https://a.b>.", "At <https://example.com/x>, or <https://a.b>."),
+        ("Not `https://in.code` nor ![i](https://i.png).", "Not `https://in.code` nor ![i](https://i.png)."),
+        ("Steps:\n1. first\n2. second\n   more", "Steps:\n1. first\n2. second more"),
+        ("Kinds:\n\n- one\n- two\n  wrapped\n* three", "Kinds:\n\n- one\n- two wrapped\n* three"),
         ("Run it:\n\n    BOT_TOKEN=x python a.py", "Run it:\n\n```text\nBOT_TOKEN=x python a.py\n```"),
         (
             "Flask:\n\n    @app.post('/')\n    def view():\n\n        return ''",

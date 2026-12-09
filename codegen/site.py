@@ -407,8 +407,10 @@ def example_page(example: Example) -> str:
 
 
 def _source_block(path: str, source: str) -> str:
-    """``source`` byte for byte in a ``python`` block; one that would end the block early, or that does not end in a
-    newline, is an error (the page could not hold it as it is)."""
+    """``source`` byte for byte in a ``python`` block; one that would end the block early, holds a tab (the engine
+    expands tabs to spaces) or does not end in a newline is an error (the page could not show it as it is)."""
+    if "\t" in source:
+        raise SiteError(f"{path}: a tab in the source, which the engine turns into spaces; its page cannot show it")
     if not source.endswith("\n") or any(_FENCE.match(line) for line in source.split("\n")):
         raise SiteError(f"{path}: a fence line in the source, or no final newline; its page cannot show it as it is")
     return f"```python\n{source}```"
@@ -437,7 +439,7 @@ def example_pages(root: Path) -> dict[str, str]:
         "Complete bots, each a script you run with your bot's token and each tested in CI with `MockBot`. Their "
         f"sources are in [`{EXAMPLES}/`]({REPOSITORY}/tree/main/{EXAMPLES}) on GitHub.",
         "\n".join(
-            f"- [`{example.shown}`]({posixpath.basename(example_page(example))}): {markdown(example.summary)}"
+            f"- [`{example.shown}`]({posixpath.basename(example_page(example))}): {prose(example.summary)}"
             for example in found
         ),
     ]

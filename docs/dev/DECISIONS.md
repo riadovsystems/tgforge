@@ -5274,14 +5274,19 @@ index and the `Examples` list of `llms.txt` show the same examples with the same
 `` [`examples/echo.py`](…blob…) on GitHub: `` and the source; for a directory a line linking its tree, then a
 `` ## `main.py` `` section per file with its link and source. The source is the file's text exactly, in a ```` ```python ````
 block (no ruff, no dedent); a source with a line Python-Markdown would read as a fence (`` ``` `` or `~~~` at a line
-start, which would end the block early) or without a final newline is an error of the step, as is an example whose
-page is taken (`index.py`, or `echo.py` beside a directory `echo/`), rather than a page that silently differs. The
-docstrings of the examples are Markdown, not reST (an indented block after a plain `:` paragraph is a command line or
-a Flask snippet), so `markdown` would join their code into a paragraph; they go through `codegen.rest.prose`: an
-indented block is a fenced block (`python` when it parses, else `text`, the rule of `::` blocks) and every other
-paragraph goes through `markdown` (escaping, URLs). `mkdocs.yml` lists them under "Examples" after "Guide for
+start, which would end the block early), with a tab (the engine expands tabs to spaces, so the page would not show it
+byte for byte) or without a final newline is an error of the step, as is an example whose page is taken (`index.py`,
+or `echo.py` beside a directory `echo/`), rather than a page that silently differs. The docstrings of the examples
+are Markdown, not reST (an indented block after a plain `:` paragraph is a command line or a Flask snippet), so
+`markdown` would join their code into a paragraph and escape their Markdown; they go through `codegen.rest.prose`,
+which leaves them as written: an indented block is a fenced block (`python` when it parses, else `text`, the rule of
+`::` blocks); in every other paragraph the lines are joined, each list item (`- `, `* `, `+ `, `1. `) kept on a line
+of its own, links, emphasis and code spans untouched, nothing escaped, and a bare URL outside them becomes `<url>`.
+The index shows each first line the same way. `mkdocs.yml` lists them under "Examples" after "Guide for
 agents", the index first, each by its shown name; a new example's page fails the `nav` check until it is listed. Links
-to the source files stay on GitHub (later items move only the docs links to the site). Under the engine a page
+to the source files stay on GitHub (later items move only the docs links to the site) and point to `main`: the pages
+are generated, committed and checked for freshness, so the ref a deploy builds from cannot be written into them at
+generation time. Under the engine a page
 `examples/index.md` is served as `examples/index.html` (not `examples/index/index.html`), which the engine anchor test
 now knows.
 

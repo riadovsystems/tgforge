@@ -5,7 +5,7 @@ The docstrings of tgforge are reST-flavoured plain text: double-backquoted liter
 blocks after a paragraph ending in ``::`` (``Example::``), bare URLs, and DEC references for the maintainers.
 :func:`markdown` turns a whole docstring into Markdown blocks (``first_sentence=True``: only the first sentence of
 its first paragraph, on one line, what ``llms-full.txt`` shows). :func:`prose` converts the docstrings of the
-examples, written as Markdown reads them (an indented block is code).
+examples, which are Markdown: left as written, an indented block as code.
 """
 
 from __future__ import annotations
@@ -170,10 +170,32 @@ def markdown(
     return "\n\n".join(blocks)
 
 
+_MARKDOWN_ITEM = re.compile(r"^(?:[-*+]|\d+[.)]) ")
+_KEPT_OR_URL = re.compile(
+    r"(?P<kept>(`+).+?(?<!`)\2(?!`)|!?\[[^\]]*\]\([^)]*\)|<[^>\s]+>)"
+    r"|(?P<url>https?://[^\s<>`]+[^\s<>`.,;:!?)'\"])"
+)
+
+
+def _markdown_paragraph(lines: list[str]) -> str:
+    """A Markdown paragraph of an example's docstring as written: its lines joined, but every list item (``- ``,
+    ``* ``, ``+ ``, ``1. ``) on a line of its own, and bare URLs (outside code spans, links and ``<…>``) as
+    ``<url>``."""
+    joined: list[str] = []
+    for line in lines:
+        if joined and not _MARKDOWN_ITEM.match(line.lstrip()):
+            joined[-1] += " " + line.strip()
+        else:
+            joined.append(line.rstrip())
+    text = "\n".join(joined)
+    return _KEPT_OR_URL.sub(lambda match: match["kept"] or f"<{match['url']}>", text)
+
+
 def prose(doc: str) -> str:
-    """An example's module docstring as Markdown (DEC-139): the examples write it as Markdown reads it, so an indented
-    block after a blank line is code (a fenced block, ``python`` when it parses, else ``text``, as after ``::``) and
-    the rest is paragraphs, each converted by :func:`markdown`."""
+    """An example's module docstring as Markdown (DEC-139). The examples write it in Markdown, so it is left as written
+    (links, emphasis, lists and code spans kept, nothing escaped): a paragraph's lines are joined (list items stay on
+    their own lines), a bare URL becomes ``<url>``, and an indented block after a blank line is a fenced block
+    (``python`` when it parses, else ``text``, as after ``::``)."""
     lines = doc.strip("\n").splitlines()
     blocks: list[str] = []
     index = 0
@@ -191,5 +213,5 @@ def prose(doc: str) -> str:
             while index < len(lines) and lines[index].strip():
                 block.append(lines[index])
                 index += 1
-            blocks.append(markdown("\n".join(block)))
+            blocks.append(_markdown_paragraph(block))
     return "\n\n".join(blocks)
