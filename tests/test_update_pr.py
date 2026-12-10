@@ -347,3 +347,26 @@ def test_git_a_branch_with_another_authors_commit_is_left_alone(tmp_path: Path, 
     assert git(origin, "rev-parse", f"refs/heads/{update_pr.BRANCH}") == previous
     assert runner.commands(("git", "push")) == []
     assert runner.gh() == [("gh", "pr", "comment", "7", "--body-file", "-")]
+
+
+def test_git_a_shallow_checkout_after_main_advanced_still_sees_a_bot_only_branch(
+    tmp_path: Path, repos: tuple[Path, Path]
+) -> None:
+    origin, _ = repos
+    push_branch(tmp_path, origin, update_pr.BOT_EMAIL)  # the bot's branch on the old main
+    work = tmp_path / "advance"
+    git(tmp_path, "clone", "--quiet", str(origin), str(work))
+    (work / "README.md").write_text("a human commit on main\n")
+    git(work, "add", "-A")
+    git(work, "commit", "--quiet", "-m", "human")
+    git(work, "push", "--quiet", "origin", "main")
+    checkout = tmp_path / "shallow"  # actions/checkout's default fetch-depth 1
+    git(tmp_path, "clone", "--quiet", "--depth", "1", origin.as_uri(), str(checkout))
+    assert git(checkout, "rev-parse", "--is-shallow-repository") == "true"
+    (checkout / "spec.json").write_text("new\n")
+    runner = GitRunner(checkout, pr=7)
+    run("changed", runner)
+    branch = f"refs/heads/{update_pr.BRANCH}"
+    assert git(origin, "log", "--format=%s", branch).splitlines() == [TITLE, "human", "initial"]
+    assert runner.commands(("gh", "pr", "edit"))
+    assert not runner.commands(("gh", "pr", "comment"))

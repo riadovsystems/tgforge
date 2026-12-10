@@ -129,6 +129,9 @@ def _foreign_commits(job: Job, base: str) -> tuple[str | None, bool]:
     listed = job.call("git", "ls-remote", "--heads", "origin", f"refs/heads/{BRANCH}").split()
     if not listed:
         return None, False
+    # In a shallow clone ``base`` has no parents, so ``base..head`` would list old commits of main as the branch's.
+    if job.call("git", "rev-parse", "--is-shallow-repository").strip() == "true":
+        job.call("git", "fetch", "--unshallow", "--no-tags", "--quiet", "origin")
     job.call("git", "fetch", "--no-tags", "--quiet", "origin", f"refs/heads/{BRANCH}")
     head = job.call("git", "rev-parse", "FETCH_HEAD").strip()
     authors = job.call("git", "log", "--format=%ae", f"{base}..{head}").split()

@@ -5836,7 +5836,9 @@ checkout, e.g. `$RUNNER_TEMP`), one commit with author and committer `github-act
 the body's title line. The remote branch is read with `git ls-remote` and fetched; "the bot's" means every commit
 of `main..branch` has the bot's author e-mail. The push is `--force-with-lease` on the commit just inspected (empty
 when the branch was absent), so a push by someone else between the check and the push fails the run instead of being
-overwritten. With someone else's commit and an open PR: one PR comment, nothing pushed, the PR untouched. With
+overwritten. In a shallow clone (`actions/checkout` defaults to `fetch-depth: 1`) `main..branch` would
+list old commits of `main` once `main` moved on, so the script runs `git fetch --unshallow` first when
+`git rev-parse --is-shallow-repository` says `true` (review round 1); the workflow should use `fetch-depth: 0` anyway. With someone else's commit and an open PR: one PR comment, nothing pushed, the PR untouched. With
 someone else's commit and **no** open PR, the branch is overwritten: nobody is working on it (a closed PR keeps its
 commits under `refs/pull/N/head`), and refusing would block every later run. The PR title is the body's first line,
 its body the rest with `<!-- checks -->` replaced by one `` - `name`: result `` line per `--check` (in the given
