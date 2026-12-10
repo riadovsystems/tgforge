@@ -256,10 +256,20 @@ def test_return_errors(description: str, message: str) -> None:
             "parameter 'a' of 'doIt'",
         ),
         (
-            _h(4, "doIt") + "<p>Returns True on success.</p>" + _h(4, "doIt") + "<p>Returns True on success.</p>",
+            _h(4, "doIt")
+            + "<p>Returns True on success. Requires no parameters.</p>"
+            + _h(4, "doIt")
+            + "<p>Returns True on success. Requires no parameters.</p>",
             r"methods documented more than once: \['doIt'\]",
         ),
-        (_h(4, "doIt") + "<p>Does it.</p>", "no known return-type sentence in method 'doIt'"),
+        (
+            _h(4, "doIt") + "<p>Does it. Requires no parameters.</p>",
+            "no known return-type sentence in method 'doIt'",
+        ),
+        (
+            _h(4, "doIt") + "<p>Returns True on success.</p>",
+            "method 'doIt' has no parameter table and no 'Requires no parameters' sentence",
+        ),
     ],
 )
 def test_method_errors(body: str, message: str) -> None:
@@ -268,7 +278,7 @@ def test_method_errors(body: str, message: str) -> None:
 
 
 def test_return_type_must_be_documented_when_types_are_known() -> None:
-    body = _h(4, "getThing") + "<p>Returns a Thing object.</p>"
+    body = _h(4, "getThing") + "<p>Returns a Thing object. Requires no parameters.</p>"
     assert _methods(body)[0].returns == TypeName(name="Thing")
     with pytest.raises(DocsParseError, match=r"method 'getThing' returns undocumented types \['Thing'\]"):
         _methods(body, known_types={"Message"})

@@ -65,6 +65,12 @@ _OPTIONAL = re.compile(r"Optional\.\s*")
 _TYPE_TABLE_HEADER = ["Field", "Type", "Description"]
 _METHOD_TABLE_HEADER = ["Parameter", "Type", "Required", "Description"]
 _REQUIRED = {"Yes": True, "Optional": False}
+_NO_PARAMETERS = "Requires no parameters"
+"""The sentence of a method without a parameter table (``getMe``); a table-less method without it is a layout change."""
+_NO_FIELDS = re.compile(r"\bholds no information\b", re.IGNORECASE)
+"""The phrase of a type without fields (``ForumTopicClosed``, ``CallbackGame``)."""
+_FIELDLESS_TYPES = frozenset({"InputFile"})
+"""Types without a field table or the phrase: ``InputFile`` is the file upload itself."""
 
 # Return-type sentences (DEC-010). A pattern must match a whole sentence; its ``type`` group (and ``other`` for the
 # "Message, otherwise True" form) is a type expression handed to ``parse_type``.
@@ -303,7 +309,9 @@ def _description(blocks: list[Element]) -> str:
 
 def parse_type_section(section: Section) -> TypeDef:
     """A :class:`TypeDef` from a type section: fields from its ``Field/Type/Description`` table, or ``members``
-    from a list of links when the type is abstract (``ChatMember``), or neither (``InputFile``, ``CallbackGame``).
+    from a list of links when the type is abstract (``ChatMember``), or neither (``InputFile``, ``CallbackGame``):
+    then the description must say it "holds no information" (or the type is ``InputFile``), else a missing table is
+    a layout change and raises :class:`DocsParseError`.
     """
     tables = [block for block in section.blocks if block.tag == "table"]
     member_lists = [(block, names) for block in section.blocks if (names := _members(block)) is not None]
@@ -325,6 +333,10 @@ def parse_type_section(section: Section) -> TypeDef:
     elif member_lists:
         skip, members = member_lists[0]
     description = _description([block for block in section.blocks if block is not skip])
+    if not tables and not member_lists and section.title not in _FIELDLESS_TYPES and not _NO_FIELDS.search(description):
+        raise DocsParseError(
+            f"type {section.title!r} has no field table, no list of subtypes and no 'holds no information' sentence"
+        )
     return TypeDef(name=section.title, description=description, fields=fields, members=members)
 
 
@@ -436,7 +448,8 @@ def _parameter(cells: list[Element], section: Section) -> Field:
 
 def parse_method_section(section: Section) -> Method:
     """A :class:`Method` from a method section: parameters from its ``Parameter/Type/Required/Description`` table
-    (none when there is no table, e.g. ``getMe``) and the return type from the description prose.
+    (none when there is no table and the text says "Requires no parameters", e.g. ``getMe``; a table-less method
+    without that sentence raises :class:`DocsParseError`) and the return type from the description prose.
     """
     tables = [block for block in section.blocks if block.tag == "table"]
     if len(tables) > 1:
@@ -448,6 +461,8 @@ def parse_method_section(section: Section) -> Method:
             raise DocsParseError(f"method {section.title!r} has table header {header}, expected {_METHOD_TABLE_HEADER}")
         parameters = tuple(_parameter(row, section) for row in rows)
     description = _description([block for block in section.blocks if block.tag != "table"])
+    if not tables and _NO_PARAMETERS not in description:
+        raise DocsParseError(f"method {section.title!r} has no parameter table and no {_NO_PARAMETERS!r} sentence")
     returns = parse_returns(description, section.title)
     return Method(name=section.title, description=description, parameters=parameters, returns=returns)
 

@@ -5810,6 +5810,12 @@ the workflow goes on to `scripts/update_pr.py`; only a failed fetch (`OSError`, 
 still opened, as a draft, and the failure is fixed on its branch (DEC-143). The tests' network guard (`no_network`
 in `tests/conftest.py`) also refuses `urllib.request.urlopen`, the one network call of `codegen`.
 
+**Missing tables fail the parser** (review round 1). A page with its tables gone used to parse into a spec with
+no parameters and fields, so the job reported `changed` with thousands of "removed" lines. Now a method section
+without a parameter table must say "Requires no parameters" (all 9 such methods do), and a type section with neither
+a field table nor a list of subtypes must say it "holds no information" (9 types) or be `InputFile`; anything else
+raises `DocsParseError`, so the outcome is `parser-failed`.
+
 **Reason.** The workflow needs the outcome to pick the next step, and a codegen failure is one more check to show in
 the draft PR, not a reason to drop the update. A fetch failure is the only case with nothing to report.
 

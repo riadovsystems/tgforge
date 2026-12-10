@@ -3,6 +3,7 @@ touches, with the recorded docs page and an injected codegen run; never the netw
 
 from __future__ import annotations
 
+import re
 import shutil
 from pathlib import Path
 
@@ -120,6 +121,19 @@ def test_a_page_without_content_is_parser_failed(
     assert _snapshot(root) == before
     assert codegen.calls == 0
     assert "no <div id='dev_page_content'> on the page" in body.read_text(encoding="utf-8")
+    assert capsys.readouterr().out == f"outcome=parser-failed\nversion={VERSION}\ncodegen=skipped\n"
+
+
+def test_a_page_without_tables_is_parser_failed(root: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    before = _snapshot(root)
+    html = re.sub(r"<table\b.*?</table>", "", PAGE.read_bytes().decode(), flags=re.DOTALL).encode()
+    assert b"<table" not in html
+    codegen = Codegen()
+    code, body = _run(root, tmp_path, html, codegen)
+    assert code == 0
+    assert _snapshot(root) == before
+    assert codegen.calls == 0
+    assert "has no field table, no list of subtypes" in body.read_text(encoding="utf-8")
     assert capsys.readouterr().out == f"outcome=parser-failed\nversion={VERSION}\ncodegen=skipped\n"
 
 

@@ -244,26 +244,28 @@ def test_abstract_type() -> None:
         + "<p>It can be one of</p>"
         + '<ul>\n<li><a href="#circle">Circle</a></li>\n<li><a href="#square">Square</a></li>\n</ul>'
         + _h(4, "Circle")
-        + "<p>A circle.</p>"
+        + "<p>A circle. Holds no information.</p>"
         + _h(4, "Square")
-        + "<p>A square.</p>"
+        + "<p>A square. Holds no information.</p>"
     )
     assert types[0] == TypeDef(name="Shape", description="It can be one of", members=("Circle", "Square"))
 
 
 def test_list_that_is_not_a_union_stays_in_description() -> None:
-    (type_def,) = _types(_h(4, "Note") + "<p>Rules:</p><ul><li>one <em>thing</em></li><li>another</li></ul>")
+    (type_def,) = _types(
+        _h(4, "Note") + "<p>Rules:</p><ul><li>one <em>thing</em></li><li>another</li></ul><p>Holds no information.</p>"
+    )
     assert type_def.members == ()
-    assert type_def.description == "Rules:\n\n- one thing\n- another"
+    assert type_def.description == "Rules:\n\n- one thing\n- another\n\nHolds no information."
 
 
 def test_emoji_images_keep_alt_other_images_dropped() -> None:
     (type_def,) = _types(
         _h(4, "Dice")
-        + '<p>Shows <img class="emoji" src="x.png" alt="\U0001f3b2"/> dice.</p>'
+        + '<p>Shows <img class="emoji" src="x.png" alt="\U0001f3b2"/> dice. Holds no information.</p>'
         + '<div class="blog_image_wrap"><a href="#"><img src="y.png" alt="TITLE"/></a></div>'
     )
-    assert type_def.description == "Shows \U0001f3b2 dice."
+    assert type_def.description == "Shows \U0001f3b2 dice. Holds no information."
 
 
 @pytest.mark.parametrize(
@@ -273,7 +275,11 @@ def test_emoji_images_keep_alt_other_images_dropped() -> None:
         (_h(4, "Bad") + _table(("x", "Integer", "X")) + _table(("y", "Integer", "Y")), "2 tables"),
         (_h(4, "Bad") + _table(("x", "integer", "X")), "field 'x' of 'Bad'"),
         (_h(4, "Bad") + '<ul><li><a href="#gone">Gone</a></li></ul>', "undocumented subtypes"),
-        (_h(4, "Twice") + "<p>One.</p>" + _h(4, "Twice") + "<p>Two.</p>", "more than once"),
+        (
+            _h(4, "Twice") + "<p>Holds no information.</p>" + _h(4, "Twice") + "<p>Holds no information.</p>",
+            "more than once",
+        ),
+        (_h(4, "Bad") + "<p>A thing.</p>", "type 'Bad' has no field table, no list of subtypes"),
         (
             _h(4, "Bad")
             + "<table><thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>"
