@@ -5789,3 +5789,29 @@ wrong version or an empty release fail before a tag, not on PyPI.
 **Rejected.** A TOML parser/writer for `pyproject.toml` (loses comments and layout); "Keep a Changelog" brackets and
 link references (more format for no reader gain); `release` choosing the next version itself (the maintainer types
 it, the tool checks it).
+
+## DEC-146. `codegen.update`: three outcomes exit 0, a fetch failure exits 1, the codegen result is an output — `active`
+
+`python -m codegen.update [--html FILE] [--body FILE]` (DEC-143) is the local part of the daily job. The page is
+fetched by `codegen.fetch_docs.fetch` into a temporary file (or `--html` is read) and given to
+`codegen.parser.render_spec`. A `DocsParseError` (or a page that is not UTF-8) is `parser-failed`: the body file gets
+the error in a `text` code block, the repository is not touched. Byte-equal spec → `unchanged`: nothing is written, the
+body file neither. Otherwise `changed`, in this order: the page to `tests/fixtures/bot_api.html`, the spec to
+`spec/bot_api.json`, the injected codegen run (`python -m codegen`), then `### Bot API changes`, a blank line and the
+DEC-144 text added with `add_unreleased`. The body is `Bot API X.Y: <n> change(s)`, a blank line, that block byte for
+byte, then `### Checks` and the placeholder line `<!-- checks -->`, which `scripts/update_pr.py` replaces with each
+check's result. `<n>` counts the `- ` lines plus each name on the `Descriptions changed:` line, so a docs-only
+revision does not say "0 changes".
+
+`outcome`, `version` (the new spec's, else the committed one) and `codegen` (`success` / `failure` / `skipped`) are
+appended to `$GITHUB_OUTPUT` when it is set, else printed as the same `key=value` lines. The three outcomes exit 0, so
+the workflow goes on to `scripts/update_pr.py`; only a failed fetch (`OSError`, `http.client.HTTPException`) prints
+`error: ...` and exits 1, failing the scheduled run (GitHub notifies). A failing codegen run is not fatal: the PR is
+still opened, as a draft, and the failure is fixed on its branch (DEC-143). The tests' network guard (`no_network`
+in `tests/conftest.py`) also refuses `urllib.request.urlopen`, the one network call of `codegen`.
+
+**Reason.** The workflow needs the outcome to pick the next step, and a codegen failure is one more check to show in
+the draft PR, not a reason to drop the update. A fetch failure is the only case with nothing to report.
+
+**Rejected.** A non-zero exit for `parser-failed` (the issue step would then need `if: failure()` and could not tell
+it from a network failure); aborting on a failing codegen (no PR, no record of the change).

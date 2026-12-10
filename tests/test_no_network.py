@@ -14,7 +14,8 @@ SRC = Path(__file__).parent.parent / "src"
 
 def test_a_swallowed_network_attempt_fails_the_test(pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch) -> None:
     # the inner session runs elsewhere: a relative PYTHONPATH=src (the oldest-Python run) must still find tgforge
-    monkeypatch.setenv("PYTHONPATH", os.pathsep.join(filter(None, [str(SRC), os.environ.get("PYTHONPATH")])))
+    path = [str(SRC), str(SRC.parent), os.environ.get("PYTHONPATH")]  # tgforge and codegen
+    monkeypatch.setenv("PYTHONPATH", os.pathsep.join(filter(None, path)))
     pytester.makeconftest(CONFTEST)
     pytester.makepyfile(
         test_inner="""
@@ -28,11 +29,20 @@ def test_a_swallowed_network_attempt_fails_the_test(pytester: pytest.Pytester, m
                 except Exception:
                     pass  # what library code catching Exception does
 
+        def test_swallowed_urlopen():
+            from codegen.fetch_docs import fetch
+
+            try:
+                fetch()
+            except Exception:
+                pass
+
         def test_offline():
             assert True
         """
     )
     result = pytester.runpytest_subprocess("-p", "no:cacheprovider")
-    result.assert_outcomes(passed=2, errors=1)
+    result.assert_outcomes(passed=3, errors=2)
     result.stdout.fnmatch_lines(["*the test tried to reach the network: POST getMe*"])
+    result.stdout.fnmatch_lines(["*the test tried to reach the network: urlopen core.telegram.org*"])
     result.stdout.no_fnmatch_line("*AAH-secret-token*")

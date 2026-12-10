@@ -998,7 +998,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `Unreleased`; `notes` on fixture files (section body exact, missing section, wrong `X.Y`); `release` on a copy of
     `pyproject.toml` and a fixture changelog (`10.5.0` first, then `10.5.1`, `10.6.0` after a spec bump, `10.5.2`
     with an empty `Unreleased` refused, a skipped `Z` refused); the sdist list test of `tests/test_site.py` updated.
-  - [ ] Local update step (DEC-143): `codegen/update.py`, `python -m codegen.update [--html FILE] [--body FILE]`, the
+  - [x] Local update step (DEC-143, DEC-146): `codegen/update.py`, `python -m codegen.update [--html FILE] [--body FILE]`, the
     whole local part of the daily job: fetch the docs page with `codegen.fetch_docs` to a temporary file (or take
     `--html`), parse it with `codegen.parser`; a `DocsParseError` → outcome `parser-failed`, the error written to the
     body file, nothing in the repository changed; a spec equal to `spec/bot_api.json` byte for byte → `unchanged`,

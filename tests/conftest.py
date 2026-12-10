@@ -12,6 +12,8 @@ import os
 import subprocess
 import sys
 import textwrap
+import urllib.parse
+import urllib.request
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from email.message import EmailMessage
@@ -175,8 +177,9 @@ def run_pyright(*paths: Path) -> subprocess.CompletedProcess[str]:
 @pytest.fixture(autouse=True)
 def no_network(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[str]]:
     """Tests never touch the network: a request sent by a real ``httpx`` transport (a bot made without
-    ``transport=`` / ``client=``) raises, and the test fails after it even when library code caught that error (the
-    auto-answer of DEC-087 logs it, polling retries it). Only the method name is kept: the URL holds the token."""
+    ``transport=`` / ``client=``) or by ``urllib.request.urlopen`` (``codegen.fetch_docs``) raises, and the test fails
+    after it even when the code caught that error (the auto-answer of DEC-087 logs it, polling retries it). Only the
+    method name (or the host) is kept: the URL holds the token."""
     attempts: list[str] = []
 
     def refuse(self: Any, request: httpx.Request) -> httpx.Response:
@@ -188,6 +191,13 @@ def no_network(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[str]]:
         refuse(self, request)
         raise AssertionError  # unreachable
 
+    def refuse_urlopen(url: str | urllib.request.Request, *args: Any, **kwargs: Any) -> Any:
+        full = url.full_url if isinstance(url, urllib.request.Request) else url
+        attempt = f"urlopen {urllib.parse.urlsplit(full).hostname}"
+        attempts.append(attempt)
+        raise RuntimeError(f"a test sent {attempt} to the network")
+
+    monkeypatch.setattr(urllib.request, "urlopen", refuse_urlopen)
     monkeypatch.setattr(httpx.HTTPTransport, "handle_request", refuse)
     monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", async_refuse)
     yield attempts
