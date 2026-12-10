@@ -46,3 +46,5 @@ the package and printed by `python -m tgforge agents` (DEC-117).
 - English everywhere in the repository (DEC-004), except `docs/i18n/`, the one place not in English (with the
   translated labels of the language configs and of the flag in `docs/overrides/`; DEC-142).
 - Never publish releases or push tags; releases are made by the maintainer.
+- The daily Bot API update PR, the parser issue and the release steps: `docs/dev/UPDATING.md` (DEC-143), whose gates
+  are the maintainer's OK.

@@ -1052,7 +1052,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     dist/*`. Verified by `tests/test_workflows.py`: the job order `build` → `publish` → `github-release`, each job's
     permissions, the `notes` command matching the CLI of `codegen.changelog`, the tag never inside `${{ }}` in `run:`,
     and the pinned `uses:`.
-  - [ ] Maintainer runbook `docs/dev/UPDATING.md` (DEC-143): what the daily job does and its outcomes; the one-time
+  - [x] Maintainer runbook `docs/dev/UPDATING.md` (DEC-143): what the daily job does and its outcomes; the one-time
     GitHub setting ("Allow GitHub Actions to create and approve pull requests"; default workflow permissions stay
     read); keeping the schedule alive: GitHub disables scheduled workflows in a public repository after 60 days
     without activity (how it shows: the job's last run in the Actions tab and GitHub's notice e-mail; re-enable with
