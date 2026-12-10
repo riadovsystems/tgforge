@@ -36,7 +36,8 @@ the package and printed by `python -m tgforge agents` (DEC-117).
   config; `python -m codegen` fails while one is missing. Only a regenerated `<!-- generated -->` block never needs a
   translation update.
 - The site is deployed by the maintainer only, by hand on his VPS with `scripts/deploy_site.py` (`docs/dev/DEPLOY.md`,
-  DEC-138). Agents may change and test the script offline, never run it against the VPS, and never deploy.
+  DEC-138). Agents may change and test the script offline, never run it against the VPS, and never deploy, except the
+  post-release deploy in `docs/dev/UPDATING.md` after the maintainer's explicit OK for that release (DEC-143).
 - Public names follow the Bot API docs in snake_case (ROADMAP, "API rules"). Do not invent synonyms.
 - Every change comes with tests. Tests never touch the network: use recorded fixtures, `httpx.MockTransport` and
   `MockBot` / `AsyncMockBot` (`tgforge.testing`, DEC-115).
@@ -45,6 +46,7 @@ the package and printed by `python -m tgforge agents` (DEC-117).
 - Mark the item done in `docs/dev/BACKLOG.md`; record non-obvious choices in `docs/dev/DECISIONS.md`.
 - English everywhere in the repository (DEC-004), except `docs/i18n/`, the one place not in English (with the
   translated labels of the language configs and of the flag in `docs/overrides/`; DEC-142).
-- Never publish releases or push tags; releases are made by the maintainer.
+- Never publish releases or push tags; releases are made by the maintainer. The one exception: in the
+  `docs/dev/UPDATING.md` review session the release tag is pushed only after the maintainer's explicit OK (DEC-143).
 - The daily Bot API update PR, the parser issue and the release steps: `docs/dev/UPDATING.md` (DEC-143), whose gates
   are the maintainer's OK.

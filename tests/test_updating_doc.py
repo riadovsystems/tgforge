@@ -145,4 +145,8 @@ def test_who_does_what_table() -> None:
 
 def test_agents_md_points_here() -> None:
     agents = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
-    assert sum("docs/dev/UPDATING.md" in line for line in agents.splitlines()) == 1
+    pointers = [line for line in agents.splitlines() if "docs/dev/UPDATING.md" in line]
+    # The pointer line and the two exceptions it allows (the post-release deploy and the tag, DEC-143).
+    assert len(pointers) == 3
+    assert any("deploy" in line for line in pointers)
+    assert any("tag is pushed" in line for line in pointers)

@@ -90,7 +90,7 @@ docker run --rm \
   sh -c 'git config --global --add safe.directory /src && python scripts/deploy_site.py --root /site ARGS'
 ```
 
-with `ARGS` left out (the last line ends `--root /site'`). Agents never deploy on their own (`AGENTS.md`); in the
+with `ARGS` left out (the last line ends `--root /site'`). Agents never deploy without that OK (`AGENTS.md`); in the
 review session Claude runs this only when the maintainer has said so for this release.
 
 ## The prompt for the auto PR
