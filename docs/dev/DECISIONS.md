@@ -5746,8 +5746,9 @@ a keep-alive commit by the job (noise in the history, and it needs pushes to `ma
   line under `## Unreleased`, now a rule of the root `AGENTS.md`.
 - The site follows releases, not `main`: after `v10.5.0` every deploy is the no-`ARGS` one of the newest tag
   (`docs/dev/DEPLOY.md`, "Deploys"); `--ref main` stays for a docs fix between releases.
-- Not verified offline, and the maintainer's: the repository setting "Allow GitHub Actions to create and approve pull
-  requests", the first scheduled run on GitHub, and the first release. At closure `10.5.0` is prepared on `main`
+- The repository setting "Allow GitHub Actions to create and approve pull requests" was enabled before the closure
+  (2026-12-10, checked with `gh api repos/riadovsystems/tgforge/actions/permissions/workflow`). Not verified offline,
+  and the maintainer's: the first scheduled run on GitHub and the first release. At closure `10.5.0` is prepared on `main`
   (version, `CHANGELOG.md`, `uv.lock`, a clean `twine check --strict`), not tagged and not on PyPI; the steps are
   "First release" in `docs/dev/UPDATING.md`.
 

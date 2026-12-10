@@ -1101,7 +1101,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     runner on those outputs. The maintainer's steps (the GitHub setting, the first release checklist) listed in the
     final report, not done. Verified by the tests, CI, and `git status` clean after `python -m codegen`.
     → Done 2026-12-10 (`tests/test_update_end_to_end.py`, DEC-143 findings). The first release `10.5.0` is prepared
-    on `main`, not tagged or published: that and the GitHub setting are the maintainer's ("First release" in
+    on `main`, not tagged or published: that is the maintainer's (the GitHub setting is already enabled) ("First release" in
     `docs/dev/UPDATING.md`).
 - [ ] Stage 11 — pilot bot.
   - [ ] Split stage 11 into items: read ROADMAP, DECISIONS and the code of the previous stages; replace this
