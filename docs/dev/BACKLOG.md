@@ -1025,7 +1025,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     fake runner recording the calls (new PR, existing PR edited, draft on a failed check, issue created / commented /
     closed, nothing done on `unchanged` without an issue) and with a temporary bare repo as `origin` (a bot-only
     branch force-pushed; a branch with a commit by another author left alone and only commented on).
-  - [ ] The daily workflow and pinned actions (DEC-143): `.github/workflows/update.yml`, `on: schedule` (daily, an
+  - [x] The daily workflow and pinned actions (DEC-143, DEC-148): `.github/workflows/update.yml`, `on: schedule` (daily, an
     off-the-hour minute) and `workflow_dispatch` only; `if: github.repository == 'riadovsystems/tgforge'`;
     top-level `permissions: {}`, the one job `contents: write`, `pull-requests: write`, `issues: write`,
     `actions: write`; a `concurrency` group, not cancelling; `GH_TOKEN: ${{ github.token }}`, no other secret. Steps: checkout,

@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  # The daily update job (update.yml) dispatches this workflow on its branch: a PR opened with the default token
+  # starts no pull_request run (DEC-143).
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -12,8 +15,8 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv run --group dev ruff check .
       - run: uv run --group dev ruff format --check .
       - name: Derived files are up to date (python -m codegen, DEC-120)
@@ -26,8 +29,8 @@ jobs:
   typecheck:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.11"
       - name: pyright strict over src/, examples/, scripts/, tests/typecheck/ and the stage 8 end-to-end test (DEC-116, DEC-124, DEC-131, DEC-135, DEC-138)
@@ -42,8 +45,8 @@ jobs:
       matrix:
         python: ["3.11", "3.12", "3.13", "3.14", "3.15"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: ${{ matrix.python }}
       - run: uv run --group dev pytest -q
@@ -51,8 +54,8 @@ jobs:
   docs:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.13"
       - name: Strict build of the docs site in every language into build/site/, nothing leaves the runner (DEC-137, DEC-139, DEC-142)

@@ -1125,8 +1125,8 @@ def test_ci_builds_the_site_and_publishes_nothing() -> None:
     assert "--group docs" not in "\n".join(
         step.get("run", "") for name, job in workflow["jobs"].items() if name != "docs" for step in job["steps"]
     )
-    actions = [step["uses"] for step in docs["steps"] if "uses" in step]
-    assert actions == ["actions/checkout@v4", "astral-sh/setup-uv@v6"]
+    actions = [step["uses"].split("@")[0] for step in docs["steps"] if "uses" in step]  # pinned: test_workflows.py
+    assert actions == ["actions/checkout", "astral-sh/setup-uv"]
     assert workflow["permissions"] == {"contents": "read"}
     assert not re.search(r"deploy|publish|pages", text, re.I)
 

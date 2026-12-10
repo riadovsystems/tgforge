@@ -10,7 +10,8 @@ Run in the repository checkout, on ``main``, with the working tree as ``codegen.
   someone else has committed on the branch of the open PR, the PR only gets a comment that a newer docs change exists
   and nothing is pushed. Then the PR is opened (label :data:`PR_LABEL`, a draft when a check did not succeed) or its
   title, body and draft state are updated. The title is the body file's first line, the body the rest, with the
-  ``<!-- checks -->`` line replaced by one line per ``--check``.
+  ``<!-- checks -->`` line replaced by one line per ``--check``. After a push, :data:`CI_WORKFLOW` is dispatched on
+  the branch (``gh workflow run``), since a PR opened with the default token starts no ``pull_request`` run.
 - ``parser-failed``: one open issue with label :data:`ISSUE_LABEL` is created, or commented with the new error.
 - ``unchanged`` (and ``changed``, a good run too): an open parser issue gets a comment and is closed.
 
@@ -38,6 +39,7 @@ LABELS: dict[str, tuple[str, str]] = {  # name -> (colour, description)
     ISSUE_LABEL: ("d93f0b", "codegen.parser failed on the Bot API docs page (DEC-143)"),
 }
 ISSUE_TITLE = "The Bot API docs parser failed"
+CI_WORKFLOW = "ci.yml"  # dispatched on BRANCH after a push: a PR opened with the default token starts no CI
 BOT_NAME = "github-actions[bot]"
 BOT_EMAIL = "41898282+github-actions[bot]@users.noreply.github.com"
 CHECKS_PLACEHOLDER = "<!-- checks -->"  # codegen.update.BODY_CHECKS (DEC-146)
@@ -190,6 +192,7 @@ def changed(job: Job, body: str, checks: Sequence[tuple[str, str]]) -> bool:
     else:
         job.call("gh", "pr", "edit", str(pr), "--title", title, "--body-file", "-", stdin=text)
         job.call("gh", "pr", "ready", str(pr), *(["--undo"] if draft else []))
+    job.call("gh", "workflow", "run", CI_WORKFLOW, "--ref", BRANCH)
     return True
 
 

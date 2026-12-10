@@ -87,6 +87,7 @@ def run(outcome: str, runner: FakeRunner, body: str | None = BODY, checks: Seque
 
 
 EXPECTED_BODY = f"{BLOCK}\n### Checks\n\n- `codegen`: success\n- `ruff format`: success\n- `pytest`: success\n"
+DISPATCH = ("gh", "workflow", "run", "ci.yml", "--ref", "auto/bot-api-update")
 PR_LABEL_CREATE = (
     "gh",
     "label",
@@ -133,7 +134,7 @@ def test_changed_opens_a_new_pr() -> None:
         ),
     ]
     create = ("gh", "pr", "create", "--base", "main", "--head", "auto/bot-api-update", "--title", TITLE)
-    assert runner.gh() == [PR_LABEL_CREATE, (*create, "--label", "bot-api-update", "--body-file", "-")]
+    assert runner.gh() == [PR_LABEL_CREATE, (*create, "--label", "bot-api-update", "--body-file", "-"), DISPATCH]
     assert runner.stdin_of("gh", "pr", "create") == EXPECTED_BODY
 
 
@@ -154,6 +155,7 @@ def test_changed_edits_the_open_pr_of_a_bot_only_branch() -> None:
     assert runner.gh() == [
         ("gh", "pr", "edit", "7", "--title", TITLE, "--body-file", "-"),
         ("gh", "pr", "ready", "7"),
+        DISPATCH,
     ]
     assert runner.stdin_of("gh", "pr", "edit") == EXPECTED_BODY
 
@@ -161,14 +163,14 @@ def test_changed_edits_the_open_pr_of_a_bot_only_branch() -> None:
 def test_changed_edit_turns_the_open_pr_into_a_draft_on_a_failed_check() -> None:
     runner = FakeRunner(pr=7, remote="abc", authors=[update_pr.BOT_EMAIL])
     run("changed", runner, checks=FAILED)
-    assert runner.gh()[-1] == ("gh", "pr", "ready", "7", "--undo")
+    assert runner.gh()[-2:] == [("gh", "pr", "ready", "7", "--undo"), DISPATCH]
 
 
 def test_changed_only_comments_when_someone_else_committed_on_the_pr_branch() -> None:
     runner = FakeRunner(pr=7, remote="abc", authors=[update_pr.BOT_EMAIL, "someone@example.com"])
     run("changed", runner)
     assert runner.commands(("git", "push")) == []
-    assert runner.gh() == [("gh", "pr", "comment", "7", "--body-file", "-")]
+    assert runner.gh() == [("gh", "pr", "comment", "7", "--body-file", "-")]  # no CI dispatch: nothing was pushed
     comment = str(runner.stdin_of("gh", "pr", "comment"))
     assert TITLE in comment and RUN_URL in comment
 
@@ -179,12 +181,17 @@ def test_changed_overwrites_a_branch_without_an_open_pr() -> None:
     [push] = runner.commands(("git", "push"))
     assert "--force-with-lease=refs/heads/auto/bot-api-update:abc" in push
     assert runner.commands(("gh", "pr", "create"))
+    assert runner.commands(("gh", "workflow")) == [DISPATCH]
 
 
 def test_changed_closes_an_open_parser_issue() -> None:
     runner = FakeRunner(issue=3)
     run("changed", runner)
-    assert runner.gh()[-2:] == [("gh", "issue", "comment", "3", "--body-file", "-"), ("gh", "issue", "close", "3")]
+    assert runner.gh()[-3:] == [
+        DISPATCH,
+        ("gh", "issue", "comment", "3", "--body-file", "-"),
+        ("gh", "issue", "close", "3"),
+    ]
 
 
 def test_parser_failed_creates_the_issue() -> None:
@@ -326,6 +333,7 @@ def test_git_a_new_branch_is_pushed_as_the_bot(repos: tuple[Path, Path]) -> None
     ]
     assert git(origin, "show", f"{branch}:spec.json") == "new"
     assert runner.commands(("gh", "pr", "create"))
+    assert runner.commands(("gh", "workflow")) == [DISPATCH]
 
 
 def test_git_a_bot_only_branch_is_force_pushed(tmp_path: Path, repos: tuple[Path, Path]) -> None:
@@ -347,6 +355,7 @@ def test_git_a_branch_with_another_authors_commit_is_left_alone(tmp_path: Path, 
     assert git(origin, "rev-parse", f"refs/heads/{update_pr.BRANCH}") == previous
     assert runner.commands(("git", "push")) == []
     assert runner.gh() == [("gh", "pr", "comment", "7", "--body-file", "-")]
+    assert runner.commands(("gh", "workflow")) == []
 
 
 def test_git_a_shallow_checkout_after_main_advanced_still_sees_a_bot_only_branch(

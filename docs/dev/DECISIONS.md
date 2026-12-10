@@ -5858,3 +5858,30 @@ following the checks on every push keeps a fixed-then-regenerated PR from stayin
 commit keeps the author: the author is who wrote it); the GitHub REST API through `urllib` (a token in the script, more
 code than `gh`, which the runner has); a new issue per parser failure (noise); keeping someone's commits on a branch
 without an open PR (blocks the job forever).
+
+## DEC-148. `update.yml` and the pins: the newest release of each action, checks as step outcomes — `active`
+
+`.github/workflows/update.yml` (DEC-143) runs daily at 05:37 UTC (off the hour, when GitHub's scheduler is least
+loaded) and on `workflow_dispatch`, one job with Python 3.13 (as the `docs` job of `ci.yml`) and
+`actions/checkout` with `fetch-depth: 0` (DEC-147's branch check). `python -m codegen.update` writes the body to
+`$RUNNER_TEMP/update-body.md`, outside the checkout, so `git add --all` never commits it. The checks (`ruff format
+--check`, pytest, pyright, the site build, the last one the exact `BUILD_COMMAND` of `scripts/deploy_site.py`) run
+only on `changed`, each `continue-on-error`, and their `steps.<id>.outcome` (`success` / `failure`, `skipped` when not
+run) reach `scripts/update_pr.py` through `env:` together with the `codegen` output of DEC-146; the script runs on
+every outcome (`unchanged` closes the parser issue). `ruff check` is not a separate check: the generated code is
+formatted by `python -m codegen` and the hand-written code did not change. After each push the script dispatches
+`ci.yml` on the branch (`gh workflow run ci.yml --ref auto/bot-api-update`, `CI_WORKFLOW`); nothing pushed, nothing
+dispatched.
+
+**The pins** (2026-12-10): every `uses:` of the three workflows is the commit of the newest release tag of its action,
+annotated tags dereferenced, with the tag as a `# vX.Y.Z` comment: `actions/checkout` v7.0.1,
+`astral-sh/setup-uv` v10.4.2, `actions/upload-artifact` v7.0.2, `actions/download-artifact` v8.0.2,
+`pypa/gh-action-pypi-publish` v1.14.3. This moves the floating majors (`@v4`, `@v6`, `@release/v1`) to the current
+ones (node24 runtime; the inputs used, `python-version`, `fetch-depth`, `name`, `path`, are unchanged). An action
+named in several workflows has one pin (`tests/test_workflows.py`). To refresh: read the tag's commit with `gh api
+repos/OWNER/REPO/git/ref/tags/TAG` (and `git/tags/SHA` for an annotated tag) and update the SHA and the comment
+together.
+
+**Rejected.** Floating tags (a moved tag runs new code with `contents: write`); the newest patch of the old majors
+(node20 runtimes, deprecated on GitHub's runners); Dependabot for the pins (a repository setting, and its PRs are one
+more thing for the maintainer; the runbook can name it later).
