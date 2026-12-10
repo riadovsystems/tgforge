@@ -68,10 +68,10 @@ ROOT = Path(__file__).resolve().parents[1]
 SPEC = decode((ROOT / "spec" / "bot_api.json").read_bytes())
 MKDOCS = yaml.safe_load((ROOT / "mkdocs.yml").read_text(encoding="utf-8"))
 OVERRIDES = ROOT / "docs" / "overrides"
-"""The hand-written theme override shared by every language (`theme.custom_dir`): the switcher's partial, the logo
-partial with the Ukrainian flag and ``main.html`` with the flag's style (DEC-142)."""
-FLAG_LABELS = {"en": "Flag of Ukraine", "uk": "Прапор України", "ru": "Флаг Украины"}
-"""The accessible label of the flag beside the logo in each language (DEC-142)."""
+"""The hand-written theme override shared by every language (`theme.custom_dir`): the switcher's partial and the logo
+partial, the book in the colours of the Ukrainian flag (DEC-151)."""
+LOGO = '<svg class="tg-logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"'
+"""The opening of the two-coloured logo, in the header and in the drawer of every built page (DEC-151)."""
 BUILD = "uv run --group docs python scripts/build_site.py"
 """The one strict build command of every language (DEC-142), used by the ``docs`` job and the deploy script."""
 CONFIGS = {"en": "mkdocs.yml", **{language: f"mkdocs.{language}.yml" for language in LANGUAGES}}
@@ -989,7 +989,6 @@ def test_language_configs() -> None:
     assert MKDOCS["exclude_docs"].split() == [f"/{language}/" for language in LANGUAGES]
     assert MKDOCS["theme"]["custom_dir"] == "docs/overrides"  # the switcher's partial, outside docs/site/
     assert sorted(path.relative_to(OVERRIDES).as_posix() for path in OVERRIDES.rglob("*")) == [
-        "main.html",
         "partials",
         "partials/alternate.html",
         "partials/logo.html",
@@ -1028,35 +1027,18 @@ def test_the_override_requests_nothing() -> None:
         assert re.findall(r"url\(\s*['\"]?(?!data:)", text) == [], path
 
 
-def test_the_flag_beside_the_logo() -> None:
-    """The Ukrainian flag (DEC-142): an inline SVG in the logo partial, in both colours, ``role="img"`` with its
-    label in every language, waving by CSS that pauses under ``prefers-reduced-motion: reduce``."""
+def test_the_logo_in_the_colours_of_the_flag() -> None:
+    """The logo (DEC-151): the theme's icon inlined twice as groups, the top half blue and the bottom half yellow,
+    each clipped by CSS; no nested ``<svg>`` (the theme's ``.md-logo svg`` rules would size it), no SVG ``id`` (the
+    partial is rendered twice per page) and no stylesheet of its own."""
     logo = (OVERRIDES / "partials" / "logo.html").read_text(encoding="utf-8")
-    style = (OVERRIDES / "main.html").read_text(encoding="utf-8")
-    assert '<svg class="tg-flag"' in logo
-    assert 'role="img" aria-label="{{ label }}"' in logo
-    assert "<title>{{ label }}</title>" in logo
-    for language, label in FLAG_LABELS.items():
-        assert f'"{language}": "{label}"' in logo
-    assert {"#0057B7", "#FFD700"} <= set(re.findall(r'fill="(#[0-9A-F]{6})"', logo))
-    assert '{% include ".icons/" ~ icon ~ ".svg" %}' in logo  # the theme's own logo stays
-    assert '{% extends "base.html" %}' in style
-    assert "{% block extrahead %}" in style
-    assert "@keyframes tg-flag-wave" in style
-    reduced = style.split("@media (prefers-reduced-motion: reduce)", 1)[1]
-    assert "animation-play-state: paused" in reduced.split("}", 1)[0]
-    # The theme's layout is kept: its header logo is hidden below 76.25em by `.md-header__button.md-logo` (0,2,0), so
-    # the override sets `display` on the logo only inside the theme's own breakpoints, never in a rule that applies at
-    # every width; the shared rule is `:where(.md-logo)` (DEC-142).
-    css = style.split("<style>", 1)[1].split("</style>", 1)[0]
-    top_level = re.sub(r"@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}", "", css)
-    assert "@media" not in top_level
-    assert [rule for rule in re.findall(r"([^{}]*)\{([^{}]*)\}", top_level) if "display" in rule[1]] == []
-    assert ":where(.md-logo):has(.tg-flag) {" in top_level
-    assert re.findall(r"@media ([^{]*)\{\s*([^{]*)\{\s*display", css) == [
-        ("screen and (min-width: 76.25em) ", ".md-header__button.md-logo:has(.tg-flag) "),
-        ("screen and (max-width: 76.234375em) ", ".md-nav .md-nav__title[for=__drawer] .md-logo:has(.tg-flag) "),
-    ]
+    assert '{% include ".icons/" ~ icon ~ ".svg" %}' in logo  # the theme's own icon
+    assert '| replace("<svg ", "<g ") | replace("</svg>", "</g>")' in logo
+    assert LOGO in logo
+    assert '<g style="color: #0057B7; clip-path: inset(0 0 50% 0)">{{ shape }}</g>' in logo
+    assert '<g style="color: #FFD700; clip-path: inset(50% 0 0 0)">{{ shape }}</g>' in logo
+    assert " id=" not in logo
+    assert not (OVERRIDES / "main.html").exists()
 
 
 def test_the_build_script_builds_every_language_english_first() -> None:
@@ -1114,9 +1096,7 @@ def test_ci_builds_the_site_and_publishes_nothing() -> None:
         " && ".join(f"grep -q '<html lang=\"{language}\"' build/site/{language}/index.html" for language in LANGUAGES)
         in runs
     )
-    assert list(FLAG_LABELS) == list(CONFIGS)
-    labelled = zip(FLAG_LABELS.values(), indexes, strict=True)
-    assert " && ".join(f"grep -q 'aria-label=\"{label}\"' {index}" for label, index in labelled) in runs
+    assert " && ".join(f"grep -q 'class=\"tg-logo\"' {index}" for index in indexes) in runs
     assert runs.index(BUILD) < runs.index(ENGINE_TESTS)
     assert "cmp llms.txt build/site/llms.txt && cmp llms-full.txt build/site/llms-full.txt" in runs
     engine_steps = [step for step in docs["steps"] if step.get("run") == ENGINE_TESTS]
@@ -1374,12 +1354,11 @@ def test_the_one_build_command_builds_every_language(project: Path) -> None:
         assert f'<html lang="{language}"' in html, relative
         found = re.findall(r'<a href="([^"]*)" hreflang="([^"]*)" class="md-select__link">', html)
         assert found == switcher_links(relative.removesuffix("index.html")), relative
-        # The flag beside the logo, in the header and in the drawer, labelled in the page's language (DEC-142).
-        label = FLAG_LABELS[language]
-        flag = f'<svg class="tg-flag" viewBox="0 0 30 24" role="img" aria-label="{label}" focusable="false">'
-        assert html.count(flag) == 2, relative
-        assert html.count(f"<title>{label}</title>") == 2, relative
-        assert "@media (prefers-reduced-motion: reduce)" in html, relative
+        # The two-coloured logo, in the header and in the drawer, the theme's icon inlined with no nested <svg>
+        # (DEC-151).
+        assert html.count(LOGO) == 2, relative
+        logo = html.split(LOGO, 1)[1].split("</svg>", 1)[0]
+        assert "<svg" not in logo and logo.count("<path") == 2, relative
     for language in LANGUAGES:
         built = output / language
         assert sorted(page.relative_to(built).as_posix() for page in built_pages(built)) == hand_written

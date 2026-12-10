@@ -63,8 +63,8 @@ jobs:
       - run: test -f build/site/index.html && test -f build/site/uk/index.html && test -f build/site/ru/index.html
       - name: The translated builds are in their language (DEC-142)
         run: grep -q '<html lang="uk"' build/site/uk/index.html && grep -q '<html lang="ru"' build/site/ru/index.html
-      - name: The Ukrainian flag beside the logo, labelled in each language (DEC-142)
-        run: grep -q 'aria-label="Flag of Ukraine"' build/site/index.html && grep -q 'aria-label="Прапор України"' build/site/uk/index.html && grep -q 'aria-label="Флаг Украины"' build/site/ru/index.html
+      - name: The logo in the colours of the Ukrainian flag in each language (DEC-151)
+        run: grep -q 'class="tg-logo"' build/site/index.html && grep -q 'class="tg-logo"' build/site/uk/index.html && grep -q 'class="tg-logo"' build/site/ru/index.html
       - name: llms.txt and llms-full.txt served at the site root byte for byte (DEC-118, DEC-139)
         run: cmp llms.txt build/site/llms.txt && cmp llms-full.txt build/site/llms-full.txt
       - name: The site tests with the engine installed (anchor rule, strict-build findings), never skipped here (DEC-139)

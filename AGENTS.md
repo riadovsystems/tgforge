@@ -49,7 +49,7 @@ the package and printed by `python -m tgforge agents` (DEC-117).
   notes. Never edit a released `## X.Y.Z` section or the daily job's `### Bot API changes` block, and never rename
   `## Unreleased` by hand (`python -m codegen.changelog release X.Y.Z` does it, in the maintainer's release commit).
 - English everywhere in the repository (DEC-004), except `docs/i18n/`, the one place not in English (with the
-  translated labels of the language configs and of the flag in `docs/overrides/`; DEC-142).
+  translated labels of the language configs; DEC-142).
 - Never publish releases or push tags; releases are made by the maintainer. The one exception: in the
   `docs/dev/UPDATING.md` review session the release tag is pushed only after the maintainer's explicit OK (DEC-143).
 - The daily Bot API update PR, the parser issue and the release steps: `docs/dev/UPDATING.md` (DEC-143), whose gates

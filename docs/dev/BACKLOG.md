@@ -1103,6 +1103,8 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     → Done 2026-12-10 (`tests/test_update_end_to_end.py`, DEC-143 findings). The first release `10.5.0` is prepared
     on `main`, not tagged or published: that is the maintainer's (the GitHub setting is already enabled) ("First release" in
     `docs/dev/UPDATING.md`).
+- [x] The logo in the colours of the Ukrainian flag instead of the flag beside it (DEC-151, the maintainer's request
+  2026-12-10). → Done 2026-12-10.
 - [ ] Stage 11 — pilot bot.
   - [ ] Split stage 11 into items: read ROADMAP, DECISIONS and the code of the previous stages; replace this
     line with items (one focused change with tests each, ending in "Verified by …"), like stage 1 and 2.

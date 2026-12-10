@@ -5533,6 +5533,8 @@ language into one output:
   served by `python -m http.server`: 1280, 900 and 375 px wide, light and dark, the drawer, all three languages.
   Pinned by `tests/test_site.py` (the override files, no URL but `data:`, the labels, both colours, the reduced-motion
   rule; the flag twice and labelled on every built page of every language) and by a step of the `docs` job.
+  → The flag beside the logo is replaced by the logo itself in the flag's colours (DEC-151): no flag, labels or
+  `main.html`.
 - **Search** is per build: each language has its own `search.json` (`"lang":["uk"]`) over its own pages only. The
   reference and the examples are searched on the English site.
 - **Theme UI.** `theme.language` sets `<html lang>` and the theme's strings (search, the switcher's label, the table of
@@ -5955,3 +5957,25 @@ and checks the built wheel's `METADATA` (an offline `uv build`). The banner says
 `PYTHONPATH`, and an import-time cost); a dynamic hatch version read from `__init__.py` (`project.version` must stay a
 literal line, DEC-145); a test alone, leaving the edit to the maintainer (a release commit that fails CI after the
 fact).
+
+## DEC-151. The logo in the colours of the Ukrainian flag instead of a flag beside it — `active`
+
+The maintainer (2026-12-10): the flag beside the logo looked out of place; colour the book itself instead, the top
+half blue and the bottom half yellow, in its lines. Replaces "The flag by the logo" of DEC-142.
+
+**How.** `docs/overrides/partials/logo.html` stays the theme's partial (a configured image unchanged); for the icon
+(the theme's book, `lucide/book-open`, drawn with a `currentcolor` stroke) it includes the theme's own SVG, turns its
+`<svg>` tags into `<g>` (`replace`: the engine's template language has no string `split`), keeping its fill and stroke
+attributes, and draws it twice in one inline `<svg class="tg-logo" viewBox="0 0 24 24">`: a group with
+`color: #0057B7; clip-path: inset(0 0 50% 0)` and one with `color: #FFD700; clip-path: inset(50% 0 0 0)` (halves of
+the icon's own box, so the split is at its middle). A faint drop shadow keeps the yellow visible on the white header,
+as the flag's did. `aria-hidden`: the logo link keeps its own name (`aria-label="tgforge"`).
+
+**Rejected.** Nested `<svg>` halves clipped by their viewports: the theme's `.md-logo svg` rules (`width: auto`,
+`height: 1.2rem`) reach them, and inline CSS sizes on a nested `<svg>` were ignored by Chrome in a browser check, so
+the halves were not clipped; a gradient fill or a `clipPath` (an SVG `id`, rendered twice per page, the header one
+hidden on narrow screens); a copy of the icon's path in the override (the theme's icon would no longer be the source).
+The flag's labels, `main.html` and its CSS animation are gone with the flag. Checked in a browser on `build/site/`
+served by `python -m http.server`: dark and light, header and drawer. Pinned by `tests/test_site.py` (the partial; the
+logo twice on every built page of every language, two copies of the icon and no nested `<svg>`) and by a step of the
+`docs` job.
