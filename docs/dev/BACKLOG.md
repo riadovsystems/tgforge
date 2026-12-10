@@ -1014,7 +1014,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     written, the codegen hook called once, `CHANGELOG.md` and the body holding the identical block; a page without
     `dev_page_content` → `parser-failed` with the parser's message and no file changed; `$GITHUB_OUTPUT` lines; no
     network (`tests/test_no_network.py` guard).
-  - [ ] GitHub side of the update (DEC-143): `scripts/update_pr.py` (stdlib, pyright strict), every `git` / `gh` call
+  - [x] GitHub side of the update (DEC-143, DEC-147): `scripts/update_pr.py` (stdlib, pyright strict), every `git` / `gh` call
     through one injected runner. `changed`: commit as `github-actions[bot]` on the fixed branch `auto/bot-api-update`
     rebuilt from `main`, force-pushed only when the remote branch is absent or all its commits since `main` are the
     bot's; otherwise (someone is working on the PR) it only comments on the PR that a newer docs change exists and

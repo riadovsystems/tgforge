@@ -5821,3 +5821,38 @@ the draft PR, not a reason to drop the update. A fetch failure is the only case 
 
 **Rejected.** A non-zero exit for `parser-failed` (the issue step would then need `if: failure()` and could not tell
 it from a network failure); aborting on a failing codegen (no PR, no record of the change).
+
+## DEC-147. `scripts/update_pr.py`: one runner, the bot's branch only, the PR state follows the checks — `active`
+
+`python scripts/update_pr.py --outcome OUTCOME [--body FILE] [--check NAME=RESULT ...]` (DEC-143) is the GitHub side of
+the daily job, after `python -m codegen.update` (DEC-146), in the checkout on `main`. Standard library, pyright strict;
+every `git` and `gh` call goes through one injected runner (`(args, stdin) -> Completed`), so the tests record the
+calls or run real `git` against a temporary bare `origin`, and never call `gh`. Texts reach `gh` on standard input
+(`--body-file -`), never as an argument. A non-zero exit of any call stops the run with `error: ...` and exit 1.
+
+`changed`: `git checkout -B auto/bot-api-update` from `main`, `git add --all` (so the body file must live outside the
+checkout, e.g. `$RUNNER_TEMP`), one commit with author and committer `github-actions[bot]`
+(`41898282+github-actions[bot]@users.noreply.github.com`, the identity GitHub shows as the Actions bot), its subject
+the body's title line. The remote branch is read with `git ls-remote` and fetched; "the bot's" means every commit
+of `main..branch` has the bot's author e-mail. The push is `--force-with-lease` on the commit just inspected (empty
+when the branch was absent), so a push by someone else between the check and the push fails the run instead of being
+overwritten. With someone else's commit and an open PR: one PR comment, nothing pushed, the PR untouched. With
+someone else's commit and **no** open PR, the branch is overwritten: nobody is working on it (a closed PR keeps its
+commits under `refs/pull/N/head`), and refusing would block every later run. The PR title is the body's first line,
+its body the rest with `<!-- checks -->` replaced by one `` - `name`: result `` line per `--check` (in the given
+order; none → `- none ran`). A check whose result is not `success` (`failure`, `cancelled`, `skipped`) makes the PR a
+draft: on creation `--draft`, on an existing PR `gh pr ready` / `gh pr ready --undo`, so the draft state always
+follows the newest checks. A `changed` run is a good parser run too, so it closes the parser issue like `unchanged`.
+
+`parser-failed`: the open issue with label `bot-api-parser` (first of `gh issue list --label ... --state open`) is
+commented with the body file and the run link, else created with title "The Bot API docs parser failed". Labels are
+created with `gh label create --force` (colour and description fixed in `LABELS`) right before first use. The run
+link is built from `GITHUB_SERVER_URL`, `GITHUB_REPOSITORY` and `GITHUB_RUN_ID` when set.
+
+**Reason.** One runner keeps the script testable without GitHub; the lease closes the race the author check leaves;
+following the checks on every push keeps a fixed-then-regenerated PR from staying a draft (or a broken one ready).
+
+**Rejected.** Comparing committer instead of author (a rebase by a human rewrites the committer, a cherry-picked bot
+commit keeps the author: the author is who wrote it); the GitHub REST API through `urllib` (a token in the script, more
+code than `gh`, which the runner has); a new issue per parser failure (noise); keeping someone's commits on a branch
+without an open PR (blocks the job forever).
