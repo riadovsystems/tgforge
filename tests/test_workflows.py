@@ -16,6 +16,7 @@ from typing import Any
 
 import pytest
 import yaml
+from codegen import changelog
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOWS = ROOT / ".github" / "workflows"
@@ -90,8 +91,11 @@ def test_permissions() -> None:
         assert loaded["permissions"] == {"contents": "read"}, name
         for job_name, job in loaded["jobs"].items():
             assert "actions" not in job.get("permissions", {}), (name, job_name)
-            assert all(value != "write" for key, value in job.get("permissions", {}).items() if key != "id-token")
-    assert workflow("release.yml")["jobs"]["publish"]["permissions"] == {"id-token": "write"}
+            if (name, job_name) not in {("release.yml", "publish"), ("release.yml", "github-release")}:
+                assert "permissions" not in job, (name, job_name)
+    release = workflow("release.yml")["jobs"]
+    assert release["publish"]["permissions"] == {"id-token": "write"}
+    assert release["github-release"]["permissions"] == {"contents": "write"}
 
 
 @pytest.mark.parametrize("name", NAMES)
@@ -184,3 +188,80 @@ def test_branch_labels_and_ci_workflow_equal_to_the_script() -> None:
     assert update_pr.BRANCH in text and update_pr.CI_WORKFLOW in text
     assert set(update_pr.LABELS) == {"bot-api-update", "bot-api-parser"}
     assert update_pr.BRANCH == "auto/bot-api-update"
+
+
+def release_steps(job: str) -> list[dict[str, Any]]:
+    return workflow("release.yml")["jobs"][job]["steps"]
+
+
+def test_release_job_order() -> None:
+    jobs = workflow("release.yml")["jobs"]
+    assert list(jobs) == ["build", "publish", "github-release"]
+    assert "needs" not in jobs["build"]
+    assert jobs["publish"]["needs"] == "build"
+    assert jobs["github-release"]["needs"] == "publish"
+    assert jobs["publish"]["environment"] == "pypi"
+    assert jobs["github-release"]["env"] == {"GH_TOKEN": "${{ github.token }}", "GH_REPO": "${{ github.repository }}"}
+
+
+def test_no_expression_inside_a_run_script_of_release() -> None:
+    for job in workflow("release.yml")["jobs"]:
+        for step in release_steps(job):
+            assert "${{" not in step.get("run", ""), step.get("name")
+
+
+def _run_line(job: str, start: str) -> str:
+    [line] = [
+        line.strip()
+        for step in release_steps(job)
+        for line in step.get("run", "").splitlines()
+        if line.strip().startswith(start)
+    ]
+    return line
+
+
+def test_release_notes_command_matches_the_cli(tmp_path: Path, capsysbinary: pytest.CaptureFixture[bytes]) -> None:
+    line = _run_line("build", "uv run --group dev python -m codegen.changelog")
+    command, redirect = line.split(" > ")
+    assert redirect == "notes/notes.md"
+    words = shlex.split(command)
+    assert words[:6] == ["uv", "run", "--group", "dev", "python", "-m"]
+    assert words[6:] == ["codegen.changelog", "notes", "${GITHUB_REF_NAME#v}"]
+    # The tag v0.0.1 with its `v` stripped, as the shell does, against a fixture changelog.
+    fixture = tmp_path / "CHANGELOG.md"
+    fixture.write_text("# Changelog\n\n## Unreleased\n\n## 0.0.1 — 2026-12-07\n\nThe placeholder.\n", encoding="utf-8")
+    argv = [word.replace("${GITHUB_REF_NAME#v}", "v0.0.1".removeprefix("v")) for word in words[7:]]
+    assert changelog.main([*argv, "--changelog", str(fixture)]) == 0
+    assert capsysbinary.readouterr().out == b"The placeholder.\n"
+    assert changelog.main(["notes", "0.0.2", "--changelog", str(fixture)]) == 1
+
+
+def test_release_build_checks_and_artifacts() -> None:
+    assert _run_line("build", "uvx ") == "uvx twine==7.0.0 check --strict dist/*"
+    build = release_steps("build")
+    runs = [step.get("run", "") for step in build]
+    order = [
+        next(index for index, run in enumerate(runs) if text in run)
+        for text in ("GITHUB_REF_NAME}", "codegen.changelog notes", "pytest -q", "uv build", "twine")
+    ]
+    assert order == sorted(order), "the tag and the notes are checked before the tests and the build"
+    uploads = [step["with"] for step in build if step.get("uses", "").startswith("actions/upload-artifact@")]
+    assert uploads == [{"name": "dist", "path": "dist/"}, {"name": "notes", "path": "notes/"}]
+    [publish_download] = [step for step in release_steps("publish") if "with" in step]
+    assert publish_download["with"] == {"name": "dist", "path": "dist/"}, "notes.md never reaches PyPI"
+    downloads = [step["with"] for step in release_steps("github-release") if "with" in step]
+    assert downloads == [{"name": "dist", "path": "dist/"}, {"name": "notes", "path": "notes/"}]
+
+
+def test_github_release_command() -> None:
+    line = _run_line("github-release", "gh ")
+    assert shlex.split(line) == [
+        "gh",
+        "release",
+        "create",
+        "$GITHUB_REF_NAME",
+        "--verify-tag",
+        "--notes-file",
+        "notes/notes.md",
+        "dist/*",
+    ]

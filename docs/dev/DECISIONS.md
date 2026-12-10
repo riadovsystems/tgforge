@@ -5885,3 +5885,24 @@ together.
 **Rejected.** Floating tags (a moved tag runs new code with `contents: write`); the newest patch of the old majors
 (node20 runtimes, deprecated on GitHub's runners); Dependabot for the pins (a repository setting, and its PRs are one
 more thing for the maintainer; the runbook can name it later).
+
+## DEC-149. `release.yml`: notes and `twine check` in `build`, the GitHub Release last — `active`
+
+A `vX.Y.Z` tag (DEC-143) runs three jobs in a chain. `build` (`contents: read`): the tag equal to `project.version`;
+`python -m codegen.changelog notes "${GITHUB_REF_NAME#v}"` into `notes/notes.md` (the tag has a `v`, `notes` takes
+`X.Y.Z`, so the shell strips it; the CLI stays as DEC-145 has it), before the tests, so a tag without its
+`CHANGELOG.md` section or with a wrong `X.Y` fails in seconds and before anything is published; pytest; `uv build`;
+`uvx twine==7.0.0 check --strict dist/*` (the newest twine on 2026-12-10, pinned like the actions; refresh it with
+them). `notes/` is a second artifact, `notes`, not a file in `dist/`: the PyPI action uploads every file of `dist/`,
+and `twine check dist/*` would read it too. `publish` is unchanged (environment `pypi`, `id-token: write` only there,
+downloads `dist` only). `github-release` runs after `publish`, the only job with `contents: write`, without a checkout:
+`GH_TOKEN` is `github.token` and `GH_REPO` names the repository, and `gh release create "$GITHUB_REF_NAME" --verify-tag
+--notes-file notes/notes.md dist/*` makes the Release titled with the tag, holding the sdist and the wheel. The tag is
+read from `GITHUB_REF_NAME` in every `run:`, never `${{ }}`.
+
+**Reason.** Checks that need no network come first; a Release only exists for a version that is on PyPI, and a
+failed Release step is rerun alone (the PyPI upload is not repeated).
+
+**Rejected.** `softprops/action-gh-release` (one more third-party action with `contents: write`; `gh` is on the
+runner); the Release before `publish` (a Release for a version PyPI refused); `notes` accepting a `v` prefix (a second
+spelling of a version in the tool, for one caller).

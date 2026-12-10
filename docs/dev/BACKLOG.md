@@ -1043,7 +1043,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     build equal to `BUILD_COMMAND` of `scripts/deploy_site.py`, the branch and labels equal to `scripts/update_pr.py`;
     and by the fake-runner tests of `scripts/update_pr.py` extended: after a push, one `gh workflow run ci.yml --ref
     auto/bot-api-update` call; none when nothing was pushed.
-  - [ ] Release workflow: GitHub Release and checks (DEC-002, DEC-143): the `build` job of `release.yml` also runs
+  - [x] Release workflow: GitHub Release and checks (DEC-002, DEC-143, DEC-149): the `build` job of `release.yml` also runs
     `python -m codegen.changelog notes "$GITHUB_REF_NAME"` (the tag through `env`, not `${{ }}`) into `notes.md`
     (so a tag without a `CHANGELOG.md` section or with the wrong `X.Y` fails before publishing) and `twine check
     --strict dist/*` (twine pinned, run with `uvx`), and uploads `notes.md` with `dist/`; `publish` unchanged (Trusted
