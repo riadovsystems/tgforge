@@ -5906,3 +5906,32 @@ failed Release step is rerun alone (the PyPI upload is not repeated).
 **Rejected.** `softprops/action-gh-release` (one more third-party action with `contents: write`; `gh` is on the
 runner); the Release before `publish` (a Release for a version PyPI refused); `notes` accepting a `v` prefix (a second
 spelling of a version in the tool, for one caller).
+
+## DEC-150. The first generated release: `__version__` written by `release`, `BOT_API_VERSION` the generated one — `active`
+
+The first generated release is `10.5.0` (DEC-002, DEC-143), prepared with the runbook's own commands
+(`python -m codegen.changelog release 10.5.0`, then `uv lock`), so the version, `CHANGELOG.md` and `uv.lock` are
+exactly what the maintainer tags; the tag, the upload and the site deploy stay his ("First release" in
+`docs/dev/UPDATING.md`).
+
+**`tgforge.__version__`.** It stays a literal in `src/tgforge/__init__.py`, and `release` now rewrites it with
+`project.version`: `set_package_version` replaces the one whole line `__version__ = "..."` (none or several is an
+error, as `set_project_version`), and the three files (`CHANGELOG.md`, `pyproject.toml`, `__init__.py`, the last one
+`--init FILE` for the tests' copies) are written all or none (DEC-145). `tests/test_release.py` checks
+`project.version`, `uv.lock`, `__version__` and the newest `CHANGELOG.md` section agree.
+
+**`tgforge.BOT_API_VERSION`** is no longer `None` (DEC-021, DEC-033, DEC-117 said so "until the first generated
+release"): the top level imports `tgforge._generated.BOT_API_VERSION`, the spec's version, so it can never disagree
+with the generated code; the tests check it equals `X.Y` of `__version__`.
+
+**What PyPI shows.** Classifier `Development Status :: 3 - Alpha` (the maintainer's answer, DEC-143),
+`project.urls` `Documentation` = `SITE_URL`. The README is PyPI's description as is, without the site's link
+rewriting (DEC-139), so its two in-page anchors (`#for-ai-agents`, `#testing`) became site URLs, which the site step
+still turns into relative links on the site; `tests/test_release.py` fails on any README link that is not `https://`
+and checks the built wheel's `METADATA` (an offline `uv build`). The banner says "Early development (alpha)" instead of
+"not released yet"; the "Not there yet" line is the stage closure's.
+
+**Rejected.** `__version__` read from `importlib.metadata` (a wrong or missing answer for a source checkout on
+`PYTHONPATH`, and an import-time cost); a dynamic hatch version read from `__init__.py` (`project.version` must stay a
+literal line, DEC-145); a test alone, leaving the edit to the maintainer (a release commit that fails CI after the
+fact).

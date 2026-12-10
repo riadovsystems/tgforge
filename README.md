@@ -6,13 +6,13 @@
 every name and the examples; the guide and the topic pages are also in Ukrainian and Russian (the language menu in
 the site's header).
 
-> ⚠️ Early development, not released yet (PyPI holds a placeholder). What works now: every Bot API method and type,
-> generated from the docs, on a sync `Bot` and an async `AsyncBot`, file uploads, typed errors, shortcuts such as
-> `bot.reply_to(message, …)`, the dispatcher (handlers with filters, routers, middleware, error handling, long polling
-> and webhooks), the update's context and per-user state in memory, SQLite or Redis, and the conveniences (bot-wide
-> defaults, flood retry, safe edits, auto-answered callbacks, long texts split, HTML and keyboard helpers, albums,
-> deep links, downloads, background work, broadcasts, throttling), `MockBot` for tests, and the help for AI agents (a
-> guide shipped in the package, `llms.txt`, the offline `doc` reference, tested examples), and the docs
+> ⚠️ Early development (alpha): names and behaviour may still change between releases. What works now: every Bot API
+> method and type, generated from the docs, on a sync `Bot` and an async `AsyncBot`, file uploads, typed errors,
+> shortcuts such as `bot.reply_to(message, …)`, the dispatcher (handlers with filters, routers, middleware, error
+> handling, long polling and webhooks), the update's context and per-user state in memory, SQLite or Redis, and the
+> conveniences (bot-wide defaults, flood retry, safe edits, auto-answered callbacks, long texts split, HTML and keyboard
+> helpers, albums, deep links, downloads, background work, broadcasts, throttling), `MockBot` for tests, and the help
+> for AI agents (a guide shipped in the package, `llms.txt`, the offline `doc` reference, tested examples), and the docs
 > site. Not there yet: the daily auto-update.
 > Roadmap: [docs/dev/ROADMAP.md](https://github.com/riadovsystems/tgforge/blob/main/docs/dev/ROADMAP.md).
 
@@ -25,9 +25,10 @@ the site's header).
   [official docs](https://core.telegram.org/bots/api). Conveniences live on top and never rename the base API.
 - **Simple.** One `bot` object, sync or async with the same names, filters as decorator arguments, no magic.
 - **Built for humans and AI agents.** Full type hints checked by pyright strict, `py.typed`, docstrings from the
-  official docs with an example for every method, a [guide for agents writing bots](#for-ai-agents) shipped in the
-  package, [`llms.txt`](https://tgforge.riadov.app/llms.txt), an offline
-  `python -m tgforge doc <name>` reference, [`MockBot`](#testing) for tests without the network and
+  official docs with an example for every method, a
+  [guide for agents writing bots](https://tgforge.riadov.app/for-ai-agents/) shipped in the package,
+  [`llms.txt`](https://tgforge.riadov.app/llms.txt), an offline `python -m tgforge doc <name>` reference,
+  [`MockBot`](https://tgforge.riadov.app/testing/) for tests without the network and
   [`examples/`](https://github.com/riadovsystems/tgforge/tree/main/examples) tested in CI.
 
 ## Calling the API

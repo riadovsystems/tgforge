@@ -96,7 +96,8 @@ def test_an_added_method_is_changed(root: Path, tmp_path: Path, capsys: pytest.C
     assert set(after) == set(before)
     block = f"{CHANGES_HEADING}\n\nDocs revised, Bot API {VERSION}\n\nAdded methods:\n- `pingBot` → `bot.ping_bot`\n"
     changelog = after["CHANGELOG.md"].decode()
-    assert changelog.startswith(before["CHANGELOG.md"].decode().split("## 0.0.1")[0].rstrip("\n") + "\n\n" + block)
+    head = re.split(r"^## \d", before["CHANGELOG.md"].decode(), maxsplit=1, flags=re.M)[0]  # up to the newest release
+    assert changelog.startswith(head.rstrip("\n") + "\n\n" + block + "\n## ")
     assert body.read_bytes().decode() == f"Bot API {VERSION}: 1 change\n\n{block}\n### Checks\n\n{BODY_CHECKS}\n"
     assert block in changelog
     assert capsys.readouterr().out == f"outcome=changed\nversion={VERSION}\ncodegen=success\n"

@@ -1,7 +1,8 @@
 # Updating to a new Bot API version
 
 The maintainer's runbook for the daily auto-update (DEC-143): what the job does, the one GitHub setting it needs,
-keeping its schedule alive, the prompt for the review session, who may do what, and the parser-failure path.
+keeping its schedule alive, the prompt for the review session, who may do what, the first release and the
+parser-failure path.
 `tests/test_updating_doc.py` checks the names in this file against the code.
 
 ## What the daily job does
@@ -142,6 +143,27 @@ Never tag, publish or deploy without that OK.
 
 After the merge, the next daily run rebuilds `auto/bot-api-update` from `main` (the merged branch was deleted, or no
 open PR uses it).
+
+## First release
+
+The first generated release, `10.5.0` (DEC-143), is prepared on `main` by the commit "Stage 10.8: first release
+10.5.0 prepared": `python -m codegen.changelog release 10.5.0` (which also sets `__version__` in
+`src/tgforge/__init__.py`, DEC-150) and `uv lock`. Nothing is published yet. The maintainer's checklist, in order:
+
+1. On PyPI, the project `tgforge` → Publishing: the Trusted Publisher is still owner `riadovsystems`, repository
+   `tgforge`, workflow `release.yml`, environment `pypi`. On GitHub, Settings → Environments: `pypi` exists (with any
+   protection rules you want, e.g. a required reviewer).
+2. Push `main` (`git push origin main`) and wait for `ci.yml` to be green on it.
+3. Tag the release commit and push the tag: `git tag v10.5.0` and `git push origin v10.5.0`. This runs `release.yml`.
+4. The release run is green: `build` (tag check, notes, tests, `uv build`, `twine check --strict`), `publish` (PyPI),
+   `github-release` (`gh run list --workflow release.yml`, `gh run view <id>`).
+5. Check https://pypi.org/project/tgforge/10.5.0/ (the README renders, every link works, "Development Status ::
+   3 - Alpha", the Documentation link) and the GitHub Release `v10.5.0` (its notes are the `## 10.5.0` section of
+   `CHANGELOG.md`, the sdist and the wheel attached).
+6. In a fresh virtual environment: `pip install tgforge==10.5.0`, then
+   `python -c "import tgforge; print(tgforge.__version__, tgforge.BOT_API_VERSION)"` prints `10.5.0 10.5`.
+7. Deploy the site (DEPLOY.md's container command with no `ARGS`, over `ssh vps`, as in
+   [Who does what](#who-does-what)): it deploys the newest tag, `v10.5.0`.
 
 ## The parser failed
 

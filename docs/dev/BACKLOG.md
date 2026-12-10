@@ -1074,7 +1074,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     module, subcommand, script and workflow named in the runbook exists, the branch and labels equal the script
     constants, the deploy command equal to DEPLOY.md's, the prompt block present and naming every gate, the 60-day
     section present with `gh workflow enable update.yml`.
-  - [ ] First generated release `X.Y.0` prepared, not published (DEC-002, DEC-143): `X.Y` is the spec version at the
+  - [x] First generated release `X.Y.0` prepared, not published (DEC-002, DEC-143): `X.Y` is the spec version at the
     time (10.5 today). `python -m codegen.changelog release X.Y.0` + `uv lock` on a hand-written `Unreleased` (the
     first generated release: the whole Bot API X.Y, dispatcher, state, conveniences, testing, the docs site);
     classifier `Development Status :: 3 - Alpha`; `project.urls` `Documentation` = `SITE_URL`; the README as PyPI

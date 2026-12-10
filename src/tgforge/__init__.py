@@ -60,13 +60,12 @@ from tgforge import types as types
 from tgforge import updates as updates
 from tgforge import utils as utils
 from tgforge import webhook as webhook
+from tgforge._generated import BOT_API_VERSION
 from tgforge.bot import AsyncBot, Bot
 from tgforge.input_file import InputFile
 
 __all__ = ["BOT_API_VERSION", "AsyncBot", "Bot", "InputFile", "__version__"]
 
-__version__ = "0.0.1"
-
-# Telegram Bot API version the generated code follows; None until the first generated release.
-# From then on the package version is `<Bot API major>.<Bot API minor>.<patch>` (docs/dev/DECISIONS.md, DEC-002).
-BOT_API_VERSION: str | None = None
+# `X.Y.Z` (DEC-002): `X.Y` is BOT_API_VERSION, the Telegram Bot API version the generated code follows; `Z` counts
+# tgforge's releases for it. Written by `python -m codegen.changelog release X.Y.Z` with project.version (DEC-150).
+__version__ = "10.5.0"

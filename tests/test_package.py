@@ -20,9 +20,11 @@ def test_version_matches_pyproject() -> None:
     assert tgforge.__version__ == project["version"]
 
 
-def test_bot_api_version_is_unset_or_matches_package() -> None:
-    if tgforge.BOT_API_VERSION is None:
-        return
+def test_bot_api_version_matches_package() -> None:
+    """``tgforge.BOT_API_VERSION`` is the generated one, and ``X.Y`` of the package version (DEC-002, DEC-150)."""
+    import tgforge._generated
+
+    assert tgforge.BOT_API_VERSION == tgforge._generated.BOT_API_VERSION
     major, minor = tgforge.__version__.split(".")[:2]
     assert tgforge.BOT_API_VERSION == f"{major}.{minor}"
 

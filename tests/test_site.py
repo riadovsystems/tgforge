@@ -378,7 +378,7 @@ def test_every_heading_and_python_block_appears_once() -> None:
 
 def test_readme_links_point_to_the_site() -> None:
     pages = render(ROOT)
-    assert "a [guide for agents writing bots](for-ai-agents.md)" in pages["index.md"]
+    assert "[guide for agents writing bots](for-ai-agents.md) shipped in the package" in pages["index.md"]
     assert "[`MockBot`](testing.md)" in pages["index.md"]
     assert "([the guide](guide.md), `src/tgforge/AGENTS.md` in the package)" in pages["for-ai-agents.md"]
     assert "[`llms.txt`](llms.txt)" in pages["index.md"]

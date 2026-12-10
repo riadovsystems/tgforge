@@ -6,6 +6,26 @@ update job; fixes, conveniences and deprecations by hand.
 
 ## Unreleased
 
+## 10.5.0 — 2026-12-10
+
+The first generated release: the whole Telegram Bot API 10.5 (2026-11-22), generated from the official docs. Alpha
+(`Development Status :: 3 - Alpha`): names and behaviour may still change between releases.
+
+- Every Bot API method and type, fully typed (pyright strict, `py.typed`), on a sync `Bot` and an async `AsyncBot`
+  with the same names; parameters exactly as in the docs, in snake_case. Docstrings from the docs with an example for
+  every method. `tgforge.BOT_API_VERSION` is `"10.5"`.
+- File uploads (`InputFile`) and typed errors (`tgforge.errors`, e.g. `BotBlocked`) with hints.
+- Shortcuts that take a received object, such as `bot.reply_to(message, ...)`.
+- The dispatcher: handlers with filters as decorator arguments, routers, middleware, error handlers, long polling
+  (`run_polling`) and webhooks (`run_webhook`).
+- The update's context and per-user state (conversations) in memory, SQLite or Redis (`tgforge[redis]`).
+- Conveniences: bot-wide defaults, flood retry, safe edits, auto-answered callbacks, long texts split, HTML and
+  keyboard helpers (`tgforge.utils`), albums, deep links, downloads, background work, broadcasts, throttling.
+- Testing: `MockBot` / `AsyncMockBot` (`tgforge.testing`) record calls and never reach the network.
+- For AI agents: a guide shipped in the package (`python -m tgforge agents`), the offline reference
+  (`python -m tgforge doc <name>`), `llms.txt` / `llms-full.txt` and tested examples.
+- The docs site, https://tgforge.riadov.app, in English, Ukrainian and Russian.
+
 ## 0.0.1 — 2026-12-07
 
 The placeholder release reserving the name on PyPI.

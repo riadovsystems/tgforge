@@ -13,6 +13,7 @@ from codegen.changelog import (
     main,
     release,
     release_notes,
+    set_package_version,
     set_project_version,
     spec_diff,
     type_text,
@@ -226,6 +227,7 @@ FILLED = PREAMBLE + "## Unreleased\n\n- Fixed a thing.\n\n## 0.0.1 — 2026-12-0
 EMPTY = PREAMBLE + "## Unreleased\n\n## 0.0.1 — 2026-12-07\n\nThe placeholder.\n"
 BLOCK = "### Bot API changes\n\nBot API 10.5 → 10.6 (2027-01-15)\n"
 PYPROJECT = '[project]\nname = "tgforge"\nversion = "0.0.1"\n\n[tool.x]\ntarget-version = "py311"\n'
+INIT = '"""Docs: __version__ = "x"."""\n\n__all__ = ["__version__"]\n\n__version__ = "0.0.1"\n'
 
 
 def test_add_unreleased_to_an_empty_section() -> None:
@@ -250,6 +252,7 @@ def _files(tmp_path: Path, changelog: str, spec_version: str = "10.5") -> tuple[
     log.write_bytes(changelog.encode())
     spec.write_bytes(encode(msgspec.structs.replace(decode(SPEC.read_bytes()), version=spec_version)))
     project.write_bytes(PYPROJECT.encode())
+    (tmp_path / "__init__.py").write_bytes(INIT.encode())
     return log, spec, project
 
 
@@ -301,6 +304,7 @@ def _release(tmp_path: Path, version: str, date: str, spec_version: str = "10.5"
     log, spec, project = tmp_path / "CHANGELOG.md", tmp_path / "bot_api.json", tmp_path / "pyproject.toml"
     spec.write_bytes(encode(msgspec.structs.replace(decode(SPEC.read_bytes()), version=spec_version)))
     args = ["--changelog", str(log), "--spec", str(spec), "--pyproject", str(project), "--date", date]
+    args += ["--init", str(tmp_path / "__init__.py")]
     return main(["release", version, *args])
 
 
@@ -313,6 +317,7 @@ def test_release_sequence(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
         "## 0.0.1 — 2026-12-07\n\nThe placeholder.\n"
     )
     assert project.read_bytes().decode() == PYPROJECT.replace('"0.0.1"', '"10.5.0"')
+    assert (tmp_path / "__init__.py").read_bytes().decode() == INIT.replace('"0.0.1"', '"10.5.0"')
 
     log.write_bytes(add_unreleased(log.read_bytes().decode(), "- Another fix.").encode())
     assert _release(tmp_path, "10.5.1", "2027-01-05") == 0
@@ -324,6 +329,7 @@ def test_release_sequence(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
     log.write_bytes(add_unreleased(log.read_bytes().decode(), BLOCK).encode())
     assert _release(tmp_path, "10.6.0", "2027-01-15", spec_version="10.6") == 0
     assert project.read_bytes().decode() == PYPROJECT.replace('"0.0.1"', '"10.6.0"')
+    assert (tmp_path / "__init__.py").read_bytes().decode() == INIT.replace('"0.0.1"', '"10.6.0"')
     assert "## Unreleased\n\n## 10.6.0 — 2027-01-15\n\n" + BLOCK + "\n## 10.5.1" in log.read_text(encoding="utf-8")
     assert main(["notes", "10.6.0", "--changelog", str(log), "--spec", str(tmp_path / "bot_api.json")]) == 0
     assert capsys.readouterr().out.endswith(BLOCK)
@@ -352,17 +358,19 @@ def test_release_refused(
     assert message in capsys.readouterr().err
     assert log.read_bytes().decode() == changelog
     assert project.read_bytes().decode() == PYPROJECT
+    assert (tmp_path / "__init__.py").read_bytes().decode() == INIT
 
 
 def test_release_writes_no_file_when_a_write_fails(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """``pyproject.toml`` cannot be replaced (say, read-only): ``CHANGELOG.md``, replaced first, gets its bytes back."""
+    """``__init__.py`` cannot be replaced (say, read-only): ``CHANGELOG.md`` and ``pyproject.toml``, replaced first, get
+    their bytes back."""
     log, _, project = _files(tmp_path, FILLED)
     real_replace = os.replace
 
     def replace(source: str | os.PathLike[str], target: str | os.PathLike[str]) -> None:
-        if Path(target) == project:
+        if Path(target) == tmp_path / "__init__.py":
             raise PermissionError(f"read-only: {target}")
         real_replace(source, target)
 
@@ -371,7 +379,9 @@ def test_release_writes_no_file_when_a_write_fails(
     assert "read-only" in capsys.readouterr().err
     assert log.read_bytes().decode() == FILLED
     assert project.read_bytes().decode() == PYPROJECT
-    assert sorted(path.name for path in tmp_path.iterdir()) == ["CHANGELOG.md", "bot_api.json", "pyproject.toml"]
+    assert (tmp_path / "__init__.py").read_bytes().decode() == INIT
+    names = sorted(path.name for path in tmp_path.iterdir())
+    assert names == ["CHANGELOG.md", "__init__.py", "bot_api.json", "pyproject.toml"]
 
 
 def test_set_project_version_needs_one_line() -> None:
@@ -380,6 +390,15 @@ def test_set_project_version_needs_one_line() -> None:
         set_project_version("[project]\n", "10.5.0")
     with pytest.raises(ChangelogError, match="has 2"):
         set_project_version(PYPROJECT + 'version = "1"\n', "10.5.0")
+
+
+def test_set_package_version_needs_one_line() -> None:
+    """Only a whole ``__version__ = "..."`` line counts, not the same text inside the docstring (DEC-150)."""
+    assert set_package_version(INIT, "10.5.0") == INIT.replace('"0.0.1"\n', '"10.5.0"\n')
+    with pytest.raises(ChangelogError, match="has 0"):
+        set_package_version('"""Docs."""\n', "10.5.0")
+    with pytest.raises(ChangelogError, match="has 2"):
+        set_package_version(INIT + '__version__ = "1"\n', "10.5.0")
 
 
 def test_release_function_keeps_the_rest() -> None:
