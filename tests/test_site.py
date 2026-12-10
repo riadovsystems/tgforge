@@ -1432,14 +1432,14 @@ def test_how_a_translated_page_can_link_an_english_page(project: Path, link: str
 
 
 def test_readme_links_the_site_near_the_top() -> None:
-    """The README (GitHub, PyPI) links the site before its first section; its note no longer lists the site as
-    missing. On the site the same line is the index's link to itself."""
+    """The README (GitHub, PyPI) links the site before its first section; its note lists nothing as missing since
+    stage 10 (the daily auto-update works). On the site the same line is the index's link to itself."""
     readme = _source("README.md")
     top = readme.split("\n## ", 1)[0]
     assert f"**Documentation:** [tgforge.riadov.app]({SITE_URL})" in top
     note = " ".join(line.removeprefix("> ") for line in top.splitlines() if line.startswith(">"))
-    assert "Not there yet: the daily auto-update." in note
-    assert "Not there yet: the docs" not in note
+    assert "and the daily auto-update" in note
+    assert "Not there yet" not in note
     assert "**Documentation:** [tgforge.riadov.app](index.md)" in render(ROOT)["index.md"]
 
 

@@ -57,12 +57,15 @@ script itself changed (`git fetch origin && git checkout --detach origin/main`).
 
 ## Deploys
 
-- Now: `ARGS` = `--ref main`. The only release tag, `v0.0.1`, is older than the site (it has no `mkdocs.yml`) and the
-  script refuses it. A pushed branch also works (`--ref <branch>`, taken from `origin` after the fetch); the first
-  deploy went from a temporary branch `site-preview` while `main` was not pushed yet.
-- From the first release that contains the site, after pushing a `v*` tag: no `ARGS`. The script fetches the tags,
-  checks out the newest `v*` tag (version order), builds every language strictly into `build/site/`, copies it into
-  `releases/<commit>/` and switches `current`.
+- After every release (from `v10.5.0`, the first one that contains the site): no `ARGS`, once the release run of the
+  `v*` tag is green (`docs/dev/UPDATING.md`). The script fetches the tags, checks out the newest `v*` tag (version
+  order), builds every language strictly into `build/site/`, copies it into `releases/<commit>/` and switches
+  `current`. So the site always documents the version on PyPI, not unreleased `main`.
+- Until `v10.5.0` is pushed (prepared on `main`, tagged and published by the maintainer): `ARGS` = `--ref main`. The
+  only tag so far, `v0.0.1`, is older than the site (it has no `mkdocs.yml`) and the script refuses it.
+- A docs fix between releases: `--ref main` (or a pushed branch, `--ref <branch>`, taken from `origin` after the
+  fetch; the first deploy went from a temporary branch `site-preview`). Then `current` documents `main`, possibly ahead
+  of PyPI, until the next release's deploy with no `ARGS`.
 
 A ref already `current` is reported and left alone; a release still on disk (the previous one) is switched to without
 building. Any refusal or failure (local changes, a ref without `mkdocs.yml`, a failed build of any language, a build

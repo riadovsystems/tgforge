@@ -514,8 +514,8 @@ the site's header).
 > handling, long polling and webhooks), the update's context and per-user state in memory, SQLite or Redis, and the
 > conveniences (bot-wide defaults, flood retry, safe edits, auto-answered callbacks, long texts split, HTML and keyboard
 > helpers, albums, deep links, downloads, background work, broadcasts, throttling), `MockBot` for tests, and the help
-> for AI agents (a guide shipped in the package, `llms.txt`, the offline `doc` reference, tested examples), and the docs
-> site. Not there yet: the daily auto-update.
+> for AI agents (a guide shipped in the package, `llms.txt`, the offline `doc` reference, tested examples), the docs
+> site and the daily auto-update (a new Bot API version becomes a pull request the day it ships).
 > Roadmap: [docs/dev/ROADMAP.md](https://github.com/riadovsystems/tgforge/blob/main/docs/dev/ROADMAP.md).
 
 ## Why

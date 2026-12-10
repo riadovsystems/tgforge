@@ -44,6 +44,10 @@ the package and printed by `python -m tgforge agents` (DEC-117).
 - Before committing: `uv run --group dev ruff check --fix .`, `uv run --group dev ruff format .`,
   `uv run --group dev pytest -q` — all green.
 - Mark the item done in `docs/dev/BACKLOG.md`; record non-obvious choices in `docs/dev/DECISIONS.md`.
+- A user-visible change made by hand (a new or changed public name or behaviour, a fix, a deprecation, a convenience)
+  adds one line under `## Unreleased` of `CHANGELOG.md` in the same commit (DEC-143, DEC-145): it becomes the release
+  notes. Never edit a released `## X.Y.Z` section or the daily job's `### Bot API changes` block, and never rename
+  `## Unreleased` by hand (`python -m codegen.changelog release X.Y.Z` does it, in the maintainer's release commit).
 - English everywhere in the repository (DEC-004), except `docs/i18n/`, the one place not in English (with the
   translated labels of the language configs and of the flag in `docs/overrides/`; DEC-142).
 - Never publish releases or push tags; releases are made by the maintainer. The one exception: in the

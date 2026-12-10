@@ -23,7 +23,8 @@ codegen/              fetch_docs.py records the docs page; parser.py (with html_
                       schema in spec.py; generator.py (with overrides.py, type_expr.py) → src/tgforge/_generated/;
                       docs.py → generated blocks of the README and the guide; llms.py → llms.txt /
                       llms-full.txt (DEC-118, DEC-120); site.py → docs/site/ (DEC-139); rest.py docstrings →
-                      Markdown for both
+                      Markdown for both; changelog.py: the spec diff, CHANGELOG.md sections, notes and the release
+                      commit (DEC-144, DEC-145); update.py: the local part of the daily update (DEC-146)
 src/tgforge/
   _generated/         types.py, methods.py (API methods + shortcuts), enums.py, errors.py, updates.py,
                       handlers.py (on_<kind> decorators for Bot / AsyncBot / Router and per-kind filter
@@ -55,6 +56,7 @@ src/tgforge/
   py.typed            PEP 561 marker: the package ships its types
 codegen/__main__.py   python -m codegen: regenerates every derived file (DEC-120)
 llms.txt  llms-full.txt   generated index and all documentation in one file (DEC-118)
+CHANGELOG.md          every release; `## Unreleased` gets the daily job's spec diff and hand-written lines (DEC-145)
 mkdocs.yml            the docs site's configuration and nav, built with Zensical (DEC-137, DEC-139); mkdocs.uk.yml,
                       mkdocs.ru.yml: the Ukrainian and Russian sites, inheriting it (DEC-142)
 docs/site/            the site's pages, every file written by python -m codegen (DEC-139); uk/, ru/ translated (DEC-142)
@@ -63,9 +65,12 @@ docs/overrides/       the theme override of every language: the language switche
 tests/                pytest, no network; tests/typecheck/: pyright snippets of the public types (DEC-124)
 examples/             runnable bots, each driven by tests/test_examples.py with MockBot (DEC-131)
 scripts/              deploy_site.py: the maintainer's manual deploy of the site on his VPS (DEC-138); build_site.py:
-                      the one strict build of every language (DEC-142); stdlib only
-docs/dev/             ROADMAP, DECISIONS, BACKLOG, DEPLOY (the site's VPS setup, first deploy and rollback)
-.github/workflows/    ci.yml (lint + codegen freshness, typecheck, tests, docs build), release.yml
+                      the one strict build of every language (DEC-142); update_pr.py: the GitHub side of the
+                      daily update (DEC-147); stdlib only
+docs/dev/             ROADMAP, DECISIONS, BACKLOG, DEPLOY (the site's VPS setup, first deploy and rollback),
+                      UPDATING (the maintainer's runbook of the update PR and the releases, DEC-143)
+.github/workflows/    ci.yml (lint + codegen freshness, typecheck, tests, docs build), release.yml (PyPI, the
+                      GitHub Release; DEC-149), update.yml (the daily update; DEC-148)
 ```
 
 ## API rules
@@ -132,10 +137,15 @@ DEC-081).
 
 ## Updates and releases
 
-A scheduled GitHub Action runs the parser daily; if `bot_api.json` changes it regenerates the code, runs the tests
-and opens a PR with an automatic changelog ("added method X, field Y on Message"). The maintainer merges; a `v*` tag
-publishes to PyPI via Trusted Publishing (DEC-002 for version numbers). The docs site is then deployed by hand by
-the maintainer (DEC-138).
+A scheduled GitHub Action (`update.yml`) runs `python -m codegen.update` daily: when `bot_api.json` changes it records
+the page and the spec, regenerates every derived file, adds the spec diff ("added method X, field Y on Message",
+DEC-144) under `## Unreleased` of `CHANGELOG.md`, runs the checks and opens or updates one PR on the branch
+`auto/bot-api-update` (`scripts/update_pr.py`) with the same block in its body; a PR whose checks fail is opened as a
+draft. A parser failure opens one issue instead, closed by the next good run. `CHANGELOG.md` is the one source of the
+PR body, the file and the GitHub Release notes. The maintainer reviews (with Claude, by the runbook
+`docs/dev/UPDATING.md`) and merges; `python -m codegen.changelog release X.Y.Z` makes the release commit, and a `v*`
+tag publishes to PyPI via Trusted Publishing and creates the GitHub Release (DEC-002 for version numbers, DEC-143).
+The docs site is then deployed by hand by the maintainer (DEC-138).
 
 ## Stages
 
@@ -163,5 +173,8 @@ the maintainer (DEC-138).
    https://tgforge.riadov.app with `scripts/deploy_site.py` (DEC-137 … DEC-139); the README pages and the guide also
    in Ukrainian and Russian, translated by hand in `docs/i18n/` and kept current by fingerprint tests, one build
    command for every language, a Ukrainian flag by the logo (DEC-142).
-10. **Auto-update** — daily parser → PR; first generated release `X.Y.0`.
+10. **Auto-update** — the daily job (`update.yml`: `codegen.update` → `scripts/update_pr.py`) opens one PR per docs
+    change, a draft when a check fails, an issue when the parser fails; `CHANGELOG.md` the one source of notes; the
+    release workflow adds `twine check` and a GitHub Release; the runbook `docs/dev/UPDATING.md`; the first generated
+    release `10.5.0` prepared, its tag and upload the maintainer's (DEC-143 … DEC-150).
 11. **Pilot** — a real bot migrated; lessons → DECISIONS and API fixes.

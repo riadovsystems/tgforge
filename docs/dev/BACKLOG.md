@@ -972,7 +972,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     unchanged, so the fingerprints stay valid. Verified by `tests/test_i18n.py` and `tests/test_site.py` with the real
     engine, the site build, and a grep of `docs/i18n/` finding no «маршрутизатор», «обмежувач швидкості», download
     «завантаж…», «помічник» or «помощник».
-- [ ] Stage 10 — auto-update and first generated release.
+- [x] Stage 10 — auto-update and first generated release.
   - [x] Split stage 10 into items: maintainer decisions of 2026-12-09 recorded in DEC-143.
   - [x] Spec diff as changelog text (DEC-143, DEC-144): `codegen/changelog.py`, `python -m codegen.changelog diff --old <spec>
     --new <spec> [-o FILE]` (bytes in, UTF-8 Markdown with LF out, like DEC-011), on a pure function over two
@@ -1089,7 +1089,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     description equal to the README, the project URLs, `Requires-Python`, `Requires-Dist`) from an offline `uv build`;
     `project.version` equal in `pyproject.toml`, `uv.lock` and the newest `CHANGELOG.md` section, its `X.Y` equal to
     `BOT_API_VERSION`; `notes X.Y.0` non-empty; every README link absolute; `tests/test_i18n.py` green.
-  - [ ] Stage closure: README ("Not there yet" without the auto-update) with both translations and fingerprints
+  - [x] Stage closure: README ("Not there yet" without the auto-update) with both translations and fingerprints
     updated; ROADMAP "Updates and releases" (DEC-143: the draft PR on failing checks, `CHANGELOG.md` as the one
     source, the runbook) and layout lines (`codegen/changelog.py`, `codegen/update.py`, `scripts/update_pr.py`,
     `update.yml`, `CHANGELOG.md`, `docs/dev/UPDATING.md`) checked against the code; `docs/dev/DEPLOY.md` "Deploys"
@@ -1100,6 +1100,9 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     block equal to the body's, `python -m codegen` afterwards without diff; then `scripts/update_pr.py` with the fake
     runner on those outputs. The maintainer's steps (the GitHub setting, the first release checklist) listed in the
     final report, not done. Verified by the tests, CI, and `git status` clean after `python -m codegen`.
+    → Done 2026-12-10 (`tests/test_update_end_to_end.py`, DEC-143 findings). The first release `10.5.0` is prepared
+    on `main`, not tagged or published: that and the GitHub setting are the maintainer's ("First release" in
+    `docs/dev/UPDATING.md`).
 - [ ] Stage 11 — pilot bot.
   - [ ] Split stage 11 into items: read ROADMAP, DECISIONS and the code of the previous stages; replace this
     line with items (one focused change with tests each, ending in "Verified by …"), like stage 1 and 2.
