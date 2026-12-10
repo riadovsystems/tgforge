@@ -1115,36 +1115,181 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `setMySettings` called through the private `apihelper._make_request`; `/health` fed by wrapping `bot.get_updates`;
     tests (`tests/check_*.py`, run by `dev/tools/run_tests.py`) on `TeleBot` subclasses recording calls, with
     `apihelper._make_request` patched to fail.
-  - [ ] Pilot map and choices (DEC-152), planning only, no code: a table of every call site of the bot (module,
-    function, pyTelegramBotAPI call or type → tgforge name: `register_message_handler(commands=…, chat_types=…,
-    content_types=…, func=…)` → `bot.on_message(commands=…, chat_type="private", content="text", func=…)(handler)`,
-    `register_callback_query_handler(func=…)` → `on_callback_query(prefix=… | func=…)` in the same order,
-    `send_message(chat_id, text)` → `send_message(text, chat_id=…)`, `edit_message_text` + "message is not modified"
-    → `edit_text` with `safe_edits`, `ApiTelegramException` → the `TelegramError` classes (`QueryIsTooOld`,
-    `MessageThreadNotFound`, `TooManyRequests`, `WrongFileIdentifier` / `FailedToGetUrlContent`, …), `.row()`
-    keyboards → `tgforge.types` / `tgforge.utils.keyboards`, `apihelper._make_request("setMySettings")` →
-    `bot.set_my_settings`, `bot.token` → `config.BOT_TOKEN`, the `get_updates` wrapper → see below). The choices:
-    sync `Bot` (the bot is threads, a locked SQLite store and a sync Claude client; `AsyncBot` would be a rewrite),
-    `workers=2` as today; `tgforge==10.5.0` from PyPI pinned in `requirements.txt` and `constraints.txt` (the bot's
-    pin rules), never a path or Git dependency; the work on the bot's own branch `tgforge-pilot`, under the bot's
+  - [x] Stage 11 re-planned (the maintainer's decisions of 2026-12-10/11): before the pilot, tgforge gets a complete
+    error catalogue (every error text of the Bot API server, a named class and a hand-written hint each), a
+    hand-written example for every method, and a health status with an optional HTTP endpoint; they ship as `10.5.1`,
+    and the bot migrates on that release with no workarounds (named errors instead of text matching, the library's
+    `/health` instead of the bot's own, 429 left to tgforge's retries; `Unauthorized` / `Conflict` stopping polling and
+    Docker's `restart: always` restarting the process is accepted). Order: health first (small, self-contained, the
+    pilot needs it), then the catalogue, then the examples, the release, the pilot, the rollout. The two earlier gap
+    items (topic errors, a polling hook) are covered by the catalogue and by health. Not an item: the maintainer
+    himself adds the bot as an administrator to the 6 NATO chats (ПЛАН_0002 of the bot).
+  - [ ] Health status (tgforge): a new DEC entry (the next free number) fixing the names by ROADMAP "API rules" and the
+    shape, for instance `bot.health(window=…)` on `Bot` and `AsyncBot` (a plain method on both, never awaited)
+    returning a frozen struct (`running`: polling is in its loop; `last_poll_at`: wall time of the last successful
+    `getUpdates`, `None` before the first; `age`: seconds since it, from a monotonic clock; `healthy`: running and
+    `age` within the window). Updated after every answered `getUpdates` of `run_polling`, empty batches included;
+    never on a failed or retried one; `running` false after `stop_polling()` or a stop on `Unauthorized` / `Conflict`.
+    The default window and its relation to the long-poll `timeout` (a window shorter than `timeout` plus the backoff
+    cap would flap) chosen in the DEC; thread-safe on `Bot`. A line under `## Unreleased`. Verified by tests on both
+    bots over `httpx.MockTransport` and a fake clock: before polling (not running, `None`), after an empty and a full
+    batch (age reset), after failed calls (age growing, unhealthy past the window), after `stop_polling()` and after a
+    409 (not running); pyright strict green.
+  - [ ] Health HTTP endpoint (tgforge): `run_polling(health_port=…)` (host and window parameters as the health DEC
+    decides, its security notes added there), off by default (`None`). Serves exactly `GET /health`: 200 with the body
+    `ok` and the age, 503 with `stale` and the age (`never` before the first poll); any other path 404, any other
+    method 405, no token, no update data, no other routes, no request logging to stdout; a body of a few bytes and a
+    short socket timeout. `Bot`: a stdlib `ThreadingHTTPServer` in a daemon thread; `AsyncBot`: `asyncio.start_server`
+    in the loop; started before the first `getUpdates` (a port in use raises before polling starts, naming the port),
+    shut down when `run_polling` returns or raises. The default host is loopback; binding all interfaces (needed in a
+    container) is an explicit argument, and the DEC says why and what it exposes. A line under `## Unreleased`.
+    Verified by tests on both bots on `127.0.0.1` port `0` (the `no_network` guard allowing loopback only, or the
+    handler driven without a socket, as the DEC decides): 200 / 503 / 404 / 405 bodies and codes, the age moving
+    with a fake clock, the server gone after `stop_polling()` and after a 409, no token in any response.
+  - [ ] Health docs (tgforge): the guide `src/tgforge/AGENTS.md` (health status, the endpoint, a Docker `healthcheck`
+    with `python -c "import urllib.request; …"` since slim images have no `curl`, the security note: never publish the
+    port, bind all interfaces only inside a container network), the README "Handling updates" section (a short
+    paragraph and the same healthcheck), both translations in `docs/i18n/uk/` and `docs/i18n/ru/` with their
+    fingerprints (DEC-142), regenerated (`python -m codegen`). Verified by `tests/test_guide.py`,
+    `tests/test_readme.py`, `tests/test_i18n.py`, `tests/test_pyright.py` on the snippets, `python -m codegen` without
+    diff and the strict site build.
+  - [ ] Error catalogue: sources and pin (tgforge): a new DEC entry for the catalogue (the sources:
+    tdlib/telegram-bot-api `telegram-bot-api/Client.cpp` at a pinned commit, and tdlib/td `td/telegram/*.cpp` at the
+    commit that pinned commit's `td` submodule points to, so one pin covers both; the MTProto codes passed through raw, taken from the
+    UPPER_CASE error strings the td sources compare against, plus the raw codes already named in `spec/overrides.yaml`).
+    A codegen step `codegen/fetch_errors.py` like `fetch_docs.py` (stdlib `urllib`, raw files from GitHub by commit,
+    no API token) and a committed pin file (`spec/error_sources.json`: repository, commit, file list with SHA-256);
+    the fetched sources are not committed, only what the extractor writes. Tests offline on recorded fixtures (a few
+    trimmed source files under `tests/fixtures/error_sources/`). This item also measures the catalogue (texts per file
+    and per area, after the inclusion rules of the next item) and re-splits the hint batches below in the same commit
+    if one would exceed about 60 hints. Verified by tests of the fetch (a fake opener, the pin's SHA-256 checked, a
+    mismatch failing) and the `no_network` guard refusing it in tests.
+  - [ ] Error catalogue: extraction (tgforge): `codegen/errors_catalogue.py` reads the fetched sources and writes the
+    committed `spec/bot_api_errors.json` (sorted, stable): for each error its HTTP code as Client.cpp sends it (td's
+    400 default, the codes Client.cpp maps to 403 / 404 / 409 / 429, the `Bad Request: ` / `Forbidden: ` prefixes and
+    the lower-cased first letter, DEC-127), its matching pattern (lower-case; for a text built with `PSLICE() << …`
+    the stable literal core, too short or too generic cores left out with the reason in the DEC), the sources
+    (file:line) and an area (from the source file and function: messages, media/files, chats/members, forum topics,
+    payments/stars, stickers, inline/callbacks/web apps, business/gifts/stories, bot settings/webhooks/misc). Texts
+    a bot cannot get (user-only paths) excluded only by a rule the DEC states and tests show. The existing 46 named
+    errors keep their names and hints: each is matched to its catalogue entry; one without an entry (a raw MTProto
+    code) stays as it is. Verified by table tests on the recorded fixtures (each recorded `Status::Error` /
+    `fail_query` form → its entry; the DEC-127 source texts all found with their codes) and the extractor run twice
+    giving byte-equal JSON.
+  - [ ] Error catalogue: named classes (tgforge): the generator reads `spec/bot_api_errors.json` and makes a class for
+    every entry that has a hint (naming rules in the DEC: CamelCase from the MTProto code or from the text's words,
+    stopwords and placeholders dropped, a length cap; collisions within a code, across codes, with the module's own
+    names and with Bot API types resolved by fixed rules, e.g. an `Error` suffix, never by file order; the 46 hand
+    names win). Hints live in `spec/overrides.yaml` `errors:` (the schema extended so an entry names its catalogue
+    entry instead of repeating the pattern; DEC-020 checks kept). An entry without a hint gets no class yet and is
+    counted in the codegen output; the lookup rows stay longest-pattern-first. The README errors table generated from
+    the classes. A line under `## Unreleased`. Verified by `tests/test_errors.py` / `tests/test_error_hints.py` /
+    `tests/test_overrides.py` table tests (names, collisions, the 46 unchanged, `error_for` on every source text),
+    `python -m codegen` without diff.
+  - [ ] Error catalogue in the daily job (tgforge): `codegen.update` (DEC-146) also checks the pinned sources: the
+    newest commit of tdlib/telegram-bot-api's default branch; a new commit moves the pin, re-extracts, and a changed
+    catalogue is part of the same PR (a `### Bot API changes` line per added or removed error text, DEC-144 style);
+    a fetch failure of the sources fails the run like the docs fetch. `update.yml`, `scripts/update_pr.py` unchanged
+    unless needed. `docs/dev/UPDATING.md` (the prompt's step 3: every new error text needs a hand-written hint,
+    every new method a hand-written example; the codegen check fails until they exist). Verified by
+    `tests/test_update.py` / `tests/test_update_end_to_end.py` on recorded sources (unchanged pin → no change; a new
+    error text → the catalogue, the body line and a failing codegen check), `tests/test_updating_doc.py`.
+  - [ ] Error hints, batch 1 — messages (sending, editing, deleting, replies, reactions, polls, drafts): a hand-written
+    hint for every catalogue entry of the area (what it means and how to fix it, from the source context; no generic
+    text), so each gets its class; a line under `## Unreleased`. Verified by `tests/test_error_hints.py` (every new
+    class raised by `error_for` on its source text, its hint in `str(error)`, hints unique across all errors and none
+    a stock phrase) and `python -m codegen` without diff.
+  - [ ] Error hints, batch 2 — media and files (uploads, `file_id`, URLs, sizes, albums, paid media), as batch 1.
+    Verified the same way.
+  - [ ] Error hints, batch 3 — chats and members (rights, bans, restrictions, invite links, join requests, chat
+    settings, pins), as batch 1. Verified the same way.
+  - [ ] Error hints, batch 4 — forum topics (the topic errors the pilot matches by text today among them), as batch 1.
+    Verified the same way.
+  - [ ] Error hints, batch 5 — payments and Stars (invoices, shipping, pre-checkout, refunds, subscriptions), as batch
+    1. Verified the same way.
+  - [ ] Error hints, batch 6 — stickers and custom emoji, as batch 1. Verified the same way.
+  - [ ] Error hints, batch 7 — inline mode, callback queries, web apps and prepared messages, as batch 1. Verified the
+    same way.
+  - [ ] Error hints, batch 8 — business accounts, gifts, stories, verification, as batch 1. Verified the same way.
+  - [ ] Error hints, batch 9 — the rest (bot settings, commands, webhooks, `getUpdates`, games, passport, managed bots,
+    raw MTProto codes not covered above), as batch 1. Verified the same way.
+  - [ ] Error catalogue complete (tgforge): the generator fails when any catalogue entry lacks a hint, naming each
+    one; the guide's errors section (every Telegram error has a named class; catch the class, never the text) and its
+    translations; DEC-020 / DEC-127 cross-referenced to the new DEC; a line under `## Unreleased`. Verified by a
+    generator test (one entry without a hint → the failure naming it), `python -m codegen` without diff, the full
+    tests, `tests/test_i18n.py`.
+  - [ ] Hand examples, batch 1 — setup and bot profile: `getUpdates`, `setWebhook`, `deleteWebhook`,
+    `getWebhookInfo`, `getMe`, `logOut`, `close`, `setMySettings`, the `…MyCommands`, `…MyName`, `…MyDescription`,
+    `…MyShortDescription`, `…MyProfilePhoto`, `…ChatMenuButton`, `…MyDefaultAdministratorRights` methods, the
+    managed-bot methods (about 26). A hand-written example each in `spec/overrides.yaml` `examples:` (DEC-119: a
+    realistic call with the values a bot would pass, other calls allowed), a line under `## Unreleased`. Verified by
+    `tests/test_method_examples.py` and `tests/test_docstring_calls.py` running each, sync and async, against
+    `MockBot` / `AsyncMockBot`, `tests/test_pyright.py`, `python -m codegen` without diff.
+  - [ ] Hand examples, batch 2 — sending: forward / copy (single and many), the `send…` media and content methods
+    (`sendLivePhoto` … `sendDice`, `sendPaidMedia`, `sendWidget`, `sendSharedWidget`, `sendRichMessage`,
+    `sendMessageDraft`, `sendRichMessageDraft`, `sendChatAction`), `setMessageReaction`, `getFile` (about 25), as
+    batch 1. Verified the same way.
+  - [ ] Hand examples, batch 3 — editing and deleting: the `editMessage…` and `editEphemeralMessage…` methods,
+    `editSharedWidgetData`, live location, `stopPoll`, suggested posts, `deleteMessages`, `deleteEphemeralMessage`,
+    the reaction deletions (about 19), as batch 1. Verified the same way.
+  - [ ] Hand examples, batch 4 — members and invite links: unban, restrict, promote, custom title, member tag, sender
+    chats, `setChatPermissions`, the invite-link and subscription-link methods, join requests and their web app (about
+    18), as batch 1. Verified the same way.
+  - [ ] Hand examples, batch 5 — chat settings and info: chat photo / title / description / sticker set, pins,
+    `leaveChat`, `getChat`, administrators, member count, theme backdrops, personal chat messages, user profile photos
+    and audios, emoji status, chat boosts (about 20), as batch 1. Verified the same way.
+  - [ ] Hand examples, batch 6 — forum topics and queries: the 13 forum-topic methods, `answerWidgetQuery`,
+    `answerGuestQuery`, `answerInlineQuery`, `answerWebAppQuery`, `savePreparedInlineMessage`,
+    `savePreparedKeyboardButton` (about 19), as batch 1. Verified the same way.
+  - [ ] Hand examples, batch 7 — stickers (`sendSticker` … `deleteStickerSet`, 16), as batch 1. Verified the same way.
+  - [ ] Hand examples, batch 8 — payments, Stars, games, passport (12), as batch 1. Verified the same way.
+  - [ ] Hand examples, batch 9 — business, gifts, stories, verification (about 31), and the 9 shortcuts without one,
+    as batch 1. Verified the same way.
+  - [ ] Hand example for every method (tgforge): the generator fails when a method or shortcut has no hand example,
+    naming it; the generated default of DEC-119 kept only as a draft printer for a new method
+    (`python -m codegen.examples --draft NAME`, or removed, the DEC amendment decides); DEC-119 amended; the README /
+    guide wording ("generated, hand-written for common ones") and ROADMAP "For AI agents" line updated, with
+    translations. `docs/dev/UPDATING.md` already says a new method needs one (the daily-job item above). Verified by a
+    generator test (a method without an example → the failure naming it), `python -m codegen` without diff, the full
+    tests, `tests/test_i18n.py`.
+  - [ ] Release 10.5.1 prepared (tgforge): the `## Unreleased` lines checked against the items above (one per
+    user-visible change, DEC-145), then `uv run --group dev python -m codegen.changelog release 10.5.1` and `uv lock`
+    in one commit "Release 10.5.1 prepared" (if the daily job has meanwhile brought a new Bot API version, the
+    version is `X.Y.0` of that spec instead, DEC-002). "First release" of `docs/dev/UPDATING.md` generalised to any
+    release where it names `10.5.0`. **Gate: the loop stops here.** Pushing `main`, the tag `v10.5.1` and its push
+    (PyPI, the GitHub Release) and the site deploy are the maintainer's, each only after his explicit OK. Verified by
+    `tests/test_release.py`, `tests/test_changelog.py`, `__version__` equal to `10.5.1`, and the report listing the
+    maintainer's checklist; the next item starts only when `pip install tgforge==10.5.1` works.
+  - [ ] Pilot map and choices, planning only, no code (a new DEC entry): a table of every call site of the bot
+    (module, function, pyTelegramBotAPI call or type → tgforge name: `register_message_handler(commands=…,
+    chat_types=…, content_types=…, func=…)` → `bot.on_message(…)(handler)` in the same order,
+    `register_callback_query_handler(func=…)` → `on_callback_query(prefix=… | func=…)`, `send_message(chat_id, text)`
+    → `send_message(text, chat_id=…)`, `edit_message_text` + "message is not modified" → `edit_text` with
+    `safe_edits`, every `ApiTelegramException` site → the named class from the catalogue (no description matching
+    left), `.row()` keyboards → `tgforge.types` / `tgforge.utils.keyboards`, `apihelper._make_request("setMySettings")`
+    → `bot.set_my_settings`, `bot.token` → `config.BOT_TOKEN`, the `get_updates` wrapper and `bot/health.py` → the
+    library endpoint). The settled choices recorded: sync `Bot`, `workers=2`; `tgforge==10.5.1` from PyPI pinned in
+    `requirements.txt` and `constraints.txt`; 429 left to `flood_retries` / `max_retry_after` (the bot's own retry
+    removed); `Unauthorized` / `Conflict` end the process and `restart: always` restarts it; the endpoint on the port
+    and path the stack's central monitor polls today (`8080`, `/health`, all interfaces inside `stack_net`, never
+    published, `bot/monitor_targets.toml` of `riadov_systems_bot` unchanged) with the bot's 120 s window; the bot's
+    extra `/health` lines (news monitoring flag, collector ages) dropped, since the monitor reads only the status and
+    a failing collector already logs a WARNING; the work on the bot's branch `tgforge-pilot` under the bot's
     `CLAUDE.md` (Ukrainian commits, its `BACKLOG.md` / `PROGRESS.md`, Ruff, `run_tests.py`, no push without the
-    maintainer's OK); the gaps of 10.5.0 worked around in the bot with a marked comment (`# tgforge 10.5.0:`) and
-    removed by the item after the next release; the 429 policy (the bot's own one retry capped at 60 s against
-    `flood_retries` + `max_retry_after=60`); what `tgforge` logs (its logger joined to the bot's file and `notify`
-    handlers at WARNING, or not). Verified by the table matching a grep of the bot for `telebot` and `bot\.` call
-    sites one to one, and the DEC naming the open questions the maintainer answered.
-  - [ ] Bot step 1 — branch and dependency (bot repo): branch `tgforge-pilot` from the bot's `main`; `tgforge==10.5.0`
-    added to `requirements.txt` beside pyTelegramBotAPI for the length of the migration, its transitive pins
-    (`httpx`, `msgspec`, …) in `constraints.txt`, installed in the bot's `.venv` (Python 3.15). The branch is
-    deployable only after bot step 7. Verified by `py -3.15 -c "import tgforge; print(tgforge.BOT_API_VERSION)"` in the
-    `.venv` printing `10.5` and `run_tests.py --all` green.
+    maintainer's OK); what `tgforge` logs. Verified by the table matching a grep of the bot for `telebot` and `bot\.`
+    call sites one to one.
+  - [ ] Bot step 1 — branch and dependency (bot repo): branch `tgforge-pilot` from the bot's `main`; `tgforge==10.5.1`
+    in `requirements.txt` beside pyTelegramBotAPI for the length of the migration, its transitive pins (`httpx`,
+    `msgspec`, …) in `constraints.txt`, installed in the bot's `.venv`. Verified by
+    `python -c "import tgforge; print(tgforge.__version__)"` in the `.venv` printing `10.5.1` and `run_tests.py --all`
+    green.
   - [ ] Bot step 2 — the visit card (bot repo): `bot/handlers.py` (commands, any text, the catch-all callback, the
     owner handlers' order kept: first match wins in both libraries), `bot/screens.py` (keyboards with
     `icon_custom_emoji_id`, `WebAppInfo`), `send_pdf` (`send_document` by URL and by cached `file_id`, the `file_id`
-    read from the returned `Message`), `_edit` via `bot.edit_text`, `answer_callback`. `tests/check_card.py` on
-    `MockBot`: `feed_message` / `feed_callback_query`, a group chat staying silent, `set_error` for a stale `file_id`
-    and a stale query. Verified by `tests/check_card.py` and `tests/check_locale_completeness.py` green, and no
-    `telebot` import left in these modules and their tests.
+    read from the returned `Message`), `_edit` via `bot.edit_text`, `answer_callback`; errors caught by class.
+    `tests/check_card.py` on `MockBot`: `feed_message` / `feed_callback_query`, a group chat staying silent,
+    `set_error` for a stale `file_id` and a stale query. Verified by `tests/check_card.py` and
+    `tests/check_locale_completeness.py` green, and no `telebot` import left in these modules and their tests.
   - [ ] Bot step 3 — profile at startup (bot repo): `bot/profile.py` (`get_my_*` / `set_my_*` per language,
     `set_my_commands` / `delete_my_commands` with `BotCommandScopeAllPrivateChats` / `BotCommandScopeChat`,
     `get_chat_menu_button` / `set_chat_menu_button` with `MenuButtonWebApp` / `MenuButtonCommands`), the same
@@ -1152,75 +1297,57 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     calls; the writes counted from `bot.calls`), green.
   - [ ] Bot step 4 — threads, chats, walls, counts (bot repo): `bot/owner_threads.py` (`set_my_settings` instead of
     `apihelper._make_request`, `get_me` and `allows_users_to_create_topics`, `create_forum_topic`,
-    `get_forum_topic_icon_stickers`, "thread gone" by `MessageThreadNotFound` plus the description workaround for the
-    topic errors 10.5.0 has no class for), `bot/store.py` `resolve_chat_ids` (`get_chat`), `bot/stats.py`
+    `get_forum_topic_icon_stickers`, "thread gone" by the catalogue's topic classes and `MessageThreadNotFound`, the
+    `_THREAD_GONE` text list removed), `bot/store.py` `resolve_chat_ids` (`get_chat`), `bot/stats.py`
     (`get_chat_member_count`), `bot/walls.py` (`get_chat_member`, `set_chat_permissions` with `ChatPermissions`,
     the bot id from the token in `config`). Verified by `tests/check_owner_threads.py`, `check_store.py`,
     `check_stats.py`, `check_walls.py` on `MockBot` green (refusals by `set_error`, the old `getMe` fake by
-    `set_answer`).
+    `set_answer`) and a grep finding no description text matched in these modules.
   - [ ] Bot step 5 — owner cards and screens (bot repo): `bot/owner_cards.py`, `bot/owner_screens.py` (`/mode`,
     `/post`, `/stats` for `OWNER_ID` in private only), `bot/post_format.py`, `bot/pipeline.py` (`LinkPreviewOptions`);
     `.row()` keyboards rebuilt as rows; edits through `edit_text` / `edit_reply_markup`. Verified by
     `tests/check_pipeline.py`, `check_post_command.py`, `check_post_format.py` on `MockBot` green, a stranger's `/mode`
     answered with the visit card.
   - [ ] Bot step 6 — publishing (bot repo): `bot/publish.py` (`ForceReply` in the card's thread, the owner's reply,
-    posts to the channels with `message_thread_id`, the 429 policy of DEC-152, `_describe` over `TelegramError`).
-    Verified by `tests/check_publish.py` and `check_privacy_broadcast.py` green on `MockBot` (the owner's replies fed
-    with `feed_update`; a refused post by `set_error`; under the `flood_retries` choice, the bot's options asserted
-    instead of a retry, since `MockBot` never retries a `set_error`).
+    posts to the channels with `message_thread_id`, `_describe` over `TelegramError`); the bot's own 429 retry
+    removed, `Bot(…, flood_retries=…, max_retry_after=60)` as the pilot DEC says. Verified by `tests/check_publish.py`
+    and `check_privacy_broadcast.py` green on `MockBot` (the owner's replies fed with `feed_update`; a refused post by
+    `set_error`; the flood options asserted on the bot, since `MockBot` never retries a `set_error`) and a grep
+    finding no `retry_after` handling left in the bot.
   - [ ] Bot step 7 — entry point and cut-over (bot repo): `bot/main.py` builds `Bot(config.BOT_TOKEN,
-    parse_mode="HTML", …)` and calls `run_polling(timeout=25)`; SIGTERM calls `bot.stop_polling()` (graceful: the
-    handlers in flight finish, the offset is confirmed) and then the bot's own threads stop; `@bot.on_error` logs a
-    handler's failure without user text; the `/health` heartbeat without wrapping `get_updates` (an `httpx` response
-    hook on `getUpdates` through `client=` until the tgforge item below is released); pyTelegramBotAPI and its
-    transitive pins (`requests`, `aiohttp`, …) removed, `constraints.txt` regenerated whole in
-    `python:3.15.2-slim-trixie` as its header says; the bot's README, DECISIONS and `docker/SETUP.md` say tgforge.
-    Verified by `tests/check_main.py`, `check_health.py`, `check_notify_handler.py` and `run_tests.py --all` green, a
-    grep finding no `telebot` / `apihelper` in the bot, Ruff clean, and the image built locally (`docker compose
-    build`, not started).
-  - [ ] Topic errors as named classes (tgforge): the pilot matches "topic_deleted", "topic_closed",
-    "topic_id_invalid" by text (`bot/owner_threads.py` `_THREAD_GONE`), against the guide's "catch the class".
-    `TopicDeleted`, `TopicClosed`, `TopicIdInvalid` (400) in `spec/overrides.yaml` with a hint each, regenerated;
-    only descriptions confirmed by a recorded Telegram answer or the bot's logs (an unconfirmed one, like "topic not
-    found", stays out and is named in the report); a line under `## Unreleased`. Verified by `error_class` /
-    `error_for` table tests for each description (upper and lower case), `MockBot.set_error` raising each with its
-    hint, and `python -m codegen` without diff.
-  - [ ] Polling liveness (tgforge): the pilot's `/health` needs a sign that `getUpdates` answered (an idle bot gets
-    no updates, so middleware never runs), and `run_polling` calls the API object directly, so wrapping
-    `bot.get_updates` no longer works. A public hook called after each successful `getUpdates` of `run_polling` on
-    both bots (the shape is the maintainer's choice before the item starts: for instance `run_polling(on_poll=…)`),
-    never called on a failure, its own exception logged without stopping polling; a DEC entry; the guide and both
-    translations; a line under `## Unreleased`. Verified by tests on `Bot` and `AsyncBot` over `httpx.MockTransport`:
-    called once per answered `getUpdates` (empty batches too), not on a failed one, an exception in it logged and
-    polling going on.
-  - [ ] Production rollout (the maintainer's gate; agents run nothing on the VPS without his explicit OK for this
-    step): bot steps 1–7 merged into the bot's `main` and pushed only after his OK; before the deploy, the running
-    commit and image recorded (`git rev-parse HEAD`, the image retagged `…:pre-tgforge`) in the bot's
-    `DEPLOY_HISTORY.md`; the deploy by the bot's own command (`git pull && docker compose -f
-    docker/docker-compose.yml up -d --build`, `ssh vps` through PowerShell); checks right after: `/health` 200 with a
-    fresh `poll_age_s`, "Starting bot" and no ERROR in the logs, the maintainer's `/start`, a language switch, PDF and
-    an owner screen in Telegram. Rollback, written down before the deploy: `git checkout <recorded commit>` and the
-    same `up -d --build` (or the `pre-tgforge` image), the trigger being an error the old version did not have, a
-    `/health` 503 or a restart loop (a `Conflict` or `Unauthorized` now ends polling and the process, where
-    `infinity_polling` retried). Verified by the deploy record (commit, time, the checks) in the bot's
-    `DEPLOY_HISTORY.md` and the maintainer's OK quoted in the report.
+    parse_mode="HTML", …)` and calls `run_polling(timeout=25, health_port=8080, …)` with the host and window of the
+    pilot DEC; SIGTERM calls `bot.stop_polling()` (graceful: the handlers in flight finish, the offset is confirmed)
+    and then the bot's own threads stop; `@bot.on_error` logs a handler's failure without user text; `bot/health.py`,
+    its `mark_*` calls and the `get_updates` wrapper removed (`tests/check_health.py` rewritten against the library
+    endpoint or removed, as the pilot DEC says); pyTelegramBotAPI and its transitive pins (`requests`, `aiohttp`, …)
+    removed, `constraints.txt` regenerated whole in the image named in its header; `docker/docker-compose.yml`
+    comments and the bot's README, DECISIONS and `docker/SETUP.md` say tgforge. Verified by `tests/check_main.py`,
+    `check_notify_handler.py` and `run_tests.py --all` green, a grep finding no `telebot` / `apihelper` /
+    `mark_poll_success` in the bot, Ruff clean, and the image built locally (`docker compose build`, not started).
+  - [ ] Production rollout of the bot. **Gate: the loop stops here**; agents run nothing on the VPS and push nothing
+    without the maintainer's explicit OK for this step. After it: bot steps 1–7 merged into the bot's `main` and
+    pushed; before the deploy, the running commit and image recorded (`git rev-parse HEAD`, the image retagged
+    `…:pre-tgforge`) in the bot's `DEPLOY_HISTORY.md`, with the rollback written down: `git checkout <recorded commit>`
+    and the same `up -d --build` (or the `pre-tgforge` image), triggered by an error the old version did not have, a
+    `/health` 503 or a restart loop. The deploy by the bot's own command (`git pull && docker compose -f
+    docker/docker-compose.yml up -d --build`, `ssh vps` through PowerShell); checks right after: `/health` 200 from
+    inside `stack_net`, the central monitor green, "Starting bot" and no ERROR in the logs, the maintainer's `/start`,
+    a language switch, PDF and an owner screen in Telegram. Verified by the deploy record (commit, image, time, the
+    checks, the rollback) in the bot's `DEPLOY_HISTORY.md` and the maintainer's OK quoted in the report.
   - [ ] Observation, 7 days after the rollout: daily, from the bot's `logs/bot.log` and the `notify` thread (read
     only): WARNING / ERROR counts against the week before the rollout, the `tgforge` polling retries (network, 5xx,
-    `TooManyRequests`) and flood waits on publishing, handler failures through `on_error`, the container's restart
-    count (`docker inspect`), the central monitor's `/health` alerts, memory of the container against the old one,
-    and anything a user or the maintainer reports. Each day one line in this item; a finding that is a tgforge
-    defect becomes an item above the closure. Verified by the seven daily lines and the maintainer's go or no-go for
-    the other bots.
-  - [ ] The pilot on the fixed release (bot repo, after the maintainer releases the tgforge items above): the bot's
-    pin raised to that release, the `# tgforge 10.5.0:` workarounds removed (the topic error classes, the polling
-    hook), deployed by the same gate as the rollout. Verified by a grep finding no `tgforge 10.5.0:` comment,
-    `run_tests.py --all` green, and the deploy record.
-  - [ ] Stage closure: the lessons into DECISIONS (DEC-152 findings: what mapped one to one, what needed a workaround,
-    what the tests gained or lost with `MockBot`, the effort per step); every API friction met either fixed above or
-    an item; the guide's "What not to do" and a "Coming from pyTelegramBotAPI" note checked against what the pilot
-    hit, with both translations and fingerprints; ROADMAP stage 11 and README "Not there yet" updated; a short report
-    (the bot, the release it runs, the observation summary, the open frictions, the next bot proposed). Verified by
-    the tests, `tests/test_i18n.py`, `python -m codegen` without diff and the site build.
+    `TooManyRequests`) and flood waits on publishing, errors that reached the bot as a bare `BadRequest` /
+    `Forbidden` (a catalogue gap), handler failures through `on_error`, the container's restart count (`docker
+    inspect`), the central monitor's `/health` alerts, memory of the container against the old one, and anything a
+    user or the maintainer reports. Each day one line in this item; a finding that is a tgforge defect becomes an item
+    above the closure. Verified by the seven daily lines and the maintainer's go or no-go for the other bots.
+  - [ ] Stage closure: the lessons into DECISIONS (the pilot DEC's findings: what mapped one to one, what the
+    catalogue, the examples and health changed for the migration, what the tests gained or lost with `MockBot`, the
+    effort per step); every API friction met either fixed above or an item; the guide's "What not to do" and a "Coming
+    from pyTelegramBotAPI" note checked against what the pilot hit, with both translations and fingerprints; ROADMAP
+    stage 11 and README "Not there yet" updated; a short report (the bot, the release it runs, the observation
+    summary, the open frictions, the next bot proposed). Verified by the tests, `tests/test_i18n.py`,
+    `python -m codegen` without diff and the site build.
 
 Split a stage into smaller items here before starting it. Each unsplit stage starts with a "Split stage N into items"
 item: it is an ordinary item (planning only, no code), so a loop takes it like any other and continues with the new

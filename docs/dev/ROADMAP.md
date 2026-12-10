@@ -178,4 +178,6 @@ The docs site is then deployed by hand by the maintainer (DEC-138).
     change, a draft when a check fails, an issue when the parser fails; `CHANGELOG.md` the one source of notes; the
     release workflow adds `twine check` and a GitHub Release; the runbook `docs/dev/UPDATING.md`; the first generated
     release `10.5.0` prepared, its tag and upload the maintainer's (DEC-143 … DEC-150).
-11. **Pilot** — a real bot migrated; lessons → DECISIONS and API fixes.
+11. **Pilot** — a real bot migrated (`east_nato_alert_bot`, on `10.5.1`: a complete error catalogue with a
+    hand-written hint per error, a hand-written example per method, a health status and endpoint); lessons →
+    DECISIONS and API fixes.
