@@ -1461,6 +1461,58 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     untouched, an `asyncio` name left → a failure naming file and line, the same bytes twice), a test that `_io/aio.py`
     and `_io/sync.py` export the same names with matching signatures, the state tests on both bots unchanged, pyright
     strict on `_sync/`, `python -m codegen` without diff (a hand edit to a `_sync/` file undone by it).
+  - [ ] State limits, 1 — expiry on by default and a record size limit, in the storages (tgforge, the maintainer's
+    decisions of 2026-12-11, moved here from the stack's plan 0017 "NEW-17"; on the state code as Sync/async, 3 left
+    it: a change to a handle or a session is made in its `_async/` source and regenerated). A new DEC entry (the next
+    free number) amending DEC-071 and DEC-080 (an "Amended by" pointer line under each, the old text untouched): every
+    built-in storage (`MemoryStorage`, `SqliteStorage`, `RedisStorage`, `AsyncRedisStorage`) expires a key 30 days
+    after its last write by default, one constant `DEFAULT_STATE_TTL` in `state/_storage.py`; `ttl=None` given
+    explicitly turns expiry off. Consistent across storages on purpose: one meaning of "the default" whatever the
+    storage (a bot moved from memory to sqlite to redis keeps its behaviour), and memory and sqlite grow without bound
+    too from abandoned dialogs of a long-running bot; state is dialog state, not a user database, so the docs say to
+    pass `ttl=None` for state that must live forever (DEC-071's "a dialog would silently disappear" is answered by 30
+    days being far beyond any dialog). The constructors' `ttl=` default becomes a private "unset" sentinel (so the
+    storage knows the value was not given, for Bot's value in item 2); the `ttl` property and `repr` show the value in
+    force. A per-record size limit: `max_record_size=` (bytes, a positive int; `None` off) on every built-in storage,
+    default `DEFAULT_MAX_RECORD_SIZE` = 1 MiB (1 048 576), also an unset sentinel, a read-only property. Enforced in
+    one place, the record encoder: `dump_record(record, *, max_size)` in `state/_record.py` measures the encoded bytes
+    and raises `StateTooLarge` (a new `ValueError` subclass exported by `tgforge.state`, its message giving the key,
+    the size, the limit and the way to raise it) before anything is written; handles and sessions pass the limit of
+    their bot's storage (`getattr(storage, "max_record_size", DEFAULT_MAX_RECORD_SIZE)`, so a storage of your own gets
+    the default; item 2 adds the bot's value). The storages' `set()` stays bytes-only (DEC-082: tgforge owns the
+    record), a custom storage stays three methods. Docstrings of the four storages updated (the redis module's usage
+    example too); a line under `## Unreleased` (the new defaults as a behaviour change, `StateTooLarge`). Verified by
+    the storage conformance suite (`tests/storage_contract.py`: the default ttl is 30 days and expires a key at 30
+    days on the patched clock, explicit `ttl=None` never expires, explicit `ttl=` kept; the property and `repr`),
+    `tests/test_state_redis.py` on the fake clients (a default write is `SET … PX 2592000000`, `ttl=None` a plain
+    `SET`), `tests/test_state_record.py` (a record of exactly the limit is written, one byte more raises
+    `StateTooLarge` and nothing reaches the storage, `None` writes any size), and a session and a `bot.state(...)`
+    write of an oversized record on both bots raising it (the session's error reaching `on_error`, the stored record
+    unchanged).
+  - [ ] State limits, 2 — the limits on `Bot` / `AsyncBot`, and the Redis docs (tgforge, the DEC entry of State limits,
+    1, amended with what this item settles): `Bot(..., state_ttl=, max_state_size=)` and the same on `AsyncBot`,
+    keyword-only after `storage=` (names: `state_` / `max_` as the bot's other options, e.g. `max_retry_after`; the
+    storage keeps the short `ttl=` / `max_record_size=`), defaults `DEFAULT_STATE_TTL` and `DEFAULT_MAX_RECORD_SIZE`,
+    `None` off. Priority "explicit in the storage > on the bot > the default", stated in the docstrings of both bots
+    and of every built-in storage: the bot hands its values to the storage at construction through one private hook
+    of the built-in storages that fills only the options left unset (the default `MemoryStorage()` the bot makes
+    takes them too); a storage shared by two bots with different values for an unset option is a `ValueError` at the
+    second bot's construction, naming both values; a storage of your own has no hook: `max_state_size` still applies
+    to it (the encoder), its expiry is its own (said in the docstring, no error). The guide's generated parameter
+    table picks the two up from the docstrings. Docs: the README "### Storages" (expiry on, 30 days, by default and
+    `ttl=None` to turn it off; the size limit and `StateTooLarge`; the two bot options and the priority; Redis: the key
+    is `tgforge:<bot id>:<chat id>:<user id>`, the bot id from the token, which never changes, unlike the username;
+    `prefix=` replaces only `tgforge:`, the bot id stays; a memory cap for Redis is the server's `maxmemory`, not a
+    per-prefix setting, which Redis does not have, and `maxmemory-policy noeviction` is the recommended policy, so a
+    full server refuses writes instead of dropping dialogs; when the project's Redis user is restricted by an ACL key
+    pattern, the pattern must cover the prefix, e.g. `~tgforge:*`, or `prefix=` set to fit it) and the guide's state
+    paragraph, each with its translations `docs/i18n/uk|ru|pl/` (`handling-updates.md`, `guide.md`) by hand and their
+    fingerprints (DEC-142, DEC-153); a line under `## Unreleased`. Verified by `tests/test_bot_state.py` table tests on
+    both bots (storage explicit wins over the bot, the bot over the default, the default when neither; `None` on the
+    bot turns off; the bot's default `MemoryStorage` takes the bot's values; two bots on one storage: same values
+    fine, different ones the `ValueError`; a custom storage with `max_state_size` gets `StateTooLarge`), the redis
+    fake client's key and `PX` from a bot's write (`tgforge:<bot id>:…`, the bot's `state_ttl`), DEC-031's
+    identical-API test, `tests/test_i18n.py`, `python -m codegen` without diff and the strict site build.
   - [ ] Sync/async, 4 — the request core (tgforge, DEC-162): the calling side of `_BotCore` (the request with retries
     and flood waits, the rate limiter's wait, uploads, downloads, broadcasts, `close_client`) hand-written once under
     `_async/` and generated for `Bot`; the `_io` pair grows by what it needs; `Bot` and `AsyncBot` assembled from the
