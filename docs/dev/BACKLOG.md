@@ -1155,7 +1155,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     fingerprints (DEC-142), regenerated (`python -m codegen`). Verified by `tests/test_guide.py`,
     `tests/test_readme.py`, `tests/test_i18n.py`, `tests/test_pyright.py` on the snippets, `python -m codegen` without
     diff and the strict site build.
-  - [ ] Site favicon (tgforge): the browser tab icon is the two-coloured book of the logo (DEC-151) instead of the
+  - [x] Site favicon (tgforge): the browser tab icon is the two-coloured book of the logo (DEC-151) instead of the
     theme's `favicon.png`: an SVG favicon written by the site step (or a hand-written file under `docs/overrides/`,
     whichever keeps `docs/site/` derived), the same book path, top half `#0057B7`, bottom half `#FFD700`, no external
     request, in every language build. A line in DEC-151 ("→" pointer if a new DEC is needed). Verified by

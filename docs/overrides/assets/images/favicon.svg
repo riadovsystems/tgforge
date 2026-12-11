@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4">
+  <defs>
+    <path id="book" d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/>
+    <clipPath id="top"><rect x="0" y="0" width="24" height="12"/></clipPath>
+    <clipPath id="bottom"><rect x="0" y="12" width="24" height="12"/></clipPath>
+  </defs>
+  <g clip-path="url(#top)" stroke="#0057B7"><use href="#book"/></g>
+  <g clip-path="url(#bottom)" stroke="#FFD700"><use href="#book"/></g>
+</svg>

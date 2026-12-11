@@ -72,6 +72,13 @@ OVERRIDES = ROOT / "docs" / "overrides"
 partial, the book in the colours of the Ukrainian flag (DEC-151)."""
 LOGO = '<svg class="tg-logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"'
 """The opening of the two-coloured logo, in the header and in the drawer of every built page (DEC-151)."""
+BOOK = (
+    "M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12"
+    "a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"
+)
+"""The path of the theme's ``lucide/book-open`` icon (the logo's book)."""
+FAVICON = OVERRIDES / "assets" / "images" / "favicon.svg"
+"""The tab icon (DEC-151), copied into the build of every language."""
 BUILD = "uv run --group docs python scripts/build_site.py"
 """The one strict build command of every language (DEC-142), used by the ``docs`` job and the deploy script."""
 CONFIGS = {"en": "mkdocs.yml", **{language: f"mkdocs.{language}.yml" for language in LANGUAGES}}
@@ -990,6 +997,9 @@ def test_language_configs() -> None:
     assert MKDOCS["exclude_docs"].split() == [f"/{language}/" for language in LANGUAGES]
     assert MKDOCS["theme"]["custom_dir"] == "docs/overrides"  # the switcher's partial, outside docs/site/
     assert sorted(path.relative_to(OVERRIDES).as_posix() for path in OVERRIDES.rglob("*")) == [
+        "assets",
+        "assets/images",
+        "assets/images/favicon.svg",
         "partials",
         "partials/alternate.html",
         "partials/logo.html",
@@ -1040,6 +1050,21 @@ def test_the_logo_in_the_colours_of_the_flag() -> None:
     assert '<g style="color: #FFD700; clip-path: inset(50% 0 0 0)">{{ shape }}</g>' in logo
     assert " id=" not in logo
     assert not (OVERRIDES / "main.html").exists()
+
+
+def test_the_favicon_is_the_book_in_the_colours_of_the_flag() -> None:
+    """The tab icon (DEC-151): the logo's book path, the top half blue and the bottom half yellow, each half a group
+    clipped by a ``<rect>``; no URL (DEC-139); named by ``theme.favicon``, which the language configs inherit."""
+    assert MKDOCS["theme"]["favicon"] == "assets/images/favicon.svg"
+    assert all(load_config(name)["theme"]["favicon"] == MKDOCS["theme"]["favicon"] for name in CONFIGS.values())
+    svg = (OVERRIDES / "assets" / "images" / "favicon.svg").read_text(encoding="utf-8")
+    assert f' d="{BOOK}"' in svg  # the path of the theme's lucide/book-open icon, which the logo draws
+    assert re.search(r'<g clip-path="url\(#top\)" stroke="#0057B7"><use href="#book"/></g>', svg)
+    assert re.search(r'<g clip-path="url\(#bottom\)" stroke="#FFD700"><use href="#book"/></g>', svg)
+    assert '<rect x="0" y="0" width="24" height="12"/>' in svg
+    assert '<rect x="0" y="12" width="24" height="12"/>' in svg
+    assert not re.search(r"https?://(?!www\.w3\.org/2000/svg)|<script|@import|url\((?!#)", svg)
+    assert svg.count("<svg") == 1 and svg.rstrip().endswith("</svg>")
 
 
 def test_the_build_script_builds_every_language_english_first() -> None:
@@ -1369,8 +1394,15 @@ def test_the_one_build_command_builds_every_language(project: Path) -> None:
         # The two-coloured logo, in the header and in the drawer, the theme's icon inlined with no nested <svg>
         # (DEC-151).
         assert html.count(LOGO) == 2, relative
+        # The tab icon, the same book (DEC-151): one icon link, to the file of this language's build.
+        depth = relative.removeprefix(f"{language}/").count("/") if language != "en" else relative.count("/")
+        assert re.findall(r'<link rel="icon" href="([^"]*)">', html) == [
+            ("../" * depth or "./") + "assets/images/favicon.svg"
+        ], relative
         logo = html.split(LOGO, 1)[1].split("</svg>", 1)[0]
         assert "<svg" not in logo and logo.count("<path") == 2, relative
+    for built in (output, *(output / language for language in LANGUAGES)):
+        assert (built / "assets" / "images" / "favicon.svg").read_bytes() == FAVICON.read_bytes()
     for language in LANGUAGES:
         built = output / language
         assert sorted(page.relative_to(built).as_posix() for page in built_pages(built)) == hand_written

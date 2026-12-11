@@ -20,6 +20,7 @@ exclude_docs: |
 theme:
   custom_dir: docs/overrides  # the switcher (partials/alternate.html) and the logo (logo.html, DEC-151)
   language: en
+  favicon: assets/images/favicon.svg  # the book in the flag's colours (DEC-151), docs/overrides/assets/images/
   font: false
   palette:
     - media: "(prefers-color-scheme: light)"

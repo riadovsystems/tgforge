@@ -5980,6 +5980,15 @@ served by `python -m http.server`: dark and light, header and drawer. Pinned by 
 logo twice on every built page of every language, two copies of the icon and no nested `<svg>`) and by a step of the
 `docs` job.
 
+**The tab icon (2026-12-11).** The same book is the favicon: `docs/overrides/assets/images/favicon.svg` (hand-written,
+so `docs/site/` stays derived; a file of `theme.custom_dir` overrides the theme's asset of the same path and is copied
+into every language's build), named by `theme.favicon: assets/images/favicon.svg` in `mkdocs.yml` (inherited by the
+language configs; the theme links it relative to each page). A standalone SVG cannot use the logo's CSS `clip-path`
+trick without ids, and here ids are fine (one per file): the path is defined once, drawn twice through `<use>`, each
+copy in a group clipped by a `<rect>` half of the 24x24 box (`#0057B7` top, `#FFD700` bottom), stroke 2.4 instead of 2
+for legibility at 16 px, no background, no external request. Pinned by `tests/test_site.py` (the file, the config key,
+the icon link and the copied file in every language's build); checked in a browser.
+
 ## DEC-152. Health status: `bot.health(window=…)` returns a frozen `HealthStatus`; the window follows the long poll — `active`
 
 Stage 11 (the maintainer's re-plan of 2026-12-10/11): the pilot bot replaces its own `/health` (fed by wrapping
