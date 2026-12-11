@@ -746,9 +746,10 @@ copy=message)` copies a prepared message (media and buttons kept) instead. It is
 `rate_limit=` says, waits out a `429` in full and retries that chat up to `flood_retries` times, and goes on past
 failures. The returned report lists `sent` and `blocked` chat ids (the bot was blocked, the user deleted, the bot
 kicked, the chat not found; with `copy=` a chat not found is a failure, since the source chat may be the one missing)
-and `failed` `(chat_id, error)` pairs: other API and network errors. Any other exception (a bug in `send`, Ctrl+C)
-stops it and propagates with the report so far as its `broadcast_report` attribute, so a second run can skip the
-chats in `error.broadcast_report.sent`. From a handler, start it with `bot.run_in_background(bot.broadcast, chat_ids, send)`.
+and `failed` `(chat_id, error)` pairs: other API and network errors. Any other exception (a bug in `send`, Ctrl+C) stops
+it and propagates with the report so far as its `broadcast_report` attribute, so a second run can skip the chats in
+`error.broadcast_report.sent`. A send that Telegram did but whose answer cannot be decoded (`UndecodableResult`) counts
+as `sent`, with a warning. From a handler, start it with `bot.run_in_background(bot.broadcast, chat_ids, send)`.
 
 ```python
 def send_news(chat_id: int) -> None:

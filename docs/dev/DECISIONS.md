@@ -6756,6 +6756,11 @@ auto-answer, DEC-087), and the rate limiter's booking, made before sending, stay
 (DEC-088), as with any error. `MockBot` / `AsyncMockBot` keep turning a set answer that does not decode into their
 `TypeError` naming the method (DEC-115), now from `UndecodableResult`.
 
+**Broadcasts.** `bot.broadcast` catches `UndecodableResult` from a chat's send (`copy=` or the `send` function) and
+puts the chat in `sent` with a warning on `tgforge.bot`, then goes on: the message was delivered, so a run resumed from
+`report.sent` must skip it (before review round 1 it stopped the broadcast and left the chat out of the partial report,
+so a resumed run sent it twice). Not `failed`: that list means "not delivered, may be retried".
+
 **Rejected.** Returning the raw JSON in place of the typed object (a return type that lies to the type checker);
 returning a partly decoded object or dropping the unknown field (silent data loss, and msgspec cannot do it per field);
 a `TransportError` or `BadResponse` subclass (code that retries those would repeat a done call); letting

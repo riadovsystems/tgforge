@@ -197,6 +197,20 @@ def test_other_api_error_and_network_error_are_failed(flavor: Flavor, clock: Clo
     assert telegram.to(3) == 1  # a read timeout is not retried (DEC-045)
 
 
+@MODES
+def test_an_undecodable_result_counts_as_sent(
+    flavor: Flavor, clock: Clock, waits: list[float], copy: Message | None, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Delivered, only the answer is unreadable: ``sent``, not retried, and the broadcast goes on (DEC-165)."""
+    telegram = Telegram(clock, chat2=[httpx.Response(200, json={"ok": True, "result": "from the future"})])
+    with caplog.at_level(logging.WARNING, logger="tgforge.bot"):
+        report = broadcast(flavor, telegram, [1, 2, 3], copy=copy)
+    assert report.sent == [1, 2, 3]
+    assert (report.blocked, report.failed) == ([], [])
+    assert telegram.to(2) == 1
+    assert any("chat 2 counted as sent" in record.getMessage() for record in caplog.records)
+
+
 def test_a_non_api_exception_stops_it(flavor: Flavor, clock: Clock, waits: list[float]) -> None:
     telegram = Telegram(clock)
 

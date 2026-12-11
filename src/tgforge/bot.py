@@ -765,6 +765,13 @@ def _record_failure(
         report.failed.append((chat_id, exc))
 
 
+def _record_undecodable(report: BroadcastReport, chat_id: int | str, exc: UndecodableResult) -> None:
+    """Puts a chat whose send was done but answered with an undecodable result in ``sent``, with a warning: Telegram
+    delivered it, so a retry from the report must skip it (DEC-165)."""
+    _logger.warning("broadcast: chat %s counted as sent, its result could not be decoded: %s", chat_id, exc.reason)
+    report.sent.append(chat_id)
+
+
 def _attach_report(exc: BaseException, report: BroadcastReport) -> None:
     """Hands the partial report of a stopped broadcast to its caller on the exception (DEC-113)."""
     exc.__dict__["broadcast_report"] = report  # an attribute of this exception only, not of its class
@@ -1560,7 +1567,8 @@ class Bot(_BotCore, SyncDispatcher, Methods, Handlers):
         ``UserDeactivated``, ``BotKicked``, ``ChatNotFound``, ``CantInitiateConversation``), goes to ``blocked``; any
         other ``TelegramError`` or ``TransportError`` to ``failed`` with the error; either way the broadcast goes on.
         With ``copy=``, ``ChatNotFound`` goes to ``failed``: it may mean the bot lost the source chat, not the
-        recipient's. Returns a :class:`~tgforge.utils.broadcast.BroadcastReport`.
+        recipient's. An ``UndecodableResult`` (the send was done, only its answer is unreadable, DEC-165) counts the
+        chat as ``sent``, with a warning. Returns a :class:`~tgforge.utils.broadcast.BroadcastReport`.
 
         Any other exception (a bug in ``send``, Ctrl+C, a cancellation) stops it and is raised with the report so far
         as its ``broadcast_report`` attribute, so a retry can skip chats that already got the message::
@@ -1595,6 +1603,9 @@ class Bot(_BotCore, SyncDispatcher, Methods, Handlers):
                             report.failed.append((chat_id, exc))
                             break
                         _sleep(delay)
+                    except UndecodableResult as exc:
+                        _record_undecodable(report, chat_id, exc)
+                        break
                     except (TelegramError, TransportError) as exc:
                         _record_failure(report, chat_id, exc, copying=copy is not None)
                         break
@@ -1954,6 +1965,9 @@ class AsyncBot(_BotCore, AsyncDispatcher, AsyncMethods, AsyncHandlers):
                             report.failed.append((chat_id, exc))
                             break
                         await _async_sleep(delay)
+                    except UndecodableResult as exc:
+                        _record_undecodable(report, chat_id, exc)
+                        break
                     except (TelegramError, TransportError) as exc:
                         _record_failure(report, chat_id, exc, copying=copy is not None)
                         break

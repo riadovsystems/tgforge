@@ -239,12 +239,13 @@ def referrer(message: Message) -> int | None:
 `bot.broadcast(chat_ids, send)` wywołuje `send(chat_id)` dla każdego czatu, jeden po drugim; `bot.broadcast(chat_ids,
 copy=message)` zamiast tego kopiuje przygotowaną wiadomość (z zachowaniem multimediów i przycisków). Tempo rozsyłki
 zawsze wyznacza ogranicznik częstotliwości wysyłania, niezależnie od `rate_limit=`; na `429` rozsyłka czeka pełny
-wskazany czas, ponawia dla danego czatu do `flood_retries` razy i mimo niepowodzeń idzie dalej. Zwrócony raport
-zawiera listy `sent` i `blocked` z identyfikatorami czatów (bot został zablokowany, użytkownik usunięty, bot wyrzucony,
-czat nie znaleziony; przy `copy=` nieznaleziony czat to niepowodzenie, bo brakować może właśnie czatu źródłowego) oraz
-pary `failed` `(chat_id, error)`: inne błędy API i sieci. Każdy inny wyjątek (błąd w `send`, Ctrl+C) przerywa
-rozsyłkę i jest propagowany dalej z dotychczasowym raportem w atrybucie `broadcast_report`, więc ponowne uruchomienie
-może pominąć czaty z `error.broadcast_report.sent`. Z handlera uruchamiaj ją przez
+wskazany czas, ponawia dla danego czatu do `flood_retries` razy i mimo niepowodzeń idzie dalej. Zwrócony raport zawiera
+listy `sent` i `blocked` z identyfikatorami czatów (bot został zablokowany, użytkownik usunięty, bot wyrzucony, czat nie
+znaleziony; przy `copy=` nieznaleziony czat to niepowodzenie, bo brakować może właśnie czatu źródłowego) oraz pary
+`failed` `(chat_id, error)`: inne błędy API i sieci. Każdy inny wyjątek (błąd w `send`, Ctrl+C) przerywa rozsyłkę i jest
+propagowany dalej z dotychczasowym raportem w atrybucie `broadcast_report`, więc ponowne uruchomienie może pominąć czaty
+z `error.broadcast_report.sent`. Wysyłka, którą Telegram wykonał, ale której odpowiedzi nie da się zdekodować
+(`UndecodableResult`), liczy się jako `sent`, z ostrzeżeniem. Z handlera uruchamiaj ją przez
 `bot.run_in_background(bot.broadcast, chat_ids, send)`.
 
 ```python
