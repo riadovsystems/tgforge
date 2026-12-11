@@ -1206,6 +1206,147 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     with its neighbour, split one over about 60, without a new DEC. Done (DEC-157): 1036 entries at 10.5; batch 4
     (forum topics, 23) merged into 3b, 6a/6b (stickers, 41) and 8a/8b (business, 55) merged, 9 (68) split into
     9a/9b, request parsing (246) split into 10a–10e.
+  - [x] Audit fixes planned (the maintainer's external audit of 2026-12-11, "this must be fixed too"; planning only):
+    every finding checked against the code. Confirmed, an item each below: the write token of `update.yml` visible to
+    every step and kept in `.git/config`; `uv run` without `--locked`; the webhook's 200 slots taken by slow connections
+    when bound to all interfaces (partly: loopback by default, DEC-065, and a 10 s request deadline); the `AsyncBot`
+    upload read in the event loop (`input_file.py:123` from `_Attachments.parts`, `bot.py:488`, built in
+    `AsyncBot._call`); the raw `msgspec.ValidationError` of a successful call (`bot.py:1063`); the callback query
+    answered twice when a middleware or filter answers it before a handler matches (`dispatcher.py:1925`); a character
+    cut of `split=True` inside an emoji sequence (`_split.py`); a re-sent webhook update dispatched again (an album part
+    after its album was flushed, `dispatcher.py:572`, and any other update: no `update_id` is remembered); Ctrl+C on
+    Windows not seen during polling's backoff (`dispatcher.py:281`, a bare `Event.wait` up to 30 s or `retry_after`;
+    the shutdown hang not found in the code); the "already running" check apart from setting the flag
+    (`dispatcher.py:1004` against `1477` / `2078`); the "did you mean" hint printed twice (reproduced on 3.15:
+    tgforge's own and Python's); the README findings; examples not in the guide's `register(bot)` shape; `llms-full.txt`
+    at about 100k tokens (403 KB) against 6.5 KB of `llms.txt`. Not items: the state TTL counted from the last write
+    is the documented rule (DEC-071), not a defect; the CHANGELOG language list is in the released `## 10.5.0` section,
+    true on its day and never edited (DEC-145), so Polish gets an `## Unreleased` line instead (the README docs item);
+    the audit's "seven" low defects are six. Maintainer questions, no item until decided: the positional order of
+    required parameters (`send_message(text, chat_id=…)`, DEC-051); splitting `dispatcher.py` / `bot.py` and
+    generating one of the sync / async copies from the other; shrinking the README into site-only pages. The fixes ship
+    in `10.5.1`, before the error catalogue.
+  - [ ] Audit: the token of `update.yml` (tgforge): `GH_TOKEN` moved from the job's `env` to the last step only (the PR,
+    the issue and the CI dispatch); `actions/checkout` with `persist-credentials: false`, so no step before the last
+    finds a token in `.git/config`; the last step gets push access itself (`gh auth setup-git` with the step's
+    `GH_TOKEN`, or an equivalent the DEC names). Since the earlier steps run freshly generated code, the last step must
+    not run anything they could have changed: `scripts/update_pr.py` copied to `$RUNNER_TEMP` in a step before the
+    update and run from there, and `git` called with hooks off (`-c core.hooksPath=/dev/null`, in the script's
+    runner). An amendment to DEC-147 / DEC-148 (what each step can reach, the residual risk). Verified by a workflow
+    test (`tests/test_workflows.py` or the existing one: `GH_TOKEN` only in the last step's `env`, every checkout with
+    `persist-credentials: false`, the script run from the copy), `tests/test_update_pr.py` (the runner's `git` calls
+    carry the hooks option; a push in a temporary repository with a pre-push hook that would fail still succeeds), and
+    actionlint / the YAML test if there is one.
+  - [ ] Audit: `uv run --locked` (tgforge): every `uv run` / `uv build` of `ci.yml`, `update.yml` and `release.yml`
+    that uses the project resolves from `uv.lock` without changing it (`--locked`, or `UV_LOCKED: "1"` in the
+    workflow's `env`, one form everywhere, the DEC says which); `--no-project` calls unchanged; a stale `uv.lock` fails
+    CI with uv's message. `docs/dev/UPDATING.md` / `AGENTS.md` mention `uv lock` after a dependency change if they do
+    not yet. Verified by a workflow test (no project `uv run` without the lock option) and `uv lock --check` green on
+    the current lock.
+  - [ ] Audit: webhook against slow connections (tgforge): today 200 connections (`_MAX_CONNECTIONS`) each held up to
+    the 10 s request deadline plus 1 s linger, so one client refreshing 200 slow connections keeps Telegram out when
+    the server is bound to all interfaces without a proxy. Both servers: a cap per client address under the total (at
+    least Telegram's `max_connections` limit of 100, so Telegram is never limited by it), a shorter deadline for the
+    request line and headers than for the whole request, and one `WARNING` (rate-limited) when the total is full; the
+    numbers and why in a DEC amending DEC-065. The README "Webhook" section and the guide say an exposed port belongs
+    behind a reverse proxy, with translations and fingerprints (DEC-142, DEC-153). A line under `## Unreleased`.
+    Verified by loopback tests on `Bot` and `AsyncBot`: the per-address cap refusing the next connection of one
+    address while a connection from a second loopback address (`127.0.0.2` where available, or the check driven
+    without a socket) is served; a client sending headers byte by byte dropped at the head deadline; the warning once.
+  - [ ] Audit: `AsyncBot` reads uploads off the event loop (tgforge): the contents of an `InputFile` from a path or a
+    file-like object are read in a worker thread (`asyncio.to_thread`) when `AsyncBot` builds a request; `bytes` are
+    used as they are; each object still read once and every retry sends the same body (DEC-025); `Bot` unchanged.
+    Whole-file reading into memory stays (streaming uploads are not in scope; the DEC says so). A line under
+    `## Unreleased`. Verified by tests on `AsyncBot` over `httpx.MockTransport`: a file-like object whose `read()`
+    waits on a `threading.Event` while another task of the same loop runs and sets it (the call completes, the loop
+    was not blocked), `read()` called from a thread other than the loop's, called once across a retried request, and
+    the existing upload tests unchanged; pyright strict green.
+  - [ ] Audit: a result that cannot be decoded (tgforge): a new DEC entry. When the Bot API answers `ok` but the
+    result does not decode into the method's return type (a type variant newer than this release, as `getUpdates`
+    already handles per update, DEC-016 / DEC-044), the bot raises a tgforge error instead of a raw
+    `msgspec.ValidationError`: for example `UndecodableResult` in `tgforge.errors`, neither a `TelegramError` nor a
+    `TransportError`, with `method`, the result as plain JSON (`raw`, as `bot.call` would return it) and the `msgspec`
+    error chained; its hint says the call succeeded on Telegram's side, must not be repeated, and that upgrading
+    tgforge or `bot.call(...)` gets the result. So a caller tells the cases apart by class: `TelegramError` — Telegram
+    refused, nothing done; `NetworkError` / `TimedOut` — unknown, may have been done; `BadResponse` — no Bot API
+    answer; `UndecodableResult` — done, only the answer is unreadable. Everything a successful answer does still
+    happens first (the callback query marked answered for `auto_answer_callbacks`, the rate limiter's booking); a
+    `split=True` call raises it with the earlier parts sent (DEC-088). Both bots; the guide's errors section and the
+    README "Errors" with translations and fingerprints. A line under `## Unreleased`. Verified by tests on both bots
+    over `httpx.MockTransport`: a `sendMessage` answer with an unknown `forward_origin` type → `UndecodableResult`
+    with the raw result, not retried (one request), `isinstance` false for `TelegramError` / `TransportError`; an
+    `answerCallbackQuery` answered that way still counts as answered; `tests/test_i18n.py` green.
+  - [ ] Audit: callback query answered once (tgforge): with `auto_answer_callbacks=True` a `callback_query` update is
+    tracked from the start of its dispatch, before the middleware and filters, and auto-answered only when a handler
+    matched and nothing answered it during the update; today tracking starts at the handler match
+    (`_expect_answer_of`), so an answer from a middleware or a filter is not seen and the bot answers again (a second
+    request and a `WARNING`). DEC-087 / DEC-103 amended. Both bots. A line under `## Unreleased`. Verified by tests on
+    both bots on `MockBot` / `AsyncMockBot`: a middleware answering before `call_next()` → one `answerCallbackQuery`;
+    a handler answering → one; nobody answering → the auto-answer; an update no handler matches → none.
+  - [ ] Audit: long texts never cut inside an emoji (tgforge): when `split_text` / `split_html` / `split_entities` cut
+    between two characters (no break in the window), the cut moves back to a boundary that is not inside a grapheme
+    cluster: never before a combining mark, a variation selector (U+FE0E / U+FE0F), a skin-tone modifier
+    (U+1F3FB–U+1F3FF), a ZWJ (U+200D) or the character after one, a tag character (U+E0020–U+E007F) or between the two
+    regional indicators of a flag; standard library only (`unicodedata`), the rule listed in DEC-088 / DEC-105. A
+    cluster longer than the part is still cut (it cannot fit). A line under `## Unreleased`. Verified by table tests
+    in `tests/test_split.py` with the cut forced at each position of a ZWJ family, a flag (two regional indicators),
+    a thumbs-up with a skin tone, a heart with U+FE0F, a subdivision flag (tag characters) and `e` + U+0301, on all
+    three functions, every part within the limit.
+  - [ ] Audit: a re-sent webhook update is not dispatched again (tgforge): `process_update` and `run_webhook` remember
+    the `update_id`s of the last updates taken (a bounded window, its size in the DEC) and skip one seen again with a
+    `DEBUG` record; this covers an album part re-sent after its album was flushed (`_Albums.add` keeps a duplicate
+    only while the album is held) and any other update Telegram sends again when a 200 was lost. Polling is
+    unaffected (the offset already prevents it). A DEC amending DEC-048 / DEC-089. Both bots. A line under
+    `## Unreleased`. Verified by tests on both bots: the same update body twice through `process_update` → one handler
+    run; an album part re-sent after the album's second → no second album; the window bounded (the oldest id
+    forgotten).
+  - [ ] Audit: Ctrl+C on Windows during polling's waits (tgforge): `Bot.run_polling`'s backoff and stall pauses
+    (`_polling_wait`, a bare `Event.wait(delay)` up to 30 s or a `retry_after`) wait in steps of `_TICK` like the
+    other main-thread waits, so Ctrl+C is seen on Windows within a tick and `stop_polling()` still ends the wait at
+    once; every other wait of the main thread in `run_polling` / `run_webhook` checked for the same (the list in the
+    DEC); the reported shutdown hang reproduced on Windows or recorded as not found, with what was tried. Verified by
+    a unit test (the pause split into ticks with a fake event, ended early by a stop) and a manual Ctrl+C run on
+    Windows (a polling bot against an unreachable `base_url`), the result written in the DEC.
+  - [ ] Audit: `run_polling` / `run_webhook` running check is atomic (tgforge): the check "already running" and
+    setting the flag happen under one lock on `Bot` (and with no `await` between them on `AsyncBot`), before the
+    health server or the webhook port is bound, and the flag is cleared on every exit path. Verified by tests: two
+    threads starting `run_polling` on one `Bot` at once (a barrier) → exactly one runs, the other gets the
+    `RuntimeError`; the same for two tasks on `AsyncBot` and for polling against the webhook.
+  - [ ] Audit: the "did you mean" hint once (tgforge): a misspelt bot attribute shows one suggestion, not tgforge's
+    plus Python's own (`… did you mean bot.send_message?. Did you mean '.send_message' …`, reproduced on 3.15): the
+    DEC-127 hint kept in the message (it also reaches logs, where Python's is absent) and Python's suppressed, or the
+    reverse where the message would otherwise be empty of it, as the DEC-127 amendment decides. Verified by a test on
+    every Python of the CI matrix: `traceback.format_exception` of `bot.send_mesage` names `send_message` exactly once
+    and `str(error)` names it.
+  - [ ] Audit: README quick start (tgforge): right after the status note, an "Install" part (`pip install tgforge`,
+    Python 3.11+, the `redis` extra) and a complete runnable minimal bot (`import os`, `TOKEN =
+    os.environ["BOT_TOKEN"]`, one handler, `bot.run_polling()`, how to run it), so `run_polling()` appears in the
+    first screen and the first example defines `TOKEN`; the later examples say once where `TOKEN` and `CHAT_ID` come
+    from. The site's home page and translations (`docs/i18n/uk|ru|pl/`) with their fingerprints (DEC-142, DEC-153);
+    `python -m codegen` regenerated. Verified by `tests/test_readme.py` (the quick start runs against the mock with
+    `BOT_TOKEN` set in its namespace or environment), `tests/test_i18n.py`, `python -m codegen` without diff and the
+    strict site build.
+  - [ ] Audit: README stale lines and the version (tgforge): "Versioning" (README:934, "Once the generated API lands")
+    rewritten for the present; the status note explains the version beside "alpha": `X.Y` is the Bot API version
+    (10.5.0 is Bot API 10.5, not a mature 10th release), `Z` tgforge's releases for it, and alpha means the
+    hand-written layer may still change; the README checked for other stale tense (a grep for "once", "will", "later",
+    "not yet" in the README and the guide, each kept or fixed); an `## Unreleased` line for the Polish site (DEC-153)
+    and the other user-visible site changes since `10.5.0` (the released section stays as it is). Translations and
+    fingerprints. Verified by `tests/test_readme.py`, `tests/test_i18n.py`, `tests/test_changelog.py`,
+    `python -m codegen` without diff and the strict site build.
+  - [ ] Audit: examples in the guide's shape (tgforge): every script of `examples/` builds its handlers in
+    `def register(bot: Bot) -> None` (`AsyncBot` likewise) and creates the bot and runs it under
+    `if __name__ == "__main__":`, as the guide's complete bot; `examples/routers/` keeps its routers. The site's
+    examples page regenerated. Verified by `tests/test_examples.py` (adapted to call `register` on `MockBot` /
+    `AsyncMockBot`, plus a check that each example defines `register` and creates no bot at import), pyright strict
+    and `python -m codegen` without diff.
+  - [ ] Audit: a middle llms file (tgforge): `llms-full.txt` is about 100k tokens, too big for many agents' context,
+    and `llms.txt` only links; a generated `llms-medium.txt` (name per the DEC amending DEC-118 / DEC-134) with the
+    guide and the README, without the per-name reference (about 90 KB, some 22k tokens), pointing to `python -m
+    tgforge doc <name>` and `llms-full.txt` for the rest; one entry in `STEPS` of `codegen/__main__.py`, linked from
+    `llms.txt`, the README "For AI agents" and the guide, served by the site. Translations of the changed lines.
+    Verified by a `tests/test_llms.py` case (the file's sections, its size under a stated cap), `python -m codegen`
+    without diff, `tests/test_i18n.py` and the strict site build.
   - [ ] Error catalogue: named classes (tgforge): the generator reads `spec/bot_api_errors.json` and makes a class for
     every entry that has a hint (naming rules in the DEC: CamelCase from the MTProto code or from the text's words,
     stopwords and placeholders dropped, a length cap; collisions within a code, across codes, with the module's own
