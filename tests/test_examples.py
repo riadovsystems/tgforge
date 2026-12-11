@@ -1,11 +1,11 @@
 """The scripts of ``examples/`` run against ``MockBot`` (DEC-115, DEC-131).
 
-Each example is imported as a module with ``tgforge.Bot`` / ``tgforge.AsyncBot`` replaced by ``MockBot`` /
-``AsyncMockBot`` and ``BOT_TOKEN`` set, so its ``bot = Bot(os.environ["BOT_TOKEN"])`` builds a mock bot and its
-``if __name__ == "__main__":`` block does not run; the test then feeds updates and checks ``bot.calls``. Every entry of
-``examples/`` (a script, or a directory of modules run as ``main.py``) has a ``test_<name>`` here, and every entry point
-follows the shape a user would write: the bot built from ``BOT_TOKEN`` at the top, polling (or the webhook) under
-``__main__`` at the end, parameters named in full (DEC-081, DEC-121). pyright strict covers ``examples/``
+Each example is imported as a module (its ``if __name__ == "__main__":`` block does not run, so no bot is built at
+import); the harness gives its ``register(bot)`` a ``MockBot`` / ``AsyncMockBot``, the test then feeds updates and
+checks ``bot.calls``. Every entry of ``examples/`` (a script, or a directory of modules run as ``main.py``) has a
+``test_<name>`` here, and every entry point follows the shape of the guide's complete bot: the handlers in ``def
+register(bot: Bot) -> None`` (``AsyncBot`` likewise), the bot built from ``BOT_TOKEN`` and run (polling or the webhook)
+under ``__main__``, parameters named in full (DEC-081, DEC-121). pyright strict covers ``examples/``
 (``tests/test_pyright.py``).
 """
 
@@ -15,12 +15,13 @@ import ast
 import asyncio
 import hashlib
 import importlib.util
+import inspect
 import json
 import sys
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from pathlib import Path
 from types import ModuleType
-from typing import Any
+from typing import Any, Protocol
 
 import pytest
 from conftest import ROOT
@@ -29,6 +30,7 @@ import tgforge
 import tgforge.testing
 from tgforge import InputFile
 from tgforge.errors import BotBlocked, MessageNotModified
+from tgforge.state import SqliteStorage, Storage
 from tgforge.testing import AsyncMockBot, Call, MockBot
 from tgforge.types import InputMediaPhoto
 from tgforge.webhook import SECRET_TOKEN_HEADER
@@ -36,7 +38,9 @@ from tgforge.webhook import SECRET_TOKEN_HEADER
 EXAMPLES = ROOT / "examples"
 USER_ID = 384719265
 
-Load = Callable[[str], ModuleType]
+
+class Load(Protocol):
+    def __call__(self, name: str, *, storage: Storage | None = None) -> ModuleType: ...
 
 
 def entries() -> list[str]:
@@ -69,16 +73,15 @@ def forget_modules(folder: Path) -> None:
 
 @pytest.fixture
 def load(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[Load]:
-    """Imports an example by name as a fresh module, its bot a mock bot; run in a temporary directory (files an
-    example creates, such as an SQLite database, land there). A directory example runs its ``main.py`` with the
-    directory on ``sys.path``, as ``python examples/<name>/main.py`` does. Bots and storages are closed afterwards."""
-    monkeypatch.setattr(tgforge, "Bot", MockBot)
-    monkeypatch.setattr(tgforge, "AsyncBot", AsyncMockBot)
+    """Imports an example by name as a fresh module and gives its ``register`` a mock bot, kept as ``module.bot``
+    (with the ``storage`` the test passes, kept as ``module.storage``); run in a temporary directory (files an example
+    creates land there). A directory example runs its ``main.py`` with the directory on ``sys.path``, as ``python
+    examples/<name>/main.py`` does. Bots and storages are closed afterwards."""
     monkeypatch.setenv("BOT_TOKEN", "123456:example-token")
     monkeypatch.chdir(tmp_path)
     loaded: list[ModuleType] = []
 
-    def load_example(name: str) -> ModuleType:
+    def load_example(name: str, *, storage: Storage | None = None) -> ModuleType:
         path = entry_point(name)
         if path.parent != EXAMPLES:
             monkeypatch.syspath_prepend(str(path.parent))
@@ -87,7 +90,18 @@ def load(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[Load]:
         assert spec is not None and spec.loader is not None
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
-        assert isinstance(module.bot, MockBot | AsyncMockBot), name
+        assert not hasattr(module, "bot"), f"{name}: no bot is built at import"
+        register = module.register
+        annotation = inspect.signature(register).parameters["bot"].annotation
+        mock: MockBot | AsyncMockBot
+        if annotation is tgforge.AsyncBot:
+            mock = AsyncMockBot("123456:example-token", storage=storage)
+        else:
+            assert annotation is tgforge.Bot, name
+            mock = MockBot("123456:example-token", storage=storage)
+        register(mock)
+        module.bot = mock
+        module.storage = storage
         loaded.append(module)
         return module
 
@@ -134,10 +148,25 @@ def test_examples_have_the_shape_of_a_user_script() -> None:
         assert "type: ignore" not in source and "pyright:" not in source, f"{where}: examples type-check as written"
         if path.parent != EXAMPLES and path.name != "main.py":
             continue  # a module of a directory example; its main.py is the entry point
-        assert 'Bot(os.environ["BOT_TOKEN"]' in source, f"{where}: the bot is built from BOT_TOKEN"
         last = tree.body[-1]
         assert isinstance(last, ast.If) and ast.unparse(last.test) == "__name__ == '__main__'", where
-        assert "bot.run_polling()" in ast.unparse(last) or "bot.run_webhook(" in ast.unparse(last), where
+        main = ast.unparse(last)
+        assert 'Bot(os.environ["BOT_TOKEN"]' in main.replace("'", '"'), f"{where}: the bot is built under __main__"
+        assert "register(bot)" in main, f"{where}: __main__ gives the bot to register"
+        assert "bot.run_polling()" in main or "bot.run_webhook(" in main, where
+        registers = [
+            node
+            for node in tree.body
+            if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef) and node.name == "register"
+        ]
+        assert len(registers) == 1, f"{where}: the handlers are built in one `register(bot)`"
+        (register,) = registers
+        bot_class = "AsyncBot" if isinstance(register, ast.AsyncFunctionDef) or "AsyncBot(" in main else "Bot"
+        assert [arg.arg for arg in register.args.args] == ["bot"], where
+        assert ast.unparse(register.args.args[0].annotation or ast.Constant(None)) == bot_class, where
+        assert ast.unparse(register.returns or ast.Constant(0)) == "None", where
+        for node in tree.body[:-1]:  # nothing at the top level creates a bot
+            assert "Bot(" not in ast.unparse(node).replace("MockBot(", ""), f"{where}: the bot is created at import"
 
 
 def test_examples_name_handler_parameters_in_full() -> None:
@@ -219,7 +248,8 @@ def test_commands_and_keyboard(load: Load) -> None:
 
 
 def test_dialog_with_state(load: Load, tmp_path: Path) -> None:
-    module = load("dialog_with_state")
+    database = tmp_path / "dialog_state.sqlite3"
+    module = load("dialog_with_state", storage=SqliteStorage(database))
     bot = module.bot
     bot.feed_message("/signup", user_id=USER_ID)
     bot.feed_message("Taras", user_id=USER_ID)
@@ -232,11 +262,11 @@ def test_dialog_with_state(load: Load, tmp_path: Path) -> None:
         "Please send your age as a number, like 30.",
     ]
     assert bot.state(user_id=USER_ID).get() == "age"
-    assert (tmp_path / "dialog_state.sqlite3").is_file()
+    assert database.is_file()
 
     # A restarted bot over the same file continues the dialog
     close(module)
-    restarted = load("dialog_with_state").bot
+    restarted = load("dialog_with_state", storage=SqliteStorage(database)).bot
     restarted.feed_message("30", user_id=USER_ID)
     assert texts(restarted) == ["Signed up: Taras, 30."]
     assert restarted.state(user_id=USER_ID).get() is None
@@ -472,18 +502,17 @@ def test_webhook(load: Load, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("WEBHOOK_SECRET", "s3cr3t-T0ken")
     module = load("webhook")
     bot = module.bot
-    view = module.telegram_view
 
-    assert view({SECRET_TOKEN_HEADER: "s3cr3t-T0ken"}, update_body(1, "Hello")) == 200
+    assert module.telegram_view(bot, {SECRET_TOKEN_HEADER: "s3cr3t-T0ken"}, update_body(1, "Hello")) == 200
     assert bot.calls == [Call("send_message", {"chat_id": USER_ID, "text": "Hello"})]
 
     bot.calls.clear()
-    assert view({SECRET_TOKEN_HEADER: "a-guess"}, update_body(2, "Hello")) == 403
-    assert view({}, update_body(3, "Hello")) == 403
+    assert module.telegram_view(bot, {SECRET_TOKEN_HEADER: "a-guess"}, update_body(2, "Hello")) == 403
+    assert module.telegram_view(bot, {}, update_body(3, "Hello")) == 403
     assert bot.calls == []
 
     # A body that is not an update still gets 200 (Telegram must not send it again); the error is only logged
-    assert view({SECRET_TOKEN_HEADER: "s3cr3t-T0ken"}, b"{") == 200
+    assert module.telegram_view(bot, {SECRET_TOKEN_HEADER: "s3cr3t-T0ken"}, b"{") == 200
     assert bot.calls == []
 
 

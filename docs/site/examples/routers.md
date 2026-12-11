@@ -32,17 +32,19 @@ import welcome
 from tgforge import Bot
 from tgforge.types import Message
 
-bot = Bot(os.environ["BOT_TOKEN"])
-bot.include(welcome.router)
-bot.include(catalog.router)
 
+def register(bot: Bot) -> None:
+    bot.include(welcome.router)
+    bot.include(catalog.router)
 
-@bot.on_message(content="text")
-def unknown(message: Message) -> None:
-    bot.reply_to(message, "Sorry, I did not get that. Send /help to see what I can do.")
+    @bot.on_message(content="text")
+    def unknown(message: Message) -> None:
+        bot.reply_to(message, "Sorry, I did not get that. Send /help to see what I can do.")
 
 
 if __name__ == "__main__":
+    bot = Bot(os.environ["BOT_TOKEN"])
+    register(bot)
     bot.run_polling()
 ```
 

@@ -20,8 +20,6 @@ from tgforge.types import (
 )
 from tgforge.utils import html
 
-bot = Bot(os.environ["BOT_TOKEN"])
-
 TEAS = {
     "assam": ("Assam", "Black tea from India, malty and strong"),
     "darjeeling": ("Darjeeling", "Black tea from India, light and floral"),
@@ -50,33 +48,35 @@ def tea_card(tea_id: str) -> InlineQueryResultArticle:
     )
 
 
-@bot.on_inline_query()
-def search(inline_query: InlineQuery) -> None:
-    words = inline_query.query.lower().split()
-    found = [
-        tea_id
-        for tea_id, (name, description) in TEAS.items()
-        if all(word in f"{name} {description}".lower() for word in words)
-    ]
-    start = int(inline_query.offset) if inline_query.offset.isdecimal() else 0
-    page = found[start : start + PER_PAGE]
-    more = start + PER_PAGE < len(found)
-    bot.answer_inline(
-        inline_query,
-        results=[tea_card(tea_id) for tea_id in page],
-        cache_time=300,  # the same query from anyone gets these results for 5 minutes
-        next_offset=str(start + PER_PAGE) if more else "",
-        button=InlineQueryResultsButton(text="How does this work?", start_parameter="inline_help"),
-    )
+def register(bot: Bot) -> None:
+    @bot.on_inline_query()
+    def search(inline_query: InlineQuery) -> None:
+        words = inline_query.query.lower().split()
+        found = [
+            tea_id
+            for tea_id, (name, description) in TEAS.items()
+            if all(word in f"{name} {description}".lower() for word in words)
+        ]
+        start = int(inline_query.offset) if inline_query.offset.isdecimal() else 0
+        page = found[start : start + PER_PAGE]
+        more = start + PER_PAGE < len(found)
+        bot.answer_inline(
+            inline_query,
+            results=[tea_card(tea_id) for tea_id in page],
+            cache_time=300,  # the same query from anyone gets these results for 5 minutes
+            next_offset=str(start + PER_PAGE) if more else "",
+            button=InlineQueryResultsButton(text="How does this work?", start_parameter="inline_help"),
+        )
 
-
-@bot.on_message(commands="start")
-def start(message: Message) -> None:
-    if message.start_payload == "inline_help":
-        bot.reply_to(message, "In any chat, type @ and my username, then a word such as 'green', and tap a tea.")
-    else:
-        bot.reply_to(message, "Hi! I work inline: type my username and a tea in any chat.")
+    @bot.on_message(commands="start")
+    def start(message: Message) -> None:
+        if message.start_payload == "inline_help":
+            bot.reply_to(message, "In any chat, type @ and my username, then a word such as 'green', and tap a tea.")
+        else:
+            bot.reply_to(message, "Hi! I work inline: type my username and a tea in any chat.")
 
 
 if __name__ == "__main__":
+    bot = Bot(os.environ["BOT_TOKEN"])
+    register(bot)
     bot.run_polling()

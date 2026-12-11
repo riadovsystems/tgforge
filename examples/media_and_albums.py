@@ -22,8 +22,6 @@ from tgforge import Bot, InputFile
 from tgforge.context import Context
 from tgforge.types import InputMediaPhoto, Message
 
-bot = Bot(os.environ["BOT_TOKEN"])
-
 INBOX = Path("inbox")
 ALBUM_SIZE = 10  # send_media_group takes 2-10 items
 MAX_DOWNLOAD = 20 * 1024 * 1024  # Telegram serves files of up to 20 MB to bots
@@ -40,63 +38,63 @@ def saved_photos(chat_id: int) -> list[Path]:
     return sorted(chat_folder(chat_id).glob("*.jpg"), key=lambda path: path.stat().st_mtime_ns)
 
 
-@bot.on_message(content=["photo", "video"])
-def save_media(message: Message, context: Context[Bot]) -> None:
-    folder = chat_folder(message.chat.id)
-    photos = videos = skipped = 0
-    for part in context.album or [message]:
-        if part.photo:
-            largest = part.photo[-1]  # the sizes go from the smallest to the largest
-            bot.download(largest, save_to=folder / f"{largest.file_unique_id}.jpg")
-            photos += 1
-        elif part.video is not None:
-            if part.video.file_size is not None and part.video.file_size > MAX_DOWNLOAD:
-                skipped += 1
-                continue
-            bot.download(part.video, save_to=folder / f"{part.video.file_unique_id}.mp4")
-            videos += 1
-    report = f"Saved {photos} photo(s) and {videos} video(s)."
-    if skipped:
-        report += f" {skipped} video(s) over 20 MB skipped: bots cannot download them from Telegram."
-    bot.reply_to(message, f"{report} Send /inbox to get the photos back.")
+def register(bot: Bot) -> None:
+    @bot.on_message(content=["photo", "video"])
+    def save_media(message: Message, context: Context[Bot]) -> None:
+        folder = chat_folder(message.chat.id)
+        photos = videos = skipped = 0
+        for part in context.album or [message]:
+            if part.photo:
+                largest = part.photo[-1]  # the sizes go from the smallest to the largest
+                bot.download(largest, save_to=folder / f"{largest.file_unique_id}.jpg")
+                photos += 1
+            elif part.video is not None:
+                if part.video.file_size is not None and part.video.file_size > MAX_DOWNLOAD:
+                    skipped += 1
+                    continue
+                bot.download(part.video, save_to=folder / f"{part.video.file_unique_id}.mp4")
+                videos += 1
+        report = f"Saved {photos} photo(s) and {videos} video(s)."
+        if skipped:
+            report += f" {skipped} video(s) over 20 MB skipped: bots cannot download them from Telegram."
+        bot.reply_to(message, f"{report} Send /inbox to get the photos back.")
 
+    @bot.on_message(content="document")
+    def checksum(message: Message) -> None:
+        document = message.document
+        if document is None:
+            return
+        if document.file_size is not None and document.file_size > MAX_DOWNLOAD:
+            bot.reply_to(message, "This file is over 20 MB: bots cannot download it from Telegram.")
+            return
+        data = bot.download(document)
+        name = document.file_name or "Your file"
+        bot.reply_to(message, f"{name}: {len(data)} bytes, SHA-256 {hashlib.sha256(data).hexdigest()}")
 
-@bot.on_message(content="document")
-def checksum(message: Message) -> None:
-    document = message.document
-    if document is None:
-        return
-    if document.file_size is not None and document.file_size > MAX_DOWNLOAD:
-        bot.reply_to(message, "This file is over 20 MB: bots cannot download it from Telegram.")
-        return
-    data = bot.download(document)
-    name = document.file_name or "Your file"
-    bot.reply_to(message, f"{name}: {len(data)} bytes, SHA-256 {hashlib.sha256(data).hexdigest()}")
+    @bot.on_message(commands="inbox")
+    def send_inbox(message: Message) -> None:
+        photos = saved_photos(message.chat.id)[-ALBUM_SIZE:]
+        if not photos:
+            bot.reply_to(message, "The inbox is empty: send me some photos first.")
+        elif len(photos) == 1:
+            bot.send_photo(message.chat.id, InputFile(photos[0]), caption="Your only photo")
+        else:
+            first = InputMediaPhoto(media=InputFile(photos[0]), caption=f"Your last {len(photos)} photos")
+            rest = [InputMediaPhoto(media=InputFile(path)) for path in photos[1:]]
+            bot.send_media_group(message.chat.id, [first, *rest])
 
-
-@bot.on_message(commands="inbox")
-def send_inbox(message: Message) -> None:
-    photos = saved_photos(message.chat.id)[-ALBUM_SIZE:]
-    if not photos:
-        bot.reply_to(message, "The inbox is empty: send me some photos first.")
-    elif len(photos) == 1:
-        bot.send_photo(message.chat.id, InputFile(photos[0]), caption="Your only photo")
-    else:
-        first = InputMediaPhoto(media=InputFile(photos[0]), caption=f"Your last {len(photos)} photos")
-        rest = [InputMediaPhoto(media=InputFile(path)) for path in photos[1:]]
-        bot.send_media_group(message.chat.id, [first, *rest])
-
-
-@bot.on_message(commands="export")
-def export(message: Message) -> None:
-    table = io.StringIO()
-    writer = csv.writer(table)
-    writer.writerow(["file", "bytes"])
-    for path in sorted(chat_folder(message.chat.id).iterdir()):
-        writer.writerow([path.name, path.stat().st_size])
-    report = InputFile(table.getvalue().encode(), filename="inbox.csv")
-    bot.send_document(message.chat.id, report, caption="Your saved files")
+    @bot.on_message(commands="export")
+    def export(message: Message) -> None:
+        table = io.StringIO()
+        writer = csv.writer(table)
+        writer.writerow(["file", "bytes"])
+        for path in sorted(chat_folder(message.chat.id).iterdir()):
+            writer.writerow([path.name, path.stat().st_size])
+        report = InputFile(table.getvalue().encode(), filename="inbox.csv")
+        bot.send_document(message.chat.id, report, caption="Your saved files")
 
 
 if __name__ == "__main__":
+    bot = Bot(os.environ["BOT_TOKEN"])
+    register(bot)
     bot.run_polling()

@@ -26,42 +26,40 @@ from tgforge.context import Context
 from tgforge.state import SqliteStorage
 from tgforge.types import Message
 
-storage = SqliteStorage("dialog_state.sqlite3")
-bot = Bot(os.environ["BOT_TOKEN"], storage=storage)
 
+def register(bot: Bot) -> None:
+    @bot.on_message(commands="signup")
+    def signup(message: Message, context: Context[Bot]) -> None:
+        context.state = "name"
+        bot.reply_to(message, "What is your name?")
 
-@bot.on_message(commands="signup")
-def signup(message: Message, context: Context[Bot]) -> None:
-    context.state = "name"
-    bot.reply_to(message, "What is your name?")
+    @bot.on_message(commands="cancel", state="*")
+    def cancel(message: Message, context: Context[Bot]) -> None:
+        context.state = None
+        context.data.clear()
+        bot.reply_to(message, "Cancelled. Send /signup to start again.")
 
+    @bot.on_message(state="name", content="text")
+    def ask_age(message: Message, context: Context[Bot]) -> None:
+        context.data["name"] = message.text
+        context.state = "age"
+        bot.reply_to(message, f"Nice to meet you, {message.text}! How old are you?")
 
-@bot.on_message(commands="cancel", state="*")
-def cancel(message: Message, context: Context[Bot]) -> None:
-    context.state = None
-    context.data.clear()
-    bot.reply_to(message, "Cancelled. Send /signup to start again.")
-
-
-@bot.on_message(state="name", content="text")
-def ask_age(message: Message, context: Context[Bot]) -> None:
-    context.data["name"] = message.text
-    context.state = "age"
-    bot.reply_to(message, f"Nice to meet you, {message.text}! How old are you?")
-
-
-@bot.on_message(state="age", content="text")
-def finish(message: Message, context: Context[Bot]) -> None:
-    age = (message.text or "").strip()
-    if not age.isdecimal():
-        bot.reply_to(message, "Please send your age as a number, like 30.")
-        return  # the state stays "age": the next message is another try
-    context.data["age"] = int(age)
-    context.state = None
-    bot.reply_to(message, f"Signed up: {context.data['name']}, {age}.")
+    @bot.on_message(state="age", content="text")
+    def finish(message: Message, context: Context[Bot]) -> None:
+        age = (message.text or "").strip()
+        if not age.isdecimal():
+            bot.reply_to(message, "Please send your age as a number, like 30.")
+            return  # the state stays "age": the next message is another try
+        context.data["age"] = int(age)
+        context.state = None
+        bot.reply_to(message, f"Signed up: {context.data['name']}, {age}.")
 
 
 if __name__ == "__main__":
+    storage = SqliteStorage("dialog_state.sqlite3")
+    bot = Bot(os.environ["BOT_TOKEN"], storage=storage)
+    register(bot)
     try:
         bot.run_polling()
     finally:

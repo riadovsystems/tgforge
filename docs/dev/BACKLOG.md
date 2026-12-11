@@ -1393,7 +1393,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     and the other user-visible site changes since `10.5.0` (the released section stays as it is). Translations and
     fingerprints. Verified by `tests/test_readme.py`, `tests/test_i18n.py`, `tests/test_changelog.py`,
     `python -m codegen` without diff and the strict site build.
-  - [ ] Audit: examples in the guide's shape (tgforge): every script of `examples/` builds its handlers in
+  - [x] Audit: examples in the guide's shape (tgforge): every script of `examples/` builds its handlers in
     `def register(bot: Bot) -> None` (`AsyncBot` likewise) and creates the bot and runs it under
     `if __name__ == "__main__":`, as the guide's complete bot; `examples/routers/` keeps its routers. The site's
     examples page regenerated. Verified by `tests/test_examples.py` (adapted to call `register` on `MockBot` /
