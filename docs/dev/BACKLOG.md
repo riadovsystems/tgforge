@@ -1370,7 +1370,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     Unreleased` marking the break (positional calls written for 10.5.0 now bind to other parameters). Verified by the
     full suite on both bots, `tests/test_docstring_calls.py` and `tests/test_method_examples.py` (every example bound to
     the new signatures), a case in `tests/typecheck/` run by `tests/test_pyright.py` (`bot.send_message(123, "hi")`,
-    `await bot.send_message(123, "hi")` on `AsyncBot`, `bot.edit_message_text(1, 2, "x")`,
+    `await bot.send_message(123, "hi")` on `AsyncBot`, `bot.edit_message_text("x", 1, 2)`, `bot.edit_message_text("x", inline_message_id="i")`,
     `bot.edit_message_text(inline_message_id="i", text="x")`, `bot.ban_chat_member(1, 2)`, `bot.forward_message(1, 2,
     3)` accepted; `bot.send_message("hi", chat_id=1)` rejected), `tests/test_update.py` (a new `user_id` inserted into a
     method → the check naming it), `tests/test_i18n.py`, `python -m codegen` without diff and the strict site build.
