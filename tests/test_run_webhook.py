@@ -10,17 +10,19 @@ and a fake writer), and the answers are read back. One loopback smoke test per b
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import http.client
 import io
 import json
 import logging
 import re
+import select
 import socket
 import ssl
 import threading
 import time
 import tomllib
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -36,8 +38,10 @@ from tgforge._webhook_server import (
     MAX_LINE,
     Connections,
     Endpoint,
+    Slots,
     WebhookServer,
     _RequestHandler,
+    client_key,
     serve_connection,
 )
 from tgforge.bot import AsyncBot, Bot
@@ -93,10 +97,14 @@ def sync_exchange(raw: bytes, accept: Callable[[bytes], bool]) -> bytes:
 
 
 class FakeWriter:
-    def __init__(self) -> None:
+    def __init__(self, peer: tuple[str, int] = ("127.0.0.1", 50000)) -> None:
         self.data = bytearray()
         self.closed = False
         self.eof = False
+        self.peer = peer
+
+    def get_extra_info(self, name: str) -> object:
+        return self.peer if name == "peername" else None
 
     def can_write_eof(self) -> bool:
         return True
@@ -643,7 +651,7 @@ def test_async_ssl_context_passed_to_the_server(monkeypatch: pytest.MonkeyPatch)
 
     Flavor(AsyncBot).run(answer, serve)
     assert seen[0]["ssl"] is context
-    assert seen[0]["ssl_handshake_timeout"] == 10.0
+    assert seen[0]["ssl_handshake_timeout"] == 5.0
 
 
 # --- slow clients and shutdown while a request is being read ---------------------------------------------------------
@@ -840,3 +848,225 @@ def test_async_connection_cap(monkeypatch: pytest.MonkeyPatch) -> None:
 
     asyncio.run(main())
     assert accepted.bodies == [BODY]
+
+
+# --- slow connections: the cap per client address, the head deadline, the warning (DEC-159) -------------------------
+
+
+class Served:
+    """A ``run_webhook`` server of either bot on ``127.0.0.1`` with an ephemeral port, served in a thread of its own."""
+
+    def __init__(self, address: tuple[str, int], slots: Slots, accepted: Accepted) -> None:
+        self.address, self.slots, self.accepted = address, slots, accepted
+
+    def connect(self, source: str = "127.0.0.1") -> socket.socket:
+        return socket.create_connection(self.address, timeout=WAIT, source_address=(source, 0))
+
+    def wait_for_connections(self, count: int) -> None:
+        _wait_until(lambda: self.slots._total == count)
+
+
+@contextlib.contextmanager
+def _sync_served() -> Iterator[Served]:
+    accepted = Accepted()
+    server = WebhookServer(("127.0.0.1", 0), Endpoint(PATH, SECRET, TOKEN), accepted, None)
+    stop = threading.Event()
+
+    def loop() -> None:
+        while not stop.is_set():
+            server.handle_request()
+
+    thread = threading.Thread(target=loop, daemon=True)
+    thread.start()
+    try:
+        yield Served(server.server_address[:2], server._connection_slots, accepted)  # type: ignore[arg-type]
+    finally:
+        stop.set()
+        thread.join(WAIT)
+        server.close()
+
+
+@contextlib.contextmanager
+def _async_served() -> Iterator[Served]:
+    accepted = Accepted()
+    ready: list[Any] = []
+    started = threading.Event()
+
+    async def main() -> None:
+        endpoint, connections, stop = Endpoint(PATH, SECRET, TOKEN), Connections(), asyncio.Event()
+
+        async def accept(body: bytes) -> bool:
+            return accepted(body)
+
+        async def connected(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+            await serve_connection(endpoint, accept, connections, reader, writer)
+
+        server = await asyncio.start_server(connected, "127.0.0.1", 0, limit=MAX_LINE)
+        ready.extend([server.sockets[0].getsockname()[:2], connections.slots, asyncio.get_running_loop(), stop])
+        started.set()
+        await stop.wait()
+        server.close()
+        await connections.close()
+        await server.wait_closed()
+
+    thread = threading.Thread(target=asyncio.run, args=(main(),), daemon=True)
+    thread.start()
+    assert started.wait(WAIT)
+    address, slots, loop, stop = ready
+    try:
+        yield Served(address, slots, accepted)
+    finally:
+        loop.call_soon_threadsafe(stop.set)
+        thread.join(WAIT)
+        assert not thread.is_alive()
+
+
+@pytest.fixture(params=[_sync_served, _async_served], ids=["Bot", "AsyncBot"])
+def served(request: pytest.FixtureRequest) -> Callable[[], contextlib.AbstractContextManager[Served]]:
+    return request.param  # type: ignore[no-any-return]
+
+
+def _second_loopback() -> str | None:
+    """``127.0.0.2`` when this system can send from it (Linux and Windows can, macOS not by default)."""
+    with socket.socket() as probe:
+        try:
+            probe.bind(("127.0.0.2", 0))
+        except OSError:
+            return None
+    return "127.0.0.2"
+
+
+def _answer(client: socket.socket) -> int:
+    answer = b""
+    while chunk := client.recv(4096):
+        answer += chunk
+    return status_of(answer)
+
+
+def test_cap_per_client_address(monkeypatch: pytest.MonkeyPatch, served: Any) -> None:
+    monkeypatch.setattr(tgforge._webhook_server, "_MAX_PER_ADDRESS", 1)  # read when the server (its slots) is made
+    with served() as server:
+        first = server.connect()
+        try:
+            first.sendall(PARTIAL)  # takes the one slot of 127.0.0.1 and keeps reading
+            server.wait_for_connections(1)
+            with server.connect() as second:  # one too many from 127.0.0.1: closed at once, no answer
+                started = time.monotonic()
+                assert _dropped(second)
+                assert time.monotonic() - started < WAIT / 2
+            other = _second_loopback()
+            if other is not None:  # another address is still served
+                with server.connect(other) as third:
+                    third.sendall(request())
+                    assert _answer(third) == 200
+                assert server.accepted.bodies == [BODY]
+            else:  # the same check, driven without a socket
+                assert not server.slots.take(("127.0.0.1", 50001))
+                assert server.slots.take(("127.0.0.2", 50002))
+                server.slots.give(("127.0.0.2", 50002))
+            server.wait_for_connections(1)
+        finally:
+            first.close()
+        server.wait_for_connections(0)
+        with server.connect() as again:  # the slot of 127.0.0.1 is free again
+            again.sendall(request())
+            assert _answer(again) == 200
+
+
+def test_head_sent_byte_by_byte_dropped_at_the_head_deadline(monkeypatch: pytest.MonkeyPatch, served: Any) -> None:
+    monkeypatch.setattr(tgforge._webhook_server, "HEAD_TIMEOUT", 0.3)
+    head = request(body=b"").replace(b"Content-Length: 0", f"Content-Length: {len(BODY)}".encode())
+    with served() as server, server.connect() as client:
+        started = time.monotonic()
+        for byte in head:
+            if select.select([client], [], [], 0.05)[0]:  # the server closed it
+                break
+            try:
+                client.sendall(bytes([byte]))
+            except OSError:
+                break
+        else:
+            pytest.fail("the whole head was read")
+        assert _dropped(client)
+        elapsed = time.monotonic() - started
+        assert 0.2 <= elapsed < WAIT / 2  # the head deadline (counted from the accept), long before the request one
+        assert server.accepted.bodies == []
+
+
+def test_slow_body_after_a_quick_head_still_served(monkeypatch: pytest.MonkeyPatch, served: Any) -> None:
+    monkeypatch.setattr(tgforge._webhook_server, "HEAD_TIMEOUT", 0.2)
+    raw = request()
+    with served() as server, server.connect() as client:
+        client.sendall(raw[: -len(BODY)])  # the whole head at once
+        time.sleep(0.5)  # past the head deadline, within the request deadline
+        client.sendall(BODY)
+        assert _answer(client) == 200
+        assert server.accepted.bodies == [BODY]
+
+
+def test_full_server_warns_once(monkeypatch: pytest.MonkeyPatch, served: Any, caplog: pytest.LogCaptureFixture) -> None:
+    monkeypatch.setattr(tgforge._webhook_server, "_MAX_CONNECTIONS", 1)
+    caplog.set_level(logging.DEBUG, logger="tgforge.webhook")
+    with served() as server:
+        first = server.connect()
+        try:
+            first.sendall(PARTIAL)
+            server.wait_for_connections(1)
+            for _ in range(3):  # each closed at once; the warning only the first time
+                with server.connect() as extra:
+                    assert _dropped(extra)
+        finally:
+            first.close()
+        server.wait_for_connections(0)
+    warnings = [r for r in caplog.records if r.name == "tgforge.webhook" and r.levelno >= logging.WARNING]
+    assert len(warnings) == 1
+    assert "reverse proxy" in warnings[0].getMessage()
+    full = [r for r in caplog.records if "one more closed" in r.getMessage()]
+    assert len(full) == 2  # the later ones at DEBUG
+
+
+def test_full_server_warns_again_after_the_interval(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setattr(tgforge._webhook_server, "_MAX_CONNECTIONS", 1)
+    monkeypatch.setattr(tgforge._webhook_server, "_FULL_WARNING_INTERVAL", 0.05)
+    slots = Slots()
+    assert slots.take(("127.0.0.1", 1))
+    with caplog.at_level(logging.WARNING, logger="tgforge.webhook"):
+        assert not slots.take(("127.0.0.1", 2))
+        assert not slots.take(("127.0.0.1", 3))
+        time.sleep(0.1)
+        assert not slots.take(("127.0.0.1", 4))
+    assert len([r for r in caplog.records if r.levelno == logging.WARNING]) == 2
+
+
+def test_slots_count_per_address(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(tgforge._webhook_server, "_MAX_PER_ADDRESS", 2)
+    monkeypatch.setattr(tgforge._webhook_server, "_MAX_CONNECTIONS", 3)
+    slots = Slots()
+    assert slots.take(("10.0.0.1", 1))
+    assert slots.take(("10.0.0.1", 2))
+    assert not slots.take(("10.0.0.1", 3))  # the cap per address
+    assert not slots.take(("::ffff:10.0.0.1", 4, 0, 0))  # the same address, IPv4-mapped
+    assert slots.take(("10.0.0.2", 5))
+    assert not slots.take(("10.0.0.3", 6))  # the total
+    slots.give(("10.0.0.1", 1))
+    assert slots.take(("10.0.0.3", 7))
+    assert slots._by_address == {"10.0.0.1": 1, "10.0.0.2": 1, "10.0.0.3": 1}
+
+
+@pytest.mark.parametrize(
+    ("peer", "key"),
+    [
+        (("127.0.0.1", 50000), "127.0.0.1"),
+        (("::ffff:192.0.2.7", 1, 0, 0), "192.0.2.7"),
+        (("2001:db8:1:2:aaaa::1", 1, 0, 0), "2001:db8:1:2::/64"),
+        (("2001:db8:1:2:bbbb::9", 1, 0, 0), "2001:db8:1:2::/64"),  # one host, one /64
+        (("fe80::1%eth0", 1, 0, 2), "fe80::/64"),
+        (("not an address", 1), "not an address"),
+        (None, ""),
+        ("bot.sock", ""),  # an AF_UNIX peer name
+    ],
+)
+def test_client_key(peer: object, key: str) -> None:
+    assert client_key(peer) == key

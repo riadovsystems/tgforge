@@ -6,6 +6,7 @@ from __future__ import annotations
 import _socket
 import asyncio
 import contextlib
+import ipaddress
 import logging
 import re
 import secrets
@@ -40,6 +41,10 @@ _MAX_BODY_SIZE: Final = 1 << 20
 REQUEST_TIMEOUT: Final = 10.0
 """Seconds a client has to send a whole request (the TLS handshake included); then the connection is dropped."""
 
+HEAD_TIMEOUT: Final = 5.0
+"""Seconds a client has to send the request line and headers (the TLS handshake included), within
+:data:`REQUEST_TIMEOUT`; then the connection is dropped (DEC-159)."""
+
 MAX_LINE: Final = 65536
 """The longest request line or header line read, in bytes (as :mod:`http.server`)."""
 
@@ -49,6 +54,14 @@ _MAX_HEADERS: Final = 100
 _MAX_CONNECTIONS: Final = 200
 """The most connections a ``run_webhook`` server keeps open at a time; more are closed at once (Telegram allows 40 by
 default, ``max_connections`` up to 100)."""
+
+_MAX_PER_ADDRESS: Final = 100
+"""The most connections a ``run_webhook`` server keeps open from one client address (an IPv6 one counted by its
+``/64``); at least Telegram's largest ``max_connections``, so Telegram, or a reverse proxy on one address, is never
+limited by it (DEC-159)."""
+
+_FULL_WARNING_INTERVAL: Final = 60.0
+"""Seconds between two ``WARNING`` records of a server whose connections are all taken."""
 
 _TICK: Final = 0.5
 """Seconds between checks for a stop (and for Ctrl+C on Windows) while ``Bot.run_webhook`` waits."""
@@ -96,6 +109,71 @@ def _response(status: int) -> bytes:
     allow = "Allow: POST\r\n" if status == HTTPStatus.METHOD_NOT_ALLOWED else ""
     phrase = HTTPStatus(status).phrase
     return f"HTTP/1.1 {status} {phrase}\r\nContent-Length: 0\r\nConnection: close\r\n{allow}\r\n".encode("ascii")
+
+
+def client_key(peer: object) -> str:
+    """The address a connection counts against for :data:`_MAX_PER_ADDRESS`: the client's IPv4 address (an
+    IPv4-mapped IPv6 one included), the ``/64`` of an IPv6 one (one host usually holds a whole ``/64``), ``""`` for
+    anything else."""
+    host: object = cast("tuple[object, ...]", peer)[0] if isinstance(peer, tuple) and peer else None
+    if not isinstance(host, str):
+        return ""
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        return host
+    if isinstance(address, ipaddress.IPv6Address):
+        if address.ipv4_mapped is not None:
+            return str(address.ipv4_mapped)
+        return str(ipaddress.IPv6Network((int(address) >> 64 << 64, 64)))
+    return str(address)
+
+
+class Slots:
+    """The connections a ``run_webhook`` server keeps open (DEC-065, DEC-159): at most :data:`_MAX_CONNECTIONS` in
+    all and :data:`_MAX_PER_ADDRESS` per client address; a connection over either is closed at once. A full server
+    logs one ``WARNING`` per :data:`_FULL_WARNING_INTERVAL`. Thread-safe; shared by both servers."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._limit, self._per_address = _MAX_CONNECTIONS, _MAX_PER_ADDRESS  # read when the server is made
+        self._total = 0
+        self._by_address: dict[str, int] = {}
+        self._warned: float | None = None  # time.monotonic() of the last WARNING
+
+    def take(self, peer: object) -> bool:
+        """A slot for a new connection from ``peer`` (a socket address); ``False`` when it must be closed at once."""
+        key = client_key(peer)
+        with self._lock:
+            if self._total >= self._limit:
+                now = time.monotonic()
+                if self._warned is None or now - self._warned >= _FULL_WARNING_INTERVAL:
+                    self._warned = now
+                    _logger.warning(
+                        "webhook: all %d connections are taken, new ones are closed; a port open to the internet"
+                        " belongs behind a reverse proxy",
+                        self._limit,
+                    )
+                else:
+                    _logger.debug("webhook: %d connections open, one more closed", self._limit)
+                return False
+            count = self._by_address.get(key, 0)
+            if count >= self._per_address:
+                _logger.debug("webhook: %d connections open from one address, one more closed", count)
+                return False
+            self._total += 1
+            self._by_address[key] = count + 1
+            return True
+
+    def give(self, peer: object) -> None:
+        """Give back the slot :meth:`take` gave for ``peer``."""
+        key = client_key(peer)
+        with self._lock:
+            self._total -= 1
+            if (count := self._by_address[key] - 1) > 0:
+                self._by_address[key] = count
+            else:
+                del self._by_address[key]
 
 
 class Endpoint:
@@ -230,27 +308,31 @@ class _RequestHandler(StreamRequestHandler):
         server, connection = self.webhook_server, self.connection
         if not server.start_reading(connection):
             return
+        head_deadline = threading.Timer(HEAD_TIMEOUT, server.abort_reading, (connection,))
         deadline = threading.Timer(REQUEST_TIMEOUT, server.abort_reading, (connection,))
-        deadline.daemon = True
-        deadline.start()
+        for timer in (head_deadline, deadline):
+            timer.daemon = True
+            timer.start()
 
         def read() -> bool:
+            head_deadline.cancel()
             deadline.cancel()
             return server.stop_reading(connection)
 
         try:
             if isinstance(connection, ssl.SSLSocket):
                 connection.do_handshake()
-            self.serve(read)
+            self.serve(read, head_deadline.cancel)
         except OSError as error:  # a timeout, a dropped connection, a failed TLS handshake
             _logger.debug("webhook: connection dropped (%s)", type(error).__name__)
         finally:
             read()
 
-    def serve(self, read: Callable[[], bool]) -> None:
-        """Read one request from ``rfile`` and answer it on ``wfile``. ``read()`` is called once the whole request has
-        been read; ``False`` means the connection was cut off meanwhile (deadline, shutdown): the update is then not
-        handed over, so no 200 is lost on a dead connection."""
+    def serve(self, read: Callable[[], bool], head_read: Callable[[], object] = lambda: None) -> None:
+        """Read one request from ``rfile`` and answer it on ``wfile``. ``head_read()`` is called once the request line
+        and headers have been read, ``read()`` once the whole request has been; ``False`` from it means the connection
+        was cut off meanwhile (deadline, shutdown): the update is then not handed over, so no 200 is lost on a dead
+        connection."""
         head = _Head()
         while True:
             line = self.rfile.readline(MAX_LINE + 1)
@@ -260,6 +342,7 @@ class _RequestHandler(StreamRequestHandler):
                 line = None
             if head.feed(line):
                 break
+        head_read()
         endpoint = self.webhook_server.endpoint
         status = head.status
         if not status:
@@ -286,8 +369,8 @@ def _stream(request: _Request) -> socket.socket:
 
 
 class WebhookServer(ThreadingHTTPServer):
-    """``Bot.run_webhook``'s server: a daemon thread per connection, at most :data:`_MAX_CONNECTIONS` at a time (more
-    are closed at once), waited for at :meth:`close`; connections still reading their request are dropped then (they
+    """``Bot.run_webhook``'s server: a daemon thread per connection, within the limits of :class:`Slots` (more are
+    closed at once), waited for at :meth:`close`; connections still reading their request are dropped then (they
     would be answered 503 anyway, and Telegram sends again)."""
 
     daemon_threads = True
@@ -305,7 +388,7 @@ class WebhookServer(ThreadingHTTPServer):
         self.accept = accept
         self.timeout = _TICK  # handle_request returns at least this often
         self._lock = threading.Lock()
-        self._connection_slots = threading.Semaphore(_MAX_CONNECTIONS)
+        self._connection_slots = Slots()
         self._connection_threads: set[threading.Thread] = set()
         self._reading: set[socket.socket] = set()
         self._closing = False
@@ -319,8 +402,7 @@ class WebhookServer(ThreadingHTTPServer):
         self.server_name, self.server_port = str(self.server_address[0]), int(self.server_address[1])
 
     def process_request(self, request: _Request, client_address: object) -> None:
-        if not self._connection_slots.acquire(blocking=False):  # too many connections: this one is closed at once
-            _logger.debug("webhook: %d connections open, one more closed", _MAX_CONNECTIONS)
+        if not self._connection_slots.take(client_address):  # too many connections: this one is closed at once
             self.close_request(request)
             return
         thread = threading.Thread(
@@ -333,7 +415,7 @@ class WebhookServer(ThreadingHTTPServer):
         except BaseException:  # no thread (can't start new thread): give everything back, close() must not join it
             with self._lock:
                 self._connection_threads.discard(thread)
-            self._connection_slots.release()
+            self._connection_slots.give(client_address)
             self.close_request(request)
             raise
 
@@ -343,7 +425,7 @@ class WebhookServer(ThreadingHTTPServer):
         finally:
             with self._lock:
                 self._connection_threads.discard(threading.current_thread())
-            self._connection_slots.release()
+            self._connection_slots.give(client_address)
 
     def start_reading(self, connection: socket.socket) -> bool:
         """A connection starts reading its request; ``False`` once the server is closing."""
@@ -401,6 +483,7 @@ class Connections:
 
     def __init__(self) -> None:
         self.tasks: dict[asyncio.Task[None], bool] = {}  # task -> still reading
+        self.slots = Slots()
         self.closing = False
 
     async def close(self) -> None:
@@ -413,9 +496,12 @@ class Connections:
             await asyncio.gather(*self.tasks, return_exceptions=True)
 
 
-async def _read_request(endpoint: Endpoint, reader: asyncio.StreamReader) -> tuple[str, str, int | bytes]:
+async def _read_request(
+    endpoint: Endpoint, reader: asyncio.StreamReader, head_read: Callable[[], object]
+) -> tuple[str, str, int | bytes]:
     """``(method, target, status to answer or body)`` of one request read from ``reader``: the head through
-    :class:`_Head`, then a ``Content-Length`` body; ``IncompleteReadError`` when the stream ends early."""
+    :class:`_Head` (then ``head_read()`` is called), then a ``Content-Length`` body; ``IncompleteReadError`` when the
+    stream ends early."""
     head = _Head()
     while True:
         try:
@@ -424,6 +510,7 @@ async def _read_request(endpoint: Endpoint, reader: asyncio.StreamReader) -> tup
             line = None
         if head.feed(line):
             break
+    head_read()
     if head.status:
         return head.method, head.target, head.status
     status, length = endpoint.check(head.method, head.target, head.headers)
@@ -447,18 +534,24 @@ async def serve_connection(
     reader: asyncio.StreamReader,
     writer: asyncio.StreamWriter,
 ) -> None:
-    """One connection of ``AsyncBot.run_webhook``: one request, read within :data:`REQUEST_TIMEOUT`, then the answer;
-    the connection is closed either way."""
+    """One connection of ``AsyncBot.run_webhook``: one request, its head read within :data:`HEAD_TIMEOUT` and the
+    whole of it within :data:`REQUEST_TIMEOUT`, then the answer; the connection is closed either way."""
     task = asyncio.current_task()
+    peer = writer.get_extra_info("peername")
+    taken = False
     try:
         if connections.closing or task is None:
             return
-        if len(connections.tasks) >= _MAX_CONNECTIONS:  # too many connections: this one is closed at once
-            _logger.debug("webhook: %d connections open, one more closed", _MAX_CONNECTIONS)
+        if not connections.slots.take(peer):  # too many connections: this one is closed at once
             return
+        taken = True
         connections.tasks[task] = True
+        start = asyncio.get_running_loop().time()
         try:
-            method, target, read = await asyncio.wait_for(_read_request(endpoint, reader), REQUEST_TIMEOUT)
+            async with asyncio.timeout_at(start + min(HEAD_TIMEOUT, REQUEST_TIMEOUT)) as limit:
+                method, target, read = await _read_request(
+                    endpoint, reader, lambda: limit.reschedule(start + REQUEST_TIMEOUT)
+                )
         except (OSError, EOFError) as error:  # a timeout (TimeoutError), a dropped connection, a short body
             _logger.debug("webhook: connection dropped (%s)", type(error).__name__)
             return
@@ -475,6 +568,8 @@ async def serve_connection(
     finally:
         if task is not None:
             connections.tasks.pop(task, None)
+        if taken:
+            connections.slots.give(peer)
         writer.close()
         with contextlib.suppress(OSError):
             await asyncio.wait_for(writer.wait_closed(), REQUEST_TIMEOUT)

@@ -1243,7 +1243,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     CI with uv's message. `docs/dev/UPDATING.md` / `AGENTS.md` mention `uv lock` after a dependency change if they do
     not yet. Verified by a workflow test (no project `uv run` without the lock option) and `uv lock --check` green on
     the current lock.
-  - [ ] Audit: webhook against slow connections (tgforge): today 200 connections (`_MAX_CONNECTIONS`) each held up to
+  - [x] Audit: webhook against slow connections (tgforge): today 200 connections (`_MAX_CONNECTIONS`) each held up to
     the 10 s request deadline plus 1 s linger, so one client refreshing 200 slow connections keeps Telegram out when
     the server is bound to all interfaces without a proxy. Both servers: a cap per client address under the total (at
     least Telegram's `max_connections` limit of 100, so Telegram is never limited by it), a shorter deadline for the
@@ -1253,6 +1253,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     Verified by loopback tests on `Bot` and `AsyncBot`: the per-address cap refusing the next connection of one
     address while a connection from a second loopback address (`127.0.0.2` where available, or the check driven
     without a socket) is served; a client sending headers byte by byte dropped at the head deadline; the warning once.
+    Done (DEC-159): 100 per address, 5 s for the head, one warning a minute.
   - [ ] Audit: `AsyncBot` reads uploads off the event loop (tgforge): the contents of an `InputFile` from a path or a
     file-like object are read in a worker thread (`asyncio.to_thread`) when `AsyncBot` builds a request; `bytes` are
     used as they are; each object still read once and every retry sends the same body (DEC-025); `Bot` unchanged.

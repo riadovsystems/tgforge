@@ -1,4 +1,4 @@
-<!-- source: guide.md sha256:b2f8adc117e02680b451ed0e3d8701bab5ee6d6673d24a126e0c74ae751352af -->
+<!-- source: guide.md sha256:f16cfab4f6677a4ea42aa4fb91273f7d676dddb8ef372c9e7d73efc47c280f8c -->
 
 # Как писать Telegram-ботов с tgforge { #writing-telegram-bots-with-tgforge }
 
@@ -83,7 +83,9 @@ if __name__ == "__main__":
 `run_polling()` работает до Ctrl+C или до `bot.stop_polling()`; `run_webhook(url)` обслуживает вебхук за обратным
 прокси, а `bot.process_update(body)` передаёт обработчикам одно обновление, полученное вашим собственным
 веб-фреймворком. Большой бот разносит обработчики по модулям с помощью `tgforge.router.Router` (те же декораторы) и
-`bot.include(router)`; обработчики роутера обращаются к боту через `context.bot`.
+`bot.include(router)`; обработчики роутера обращаются к боту через `context.bot`. Открытый наружу порт `run_webhook`
+держите за прокси: собственные ограничения сервера (100 соединений с одного адреса клиента, 5 с на заголовки запроса)
+делают поток медленных соединений дешевле, но не безвредным.
 
 ## Обработчики и фильтры { #handlers-and-filters }
 

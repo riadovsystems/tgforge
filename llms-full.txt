@@ -81,7 +81,8 @@ if __name__ == "__main__":
 `run_polling()` runs until Ctrl+C or `bot.stop_polling()`; `run_webhook(url)` serves a webhook behind a reverse proxy,
 and `bot.process_update(body)` hands one update from your own web framework to the handlers. A big bot splits its
 handlers into modules with `tgforge.router.Router` (same decorators) and `bot.include(router)`; a router's handlers
-reach the bot as `context.bot`.
+reach the bot as `context.bot`. Keep an exposed port of `run_webhook` behind the proxy: its own limits (100
+connections per client address, 5 s for the request head) make a flood of slow connections cheaper, not harmless.
 
 ## Handlers and filters
 
@@ -988,6 +989,10 @@ asyncio.run(main())
 that terminates HTTPS: it listens on `127.0.0.1:8080` by default, calls `setWebhook` with a random secret token and
 the update kinds that have handlers, and rejects requests without that secret. `stop_webhook()` stops it the same
 graceful way as polling. On `AsyncBot` it is awaited.
+
+Keep an exposed port behind the proxy, also with `host="0.0.0.0"` or `ssl_context=`: the server's own limits (at most
+100 connections per client address and 200 in all, 5 s for the request line and headers) make a flood of slow
+connections cheaper to survive, not harmless. It logs a warning when all its connections are taken.
 
 ```python
 bot.run_webhook("https://bot.example.com/telegram", port=8080)

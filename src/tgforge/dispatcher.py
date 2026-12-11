@@ -148,8 +148,8 @@ from tgforge._generated.types import BotFullInfo, ChatMember, Message, Update
 from tgforge._generated.updates import UPDATE_KIND_TYPES, UpdateKind, update_kind_payload
 from tgforge._health_server import HEALTH_HOST, AsyncHealthServer, HealthServer, check_health_options
 from tgforge._webhook_server import (
+    HEAD_TIMEOUT,
     MAX_LINE,
-    REQUEST_TIMEOUT,
     Connections,
     Endpoint,
     WebhookServer,
@@ -2238,7 +2238,7 @@ class AsyncDispatcher(_Dispatcher):
                 host,
                 port,
                 ssl=ssl_context,
-                ssl_handshake_timeout=REQUEST_TIMEOUT if ssl_context is not None else None,
+                ssl_handshake_timeout=HEAD_TIMEOUT if ssl_context is not None else None,
                 limit=MAX_LINE,
             )
             cancelled: asyncio.CancelledError | None = None

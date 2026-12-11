@@ -2429,6 +2429,8 @@ ends, `AsyncBot` counts its connection tasks. A flood of idle connections then c
 started (`RuntimeError: can't start new thread`), `process_request` takes the thread out of the set (so shutdown never
 joins a thread that did not start), gives the slot back, closes the connection and re-raises; `socketserver` logs it
 through `handle_error` and the server goes on.
+Amended by DEC-159: also at most 100 per client address (a shared `Slots` replaces the semaphore and the task
+count), 5 s for the request line and headers, and a `WARNING` when the total is full.
 
 **`Bot`.** A `http.server.ThreadingHTTPServer` subclass with a plain `socketserver.StreamRequestHandler`: a daemon
 thread per connection (kept in a set to be waited for at shutdown), served by a loop of `handle_request()` every 0.5 s
@@ -6445,3 +6447,44 @@ derived files only), so no step of `update.yml` fails under `--locked`; the rele
 `AGENTS.md` and `docs/dev/UPDATING.md` say: after a dependency change run `uv lock` and commit it.
 
 The deploy script's `BUILD_COMMAND` (`scripts/deploy_site.py`) carries `--locked` too, as it must equal the docs job's command (DEC-142).
+
+## DEC-159. The webhook server against slow connections: 100 per client address, 5 s for the head, one warning a minute — `active`
+
+Stage 11 item "Audit: webhook against slow connections". Amends DEC-065 ("Connection limit", the deadlines of `Bot` and
+`AsyncBot`). Before it, each server kept 200 connections (`_MAX_CONNECTIONS`) and a connection could hold its slot for the
+10 s request deadline plus 1 s of linger, so one client opening slow connections again and again kept Telegram out of a
+server bound to all interfaces without a proxy.
+
+**A cap per client address: 100** (`_MAX_PER_ADDRESS`, private), under the total of 200, which stays. It is Telegram's
+largest `max_connections`, so Telegram is never limited by it; nor is a reverse proxy, whose connections all come from one
+address (usually `127.0.0.1`). One client then takes half the server at most; the other half stays for everyone else.
+The address counted is the client's IPv4 address (an IPv4-mapped IPv6 one as its IPv4 address, for a dual-stack bind) or
+the `/64` of an IPv6 one, as one host is usually given a whole `/64` and could otherwise use a new address per
+connection; anything else (no address) counts as one key. Both servers share one private class, `Slots` (a lock, the
+total and a count per address), so they count alike: `Bot` takes a slot in `process_request` (the client address of
+`socketserver`) instead of the former semaphore, `AsyncBot` in `serve_connection` (the writer's `peername`) instead of
+counting its tasks; a connection over either limit is closed at once, without an answer, before a thread or a task reads
+it, as before.
+
+**The head deadline: 5 s** (`HEAD_TIMEOUT`) for the request line and headers, inside the 10 s for the whole request
+(`REQUEST_TIMEOUT`, unchanged, as a body of up to 1 MiB may still need it). Telegram sends a head in one packet;
+5 s leaves room for a TLS handshake (included on `Bot`, where the deadline starts at the accept, as before) across the
+world. A slow-head client is then cut off after 5 s instead of 10. `Bot` runs a second timer that `serve` cancels once
+the head is read; `AsyncBot` reads under `asyncio.timeout_at` and reschedules it to the request deadline after the head.
+`AsyncBot`'s `ssl_handshake_timeout` (the handshake happens before `serve_connection` runs) is the head deadline too.
+Not lowered: the linger (1 s, needed for the answer to arrive, DEC-065).
+
+**The warning.** A server whose total is full logs one `WARNING` on `tgforge.webhook` ("all 200 connections are taken,
+new ones are closed; a port open to the internet belongs behind a reverse proxy"), then at most one a minute
+(`_FULL_WARNING_INTERVAL`); the other refusals stay `DEBUG`, as does a refusal by the cap per address (expected under a
+flood from one client, and a record each would itself be a flood). Only the total warns: that is the moment Telegram
+can be kept out.
+
+**Not done.** No new keyword of `run_webhook` for these numbers (DEC-065 left limits for later, if asked); no limit on the
+rate of new connections (a proxy's job). The README "Webhook" section and the guide say an exposed port belongs behind
+a reverse proxy: these limits make a flood cheaper to survive, not harmless.
+
+Verified by loopback tests on both servers (`tests/test_run_webhook.py`): a second connection of `127.0.0.1` over the
+cap closed while one from `127.0.0.2` is served (driven through `Slots` without a socket where `127.0.0.2` cannot be
+used), a head sent byte by byte dropped at the head deadline, a quick head with a slow body still answered 200, the
+warning once for three refusals; and `client_key` / `Slots` table tests.

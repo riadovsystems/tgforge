@@ -1,4 +1,4 @@
-<!-- source: handling-updates.md sha256:45193703cce026f0dd5765b06a257acd3f7ab63359db5a7777bf2289ca98965f -->
+<!-- source: handling-updates.md sha256:49c8338706067779c4826d07f7076c63e479da85a95d32530ab8071b21953c31 -->
 
 # Obsługa aktualizacji { #handling-updates }
 
@@ -319,6 +319,11 @@ asyncio.run(main())
 (nginx, Caddy), które terminuje HTTPS: domyślnie nasłuchuje na `127.0.0.1:8080`, wywołuje `setWebhook` z losowym
 tokenem sekretnym i typami aktualizacji, które mają handlery, oraz odrzuca żądania bez tego sekretu. `stop_webhook()`
 zatrzymuje go w ten sam łagodny sposób co polling. W `AsyncBot` wywołuje się go z `await`.
+
+Port wystawiony na zewnątrz trzymaj za proxy, także z `host="0.0.0.0"` albo `ssl_context=`: własne limity serwera
+(najwyżej 100 połączeń z jednego adresu klienta i 200 łącznie, 5 s na wiersz żądania i nagłówki) sprawiają, że zalew
+wolnych połączeń łatwiej przetrwać, ale nie czynią go nieszkodliwym. Gdy wszystkie jego połączenia są zajęte, zapisuje
+ostrzeżenie w logu.
 
 ```python
 bot.run_webhook("https://bot.example.com/telegram", port=8080)
