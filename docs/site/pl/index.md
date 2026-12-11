@@ -6,7 +6,9 @@
 dokumentacja referencyjna wszystkich nazw i przykłady; przewodnik i strony tematów są dostępne także po ukraińsku,
 rosyjsku i polsku (menu języków w nagłówku strony).
 
-> ⚠️ Wczesna faza rozwoju (alfa): nazwy i zachowanie mogą się jeszcze zmieniać między wydaniami. Co już działa:
+> ⚠️ Wczesna faza rozwoju (alfa): ręcznie pisana warstwa (nazwy i zachowanie dispatchera, udogodnień i pomocników) może
+> się jeszcze zmieniać między wydaniami. Wersja nie oznacza dojrzałości: `X.Y` to wersja Telegram Bot API (`10.5.0` to
+> Bot API 10.5, a nie dziesiąte wydanie), a `Z` liczy wydania tgforge dla niej. Co już działa:
 > wszystkie metody i typy Bot API, wygenerowane z dokumentacji, w synchronicznym `Bot` i asynchronicznym `AsyncBot`;
 > wysyłanie plików; typowane błędy; metody-skróty takie jak `bot.reply_to(message, …)`; dispatcher (handlery
 > z filtrami, routery, middleware, obsługa błędów, long polling i webhooki); kontekst aktualizacji i stan per

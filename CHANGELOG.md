@@ -6,6 +6,9 @@ update job; fixes, conveniences and deprecations by hand.
 
 ## Unreleased
 
+- The site is also in Polish, at `/pl/` (the language menu in the header remembers your choice), with a new About page
+  (the publisher and the privacy note) and a favicon and logo in the colours of the Ukrainian flag.
+
 - **Breaking:** the argument order of every Bot API method and shortcut is now the target, then the content, the rest
   keyword-only (`bot.send_message(chat_id, "Hi")`, `bot.edit_message_text("new", chat_id, message_id)`,
   `bot.answer_callback(callback_query, "Done")`), by parameter names instead of Telegram's required flags; positional

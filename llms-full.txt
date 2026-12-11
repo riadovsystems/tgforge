@@ -554,7 +554,9 @@ def test_downloaded_file() -> None:
 every name and the examples; the guide and the topic pages are also in Ukrainian, Russian and Polish (the language
 menu in the site's header).
 
-> ⚠️ Early development (alpha): names and behaviour may still change between releases. What works now: every Bot API
+> ⚠️ Early development (alpha): the hand-written layer (the names and behaviour of the dispatcher, the conveniences and
+> the helpers) may still change between releases. The version is not a mark of maturity: `X.Y` is the Telegram Bot API
+> version (`10.5.0` is Bot API 10.5, not a tenth release) and `Z` counts tgforge's releases for it. What works now: every Bot API
 > method and type, generated from the docs, on a sync `Bot` and an async `AsyncBot`, file uploads, typed errors,
 > shortcuts such as `bot.reply_to(message, …)`, the dispatcher (handlers with filters, routers, middleware, error
 > handling, long polling and webhooks), the update's context and per-user state in memory, SQLite or Redis, and the
@@ -1468,8 +1470,7 @@ decoded JSON.
 
 ## Versioning
 
-Once the generated API lands, `tgforge X.Y.Z` follows **Telegram Bot API X.Y**; `Z` counts tgforge releases for that
-Bot API version. `tgforge.BOT_API_VERSION` tells which one you have. Details: [DEC-002](https://github.com/riadovsystems/tgforge/blob/main/docs/dev/DECISIONS.md).
+`tgforge X.Y.Z` follows **Telegram Bot API X.Y**; `Z` counts tgforge releases for that Bot API version. `tgforge.BOT_API_VERSION` tells which one you have. Details: [DEC-002](https://github.com/riadovsystems/tgforge/blob/main/docs/dev/DECISIONS.md).
 
 ## License
 

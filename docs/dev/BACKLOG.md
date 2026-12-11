@@ -1385,7 +1385,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `tests/test_readme.py`, `tests/test_i18n.py`, `python -m codegen` without diff and the strict site build.
     Done: the guide's mental model and "What not to do", the README shortcuts sentence, uk / ru / pl by hand with
     fingerprints; the grep for the old rule finds nothing else outside `docs/dev/DECISIONS.md` and the changelog.
-  - [ ] Audit: README stale lines and the version (tgforge): "Versioning" (README:934, "Once the generated API lands")
+  - [x] Audit: README stale lines and the version (tgforge): "Versioning" (README:934, "Once the generated API lands")
     rewritten for the present; the status note explains the version beside "alpha": `X.Y` is the Bot API version
     (10.5.0 is Bot API 10.5, not a mature 10th release), `Z` tgforge's releases for it, and alpha means the
     hand-written layer may still change; the README checked for other stale tense (a grep for "once", "will", "later",

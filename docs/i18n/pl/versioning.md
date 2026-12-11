@@ -1,7 +1,7 @@
-<!-- source: versioning.md sha256:d6aa4fc2c87260f8847b46f08a5b4e435fd573a6a3bb7340607a6b756a83819f -->
+<!-- source: versioning.md sha256:6a818672b517205cd0cdec9c1a562c0941a9a3f1f40547627fc2e491384b8664 -->
 
 # Wersjonowanie { #versioning }
 
-Gdy pojawi się wygenerowane API, `tgforge X.Y.Z` będzie odpowiadać **Telegram Bot API X.Y**; `Z` liczy wydania
+`tgforge X.Y.Z` odpowiada **Telegram Bot API X.Y**; `Z` liczy wydania
 tgforge dla tej wersji Bot API. To, którą wersję masz, pokazuje `tgforge.BOT_API_VERSION`. Szczegóły:
 [DEC-002](https://github.com/riadovsystems/tgforge/blob/main/docs/dev/DECISIONS.md).

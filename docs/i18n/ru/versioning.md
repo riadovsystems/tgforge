@@ -1,7 +1,7 @@
-<!-- source: versioning.md sha256:d6aa4fc2c87260f8847b46f08a5b4e435fd573a6a3bb7340607a6b756a83819f -->
+<!-- source: versioning.md sha256:6a818672b517205cd0cdec9c1a562c0941a9a3f1f40547627fc2e491384b8664 -->
 
 # Версионирование { #versioning }
 
-Как только появится сгенерированный API, `tgforge X.Y.Z` будет соответствовать **Telegram Bot API X.Y**; `Z` — номер
+`tgforge X.Y.Z` соответствует **Telegram Bot API X.Y**; `Z` — номер
 релиза tgforge для этой версии Bot API. Какая версия у вас, показывает `tgforge.BOT_API_VERSION`. Подробнее:
 [DEC-002](https://github.com/riadovsystems/tgforge/blob/main/docs/dev/DECISIONS.md).
