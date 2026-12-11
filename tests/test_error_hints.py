@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import re
+import traceback
 from collections.abc import Callable
 from typing import Any
 
@@ -192,3 +193,20 @@ def test_dir_is_unchanged(bot_class: type[Any]) -> None:
     assert not any(re.search("[A-Z]", name) for name in public)
     # existing members are found as before, not through __getattr__
     assert bot.send_message.__name__ == "send_message"
+
+
+@pytest.mark.parametrize("bot_class", [Bot, AsyncBot, MockBot, AsyncMockBot])
+def test_did_you_mean_is_shown_once(bot_class: type[Any]) -> None:
+    """tgforge's hint stays in the message and Python 3.12+'s own one is not added to a printed traceback (DEC-171)."""
+    bot = bot_class(TOKEN)
+    with pytest.raises(AttributeError) as caught:
+        bot.send_mesage  # noqa: B018  # pyright: ignore[reportAttributeAccessIssue]
+    assert "send_message" in str(caught.value)
+    printed = "".join(traceback.format_exception(caught.value))
+    assert printed.count("send_message") == 1
+    assert "Did you mean" not in printed
+
+
+def test_a_name_with_no_close_member_gets_the_plain_message() -> None:
+    with pytest.raises(AttributeError, match=r"^'Bot' object has no attribute 'zzzzzz'$"):
+        Bot(TOKEN).zzzzzz  # noqa: B018  # pyright: ignore[reportAttributeAccessIssue]

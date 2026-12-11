@@ -4697,6 +4697,9 @@ content kind, the same fix each); a `__dir__` listing Bot API names in camelCase
 the wrong names); relying on Python's own suggestion (3.12+ only, shown in a printed traceback but not in
 `str(error)`, which agents and logs read, and by edit distance only).
 
+Amended by DEC-171: Python 3.12+ added its own "Did you mean" to a printed traceback on top of this hint; it is
+suppressed (`error.name` / `error.obj` set to `None`), so the hint shows once, in the message.
+
 ## DEC-128. Generated examples: keyword arguments, conditionally required parameters, ruff's wrapping — `active`
 
 Stage 8 item "Generated usage examples for every method and shortcut" (DEC-119). Amends DEC-018 / DEC-036 on one
@@ -6962,3 +6965,21 @@ the runs never stop (both ran). A health port in use leaves the flag cleared and
 loop); setting the flag first and checking after (a second start would clear the first one's flag on its way out);
 binding the health server or the port before the check (a second start would bind, then fail, and a port in use would
 be reported instead of the `RuntimeError`).
+
+## DEC-171. The "did you mean" hint of a misspelt bot attribute is shown once — `active`
+
+Stage 11 audit item. Amends DEC-127 ("Did you mean" on the bots). On Python 3.12 and newer the interpreter sets
+`name` and `obj` on an `AttributeError` that leaves `__getattr__` and the printed traceback adds its own "Did you
+mean" line, so a typo showed two: tgforge's in the message and Python's after it (`… did you mean
+bot.send_message?. Did you mean '.send_message' instead of '.send_mesage'?` on 3.15; 3.11 shows only tgforge's).
+
+**Decision.** tgforge's hint stays in the message (`str(error)`, also what logs and agents read, where Python's is
+absent), and Python's is suppressed: `_BotCore.__getattr__` sets `error.name` and `error.obj` to `None` on the
+error it raises with a hint, which the traceback module takes as "nothing to suggest". A name with no close member
+raises the plain message as before, so Python's own suggestion is not suppressed where tgforge has none to give.
+
+**Rejected.** Dropping tgforge's hint and relying on Python's (absent from `str(error)` and on 3.11, DEC-127);
+editing the message to strip Python's text (it is added at print time, not in the message).
+
+Verified by `tests/test_error_hints.py` (`traceback.format_exception` names `send_message` once and `str(error)`
+names it) on the whole CI matrix.

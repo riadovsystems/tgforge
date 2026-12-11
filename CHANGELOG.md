@@ -6,6 +6,9 @@ update job; fixes, conveniences and deprecations by hand.
 
 ## Unreleased
 
+- A misspelt bot attribute (`bot.send_mesage`) shows one "did you mean" suggestion in a printed traceback on Python
+  3.12+, not tgforge's and Python's both.
+
 - `bot.health(window=…)` on `Bot` and `AsyncBot`: the health of long polling (`tgforge.health.HealthStatus`:
   `running`, `last_poll_at`, `age`, `healthy`), for a health check or a watchdog.
 - `run_polling(health_port=…)`: an optional HTTP health endpoint, `GET /health` answering 200 `ok <age>` or 503

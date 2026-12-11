@@ -853,7 +853,12 @@ class _BotCore:
             if not name.startswith("_"):
                 guess = closest(name, (member for member in dir(self) if not member.startswith("_")))
                 if guess is not None:
-                    message += f"; did you mean bot.{guess}?"
+                    error = AttributeError(f"{message}; did you mean bot.{guess}?")
+                    # Python 3.12+ adds its own "Did you mean" to a printed traceback unless ``name`` and ``obj``
+                    # are set; set (to ``None``), the hint is tgforge's alone, once (DEC-171)
+                    error.name = None
+                    error.obj = None
+                    raise error
             raise AttributeError(message)
 
     def _expect_answer(self, query_id: str) -> None:

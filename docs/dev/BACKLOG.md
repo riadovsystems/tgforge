@@ -1329,12 +1329,14 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     health server or the webhook port is bound, and the flag is cleared on every exit path. Verified by tests: two
     threads starting `run_polling` on one `Bot` at once (a barrier) → exactly one runs, the other gets the
     `RuntimeError`; the same for two tasks on `AsyncBot` and for polling against the webhook.
-  - [ ] Audit: the "did you mean" hint once (tgforge): a misspelt bot attribute shows one suggestion, not tgforge's
+  - [x] Audit: the "did you mean" hint once (tgforge): a misspelt bot attribute shows one suggestion, not tgforge's
     plus Python's own (`… did you mean bot.send_message?. Did you mean '.send_message' …`, reproduced on 3.15): the
     DEC-127 hint kept in the message (it also reaches logs, where Python's is absent) and Python's suppressed, or the
     reverse where the message would otherwise be empty of it, as the DEC-127 amendment decides. Verified by a test on
     every Python of the CI matrix: `traceback.format_exception` of `bot.send_mesage` names `send_message` exactly once
     and `str(error)` names it.
+    Done (DEC-171): Python 3.12+ (not 3.11) added its own hint; tgforge's stays in the message and Python's is
+    suppressed by setting `name` / `obj` of the error to `None`.
   - [ ] Argument order, 1 — the rule in the generator (tgforge, DEC-161): `codegen/generator.py` computes every method's
     positional part by DEC-161 (the address part by parameter names, the content part from the method name, the rest
     keyword-only; Telegram's `required` flag never read for it) and the exceptions come from a new `positional:` section
