@@ -67,6 +67,10 @@ _TOKEN: Final = "1234567890:MockBot-fake-token"  # noqa: S105 (a fake token; nev
 
 _BOT_ID: Final = 1234567890
 
+_FIRST_UPDATE_ID: Final = 1_000_000_000
+"""The ``update_id`` of the first update ``feed_message`` / ``feed_callback_query`` make up: far from the small ids of
+hand-written updates, which would otherwise be skipped as sent again (DEC-168)."""
+
 _USERNAME: Final = "MockBot"
 """The username (and first name) of the bot user that ``get_me()`` answers."""
 
@@ -361,7 +365,7 @@ class _MockCore:
         self._standing: dict[str, _Answer] = {}
         self._queued: dict[str, collections.deque[_Answer]] = {}
         self._last_message_id = 0
-        self._last_update_id = 0
+        self._last_update_id = _FIRST_UPDATE_ID - 1
         self._last_query_id = 0
         self._file_paths: dict[str, str] = {}  # file_id -> its fake file_path
         self._file_data: dict[str, bytes] = {}  # file_path -> the bytes served
@@ -503,7 +507,7 @@ class _MockCore:
             return self._last_message_id
 
     def _next_update_id(self) -> int:
-        """The next id of a made-up update, past the ids already fed by hand (taken ones are skipped, DEC-168)."""
+        """The next id of a made-up update: from :data:`_FIRST_UPDATE_ID` on, an id already fed skipped (DEC-168)."""
         with self._mock_lock:
             self._last_update_id += 1
             while self._last_update_id in self._seen_updates:
@@ -691,7 +695,8 @@ class MockBot(_MockCore, Bot):
         way. An album part is held (``collect_albums=True``): its album is dispatched by the ``feed_*`` call that
         brings its tenth part, or by :meth:`flush_albums`; nothing runs in the background. An update whose
         ``update_id`` was fed before is skipped, as Telegram's resend is by ``process_update`` (DEC-168); the updates
-        :meth:`feed_message` and :meth:`feed_callback_query` make take ids not fed yet.
+        :meth:`feed_message` and :meth:`feed_callback_query` make have ids from 1 000 000 000 up, apart from the
+        small ids of hand-written updates.
         """
         with _feeding():
             self.process_update(data)

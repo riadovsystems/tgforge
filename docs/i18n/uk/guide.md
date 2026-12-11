@@ -1,4 +1,4 @@
-<!-- source: guide.md sha256:c256f9eff6404905c61a97496707fcec7c4771e016e492254ffcc227575d0034 -->
+<!-- source: guide.md sha256:782ab90ab064ad2a87b6986e2c896f37e724b5b6ed075f0f1e891e1477dad41e -->
 
 # Як писати Telegram-ботів із tgforge { #writing-telegram-bots-with-tgforge }
 
@@ -353,7 +353,9 @@ snake_case, а скорочення записується як метод, як
 `feed_callback_query(data, user_id=…)` і `feed_update(data)` передають оновлення крізь middleware, фільтри, обробники
 й зручності, а виклик повертається, коли обробник завершився (в `AsyncMockBot` їх викликають з `await`); виняток
 обробника виходить із `feed_*`, хіба що його перехопить `on_error`. `flush_albums()` передає далі притримані частини
-альбомів. З pytest це звичайні тестові функції:
+альбомів. Як і з вебхуком, оновлення з `update_id`, який уже подавали, пропускається: давайте кожному написаному
+вручну оновленню свій id (ті, що створюють `feed_message` і `feed_callback_query`, починаються з 1 000 000 000). З
+pytest це звичайні тестові функції:
 
 ```python
 import io

@@ -452,7 +452,9 @@ skrót zapisywany jako metoda, którą wywołuje) i dostaje wiarygodną odpowied
 `bot.download`). `feed_message(text, user_id=…)`, `feed_callback_query(data, user_id=…)` i `feed_update(data)`
 przepuszczają aktualizację przez middleware, filtry, handlery i udogodnienia i wracają, gdy handler skończy (z `await`
 w `AsyncMockBot`); wyjątek handlera jest zgłaszany z `feed_*`, chyba że przejmie go `on_error`. `flush_albums()`
-przekazuje do obsługi wstrzymane części albumów. W pytest to zwykłe funkcje testowe:
+przekazuje do obsługi wstrzymane części albumów. Jak przy webhooku, aktualizacja z `update_id` podanym już wcześniej
+jest pomijana: każdej aktualizacji pisanej ręcznie nadaj własne id (te tworzone przez `feed_message` i
+`feed_callback_query` zaczynają się od 1 000 000 000). W pytest to zwykłe funkcje testowe:
 
 ```python
 import io

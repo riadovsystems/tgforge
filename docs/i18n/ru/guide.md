@@ -1,4 +1,4 @@
-<!-- source: guide.md sha256:c256f9eff6404905c61a97496707fcec7c4771e016e492254ffcc227575d0034 -->
+<!-- source: guide.md sha256:782ab90ab064ad2a87b6986e2c896f37e724b5b6ed075f0f1e891e1477dad41e -->
 
 # Как писать Telegram-ботов с tgforge { #writing-telegram-bots-with-tgforge }
 
@@ -353,7 +353,9 @@ services:
 `feed_callback_query(data, user_id=…)` и `feed_update(data)` пропускают обновление через middleware, фильтры,
 обработчики и удобства и возвращают управление, когда обработчик завершился (в `AsyncMockBot` их вызывают с `await`);
 исключение обработчика выбрасывается из `feed_*`, если его не перехватит `on_error`. `flush_albums()` передаёт дальше
-накопленные части альбомов. С pytest это обычные тестовые функции:
+накопленные части альбомов. Как и с вебхуком, обновление с `update_id`, который уже подавали, пропускается:
+давайте каждому написанному вручную обновлению свой id (те, что создают `feed_message` и `feed_callback_query`,
+начинаются с 1 000 000 000). С pytest это обычные тестовые функции:
 
 ```python
 import io

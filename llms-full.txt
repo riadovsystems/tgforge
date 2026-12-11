@@ -445,7 +445,8 @@ error)` choose one; `bot.set_file(file_id, data)` makes a file downloadable (`ge
 `feed_message(text, user_id=…)`, `feed_callback_query(data, user_id=…)` and `feed_update(data)` dispatch an update
 through middleware, filters, handlers and conveniences and return when the handler is done (awaited on
 `AsyncMockBot`); a handler's exception is raised out of `feed_*` unless `on_error` takes it. `flush_albums()`
-dispatches the album parts held. With pytest, these are ordinary test functions:
+dispatches the album parts held. As on a webhook, an update whose `update_id` was fed before is skipped: give each
+hand-written update its own id (those `feed_message` and `feed_callback_query` make start at 1 000 000 000). With pytest, these are ordinary test functions:
 
 ```python
 import io

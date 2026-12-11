@@ -6852,8 +6852,11 @@ updates a second) and hours of an ordinary one. A window of ids, not "the highes
 connections updates arrive out of order, and a lower id is not a repeat.
 
 **`MockBot` / `AsyncMockBot`.** `feed_update` goes through `process_update`, so a body fed twice is skipped like in
-production; the ids the mocks make up for `feed_message` / `feed_callback_query` skip ids already in the window, so a
-test mixing hand-written updates with made-up ones does not have one of them skipped.
+production (a change for users' tests, so the guide's testing section and the CHANGELOG say it). The ids the mocks
+make up for `feed_message` / `feed_callback_query` start at `_FIRST_UPDATE_ID = 1_000_000_000` (and skip an id already
+in the window), far from the small ids of hand-written updates (fixtures commonly use 1), so a test mixing the two, in
+either order, does not have one of them skipped. Review round 1: stepping past ids already fed alone was not enough, a
+made-up id 1 fed first made a later hand-written update 1 a repeat.
 
 **Rejected.** Comparing with the highest id taken (out-of-order delivery would be dropped); keeping it in the state
 storage (a lookup per update for a rare event, and several processes behind a load balancer would still need a shared

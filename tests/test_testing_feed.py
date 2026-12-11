@@ -16,6 +16,7 @@ from typing import Any
 import pytest
 from test_ctx_state import of_kind
 
+import tgforge.testing
 from tgforge.context import Context
 from tgforge.errors import UndecodableUpdate
 from tgforge.testing import AsyncMockBot, Call, MockBot
@@ -68,7 +69,8 @@ def test_a_fed_message_is_what_telegram_sends(bot: MockBot | AsyncMockBot) -> No
     run(bot, lambda b: b.feed_message("hi", chat_type="group"))
     run(bot, lambda b: b.feed_message("hi", user_id=3, chat_id=-1001, chat_type="supergroup", first_name="Ann"))
     first, second, group, supergroup = seen
-    assert [update.update_id for update in seen] == [1, 2, 3, 4]
+    first_id = tgforge.testing._FIRST_UPDATE_ID
+    assert [update.update_id for update in seen] == [first_id, first_id + 1, first_id + 2, first_id + 3]
     message = first.message
     assert message is not None and message.from_user is not None
     assert (message.from_user.id, message.from_user.is_bot, message.from_user.username) == (7, False, "taras")
@@ -195,6 +197,34 @@ def test_a_raising_callback_handler_is_still_auto_answered(bot: MockBot | AsyncM
     assert [call.method for call in bot.calls] == ["answer_callback_query"]
 
 
+def hand_written(update_id: int, text: str) -> dict[str, Any]:
+    chat = {"id": 42, "type": "private"}
+    return {"update_id": update_id, "message": {"message_id": update_id, "date": 1, "chat": chat, "text": text}}
+
+
+@pytest.mark.parametrize("hand_first", [False, True], ids=["made-up first", "hand-written first"])
+def test_made_up_and_hand_written_update_ids_never_collide(bot: MockBot | AsyncMockBot, hand_first: bool) -> None:
+    """``feed_message`` and a hand-written update with ``update_id`` 1, in either order: both dispatched (DEC-168)."""
+    texts: list[str] = []
+    bot.on_message()(of_kind(bot, lambda message: texts.append(message.text)))
+    feeds: list[Callable[[Any], Any]] = [
+        lambda b: b.feed_message("made up"),
+        lambda b: b.feed_update(hand_written(1, "by hand")),
+    ]
+    for call in reversed(feeds) if hand_first else feeds:
+        run(bot, call)
+    assert sorted(texts) == ["by hand", "made up"]
+
+
+def test_an_update_fed_twice_is_skipped_the_second_time(bot: MockBot | AsyncMockBot) -> None:
+    """As Telegram's resend is by ``process_update`` (DEC-168)."""
+    texts: list[str] = []
+    bot.on_message()(of_kind(bot, lambda message: texts.append(message.text)))
+    run(bot, lambda b: b.feed_update(hand_written(1, "once")))
+    run(bot, lambda b: b.feed_update(hand_written(1, "once")))
+    assert texts == ["once"]
+
+
 def test_with_on_error_the_error_goes_there(bot: MockBot | AsyncMockBot) -> None:
     errors: list[tuple[Exception, Update | None]] = []
 
@@ -205,7 +235,9 @@ def test_with_on_error_the_error_goes_there(bot: MockBot | AsyncMockBot) -> None
     bot.on_error(of_kind(bot, lambda error, update: errors.append((error, update))))
     run(bot, lambda b: b.feed_message("hi"))
     [(error, update)] = errors
-    assert isinstance(error, LookupError) and update is not None and update.update_id == 1
+    assert (
+        isinstance(error, LookupError) and update is not None and update.update_id == tgforge.testing._FIRST_UPDATE_ID
+    )
 
 
 def test_an_error_handler_failing_is_logged(bot: MockBot | AsyncMockBot, caplog: pytest.LogCaptureFixture) -> None:
