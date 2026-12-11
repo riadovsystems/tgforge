@@ -1155,6 +1155,31 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     fingerprints (DEC-142), regenerated (`python -m codegen`). Verified by `tests/test_guide.py`,
     `tests/test_readme.py`, `tests/test_i18n.py`, `tests/test_pyright.py` on the snippets, `python -m codegen` without
     diff and the strict site build.
+  - [ ] Site favicon (tgforge): the browser tab icon is the two-coloured book of the logo (DEC-151) instead of the
+    theme's `favicon.png`: an SVG favicon written by the site step (or a hand-written file under `docs/overrides/`,
+    whichever keeps `docs/site/` derived), the same book path, top half `#0057B7`, bottom half `#FFD700`, no external
+    request, in every language build. A line in DEC-151 ("→" pointer if a new DEC is needed). Verified by
+    `tests/test_site.py` (the icon link on every built page of every language, the file's colours, no URL) and the
+    strict site build; checked in a browser tab.
+  - [ ] Remember the chosen site language (tgforge): the maintainer (2026-12-11) — opening `tgforge.riadov.app`
+    always shows English even after choosing another language. A new DEC entry (an exception to "no script of our
+    own" of the overrides, DEC-139/DEC-142 stay: no third party, no cookie, no analytics — the maintainer rejected
+    GA4): a small inline script in the theme override that stores the language picked in the switcher in
+    `localStorage` (like the theme's palette), and on an English page, when a stored language is not English and that
+    page exists in it (the sitemap or the switcher's own per-page links, DEC-142), replaces the location with it;
+    English-only pages (`extra.english_only`) never redirect; picking English clears the choice; nothing happens
+    without a stored choice (no redirect by the browser's language). Verified by `tests/test_site.py` (the script in
+    every built page, no URL, no `document.cookie`) and a browser check on `build/site/` served locally: pick
+    Українська, open `/` → `/uk/`; open `/reference/types/` → stays; pick English → `/` stays English.
+  - [ ] Site owner and privacy note (tgforge): the maintainer (2026-12-11): the legal details of the publisher, from
+    riadov.systems: "Riadov Systems Vladyslav Riadov, ul. Jana Ostroroga 1a/28, 64-100 Leszno, Polska, NIP 6972395549,
+    REGON 526790012, support@riadov.systems". A footer line on every page of every language ("© Riadov Systems
+    Vladyslav Riadov · support@riadov.systems", the theme's `copyright`, translated per language config) and a short
+    hand-written page "About this site" (Impressum: the details above; privacy: no cookies, no analytics, no third
+    party requests, `localStorage` only for the theme and the language choice, server logs as kept by the host) in
+    English with translations in every site language (DEC-142, DEC-153: fingerprints, `nav` in every config). A DEC
+    entry. Verified by `tests/test_site.py`, `tests/test_i18n.py`, `python -m codegen` without diff and the strict
+    site build of every language.
   - [ ] Error catalogue: sources and pin (tgforge): a new DEC entry for the catalogue (the sources:
     tdlib/telegram-bot-api `telegram-bot-api/Client.cpp` at a pinned commit, and tdlib/td `td/telegram/*.cpp` at the
     commit that pinned commit's `td` submodule points to, so one pin covers both; the MTProto codes passed through raw, taken from the
