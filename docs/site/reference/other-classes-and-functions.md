@@ -140,6 +140,17 @@ Annotate it with the bot it comes from, `context: Context[Bot]` or `context: Con
 
 On [`AsyncBot`](#AsyncBot) declaring `context` serializes the updates of one author in one chat: the per-key state lock is awaited when the `context` is handed over, since `state` and `data` are attributes and cannot await a lock another task holds. Long work belongs in `bot.run_in_background(...)`, which holds no lock; a handler that needs only the user reads `message.from_user` (`callback_query.from_user`, …) and does not declare `context`. On [`Bot`](#Bot) the lock is taken only at the first state access.
 
+### `HealthStatus` { #HealthStatus }
+
+Class (tgforge.health).
+
+```python
+class HealthStatus
+HealthStatus(*, running: bool, last_poll_at: datetime | None, age: float | None, healthy: bool)
+```
+
+The health of the bot's long polling at one moment, from `bot.health(window=…)`.
+
 ### `Router` { #Router }
 
 Class (tgforge.router).

@@ -4311,6 +4311,14 @@ bot.download(
 ) -> bytes | None
 ```
 
+### `health`
+
+Bot member. The health of long polling now: a plain method on both bots, never awaited, callable from any thread (a health check, a watchdog, a handler):
+
+```python
+bot.health(*, window: float | None = None) -> HealthStatus
+```
+
 ### `include`
 
 Bot member. Add the handlers of `router` (and of the routers it includes) here, in their order.
@@ -11831,6 +11839,15 @@ Class (tgforge.context). The context of one update, passed to handlers, middlewa
 ```python
 class Context
 Context(bot: _BotT, update: Update, user: User | None, chat: Chat | None, album: list[Message] | None = None, /)
+```
+
+### `HealthStatus`
+
+Class (tgforge.health). The health of the bot's long polling at one moment, from `bot.health(window=…)`.
+
+```python
+class HealthStatus
+HealthStatus(*, running: bool, last_poll_at: datetime | None, age: float | None, healthy: bool)
 ```
 
 ### `Router`

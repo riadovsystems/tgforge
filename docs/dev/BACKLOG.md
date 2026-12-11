@@ -1124,7 +1124,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     pilot needs it), then the catalogue, then the examples, the release, the pilot, the rollout. The two earlier gap
     items (topic errors, a polling hook) are covered by the catalogue and by health. Not an item: the maintainer
     himself adds the bot as an administrator to the 6 NATO chats (ПЛАН_0002 of the bot).
-  - [ ] Health status (tgforge): a new DEC entry (the next free number) fixing the names by ROADMAP "API rules" and the
+  - [x] Health status (tgforge): a new DEC entry (the next free number) fixing the names by ROADMAP "API rules" and the
     shape, for instance `bot.health(window=…)` on `Bot` and `AsyncBot` (a plain method on both, never awaited)
     returning a frozen struct (`running`: polling is in its loop; `last_poll_at`: wall time of the last successful
     `getUpdates`, `None` before the first; `age`: seconds since it, from a monotonic clock; `healthy`: running and

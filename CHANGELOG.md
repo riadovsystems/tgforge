@@ -6,6 +6,9 @@ update job; fixes, conveniences and deprecations by hand.
 
 ## Unreleased
 
+- `bot.health(window=…)` on `Bot` and `AsyncBot`: the health of long polling (`tgforge.health.HealthStatus`:
+  `running`, `last_poll_at`, `age`, `healthy`), for a health check or a watchdog.
+
 ## 10.5.0 — 2026-12-10
 
 The first generated release: the whole Telegram Bot API 10.5 (2026-11-22), generated from the official docs. Alpha

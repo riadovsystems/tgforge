@@ -135,6 +135,24 @@ bot.download(message.document, save_to="report.pdf")
 
 The download URL contains the token, so it is never returned, logged or put in an exception. A request that never left the bot is retried like any call (`connect_retries=`), and a [`TooManyRequests`](errors.md#TooManyRequests) answer to the download is waited out and the download started again, as for any call (`flood_retries=`, `max_retry_after=`; `retry_after` from the answer or its `Retry-After` header); nothing else is retried. Failures raise [`TransportError`](errors.md#TransportError) (`method="download"`) or the [`TelegramError`](errors.md#TelegramError) of the answer ([`NotFound`](errors.md#NotFound) for a 404). Telegram serves files of up to 20 MB this way. With a local Bot API server started with `--local`, [`get_file`](bot-api-methods.md#get_file) gives a path on that server's disk: that is a `ValueError` here, read the file from the disk.
 
+### `health` { #health }
+
+Bot member.
+
+```python
+bot.health(*, window: float | None = None) -> HealthStatus
+```
+
+The health of long polling now: a plain method on both bots, never awaited, callable from any thread (a health check, a watchdog, a handler):
+
+```python
+status = bot.health()
+if not status.healthy:
+    print("stale for", status.age, "s; polling:", status.running)
+```
+
+`running` is true while [`run_polling`](#run_polling) is in its loop, false after [`stop_polling`](#stop_polling) or once polling ends on an error ([`Unauthorized`](errors.md#Unauthorized), [`Conflict`](errors.md#Conflict)); `last_poll_at` (UTC) and `age` (seconds, monotonic) are those of the last `getUpdates` it got an answer to, an empty batch too, `None` before the first; a failed or retried one does not count. `healthy` is `running` and `age` at most `window` seconds. The default window is twice the long-poll `timeout` plus the 30 s backoff cap (80 s with `timeout=10`), so a flaky network that heals within a couple of backoff pauses never reports unhealthy; a window shorter than `timeout` plus 30 s would flap. Fetching waits while every worker is busy, so handlers holding all of them make the bot unhealthy too, as it takes no updates then.
+
 ### `include` { #include }
 
 Bot member.

@@ -85,7 +85,8 @@ Handing over and fetching both wait for a free worker, so at most ``workers`` up
 queues up beyond the batch in hand; ``workers=1`` is strictly sequential. ``stop_polling()`` (a plain method on both
 bots), ``KeyboardInterrupt`` (on ``AsyncBot``: the polling task cancelled, which is what ``asyncio.run`` does on
 Ctrl+C) or a ``BaseException`` from a handler stop taking updates, wait for the handlers in flight and confirm the
-offset of the updates handed out with a last ``getUpdates(offset=…, limit=1, timeout=0)``.
+offset of the updates handed out with a last ``getUpdates(offset=…, limit=1, timeout=0)``. ``health()`` (a plain
+method on both bots, DEC-152) reads a ``PollHealth`` that polling updates after every answered ``getUpdates``.
 
 ``process_update(data)`` (awaited on ``AsyncBot``, DEC-048, DEC-064) dispatches one webhook update in the caller's own
 thread or task, no workers: the body is decoded like a ``getUpdates`` entry, and one that fails reaches the error
@@ -130,6 +131,7 @@ import contextvars
 import functools
 import inspect
 import logging
+import math
 import queue
 import threading
 import time
@@ -139,7 +141,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Final, NamedTuple, ParamSpec, T
 
 import msgspec
 
-from tgforge._checks import is_instance, is_int
+from tgforge._checks import is_instance, is_int, is_number
 from tgforge._generated.errors import ServerError, TooManyRequests
 from tgforge._generated.handlers import CHAT_PATHS, SENDER_CHAT_PATHS, USER_PATHS
 from tgforge._generated.types import BotFullInfo, ChatMember, Message, Update
@@ -155,6 +157,7 @@ from tgforge._webhook_server import (
 )
 from tgforge.context import Context
 from tgforge.filters import Check, Owner, Throttle, build_checks, is_async, qualified_name
+from tgforge.health import HealthStatus, PollHealth
 from tgforge.state._lock import AsyncKeyLocks, SyncKeyLocks
 from tgforge.state._record import state_key
 from tgforge.state._session import AsyncSession, SyncSession
@@ -216,6 +219,10 @@ _MAX_POLLING_DELAY: Final = 30.0
 
 _RETRIED_POLLING_ERRORS: Final = (NetworkError, BadResponse, ServerError, TooManyRequests)
 """Failures of ``getUpdates`` that ``run_polling`` outlives (DEC-046); ``NetworkError`` includes ``TimedOut``."""
+
+_HEALTH_WINDOW_FACTOR: Final = 2
+"""The default window of ``bot.health()`` is this many times the long-poll ``timeout`` plus the longest backoff pause
+(DEC-152): 80 s with the default ``timeout=10``."""
 
 _WORKERS: Final = 2
 """The default number of updates ``run_polling`` handles at a time (DEC-047)."""
@@ -647,6 +654,7 @@ class _Dispatcher:
         self._throttled_handler: Callable[..., Any] | None = None  # set once by on_throttled (DEC-093)
         self._throttled_takes_ctx = False
         self._polling = False  # run_polling is running (DEC-046)
+        self._poll_health = PollHealth()  # where polling stands, for health() (DEC-152)
         self._webhook = False  # run_webhook is running (DEC-065)
         self._webhook_address: tuple[str, int] | None = None  # where run_webhook listens, once bound (tests read it)
         self._albums = _Albums()  # album parts held until their flush (DEC-089)
@@ -934,6 +942,30 @@ class _Dispatcher:
             return None
         kind, payload = found
         return kind, payload, self._handlers.get(kind, [])
+
+    def health(self, *, window: float | None = None) -> HealthStatus:
+        """The health of long polling now (DEC-152): a plain method on both bots, never awaited, callable from any
+        thread (a health check, a watchdog, a handler)::
+
+            status = bot.health()
+            if not status.healthy:
+                print("stale for", status.age, "s; polling:", status.running)
+
+        ``running`` is true while :meth:`run_polling` is in its loop, false after :meth:`stop_polling` or once polling
+        ends on an error (``Unauthorized``, ``Conflict``); ``last_poll_at`` (UTC) and ``age`` (seconds, monotonic) are
+        those of the last ``getUpdates`` it got an answer to, an empty batch too, ``None`` before the first; a failed or
+        retried one does not count. ``healthy`` is ``running`` and ``age`` at most ``window`` seconds. The default
+        window is twice the long-poll ``timeout`` plus the 30 s backoff cap (80 s with ``timeout=10``), so a flaky
+        network that heals within a couple of backoff pauses never reports unhealthy; a window shorter than ``timeout``
+        plus 30 s would flap. Fetching waits while every worker is busy, so handlers holding all of them make the bot
+        unhealthy too, as it takes no updates then.
+        """
+        if window is None:
+            timeout = self._poll_health.timeout
+            window = _HEALTH_WINDOW_FACTOR * ((_POLLING_TIMEOUT if timeout is None else timeout) + _MAX_POLLING_DELAY)
+        elif not is_number(window) or not math.isfinite(window) or window <= 0:
+            raise ValueError(f"window must be a number of seconds > 0, not {window!r}")
+        return self._poll_health.status(float(window))
 
     def _polling_options(self, timeout: int, allowed_updates: Sequence[str] | None, workers: int) -> list[str]:
         """Check ``run_polling``'s options; the ``allowed_updates`` to send: given, or computed (DEC-046, DEC-062).
@@ -1402,11 +1434,13 @@ class SyncDispatcher(_Dispatcher):
             pool = _WorkerPool(workers, self._polling_stop.set)
             self._album_sink = pool.submit
             interrupt: KeyboardInterrupt | None = None
+            self._poll_health.start(timeout)
             try:
                 self._poll(pool, offset, timeout, kinds)
             except KeyboardInterrupt as error:
                 interrupt = error
             finally:
+                self._poll_health.stop()
                 self._flush_albums(pool)  # the albums of updates already taken are dispatched before the confirmation
                 pool.join()  # an error raised by polling leaves after the handlers in flight, too
                 self._wait_background()  # and after the background work they started (DEC-094)
@@ -1440,6 +1474,7 @@ class SyncDispatcher(_Dispatcher):
             offset.confirmed = offset.next
             if stop.is_set():  # stopped while the request was out: these updates are left for the next run
                 return
+            self._poll_health.polled()
             stalled = self._stalled_delay(updates, offset.next, failures + 1)
             failures = 0 if stalled is None else failures + 1
             for update_id, work in self._batch_work(updates):
@@ -1465,6 +1500,7 @@ class SyncDispatcher(_Dispatcher):
         handlers in flight are done and the handled updates are confirmed. Does nothing when the bot is not polling.
         """
         if self._polling:
+            self._poll_health.stop()
             self._polling_stop.set()
 
     def run_webhook(
@@ -1974,13 +2010,16 @@ class AsyncDispatcher(_Dispatcher):
             pool = _AsyncWorkers(workers, self.stop_polling)
             self._album_sink = pool.submit
             cancelled: asyncio.CancelledError | None = None
+            self._poll_health.start(timeout)
             try:
                 await self._poll(pool, offset, timeout, kinds, stop)
             except asyncio.CancelledError as error:
                 cancelled = error
             except BaseException:
+                self._poll_health.stop()
                 await _in_own_task(self._drain(pool))  # the error leaves after the handlers in flight
                 raise
+            self._poll_health.stop()
             # A task of its own: the cancelled polling task may be cancelled again (then the handlers are), and the
             # last getUpdates must not inherit its pending cancellation.
             await _in_own_task(self._finish(pool, offset, kinds))
@@ -2028,6 +2067,7 @@ class AsyncDispatcher(_Dispatcher):
                 offset.confirmed = offset.next
                 if self._polling_stopping:  # stopped as the answer came: these updates are left for the next run
                     return
+                self._poll_health.polled()
                 stalled = self._stalled_delay(updates, offset.next, failures + 1)
                 failures = 0 if stalled is None else failures + 1
                 for update_id, work in self._batch_work(updates):
@@ -2062,6 +2102,7 @@ class AsyncDispatcher(_Dispatcher):
         if stop is None or loop is None:
             return
         self._polling_stopping = True  # seen by run_polling before its next getUpdates, whatever the thread
+        self._poll_health.stop()
         try:
             running = asyncio.get_running_loop()
         except RuntimeError:

@@ -1781,6 +1781,7 @@ BOT_MEMBERS = frozenset(
         "data",
         "deep_link",
         "download",
+        "health",
         "include",
         "middleware",
         "on_error",

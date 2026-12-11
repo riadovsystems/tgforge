@@ -33,7 +33,8 @@ methods, awaited), :class:`InputFile` for uploads. Everything else lives in a pu
 reusable handler sets for ``bot.include(router)``, DEC-058), ``tgforge.webhook`` (the secret-token check for a webhook
 served by a web framework, DEC-064), ``tgforge.context`` (:class:`~tgforge.context.Context`, the context a handler
 gets when it declares a second positional parameter, with ``context.state`` / ``context.data`` and
-``context.album``, DEC-067, DEC-070, DEC-089), ``tgforge.state`` (the storage protocols
+``context.album``, DEC-067, DEC-070, DEC-089), ``tgforge.health`` (:class:`~tgforge.health.HealthStatus`, what
+``bot.health()`` returns, DEC-152), ``tgforge.state`` (the storage protocols
 :class:`~tgforge.state.Storage` / :class:`~tgforge.state.AsyncStorage`, :class:`~tgforge.state.MemoryStorage` and
 :class:`~tgforge.state.SqliteStorage`, and the handles ``bot.state(...)`` returns, DEC-071, DEC-075),
 ``tgforge.state.redis`` (``RedisStorage`` / ``AsyncRedisStorage``, not imported by the package: it needs
@@ -54,6 +55,7 @@ https://github.com/riadovsystems/tgforge for the roadmap.
 from tgforge import context as context
 from tgforge import enums as enums
 from tgforge import errors as errors
+from tgforge import health as health
 from tgforge import router as router
 from tgforge import state as state
 from tgforge import types as types

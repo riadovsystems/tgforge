@@ -5979,3 +5979,54 @@ The flag's labels, `main.html` and its CSS animation are gone with the flag. Che
 served by `python -m http.server`: dark and light, header and drawer. Pinned by `tests/test_site.py` (the partial; the
 logo twice on every built page of every language, two copies of the icon and no nested `<svg>`) and by a step of the
 `docs` job.
+
+## DEC-152. Health status: `bot.health(window=…)` returns a frozen `HealthStatus`; the window follows the long poll — `active`
+
+Stage 11 (the maintainer's re-plan of 2026-12-10/11): the pilot bot replaces its own `/health` (fed by wrapping
+`get_updates`) with the library's. This entry fixes the status; the HTTP endpoint (`run_polling(health_port=…)`) is
+the next item and adds its own part here.
+
+**API.** `bot.health(*, window: float | None = None) -> HealthStatus` on `Bot` and `AsyncBot`, a plain method on both
+(never awaited, like `stop_polling()`, DEC-046), defined once on the shared dispatcher and listed in `BOT_MEMBERS`.
+Not a Bot API name, so no clash rule applies (ROADMAP "API rules" 1); `health` because the item, the endpoint
+(`/health`) and the bot it replaces all say so. `HealthStatus` lives in a new public submodule `tgforge.health`
+(DEC-033: the top level keeps only the clients), as `BroadcastReport` lives beside `broadcast`; the endpoint's code
+joins it. A frozen `kw_only` dataclass (it is our value, not a Bot API type, so not a `msgspec.Struct`; equality and a
+readable `repr` for tests and logs) with four fields:
+
+- `running: bool` — `run_polling` is in its loop: set as the loop starts, cleared by `stop_polling()` at once (not
+  when the graceful shutdown ends: a health check should see a stopping bot as not running) and when the loop ends for
+  any reason (`Unauthorized`, `Conflict`, any other error raised, a handler's `KeyboardInterrupt`, a cancellation).
+- `last_poll_at: datetime | None` — the wall time (aware, UTC) of the last answered `getUpdates` of the polling loop.
+  A `datetime`, not a Unix number: it is for people and logs, and an aware UTC value cannot be misread as local time.
+- `age: float | None` — seconds since that answer from `time.monotonic()` (a clock change does not move it), never
+  negative; `None` before the first answer.
+- `healthy: bool` — `running and age <= window`; false before the first answer.
+
+**What counts.** Every `getUpdates` of the polling loop that is answered and used: an empty batch, a full one, a batch
+of undecodable updates; never a failed one (network, `BadResponse`, 5xx, 429, which the loop retries), never the
+confirming `getUpdates(limit=1)` of the shutdown, never an answer that arrives after `stop_polling()` (its updates are
+left for the next run, DEC-047; `AsyncBot` abandons that request anyway, so both bots agree). The last answer is kept
+after polling stops and across runs of `run_polling` on one bot: a restarted loop is healthy at once if the last
+answer is recent, which is true. Webhooks have no status (Telegram pushes; nothing of ours to watch).
+
+**Window.** Default `None` = `2 * (timeout + 30)` seconds, `timeout` being the long-poll timeout of the current or
+last `run_polling` (10 before any): 80 s by default. Between two answers a healthy loop waits up to `timeout` (an empty
+long poll) plus its backoff pause, at most 30 s (`_MAX_POLLING_DELAY`, DEC-062) after a few failures in a row; a window
+below `timeout + 30` would flap on an ordinary network hiccup, twice that tolerates a second capped pause and still
+reports a dead network within about a minute and a half. A `retry_after` beyond that makes it unhealthy, as it should
+(the bot takes no updates). So does a pool whose workers are all busy (fetching waits for one, DEC-047): a bot stuck in
+its handlers is not taking updates. An explicit `window` is any finite number > 0 (else `ValueError`; `bool` and
+strings refused like the other numeric options); a smaller one than `timeout + 30` is the caller's choice, documented.
+
+**Thread safety.** The state is a small `PollHealth` object (not exported) behind a `threading.Lock` on both bots:
+written by the polling loop (a worker thread may call `stop_polling()` on `Bot`; on `AsyncBot` `stop_polling()` may come
+from another thread) and read by `health()` from anywhere (a health server thread next). The lock covers assignments
+only, never I/O or an await. The clocks (`tgforge.health._monotonic`, `_wall_clock`) are looked up at call time so
+tests replace them with a fake clock, as `_album_clock` (DEC-089).
+
+**Rejected.** An `async def health()` on `AsyncBot` (nothing to await; a sync health server thread could not call
+it); a `health` property (it takes `window`); `last_poll_at` as a float (Bot API dates are ints, but this is not a Bot
+API value and a float invites `time.localtime` mistakes); a fixed default window (wrong for `timeout=50`); counting
+failed calls as "alive" (a bot that cannot reach Telegram is exactly what the check is for); a callback hook per poll
+(the earlier "polling hook" gap item, covered by this read-side status).

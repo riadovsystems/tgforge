@@ -56,6 +56,7 @@ _ERROR_MODULES = ("tgforge.errors",)
 _CLASS_MODULES = (
     "tgforge",
     "tgforge.context",
+    "tgforge.health",
     "tgforge.router",
     "tgforge.state",
     "tgforge.webhook",

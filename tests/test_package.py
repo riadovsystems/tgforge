@@ -39,6 +39,7 @@ PUBLIC_SUBMODULES = {
     "tgforge.router": ["tgforge.router"],
     "tgforge.webhook": ["tgforge.webhook"],
     "tgforge.context": ["tgforge.context"],
+    "tgforge.health": ["tgforge.health"],
     "tgforge.state": [
         "tgforge.state._storage",
         "tgforge.state._memory",
@@ -57,7 +58,7 @@ def test_top_level_exports_exactly_the_agreed_names() -> None:
     assert tgforge.Bot is tgforge.bot.Bot
     assert tgforge.AsyncBot is tgforge.bot.AsyncBot
     assert tgforge.InputFile is tgforge.input_file.InputFile
-    for name in ("types", "errors", "enums", "updates", "router", "webhook", "context", "state", "utils"):
+    for name in ("types", "errors", "enums", "updates", "router", "webhook", "context", "health", "state", "utils"):
         assert getattr(tgforge, name) is importlib.import_module(f"tgforge.{name}")
     assert tgforge.utils.html is importlib.import_module("tgforge.utils.html")
     assert tgforge.utils.keyboards is importlib.import_module("tgforge.utils.keyboards")

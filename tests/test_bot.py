@@ -28,6 +28,7 @@ from tgforge.bot import DEFAULT_BASE_URL, DEFAULT_TIMEOUT, AsyncBot, Bot, _BotCo
 PLAIN_MEMBERS = frozenset(
     {
         *(f"on_{kind}" for kind in UPDATE_KIND_TYPES),
+        "health",
         "include",
         "middleware",
         "on_error",
