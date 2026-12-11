@@ -2,7 +2,8 @@
 
 A part's length is measured as Telegram measures it: in UTF-16 code units of the text after entity parsing (the
 visible text, never the HTML markup). Each part is cut at the last paragraph break that fits, else the last sentence
-end, else the last space between words (never a non-breaking one), else between two characters, taking a break only
+end, else the last space between words (never a non-breaking one), else between two characters (moved back so as
+not to cut inside an emoji or a letter with its combining marks, :func:`_inside_cluster`), taking a break only
 if it falls in the last half of the part when any break does (the fill floor); a word or character cut ends the part
 with ``...`` and starts the next one with ``...`` (both counted in the limit). The whitespace at a cut is dropped.
 
@@ -19,6 +20,7 @@ A text that fits is returned unchanged as the only part.
 from __future__ import annotations
 
 import re
+import unicodedata
 from bisect import bisect_right
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -49,6 +51,35 @@ _HTML_TOKEN = re.compile(
     r"|&(?:#(?P<decimal>[0-9]+)|#[xX](?P<hex>[0-9a-fA-F]+)|(?P<named>amp|lt|gt|quot));"
 )
 _NAMED_REFERENCES = {"amp": "&", "lt": "<", "gt": ">", "quot": '"'}
+
+_ZWJ = "\u200d"
+
+
+def _is_regional_indicator(char: str) -> bool:
+    return "\U0001f1e6" <= char <= "\U0001f1ff"
+
+
+def _inside_cluster(text: str, index: int) -> bool:
+    """A cut before ``text[index]`` would fall inside a grapheme cluster (an emoji sequence, a letter and its marks).
+
+    A simplified rule of the standard library only (DEC-105): never before a combining mark (category ``M*``), a
+    variation selector, a skin-tone modifier, a ZWJ or a tag character, never after a ZWJ, and never between the two
+    regional indicators of a flag.
+    """
+    char, previous = text[index], text[index - 1]
+    if previous == _ZWJ or char == _ZWJ:
+        return True
+    if unicodedata.category(char).startswith("M") or "\ufe00" <= char <= "\ufe0f":
+        return True
+    if "\U0001f3fb" <= char <= "\U0001f3ff" or "\U000e0020" <= char <= "\U000e007f":
+        return True
+    if _is_regional_indicator(char) and _is_regional_indicator(previous):
+        # Regional indicators pair from the start of their run: the cut is inside a flag after an odd count.
+        run = 0
+        while index - run - 1 >= 0 and _is_regional_indicator(text[index - run - 1]):
+            run += 1
+        return run % 2 == 1
+    return False
 
 
 def utf16_length(text: str) -> int:
@@ -131,6 +162,12 @@ def _plan(text: str, limit: int) -> list[_Part]:
             continue
         if fits <= position:  # pragma: no cover - MIN_LIMIT always leaves room for one character
             raise ValueError(f"limit {limit} leaves no room for a character")
+        # Back to the start of the cluster; one longer than the part is still cut (it cannot fit).
+        cut_at = fits
+        while cut_at > position and _inside_cluster(text, cut_at):
+            cut_at -= 1
+        if cut_at > position:
+            fits = cut_at
         parts.append(_Part(position, fits, lead, True))
         position, lead = fits, True
     return parts

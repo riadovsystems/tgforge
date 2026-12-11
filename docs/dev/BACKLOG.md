@@ -1296,7 +1296,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     a handler answering → one; nobody answering → the auto-answer; an update no handler matches → none.
     Done (DEC-166): `_track_answer` at the start of `_dispatch`, `slot.answer_matched` set by `_handle`; a `func=`
     filter answering tested too.
-  - [ ] Audit: long texts never cut inside an emoji (tgforge): when `split_text` / `split_html` / `split_entities` cut
+  - [x] Audit: long texts never cut inside an emoji (tgforge): when `split_text` / `split_html` / `split_entities` cut
     between two characters (no break in the window), the cut moves back to a boundary that is not inside a grapheme
     cluster: never before a combining mark, a variation selector (U+FE0E / U+FE0F), a skin-tone modifier
     (U+1F3FB–U+1F3FF), a ZWJ (U+200D) or the character after one, a tag character (U+E0020–U+E007F) or between the two
@@ -1305,6 +1305,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     in `tests/test_split.py` with the cut forced at each position of a ZWJ family, a flag (two regional indicators),
     a thumbs-up with a skin tone, a heart with U+FE0F, a subdivision flag (tag characters) and `e` + U+0301, on all
     three functions, every part within the limit.
+    Done (DEC-105 "Clusters", DEC-088): `_inside_cluster` in `_split.py`; a cut between two flags stays allowed.
   - [ ] Audit: a re-sent webhook update is not dispatched again (tgforge): `process_update` and `run_webhook` remember
     the `update_id`s of the last updates taken (a bounded window, its size in the DEC) and skip one seen again with a
     `DEBUG` record; this covers an album part re-sent after its album was flushed (`_Albums.add` keeps a duplicate

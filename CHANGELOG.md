@@ -20,6 +20,8 @@ update job; fixes, conveniences and deprecations by hand.
   `error.raw` holds the result as plain JSON; neither a `TelegramError` nor a `TransportError`.
 - With `auto_answer_callbacks=True` a callback query answered by a middleware or a `func=` filter is no longer answered
   a second time after the handler (an extra request and a `WARNING`): it is tracked from the start of its dispatch.
+- `split=True` no longer cuts a long word inside an emoji sequence (a ZWJ family, a flag, a skin tone, an emoji with
+  U+FE0F, a subdivision flag) or between a letter and its combining accent: the cut moves back to the cluster's start.
 
 ## 10.5.0 — 2026-12-10
 

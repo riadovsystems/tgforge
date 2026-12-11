@@ -125,6 +125,62 @@ def test_character_cut_never_splits_a_surrogate_pair() -> None:
     assert "".join(unmark(part) for part in parts) == EMOJI * 10
 
 
+CLUSTERS = {
+    "zwj family": "\U0001f468\u200d\U0001f469\u200d\U0001f467\u200d\U0001f466",
+    "flag": "\U0001f1fa\U0001f1e6",
+    "skin tone": "\U0001f44d\U0001f3fd",
+    "heart with fe0f": "\u2764\ufe0f",
+    "subdivision flag": "\U0001f3f4\U000e0067\U000e0062\U000e0073\U000e0063\U000e0074\U000e007f",
+    "combining accent": "e\u0301",
+}
+HEAD = "x" * 20
+
+
+def cluster_cuts() -> list[tuple[str, int]]:
+    """Each cluster with every limit that makes the plain character cut fall inside it, after ``HEAD``."""
+    cases: list[tuple[str, int]] = []
+    for name, cluster in CLUSTERS.items():
+        for inside in range(1, len(cluster)):
+            # The character cut leaves room for the end marker: it lands before ``cluster[inside]``.
+            cases.append((name, len(HEAD) + utf16_length(cluster[:inside]) + len(MARKER)))
+    return cases
+
+
+def split_three_ways(text: str, limit: int) -> list[list[str]]:
+    """``text`` split as plain text, as HTML (all bold) and with an entity over all of it, as visible parts."""
+    plain = split_text(text, limit)
+    html = [visible(part) for part in split_html(f"<b>{text}</b>", limit)]
+    entity = MessageEntity(type="bold", offset=0, length=utf16_length(text))
+    entities = [part for part, _ in split_entities(text, [entity], limit)]
+    return [plain, html, entities]
+
+
+@pytest.mark.parametrize(("name", "limit"), cluster_cuts())
+def test_character_cut_never_falls_inside_a_cluster(name: str, limit: int) -> None:
+    cluster = CLUSTERS[name]
+    text = HEAD + cluster + "y" * 40
+    for parts in split_three_ways(text, limit):
+        assert all(utf16_length(part) <= limit for part in parts)
+        assert parts[0] == HEAD + MARKER
+        assert unmark(parts[1]).startswith(cluster)
+        assert "".join(unmark(part) for part in parts) == text
+
+
+def test_cut_between_two_flags_is_allowed() -> None:
+    flags = "\U0001f1fa\U0001f1e6\U0001f1f5\U0001f1f1"  # two flags: the cut after the first is a boundary
+    limit = len(HEAD) + 4 + len(MARKER)
+    for parts in split_three_ways(HEAD + flags + "y" * 40, limit):
+        assert parts[0] == HEAD + flags[:2] + MARKER
+        assert unmark(parts[1]).startswith(flags[2:])
+
+
+def test_cluster_longer_than_a_part_is_still_cut() -> None:
+    text = "e" + "\u0301" * 30
+    for parts in split_three_ways(text, 12):
+        assert all(utf16_length(part) <= 12 for part in parts)
+        assert "".join(unmark(part) for part in parts) == text
+
+
 @pytest.mark.parametrize("limit", LIMITS)
 def test_limits_count_utf16_code_units(limit: int) -> None:
     text = (EMOJI + "ab ") * limit

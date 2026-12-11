@@ -3280,7 +3280,8 @@ over 4096 characters goes out in several messages; a caption over 1024 sends the
 caption and the rest as text messages after it. Reply parameters go on the first message, the reply markup on the last.
 
 **How it cuts.** At a paragraph, else a sentence, else a word, else a character; a word or character cut ends the part
-with `...` and starts the next with `...`. With `parse_mode="HTML"` tags open at a cut are closed at the end of a part
+with `...` and starts the next with `...`; a character cut never falls inside an emoji sequence or a letter with its
+combining marks (the rule in DEC-105, "Clusters"). With `parse_mode="HTML"` tags open at a cut are closed at the end of a part
 and reopened at the start of the next; with `entities=` offsets are recomputed per part; Markdown parse modes are not
 split (`ValueError` with `split=True`).
 
@@ -3752,6 +3753,18 @@ U+202F, which are never cut), dropped at the cut (Telegram trims a message's end
 run with two or more line breaks (paragraph), the last run that contains a line break or follows `.`, `!`, `?`, `…`
 (also `。！？`), maybe behind closing quotes or brackets (sentence), and, with room left for the end marker, the last
 run (word).
+
+**Clusters.** Added by the stage 11 item "Audit: long texts never cut inside an emoji" (the external audit of
+2026-12-11): a character cut, taken when no whitespace break is in the window, moves back from the last code point that
+fits to the nearest position not inside a grapheme cluster, so an emoji sequence or a letter with its accents goes
+whole to the next part. A position is inside one when the code point after it is a combining mark (Unicode category
+`M*`, which also takes a keycap's U+20E3), a variation selector (U+FE00–U+FE0F, so U+FE0E / U+FE0F), a skin-tone
+modifier (U+1F3FB–U+1F3FF), a ZWJ (U+200D) or a tag character (U+E0020–U+E007F, a subdivision flag), when the code
+point before it is a ZWJ, or when it falls between two regional indicators after an odd number of them in their run
+(the two halves of a flag; between two flags is a boundary). Standard library only (`unicodedata.category` and fixed
+ranges): a simplification of UAX #29 that covers emoji and combining marks, not Hangul jamo or Indic conjuncts, with
+no dependency on a grapheme library. A cluster longer than the part (moving back would reach the part's start) is
+still cut at the last code point that fits: it cannot fit anywhere. Whitespace cuts are unchanged.
 
 **Fill floor.** DEC-088's order is a preference between kinds of break, not "any position": a break counts only when
 it starts in the last half of the window (in UTF-16 units). The first kind in the order paragraph, sentence, word whose
