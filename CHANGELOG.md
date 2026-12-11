@@ -8,6 +8,8 @@ update job; fixes, conveniences and deprecations by hand.
 
 - `bot.health(window=…)` on `Bot` and `AsyncBot`: the health of long polling (`tgforge.health.HealthStatus`:
   `running`, `last_poll_at`, `age`, `healthy`), for a health check or a watchdog.
+- `run_polling(health_port=…)`: an optional HTTP health endpoint, `GET /health` answering 200 `ok <age>` or 503
+  `stale <age>`; off by default, on `127.0.0.1` unless `health_host` is given (`health_window` sets the window).
 
 ## 10.5.0 — 2026-12-10
 

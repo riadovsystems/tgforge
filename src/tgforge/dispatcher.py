@@ -146,6 +146,7 @@ from tgforge._generated.errors import ServerError, TooManyRequests
 from tgforge._generated.handlers import CHAT_PATHS, SENDER_CHAT_PATHS, USER_PATHS
 from tgforge._generated.types import BotFullInfo, ChatMember, Message, Update
 from tgforge._generated.updates import UPDATE_KIND_TYPES, UpdateKind, update_kind_payload
+from tgforge._health_server import HEALTH_HOST, AsyncHealthServer, HealthServer, check_health_options
 from tgforge._webhook_server import (
     MAX_LINE,
     REQUEST_TIMEOUT,
@@ -223,6 +224,13 @@ _RETRIED_POLLING_ERRORS: Final = (NetworkError, BadResponse, ServerError, TooMan
 _HEALTH_WINDOW_FACTOR: Final = 2
 """The default window of ``bot.health()`` is this many times the long-poll ``timeout`` plus the longest backoff pause
 (DEC-152): 80 s with the default ``timeout=10``."""
+
+
+def _check_window(window: object, name: str) -> None:
+    """A health window is a finite number of seconds > 0 (DEC-152)."""
+    if not is_number(window) or not math.isfinite(cast("float", window)) or cast("float", window) <= 0:
+        raise ValueError(f"{name} must be a number of seconds > 0, not {window!r}")
+
 
 _WORKERS: Final = 2
 """The default number of updates ``run_polling`` handles at a time (DEC-047)."""
@@ -655,6 +663,7 @@ class _Dispatcher:
         self._throttled_takes_ctx = False
         self._polling = False  # run_polling is running (DEC-046)
         self._poll_health = PollHealth()  # where polling stands, for health() (DEC-152)
+        self._health_address: tuple[str, int] | None = None  # where the health endpoint listens (tests read it)
         self._webhook = False  # run_webhook is running (DEC-065)
         self._webhook_address: tuple[str, int] | None = None  # where run_webhook listens, once bound (tests read it)
         self._albums = _Albums()  # album parts held until their flush (DEC-089)
@@ -963,9 +972,18 @@ class _Dispatcher:
         if window is None:
             timeout = self._poll_health.timeout
             window = _HEALTH_WINDOW_FACTOR * ((_POLLING_TIMEOUT if timeout is None else timeout) + _MAX_POLLING_DELAY)
-        elif not is_number(window) or not math.isfinite(window) or window <= 0:
-            raise ValueError(f"window must be a number of seconds > 0, not {window!r}")
+        else:
+            _check_window(window, "window")
         return self._poll_health.status(float(window))
+
+    def _health_options(self, port: int | None, host: str, window: float | None) -> Callable[[], HealthStatus] | None:
+        """Check ``run_polling``'s health endpoint options; what the endpoint answers from, ``None`` when it is off."""
+        check_health_options(port, host)
+        if window is not None:
+            _check_window(window, "health_window")
+        if port is None:
+            return None
+        return functools.partial(self.health, window=window)
 
     def _polling_options(self, timeout: int, allowed_updates: Sequence[str] | None, workers: int) -> list[str]:
         """Check ``run_polling``'s options; the ``allowed_updates`` to send: given, or computed (DEC-046, DEC-062).
@@ -1391,6 +1409,9 @@ class SyncDispatcher(_Dispatcher):
         timeout: int = _POLLING_TIMEOUT,
         allowed_updates: Sequence[str] | None = None,
         workers: int = _WORKERS,
+        health_port: int | None = None,
+        health_host: str = HEALTH_HOST,
+        health_window: float | None = None,
     ) -> None:
         """Receive updates with long polling and dispatch them until :meth:`stop_polling` is called (DEC-046).
 
@@ -1425,8 +1446,33 @@ class SyncDispatcher(_Dispatcher):
         handing out the rest of the batch and is raised afterwards; a second one stops the waiting. A
         ``KeyboardInterrupt`` or ``SystemExit`` raised by a handler stops polling the same way and is raised here.
         Running it twice at a time on one bot is a ``RuntimeError``.
+
+        ``health_port`` (off by default) serves :meth:`health` over HTTP while polling runs (DEC-152): ``GET /health``
+        answers 200 ``ok <age>`` when healthy within ``health_window`` (the default window of :meth:`health`),
+        otherwise 503 ``stale <age>`` (``stale never`` before the first answer); any other path is 404, any other
+        method 405. It listens on ``health_host``, ``127.0.0.1`` by default (this machine only, enough for a Docker
+        ``healthcheck``, which runs inside the container); pass ``"0.0.0.0"`` only for a probe from another container
+        of its network, and never publish the port. The server starts before the first ``getUpdates`` (a port in use
+        raises ``OSError`` naming it, before polling starts) and stops when this returns or raises. Nothing else is
+        served: no token, no update, no other route.
         """
         kinds = self._polling_options(timeout, allowed_updates, workers)
+        status = self._health_options(health_port, health_host, health_window)
+        health_server = (
+            None if status is None or health_port is None else HealthServer(health_host, health_port, status)
+        )
+        if health_server is not None:
+            self._health_address = health_server.address
+            health_server.start()
+        try:
+            self._run_polling(timeout, kinds, workers)
+        finally:
+            if health_server is not None:
+                health_server.close()
+                self._health_address = None
+
+    def _run_polling(self, timeout: int, kinds: list[str], workers: int) -> None:
+        """:meth:`run_polling` after its options are checked and the health endpoint is up."""
         self._polling_stop.clear()
         self._polling = True
         try:
@@ -1975,6 +2021,9 @@ class AsyncDispatcher(_Dispatcher):
         timeout: int = _POLLING_TIMEOUT,
         allowed_updates: Sequence[str] | None = None,
         workers: int = _WORKERS,
+        health_port: int | None = None,
+        health_host: str = HEALTH_HOST,
+        health_window: float | None = None,
     ) -> None:
         """Receive updates with long polling and dispatch them until :meth:`stop_polling` is called (DEC-046).
 
@@ -1999,8 +2048,30 @@ class AsyncDispatcher(_Dispatcher):
         second cancellation cancels the handlers in flight. A ``KeyboardInterrupt`` or ``SystemExit`` raised by a
         handler stops polling the same way and is raised here. Running it twice at a time on one bot is a
         ``RuntimeError``.
+
+        ``health_port``, ``health_host`` and ``health_window`` serve :meth:`health` over HTTP as on
+        :meth:`tgforge.bot.Bot.run_polling` (DEC-152), here with ``asyncio.start_server`` in the bot's loop: off by
+        default, ``GET /health`` only (200 ``ok <age>`` / 503 ``stale <age>``), on ``127.0.0.1`` unless
+        ``health_host`` says otherwise; started before the first ``getUpdates``, closed when this returns or raises.
         """
         kinds = self._polling_options(timeout, allowed_updates, workers)
+        status = self._health_options(health_port, health_host, health_window)
+        health_server = (
+            None
+            if status is None or health_port is None
+            else await AsyncHealthServer.start(health_host, health_port, status)
+        )
+        if health_server is not None:
+            self._health_address = health_server.address
+        try:
+            await self._run_polling(timeout, kinds, workers)
+        finally:
+            if health_server is not None:
+                await _in_own_task(health_server.close())
+                self._health_address = None
+
+    async def _run_polling(self, timeout: int, kinds: list[str], workers: int) -> None:
+        """:meth:`run_polling` after its options are checked and the health endpoint is up."""
         stop = asyncio.Event()
         self._polling_stop, self._polling_loop = stop, asyncio.get_running_loop()
         self._polling_stopping = False

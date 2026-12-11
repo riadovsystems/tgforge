@@ -1137,7 +1137,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     bots over `httpx.MockTransport` and a fake clock: before polling (not running, `None`), after an empty and a full
     batch (age reset), after failed calls (age growing, unhealthy past the window), after `stop_polling()` and after a
     409 (not running); pyright strict green.
-  - [ ] Health HTTP endpoint (tgforge): `run_polling(health_port=…)` (host and window parameters as the health DEC
+  - [x] Health HTTP endpoint (tgforge): `run_polling(health_port=…)` (host and window parameters as the health DEC
     decides, its security notes added there), off by default (`None`). Serves exactly `GET /health`: 200 with the body
     `ok` and the age, 503 with `stale` and the age (`never` before the first poll); any other path 404, any other
     method 405, no token, no update data, no other routes, no request logging to stdout; a body of a few bytes and a

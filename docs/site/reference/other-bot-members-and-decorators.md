@@ -1076,7 +1076,15 @@ An `Exception` it raises goes to the error handler (`@bot.on_error`) with `updat
 Bot member; awaited on AsyncBot.
 
 ```python
-bot.run_polling(*, timeout: int = 10, allowed_updates: Sequence[str] | None = None, workers: int = 2) -> None
+bot.run_polling(
+    *,
+    timeout: int = 10,
+    allowed_updates: Sequence[str] | None = None,
+    workers: int = 2,
+    health_port: int | None = None,
+    health_host: str = '127.0.0.1',
+    health_window: float | None = None,
+) -> None
 ```
 
 Receive updates with long polling and dispatch them until [`stop_polling`](#stop_polling) is called.
@@ -1090,6 +1098,8 @@ A failure that time heals is retried forever: a network failure or timeout ([`Ne
 Album parts are held and each album is handed to the workers once (`collect_albums=True`).
 
 Graceful shutdown: after [`stop_polling`](#stop_polling) the batch in hand is handed out, a `getUpdates` in progress is waited for (at most `timeout` seconds; what it brings is left for the next run), the handlers in flight and the albums still held run to completion, and a last `getUpdates(timeout=0)` confirms the handled updates so they are not delivered again; then this returns. `KeyboardInterrupt` (Ctrl+C) does the same without handing out the rest of the batch and is raised afterwards; a second one stops the waiting. A `KeyboardInterrupt` or `SystemExit` raised by a handler stops polling the same way and is raised here. Running it twice at a time on one bot is a `RuntimeError`.
+
+`health_port` (off by default) serves [`health`](#health) over HTTP while polling runs: `GET /health` answers 200 `ok <age>` when healthy within `health_window` (the default window of [`health`](#health)), otherwise 503 `stale <age>` (`stale never` before the first answer); any other path is 404, any other method 405. It listens on `health_host`, `127.0.0.1` by default (this machine only, enough for a Docker `healthcheck`, which runs inside the container); pass `"0.0.0.0"` only for a probe from another container of its network, and never publish the port. The server starts before the first `getUpdates` (a port in use raises `OSError` naming it, before polling starts) and stops when this returns or raises. Nothing else is served: no token, no update, no other route.
 
 ### `run_webhook` { #run_webhook }
 

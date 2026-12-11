@@ -33,6 +33,7 @@ def sync_bot(bot: Bot, message: Message, photo: PhotoSize, file: File, split: bo
     assert_type(bot.call("newMethod", chat_id=1), Any)
     assert_type(bot.health(), HealthStatus)
     assert_type(bot.health(window=60), HealthStatus)
+    assert_type(bot.run_polling(health_port=8081, health_host="0.0.0.0", health_window=120), None)  # noqa: S104
 
 
 async def async_bot(bot: AsyncBot, message: Message, photo: PhotoSize, split: bool) -> None:
@@ -41,6 +42,7 @@ async def async_bot(bot: AsyncBot, message: Message, photo: PhotoSize, split: bo
     assert_type(await bot.send_message("Hi", chat_id=1, split=True), list[Message])
     assert_type(await bot.reply_to(message, "Hi", split=split), Message | list[Message])
     assert_type(bot.health(window=1.5), HealthStatus)  # a plain method, never awaited
+    assert_type(await bot.run_polling(health_port=8081), None)
 
     assert_type(await bot.download(photo), bytes)
     assert_type(await bot.download(photo, save_to="photo.jpg"), None)

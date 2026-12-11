@@ -53,7 +53,7 @@ default, ``max_connections`` up to 100)."""
 _TICK: Final = 0.5
 """Seconds between checks for a stop (and for Ctrl+C on Windows) while ``Bot.run_webhook`` waits."""
 
-_LINGER: Final = 1.0
+LINGER: Final = 1.0
 """Seconds input is still read and thrown away after an answer, before the connection is closed: closing a socket
 with unread input resets the connection, and the client could lose the answer (a 403 to a request whose body was not
 read)."""
@@ -152,10 +152,10 @@ def _abort(connection: socket.socket) -> None:
             _socket.socket.close(connection)
 
 
-def _linger(connection: socket.socket) -> None:
-    """End the answer (``FIN``), then read and drop what the client still sends, for at most :data:`_LINGER`
+def linger(connection: socket.socket) -> None:
+    """End the answer (``FIN``), then read and drop what the client still sends, for at most :data:`LINGER`
     seconds, so that closing does not reset the connection under an answer not yet read."""
-    deadline = time.monotonic() + _LINGER
+    deadline = time.monotonic() + LINGER
     with contextlib.suppress(OSError):
         socket.socket.shutdown(connection, socket.SHUT_WR)
         while (left := deadline - time.monotonic()) > 0:
@@ -165,7 +165,7 @@ def _linger(connection: socket.socket) -> None:
 
 
 _TOKEN_CHARS: Final = r"!#$%&'*+\-.^_`|~0-9A-Za-z"  # noqa: S105 (the characters of an HTTP token, RFC 9110)
-_REQUEST_LINE: Final = re.compile(rf"([{_TOKEN_CHARS}]+) ([^\x00-\x20\x7f]+) HTTP/1\.[01]")
+REQUEST_LINE: Final = re.compile(rf"([{_TOKEN_CHARS}]+) ([^\x00-\x20\x7f]+) HTTP/1\.[01]")
 """``METHOD target HTTP/1.1`` (or ``1.0``): a token, a target without spaces or control characters, the version."""
 
 _HEADER_LINE: Final = re.compile(rf"([{_TOKEN_CHARS}]+):[ \t]*(.*?)[ \t]*")
@@ -197,7 +197,7 @@ class _Head:
             self.status = HTTPStatus.BAD_REQUEST
             return True
         if first:
-            match = _REQUEST_LINE.fullmatch(text)
+            match = REQUEST_LINE.fullmatch(text)
             if match is None:
                 self.status = HTTPStatus.BAD_REQUEST
                 return True
@@ -372,7 +372,7 @@ class WebhookServer(ThreadingHTTPServer):
             _abort(connection)
 
     def shutdown_request(self, request: _Request) -> None:
-        _linger(_stream(request))
+        linger(_stream(request))
         super().shutdown_request(request)
 
     def handle_error(self, request: object, client_address: object) -> None:
@@ -432,8 +432,8 @@ async def _read_request(endpoint: Endpoint, reader: asyncio.StreamReader) -> tup
     return head.method, head.target, await reader.readexactly(length)
 
 
-async def _async_linger(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
-    """:func:`_linger` for ``asyncio`` streams; the caller bounds it with :data:`_LINGER`."""
+async def async_linger(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+    """:func:`linger` for ``asyncio`` streams; the caller bounds it with :data:`LINGER`."""
     if writer.can_write_eof():  # not over TLS, which has no half-close
         writer.write_eof()
     while await reader.read(65536):
@@ -471,7 +471,7 @@ async def serve_connection(
         writer.write(_response(status))
         with contextlib.suppress(OSError):  # a timeout included
             await asyncio.wait_for(writer.drain(), REQUEST_TIMEOUT)
-            await asyncio.wait_for(_async_linger(reader, writer), _LINGER)
+            await asyncio.wait_for(async_linger(reader, writer), LINGER)
     finally:
         if task is not None:
             connections.tasks.pop(task, None)

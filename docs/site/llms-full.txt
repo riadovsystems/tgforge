@@ -4791,7 +4791,15 @@ bot.run_in_background(function: Callable[_P, _T], /, *args: _P.args, **kwargs: _
 Bot member; awaited on AsyncBot. Receive updates with long polling and dispatch them until `stop_polling` is called.
 
 ```python
-bot.run_polling(*, timeout: int = 10, allowed_updates: Sequence[str] | None = None, workers: int = 2) -> None
+bot.run_polling(
+    *,
+    timeout: int = 10,
+    allowed_updates: Sequence[str] | None = None,
+    workers: int = 2,
+    health_port: int | None = None,
+    health_host: str = '127.0.0.1',
+    health_window: float | None = None,
+) -> None
 ```
 
 ### `run_webhook`

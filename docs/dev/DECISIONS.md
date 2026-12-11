@@ -6031,6 +6031,50 @@ API value and a float invites `time.localtime` mistakes); a fixed default window
 failed calls as "alive" (a bot that cannot reach Telegram is exactly what the check is for); a callback hook per poll
 (the earlier "polling hook" gap item, covered by this read-side status).
 
+**Endpoint (the next item of stage 11).** `run_polling(*, …, health_port: int | None = None, health_host: str =
+"127.0.0.1", health_window: float | None = None)` on both bots; `health_` prefixes keep them apart from the polling
+options (`timeout` is the long poll's, not the window) and group them in completion. Off by default (`None`): nothing
+listens unless asked. `health_window` is passed to `health(window=…)` on every request, so its default follows the
+running poll's `timeout` as `health()` does; it is checked like `window` up front. `health_port` is an int 0 … 65535
+(`0`: the system picks a free port, as tests use; the address is logged at `INFO` on `tgforge.health`), `health_host`
+a non-empty str. The code is the internal `tgforge._health_server` (DEC-124), reusing the request-line rule and the
+linger of the webhook server (made module-public there, still internal).
+
+- Served: exactly `GET /health` (the query string ignored, as for the webhook path): 200 `ok <age>\n` when healthy,
+  else 503 `stale <age>\n`, the age in seconds with one decimal, `never` before the first answer; `text/plain`,
+  `Cache-Control: no-store`, `Connection: close`, one request per connection. Any other path 404, another method on
+  `/health` 405 with `Allow: GET` (`HEAD` included: probes use `GET`), a line that is not HTTP 400, a head over 4 KiB
+  431; those answers have no body. The bodies are a few bytes and hold no token, no update, no chat id: only the
+  word and the age, so the answer leaks nothing a probe should not see.
+- Limits: the whole request head must arrive within 2 s (a total deadline, not per read: a client trickling bytes is
+  dropped too), at most 16 connections at a time (more closed at once); no request is logged (only a `DEBUG` record
+  of a failed connection), no traceback reaches stderr.
+- `Bot`: a stdlib `ThreadingHTTPServer` subclass served by a daemon thread (`serve_forever`), a daemon thread per
+  connection; `AsyncBot`: `asyncio.start_server` in the bot's loop, connection tasks cancelled at close. Both bind in
+  `run_polling` after its options are checked and before the first `getUpdates`: a port in use raises `OSError`
+  naming `host:port` (its `errno` kept, the original chained) and polling never starts. Closed in a `finally` once
+  `run_polling` returns or raises (`stop_polling()`, `Unauthorized`, `Conflict`, Ctrl+C), after the graceful shutdown;
+  during that shutdown it answers 503 (`running` is already false). Webhooks get none (no status to serve).
+
+**Security.** The default host is loopback: only this machine reaches it. Inside a container a probe that is not the
+container's own (`docker compose`'s `healthcheck` runs inside it, so loopback is enough there) needs `"0.0.0.0"` (or
+`"::"`), which must be written out: `health_host=""`, which the socket layer reads as every interface, is refused with
+a hint. Binding every interface exposes the endpoint to whatever reaches the host or the container network: the
+answer is the word and the age only, but the port must never be published (`ports:`) or opened in a firewall; anyone
+reaching it learns only whether the bot polls. No authentication: a token on a health URL would be one more secret
+in probe configs, and the answer is not worth protecting beyond the bind.
+
+**Tests.** On real loopback sockets, `127.0.0.1` port `0`, as `run_webhook`'s tests (the `no_network` guard covers
+`httpx` and `urllib`, not loopback sockets; it is not widened for this), plus `answer()` driven without a socket.
+Telegram stays an `httpx.MockTransport` that probes the endpoint before each scripted `getUpdates` answer, so the codes
+and ages are checked at known moments of the fake clock; that the server is gone is checked by binding its port
+again.
+
+**Rejected.** A separate `bot.serve_health(port)` (one more lifecycle to get wrong; the endpoint belongs to polling);
+a JSON body with `last_poll_at` and `running` (more than a probe needs, and a stable format to keep); `HEAD` support
+(no probe needs it, and "exactly GET" is simpler to audit); `http.server.BaseHTTPRequestHandler` (it logs every request
+to stderr and reads headers without a total deadline).
+
 ## DEC-153. The site also in Polish, at `/pl/` — `active`
 
 The maintainer (2026-12-11): add a Polish version of the site. It is one more translated language under DEC-142, with
