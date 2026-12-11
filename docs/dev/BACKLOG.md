@@ -1171,7 +1171,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     without a stored choice (no redirect by the browser's language). Verified by `tests/test_site.py` (the script in
     every built page, no URL, no `document.cookie`) and a browser check on `build/site/` served locally: pick
     Українська, open `/` → `/uk/`; open `/reference/types/` → stays; pick English → `/` stays English.
-  - [ ] Site owner and privacy note (tgforge): the maintainer (2026-12-11): the legal details of the publisher, from
+  - [x] Site owner and privacy note (tgforge): the maintainer (2026-12-11): the legal details of the publisher, from
     riadov.systems: "Riadov Systems Vladyslav Riadov, ul. Jana Ostroroga 1a/28, 64-100 Leszno, Polska, NIP 6972395549,
     REGON 526790012, support@riadov.systems". A footer line on every page of every language ("© Riadov Systems
     Vladyslav Riadov · support@riadov.systems", the theme's `copyright`, translated per language config) and a short

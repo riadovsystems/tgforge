@@ -43,6 +43,7 @@ from codegen.site import (
     I18N_DIR,
     LANGUAGES,
     LLMS_FILES,
+    PAGES_DIR,
     REFERENCE_DIR,
     SITE_DIR,
     SiteError,
@@ -55,6 +56,7 @@ from codegen.site import (
     reference_pages,
     render,
     render_pages,
+    site_pages,
     slugify,
     source_pages,
     translated_pages,
@@ -343,10 +345,17 @@ def test_a_missing_llms_file_fails(tmp_path: Path) -> None:
         llms_files(tmp_path)
 
 
-def readme_pages() -> dict[str, str]:
-    """The pages from the README and the guide (every page but the reference and the examples)."""
+def hand_written_pages() -> dict[str, str]:
+    """The hand-written pages: from the README, the guide and ``docs/pages/`` (every page but the reference and the
+    examples), the pages every language has."""
     other = (f"{REFERENCE_DIR}/", f"{EXAMPLES_DIR}/", *(f"{language}/" for language in LANGUAGES))
     return {name: text for name, text in render(ROOT).items() if not name.startswith(other) and name not in LLMS_FILES}
+
+
+def readme_pages() -> dict[str, str]:
+    """The pages from the README and the guide (the hand-written pages but the site's own, DEC-155)."""
+    own = site_pages(ROOT)
+    return {name: text for name, text in hand_written_pages().items() if name not in own}
 
 
 def test_the_readme_split_into_pages() -> None:
@@ -962,7 +971,7 @@ def test_every_language_has_every_hand_written_page() -> None:
     """Each language has the README pages and the guide, and only those (DEC-142), each from its translation in
     ``docs/i18n/`` (a missing one fails the step, ``tests/test_i18n.py``): no page of a language is English."""
     pages = render(ROOT)
-    hand_written = set(readme_pages())  # with the guide
+    hand_written = set(hand_written_pages())  # with the guide and the site's own pages
     assert LANGUAGES == ("uk", "ru", "pl")
     assert {name for name in pages if name.split("/", 1)[0] in LANGUAGES} == {
         f"{language}/{name}" for language in LANGUAGES for name in hand_written
@@ -976,6 +985,85 @@ def test_every_language_has_every_hand_written_page() -> None:
     assert site.english_link("index.md") == "/"
     assert site.english_link("reference/types.md", "Message") == "/reference/types/#Message"
     assert site.english_link("examples/index.md") == "/examples/"
+
+
+PUBLISHER = [
+    "Riadov Systems Vladyslav Riadov<br>",
+    "ul. Jana Ostroroga 1a/28<br>",
+    "64-100 Leszno<br>",
+    "Polska",
+    "NIP: 6972395549<br>",
+    "REGON: 526790012<br>",
+]
+"""The publisher's legal details (from riadov.systems), on the page about the site in every language (DEC-155)."""
+EMAIL = "support@riadov.systems"
+
+
+def copyright_line(language: str, label: str) -> str:
+    """The footer line of ``language`` (``copyright``, DEC-155): the publisher, the email and the page about the site
+    by its site path, ``label`` its title in that language's ``nav``."""
+    about = "/about/" if language == "en" else f"/{language}/about/"
+    return f'© Riadov Systems Vladyslav Riadov · <a href="mailto:{EMAIL}">{EMAIL}</a> · <a href="{about}">{label}</a>'
+
+
+def about_label(config: dict[str, Any]) -> str:
+    """The title of the page about the site in a language's ``nav`` (a top-level entry)."""
+    [label] = [next(iter(entry)) for entry in config["nav"] if list(entry.values()) == ["about.md"]]
+    return label
+
+
+def test_the_page_about_the_site() -> None:
+    """The publisher and the privacy note (DEC-155): ``docs/pages/about.md``, a page of every language, after
+    "Versioning" in every ``nav`` (the reference stays last in English), linked from the footer line of every language;
+    the legal details the same in every language."""
+    assert list(site_pages(ROOT)) == ["about.md"]
+    pages = render(ROOT)
+    for language, name in CONFIGS.items():
+        prefix = "" if language == "en" else f"{language}/"
+        text = pages[f"{prefix}about.md"]
+        assert all(line in text.splitlines() for line in PUBLISHER), language
+        assert f"[{EMAIL}](mailto:{EMAIL})" in text, language
+        assert "`localStorage`" in text and "`tgforge.language`" in text and "nginx" in text, language
+        assert anchors(text) == ["about-this-site", "publisher", "privacy"], language
+        config = load_config(name)
+        label = about_label(config)
+        assert nav_pages(config["nav"])[nav_pages(config["nav"]).index("versioning.md") + 1] == "about.md", name
+        assert config["copyright"] == copyright_line(language, label), name
+    english = pages["about.md"]
+    for statement in ("No cookies.", "No analytics", "No requests to third parties", "access logs"):
+        assert statement in english
+    assert "http" not in english  # nothing to load, no link out but the email
+
+
+def test_the_sites_own_pages(tmp_path: Path) -> None:
+    """A page of ``docs/pages/`` is a hand-written page of the site root (DEC-155): its links are its own anchors
+    only, translated like the others, its name must be free, its file UTF-8 without a BOM."""
+    own = {"about.md": "# About\n\n## Privacy\n\n[p](#privacy) [t](https://tgforge.riadov.app/testing/)\n"}
+    pages = render_pages(FIXTURE_README, FIXTURE_GUIDE, pages=own)
+    assert pages["about.md"] == "# About\n\n## Privacy\n\n[p](#privacy) [t](testing.md)\n"
+    assert set(source_pages(FIXTURE_README, FIXTURE_GUIDE, own)) == {*FIXTURE_PAGES, "about.md"}
+    with pytest.raises(SiteError, match=r"^docs/pages/about\.md: a link to #why, which no heading has"):
+        render_pages(FIXTURE_README, FIXTURE_GUIDE, pages={"about.md": "# About\n\n[w](#why)\n"})
+    with pytest.raises(SiteError, match=r"^docs/pages/guide\.md: the page guide\.md is taken"):
+        render_pages(FIXTURE_README, FIXTURE_GUIDE, pages={"guide.md": "# Guide\n"})
+    sources = {
+        f"{language}/{page}": f"{fingerprint_line(page, source)}\n\n{source}"
+        for language in LANGUAGES
+        for page, source in source_pages(FIXTURE_README, FIXTURE_GUIDE, own).items()
+    }
+    translated = translated_pages(FIXTURE_README, FIXTURE_GUIDE, sources, pages=own)
+    assert translated["uk/about.md"] == "# About\n\n## Privacy\n\n[p](#privacy) [t](testing.md)\n"
+    del sources["pl/about.md"]
+    with pytest.raises(SiteError, match="pl/about.md: missing"):
+        translated_pages(FIXTURE_README, FIXTURE_GUIDE, sources, pages=own)
+    assert site_pages(tmp_path) == {}
+    (tmp_path / PAGES_DIR).mkdir(parents=True)
+    (tmp_path / PAGES_DIR / "about.md").write_bytes(b"# About\n")
+    (tmp_path / PAGES_DIR / "notes.txt").write_bytes(b"not a page")
+    assert site_pages(tmp_path) == {"about.md": "# About\n"}
+    (tmp_path / PAGES_DIR / "about.md").write_bytes(b"\xef\xbb\xbf# About\n")
+    with pytest.raises(SiteError, match=r"docs/pages/about\.md: not UTF-8 without a BOM"):
+        site_pages(tmp_path)
 
 
 def test_write_removes_a_stray_translated_page(tmp_path: Path) -> None:
@@ -1391,7 +1479,7 @@ def test_switcher_links() -> None:
     pages = render(ROOT)
     english_only = {name.split("/", 1)[0] for name in pages if name.endswith(".md") and "/" in name}
     assert sorted(english_only - set(LANGUAGES)) == sorted(MKDOCS["extra"]["english_only"])
-    assert {name for name in pages if name.startswith("uk/")} == {f"uk/{name}" for name in readme_pages()}
+    assert {name for name in pages if name.startswith("uk/")} == {f"uk/{name}" for name in hand_written_pages()}
 
 
 def test_every_page_outside_english_only_is_in_every_language() -> None:
@@ -1403,7 +1491,7 @@ def test_every_page_outside_english_only_is_in_every_language() -> None:
 
     def unlisted(pages: set[str]) -> set[str]:
         shared = {name for name in pages if name.endswith(".md") and not name.startswith((*english_only, *translated))}
-        return shared - set(readme_pages())
+        return shared - set(hand_written_pages())
 
     assert unlisted(set(render(ROOT))) == set()
     assert unlisted({*render(ROOT), "faq.md", "recipes/index.md", "reference/new.md"}) == {"faq.md", "recipes/index.md"}
@@ -1417,7 +1505,7 @@ def test_the_one_build_command_builds_every_language(project: Path) -> None:
     output = project / "build" / "site"
     pages = built_pages(output)
     assert len(pages) > 20
-    hand_written = sorted(f"{page_url(name)}index.html" for name in readme_pages())
+    hand_written = sorted(f"{page_url(name)}index.html" for name in hand_written_pages())
     for page in pages:
         html = page.read_text(encoding="utf-8")
         relative = page.relative_to(output).as_posix()
@@ -1438,6 +1526,9 @@ def test_the_one_build_command_builds_every_language(project: Path) -> None:
         key = f'var key = "{LANGUAGE_KEY}";'
         assert html.count(key) == 1 and html.index(key) < html.index('rel="stylesheet"'), relative
         assert "document.cookie" not in html, relative
+        # The footer line (DEC-155): the publisher and this language's page about the site.
+        label = about_label(load_config(CONFIGS[language]))
+        assert html.count(copyright_line(language, label)) == 1, relative
         links = switcher_links(relative.removesuffix("index.html"))
         shared = language == "en" and all(link.endswith(links[0][0]) for link, _ in links)
         assert redirect_targets(html) == ({lang: link for link, lang in links[1:]} if shared else {}), relative
@@ -1556,6 +1647,7 @@ def _copy_for_the_command(destination: Path) -> Path:
         "examples",
         SITE_DIR,
         I18N_DIR,
+        PAGES_DIR,
     ):
         shutil.copytree(ROOT / directory, destination / directory, ignore=ignore)
     for name in ("README.md", "llms.txt", "llms-full.txt", "mkdocs.yml"):

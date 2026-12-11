@@ -7,6 +7,7 @@ INHERIT: mkdocs.yml
 site_url: https://tgforge.riadov.app/ru/
 docs_dir: docs/site/ru
 site_dir: build/site/ru
+copyright: '© Riadov Systems Vladyslav Riadov · <a href="mailto:support@riadov.systems">support@riadov.systems</a> · <a href="/ru/about/">О сайте</a>'
 
 theme:
   language: ru
@@ -32,3 +33,4 @@ nav:
   - Руководство для агентов: guide.md
   - Структура пакета: package-layout.md
   - Версионирование: versioning.md
+  - О сайте: about.md

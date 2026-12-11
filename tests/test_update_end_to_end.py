@@ -57,7 +57,7 @@ update_pr = _load_update_pr()
 def _copy_repository(destination: Path) -> Path:
     """What ``codegen.update`` and ``python -m codegen`` read and write, with the committed derived files."""
     ignore = shutil.ignore_patterns("__pycache__", "*.egg-info")
-    for directory in ("codegen", "spec", "src", "examples", "docs/i18n", SITE_DIR):
+    for directory in ("codegen", "spec", "src", "examples", "docs/i18n", "docs/pages", SITE_DIR):
         shutil.copytree(ROOT / directory, destination / directory, ignore=ignore)
     for name in (*DOCUMENTS, *OUTPUTS, "CHANGELOG.md", "tests/fixtures/bot_api.html"):
         (destination / name).parent.mkdir(parents=True, exist_ok=True)

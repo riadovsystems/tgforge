@@ -6156,3 +6156,42 @@ Pinned by `tests/test_site.py` (the partial; the script once, before the stylesh
 language, with the redirect table the switcher implies and no cookie). Checked in a browser on `build/site/` served
 by `py -3 -m http.server`: pick Українська, open `/` → `/uk/`, `/testing/#mockbot` → `/uk/testing/#mockbot`;
 `/reference/types/` and `/404.html` stay; pick English on `/uk/testing/` → the key is removed and `/` stays English.
+
+## DEC-155. The publisher and the privacy note: a footer line and a page of the site's own, `docs/pages/about.md` — `active`
+
+The maintainer (2026-12-11): the site names its publisher, with the legal details from riadov.systems, and says what
+it does with visitors' data.
+
+**The footer.** `copyright` of `mkdocs.yml`, which the theme shows on every page: "© Riadov Systems Vladyslav Riadov ·
+support@riadov.systems · About this site", the email a `mailto:` link and the last part a link to the page below by
+its site path (`/about/`). Each language config repeats the key (a scalar, so `INHERIT` would give the English one)
+with its own path and label (`/uk/about/` "Про сайт", `/ru/about/` "О сайте", `/pl/about/` "O tej stronie"), the
+label the page's `nav` title. The theme renders the value as HTML, unescaped (checked in the built pages); the link
+is a site path because `copyright` is not Markdown, so the engine does not check it: `tests/test_site.py` pins the
+line of every config and finds it once in every built page of every language.
+
+**The page.** `about.md` ("About this site"): the publisher (Riadov Systems Vladyslav Riadov, ul. Jana Ostroroga
+1a/28, 64-100 Leszno, Polska, NIP 6972395549, REGON 526790012, support@riadov.systems) and the privacy note, true to
+the site as it is: no cookies, no analytics, no third-party requests (DEC-139); `localStorage` holds at most the
+theme's colour scheme (the theme's `__palette`, written only when the toggle is used) and the chosen language
+(`tgforge.language`, DEC-154); nginx on the maintainer's server keeps standard access logs (its `main` format: IP
+address, time, request, status and size, referrer, user agent), and the site is reached through Cloudflare's network
+(the stack's Cloudflare Tunnel), which carries every request. No retention period is stated: that is the host's
+policy, not the site's. The other storage keys of the theme (`__consent`, `__announce`, `__tabs`, `__outdated`,
+`__source`) belong to features the site does not use (cookie consent, announcement bar, linked content tabs,
+versioning, `repo_url`). A change to any of this (a new script, a stored key, a new host) changes the page in the
+same commit.
+
+**Where the page lives.** It is neither README text (the README is also the PyPI page) nor the guide, so the site gets
+hand-written pages of its own: every `docs/pages/<page>.md` is the page `<page>.md` at the site root
+(`codegen.site.PAGES_DIR`, `site_pages`), read by `python -m codegen` with the README and the guide and translated
+like them (DEC-142, DEC-153): `docs/i18n/<lang>/about.md` by hand, with its fingerprint (`--source about.md`), its
+headings' anchors the English ones. Its links are rewritten as the guide's: its own anchors only, `SITE_URL` links
+relative. A name the README or the guide already gives a page is an error. `nav`: after "Versioning" in every
+language (the reference stays last in English, as `tests/test_site.py` requires). `docs/site/` stays derived; the
+sdist leaves out `docs/` already (DEC-141).
+
+**Rejected.** A `## About this site` section of the README (it would be on GitHub and PyPI too, and change the
+README's pages); a hand-written page under `docs/site/` (derived, DEC-139); a footer partial in `docs/overrides/`
+(`copyright` is the theme's own place for this line, and each language config can translate it); a link to an
+external Impressum on riadov.systems (a visitor should not need another site, and the details are short).

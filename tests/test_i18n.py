@@ -25,12 +25,14 @@ from codegen.llms import BLOB, GUIDE, README
 from codegen.site import (
     I18N_DIR,
     LANGUAGES,
+    PAGES_DIR,
     SITE_DIR,
     SiteError,
     anchors,
     fingerprint_line,
     render,
     render_pages,
+    site_pages,
     source_pages,
     translated_pages,
     translation_body,
@@ -142,9 +144,12 @@ def code_blocks(text: str) -> list[str]:
     return blocks
 
 
-def translation_problems(readme: str, guide: str, sources: dict[str, str]) -> list[str]:
-    """What is wrong with the translations ``sources`` (``uk/testing.md`` → the file) against the English pages."""
-    english = source_pages(readme, guide)
+def translation_problems(
+    readme: str, guide: str, sources: dict[str, str], pages: dict[str, str] | None = None
+) -> list[str]:
+    """What is wrong with the translations ``sources`` (``uk/testing.md`` → the file) against the English pages
+    (``pages``: the site's own, DEC-155)."""
+    english = source_pages(readme, guide, pages)
     problems: list[str] = []
     for path, text in sources.items():
         page = path.partition("/")[2]
@@ -175,9 +180,12 @@ def test_the_committed_translations_follow_the_rules() -> None:
     nothing else: a changed English page fails here until every translation and its fingerprint are updated."""
     readme = (ROOT / README).read_bytes().decode("utf-8")
     guide = (ROOT / GUIDE).read_bytes().decode("utf-8")
+    own = site_pages(ROOT)
     sources = translations(ROOT)
-    assert set(sources) == {f"{language}/{page}" for language in LANGUAGES for page in source_pages(readme, guide)}
-    assert translation_problems(readme, guide, sources) == []
+    english = source_pages(readme, guide, own)
+    assert set(sources) == {f"{language}/{page}" for language in LANGUAGES for page in english}
+    assert {f"{language}/about.md" for language in LANGUAGES} <= set(sources)  # the site's own page (DEC-155)
+    assert translation_problems(readme, guide, sources, own) == []
 
 
 # --- The source and its fingerprint -----------------------------------------------------------------------------------
@@ -344,7 +352,7 @@ def test_main_places_the_translations(
     for name in (README, GUIDE, "llms.txt", "llms-full.txt"):
         (root / name).parent.mkdir(parents=True, exist_ok=True)
         (root / name).write_bytes((ROOT / name).read_bytes())
-    for directory in ("examples", "spec", I18N_DIR):
+    for directory in ("examples", "spec", I18N_DIR, PAGES_DIR):
         shutil.copytree(ROOT / directory, root / directory, ignore=shutil.ignore_patterns("__pycache__"))
     monkeypatch.setattr(site, "ROOT", root)
     assert site.main([]) == 0
@@ -380,13 +388,15 @@ def test_a_changed_readme_sentence_end_to_end(tmp_path: Path) -> None:
     (root / README).write_bytes(changed.encode())
     sources = translations(root)
     stale = sorted(f"{language}/testing.md" for language in LANGUAGES)
-    assert [problem.partition(":")[0] for problem in translation_problems(changed, guide, sources)] == stale
+    assert [
+        problem.partition(":")[0] for problem in translation_problems(changed, guide, sources, site_pages(root))
+    ] == stale
     new_line = fingerprint_line("testing.md", source_pages(changed, guide)["testing.md"])
     for language in LANGUAGES:  # the translator's update: the change translated, the first line renewed
         path = root / I18N_DIR / language / "testing.md"
         _, body = translation_body(f"{language}/testing.md", path.read_bytes().decode("utf-8"))
         path.write_bytes(f"{new_line}\n\n{body}".encode())
-        remaining = translation_problems(changed, guide, translations(root))
+        remaining = translation_problems(changed, guide, translations(root), site_pages(root))
         stale.remove(f"{language}/testing.md")
         assert [problem.partition(":")[0] for problem in remaining] == stale
     deleted = root / SITE_DIR / "uk" / "testing.md"

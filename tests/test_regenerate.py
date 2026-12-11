@@ -74,8 +74,9 @@ def test_fill_is_idempotent() -> None:
 
 def _copy_repository(destination: Path) -> Path:
     ignore = shutil.ignore_patterns("__pycache__", "*.egg-info")
-    translations = ["docs/i18n"] if (ROOT / "docs" / "i18n").is_dir() else []  # an input of the site (DEC-142)
-    for directory in ("codegen", "spec", "src", "examples", *translations):
+    # The inputs of the site: the translations (DEC-142) and the site's own pages (DEC-155).
+    site_inputs = [name for name in ("docs/i18n", "docs/pages") if (ROOT / name).is_dir()]
+    for directory in ("codegen", "spec", "src", "examples", *site_inputs):
         shutil.copytree(ROOT / directory, destination / directory, ignore=ignore)
     for name in DOCUMENTS:
         (destination / name).parent.mkdir(parents=True, exist_ok=True)

@@ -11,6 +11,9 @@ site_url: https://tgforge.riadov.app/
 site_description: "Telegram Bot API for Python: the whole API, typed, updated the day Telegram ships a new version."
 docs_dir: docs/site
 site_dir: build/site
+# The footer line of every page: the publisher and the page about the site (DEC-155); each language config repeats it
+# with its own link and label.
+copyright: '© Riadov Systems Vladyslav Riadov · <a href="mailto:support@riadov.systems">support@riadov.systems</a> · <a href="/about/">About this site</a>'
 # The translated pages are built by their own configuration (DEC-142).
 exclude_docs: |
   /uk/
@@ -79,6 +82,7 @@ nav:
       - webhook.py: examples/webhook.md
   - Package layout: package-layout.md
   - Versioning: versioning.md
+  - About this site: about.md
   - Reference:
       - Bot API methods: reference/bot-api-methods.md
       - Shortcuts: reference/shortcuts.md
