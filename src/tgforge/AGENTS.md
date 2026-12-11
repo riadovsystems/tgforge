@@ -534,9 +534,9 @@ def test_downloaded_file() -> None:
 - No aiogram or pyTelegramBotAPI idioms: no `Dispatcher`, `@dp.message(...)`, `@bot.message_handler(...)`, `F`
   filters (`F.text == "hi"`), filter objects or `types.Message` imports from other libraries. Filters are keyword
   arguments (`text="hi"`); anything else is `func=`.
-- No content first, no optional parameters by position: `bot.send_message(text, chat_id=chat_id)` is an error; the
-  target comes first, `bot.send_message(chat_id, text)`, and the rest is by keyword. Not sure of a signature:
-  `python -m tgforge doc <name>`.
+- No content before the target where the target is positional, and nothing past a method's positional part by
+  position: `bot.send_message(text, chat_id=chat_id)` is an error; write `bot.send_message(chat_id, text)`, the rest by
+  keyword. Check the signature: `python -m tgforge doc <name>`.
 - No camelCase (`bot.sendMessage`, `message.from`): snake_case, `message.from_user`.
 - No short names: not `ctx`, `msg`, `cb`, `query` as parameters or variables, but `message`, `callback_query`,
   `inline_query`, `update`, `error`, `context`.

@@ -514,9 +514,9 @@ def test_downloaded_file() -> None:
 - No aiogram or pyTelegramBotAPI idioms: no `Dispatcher`, `@dp.message(...)`, `@bot.message_handler(...)`, `F`
   filters (`F.text == "hi"`), filter objects or `types.Message` imports from other libraries. Filters are keyword
   arguments (`text="hi"`); anything else is `func=`.
-- No content first, no optional parameters by position: `bot.send_message(text, chat_id=chat_id)` is an error; the
-  target comes first, `bot.send_message(chat_id, text)`, and the rest is by keyword. Not sure of a signature:
-  `python -m tgforge doc <name>`.
+- No content before the target where the target is positional, and nothing past a method's positional part by
+  position: `bot.send_message(text, chat_id=chat_id)` is an error; write `bot.send_message(chat_id, text)`, the rest by
+  keyword. Check the signature: `python -m tgforge doc <name>`.
 - No camelCase (`bot.sendMessage`, `message.from`): snake_case, `message.from_user`.
 - No short names: not `ctx`, `msg`, `cb`, `query` as parameters or variables, but `message`, `callback_query`,
   `inline_query`, `update`, `error`, `context`.
@@ -685,7 +685,8 @@ Each decorator accepts only the filters that make sense for its kind (the table 
 Shortcuts such as `bot.reply_to(message, …)` above are methods of the bot that take a received object and read the
 chat, message or query id from it, so you pass only what you want to say. They have the same names on `Bot` and
 `AsyncBot` and call one generated method (`reply_to` → `send_message`), so the remaining parameters of that method are
-there: the content it has left to say is positional (`bot.reply_to(message, "Hi")`), the rest keyword-only. All of them:
+there: the shortcut's positional part is what the method's positional part leaves after the received object
+(`bot.reply_to(message, "Hi")`, `bot.answer_callback(callback_query, "Done")` with its optional text), the rest keyword-only. All of them:
 
 | Shortcut | Calls | Takes | What it does |
 |---|---|---|---|

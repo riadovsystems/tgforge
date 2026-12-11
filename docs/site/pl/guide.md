@@ -522,9 +522,9 @@ def test_downloaded_file() -> None:
 - Żadnych idiomów aiogram ani pyTelegramBotAPI: żadnego `Dispatcher`, `@dp.message(...)`, `@bot.message_handler(...)`,
   filtrów `F` (`F.text == "hi"`), obiektów filtrów ani importów `types.Message` z innych bibliotek. Filtry to argumenty
   nazwane (`text="hi"`); wszystko inne to `func=`.
-- Żadnej treści na pierwszym miejscu i żadnych opcjonalnych parametrów pozycyjnie: `bot.send_message(text,
-  chat_id=chat_id)` to błąd; pierwszy jest adresat, `bot.send_message(chat_id, text)`, a reszta po nazwie. Niepewna
-  sygnatura: `python -m tgforge doc <name>`.
+- Żadnej treści przed adresatem, tam gdzie adresat jest pozycyjny, i niczego poza pozycyjną częścią metody pozycyjnie:
+  `bot.send_message(text, chat_id=chat_id)` to błąd; pisz `bot.send_message(chat_id, text)`, resztę po nazwie.
+  Sprawdź sygnaturę: `python -m tgforge doc <name>`.
 - Żadnego camelCase (`bot.sendMessage`, `message.from`): snake_case, `message.from_user`.
 - Żadnych krótkich nazw: nie `ctx`, `msg`, `cb`, `query` jako parametry czy zmienne, tylko `message`, `callback_query`,
   `inline_query`, `update`, `error`, `context`.

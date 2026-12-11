@@ -84,7 +84,7 @@ def send_inbox(message: Message) -> None:
     else:
         first = InputMediaPhoto(media=InputFile(photos[0]), caption=f"Your last {len(photos)} photos")
         rest = [InputMediaPhoto(media=InputFile(path)) for path in photos[1:]]
-        bot.send_media_group(chat_id=message.chat.id, media=[first, *rest])
+        bot.send_media_group(message.chat.id, [first, *rest])
 
 
 @bot.on_message(commands="export")

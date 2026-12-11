@@ -524,9 +524,9 @@ def test_downloaded_file() -> None:
 - Никаких идиом aiogram или pyTelegramBotAPI: никаких `Dispatcher`, `@dp.message(...)`, `@bot.message_handler(...)`,
   фильтров `F` (`F.text == "hi"`), объектов-фильтров и импортов `types.Message` из других библиотек. Фильтры — это
   именованные аргументы (`text="hi"`); всё остальное — `func=`.
-- Не ставьте содержимое первым и не передавайте необязательные параметры по позиции: `bot.send_message(text,
-  chat_id=chat_id)` — ошибка; первым идёт адресат, `bot.send_message(chat_id, text)`, а остальное — по имени. Если не
-  уверены в сигнатуре: `python -m tgforge doc <name>`.
+- Не ставьте содержимое перед адресатом там, где адресат позиционный, и не передавайте по позиции ничего за пределами
+  позиционной части метода: `bot.send_message(text, chat_id=chat_id)` — ошибка; пишите `bot.send_message(chat_id,
+  text)`, остальное — по имени. Проверяйте сигнатуру: `python -m tgforge doc <name>`.
 - Никакого camelCase (`bot.sendMessage`, `message.from`): snake_case, `message.from_user`.
 - Никаких коротких имён: не `ctx`, `msg`, `cb`, `query` в качестве параметров или переменных, а `message`,
   `callback_query`, `inline_query`, `update`, `error`, `context`.

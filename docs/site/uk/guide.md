@@ -524,9 +524,9 @@ def test_downloaded_file() -> None:
 - Жодних ідіом aiogram чи pyTelegramBotAPI: ні `Dispatcher`, ні `@dp.message(...)`, ні `@bot.message_handler(...)`,
   ні фільтрів `F` (`F.text == "hi"`), ні об'єктів-фільтрів, ні імпорту `types.Message` з інших бібліотек. Фільтри — це
   іменовані аргументи (`text="hi"`); усе інше — `func=`.
-- Жодного вмісту першим і жодних необов'язкових параметрів за позицією: `bot.send_message(text, chat_id=chat_id)` —
-  помилка; спершу йде адресат, `bot.send_message(chat_id, text)`, а решта — за іменем. Якщо не певні щодо сигнатури —
-  `python -m tgforge doc <name>`.
+- Жодного вмісту перед адресатом, де адресат позиційний, і нічого за межами позиційної частини методу за позицією:
+  `bot.send_message(text, chat_id=chat_id)` — помилка; пишіть `bot.send_message(chat_id, text)`, решту — за іменем.
+  Перевіряйте сигнатуру: `python -m tgforge doc <name>`.
 - Жодного camelCase (`bot.sendMessage`, `message.from`): лише snake_case, `message.from_user`.
 - Жодних коротких імен: не `ctx`, `msg`, `cb`, `query` для параметрів чи змінних, а `message`, `callback_query`,
   `inline_query`, `update`, `error`, `context`.
