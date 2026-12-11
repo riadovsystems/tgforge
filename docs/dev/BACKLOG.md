@@ -1180,7 +1180,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     English with translations in every site language (DEC-142, DEC-153: fingerprints, `nav` in every config). A DEC
     entry. Verified by `tests/test_site.py`, `tests/test_i18n.py`, `python -m codegen` without diff and the strict
     site build of every language.
-  - [ ] Error catalogue: sources and pin (tgforge): a new DEC entry for the catalogue (the sources:
+  - [x] Error catalogue: sources and pin (tgforge): a new DEC entry (DEC-156) for the catalogue (the sources:
     tdlib/telegram-bot-api `telegram-bot-api/Client.cpp` at a pinned commit, and tdlib/td `td/telegram/*.cpp` at the
     commit that pinned commit's `td` submodule points to, so one pin covers both; the MTProto codes passed through raw, taken from the
     UPPER_CASE error strings the td sources compare against, plus the raw codes already named in `spec/overrides.yaml`).
@@ -1221,25 +1221,45 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     every new method a hand-written example; the codegen check fails until they exist). Verified by
     `tests/test_update.py` / `tests/test_update_end_to_end.py` on recorded sources (unchanged pin → no change; a new
     error text → the catalogue, the body line and a failing codegen check), `tests/test_updating_doc.py`.
-  - [ ] Error hints, batch 1 — messages (sending, editing, deleting, replies, reactions, polls, drafts): a hand-written
-    hint for every catalogue entry of the area (what it means and how to fix it, from the source context; no generic
-    text), so each gets its class; a line under `## Unreleased`. Verified by `tests/test_error_hints.py` (every new
-    class raised by `error_for` on its source text, its hint in `str(error)`, hints unique across all errors and none
-    a stock phrase) and `python -m codegen` without diff.
-  - [ ] Error hints, batch 2 — media and files (uploads, `file_id`, URLs, sizes, albums, paid media), as batch 1.
+  - [ ] Error hints, batch 1a — messages: sending and formatting (text, entities and parse modes, reply parameters,
+    send options, link previews, protected content): a hand-written hint for every catalogue entry of the area (what
+    it means and how to fix it, from the source context; no generic text), so each gets its class; a line under
+    `## Unreleased`. Verified by `tests/test_error_hints.py` (every new class raised by `error_for` on its source text,
+    its hint in `str(error)`, hints unique across all errors and none a stock phrase) and `python -m codegen` without
+    diff. Batch sizes: the upper bounds measured in DEC-156 (none should pass about 60 hints); a batch the extraction
+    finds under about 30 may be merged with its neighbour.
+  - [ ] Error hints, batch 1b — messages: editing, deleting, forwarding and copying, as batch 1a. Verified the same way.
+  - [ ] Error hints, batch 1c — messages: polls, checklists, reactions, drafts, rich messages, suggested posts, as
+    batch 1a. Verified the same way.
+  - [ ] Error hints, batch 2a — media and files: uploads (`InputFile`, files by URL, sizes and formats), as batch 1a.
     Verified the same way.
-  - [ ] Error hints, batch 3 — chats and members (rights, bans, restrictions, invite links, join requests, chat
-    settings, pins), as batch 1. Verified the same way.
-  - [ ] Error hints, batch 4 — forum topics (the topic errors the pilot matches by text today among them), as batch 1.
-    Verified the same way.
+  - [ ] Error hints, batch 2b — media and files: `file_id` and `getFile` (file identifiers, file references,
+    downloads), as batch 1a. Verified the same way.
+  - [ ] Error hints, batch 2c — media and files: albums, paid media, thumbnails and covers, locations, venues,
+    contacts, as batch 1a. Verified the same way.
+  - [ ] Error hints, batch 3a — chats: chat identifiers and lookup (migrated, deleted, inaccessible chats), chat
+    settings (title, description, photo, permissions, slow mode), pins, as batch 1a. Verified the same way.
+  - [ ] Error hints, batch 3b — members: rights, promotions, restrictions, bans, administrators, custom titles and
+    tags, users, as batch 1a. Verified the same way.
+  - [ ] Error hints, batch 3c — invite links, join requests, boosts, as batch 1a. Verified the same way.
+  - [ ] Error hints, batch 4 — forum topics (the topic errors the pilot matches by text today among them), as batch
+    1a. Verified the same way.
   - [ ] Error hints, batch 5 — payments and Stars (invoices, shipping, pre-checkout, refunds, subscriptions), as batch
-    1. Verified the same way.
-  - [ ] Error hints, batch 6 — stickers and custom emoji, as batch 1. Verified the same way.
-  - [ ] Error hints, batch 7 — inline mode, callback queries, web apps and prepared messages, as batch 1. Verified the
-    same way.
-  - [ ] Error hints, batch 8 — business accounts, gifts, stories, verification, as batch 1. Verified the same way.
+    1a. Verified the same way.
+  - [ ] Error hints, batch 6a — sticker sets (create, add, delete, reorder, set thumbnails and titles), as batch 1a.
+    Verified the same way.
+  - [ ] Error hints, batch 6b — sticker files and formats, emoji and custom emoji, as batch 1a. Verified the same way.
+  - [ ] Error hints, batch 7a — inline mode and prepared messages, as batch 1a. Verified the same way.
+  - [ ] Error hints, batch 7b — callback queries, reply and inline keyboards and their buttons, web apps, as batch
+    1a. Verified the same way.
+  - [ ] Error hints, batch 8a — business accounts and business messages, as batch 1a. Verified the same way.
+  - [ ] Error hints, batch 8b — gifts, stories, verification, as batch 1a. Verified the same way.
   - [ ] Error hints, batch 9 — the rest (bot settings, commands, webhooks, `getUpdates`, games, passport, managed bots,
-    raw MTProto codes not covered above), as batch 1. Verified the same way.
+    raw MTProto codes not covered above), as batch 1a. Verified the same way.
+  - [ ] Error hints, batch 10a — request parsing of Client.cpp (about 110 texts in all, DEC-156): the "Can't parse …"
+    texts (a JSON object or array of a parameter that is not valid), as batch 1a. Verified the same way.
+  - [ ] Error hints, batch 10b — request parsing of Client.cpp: missing, empty and mistyped parameters ("… is empty",
+    "… is not specified", "… must be of type …", "… must be non-empty"), as batch 1a. Verified the same way.
   - [ ] Error catalogue complete (tgforge): the generator fails when any catalogue entry lacks a hint, naming each
     one; the guide's errors section (every Telegram error has a named class; catch the class, never the text) and its
     translations; DEC-020 / DEC-127 cross-referenced to the new DEC; a line under `## Unreleased`. Verified by a

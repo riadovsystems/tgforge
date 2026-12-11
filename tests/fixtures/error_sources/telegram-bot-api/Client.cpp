@@ -1,0 +1,267 @@
+//
+// Copyright Aliaksei Levin (levlam@telegram.org), Arseny Smirnov (arseny30@gmail.com) 2014-2026
+//
+// Distributed under the Boost Software License, Version 1.0. (See accompanying
+// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
+//
+// tgforge test fixture: excerpts of telegram-bot-api/Client.cpp at 5df614c91dab8662cfbb24a501ec89949fdcfebb, each marked with its line range
+// [lines 62-219]
+int Client::get_retry_after_time(td::Slice error_message) {
+  td::Slice prefix = "Too Many Requests: retry after ";
+  if (td::begins_with(error_message, prefix)) {
+    auto r_retry_after = td::to_integer_safe<int>(error_message.substr(prefix.size()));
+    if (r_retry_after.is_ok() && r_retry_after.ok() > 0) {
+      return r_retry_after.ok();
+    }
+  }
+  return 0;
+}
+
+void Client::fail_query_with_error(PromisedQueryPtr query, int32 error_code, td::CSlice error_message,
+                                   td::CSlice default_message) {
+  if (error_code == 429) {
+    auto retry_after_time = get_retry_after_time(error_message);
+    if (retry_after_time > 0) {
+      return query->set_retry_after_error(retry_after_time);
+    }
+    LOG(ERROR) << "Wrong error message: " << error_message << " from " << *query;
+    return fail_query(500, error_message, std::move(query));
+  }
+  int32 real_error_code = error_code;
+  td::Slice real_error_message = error_message;
+  if (error_code < 400 || error_code == 404) {
+    if (error_code < 200) {
+      LOG(ERROR) << "Receive error \"" << real_error_message << "\" with code " << error_code << " from " << *query;
+    }
+
+    error_code = 400;
+  } else if (error_code == 403) {
+    bool is_server_error = true;
+    for (auto c : error_message) {
+      if (c == '_' || ('A' <= c && c <= 'Z') || td::is_digit(c)) {
+        continue;
+      }
+
+      is_server_error = false;
+      break;
+    }
+    if (is_server_error) {
+      error_code = 400;
+    }
+  }
+  td::string error_buf;
+  if (error_code == 400) {
+    if (!default_message.empty()) {
+      error_message = default_message;
+    }
+    if (error_message == "MESSAGE_NOT_MODIFIED") {
+      error_message =
+          "message is not modified: specified new message content and reply markup are exactly the same as a current "
+          "content and reply markup of the message";
+    } else if (error_message == "WC_CONVERT_URL_INVALID" || error_message == "EXTERNAL_URL_INVALID") {
+      error_message = "Wrong HTTP URL specified";
+    } else if (error_message == "WEBPAGE_CURL_FAILED") {
+      error_message = "Failed to get HTTP URL content";
+    } else if (error_message == "WEBPAGE_MEDIA_EMPTY") {
+      error_message = "Wrong type of the web page content";
+    } else if (error_message == "MEDIA_GROUPED_INVALID") {
+      error_message = "Can't use the media of the specified type in the album";
+    } else if (error_message == "REPLY_MARKUP_TOO_LONG") {
+      error_message = "reply markup is too long";
+    } else if (error_message == "INPUT_USER_DEACTIVATED") {
+      error_code = 403;
+      error_message = "Forbidden: user is deactivated";
+    } else if (error_message == "USER_IS_BLOCKED") {
+      error_code = 403;
+      error_message = "bot was blocked by the user";
+    } else if (error_message == "USER_ADMIN_INVALID") {
+      error_code = 400;
+      error_message = "user is an administrator of the chat";
+    } else if (error_message == "File generation failed") {
+      error_code = 400;
+      error_message = "can't upload file by URL";
+    } else if (error_message == "CHAT_ABOUT_NOT_MODIFIED") {
+      error_code = 400;
+      error_message = "chat description is not modified";
+    } else if (error_message == "PACK_SHORT_NAME_INVALID") {
+      error_code = 400;
+      error_message = "invalid sticker set name is specified";
+    } else if (error_message == "PACK_SHORT_NAME_OCCUPIED") {
+      error_code = 400;
+      error_message = "sticker set name is already occupied";
+    } else if (error_message == "STICKER_EMOJI_INVALID") {
+      error_code = 400;
+      error_message = "invalid sticker emojis";
+    } else if (error_message == "QUERY_ID_INVALID") {
+      error_code = 400;
+      error_message = "query is too old and response timeout expired or query ID is invalid";
+    } else if (error_message == "MESSAGE_DELETE_FORBIDDEN") {
+      error_code = 400;
+      error_message = "message can't be deleted";
+    } else if (error_message == "RANK_CHANGE_FORBIDDEN" || error_message == "RANK_EMOJI_NOT_ALLOWED" ||
+               error_message == "RANK_INVALID") {
+      error_code = 400;
+      if (query->method() == "setchatmembertag") {
+        error_buf = PSTRING() << "TAG" << error_message.substr(4);
+      } else {
+        error_buf = PSTRING() << "CUSTOM_TITLE" << error_message.substr(4);
+      }
+      error_message = error_buf;
+    } else if (error_message == "STARGIFT_SLUG_INVALID") {
+      error_code = 400;
+      error_message = "gift not found";
+    }
+  }
+  td::Slice prefix;
+  switch (error_code) {
+    case 400:
+      prefix = "Bad Request";
+      break;
+    case 401:
+      prefix = "Unauthorized";
+      break;
+    case 403:
+      prefix = "Forbidden";
+      break;
+    case 500:
+      prefix = "Internal Server Error";
+      if (real_error_message != "Request aborted") {
+        LOG(ERROR) << "Receive Internal Server Error \"" << real_error_message << "\" from " << *query;
+      }
+      break;
+    default:
+      if (!(error_code == 406 && error_message == "FROZEN_METHOD_INVALID")) {
+        LOG(ERROR) << "Unsupported error " << real_error_code << ": " << real_error_message << " from " << *query;
+      }
+      return fail_query(400, PSLICE() << "Bad Request: " << error_message, std::move(query));
+  }
+
+  if (td::begins_with(error_message, prefix)) {
+    return fail_query(error_code, error_message, std::move(query));
+  } else {
+    td::string error_str = prefix.str();
+    if (error_message.empty()) {
+      LOG(ERROR) << "Empty error message with code " << real_error_code << " from " << *query;
+    } else {
+      error_str += ": ";
+      if (error_message.size() >= 2u &&
+          (error_message[1] == '_' || ('A' <= error_message[1] && error_message[1] <= 'Z'))) {
+        error_str += error_message.str();
+      } else {
+        error_str += td::to_lower(error_message[0]);
+        error_str += error_message.substr(1).str();
+      }
+    }
+    return fail_query(error_code, error_str, std::move(query));
+  }
+}
+
+void Client::fail_query_with_error(PromisedQueryPtr &&query, object_ptr<td_api::error> error,
+                                   td::CSlice default_message) {
+  fail_query_with_error(std::move(query), error->code_, error->message_, default_message);
+}
+
+bool Client::is_special_error_code(int32 error_code) {
+  return error_code == 401 || error_code == 429 || error_code >= 500;
+}
+// [lines 7400-7412]
+    CHECK(result->get_id() == td_api::messages::ID);
+    auto messages = move_object_as<td_api::messages>(result);
+    CHECK(messages->messages_.size() == message_count_);
+    td::remove_if(messages->messages_, [](const auto &message) { return message == nullptr; });
+    if (messages->messages_.size() != message_count_) {
+      client_->decrease_yet_unsent_message_count(chat_id_,
+                                                 static_cast<int32>(message_count_ - messages->messages_.size()));
+    }
+    if (messages->messages_.empty()) {
+      return fail_query_with_error(std::move(query_), 400, "Messages can't be forwarded");
+    }
+    auto query_id = client_->get_send_message_query_id(std::move(query_), true);
+    for (auto &message : messages->messages_) {
+// [lines 9485-9496]
+          auto supergroup_info = get_supergroup_info(chat_info->supergroup_id);
+          CHECK(supergroup_info != nullptr);
+          if (supergroup_info->is_direct_messages) {
+            return on_success(chat_id, make_object<td_api::messageTopicDirectMessages>(direct_messages_topic_id),
+                              std::move(query));
+          }
+          if (supergroup_info->is_forum) {
+            if (forum_topic_id == GENERAL_FORUM_TOPIC_ID) {
+              return fail_query(400, "Bad Request: message thread not found", std::move(query));
+            }
+            can_be_forum = true;
+          }
+// [lines 9918-9924]
+    if (file->local_->is_downloading_active_) {
+      send_request(make_object<td_api::cancelDownloadFile>(file_id, false),
+                   td::make_unique<TdOnCancelDownloadFileCallback>());
+    }
+    return on_file_download(file_id, td::Status::Error(400, "Bad Request: file is too big"));
+  }
+  if (file->local_->is_downloading_completed_) {
+// [lines 13478-13485]
+    return td::Status::Error(400, "Can't parse input media JSON object");
+  }
+
+  auto r_input_message_content = get_input_media(query, r_value.move_as_ok(), false);
+  if (r_input_message_content.is_error()) {
+    return td::Status::Error(400, PSLICE() << "Can't parse InputMedia: " << r_input_message_content.error().message());
+  }
+  return r_input_message_content.move_as_ok();
+// [lines 14105-14113]
+  if (message_ids_str.empty()) {
+    return td::Status::Error(400, "Message identifiers are not specified");
+  }
+
+  auto r_value = json_decode(message_ids_str);
+  if (r_value.is_error()) {
+    return td::Status::Error(400, PSLICE() << "Can't parse " << field_name << " JSON object");
+  }
+  auto value = r_value.move_as_ok();
+// [lines 18310-18355]
+  }
+}
+
+void Client::fail_query_conflict(td::CSlice message, PromisedQueryPtr &&query) {
+  auto now = td::Time::now_cached();
+  if (now >= next_get_updates_conflict_time_) {
+    fail_query(409, message, std::move(query));
+    next_get_updates_conflict_time_ = now + 3.0;
+  } else {
+    td::create_actor<td::SleepActor>(
+        "FailQueryConflictSleepActor", 3.0,
+        [message = message.str(), query = std::move(query)]() mutable { fail_query(409, message, std::move(query)); })
+        .release();
+  }
+}
+
+void Client::fail_query_closing(PromisedQueryPtr &&query) {
+  auto error = get_closing_error();
+  if (error.retry_after > 0) {
+    query->set_retry_after_error(error.retry_after);
+  } else {
+    fail_query(error.code, error.message, std::move(query));
+  }
+}
+
+void Client::fail_query_flood_limit_exceeded(PromisedQueryPtr &&query) {
+  flood_limited_query_count_++;
+  td::create_actor<td::SleepActor>("FailQueryFloodLimitExceededActor", 3.0, [query = std::move(query)] {
+    query->set_retry_after_error(60);
+  }).release();
+}
+
+Client::ClosingError Client::get_closing_error() {
+  ClosingError result;
+  result.retry_after = 0;
+  if (logging_out_) {
+    if (is_api_id_invalid_) {
+      result.code = 401;
+      result.message = "Unauthorized: invalid api-id/api-hash";
+    } else if (next_authorization_time_ > 0.0) {
+      result.code = 429;
+      result.retry_after = td::max(static_cast<int>(next_authorization_time_ - td::Time::now()), 0) + 1;
+      if (result.retry_after != prev_retry_after) {
+        prev_retry_after = result.retry_after;
+        retry_after_error_message = PSTRING() << "Too Many Requests: retry after " << result.retry_after;
+      }

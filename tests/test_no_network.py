@@ -37,12 +37,23 @@ def test_a_swallowed_network_attempt_fails_the_test(pytester: pytest.Pytester, m
             except Exception:
                 pass
 
+        def test_swallowed_fetch_errors():
+            from pathlib import Path
+
+            from codegen.fetch_errors import download, load_pin
+
+            try:
+                download(load_pin(), Path("unused"))
+            except Exception:
+                pass
+
         def test_offline():
             assert True
         """
     )
     result = pytester.runpytest_subprocess("-p", "no:cacheprovider")
-    result.assert_outcomes(passed=3, errors=2)
+    result.assert_outcomes(passed=4, errors=3)
     result.stdout.fnmatch_lines(["*the test tried to reach the network: POST getMe*"])
     result.stdout.fnmatch_lines(["*the test tried to reach the network: urlopen core.telegram.org*"])
+    result.stdout.fnmatch_lines(["*the test tried to reach the network: urlopen raw.githubusercontent.com*"])
     result.stdout.no_fnmatch_line("*AAH-secret-token*")

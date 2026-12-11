@@ -6196,3 +6196,58 @@ sdist leaves out `docs/` already (DEC-141).
 README's pages); a hand-written page under `docs/site/` (derived, DEC-139); a footer partial in `docs/overrides/`
 (`copyright` is the theme's own place for this line, and each language config can translate it); a link to an
 external Impressum on riadov.systems (a visitor should not need another site, and the details are short).
+
+## DEC-156. The error catalogue's sources: Client.cpp and td's `td/telegram` sources, one pin, fetched by hand — `active`
+
+Stage 11 (the maintainer, 2026-12-10/11): every error text the Bot API server can send gets a named class and a
+hand-written hint. This entry fixes where the texts come from; the extraction rules, the naming and the hints are
+the next items' entries. Extends DEC-020 / DEC-127, whose patterns were checked by hand against the same sources.
+
+**The sources.** tdlib/telegram-bot-api `telegram-bot-api/Client.cpp` (its own texts, `fail_query(…)` and
+`Status::Error(…)`, and `fail_query_with_error`, which maps td's codes to 400 / 403 and adds the `Bad Request: ` /
+`Forbidden: ` prefix, DEC-127) and every `td/telegram/*.cpp` and `td/telegram/files/*.cpp` of tdlib/td
+(`Status::Error(…)`, `promise.set_error(…)`, renamed MTProto codes, the UPPER_CASE MTProto codes compared against).
+`files/` is taken beside the backlog's `td/telegram/*.cpp` because it holds the `file_id` and upload errors
+("Invalid file identifier", "Wrong remote file identifier specified: …"); the other subdirectories, `net/` (the MTProto
+transport) and `logevent/` (the local database), hold no answer a bot method gets.
+The td commit is the one the telegram-bot-api commit's `td` submodule points to, so **one pin covers both**: the
+server built from that commit runs exactly that td.
+
+**The pin: `spec/error_sources.json`.** `{repository, commit, submodules: {td: {repository, commit}}, files}`;
+`files` maps each path, relative to a checkout of telegram-bot-api with its submodule (`telegram-bot-api/Client.cpp`,
+`td/td/telegram/MessagesManager.cpp`), to its SHA-256; sorted keys, two-space JSON, LF. At 10.5: telegram-bot-api
+`5df614c` ("Update version to 10.5."), td `f10611e`, 367 files (Client.cpp, 344 + 22 td files, about 14 MB).
+
+**The fetcher: `codegen/fetch_errors.py`**, like `fetch_docs.py` (DEC-005): stdlib `urllib`, `https` to
+`raw.githubusercontent.com` / `api.github.com` only, no token, run by hand (and by the daily job, a later item), never
+by `python -m codegen` and never in tests (the `no_network` guard refuses it; tests pass a fake opener). `python -m
+codegen.fetch_errors` downloads the pinned files into `build/error_sources/` (ignored by git, the checkout layout),
+keeps a file already there with the pinned digest, and fails naming the file on a mismatch without writing it; `--pin
+COMMIT` (a full hash only, no branch names: the pin says exactly what was read) asks the GitHub REST API for the
+submodule commit (`contents/td?ref=`) and lists `td/telegram` and `files/` by walking the git tree one level at a time
+(five small unauthenticated calls, far under the limit of 60 an hour; a `truncated` listing fails), then downloads and
+hashes every file and rewrites the pin. The sources are never committed (about 14 MB of another project's code); the pin
+and, from the next item, the extracted `spec/bot_api_errors.json` are. Tests read trimmed excerpts under
+`tests/fixtures/error_sources/` (the same layout, the license header kept, each excerpt marked with its line range at
+the pinned commit): `fail_query_with_error` and the DEC-127 source texts, for this item's fetch tests and the
+extractor's table tests.
+
+**The measured size (raw scan of the pinned sources, before the next item's inclusion rules).** 2245 distinct
+literal texts in 163 files: Client.cpp 240 (about 110 of them request parsing: "Can't parse … JSON object",
+"… is empty", "… must be …"), MessagesManager 279, LinkManager 105, GroupCallManager 86, ChatManager 85,
+MessageContent 82, DialogParticipantManager 74, StickersManager 69, NotificationManager 68, DialogManager 66,
+UserManager 65, FileManager 60, StoryManager 53, MessageQueryManager 52, …; plus 123 UPPER_CASE MTProto codes
+compared against. About 735 are only in files a bot never reaches (authorization, secret chats, calls, group calls,
+notifications, language packs, passport storage, chat folders, TON wallet, quick replies, internal links, …), which
+leaves about 1510 in the bot's files; by area (file, then words of the text): chats and members 368, messages 288,
+media and files 258, business/gifts/stories 134, inline/callbacks/web apps 126, stickers 107, payments 87, the rest
+83, forum topics 59.
+The mixed files (MessagesManager, ChatManager, UserManager, …) also hold user-only paths, so the catalogue will be
+smaller, roughly 800–1000 texts. **The hint batches are re-split** in BACKLOG by these upper bounds so that none
+should pass about 60 hints, and a batch for Client.cpp's request-parsing texts is added; when the extraction item
+writes the real counts, a batch under about 30 may be merged with its neighbour without a new DEC.
+
+**Rejected.** Committing the sources (size, another project's code in the repository, a diff nobody reviews); a git
+clone with submodules (needs git and a few hundred MB for 367 files); every td file, `.h` included (no error texts sent
+to a bot); scraping github.com's HTML for the submodule commit (the REST API answer is stable JSON); a token (not
+needed for five calls a day, and one more secret in CI); a branch name in the pin (moves without a diff).

@@ -19,8 +19,11 @@ Current work queue: [BACKLOG.md](BACKLOG.md).
 spec/
   bot_api.json        pinned Bot API spec (version + release date inside), produced by codegen/parser
   overrides.yaml      human edits: shortcuts, enums, constraints, examples, error names
-codegen/              fetch_docs.py records the docs page; parser.py (with html_tree.py) → bot_api.json, its
-                      schema in spec.py; generator.py (with overrides.py, type_expr.py) → src/tgforge/_generated/;
+  error_sources.json  the pinned Bot API server sources of the error catalogue (DEC-156)
+codegen/              fetch_docs.py records the docs page; fetch_errors.py downloads the pinned server
+                      sources of the error catalogue into build/error_sources/ (DEC-156); parser.py (with
+                      html_tree.py) → bot_api.json, its schema in spec.py; generator.py (with overrides.py,
+                      type_expr.py) → src/tgforge/_generated/;
                       docs.py → generated blocks of the README and the guide; llms.py → llms.txt /
                       llms-full.txt (DEC-118, DEC-120); site.py → docs/site/ (DEC-139); rest.py docstrings →
                       Markdown for both; changelog.py: the spec diff, CHANGELOG.md sections, notes and the release

@@ -177,9 +177,9 @@ def run_pyright(*paths: Path) -> subprocess.CompletedProcess[str]:
 @pytest.fixture(autouse=True)
 def no_network(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[str]]:
     """Tests never touch the network: a request sent by a real ``httpx`` transport (a bot made without
-    ``transport=`` / ``client=``) or by ``urllib.request.urlopen`` (``codegen.fetch_docs``) raises, and the test fails
-    after it even when the code caught that error (the auto-answer of DEC-087 logs it, polling retries it). Only the
-    method name (or the host) is kept: the URL holds the token."""
+    ``transport=`` / ``client=``) or by ``urllib.request.urlopen`` (``codegen.fetch_docs``, ``codegen.fetch_errors``)
+    raises, and the test fails after it even when the code caught that error (the auto-answer of DEC-087 logs it,
+    polling retries it). Only the method name (or the host) is kept: the URL holds the token."""
     attempts: list[str] = []
 
     def refuse(self: Any, request: httpx.Request) -> httpx.Response:
