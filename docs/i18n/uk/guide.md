@@ -1,4 +1,4 @@
-<!-- source: guide.md sha256:33835aa608ba770918677ac73362c421f7c2ec081b68134df6724f42139d10a3 -->
+<!-- source: guide.md sha256:9952cdce912cf97b5d2f7fc55f10d200dd8bb2532c229ea4b8021f82b87407ee -->
 
 # Як писати Telegram-ботів із tgforge { #writing-telegram-bots-with-tgforge }
 
@@ -14,8 +14,12 @@
   параметри; для кожного бота оберіть один із них.
 - **Імена — з Bot API, у snake_case.** `sendMessage` → `bot.send_message`, параметри точно як у
   [документації Bot API](https://core.telegram.org/bots/api); перейменовано лише те, що конфліктує з Python (`from` →
-  `from_user`). Обов'язкові параметри йдуть першими й можуть бути позиційними, а решта передаються лише за іменем:
-  `bot.send_message("Hi", chat_id=42)`.
+  `from_user`). Спершу
+  йде адресат, потім вміст, обидва позиційні; усе інше — лише за іменем:
+  `bot.send_message(42, "Hi", disable_notification=True)`, `bot.ban_chat_member(chat_id, user_id)`. Метод з
+  `inline_message_id` має вміст першим: `bot.edit_message_text("New", chat_id, message_id)` або
+  `bot.edit_message_text("New", inline_message_id=id)`; відповідь теж позиційна:
+  `bot.answer_callback_query(callback_query.id, "Done")`.
 - **Отримані об'єкти — це звичайні типізовані дані.** `Message`, `CallbackQuery` та інші мають поля, але не методи.
   Щоб щось зробити з таким об'єктом, викличте бота: **метод-скорочення** приймає отриманий об'єкт і бере з нього
   ідентифікатор чату, повідомлення чи запиту (`bot.reply_to(message, "Hi")`,
@@ -419,8 +423,9 @@ def test_downloaded_file() -> None:
 - Жодних ідіом aiogram чи pyTelegramBotAPI: ні `Dispatcher`, ні `@dp.message(...)`, ні `@bot.message_handler(...)`,
   ні фільтрів `F` (`F.text == "hi"`), ні об'єктів-фільтрів, ні імпорту `types.Message` з інших бібліотек. Фільтри — це
   іменовані аргументи (`text="hi"`); усе інше — `func=`.
-- Жодного позиційного `chat_id` на першому місці: `bot.send_message(chat_id, text)` — це порядок іншої бібліотеки, а
-  тут — `bot.send_message(text, chat_id=chat_id)`. Якщо не певні щодо сигнатури — `python -m tgforge doc <name>`.
+- Жодного вмісту першим і жодних необов'язкових параметрів за позицією: `bot.send_message(text, chat_id=chat_id)` —
+  помилка; спершу йде адресат, `bot.send_message(chat_id, text)`, а решта — за іменем. Якщо не певні щодо сигнатури —
+  `python -m tgforge doc <name>`.
 - Жодного camelCase (`bot.sendMessage`, `message.from`): лише snake_case, `message.from_user`.
 - Жодних коротких імен: не `ctx`, `msg`, `cb`, `query` для параметрів чи змінних, а `message`, `callback_query`,
   `inline_query`, `update`, `error`, `context`.

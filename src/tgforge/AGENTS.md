@@ -10,8 +10,12 @@ generated from the installed code; the code blocks are run by tgforge's own test
 - **One `bot` object.** `Bot` is sync: handlers are plain `def` and run in worker threads. `AsyncBot` is async: handlers
   are `async def` and every call is awaited. Both have the same names and parameters; pick one per bot.
 - **Names are the Bot API's, in snake_case.** `sendMessage` → `bot.send_message`, parameters exactly as in the
-  [Bot API docs](https://core.telegram.org/bots/api); only Python clashes are renamed (`from` → `from_user`). Required
-  parameters come first and may be positional, everything else is keyword-only: `bot.send_message("Hi", chat_id=42)`.
+  [Bot API docs](https://core.telegram.org/bots/api); only Python clashes are renamed (`from` → `from_user`). The
+  target comes first, then the content, both positional; everything else is keyword-only:
+  `bot.send_message(42, "Hi", disable_notification=True)`, `bot.ban_chat_member(chat_id, user_id)`. A method that
+  takes an `inline_message_id` has the content first: `bot.edit_message_text("New", chat_id, message_id)` or
+  `bot.edit_message_text("New", inline_message_id=id)`; an answer is positional too:
+  `bot.answer_callback_query(callback_query.id, "Done")`.
 - **Received objects are plain typed data.** `Message`, `CallbackQuery` and the rest have fields, no methods. To act
   on one, call the bot: a **shortcut** takes the received object and reads the chat, message or query id from it
   (`bot.reply_to(message, "Hi")`, `bot.answer_callback(callback_query, text="Done")`, `bot.edit_text(message, text=…)`).
@@ -530,8 +534,9 @@ def test_downloaded_file() -> None:
 - No aiogram or pyTelegramBotAPI idioms: no `Dispatcher`, `@dp.message(...)`, `@bot.message_handler(...)`, `F`
   filters (`F.text == "hi"`), filter objects or `types.Message` imports from other libraries. Filters are keyword
   arguments (`text="hi"`); anything else is `func=`.
-- No positional `chat_id` first: `bot.send_message(chat_id, text)` is another library's order; here it is
-  `bot.send_message(text, chat_id=chat_id)`. Not sure of a signature: `python -m tgforge doc <name>`.
+- No content first, no optional parameters by position: `bot.send_message(text, chat_id=chat_id)` is an error; the
+  target comes first, `bot.send_message(chat_id, text)`, and the rest is by keyword. Not sure of a signature:
+  `python -m tgforge doc <name>`.
 - No camelCase (`bot.sendMessage`, `message.from`): snake_case, `message.from_user`.
 - No short names: not `ctx`, `msg`, `cb`, `query` as parameters or variables, but `message`, `callback_query`,
   `inline_query`, `update`, `error`, `context`.

@@ -1,4 +1,4 @@
-<!-- source: handling-updates.md sha256:e85b521eabcb6a2a547474f16baafe16dfe6397d1a244684eb305b7d32a5012b -->
+<!-- source: handling-updates.md sha256:bb20935d4ee84d09ce22af633a6d2409879c701959a1392670ba50b2749da227 -->
 
 # Obsługa aktualizacji { #handling-updates }
 
@@ -49,7 +49,7 @@ aktualizacja.
 Metody-skróty takie jak `bot.reply_to(message, …)` powyżej to metody bota, które przyjmują otrzymany obiekt i odczytują
 z niego id czatu, wiadomości lub zapytania, więc przekazujesz tylko to, co chcesz powiedzieć. Mają te same nazwy w `Bot`
 i `AsyncBot` i wywołują jedną wygenerowaną metodę (`reply_to` → `send_message`), więc pozostałe parametry tej metody
-są dostępne, a opcjonalne z nich są przekazywane tylko po nazwie. Wszystkie skróty:
+są dostępne: treść, która została do powiedzenia, jest pozycyjna (`bot.reply_to(message, "Hi")`), reszta tylko po nazwie. Wszystkie skróty:
 
 <!-- generated: shortcuts -->
 <!-- /generated -->

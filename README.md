@@ -145,7 +145,7 @@ Each decorator accepts only the filters that make sense for its kind (the table 
 Shortcuts such as `bot.reply_to(message, …)` above are methods of the bot that take a received object and read the
 chat, message or query id from it, so you pass only what you want to say. They have the same names on `Bot` and
 `AsyncBot` and call one generated method (`reply_to` → `send_message`), so the remaining parameters of that method are
-there, and the optional ones are keyword-only. All of them:
+there: the content it has left to say is positional (`bot.reply_to(message, "Hi")`), the rest keyword-only. All of them:
 
 <!-- generated: shortcuts -->
 

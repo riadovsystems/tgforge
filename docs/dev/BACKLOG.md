@@ -1376,13 +1376,15 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     method → the check naming it), `tests/test_i18n.py`, `python -m codegen` without diff and the strict site build.
     Done (DEC-174): the keyword-only rest required first; generated examples pass the positional part bare; a
     `positional` output and "positional order" check of the update job.
-  - [ ] Argument order, 3 — the words (tgforge, DEC-161): every sentence that states the old rule rewritten: the guide
+  - [x] Argument order, 3 — the words (tgforge, DEC-161): every sentence that states the old rule rewritten: the guide
     (`src/tgforge/AGENTS.md`: calling the API, shortcuts, "What not to do"), the README / site page "Calling the API"
     and the shortcuts section, the repository `AGENTS.md`, docstrings and hand-written summaries (`codegen/llms.py`,
     `tgforge.__main__`) found by a grep for "keyword-only", "required parameters", "required first" and "DEC-051"; the
     translations uk / ru / pl translated by hand with their fingerprints (DEC-142, DEC-153). Verified by the grep's
     result in the report (nothing left outside `docs/dev/DECISIONS.md` and the changelog), `tests/test_guide.py`,
     `tests/test_readme.py`, `tests/test_i18n.py`, `python -m codegen` without diff and the strict site build.
+    Done: the guide's mental model and "What not to do", the README shortcuts sentence, uk / ru / pl by hand with
+    fingerprints; the grep for the old rule finds nothing else outside `docs/dev/DECISIONS.md` and the changelog.
   - [ ] Audit: README stale lines and the version (tgforge): "Versioning" (README:934, "Once the generated API lands")
     rewritten for the present; the status note explains the version beside "alpha": `X.Y` is the Bot API version
     (10.5.0 is Bot API 10.5, not a mature 10th release), `Z` tgforge's releases for it, and alpha means the

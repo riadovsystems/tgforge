@@ -1,4 +1,4 @@
-<!-- source: guide.md sha256:33835aa608ba770918677ac73362c421f7c2ec081b68134df6724f42139d10a3 -->
+<!-- source: guide.md sha256:9952cdce912cf97b5d2f7fc55f10d200dd8bb2532c229ea4b8021f82b87407ee -->
 
 # Pisanie botów Telegrama z tgforge { #writing-telegram-bots-with-tgforge }
 
@@ -14,8 +14,12 @@ w projekcie bota (tak jak jest dostarczony, w UTF-8; `>` powłoki może zmienić
   wybierz jeden na bota.
 - **Nazwy pochodzą z Bot API, w snake_case.** `sendMessage` → `bot.send_message`, parametry dokładnie jak w
   [dokumentacji Bot API](https://core.telegram.org/bots/api); zmienione są tylko nazwy kolidujące z Pythonem (`from` →
-  `from_user`). Parametry wymagane są pierwsze i mogą być pozycyjne, wszystkie pozostałe są przekazywane tylko po
-  nazwie: `bot.send_message("Hi", chat_id=42)`.
+  `from_user`). Pierwszy
+  jest adresat, potem treść, oba pozycyjnie; wszystko inne jest przekazywane tylko po nazwie:
+  `bot.send_message(42, "Hi", disable_notification=True)`, `bot.ban_chat_member(chat_id, user_id)`. Metoda z
+  `inline_message_id` ma treść na pierwszym miejscu: `bot.edit_message_text("New", chat_id, message_id)` lub
+  `bot.edit_message_text("New", inline_message_id=id)`; odpowiedź też jest pozycyjna:
+  `bot.answer_callback_query(callback_query.id, "Done")`.
 - **Odebrane obiekty to zwykłe dane z typami.** `Message`, `CallbackQuery` i pozostałe mają pola, bez metod. Aby coś
   z jednym z nich zrobić, wywołujesz bota: **metoda-skrót** przyjmuje odebrany obiekt i odczytuje z niego czat,
   wiadomość albo id zapytania (`bot.reply_to(message, "Hi")`, `bot.answer_callback(callback_query, text="Done")`,
@@ -417,8 +421,9 @@ def test_downloaded_file() -> None:
 - Żadnych idiomów aiogram ani pyTelegramBotAPI: żadnego `Dispatcher`, `@dp.message(...)`, `@bot.message_handler(...)`,
   filtrów `F` (`F.text == "hi"`), obiektów filtrów ani importów `types.Message` z innych bibliotek. Filtry to argumenty
   nazwane (`text="hi"`); wszystko inne to `func=`.
-- Żadnego pozycyjnego `chat_id` na początku: `bot.send_message(chat_id, text)` to kolejność innej biblioteki; tutaj
-  jest `bot.send_message(text, chat_id=chat_id)`. Niepewna sygnatura: `python -m tgforge doc <name>`.
+- Żadnej treści na pierwszym miejscu i żadnych opcjonalnych parametrów pozycyjnie: `bot.send_message(text,
+  chat_id=chat_id)` to błąd; pierwszy jest adresat, `bot.send_message(chat_id, text)`, a reszta po nazwie. Niepewna
+  sygnatura: `python -m tgforge doc <name>`.
 - Żadnego camelCase (`bot.sendMessage`, `message.from`): snake_case, `message.from_user`.
 - Żadnych krótkich nazw: nie `ctx`, `msg`, `cb`, `query` jako parametry czy zmienne, tylko `message`, `callback_query`,
   `inline_query`, `update`, `error`, `context`.

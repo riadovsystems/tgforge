@@ -72,7 +72,7 @@ aktualizacja.
 Metody-skróty takie jak `bot.reply_to(message, …)` powyżej to metody bota, które przyjmują otrzymany obiekt i odczytują
 z niego id czatu, wiadomości lub zapytania, więc przekazujesz tylko to, co chcesz powiedzieć. Mają te same nazwy w `Bot`
 i `AsyncBot` i wywołują jedną wygenerowaną metodę (`reply_to` → `send_message`), więc pozostałe parametry tej metody
-są dostępne, a opcjonalne z nich są przekazywane tylko po nazwie. Wszystkie skróty:
+są dostępne: treść, która została do powiedzenia, jest pozycyjna (`bot.reply_to(message, "Hi")`), reszta tylko po nazwie. Wszystkie skróty:
 
 | Shortcut | Calls | Takes | What it does |
 |---|---|---|---|
