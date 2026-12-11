@@ -1002,6 +1002,8 @@ one that works in a plain script, and `Async*` is the usual prefix for the async
 `close_client()` on `Bot` (two names for one action); `close_client()` plus an `aclose()` alias (two names again);
 renaming only the bots and keeping `Methods` async (the mixin name would mean the opposite of the bot name).
 
+→ The runtime of both bots from one async source, the sync one generated: DEC-162.
+
 ## DEC-032. The token never leaks: a filter on the HTTP libraries' loggers, redacted `request` on errors — `active`
 
 Maintainer request. Extends DEC-023 (which left the `request` of chained `httpx` errors out) to logs.
@@ -1142,6 +1144,7 @@ received it (set by the dispatcher, missing on hand-built objects), and the retu
 
 → Optional parameters stay keyword-only everywhere, shortcuts included: DEC-051.
 → Read-only properties computed from a type's own fields are allowed (`Message.start_payload`, DEC-090).
+→ The parameters after the object (the content part positional): DEC-161.
 
 ## DEC-035. `shortcuts` in `overrides.yaml`: schema, fill grammar, spec checks, name rule — `active`
 
@@ -1643,7 +1646,7 @@ nothing later and nothing now beyond one tested matcher each.
 
 → Captions, `str` pattern flags and the decorators that take them are settled in DEC-055.
 
-## DEC-051. Optional parameters are keyword-only everywhere, shortcuts included — `active`
+## DEC-051. Optional parameters are keyword-only everywhere, shortcuts included — `replaced by DEC-161`
 
 Maintainer decision (2026-12-07). Confirms ROADMAP "API rules" 2 and DEC-034, and closes the exception DEC-034 left
 open.
@@ -1659,6 +1662,8 @@ cannot.
 **Rejected.** All optional parameters positional (shifts on upgrade); the main argument of a shortcut positional
 (the same risk for one argument, and two spellings of the rule); a fixed order of our own, to make positional calls
 safe (it would mean appending new parameters forever and diverging from the docs).
+
+→ Superseded by DEC-161 (2026-12-11): the address part, then the content part, by names; the rest keyword-only.
 
 ## DEC-052. Dispatch core: `_generated/handlers.py`, a registry in `tgforge.dispatcher`, `func=` kinds — `active`
 
@@ -4251,6 +4256,8 @@ site (stage 9), which publishes the same files. Not in the wheel (the guide and 
 → Size (first version, Bot API 10.5): `llms-full.txt` is ~396 KB (~11,900 lines: the guide ~34 KB, the README ~50 KB,
 the reference ~310 KB, most of it the 426 types with their fields), `llms.txt` ~8 KB. Format details: DEC-134.
 → The docs site publishes both files at its root, and the GitHub links of `llms.txt` move to the site: DEC-139.
+→ `llms.txt` becomes a table of contents of per-topic files under `llms/`, `llms-full.txt` their concatenation:
+DEC-163.
 
 ## DEC-119. A usage example for every method and shortcut: generated, overridden for common ones — `active`
 
@@ -4326,6 +4333,7 @@ thing to remember (documented in the root `AGENTS.md` and ROADMAP).
 a mention test (lists drift in wording and defaults); a separate docs tool (a second entry point to keep in sync).
 
 → The steps, the marker syntax, the block names and their sources are fixed in DEC-122.
+→ The generated sync runtime `src/tgforge/_sync/` (from `src/tgforge/_async/`): DEC-162.
 
 ## DEC-121. The DEC-081 name check: bare names and handler parameters, not Bot API fields — `active`
 
@@ -5345,6 +5353,8 @@ to `SITE_URL` with the next item.
 stage 10 update PR would not show it; DEC-120 commits every derived file); a page per name (~800 files for what an
 anchor gives).
 
+→ The README's reference sections become hand-written pages of `docs/pages/`, the README a front page: DEC-163.
+
 ## DEC-140. Links move to the site: one `SITE_URL`, hand-written names link their reference entry, `llms.txt` the pages — `active`
 
 Stage 9 item "Links move to the site", from DEC-130, DEC-134, DEC-137 and DEC-139.
@@ -6244,6 +6254,8 @@ README's pages); a hand-written page under `docs/site/` (derived, DEC-139); a fo
 (`copyright` is the theme's own place for this line, and each language config can translate it); a link to an
 external Impressum on riadov.systems (a visitor should not need another site, and the details are short).
 
+→ The privacy notice becomes a page of its own, `docs/pages/privacy.md`, linked from the footer: DEC-164.
+
 ## DEC-156. The error catalogue's sources: Client.cpp and td's `td/telegram` sources, one pin, fetched by hand — `active`
 
 → What is read from the sources, what is left out and the real counts: DEC-157.
@@ -6493,3 +6505,191 @@ Verified by loopback tests on both servers (`tests/test_run_webhook.py`): a seco
 cap closed while one from `127.0.0.2` is served (driven through `Slots` without a socket where `127.0.0.2` cannot be
 used), a head sent byte by byte dropped at the head deadline, a quick head with a slow body still answered 200, the
 warning once for three refusals; and `client_key` / `Slots` table tests.
+
+## DEC-161. Argument order: the target first, then the content, the rest keyword-only; by names, not required flags — `active`
+
+Maintainer decision (2026-12-11), from the external audit of 2026-12-11 ("`send_message(text, chat_id=...)` goes against
+the habit of models and of other libraries; the order depends on what Telegram marks required, so it can change with a
+new Bot API version"). Replaces DEC-051 and ROADMAP "API rules" 2 ("required parameters first"); amends DEC-034 (the
+parameters of a shortcut after its object). Bot API 10.5 made `sendMessage.chat_id` optional (an ephemeral reply to a
+callback query has no `chat_id`), which turned `bot.send_message(chat_id, text)` into `bot.send_message(text,
+chat_id=...)`: exactly the drift the old rule allowed.
+
+**Rule.** Every generated Bot API method takes, positionally and in this order, its *address part*, then its *content
+part*; every other parameter is keyword-only (after `*`). Which parameter belongs to which part is decided by its name
+and the method's name, never by Telegram's `required` flag, so a flag change never moves an argument; the target comes
+first as in pyTelegramBotAPI and python-telegram-bot (`bot.send_message(chat_id, text)`, `bot.ban_chat_member(chat_id,
+user_id)`).
+- *Address part*: the parameters named `chat_id`, `from_chat_id`, `user_id`, `receiver_user_id`, `message_id`,
+  `message_ids`, `ephemeral_message_id`, and any name ending in `_query_id` (`callback_query_id`, `inline_query_id`,
+  `shipping_query_id`, `pre_checkout_query_id`, `web_app_query_id`, …), in the method's spec order
+  (`forward_message(chat_id, from_chat_id, message_id)`, `edit_ephemeral_message_text(chat_id, receiver_user_id,
+  ephemeral_message_id, text)`); also `message_thread_id` in the forum-topic methods (names containing `ForumTopic`),
+  and `business_connection_id` in a method that has neither `chat_id` nor `user_id` (the business-account methods,
+  `post_story`, `transfer_gift`, …). `inline_message_id` is never positional: it is the alternative to `chat_id` +
+  `message_id`, given by keyword (`bot.edit_message_text(inline_message_id=..., text="...")`).
+- *Content part*: the parameter named by the method name's trailing words, longest match first (`sendPhoto` → `photo`,
+  `sendVideoNote` → `video_note`, `sendRichMessage` → `rich_message`, `editMessageCaption` → `caption`,
+  `editMessageReplyMarkup` → `reply_markup`, `setChatTitle` → `title`, `setMyCommands` → `commands`, `sendChatAction` →
+  `action`); for a method ending in `Message` or `Text` with no such parameter, `text` (`sendMessage`,
+  `editMessageText`, `editEphemeralMessageText`). None otherwise.
+- *Exceptions*: `positional:` in `spec/overrides.yaml`, method → the full ordered list of positional names (for instance
+  `sendLocation: [chat_id, latitude, longitude]`, `sendPoll: [chat_id, question, options]`, `sendMessageDraft: [chat_id,
+  draft_id, text]`). The generator checks every name exists, no name twice, and that an override differs from what the
+  rule gives (a redundant one fails, so the table stays the list of real exceptions). The implementing item goes through
+  all 194 methods and adds an override wherever the rule's result reads badly; the whole computed table is pinned by a
+  test, so every later change to it is a reviewed diff.
+
+**Types and defaults.** A positional parameter the spec marks optional is typed `X | None`; it has the default `None`
+only when every positional parameter after it has one too, otherwise it has no default (it must be passed, `None`
+allowed). So `bot.send_message(123, "hi")` type checks, the ephemeral reply is `bot.send_message(None, "hi",
+ephemeral_message_parameters=...)` (or all by keyword), `bot.edit_message_text(chat_id, message_id, "new")`
+and `bot.edit_message_text(inline_message_id=..., text="new")` both work (all three positional parameters of an edit are
+optional, so all have defaults). A keyword-only parameter has no default when required, `= None` otherwise. No extra
+overloads for the alternatives: one signature per method, plus the existing `split=` overloads (DEC-088), which repeat
+the same positional part. Rejected: overloads per alternative address (`(chat_id, text)` / `(*, text,
+ephemeral_message_parameters)`): they double the `split=` overloads and give an agent several signatures to choose from
+for one call.
+
+**Shortcuts** (amends DEC-034, DEC-051). The object stays first and positional-only and replaces the address part it
+fills; then the underlying method's content part not filled by the object, positional; the rest keyword-only
+(`bot.reply_to(message, "text")`, `bot.edit_text(message, "new")`, `bot.answer_callback(callback_query, text="Done")`:
+`answerCallbackQuery` has no content part).
+
+**Upgrades.** Telegram's new optional parameters, inserted anywhere, never become positional unless named as above, so
+DEC-051's reason (an inserted parameter shifting a positional call) still holds. A new parameter with an address or
+content name in an existing method would move positions: `codegen.update` (the daily job, DEC-146) compares the computed
+positional lists of the old and new spec and fails the run's check naming the method, so the maintainer pins the old
+list with an override in the update PR; a new method gets its list from the rule (and an override if it reads badly).
+
+**No transition.** tgforge is alpha and the maintainer is its only user: the old order breaks without a
+`DeprecationWarning` or a shim, an exception to DEC-002's deprecation period for this one change, marked by one line
+under `## Unreleased` of `CHANGELOG.md` (a breaking change: positional calls written for 10.5.0 bind to other
+parameters). `bot.call(...)` (keywords only) is unaffected.
+
+**Rejected.** Keeping DEC-051 (models and people write `send_message(chat_id, text)` first, and the order changed with
+Bot API 10.5 already); required flags as the source of the order (the drift above); a hand-written positional list for
+every method (194 entries kept by hand for what a name rule gets right in most cases); only `chat_id` moved first (the
+edit, member and answer methods would keep the old inconsistency).
+
+## DEC-162. Sync and async from one source: sans-IO helpers, the async runtime hand-written, the sync one generated — `active`
+
+Maintainer decision (2026-12-11), from the external audit ("~1000+ lines exist in two near-identical sync / async
+copies; every fix must be made twice"; `dispatcher.py` 2610 lines, `bot.py` 2029). Amends DEC-031 (one API on both bots,
+still true) and DEC-120 (a new derived directory). Done in stage 11, before release 10.5.1; behaviour does not change,
+and the existing tests that run on both `Bot` and `AsyncBot` are the safety net.
+
+**Step 1: sans-IO.** Every piece of runtime logic that does no I/O (no socket, no HTTP call, no sleep or wait, no thread
+or task) moves into shared private modules under `src/tgforge/_core/`, written once and used by both flavours: building
+a request and its attachments, the timeouts, decoding the envelope and the result, the retry decision (a pure function
+from the answer and the attempt to "result / retry after N s / raise"), the rate limiter's bookkeeping (when the next
+request may go, not the wait), the polling offset, backoff and batch handling, the handler registry and the registration
+checks, filter evaluation where it is synchronous, context building, album grouping, the update-id window, and the HTTP
+head parsing and answers of the webhook and health servers. Each flavour keeps only the calls that wait.
+
+**Step 2: one async source.** The remaining runtime (request and retry, downloads, broadcast, the dispatch chain, the
+polling loop, workers, the webhook and health servers, shutdown, state handles and sessions, the mock bots' cores) is
+hand-written only as async code under `src/tgforge/_async/`, and its sync version under `src/tgforge/_sync/` is
+generated from it: async → sync is the reliable direction (removing `async` / `await` is mechanical, adding them is
+not). The few primitives that genuinely differ (an event, a lock, a stoppable sleep, starting a worker, a listening
+socket and a connection's reader / writer, running a blocking call) are a pair of small hand-written modules with the
+same names, `src/tgforge/_io/aio.py` (over `asyncio`) and `src/tgforge/_io/sync.py` (over `threading`, `socket`,
+`socketserver`), the pattern httpcore uses; the rewriter maps the one to the other. A test checks the two export the
+same names with the same signatures (minus `async`). These two are the only parallel hand-written runtime code. The
+public classes stay where users import them (`tgforge.Bot`, `tgforge.AsyncBot`, `tgforge.testing`), assembled from
+`_sync` / `_async` and the generated mixins.
+
+**The rewriter: our own, `codegen/unasync.py`.** A `tokenize`-based rewriter of the standard library (comments and
+layout kept): it drops `async` before `def` / `with` / `for` and every `await`, renames by one table (`AsyncBot` →
+`Bot`, `AsyncDispatcher` → `SyncDispatcher`, `AsyncMockBot` → `MockBot`, `__aenter__` → `__enter__`, `__aexit__` →
+`__exit__`, `__aiter__` → `__iter__`, `__anext__` → `__next__`, `StopAsyncIteration` → `StopIteration`, `AsyncIterator`
+→ `Iterator`, `tgforge._io.aio` → `tgforge._io.sync`, `tgforge._async` → `tgforge._sync`, …) and fails on any `asyncio`
+name left in the output, so a missing table entry is loud. Each output file starts with a line saying it is generated
+from `src/tgforge/_async/<file>` by `python -m codegen` and must not be edited; the output is then formatted by `ruff
+format` (ruff pinned to one version in `pyproject.toml`, so the bytes are the same everywhere). One entry in `STEPS`,
+before the docs steps (they import the package). The files are derived (DEC-120): never edited by hand, the CI diff
+check covers them, pyright strict covers them (`src` is strict). Rejected: the `unasync` package (the same token
+approach, but a new dependency for about a hundred lines whose real content is our own rename table); an `ast` rewriter
+(`ast.unparse` drops comments and changes the layout); generating async from sync (adding `await` needs to know which
+calls are coroutines); keeping two hand-written copies (the audit's finding).
+
+**Modules.** `dispatcher.py` and `bot.py` are split along the same lines into cohesive modules (the registry and checks,
+the dispatch chain, albums, polling, workers, webhook, the request core, the rate limiter, downloads, broadcasts), none
+of them a catch-all; the private names tests import are updated with them. The repository's `AGENTS.md` says where the
+runtime lives and that `_sync/` is generated.
+
+**Order.** Sans-IO first (each step leaves both flavours hand-written and the suite green), then the rewriter on a small
+module as its proof, then the runtime module by module from the leaves up (state, request core, dispatch chain, polling
+and workers, the servers), then the split's last pieces and the docs. Each item leaves the suite green on both bots with
+no test changed in what it asserts.
+
+## DEC-163. Docs size: a short README, the reference on site pages, `llms.txt` a table of contents of per-topic files — `active`
+
+Maintainer decision (2026-12-11), from the external audit ("the README at 940 lines has become a reference; no install
+section and no complete bot in 10 lines; `TOKEN` never defined; `run_polling()` first at line ~410"; "`llms-full.txt` is
+~100k tokens, with nothing between it and the short index"). Amends DEC-118 / DEC-134 (the llms files), DEC-139 /
+DEC-142 (where the site's README pages come from) and DEC-155 (hand-written site pages); replaces the planned
+`llms-medium.txt` of the stage 11 audit item "a middle llms file".
+
+**The README** (also the PyPI page) becomes a front page: the title and one-paragraph intro, the status note (alpha, and
+what `X.Y.Z` means, from the item "README stale lines and the version"), **Install** (`pip install tgforge`, Python
+3.11+, the `redis` extra), **A complete bot**: one runnable file of about 10 lines (`import os`, `TOKEN =
+os.environ["BOT_TOKEN"]`, `bot = Bot(TOKEN)`, one handler, `bot.run_polling()`) and how to run it, then a short "What's
+in it" list and the links: the site's pages, the guide, `llms.txt`, examples, the changelog. Its links are absolute site
+URLs (PyPI renders it out of the repository). "Why" stays as a few lines of the intro if it fits.
+
+**The reference sections move to site pages.** Every other `##` section of today's README (Calling the API, Handling
+updates, Conveniences, Testing, For AI agents, Package layout, Versioning) becomes a hand-written page
+`docs/pages/<page>.md` (DEC-155's mechanism), under the same file name, so every site URL stays; its generated blocks
+(DEC-122) move with it (the block's target file in `codegen/docs.py`), and its translations `docs/i18n/<lang>/<page>`
+keep their text and take the new source in their fingerprint line (`--source <page>.md`). The README's own page
+(`index.md`) and its translations are rewritten for the new front page. `tests/test_readme.py` runs the code of the
+README and of every page (DEC-066 unchanged in substance), and the mention test of DEC-120 (every bot option and filter
+in the docs) reads the pages too.
+
+**`llms.txt` becomes a table of contents** of small per-topic files, so a model reads only what it needs:
+`llms/<topic>.md` at the repository root, derived (DEC-120) by `codegen/llms.py`, published by the site at
+`/llms/<topic>.md` and linked from `llms.txt` by site URL with one line each saying what is in it. Topics: one file per
+`##` section of the guide, one per site page of the old README, the reference split by subject (methods grouped by the
+Bot API docs' `###` sections, which the parser records as a new spec field with a default, DEC-006, from the committed
+fixture; shortcuts; types by the same groups, a type in the group of the first method that returns or takes it, the rest
+in a "types: other" file split alphabetically if needed; errors by the catalogue's `area`; conveniences and
+`tgforge.utils`; testing). Every file is at most 48 KB (about 12k tokens), checked by the step, which splits a group in
+order ("… (2)") rather than fail; every public name is in exactly one file. `llms-full.txt` stays, the concatenation of
+the same files in the table's order (for agents with a large context and for the llmstxt.org convention); its header
+says the per-topic files are the better start.
+
+**Rejected.** `llms-medium.txt` (one more fixed cut, still ~22k tokens, and the reference left in the 100k file);
+dropping `llms-full.txt` (some agents fetch exactly that name); the reference only through `python -m tgforge doc`
+(needs the package installed, not for an agent reading the site); a long README with a table of contents (PyPI and
+GitHub show the whole page, the audit's finding stands).
+
+## DEC-164. A privacy policy page of its own: `docs/pages/privacy.md`, linked from the footer — `active`
+
+Maintainer decision (2026-12-11). Amends DEC-155 (the footer line and the privacy note of `about.md`).
+
+**The page.** `docs/pages/privacy.md` ("Privacy policy"), a notice under Art. 13 GDPR, true to the site as it is
+(DEC-155's facts, which a change of the site still updates in the same commit): the controller (Riadov Systems Vladyslav
+Riadov, ul. Jana Ostroroga 1a/28, 64-100 Leszno, Polska, NIP 6972395549, REGON 526790012, support@riadov.systems); what
+is processed (the web server's access logs: IP address, time, requested URL, status and size, referrer, user agent; no
+cookies, no analytics, no third-party requests; `localStorage` only for the colour scheme and the language, never sent);
+the purpose and legal basis (operating and securing the site, Art. 6(1)(f) GDPR, the legitimate interest named);
+retention (30 days, the nginx `logrotate` setting, checked in the stack's configuration by the item, not assumed);
+recipients and processors (Cloudflare, which carries every request through its network, and the provider hosting the
+VPS, named from a committed source the item finds, such as the stack repository's documentation; if no source names it,
+the item stops and asks the maintainer rather than guess); transfers outside the EEA where Cloudflare's network implies
+them, with the safeguard Cloudflare's data processing addendum names (read by the item from Cloudflare's published
+terms, not assumed); no automated decisions or profiling; the data subject's rights (access, rectification, erasure,
+restriction, objection, Art. 15–21) and the right to lodge a complaint with the Prezes Urzędu Ochrony Danych Osobowych
+(ul. Stawki 2, 00-193 Warszawa, uodo.gov.pl); the contact; the date of the version.
+
+**Placement.** A page of its own rather than a longer `about.md`: a privacy policy is the document visitors and
+reviewers look for by that name, linked on every page. The footer (`copyright` of `mkdocs.yml` and each language config)
+gets "Privacy" after "About this site", translated like the about label ("Конфіденційність", "Конфиденциальность",
+"Prywatność"); `about.md` keeps the publisher and a short privacy summary linking to the page; `nav` after "About this
+site" in every language; translations `docs/i18n/<lang>/privacy.md` by hand with fingerprints (DEC-142, DEC-153). The
+texts are information, not legal advice from an agent: the maintainer reviews them before the deploy.
+
+**Rejected.** Expanding `about.md` into the notice (the publisher's page and the legal notice mixed; no stable URL for
+"privacy"); a cookie banner (no cookies, nothing to consent to); an external policy on riadov.systems (DEC-155: a
+visitor should not need another site).

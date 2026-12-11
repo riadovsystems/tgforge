@@ -1126,6 +1126,13 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     pilot needs it), then the catalogue, then the examples, the release, the pilot, the rollout. The two earlier gap
     items (topic errors, a polling hook) are covered by the catalogue and by health. Not an item: the maintainer
     himself adds the bot as an administrator to the 6 NATO chats (ПЛАН_0002 of the bot).
+  - [x] Stage 11 re-planned, second round (the maintainer's decisions of 2026-12-11, after the external audit): the
+    argument order becomes "the target first, then the content", by names, not by Telegram's required flags, with no
+    transition (DEC-161, replacing DEC-051; three items in the audit block); the README becomes a front page with its
+    reference on site pages and `llms.txt` a table of contents of per-topic files (DEC-163; replaces the audit items
+    "README quick start" and "a middle llms file"); a privacy policy page (DEC-164); and the sync / async runtime
+    written once, async, with the sync one generated (DEC-162; a block after the audit fixes, before the error
+    catalogue, done before release 10.5.1). DEC-160 is the unmerged item "`AsyncBot` reads uploads off the event loop".
   - [x] Health status (tgforge): a new DEC entry (the next free number) fixing the names by ROADMAP "API rules" and the
     shape, for instance `bot.health(window=…)` on `Bot` and `AsyncBot` (a plain method on both, never awaited)
     returning a frozen struct (`running`: polling is in its loop; `last_poll_at`: wall time of the last successful
@@ -1319,14 +1326,47 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     reverse where the message would otherwise be empty of it, as the DEC-127 amendment decides. Verified by a test on
     every Python of the CI matrix: `traceback.format_exception` of `bot.send_mesage` names `send_message` exactly once
     and `str(error)` names it.
-  - [ ] Audit: README quick start (tgforge): right after the status note, an "Install" part (`pip install tgforge`,
-    Python 3.11+, the `redis` extra) and a complete runnable minimal bot (`import os`, `TOKEN =
-    os.environ["BOT_TOKEN"]`, one handler, `bot.run_polling()`, how to run it), so `run_polling()` appears in the
-    first screen and the first example defines `TOKEN`; the later examples say once where `TOKEN` and `CHAT_ID` come
-    from. The site's home page and translations (`docs/i18n/uk|ru|pl/`) with their fingerprints (DEC-142, DEC-153);
-    `python -m codegen` regenerated. Verified by `tests/test_readme.py` (the quick start runs against the mock with
-    `BOT_TOKEN` set in its namespace or environment), `tests/test_i18n.py`, `python -m codegen` without diff and the
-    strict site build.
+  - [ ] Argument order, 1 — the rule in the generator (tgforge, DEC-161): `codegen/generator.py` computes every method's
+    positional part by DEC-161 (the address part by parameter names, the content part from the method name, the rest
+    keyword-only; Telegram's `required` flag never read for it) and the exceptions come from a new `positional:` section
+    of `spec/overrides.yaml` (schema and checks in `codegen/overrides.py`: the method and every name exist, no name
+    twice, an override equal to the rule's result fails). Not rendered yet: a printer (`python -m codegen.positional`,
+    or a flag of the generator, the item decides) lists all 194 methods with their positional names and defaults, and
+    the shortcuts' signatures under the rule. Every method reviewed in that list and an override added wherever the rule
+    reads badly (contents of several values such as `sendLocation`, `sendVenue`, `sendContact`, `sendPoll`,
+    `sendInvoice`, the drafts, the sticker-set methods); the reviewed table pinned by a snapshot in
+    `tests/test_positional.py`. DEC-161 amended with the counts (methods by the rule, by override, with no positional
+    part) and any refinement of the name lists found in the review. `_generated/` unchanged. Verified by
+    `tests/test_positional.py` (the snapshot; rule table tests on small spec snippets: an optional `chat_id` still
+    first, `inline_message_id` keyword-only, `message_thread_id` positional only in a forum-topic method,
+    `business_connection_id` only without `chat_id` / `user_id`, the trailing-words match longest first),
+    `tests/test_overrides.py` (unknown name, a repeat, a redundant override → errors naming them), `python -m codegen`
+    without diff.
+  - [ ] Argument order, 2 — rendered, every call site (tgforge, DEC-161): the generator renders the positional part in
+    `Methods` / `AsyncMethods` and their `split=` overloads (an optional positional parameter typed `X | None`, with the
+    default `None` only when every positional parameter after it has one; a required keyword-only parameter without a
+    default), and the shortcuts' signatures (the object, then the content part it does not fill, the rest keyword-only).
+    `codegen.update` (DEC-146) fails its check when the positional list of an existing method changes between the
+    committed and the new spec, naming the method (`docs/dev/UPDATING.md`: pin the old list by an override in the update
+    PR). No shim, no `DeprecationWarning`: every call relying on the old order fixed, found by pyright strict and the
+    tests and by a grep for the methods whose list changed: `src/` (the bots' own calls, `testing.py`, `utils/`),
+    `tests/`, `examples/`, the hand examples of `spec/overrides.yaml` `examples:`, the code blocks of the README, the
+    guide and `docs/pages/`, and the same code blocks in every translation (`docs/i18n/uk|ru|pl/`) with their
+    fingerprints (the prose is the next item's). ROADMAP "API rules" 2 and 11 rewritten to DEC-161. One line under `##
+    Unreleased` marking the break (positional calls written for 10.5.0 now bind to other parameters). Verified by the
+    full suite on both bots, `tests/test_docstring_calls.py` and `tests/test_method_examples.py` (every example bound to
+    the new signatures), a case in `tests/typecheck/` run by `tests/test_pyright.py` (`bot.send_message(123, "hi")`,
+    `await bot.send_message(123, "hi")` on `AsyncBot`, `bot.edit_message_text(1, 2, "x")`,
+    `bot.edit_message_text(inline_message_id="i", text="x")`, `bot.ban_chat_member(1, 2)`, `bot.forward_message(1, 2,
+    3)` accepted; `bot.send_message("hi", chat_id=1)` rejected), `tests/test_update.py` (a new `user_id` inserted into a
+    method → the check naming it), `tests/test_i18n.py`, `python -m codegen` without diff and the strict site build.
+  - [ ] Argument order, 3 — the words (tgforge, DEC-161): every sentence that states the old rule rewritten: the guide
+    (`src/tgforge/AGENTS.md`: calling the API, shortcuts, "What not to do"), the README / site page "Calling the API"
+    and the shortcuts section, the repository `AGENTS.md`, docstrings and hand-written summaries (`codegen/llms.py`,
+    `tgforge.__main__`) found by a grep for "keyword-only", "required parameters", "required first" and "DEC-051"; the
+    translations uk / ru / pl translated by hand with their fingerprints (DEC-142, DEC-153). Verified by the grep's
+    result in the report (nothing left outside `docs/dev/DECISIONS.md` and the changelog), `tests/test_guide.py`,
+    `tests/test_readme.py`, `tests/test_i18n.py`, `python -m codegen` without diff and the strict site build.
   - [ ] Audit: README stale lines and the version (tgforge): "Versioning" (README:934, "Once the generated API lands")
     rewritten for the present; the status note explains the version beside "alpha": `X.Y` is the Bot API version
     (10.5.0 is Bot API 10.5, not a mature 10th release), `Z` tgforge's releases for it, and alpha means the
@@ -1341,13 +1381,106 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     examples page regenerated. Verified by `tests/test_examples.py` (adapted to call `register` on `MockBot` /
     `AsyncMockBot`, plus a check that each example defines `register` and creates no bot at import), pyright strict
     and `python -m codegen` without diff.
-  - [ ] Audit: a middle llms file (tgforge): `llms-full.txt` is about 100k tokens, too big for many agents' context,
-    and `llms.txt` only links; a generated `llms-medium.txt` (name per the DEC amending DEC-118 / DEC-134) with the
-    guide and the README, without the per-name reference (about 90 KB, some 22k tokens), pointing to `python -m
-    tgforge doc <name>` and `llms-full.txt` for the rest; one entry in `STEPS` of `codegen/__main__.py`, linked from
-    `llms.txt`, the README "For AI agents" and the guide, served by the site. Translations of the changed lines.
-    Verified by a `tests/test_llms.py` case (the file's sections, its size under a stated cap), `python -m codegen`
-    without diff, `tests/test_i18n.py` and the strict site build.
+  - [ ] Docs size, 1 — the README a front page (tgforge, DEC-163; replaces the audit item "README quick start"): the
+    README keeps the title and a short intro, the status note, **Install** (`pip install tgforge`, Python 3.11+, the
+    `redis` extra), **A complete bot** (one runnable file of about 10 lines: `import os`, `TOKEN =
+    os.environ["BOT_TOKEN"]`, `bot = Bot(TOKEN)`, one handler, `bot.run_polling()`, and how to run it), a short "What's
+    in it" list and links (site pages, guide, `llms.txt`, examples, changelog) as absolute site URLs. Its other `##`
+    sections (Calling the API, Handling updates, Conveniences, Testing, For AI agents, Package layout, Versioning) move
+    unchanged in substance to `docs/pages/<page>.md` under today's page names (site URLs unchanged), each example saying
+    once where `TOKEN` and `CHAT_ID` come from; their generated blocks move with them (the targets in
+    `codegen/docs.py`); `codegen/site.py` and `codegen/llms.py` read the pages instead of the README's sections; the
+    translations keep their text and take the new fingerprint source (`--source <page>.md`); `index.md` and its
+    translations rewritten for the front page. DEC-163 amended with anything the move settles (anchors that change, the
+    mention test's sources). Verified by `tests/test_readme.py` (the README's bot runs against the mock with `BOT_TOKEN`
+    set; the code of every page runs as the README's did), the mention test, `tests/test_site.py` (every page URL of
+    10.5.0 still built, in every language), `tests/test_i18n.py`, `tests/test_llms.py`, `python -m codegen` without diff
+    and the strict site build; the README under 200 lines.
+  - [ ] Docs size, 2 — `llms.txt` a table of contents of per-topic files (tgforge, DEC-163; replaces the audit item "a
+    middle llms file"): the parser records each method's and type's `###` section of the Bot API docs (a new spec field
+    with a default, DEC-006; the committed fixture re-parsed, no other change to the spec); `codegen/llms.py` writes
+    `llms/<topic>.md` (one per `##` of the guide, one per site page, the reference by subject: methods by docs section,
+    shortcuts, types by the group of the first method that returns or takes them and the rest in "types: other", errors,
+    conveniences and `tgforge.utils`), each at most 48 KB, a group over the cap split in order; `llms.txt` a table of
+    contents of those files (site URLs, one line each saying what is in it) under its header and summary;
+    `llms-full.txt` their concatenation in the table's order, its header pointing to the per-topic files first; the site
+    publishes `llms/` (`codegen/site.py`); the "For AI agents" page, the guide's "Where to look things up" and the
+    README's links updated, with translations and fingerprints; DEC-118 / DEC-134 cross-referenced. Verified by
+    `tests/test_llms.py` (every public name in exactly one file; every file under the cap; a fake group over the cap
+    split in two; `llms.txt` only link lists and links every file; `llms-full.txt` equal to the concatenation), a parser
+    test (the sections of `sendMessage`, `editMessageText`, `sendSticker`, `answerInlineQuery`, `sendInvoice`),
+    `tests/test_i18n.py`, `python -m codegen` without diff and the strict site build (`/llms/` files served).
+  - [ ] Privacy policy page (tgforge, DEC-164): `docs/pages/privacy.md` ("Privacy policy"), the GDPR notice of DEC-164:
+    the controller (the details of the about page), the data (access logs: IP address, user agent, time, URL, status and
+    size, referrer; no cookies, no analytics, no third-party requests; `localStorage` only for the colour scheme and the
+    language, kept in the browser), purpose and legal basis (security and operation, Art. 6(1)(f) GDPR), retention 30
+    days (nginx `logrotate`: the setting found in the stack repository's nginx / logrotate configuration and named in
+    the report; if it is not there or says otherwise, stop and ask), recipients and processors (Cloudflare; the VPS
+    hosting provider named from a committed source, for instance the stack repository's docs or `docs/dev/DEPLOY.md`,
+    never guessed: with no source, stop and ask the maintainer), transfers outside the EEA and their safeguard as
+    Cloudflare's published terms state them, the rights of Art. 15–21 and the complaint to the Prezes UODO, the contact,
+    the version date. `about.md` keeps the publisher and a short privacy summary linking to the page; the footer line of
+    `mkdocs.yml` and of each language config gets the "Privacy" link (translated labels of DEC-164); `nav` after "About
+    this site" in every language; `docs/i18n/uk|ru|pl/privacy.md` and the changed `about.md` translations by hand with
+    fingerprints (DEC-142, DEC-153); a line under `## Unreleased`. The maintainer reviews the text before any deploy.
+    Verified by `tests/test_site.py` (the footer line of every config pinned with both links and found once in every
+    built page; the page in every language's `nav`), `tests/test_i18n.py`, `python -m codegen` without diff and the
+    strict site build.
+  - [ ] Sync/async, 1 — sans-IO of the dispatcher (tgforge, DEC-162): the logic of `dispatcher.py` that does no I/O
+    moves into modules of `src/tgforge/_core/` (the handler registry and the registration checks, filter evaluation
+    where it is synchronous, context building, album grouping, the update-id window, the polling offset, backoff and
+    batch handling, the skipped-update logging), and `SyncDispatcher` / `AsyncDispatcher` keep only what waits or runs
+    handlers. Behaviour unchanged. Verified by the full suite with nothing changed in what it asserts (imports of moved
+    private names updated), pyright strict, and the line counts of `dispatcher.py` before and after in the report.
+  - [ ] Sync/async, 2 — sans-IO of the bot core and the servers (tgforge, DEC-162): from `bot.py` into `_core/`:
+    building a request and its attachments, the layout and defaults, the timeouts, decoding the envelope and the result,
+    the retry decision as a pure function (the answer and the attempt in; result, retry after N s, or raise out), the
+    rate limiter's bookkeeping (when the next request may go, given the time) apart from its wait, the download and
+    deep-link checks, the broadcast report; from `_webhook_server.py` / `_health_server.py`: head parsing, the answers,
+    `Slots`, `client_key`. Behaviour unchanged. Verified by the full suite as above, new table tests of the retry
+    decision and the limiter's bookkeeping with given times (no clock, no sleep), pyright strict, the line counts of
+    `bot.py` before and after.
+  - [ ] Sync/async, 3 — the rewriter and its first module (tgforge, DEC-162): `codegen/unasync.py` (stdlib `tokenize`;
+    drops `async` / `await`, renames by one table, fails on any `asyncio` name left, writes the generated-file header,
+    then `ruff format`), ruff pinned to one version in `pyproject.toml` and `uv.lock`; one entry in `STEPS` of
+    `codegen/__main__.py` before the docs steps; the primitive pair `src/tgforge/_io/aio.py` / `src/tgforge/_io/sync.py`
+    with what the first module needs; as the proof, the state layer's dual code (`StateHandle` / `AsyncStateHandle`,
+    `SyncSession` / `AsyncSession`, `SyncKeyLocks` / `AsyncKeyLocks`) hand-written once under `src/tgforge/_async/` and
+    generated into `src/tgforge/_sync/`; the repository `AGENTS.md` "Rules" says `_sync/` is derived; DEC-162 amended
+    with what the first module taught (the table, the primitives). Verified by `tests/test_unasync.py` (table tests:
+    `async def` / `with` / `for`, `await` in expressions and comprehensions, the renames, comments and strings
+    untouched, an `asyncio` name left → a failure naming file and line, the same bytes twice), a test that `_io/aio.py`
+    and `_io/sync.py` export the same names with matching signatures, the state tests on both bots unchanged, pyright
+    strict on `_sync/`, `python -m codegen` without diff (a hand edit to a `_sync/` file undone by it).
+  - [ ] Sync/async, 4 — the request core (tgforge, DEC-162): the calling side of `_BotCore` (the request with retries
+    and flood waits, the rate limiter's wait, uploads, downloads, broadcasts, `close_client`) hand-written once under
+    `_async/` and generated for `Bot`; the `_io` pair grows by what it needs; `Bot` and `AsyncBot` assembled from the
+    two and the generated mixins, their public names unchanged (DEC-031's identical-API test). Verified by the
+    transport, retry, flood, rate-limit, upload, download, broadcast and token-redaction tests on both bots unchanged,
+    pyright strict, `python -m codegen` without diff.
+  - [ ] Sync/async, 5 — the dispatch chain (tgforge, DEC-162): running an update (middleware, filters that may wait,
+    handlers, `on_error`, the auto-answer, the context slot and the state locks, albums and their flush, throttling, the
+    re-sent update window) hand-written once under `_async/`, the sync one generated. Verified by the dispatch,
+    middleware, filter, state, albums, auto-answer, throttle and error-dispatch tests on both bots unchanged, pyright
+    strict, `python -m codegen` without diff.
+  - [ ] Sync/async, 6 — polling, workers and shutdown (tgforge, DEC-162): `run_polling`, its workers (`_WorkerPool` /
+    `_AsyncWorkers` behind one `_io` primitive for a bounded set of workers), health updates, `stop_polling`, the waits
+    in ticks for Ctrl+C on Windows, `run_in_background` and the shutdown order, hand-written once, the sync one
+    generated. Verified by the polling, health, background and shutdown tests on both bots unchanged (the tick unit test
+    included), pyright strict, `python -m codegen` without diff, and a manual Ctrl+C run of a polling `Bot` on Windows
+    noted in the report.
+  - [ ] Sync/async, 7 — the webhook and health servers (tgforge, DEC-162): the serving code of both servers hand-written
+    once over `_io` streams (`_io/aio.py` over `asyncio.start_server`, `_io/sync.py` a threaded socket server giving the
+    same reader / writer interface), with the DEC-159 limits, both deadlines, TLS and the linger unchanged; the sync one
+    generated. Verified by `tests/test_run_webhook.py` and `tests/test_health_server.py` on both bots unchanged
+    (loopback, per-address cap, head deadline, the warning, TLS), pyright strict, `python -m codegen` without diff.
+  - [ ] Sync/async, 8 — the split's end (tgforge, DEC-162): what is left of `bot.py` and `dispatcher.py` split into
+    cohesive modules (no hand-written runtime module over about 800 lines; `testing.py`'s mock cores on the same pattern
+    if they still differ), a test listing the only hand-written parallel code allowed (`_io/aio.py` / `_io/sync.py`);
+    the "Package layout" page and the repository `AGENTS.md` updated where they name modules, with translations and
+    fingerprints; DEC-162 amended with the final module map. Verified by the full suite, pyright strict, `python -m
+    codegen` without diff, `tests/test_i18n.py`, and a table in the report of the modules with their line counts before
+    and after and the lines of runtime code written twice (none outside `_io/`).
   - [ ] Error catalogue: named classes (tgforge): the generator reads `spec/bot_api_errors.json` and makes a class for
     every entry that has a hint (naming rules in the DEC: CamelCase from the MTProto code or from the text's words,
     stopwords and placeholders dropped, a length cap; collisions within a code, across codes, with the module's own
