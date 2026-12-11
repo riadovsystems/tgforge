@@ -2251,6 +2251,8 @@ stampede, and fixed delays keep tests deterministic); options for the backoff nu
 keywords); stopping in the middle of a batch (above); recomputing `allowed_updates` per request (handlers are not
 expected to be registered while polling, and `include` after start would make the requests drift).
 Amended by DEC-169: on `Bot` the pause waits in steps of `_TICK`, so Ctrl+C is seen on Windows within a tick.
+Amended by DEC-170: the "already running" check and the setting of the flag are one step (a lock on `Bot`, no `await`
+between them on `AsyncBot`), taken before the health server binds and undone on every exit.
 
 ## DEC-063. Workers and graceful shutdown: daemon threads / bounded tasks, a confirming `getUpdates(limit=1)` — `active`
 
@@ -2487,6 +2489,8 @@ stop (DEC-048); keep-alive connections (an idle connection holds a thread and th
 does not need); `serve_forever` + `shutdown()` (`shutdown()` blocks and deadlocks if called from the serving thread);
 the TLS handshake in `accept()` (one slow client blocks every other); reading chunked bodies (Telegram does not send
 them; a smaller parser has fewer ways to be wrong).
+Amended by DEC-170: the "already running" check against `run_polling` and another `run_webhook` and the setting of the
+flag are one step, taken before the port is bound and undone on every exit.
 
 ## DEC-066. README examples are executed by the tests — `active`
 
@@ -6918,3 +6922,43 @@ process group per test, and Windows only); the run above is the manual check.
 **Rejected.** `time.sleep` in a loop polling the event (a stop would wait up to a tick); `signal.set_wakeup_fd` or a
 console control handler of tgforge's own (global process state a library should not take over); waiting in ticks only on
 Windows (one code path; a tick costs nothing).
+
+## DEC-170. `run_polling` / `run_webhook`: the "already running" check and the flag are one step — `active`
+
+Stage 11 item "Audit: `run_polling` / `run_webhook` running check is atomic" (the external audit of 2026-12-11). Amends
+DEC-062 and DEC-065. Before it, the check ("neither `_polling` nor `_webhook` is set", in `_receiving_options`) and the
+setting of the flag were apart: `run_polling` set `_polling` only in `_run_polling`, after the health server (DEC-152)
+was bound and started (on `AsyncBot` after an `await` of its start), and `Bot.run_webhook` set `_webhook` a few lines
+after the check, with nothing guarding them. Two threads starting `run_polling` on one `Bot` at once (or two tasks on
+one `AsyncBot` with a health port, or polling against a webhook) both passed the check and both ran: two loops sharing
+one offset and one `_album_sink`, `Conflict` from Telegram at best.
+
+**Rule.** `_start_receiving(webhook, prepare)` on the shared dispatcher: under `_receiving_lock` (a `threading.Lock` of
+the bot), it checks both flags (`_check_not_receiving`, the same two `RuntimeError` messages as before), calls
+`prepare()` and sets `_webhook` or `_polling`. On `AsyncBot` nothing is awaited between the check and the flag, so it
+is atomic among the tasks of one loop as well (the lock, never held across an `await`, also covers threads running two
+loops). It is called after every option is checked and before anything is bound: the health server of `run_polling`,
+the port of `run_webhook`. A `try` / `finally` right after it clears the flag on every exit path, a health port in use
+(`OSError`) and a cancellation during the health server's start included; the flag is cleared after the health server
+is closed, so a next run can bind the same port. `_receiving_options` still checks early (without the lock), so a
+second start fails before the `throttle=` warning is logged; the check under the lock is the one that decides.
+
+**`prepare`: the stop event before the flag.** `stop_polling()` / `stop_webhook()` act once the flag (or the stop
+event) is visible; since the flag is now set before the health server starts, the run's stop event is put in place
+in the same step: `Bot.run_polling` clears `_polling_stop` there (no longer in `_run_polling`, where it would undo a
+`stop_polling()` made while the health server starts), `AsyncBot.run_polling` creates its `asyncio.Event`, stores it
+with its loop and resets `_polling_stopping` there (`_run_polling` takes the event as an argument), and both
+`run_webhook`s store their stop event there. A stop made after the flag is seen is never lost; clearing the event
+before the lock would clear a running poll's stop, so it is inside.
+
+**Tests** (`tests/test_running_check.py`). The health server's start is slowed by 0.2 s (`HealthServer` and
+`AsyncHealthServer.start` patched), the window the second start falls into. Two threads behind a `threading.Barrier`
+starting on one `Bot` (polling twice, polling against the webhook, the webhook against polling) and two tasks under
+`asyncio.gather` on one `AsyncBot` (the same three): exactly one gets the `RuntimeError`, the other calls Telegram
+(`getUpdates` or `setWebhook`), the loser then stops it, and both flags end cleared. Against the code before the change
+the runs never stop (both ran). A health port in use leaves the flag cleared and a next `run_polling` runs.
+
+**Rejected.** An `asyncio.Lock` on `AsyncBot` (not needed with no `await` between check and flag, and bound to one
+loop); setting the flag first and checking after (a second start would clear the first one's flag on its way out);
+binding the health server or the port before the check (a second start would bind, then fail, and a port in use would
+be reported instead of the `RuntimeError`).

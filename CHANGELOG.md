@@ -28,6 +28,9 @@ update job; fixes, conveniences and deprecations by hand.
   fed before is skipped, and the updates `feed_message` / `feed_callback_query` make have ids from 1 000 000 000 up.
 - On Windows with Python 3.13 or older, Ctrl+C during `Bot.run_polling`'s pause after a failure (up to 30 s, or a
   `retry_after`) now stops polling within half a second instead of at the end of the pause.
+- Two `run_polling` (or `run_polling` and `run_webhook`) started at the same time on one bot, from two threads or two
+  tasks, no longer both run: the second gets the `RuntimeError`, also while the first is still starting its health
+  server.
 
 ## 10.5.0 — 2026-12-10
 

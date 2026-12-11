@@ -1324,7 +1324,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     Windows (a polling bot against an unreachable `base_url`), the result written in the DEC.
     Done (DEC-169): reproduced on Python 3.11 (a 30 s pause held Ctrl+C 27 s; 0.34 s after), not on 3.14 / 3.15; a
     `getUpdates` in progress is not interrupted on Windows on any Python (recorded, not changed).
-  - [ ] Audit: `run_polling` / `run_webhook` running check is atomic (tgforge): the check "already running" and
+  - [x] Audit: `run_polling` / `run_webhook` running check is atomic (tgforge): the check "already running" and
     setting the flag happen under one lock on `Bot` (and with no `await` between them on `AsyncBot`), before the
     health server or the webhook port is bound, and the flag is cleared on every exit path. Verified by tests: two
     threads starting `run_polling` on one `Bot` at once (a barrier) → exactly one runs, the other gets the

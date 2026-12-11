@@ -712,6 +712,8 @@ class _Dispatcher:
         self._throttled_handler: Callable[..., Any] | None = None  # set once by on_throttled (DEC-093)
         self._throttled_takes_ctx = False
         self._polling = False  # run_polling is running (DEC-046)
+        # the check "neither runs" and setting _polling / _webhook, as one step (DEC-170)
+        self._receiving_lock = threading.Lock()
         self._poll_health = PollHealth()  # where polling stands, for health() (DEC-152)
         self._health_address: tuple[str, int] | None = None  # where the health endpoint listens (tests read it)
         self._webhook = False  # run_webhook is running (DEC-065)
@@ -1055,10 +1057,7 @@ class _Dispatcher:
         Called once at their start, it also logs the warning of ``throttle=`` without ``on_throttled`` (DEC-093)."""
         if not is_int(workers) or workers < 1:
             raise ValueError(f"workers must be an int >= 1, not {workers!r}")
-        if self._polling:
-            raise RuntimeError("run_polling is already running on this bot; call stop_polling() first")
-        if self._webhook:
-            raise RuntimeError("run_webhook is already running on this bot; call stop_webhook() first")
+        self._check_not_receiving()  # early, before the throttle warning; _start_receiving checks again under its lock
         if allowed_updates is None:
             kinds = [kind for kind in UPDATE_KIND_TYPES if self._handlers.get(kind)]
         else:
@@ -1070,6 +1069,28 @@ class _Dispatcher:
             kinds = given
         self._warn_unhandled_throttle()
         return kinds
+
+    def _check_not_receiving(self) -> None:
+        """The ``RuntimeError`` of a second ``run_polling`` / ``run_webhook`` while one runs (DEC-062, DEC-065)."""
+        if self._polling:
+            raise RuntimeError("run_polling is already running on this bot; call stop_polling() first")
+        if self._webhook:
+            raise RuntimeError("run_webhook is already running on this bot; call stop_webhook() first")
+
+    def _start_receiving(self, webhook: bool, prepare: Callable[[], None]) -> None:
+        """Mark ``run_webhook`` (``webhook``) or ``run_polling`` as running unless one runs, as one step (DEC-170).
+
+        Under ``_receiving_lock`` (two threads) and with no ``await`` (two tasks): the check, ``prepare()`` (the run's
+        stop event, so a ``stop_*()`` once the flag is seen is never lost), then the flag. Called before the health
+        server or the webhook port is bound; the caller clears the flag in a ``finally`` right after.
+        """
+        with self._receiving_lock:
+            self._check_not_receiving()
+            prepare()
+            if webhook:
+                self._webhook = True
+            else:
+                self._polling = True
 
     def _polling_delay(self, error: Exception, failures: int) -> float | None:
         """The pause before polling again after ``error``, the ``failures``-th in a row; ``None`` to raise it.
@@ -1521,23 +1542,25 @@ class SyncDispatcher(_Dispatcher):
         """
         kinds = self._polling_options(timeout, allowed_updates, workers)
         status = self._health_options(health_port, health_host, health_window)
-        health_server = (
-            None if status is None or health_port is None else HealthServer(health_host, health_port, status)
-        )
-        if health_server is not None:
-            self._health_address = health_server.address
-            health_server.start()
+        self._start_receiving(webhook=False, prepare=self._polling_stop.clear)
         try:
-            self._run_polling(timeout, kinds, workers)
-        finally:
+            health_server = (
+                None if status is None or health_port is None else HealthServer(health_host, health_port, status)
+            )
             if health_server is not None:
-                health_server.close()
-                self._health_address = None
+                self._health_address = health_server.address
+                health_server.start()
+            try:
+                self._run_polling(timeout, kinds, workers)
+            finally:
+                if health_server is not None:
+                    health_server.close()
+                    self._health_address = None
+        finally:
+            self._polling = False
 
     def _run_polling(self, timeout: int, kinds: list[str], workers: int) -> None:
-        """:meth:`run_polling` after its options are checked and the health endpoint is up."""
-        self._polling_stop.clear()
-        self._polling = True
+        """:meth:`run_polling` after its options are checked, the run is marked and the health endpoint is up."""
         try:
             offset = _Offset()
             pool = _WorkerPool(workers, self._polling_stop.set)
@@ -1558,7 +1581,6 @@ class SyncDispatcher(_Dispatcher):
             if failure is not None:
                 raise failure
         finally:
-            self._polling = False
             self._release_albums()
 
     def _poll(self, pool: _WorkerPool, offset: _Offset, timeout: int, kinds: list[str]) -> None:
@@ -1653,8 +1675,11 @@ class SyncDispatcher(_Dispatcher):
         path, secret = webhook_options(url, path, host, port, secret_token, ssl_context)
         kinds = self._receiving_options(allowed_updates, workers)
         stop = threading.Event()
-        self._webhook_stop = stop
-        self._webhook = True
+
+        def prepare() -> None:
+            self._webhook_stop = stop
+
+        self._start_receiving(webhook=True, prepare=prepare)
         try:
             pool = _WorkerPool(workers, stop.set)
             self._album_sink = pool.submit
@@ -2123,26 +2148,33 @@ class AsyncDispatcher(_Dispatcher):
         """
         kinds = self._polling_options(timeout, allowed_updates, workers)
         status = self._health_options(health_port, health_host, health_window)
-        health_server = (
-            None
-            if status is None or health_port is None
-            else await AsyncHealthServer.start(health_host, health_port, status)
-        )
-        if health_server is not None:
-            self._health_address = health_server.address
-        try:
-            await self._run_polling(timeout, kinds, workers)
-        finally:
-            if health_server is not None:
-                await _in_own_task(health_server.close())
-                self._health_address = None
+        stop, loop = asyncio.Event(), asyncio.get_running_loop()
 
-    async def _run_polling(self, timeout: int, kinds: list[str], workers: int) -> None:
-        """:meth:`run_polling` after its options are checked and the health endpoint is up."""
-        stop = asyncio.Event()
-        self._polling_stop, self._polling_loop = stop, asyncio.get_running_loop()
-        self._polling_stopping = False
-        self._polling = True
+        def prepare() -> None:
+            self._polling_stop, self._polling_loop = stop, loop
+            self._polling_stopping = False
+
+        self._start_receiving(webhook=False, prepare=prepare)  # no await since the check: atomic among tasks
+        try:
+            health_server = (
+                None
+                if status is None or health_port is None
+                else await AsyncHealthServer.start(health_host, health_port, status)
+            )
+            if health_server is not None:
+                self._health_address = health_server.address
+            try:
+                await self._run_polling(timeout, kinds, workers, stop)
+            finally:
+                if health_server is not None:
+                    await _in_own_task(health_server.close())
+                    self._health_address = None
+        finally:
+            self._polling = False
+            self._polling_stop = self._polling_loop = None
+
+    async def _run_polling(self, timeout: int, kinds: list[str], workers: int, stop: asyncio.Event) -> None:
+        """:meth:`run_polling` after its options are checked, the run is marked and the health endpoint is up."""
         try:
             offset = _Offset()
             pool = _AsyncWorkers(workers, self.stop_polling)
@@ -2165,8 +2197,6 @@ class AsyncDispatcher(_Dispatcher):
             if failure is not None:
                 raise failure
         finally:
-            self._polling = False
-            self._polling_stop = self._polling_loop = None
             self._release_albums()
 
     async def _poll(
@@ -2282,10 +2312,13 @@ class AsyncDispatcher(_Dispatcher):
         """
         path, secret = webhook_options(url, path, host, port, secret_token, ssl_context)
         kinds = self._receiving_options(allowed_updates, workers)
-        stop = asyncio.Event()
-        self._webhook_stop, self._webhook_loop = stop, asyncio.get_running_loop()
-        self._webhook_stopping = False
-        self._webhook = True
+        stop, loop = asyncio.Event(), asyncio.get_running_loop()
+
+        def prepare() -> None:
+            self._webhook_stop, self._webhook_loop = stop, loop
+            self._webhook_stopping = False
+
+        self._start_receiving(webhook=True, prepare=prepare)  # no await since the check: atomic among tasks
         try:
             pool = _AsyncWorkers(workers, self.stop_webhook)
             self._album_sink = pool.submit
