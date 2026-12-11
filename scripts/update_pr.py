@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
 """The GitHub side of the daily update job (DEC-143, DEC-147), after ``python -m codegen.update`` (DEC-146).
 
-Run in the repository checkout, on ``main``, with the working tree as ``codegen.update`` left it::
+Run in the repository checkout (the current directory), on ``main``, with the working tree as ``codegen.update``
+left it::
 
     python scripts/update_pr.py --outcome OUTCOME [--body FILE] [--check NAME=RESULT ...]
+
+``update.yml`` runs a copy made before any generated code ran (``$RUNNER_TEMP/update_pr.py``), and every real ``git``
+call carries :data:`GIT_OPTIONS`: no hook or credential helper of the checkout runs, only ``gh``'s (DEC-147).
 
 - ``changed``: the working tree is committed as ``github-actions[bot]`` on :data:`BRANCH`, rebuilt from ``main``, and
   force-pushed when the remote branch is absent, holds only the bot's commits since ``main``, or has no open PR; when
@@ -44,7 +48,16 @@ BOT_NAME = "github-actions[bot]"
 BOT_EMAIL = "41898282+github-actions[bot]@users.noreply.github.com"
 CHECKS_PLACEHOLDER = "<!-- checks -->"  # codegen.update.BODY_CHECKS (DEC-146)
 OUTCOMES = ("changed", "unchanged", "parser-failed")
-REPOSITORY = Path(__file__).resolve().parent.parent
+GIT_OPTIONS = (  # before every real git subcommand: the checkout's config and hooks may be the generated code's
+    "-c",
+    "core.hooksPath=/dev/null",  # no hook of the checkout (pre-commit, pre-push, ...) runs
+    "-c",
+    "core.fsmonitor=false",  # no fsmonitor command on git add / status
+    "-c",
+    "credential.helper=",  # an empty value drops every helper configured so far, the checkout's included
+    "-c",
+    "credential.helper=!gh auth git-credential",  # the push authenticates with the step's GH_TOKEN, nothing else
+)
 
 
 @dataclass(frozen=True)
@@ -65,11 +78,15 @@ class UpdateError(Exception):
 
 
 def subprocess_runner(cwd: Path) -> Runner:
-    """The real runner: the command in ``cwd``, text in and out, never raising on a non-zero exit."""
+    """The real runner: the command in ``cwd``, text in and out, never raising on a non-zero exit.
+
+    A ``git`` command gets :data:`GIT_OPTIONS` right after ``git``.
+    """
 
     def run(args: Sequence[str], stdin: str | None) -> Completed:
+        command = ["git", *GIT_OPTIONS, *args[1:]] if args[0] == "git" else list(args)
         result = subprocess.run(  # noqa: S603 - fixed git / gh subcommands
-            list(args), cwd=cwd, input=stdin, capture_output=True, text=True, encoding="utf-8", check=False
+            command, cwd=cwd, input=stdin, capture_output=True, text=True, encoding="utf-8", check=False
         )
         return Completed(result.returncode, result.stdout, result.stderr)
 
@@ -237,7 +254,7 @@ def main(argv: list[str] | None = None, *, runner: Runner | None = None) -> int:
     args = cli.parse_args(argv)
     body = args.body.read_bytes().decode() if args.body is not None else None
     try:
-        run(args.outcome, body, args.check, runner or subprocess_runner(REPOSITORY), _run_url())
+        run(args.outcome, body, args.check, runner or subprocess_runner(Path.cwd()), _run_url())
     except UpdateError as error:
         print(f"error: {error}", file=sys.stderr)
         return 1

@@ -106,8 +106,33 @@ def test_no_secret_but_the_default_token(name: str) -> None:
         assert "token" not in expression or expression.strip() == "github.token", expression
 
 
-def test_update_token() -> None:
-    assert workflow("update.yml")["jobs"]["update"]["env"] == {"GH_TOKEN": "${{ github.token }}"}
+def test_update_token_only_in_the_last_step() -> None:
+    job = workflow("update.yml")["jobs"]["update"]
+    assert "env" not in job
+    *earlier, last = job["steps"]
+    assert last["env"]["GH_TOKEN"] == "${{ github.token }}"  # noqa: S105 - the expression, not a token
+    assert last["env"]["GH_REPO"] == "${{ github.repository }}"  # not the remotes of the checkout
+    for step in earlier:
+        assert "GH_TOKEN" not in step.get("env", {}), step.get("name")
+        assert "github.token" not in str(step), step.get("name")
+    assert (WORKFLOWS / "update.yml").read_text(encoding="utf-8").count("github.token") == 1
+
+
+def test_update_checkout_keeps_no_credentials() -> None:
+    checkouts = [step for step in update_steps() if step.get("uses", "").startswith("actions/checkout@")]
+    assert checkouts
+    for checkout in checkouts:
+        assert checkout["with"]["persist-credentials"] is False
+
+
+def test_update_runs_the_copy_of_the_script_made_before_the_update() -> None:
+    names = [step.get("id") or step.get("run", "") for step in update_steps()]
+    copy = 'cp scripts/update_pr.py "$RUNNER_TEMP/update_pr.py"'
+    assert names.index(copy) < names.index("update")
+    last = update_steps()[-1]["run"]
+    assert 'uv run --no-project --no-config python -I "$RUNNER_TEMP/update_pr.py" "$@"' in last
+    assert "scripts/" not in last
+    assert "git " not in last and "gh " not in last  # nothing but the copy talks to GitHub
 
 
 @pytest.mark.parametrize("name", NAMES)
@@ -154,7 +179,10 @@ def test_modules_and_scripts_named_in_run_exist() -> None:
                 elif word.startswith("scripts/"):
                     assert (ROOT / word).is_file(), word
                     seen.append(word)
-    assert seen == ["codegen.update", "scripts/build_site.py", "scripts/update_pr.py"]
+                elif word.startswith("$RUNNER_TEMP/") and word.endswith(".py"):
+                    assert (ROOT / "scripts" / word.removeprefix("$RUNNER_TEMP/")).is_file(), word
+                    seen.append(word)
+    assert seen == ["codegen.update", "scripts/build_site.py", "$RUNNER_TEMP/update_pr.py"]
 
 
 def test_the_check_steps_and_their_outcomes() -> None:

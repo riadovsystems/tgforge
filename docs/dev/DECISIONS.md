@@ -5881,6 +5881,17 @@ commit keeps the author: the author is who wrote it); the GitHub REST API throug
 code than `gh`, which the runner has); a new issue per parser failure (noise); keeping someone's commits on a branch
 without an open PR (blocks the job forever).
 
+**Amendment (stage 11 audit, the token's reach).** The script runs in the current directory (the checkout), not in the
+directory above its own file, so the workflow can run a copy kept outside the checkout (DEC-148). The real runner
+(`subprocess_runner`) puts `GIT_OPTIONS` right after `git` in every `git` call: `-c core.hooksPath=/dev/null` (no hook
+of the checkout runs: `pre-commit`, `commit-msg`, `pre-push`, ...), `-c core.fsmonitor=false` (no fsmonitor command
+on `git add`), and `-c credential.helper=` followed by `-c credential.helper=!gh auth git-credential`: the empty
+value drops every helper configured before it (the checkout's `.git/config` included), so the push asks only `gh`,
+which answers with the step's `GH_TOKEN`. This is the equivalent of `gh auth setup-git` the audit item allows, scoped
+to the script's own `git` calls instead of a global `~/.gitconfig` entry that every later command would see. The fake
+runners of the tests see the plain commands; `tests/test_update_pr.py` checks the options on the real runner and
+pushes through it in a temporary repository whose hooks and credential helper would fail and leave a marker.
+
 ## DEC-148. `update.yml` and the pins: the newest release of each action, checks as step outcomes — `active`
 
 `.github/workflows/update.yml` (DEC-143) runs daily at 05:37 UTC (off the hour, when GitHub's scheduler is least
@@ -5907,6 +5918,35 @@ together.
 **Rejected.** Floating tags (a moved tag runs new code with `contents: write`); the newest patch of the old majors
 (node20 runtimes, deprecated on GitHub's runners); Dependabot for the pins (a repository setting, and its PRs are one
 more thing for the maintainer; the runbook can name it later).
+
+**Amendment (stage 11 audit, the token's reach).** The steps after `codegen.update` run code generated minutes ago
+from a page fetched from the internet (pytest imports it, the site build renders its docstrings), so the token lives in the last
+step only. What each step can reach:
+
+- checkout: `persist-credentials: false`, so no token is written to `.git/config` (no `http.extraheader`) for any
+  later step to read; no job-level `env`, so no step but the last has `GH_TOKEN`.
+- setup-uv, then one step `cp scripts/update_pr.py "$RUNNER_TEMP/update_pr.py"`: the script as committed on `main`,
+  copied before any generated code runs.
+- `codegen.update` and the four checks: no token at all; they can change the checkout (its files, `.git/config`,
+  `.git/hooks`, `pyproject.toml`), which the last step does not trust.
+- the last step (`GH_TOKEN: ${{ github.token }}` in its own `env`, the only `github.token` of the file): `uv run
+  --no-project --no-config python -I "$RUNNER_TEMP/update_pr.py"`; `--no-project` and `--no-config` keep uv from
+  reading the checkout's `pyproject.toml` / `uv.toml`, `-I` keeps Python from the current directory, `PYTHON*`
+  variables and the user site; its `git` calls carry DEC-147's `GIT_OPTIONS` (no hook, no fsmonitor, no credential
+  helper but `gh`'s), and `gh` reads the token from the environment and the repository from `GH_REPO: ${{
+  github.repository }}`, not from the checkout's remotes. `gh`'s credential helper gives the token to `github.com`
+  only, and the token itself reaches this repository only, so a remote URL rewritten in `.git/config` gets nothing.
+
+**Residual risk**, accepted: the earlier steps run as the same user on the same runner (with passwordless `sudo` on
+GitHub's hosted runners), so code planted in the generated output could still overwrite the copy in `$RUNNER_TEMP`,
+replace `uv`, `python`, `git` or `gh`, or set variables and `PATH` entries for the last step through `$GITHUB_ENV` /
+`$GITHUB_PATH`; a `.gitattributes` filter defined in the checkout's config would still run on `git add`. What the
+change removes is the direct reach (the token in every step's environment and in `.git/config`) and the ordinary
+paths (the checkout's hooks, credential helpers and uv config, a modified `scripts/update_pr.py`). The generated code
+comes from the official Bot API page through the parser and generator, never from a pull request, and every PR is
+reviewed by the maintainer before it is merged (DEC-143). Closing the rest needs a second job with the token that
+receives only an artifact (a patch and the outcomes) from a job without one; rejected for now as more moving parts
+than the risk warrants, and the way to go if the job ever runs code from a less trusted source.
 
 ## DEC-149. `release.yml`: notes and `twine check` in `build`, the GitHub Release last — `active`
 

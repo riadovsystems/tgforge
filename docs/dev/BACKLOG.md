@@ -1226,7 +1226,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     required parameters (`send_message(text, chat_id=…)`, DEC-051); splitting `dispatcher.py` / `bot.py` and
     generating one of the sync / async copies from the other; shrinking the README into site-only pages. The fixes ship
     in `10.5.1`, before the error catalogue.
-  - [ ] Audit: the token of `update.yml` (tgforge): `GH_TOKEN` moved from the job's `env` to the last step only (the PR,
+  - [x] Audit: the token of `update.yml` (tgforge): `GH_TOKEN` moved from the job's `env` to the last step only (the PR,
     the issue and the CI dispatch); `actions/checkout` with `persist-credentials: false`, so no step before the last
     finds a token in `.git/config`; the last step gets push access itself (`gh auth setup-git` with the step's
     `GH_TOKEN`, or an equivalent the DEC names). Since the earlier steps run freshly generated code, the last step must

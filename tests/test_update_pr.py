@@ -379,3 +379,61 @@ def test_git_a_shallow_checkout_after_main_advanced_still_sees_a_bot_only_branch
     assert git(origin, "log", "--format=%s", branch).splitlines() == [TITLE, "human", "initial"]
     assert runner.commands(("gh", "pr", "edit"))
     assert not runner.commands(("gh", "pr", "comment"))
+
+
+# The real runner (DEC-147): the checkout's hooks, fsmonitor and credential helpers never run in the token's step.
+
+
+def test_the_real_runner_puts_the_options_before_every_git_command(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list[list[str]] = []
+
+    def fake_run(command: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        seen.append(command)
+        return subprocess.CompletedProcess(command, 0, "out", "")
+
+    monkeypatch.setattr(update_pr.subprocess, "run", fake_run)
+    runner = update_pr.subprocess_runner(Path.cwd())
+    assert runner(("git", "push", "origin"), None) == Completed(0, "out", "")
+    runner(("gh", "pr", "list"), None)
+    assert seen == [["git", *update_pr.GIT_OPTIONS, "push", "origin"], ["gh", "pr", "list"]]
+    options = update_pr.GIT_OPTIONS
+    assert [options[i] for i in range(0, len(options), 2)] == ["-c"] * (len(options) // 2)
+    assert "core.hooksPath=/dev/null" in options
+    assert options[-4:] == ("-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential")
+
+
+class RealGitRunner(FakeRunner):
+    """``git`` through the script's own :func:`subprocess_runner` in ``checkout``; ``gh`` faked."""
+
+    def __init__(self, checkout: Path) -> None:
+        super().__init__()
+        self.real = update_pr.subprocess_runner(checkout)
+
+    def __call__(self, args: Sequence[str], stdin: str | None) -> Completed:
+        if args[0] != "git":
+            return super().__call__(args, stdin)
+        self.calls.append((tuple(args), stdin))
+        return self.real(args, stdin)
+
+
+def test_git_hooks_of_the_checkout_never_run(repos: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch) -> None:
+    origin, checkout = repos
+    for key in [key for key in os.environ if key.startswith("GIT_")]:
+        monkeypatch.delenv(key)
+    for key, value in BOT_ENV.items():
+        monkeypatch.setenv(key, value)
+    hooks = checkout / ".git" / "hooks"
+    marker = checkout.parent / "hook-ran"
+    for hook in ("pre-commit", "commit-msg", "post-commit", "pre-push", "reference-transaction"):
+        (hooks / hook).write_bytes(f"#!/bin/sh\necho {hook} >> '{marker.as_posix()}'\nexit 1\n".encode())
+        (hooks / hook).chmod(0o755)
+    git(checkout, "config", "credential.helper", f"!echo helper >> '{marker.as_posix()}'; false")
+    with pytest.raises(subprocess.CalledProcessError):  # the hooks are live: a plain push fails
+        git(checkout, "push", "--quiet", "origin", "HEAD:refs/heads/probe")
+    marker.unlink()
+    runner = RealGitRunner(checkout)
+    run("changed", runner)
+    assert not marker.exists()
+    branch = f"refs/heads/{update_pr.BRANCH}"
+    assert git(origin, "log", "--format=%s", branch).splitlines() == [TITLE, "initial"]
+    assert runner.commands(("gh", "workflow")) == [DISPATCH]
