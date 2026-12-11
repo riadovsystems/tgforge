@@ -6243,9 +6243,13 @@ leaves about 1510 in the bot's files; by area (file, then words of the text): ch
 media and files 258, business/gifts/stories 134, inline/callbacks/web apps 126, stickers 107, payments 87, the rest
 83, forum topics 59.
 The mixed files (MessagesManager, ChatManager, UserManager, …) also hold user-only paths, so the catalogue will be
-smaller, roughly 800–1000 texts. **The hint batches are re-split** in BACKLOG by these upper bounds so that none
-should pass about 60 hints, and a batch for Client.cpp's request-parsing texts is added; when the extraction item
-writes the real counts, a batch under about 30 may be merged with its neighbour without a new DEC.
+smaller, roughly 800–1000 texts. **The hint batches are re-split** in BACKLOG on that basis: about 0.6 of each
+area's upper bound survives (800–1000 of about 1510), and every area gets enough batches that none should pass about
+60 hints: chats and members 4 (368 → about 220), messages 3 (288 → about 175), media and files 3 (258 → about 155),
+business/gifts/stories, inline/callbacks/web apps and stickers 2 each (about 80, 76, 64), payments, the rest and
+forum topics 1 each (about 52, 50, 35); Client.cpp's request-parsing texts, all reachable, get 2 batches of their own
+(about 110). Once the extraction item writes the real counts, a batch under about 30 may be merged with its
+neighbour and a batch over about 60 is split, both without a new DEC.
 
 **Rejected.** Committing the sources (size, another project's code in the repository, a diff nobody reviews); a git
 clone with submodules (needs git and a few hundred MB for 367 files); every td file, `.h` included (no error texts sent

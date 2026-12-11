@@ -1202,7 +1202,8 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     errors keep their names and hints: each is matched to its catalogue entry; one without an entry (a raw MTProto
     code) stays as it is. Verified by table tests on the recorded fixtures (each recorded `Status::Error` /
     `fail_query` form → its entry; the DEC-127 source texts all found with their codes) and the extractor run twice
-    giving byte-equal JSON.
+    giving byte-equal JSON. With the real counts, re-check the hint batches below (DEC-156): merge one under about 30
+    with its neighbour, split one over about 60, without a new DEC.
   - [ ] Error catalogue: named classes (tgforge): the generator reads `spec/bot_api_errors.json` and makes a class for
     every entry that has a hint (naming rules in the DEC: CamelCase from the MTProto code or from the text's words,
     stopwords and placeholders dropped, a length cap; collisions within a code, across codes, with the module's own
@@ -1226,8 +1227,9 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     it means and how to fix it, from the source context; no generic text), so each gets its class; a line under
     `## Unreleased`. Verified by `tests/test_error_hints.py` (every new class raised by `error_for` on its source text,
     its hint in `str(error)`, hints unique across all errors and none a stock phrase) and `python -m codegen` without
-    diff. Batch sizes: the upper bounds measured in DEC-156 (none should pass about 60 hints); a batch the extraction
-    finds under about 30 may be merged with its neighbour.
+    diff. Batch sizes: DEC-156's upper bounds times the expected survival (about 0.6), none over about 60 hints; once
+    the extraction item writes the real counts, a batch under about 30 may be merged with its neighbour and a batch
+    over about 60 is split, without a new DEC.
   - [ ] Error hints, batch 1b — messages: editing, deleting, forwarding and copying, as batch 1a. Verified the same way.
   - [ ] Error hints, batch 1c — messages: polls, checklists, reactions, drafts, rich messages, suggested posts, as
     batch 1a. Verified the same way.
@@ -1237,11 +1239,14 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     downloads), as batch 1a. Verified the same way.
   - [ ] Error hints, batch 2c — media and files: albums, paid media, thumbnails and covers, locations, venues,
     contacts, as batch 1a. Verified the same way.
-  - [ ] Error hints, batch 3a — chats: chat identifiers and lookup (migrated, deleted, inaccessible chats), chat
-    settings (title, description, photo, permissions, slow mode), pins, as batch 1a. Verified the same way.
-  - [ ] Error hints, batch 3b — members: rights, promotions, restrictions, bans, administrators, custom titles and
-    tags, users, as batch 1a. Verified the same way.
-  - [ ] Error hints, batch 3c — invite links, join requests, boosts, as batch 1a. Verified the same way.
+  - [ ] Error hints, batch 3a — chats: chat identifiers and lookup (migrated, deleted, inaccessible chats), users,
+    as batch 1a. Verified the same way.
+  - [ ] Error hints, batch 3b — chats: chat settings (title, description, photo, permissions, slow mode) and pins, as
+    batch 1a. Verified the same way.
+  - [ ] Error hints, batch 3c — members: rights, promotions, administrators, custom titles and tags, as batch 1a.
+    Verified the same way.
+  - [ ] Error hints, batch 3d — members: restrictions and bans; invite links, join requests, boosts, as batch 1a.
+    Verified the same way.
   - [ ] Error hints, batch 4 — forum topics (the topic errors the pilot matches by text today among them), as batch
     1a. Verified the same way.
   - [ ] Error hints, batch 5 — payments and Stars (invoices, shipping, pre-checkout, refunds, subscriptions), as batch
