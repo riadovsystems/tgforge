@@ -6173,8 +6173,9 @@ line of every config and finds it once in every built page of every language.
 **The page.** `about.md` ("About this site"): the publisher (Riadov Systems Vladyslav Riadov, ul. Jana Ostroroga
 1a/28, 64-100 Leszno, Polska, NIP 6972395549, REGON 526790012, support@riadov.systems) and the privacy note, true to
 the site as it is: no cookies, no analytics, no third-party requests (DEC-139); `localStorage` holds at most the
-theme's colour scheme (the theme's `__palette`, written only when the toggle is used) and the chosen language
-(`tgforge.language`, DEC-154); nginx on the maintainer's server keeps standard access logs (its `main` format: IP
+theme's colour scheme (the theme's `__palette`, written on every visit, even without a use of the toggle: checked in
+a browser after clearing the storage) and the chosen language (`tgforge.language`, DEC-154, written only when one
+is picked); nginx on the maintainer's server keeps standard access logs (its `main` format: IP
 address, time, request, status and size, referrer, user agent), and the site is reached through Cloudflare's network
 (the stack's Cloudflare Tunnel), which carries every request. No retention period is stated: that is the host's
 policy, not the site's. The other storage keys of the theme (`__consent`, `__announce`, `__tabs`, `__outdated`,

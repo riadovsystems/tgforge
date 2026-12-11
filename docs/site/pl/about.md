@@ -20,10 +20,11 @@ E-mail: [support@riadov.systems](mailto:support@riadov.systems)
 - Żadnej analityki, śledzenia ani reklam.
 - Żadnych żądań do stron trzecich: czcionki, skrypty, style i obrazy pochodzą wyłącznie z tej strony. Link do GitHuba
   w stopce to zwykły link, przeglądarka otwiera go dopiero po kliknięciu.
-- `localStorage` Twojej przeglądarki przechowuje najwyżej dwa ustawienia, zapisywane tylko wtedy, gdy je zmieniasz, i
-  nigdzie niewysyłane: schemat kolorów, gdy przełączasz motyw jasny i ciemny, oraz język wybrany w przełączniku
-  języków (klucz `tgforge.language`), aby następnym razem strona otworzyła się w tym języku. Wybranie English go
-  usuwa. Wyczyszczenie danych tej strony w przeglądarce usuwa oba.
+- `localStorage` Twojej przeglądarki przechowuje dwa ustawienia, nigdzie niewysyłane: schemat kolorów, który motyw
+  zapisuje przy każdej wizycie (jasny lub ciemny, zgodnie z ustawieniem systemu, dopóki go nie przełączysz), oraz
+  język wybrany w przełączniku języków (klucz `tgforge.language`), zapisywany tylko wtedy, gdy go wybierzesz, aby
+  następnym razem strona otworzyła się w tym języku. Wybranie English go usuwa. Wyczyszczenie danych tej strony
+  w przeglądarce usuwa oba.
 - Stronę serwuje nginx na serwerze wydawcy, przez sieć Cloudflare (Cloudflare Tunnel). Serwer prowadzi standardowe
   logi dostępu, jak każdy serwer WWW: dla każdego żądania adres IP, czas, żądany adres, kod i rozmiar odpowiedzi,
   stronę odsyłającą i user agent przeglądarki.
