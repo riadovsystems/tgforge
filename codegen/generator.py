@@ -59,6 +59,8 @@ __all__ = [
     "HANDLERS_CLASS",
     "HAND_WRITTEN_TYPES",
     "HEADER",
+    "INLINE_ADDRESS",
+    "INLINE_ALTERNATIVE",
     "INPUT_FILE_MODULE",
     "LINE_LENGTH",
     "METHODS_CLASS",
@@ -1088,6 +1090,11 @@ BUSINESS_OWNERS = ("chat_id", "user_id")
 TEXT_CONTENT = "text"
 """The content part of a method ending in one of :data:`TEXT_SUFFIXES` whose trailing words name no parameter."""
 TEXT_SUFFIXES = ("Message", "Text")
+INLINE_ALTERNATIVE = "inline_message_id"
+"""A method with this parameter addresses its message either by it or by :data:`INLINE_ADDRESS` (DEC-173)."""
+INLINE_ADDRESS = ("chat_id", "message_id")
+"""In a method with :data:`INLINE_ALTERNATIVE`, these follow the content part instead of leading
+(``edit_message_text(text, chat_id, message_id)``), so the inline form needs no ``None, None`` (DEC-173)."""
 
 
 class Positional(NamedTuple):
@@ -1128,10 +1135,15 @@ def _content_part(method: Method, address: list[str]) -> str | None:
 
 def rule_positional(method: Method) -> tuple[str, ...]:
     """The positional parameters (docs names) DEC-161's rule gives ``method``: its address part in spec order, then
-    its content part. Telegram's ``required`` flags are never read."""
+    its content part; in a method that also takes ``inline_message_id``, its ``chat_id`` / ``message_id`` come after
+    the content part (DEC-173). Telegram's ``required`` flags are never read."""
     address = _address_part(method)
     content = _content_part(method, address)
-    return (*address, *([] if content is None else [content]))
+    alternatives: list[str] = []
+    if any(item.name == INLINE_ALTERNATIVE for item in method.parameters):
+        alternatives = [name for name in address if name in INLINE_ADDRESS]
+        address = [name for name in address if name not in INLINE_ADDRESS]
+    return (*address, *([] if content is None else [content]), *alternatives)
 
 
 def positional_parts(spec: Spec, overrides: Overrides) -> dict[str, tuple[str, ...]]:

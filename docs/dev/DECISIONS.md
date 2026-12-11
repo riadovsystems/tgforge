@@ -6627,6 +6627,7 @@ every method (194 entries kept by hand for what a name rule gets right in most c
 edit, member and answer methods would keep the old inconsistency).
 
 → The review of all 194 methods, the counts and two refinements (a shortcut's positional part): DEC-172.
+→ Amended by DEC-173: content before an alternative address (the edits), answers and required content positional.
 
 ## DEC-162. Sync and async from one source: sans-IO helpers, the async runtime hand-written, the sync one generated — `active`
 
@@ -7056,3 +7057,45 @@ the update check would then have to catch; the overrides keep the rule to DEC-16
   `answer_callback(callback_query)`, `react(message, reaction=None)`).
 - *The trailing-words match* skips the leading verb alone (a method named `close` with a parameter `close` would not
   match) and never picks a parameter already in the address part.
+
+→ Amended by DEC-173: the counts (124 by the rule, 70 by override) and the overrides of the edits, `sendGift`,
+`setGameScore` and the answers.
+
+## DEC-173. Argument order, the maintainer's review: content before an alternative address; answers and required content positional — `active`
+
+Maintainer decision (2026-12-11), on the table of DEC-172. Amends DEC-161 (the rule, the edit examples) and DEC-172
+(its counts and several overrides).
+
+**Rule addition** (`codegen/generator.py`, `INLINE_ALTERNATIVE` / `INLINE_ADDRESS`). In a method that takes
+`inline_message_id`, its `chat_id` and `message_id` follow the content part instead of leading it; any other address
+parameter keeps its place. By names only, like the rest of the rule. So, as in pyTelegramBotAPI and
+python-telegram-bot, `edit_message_text(text=None, chat_id=None, message_id=None)`: `bot.edit_message_text("new",
+chat_id, message_id)` and `bot.edit_message_text("new", inline_message_id=x)` both work without `None, None`. Likewise
+`edit_message_caption(caption=None, …)`, `edit_message_media(media, chat_id=None, message_id=None)`,
+`edit_message_reply_markup(reply_markup=None, …)`, `stop_message_live_location(chat_id=None, message_id=None)`,
+`edit_message_widget_data(chat_id=None, message_id=None)`, `set_game_score(user_id, score, chat_id=None,
+message_id=None)` (now by the rule; its DEC-172 override removed) and `get_game_high_scores(user_id, chat_id=None,
+message_id=None)` (unchanged). `editMessageChecklist` has no `inline_message_id` and keeps its override
+(`business_connection_id, chat_id, message_id, checklist`).
+
+**Overrides changed or added:**
+- `editMessageLiveLocation: [latitude, longitude, chat_id, message_id]` (the alternatives last, as the rule does).
+- `sendGift: [gift_id, user_id, chat_id]`: the gift first, then the two alternative recipients, both defaulting to
+  `None`.
+- Answers take their content positionally: `answerCallbackQuery: [callback_query_id, text]`, `answerShippingQuery:
+  [shipping_query_id, ok]`, `answerPreCheckoutQuery: [pre_checkout_query_id, ok]`, `answerWidgetQuery: [widget_query_id,
+  data]` (this replaces DEC-161's `answer_callback(callback_query, text="Done")`: `text` is now positional, in the
+  shortcut too, `answer_callback(callback_query, "Done")`).
+- Required parameters that are the content stay positional: `transferBusinessAccountStars` (`star_count`),
+  `giftPremiumSubscription` (`month_count, star_count`), `createChatSubscriptionInviteLink` (`subscription_period,
+  subscription_price`), `setManagedBotAccessSettings` (`is_access_restricted`), and from the sweep of all 194 methods
+  for a required parameter left keyword-only: `setBusinessAccountGiftSettings` (`show_gift_button,
+  accepted_gift_types`), `editUserStarSubscription` (`+ is_canceled`), `postStory` and `repostStory` (`+
+  active_period`). The one required parameter still keyword-only is `getUserPersonalChatMessages.limit`, a query
+  option rather than content.
+
+**Unchanged:** `business_connection_id` first where the method requires it beside `chat_id` (checklists,
+`readBusinessMessage`); a shortcut keeps the positional parameters its object does not fill (`forward(message,
+chat_id)`, `copy(message, chat_id)`, DEC-172).
+
+**Counts** (Bot API 10.5, 194 methods): 124 by the rule (19 of them with no positional part), 70 by override.

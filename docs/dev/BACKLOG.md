@@ -1353,7 +1353,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `business_connection_id` only without `chat_id` / `user_id`, the trailing-words match longest first),
     `tests/test_overrides.py` (unknown name, a repeat, a redundant override → errors naming them), `python -m codegen`
     without diff.
-    Done (DEC-172): 132 methods by the rule (19 with no positional part), 62 by override; `python -m
+    Done (DEC-172, DEC-173): 124 methods by the rule (19 with no positional part), 70 by override; `python -m
     codegen.positional -o tests/fixtures/positional.txt` prints the table; a shortcut keeps the method's positional
     names its object does not fill (`forward(message, chat_id)`).
   - [ ] Argument order, 2 — rendered, every call site (tgforge, DEC-161): the generator renders the positional part in

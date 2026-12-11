@@ -45,12 +45,12 @@ def test_snapshot() -> None:
 
 
 def test_snapshot_counts() -> None:
-    """The counts recorded in DEC-172: methods by the rule (some with no positional part) and by override."""
+    """The counts recorded in DEC-173: methods by the rule (some with no positional part) and by override."""
     spec = decode(SPEC.read_bytes())
     overrides = load_overrides(OVERRIDES)
     parts = positional_parts(spec, overrides)
     by_rule = [method.name for method in spec.methods if method.name not in overrides.positional]
-    assert (len(spec.methods), len(by_rule), len(overrides.positional)) == (194, 132, 62)
+    assert (len(spec.methods), len(by_rule), len(overrides.positional)) == (194, 124, 70)
     assert sum(1 for name in by_rule if not parts[name]) == 19
 
 
@@ -73,11 +73,26 @@ RULE: list[tuple[Method, tuple[str, ...]]] = [
         ("chat_id", "receiver_user_id", "ephemeral_message_id", "text"),
     ),
     (_method("deleteMessages", "chat_id", "message_ids"), ("chat_id", "message_ids")),
-    # inline_message_id is never positional.
+    # inline_message_id is never positional; beside it, chat_id / message_id follow the content (DEC-173).
     (
         _method("editMessageText", "chat_id?", "message_id?", "inline_message_id?", "text?"),
-        ("chat_id", "message_id", "text"),
+        ("text", "chat_id", "message_id"),
     ),
+    (
+        _method(
+            "editMessageMedia", "business_connection_id?", "chat_id?", "message_id?", "inline_message_id?", "media"
+        ),
+        ("media", "chat_id", "message_id"),
+    ),
+    (
+        _method("setGameScore", "user_id", "score", "chat_id?", "message_id?", "inline_message_id?"),
+        ("user_id", "score", "chat_id", "message_id"),
+    ),
+    (
+        _method("getGameHighScores", "user_id", "chat_id?", "message_id?", "inline_message_id?"),
+        ("user_id", "chat_id", "message_id"),
+    ),
+    (_method("editMessageChecklist", "chat_id", "message_id", "checklist"), ("chat_id", "message_id", "checklist")),
     (_method("stopMessageLiveLocation", "inline_message_id?", "reply_markup?"), ()),
     # message_thread_id is positional only in a ForumTopic method.
     (_method("closeForumTopic", "chat_id", "message_thread_id"), ("chat_id", "message_thread_id")),
@@ -122,16 +137,23 @@ def test_defaults_only_when_every_later_one_is_optional() -> None:
     send = _method("sendMessage", "chat_id?", "text")
     assert _defaults(send, ("chat_id", "text")) == [("chat_id", False), ("text", False)]
     edit = _method("editMessageText", "chat_id?", "message_id?", "inline_message_id?", "text?")
-    assert _defaults(edit, ("chat_id", "message_id", "text")) == [
+    assert _defaults(edit, ("text", "chat_id", "message_id")) == [
+        ("text", True),
         ("chat_id", True),
         ("message_id", True),
-        ("text", True),
     ]
-    media = _method("editMessageMedia", "chat_id?", "message_id?", "media")
-    assert _defaults(media, ("chat_id", "message_id", "media")) == [
-        ("chat_id", False),
-        ("message_id", False),
+    media = _method("editMessageMedia", "chat_id?", "message_id?", "inline_message_id?", "media")
+    assert _defaults(media, ("media", "chat_id", "message_id")) == [
         ("media", False),
+        ("chat_id", True),
+        ("message_id", True),
+    ]
+    # An optional parameter before a required one has no default.
+    location = _method("sendLocation", "chat_id?", "latitude", "longitude")
+    assert _defaults(location, ("chat_id", "latitude", "longitude")) == [
+        ("chat_id", False),
+        ("latitude", False),
+        ("longitude", False),
     ]
     # The override's order, not the spec's, decides (from is renamed in Python).
     ordered = _method("setStickerSetThumbnail", "name", "from", "thumbnail?", "format")
@@ -167,7 +189,8 @@ def test_shortcut_takes_what_the_object_does_not_fill() -> None:
     assert shortcut_positional(plans["reply_to"], parts["sendMessage"]) == ("text",)
     assert shortcut_positional(plans["edit_text"], parts["editMessageText"]) == ("text",)
     assert shortcut_positional(plans["forward"], parts["forwardMessage"]) == ("chat_id",)
-    assert shortcut_positional(plans["answer_callback"], parts["answerCallbackQuery"]) == ()
+    assert shortcut_positional(plans["answer_callback"], parts["answerCallbackQuery"]) == ("text",)
+    assert shortcut_positional(plans["delete"], parts["deleteMessage"]) == ()
 
 
 def test_shortcut_skips_omitted() -> None:

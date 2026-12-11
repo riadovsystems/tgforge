@@ -416,7 +416,8 @@ properties:
 # parameters (docs names), where the rule's result reads badly. The rule: the address part (chat_id, from_chat_id,
 # user_id, receiver_user_id, message_id, message_ids, ephemeral_message_id, *_query_id; message_thread_id in a
 # ForumTopic method; business_connection_id without chat_id / user_id) in spec order, then the content part (the
-# parameter named by the method name's trailing words, or text for ...Message / ...Text); the rest keyword-only.
+# parameter named by the method name's trailing words, or text for ...Message / ...Text); in a method that takes
+# inline_message_id, chat_id / message_id after the content part (DEC-173); the rest keyword-only.
 # An override equal to the rule's result fails. `python -m codegen.positional` prints the whole table.
 positional:
   # Content of several values, or a content the method name does not name.
@@ -433,7 +434,7 @@ positional:
   sendGame: [chat_id, game_short_name]
   sendInvoice: [chat_id, title, description, payload, currency, prices]
   createInvoiceLink: [title, description, payload, currency, prices]
-  editMessageLiveLocation: [chat_id, message_id, latitude, longitude]
+  editMessageLiveLocation: [latitude, longitude, chat_id, message_id]
   # Drafts: the draft is addressed by its id.
   sendMessageDraft: [chat_id, draft_id, text]
   sendRichMessageDraft: [chat_id, draft_id, rich_message]
@@ -449,27 +450,36 @@ positional:
   setChatStickerSet: [chat_id, sticker_set_name]
   createForumTopic: [chat_id, name]
   editGeneralForumTopic: [chat_id, name]
-  sendGift: [user_id, gift_id]
+  sendGift: [gift_id, user_id, chat_id]
   setBusinessAccountName: [business_connection_id, first_name]
   getUniqueGift: [name]
   convertGiftToStars: [business_connection_id, owned_gift_id]
   upgradeGift: [business_connection_id, owned_gift_id]
   transferGift: [business_connection_id, owned_gift_id, new_owner_chat_id]
   deleteBusinessAccountGift: [business_connection_id, owned_gift_id]
-  postStory: [business_connection_id, content]
-  repostStory: [business_connection_id, from_chat_id, from_story_id]
+  postStory: [business_connection_id, content, active_period]
+  repostStory: [business_connection_id, from_chat_id, from_story_id, active_period]
   editStory: [business_connection_id, story_id, content]
   deleteStory: [business_connection_id, story_id]
   editSharedWidgetData: [widget_id, public_data]
   refundStarPayment: [user_id, telegram_payment_charge_id]
-  editUserStarSubscription: [user_id, telegram_payment_charge_id]
-  setGameScore: [user_id, score]
+  # Required values that are the content (DEC-173).
+  transferBusinessAccountStars: [business_connection_id, star_count]
+  giftPremiumSubscription: [user_id, month_count, star_count]
+  createChatSubscriptionInviteLink: [chat_id, subscription_period, subscription_price]
+  setManagedBotAccessSettings: [user_id, is_access_restricted]
+  setBusinessAccountGiftSettings: [business_connection_id, show_gift_button, accepted_gift_types]
+  editUserStarSubscription: [user_id, telegram_payment_charge_id, is_canceled]
   # Answers to a query: the answer is the content.
   sendChatJoinRequestWebApp: [chat_join_request_query_id, web_app_url]
   answerChatJoinRequestQuery: [chat_join_request_query_id, result]
   answerGuestQuery: [guest_query_id, result]
   answerWebAppQuery: [web_app_query_id, result]
   answerInlineQuery: [inline_query_id, results]
+  answerCallbackQuery: [callback_query_id, text]
+  answerShippingQuery: [shipping_query_id, ok]
+  answerPreCheckoutQuery: [pre_checkout_query_id, ok]
+  answerWidgetQuery: [widget_query_id, data]
   savePreparedInlineMessage: [user_id, result]
   # Stickers and sticker sets: a sticker is addressed by its file id, a set by its name.
   getStickerSet: [name]
