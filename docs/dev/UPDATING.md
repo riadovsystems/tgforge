@@ -116,7 +116,7 @@ DEC-142, DEC-143 ... DEC-149) first. Commands go through `uv run --group dev ...
    spec/overrides.yaml), shortcuts and conveniences (`shortcuts:` in spec/overrides.yaml, or the convenience layer),
    error hints (`errors:` in spec/overrides.yaml), and guide / README text. List what you chose not to add, and why.
 4. Keep translations in sync (AGENTS.md, DEC-142): a change to the README or the guide src/tgforge/AGENTS.md is
-   translated by hand into docs/i18n/uk/ and docs/i18n/ru/, and each fingerprint line is taken from
+   translated by hand into docs/i18n/uk/, docs/i18n/ru/ and docs/i18n/pl/, and each fingerprint line is taken from
    `uv run --group dev python -m codegen.site --source <page> -o <scratch file>`.
 5. The DEC-012 cross-check (tests/test_cross_check.py) fails on a new Bot API version until its reference is
    refreshed. If PaulSonOfLars/telegram-bot-api-spec has a commit regenerating this version, refresh

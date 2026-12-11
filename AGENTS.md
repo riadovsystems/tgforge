@@ -21,18 +21,19 @@ the package and printed by `python -m tgforge agents` (DEC-117).
 - The docs site (DEC-137 … DEC-139, DEC-142): every file under `docs/site/` is derived (written by `codegen/site.py`,
   the last step of `python -m codegen`, which removes any file there it did not write), never edited by hand; change
   the README, the guide, a docstring, an example or `codegen/site.py`. `mkdocs.yml` (theme, `nav`, `site_url`), the
-  language configs `mkdocs.uk.yml` / `mkdocs.ru.yml` (inheriting it, for `docs/site/uk/` and `docs/site/ru/`), the
+  language configs `mkdocs.uk.yml` / `mkdocs.ru.yml` / `mkdocs.pl.yml` (inheriting it, for `docs/site/<lang>/`), the
   theme override `docs/overrides/` and the translations `docs/i18n/<lang>/<page>` (each starting with the fingerprint
   line of its English source, written by `uv run --group dev python -m codegen.site --source <page> -o <path>`, not
   a shell redirect, which in PowerShell adds a BOM or writes UTF-16) are hand-written; a new page must be listed in
   its language's `nav`. Check a site change with the one strict build of every language,
   `uv run --group docs python scripts/build_site.py` (into `build/site/`, ignored by git).
-- Translations (DEC-142): changing an English hand-written page (the README, the guide `src/tgforge/AGENTS.md`)
-  means updating both translations, `docs/i18n/uk/<page>` and `docs/i18n/ru/<page>`, and their fingerprint lines in
-  the same commit: translate the change by hand (never machine-translated by code or CI), then take the new first
-  line from `uv run --group dev python -m codegen.site --source <page> -o <scratch file>`; `tests/test_i18n.py` fails
-  on a stale fingerprint and names the new line. A new hand-written page (a new `##` section of the README) gets both
-  translations, started with `--source <page> -o docs/i18n/<lang>/<page>`, and its `nav` entry in every language
+- Translations (DEC-142, DEC-153): changing an English hand-written page (the README, the guide
+  `src/tgforge/AGENTS.md`) means updating every translation, `docs/i18n/uk/<page>`, `docs/i18n/ru/<page>` and
+  `docs/i18n/pl/<page>`, and their fingerprint lines in the same commit: translate the change by hand (never
+  machine-translated by code or CI), then take the new first line from
+  `uv run --group dev python -m codegen.site --source <page> -o <scratch file>`; `tests/test_i18n.py` fails on a stale
+  fingerprint and names the new line. A new hand-written page (a new `##` section of the README) gets every
+  translation, started with `--source <page> -o docs/i18n/<lang>/<page>`, and its `nav` entry in every language
   config; `python -m codegen` fails while one is missing. Only a regenerated `<!-- generated -->` block never needs a
   translation update.
 - The site is deployed by the maintainer only, by hand on his VPS with `scripts/deploy_site.py` (`docs/dev/DEPLOY.md`,

@@ -17,7 +17,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-LANGUAGES = ("uk", "ru")  # codegen.site.LANGUAGES, kept equal by tests/test_site.py
+LANGUAGES = ("uk", "ru", "pl")  # codegen.site.LANGUAGES, kept equal by tests/test_site.py
 REPOSITORY = Path(__file__).resolve().parent.parent
 
 

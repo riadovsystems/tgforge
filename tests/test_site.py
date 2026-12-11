@@ -953,7 +953,7 @@ def test_every_language_has_every_hand_written_page() -> None:
     ``docs/i18n/`` (a missing one fails the step, ``tests/test_i18n.py``): no page of a language is English."""
     pages = render(ROOT)
     hand_written = set(readme_pages())  # with the guide
-    assert LANGUAGES == ("uk", "ru")
+    assert LANGUAGES == ("uk", "ru", "pl")
     assert {name for name in pages if name.split("/", 1)[0] in LANGUAGES} == {
         f"{language}/{name}" for language in LANGUAGES for name in hand_written
     }
@@ -983,6 +983,7 @@ def test_language_configs() -> None:
         {"name": "English", "link": "/", "lang": "en"},
         {"name": "Українська", "link": "/uk/", "lang": "uk"},
         {"name": "Русский", "link": "/ru/", "lang": "ru"},
+        {"name": "Polski", "link": "/pl/", "lang": "pl"},
     ]
     assert MKDOCS["extra"]["alternate"] == alternate
     assert [entry["lang"] for entry in alternate] == list(CONFIGS)
@@ -1311,11 +1312,22 @@ def switcher_links(path: str) -> list[tuple[str, str]]:
 
 
 def test_switcher_links() -> None:
-    assert switcher_links("testing/") == [("/testing/", "en"), ("/uk/testing/", "uk"), ("/ru/testing/", "ru")]
-    assert switcher_links("ru/guide/") == [("/guide/", "en"), ("/uk/guide/", "uk"), ("/ru/guide/", "ru")]
-    assert switcher_links("uk/") == switcher_links("") == [("/", "en"), ("/uk/", "uk"), ("/ru/", "ru")]
-    assert switcher_links("reference/types/") == [("/reference/types/", "en"), ("/uk/", "uk"), ("/ru/", "ru")]
-    assert switcher_links("examples/echo/") == [("/examples/echo/", "en"), ("/uk/", "uk"), ("/ru/", "ru")]
+    homes = [("/uk/", "uk"), ("/ru/", "ru"), ("/pl/", "pl")]
+    assert switcher_links("testing/") == [
+        ("/testing/", "en"),
+        ("/uk/testing/", "uk"),
+        ("/ru/testing/", "ru"),
+        ("/pl/testing/", "pl"),
+    ]
+    assert switcher_links("pl/guide/") == [
+        ("/guide/", "en"),
+        ("/uk/guide/", "uk"),
+        ("/ru/guide/", "ru"),
+        ("/pl/guide/", "pl"),
+    ]
+    assert switcher_links("uk/") == switcher_links("") == [("/", "en"), *homes]
+    assert switcher_links("reference/types/") == [("/reference/types/", "en"), *homes]
+    assert switcher_links("examples/echo/") == [("/examples/echo/", "en"), *homes]
     # The English-only directories are exactly the top-level directories of English pages no language has.
     pages = render(ROOT)
     english_only = {name.split("/", 1)[0] for name in pages if name.endswith(".md") and "/" in name}

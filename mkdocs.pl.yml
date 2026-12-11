@@ -1,0 +1,33 @@
+# The Polish docs site at /pl/ (DEC-142, DEC-153): mkdocs.yml with these keys replaced; built with the
+# other languages by `uv run --group docs python scripts/build_site.py`, after the English build (which empties
+# build/site/). Its pages are docs/site/pl/, written by `python -m codegen` from docs/i18n/pl/; the nav lists the
+# hand-written pages in the English order, each label translated with its page.
+INHERIT: mkdocs.yml
+site_url: https://tgforge.riadov.app/pl/
+docs_dir: docs/site/pl
+site_dir: build/site/pl
+
+theme:
+  language: pl
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: lucide/moon
+        name: Włącz tryb ciemny
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: lucide/sun
+        name: Włącz tryb jasny
+
+nav:
+  - Strona główna: index.md
+  - Wywoływanie API: calling-the-api.md
+  - Obsługa aktualizacji: handling-updates.md
+  - Udogodnienia: conveniences.md
+  - Testowanie: testing.md
+  - Dla agentów AI: for-ai-agents.md
+  - Przewodnik dla agentów: guide.md
+  - Struktura pakietu: package-layout.md
+  - Wersjonowanie: versioning.md

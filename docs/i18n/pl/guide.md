@@ -1,0 +1,408 @@
+<!-- source: guide.md sha256:380cc8f94b616e3d9cfce4ab88c7927340e31d90dafacbf1ee5e1876ab3b8e24 -->
+
+# Pisanie botów Telegrama z tgforge { #writing-telegram-bots-with-tgforge }
+
+Przewodnik dla agentów AI (i ludzi) piszących bota **z użyciem** tgforge. Jest dołączony do pakietu, więc odpowiada
+zainstalowanej wersji: `python -m tgforge agents` go wypisuje, a `python -m tgforge agents -o AGENTS.md` zapisuje go
+w projekcie bota (tak jak jest dostarczony, w UTF-8; `>` powłoki może zmienić kodowanie, jak robi to Windows PowerShell
+5.1). Każda lista poniżej jest generowana z zainstalowanego kodu; bloki kodu uruchamiają testy samego tgforge.
+
+## Model działania { #the-mental-model }
+
+- **Jeden obiekt `bot`.** `Bot` jest synchroniczny: handlery to zwykłe `def` i działają w wątkach roboczych. `AsyncBot`
+  jest asynchroniczny: handlery to `async def`, a każde wywołanie jest z `await`. Oba mają te same nazwy i parametry;
+  wybierz jeden na bota.
+- **Nazwy pochodzą z Bot API, w snake_case.** `sendMessage` → `bot.send_message`, parametry dokładnie jak w
+  [dokumentacji Bot API](https://core.telegram.org/bots/api); zmienione są tylko nazwy kolidujące z Pythonem (`from` →
+  `from_user`). Parametry wymagane są pierwsze i mogą być pozycyjne, wszystkie pozostałe są przekazywane tylko po
+  nazwie: `bot.send_message("Hi", chat_id=42)`.
+- **Odebrane obiekty to zwykłe dane z typami.** `Message`, `CallbackQuery` i pozostałe mają pola, bez metod. Aby coś
+  z jednym z nich zrobić, wywołujesz bota: **metoda-skrót** przyjmuje odebrany obiekt i odczytuje z niego czat,
+  wiadomość albo id zapytania (`bot.reply_to(message, "Hi")`, `bot.answer_callback(callback_query, text="Done")`,
+  `bot.edit_text(message, text=…)`).
+- **Handlery to dekoratory z filtrami jako argumentami nazwanymi.** `@bot.on_message(commands="start")`,
+  `@bot.on_callback_query(prefix="order:")`. Handlery jednego typu są sprawdzane w kolejności rejestracji; aktualizację
+  obsługuje pierwszy, którego wszystkie filtry przechodzą. Handler przyjmuje zawartość aktualizacji (`message`,
+  `callback_query`, …) i opcjonalnie drugi parametr pozycyjny, `context` (`context.state`, `context.data`,
+  `context.user`, `context.chat`, `context.bot`).
+- **Udogodnienia są domyślnie włączone**, każde z możliwością wyłączenia: odpowiedź na callback query po handlerze,
+  ignorowanie „message is not modified” przez skróty edycji, albumy dostarczane jako jedna aktualizacja, ponawianie po
+  ograniczeniu flood.
+
+## Kompletny bot { #a-complete-bot }
+
+Umieść handlery w funkcji przyjmującej bota; prawdziwego bota zbuduj pod `__main__`. Testy przekazują wtedy tej samej
+funkcji `MockBot` (zob. „Testowanie”).
+
+```python
+"""Support bot: /start shows two buttons; "Ask a question" starts a one-step dialog."""
+
+import os
+
+from tgforge import Bot
+from tgforge.context import Context
+from tgforge.types import CallbackQuery, Message
+from tgforge.utils.keyboards import button, inline_keyboard
+
+
+def register(bot: Bot) -> None:
+    @bot.on_message(commands="start")
+    def start(message: Message) -> None:
+        keyboard = inline_keyboard([button("Ask a question", data="ask"), button("Opening hours", data="hours")])
+        bot.reply_to(message, "Hi! How can I help?", reply_markup=keyboard)
+
+    @bot.on_callback_query(data="hours")
+    def hours(callback_query: CallbackQuery) -> None:
+        bot.answer_callback(callback_query, text="Mon-Fri, 9:00-18:00", show_alert=True)
+
+    @bot.on_callback_query(data="ask")
+    def ask(callback_query: CallbackQuery, context: Context[Bot]) -> None:
+        context.state = "question"
+        if callback_query.message is not None:
+            bot.edit_text(callback_query.message, text="Send your question in one message.")
+        # no answer_callback(...): the bot answers the query after the handler
+
+    @bot.on_message(commands="cancel", state="*")  # before `question`: the first match wins
+    def cancel(message: Message, context: Context[Bot]) -> None:
+        context.state = None
+        bot.answer_to(message, "Cancelled.")
+
+    @bot.on_message(state="question", content="text")
+    def question(message: Message, context: Context[Bot]) -> None:
+        context.state = None  # the dialog is over
+        context.data["last_question"] = message.text
+        bot.reply_to(message, "Thanks! We answer within a day.")
+
+
+if __name__ == "__main__":
+    bot = Bot(os.environ["BOT_TOKEN"])
+    register(bot)
+    bot.run_polling()
+```
+
+`run_polling()` działa do Ctrl+C albo `bot.stop_polling()`; `run_webhook(url)` obsługuje webhook za reverse proxy,
+a `bot.process_update(body)` przekazuje handlerom jedną aktualizację z twojego własnego frameworka webowego. Duży bot
+dzieli swoje handlery na moduły za pomocą `tgforge.router.Router` (te same dekoratory) i `bot.include(router)`;
+handlery routera sięgają do bota przez `context.bot`.
+
+## Handlery i filtry { #handlers-and-filters }
+
+Wszystkie podane filtry muszą przejść; lista oznacza dowolną z jej wartości. Błędna wartość (`chat_type="privat"`)
+powoduje błąd już przy wykonaniu dekoratora, a nie po nadejściu aktualizacji. Dla warunku, którego nie pokrywa żaden
+filtr, użyj `func=`.
+
+<!-- generated: filters -->
+<!-- /generated -->
+
+Każdy dekorator przyjmuje tylko te filtry, które mają sens dla jego typu:
+
+<!-- generated: filter-kinds -->
+<!-- /generated -->
+
+Pola opcjonalne mają wartość `None`, gdy ich brak: `message.text` dla zdjęcia, `message.from_user` w kanale,
+`callback_query.message` dla starej wiadomości. Sprawdź je przed użyciem; typy mówią, które pola mogą być `None`.
+
+## Stan { #state }
+
+`context.state` (`str` albo `None`) i `context.data` (`dict`) należą do użytkownika aktualizacji w danym czacie, są
+zapisywane po powrocie z handlera (nie, gdy zgłasza wyjątek) i są dopasowywane przez filtr `state=`: nazwa, lista nazw,
+`""` dla braku stanu, `"*"` dla dowolnego. Poza handlerem `bot.state(user_id=…)` (`.get()`, `.set(...)`, `.clear()`,
+`.get_data()`, `.update_data(...)`) czyta i zapisuje magazyn stanu bezpośrednio. Domyślnie stan jest trzymany w
+pamięci; `storage=SqliteStorage("bot.sqlite3")` (z `tgforge.state`) zachowuje dialogi między restartami. `bot.data` to
+zwykły `dict` na obiekty całego bota (konfiguracja, pula połączeń z bazą danych), nigdy niezapisywany.
+
+## Klawiatury i HTML { #keyboards-and-html }
+
+`tgforge.utils.keyboards` buduje klawiatury: `button(text, data=…)` (albo `url=`, …), `inline_keyboard(buttons,
+columns=…)`, `reply_keyboard(...)`, `pagination(page, pages, prefix=…)` i `page_of(items, page, per_page=…)`.
+Callback `data` ma najwyżej 64 bajty: trzymaj w nim identyfikatory (`"order:42"`) i odczytuj je z powrotem przez
+`prefix=`. `tgforge.utils.html` escapuje tekst użytkownika i buduje znaczniki dla `parse_mode="HTML"`.
+
+```python
+from tgforge.types import InlineKeyboardMarkup
+from tgforge.utils import html
+from tgforge.utils.keyboards import page_of, pagination
+
+ORDERS = list(range(1, 12))  # order numbers, from your database
+PER_PAGE = 4
+PAGES = (len(ORDERS) + PER_PAGE - 1) // PER_PAGE
+
+
+def orders_page(page: int) -> InlineKeyboardMarkup:
+    numbers = page_of(ORDERS, page, per_page=PER_PAGE)
+    rows = [[button(f"Order #{number}", data=f"order:{number}")] for number in numbers]
+    return inline_keyboard([*rows, pagination(page, PAGES, prefix="orders:")])
+
+
+def register_orders(bot: Bot) -> None:
+    @bot.on_message(commands="orders")
+    def orders(message: Message) -> None:
+        name = message.from_user.first_name if message.from_user else "there"
+        text = html.join(["Hi, ", html.bold(name), "! Your orders:"])  # the name is escaped
+        bot.reply_to(message, text, parse_mode="HTML", reply_markup=orders_page(1))
+
+    @bot.on_callback_query(prefix="orders:")
+    def turn_page(callback_query: CallbackQuery) -> None:
+        page = int((callback_query.data or "orders:1").removeprefix("orders:"))
+        if callback_query.message is not None:  # the same page again: "not modified", ignored
+            bot.edit_text(callback_query.message, text=f"Page {page}", reply_markup=orders_page(page))
+```
+
+## Błędy { #errors }
+
+Odpowiedź Telegrama z błędem zgłasza wyjątek podklasy `TelegramError` (`tgforge.errors`) odpowiadającej jej kodowi
+(`BadRequest`, `Forbidden`, …); odpowiedzi, które boty spotykają najczęściej, mają nazwaną klasę, której komunikat kończy
+się wskazówką, co zrobić. Przechwytuj klasę, nigdy nie dopasowuj komunikatu o błędzie. Wyjątek w handlerze trafia do
+`@bot.on_error` (`(error, update)` albo `(error, update, context)`), a obsługa aktualizacji trwa dalej; bez niego
+wyjątek jest logowany.
+
+```python
+import logging
+
+from tgforge.errors import BotBlocked, ChatNotFound
+from tgforge.types import Update
+
+log = logging.getLogger("support_bot")
+
+
+def notify(bot: Bot, chat_id: int, text: str) -> bool:
+    """Tell one customer that their order changed; False when the chat can no longer get messages.
+
+    For many chats at once, use bot.broadcast(...) (see "Long texts, mass sends, albums, throttling").
+    """
+    try:
+        bot.send_message(text, chat_id=chat_id)
+    except (BotBlocked, ChatNotFound):
+        return False  # drop this subscriber
+    return True
+
+
+def register_errors(bot: Bot) -> None:
+    @bot.on_error
+    def on_error(error: Exception, update: Update | None) -> None:
+        if isinstance(error, BotBlocked):
+            return  # the user blocked the bot: nothing to tell them
+        log.error("update %s failed", update.update_id if update else None, exc_info=error)
+```
+
+<!-- generated: errors -->
+<!-- /generated -->
+
+## Skróty { #shortcuts }
+
+Metody bota przyjmujące odebrany obiekt; pozostałe parametry są takie jak w metodzie, którą wywołują.
+
+<!-- generated: shortcuts -->
+<!-- /generated -->
+
+## Długie teksty, rozsyłki, albumy, ograniczanie częstotliwości { #long-texts-mass-sends-albums-throttling }
+
+- **Długie teksty:** `split=True` w `send_message`, w metodach `send_<media>` z podpisem oraz w `reply_to` /
+  `answer_to` wysyła tekst dłuższy niż 4096 znaków (podpis dłuższy niż 1024) jako kilka wiadomości, cięty na
+  akapitach, z zamykanymi i ponownie otwieranymi znacznikami HTML, i zwraca ich listę.
+- **Rozsyłki:** `bot.broadcast(chat_ids, send)` wywołuje `send(chat_id)` dla każdego czatu, a `bot.broadcast(chat_ids,
+  copy=message)` kopiuje jedną przygotowaną wiadomość; tempo mieści się w limitach Telegrama, odpowiedzi `429` są
+  przeczekiwane, niepowodzenia nie przerywają rozsyłki, a na koniec zwracany jest raport (`sent`, `blocked`,
+  `failed`). Uruchamiaj ją z handlera przez `bot.run_in_background`. `rate_limit=True` ogranicza tempo także każdej
+  innej wysyłki bota (domyślnie wyłączone; większość botów nigdy tego nie potrzebuje).
+- **Albumy:** z `collect_albums=True` (wartość domyślna) zdjęcia i filmy wysłane razem trafiają do `on_message` raz:
+  pierwsza część jako `message`, a każda część w `context.album`.
+- **Ograniczanie częstotliwości:** `throttle=N` w dekoratorze uruchamia handler najwyżej raz na `N` sekund na
+  użytkownika w czacie; pierwsza aktualizacja odrzucona w każdym oknie trafia do `@bot.on_throttled`.
+
+```python
+TERMS = "\n\n".join(f"{number}. " + "Orders ship within two days of payment. " * 30 for number in range(1, 6))
+STAFF = {1001}  # user ids allowed to announce
+SUBSCRIBERS = [1001, 1002, 1003]  # from your database
+
+
+def from_staff(message: Message) -> bool:
+    return message.from_user is not None and message.from_user.id in STAFF
+
+
+def send_announcement(bot: Bot, text: str) -> None:
+    report = bot.broadcast(SUBSCRIBERS, lambda chat_id: bot.send_message(text, chat_id=chat_id))
+    log.info("announcement: %d sent, %d blocked, %d failed", len(report.sent), len(report.blocked), len(report.failed))
+
+
+def register_more(bot: Bot) -> None:
+    @bot.on_message(commands="terms")
+    def terms(message: Message) -> None:
+        bot.reply_to(message, TERMS, split=True)  # several messages, the reply on the first
+
+    @bot.on_message(commands="announce", func=from_staff, throttle=60)
+    def announce(message: Message) -> None:
+        text = (message.text or "").removeprefix("/announce").strip()
+        bot.run_in_background(send_announcement, bot, text)  # returns at once
+
+    @bot.on_throttled
+    def slow_down(message: Message) -> None:
+        bot.answer_to(message, "One announcement a minute, please.")
+
+    @bot.on_message(content="photo")
+    def photos(message: Message, context: Context[Bot]) -> None:
+        album = context.album or [message]
+        bot.reply_to(message, f"Got {len(album)} photos")
+```
+
+## Opcje bota { #bot-options }
+
+Podawane raz do `Bot(...)` / `AsyncBot(...)`; wartości domyślne, takie jak `parse_mode`, uzupełniają każde wywołanie,
+które ich nie podaje, a jawny argument ma pierwszeństwo.
+
+<!-- generated: bot-options -->
+<!-- /generated -->
+
+Udogodnienia włączone domyślnie i sposób wyłączenia każdego z nich:
+
+<!-- generated: switches -->
+<!-- /generated -->
+
+## AsyncBot i długa praca { #asyncbot-and-long-work }
+
+W `AsyncBot` każdy handler to `async def`, a każde wywołanie jest z `await`; nigdy nie blokuj pętli zdarzeń (żadnego
+`time.sleep`, żadnego `requests`, żadnego synchronicznego sterownika bazy danych w handlerze): użyj `await` na
+asynchronicznej bibliotece albo `asyncio.to_thread(...)`. Praca, która trwa długo (raport, pobieranie dużego pliku,
+zewnętrzne API), trafia do `bot.run_in_background(function, *args)` w obu botach: wraca natychmiast (bez `await`),
+uruchamia zwykłe `def` w wątku w `Bot` i `async def` jako zadanie w `AsyncBot`, nie dostaje `context` (przekaż jej to,
+czego potrzebuje) i wysyła swój wyjątek do `on_error` z `update=None`. Aktualizacje jednego użytkownika w jednym czacie,
+które używają stanu, są wykonywane po kolei, pod blokadą trzymaną do końca aktualizacji (łącznie z handlerem błędów):
+w `Bot` od pierwszego odczytu `context.state` / `context.data` albo sprawdzenia `state=`; w `AsyncBot` od razu, gdy
+handler deklaruje `context` albo wykonuje się sprawdzenie `state=`. Długa praca pod tą blokadą wstrzymuje następną
+aktualizację użytkownika — kolejny powód, by ją wynieść.
+
+```python
+import asyncio
+
+from tgforge import AsyncBot
+
+
+async def build_report(bot: AsyncBot, chat_id: int) -> None:
+    await asyncio.sleep(0)  # the slow part, awaited
+    await bot.send_message("Report: 3 orders today", chat_id=chat_id)
+
+
+def register_reports(bot: AsyncBot) -> None:
+    @bot.on_message(commands="report")
+    async def report(message: Message) -> None:
+        await bot.reply_to(message, "Building the report...")
+        bot.run_in_background(build_report, bot, message.chat.id)
+
+
+async def main() -> None:
+    async with AsyncBot(os.environ["BOT_TOKEN"]) as bot:
+        register_reports(bot)
+        await bot.run_polling()
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+## Testowanie { #testing }
+
+`tgforge.testing.MockBot` (`AsyncMockBot` dla `AsyncBot`) to prawdziwy bot nad udawanym Bot API: żadne żądanie nie
+opuszcza procesu. Każde wywołanie jest zapisywane w `bot.calls` jako `Call(method, params)` (`method` w snake_case,
+skrót zapisywany jako metoda, którą wywołuje) i dostaje wiarygodną odpowiedź; `bot.set_answer(method, result)` i
+`bot.set_error(method, error)` ją wybierają; `bot.set_file(file_id, data)` sprawia, że plik da się pobrać (`get_file` i
+`bot.download`). `feed_message(text, user_id=…)`, `feed_callback_query(data, user_id=…)` i `feed_update(data)`
+przepuszczają aktualizację przez middleware, filtry, handlery i udogodnienia i wracają, gdy handler skończy (z `await`
+w `AsyncMockBot`); wyjątek handlera jest zgłaszany z `feed_*`, chyba że przejmie go `on_error`. `flush_albums()`
+przekazuje do obsługi wstrzymane części albumów. W pytest to zwykłe funkcje testowe:
+
+```python
+import io
+
+from tgforge.testing import AsyncMockBot, MockBot
+
+USER_ID = 1001
+
+
+def test_question_dialog() -> None:
+    bot = MockBot()
+    register(bot)
+    bot.feed_message("/start", user_id=USER_ID)
+    bot.feed_callback_query("ask", user_id=USER_ID)
+    bot.feed_message("Do you deliver on Sundays?", user_id=USER_ID)
+    assert [call.method for call in bot.calls] == [
+        "send_message",
+        "edit_message_text",
+        "answer_callback_query",  # the auto-answer
+        "send_message",
+    ]
+    assert bot.calls[-1].params["text"] == "Thanks! We answer within a day."
+    assert bot.state(user_id=USER_ID).get() is None
+
+
+def test_blocked_user_is_dropped() -> None:
+    bot = MockBot()
+    bot.set_error("send_message", BotBlocked)
+    assert notify(bot, USER_ID, "Your order shipped") is False
+
+
+def test_errors_reach_on_error() -> None:
+    bot = MockBot()
+    register(bot)
+    register_errors(bot)
+    bot.set_error("send_message", BotBlocked)
+    bot.feed_message("/start", user_id=USER_ID)  # does not raise: on_error took it
+
+
+async def test_report_in_background() -> None:
+    bot = AsyncMockBot()
+    register_reports(bot)
+    await bot.feed_message("/report", user_id=USER_ID)
+    await bot.close_client()  # waits for the background work
+    assert [call.params["text"] for call in bot.calls] == ["Building the report...", "Report: 3 orders today"]
+
+
+def test_downloaded_file() -> None:
+    bot = MockBot()
+    bot.set_file("doc-1", b"name,qty\nsoap,3\n")  # get_file("doc-1") and bot.download of it now work
+    assert bot.download("doc-1") == b"name,qty\nsoap,3\n"
+    saved = io.BytesIO()
+    bot.download("doc-1", save_to=saved)  # a path works too
+    assert saved.getvalue() == b"name,qty\nsoap,3\n"
+```
+
+## Czego nie robić { #what-not-to-do }
+
+- Żadnych metod na odebranych obiektach: nie `message.reply(...)`, `message.answer(...)`, `callback_query.answer()`,
+  tylko `bot.reply_to(message, ...)`, `bot.answer_to(message, ...)`, `bot.answer_callback(callback_query, ...)`.
+- Żadnych idiomów aiogram ani pyTelegramBotAPI: żadnego `Dispatcher`, `@dp.message(...)`, `@bot.message_handler(...)`,
+  filtrów `F` (`F.text == "hi"`), obiektów filtrów ani importów `types.Message` z innych bibliotek. Filtry to argumenty
+  nazwane (`text="hi"`); wszystko inne to `func=`.
+- Żadnego pozycyjnego `chat_id` na początku: `bot.send_message(chat_id, text)` to kolejność innej biblioteki; tutaj
+  jest `bot.send_message(text, chat_id=chat_id)`. Niepewna sygnatura: `python -m tgforge doc <name>`.
+- Żadnego camelCase (`bot.sendMessage`, `message.from`): snake_case, `message.from_user`.
+- Żadnych krótkich nazw: nie `ctx`, `msg`, `cb`, `query` jako parametry czy zmienne, tylko `message`, `callback_query`,
+  `inline_query`, `update`, `error`, `context`.
+- Żadnego handlera `async def` w `Bot` i żadnego zwykłego handlera `def` w `AsyncBot` (`TypeError` przy dekorowaniu).
+- Żadnej blokującej pracy w handlerze `AsyncBot` i żadnej długiej pracy w jakimkolwiek handlerze:
+  `bot.run_in_background(...)`.
+- Żadnego ręcznego dzielenia długich tekstów (ani przechwytywania `MessageIsTooLong`, by ponowić z krótszym):
+  `split=True`.
+- Żadnej ręcznie pisanej pętli wysyłającej do wielu czatów (`for chat_id in subscribers: bot.send_message(...)`):
+  wpada w limity flood i zatrzymuje się na pierwszym użytkowniku, który zablokował bota; `bot.broadcast(...)`.
+- Żadnego tokenu w kodzie, logach, wiadomościach ani wyjątkach: czytaj go ze zmiennych środowiskowych
+  (`os.environ["BOT_TOKEN"]`) albo z magazynu sekretów; tgforge nigdy go nie loguje.
+- Żadnego odpowiadania na callback query tylko po to, by zatrzymać kręcący się wskaźnik, i żadnego przechwytywania
+  `MessageNotModified` wokół `edit_text`: udogodnienia robią jedno i drugie. Nie parsuj `/command` ręcznie:
+  `commands=`, a dla deep linków `message.start_payload`.
+- Żadnego `bot.call("sendMessage", ...)` dla metody, którą tgforge ma; `bot.call` służy do metody nowszej niż
+  zainstalowana wersja. Żadnych importów z `tgforge._generated` ani innych modułów prywatnych.
+- Żadnego drugiego procesu pollingu dla tego samego tokenu (`TerminatedByOtherGetUpdates`): aktualizacje pobiera jeden proces,
+  albo użyj webhooka.
+
+## Gdzie czegoś szukać { #where-to-look-things-up }
+
+- `python -m tgforge doc <name>`: sygnatura, każdy parametr, przykład i link do dokumentacji dla metody
+  (`send_message`, także `sendMessage`), skrótu (`reply_to`), atrybutu bota (`run_polling`), dekoratora (`on_message`),
+  typu (`Message`), wyliczenia (`ChatType`), błędu (`ChatNotFound`) albo funkcji pomocniczej (`html.bold`), offline, dla
+  zainstalowanej wersji.
+- [`llms-full.txt`](https://tgforge.riadov.app/llms-full.txt): ten przewodnik, README i cała dokumentacja
+  referencyjna w jednym pliku.
+- [`examples/`](https://github.com/riadovsystems/tgforge/tree/main/examples): kompletne boty (komendy i klawiatury,
+  dialogi ze stanem, `AsyncBot`, routery, albumy i pobieranie plików, webhooki, rozsyłki, tryb inline), każdy
+  przetestowany z `MockBot`. Budują `bot` na poziomie modułu, żeby były krótkie (ich testy podmieniają `tgforge.Bot`);
+  w projekcie umieść handlery w `register(bot)`, jak wyżej.

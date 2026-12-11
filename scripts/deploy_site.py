@@ -24,7 +24,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 
 BUILD_COMMAND: tuple[str, ...] = ("uv", "run", "--group", "docs", "python", "scripts/build_site.py")  # DEC-142
-LANGUAGES = ("uk", "ru")  # the translated languages, each at build/site/<lang>/ (codegen.site.LANGUAGES, DEC-142)
+LANGUAGES = ("uk", "ru", "pl")  # the translated languages, each at build/site/<lang>/ (codegen.site.LANGUAGES, DEC-142)
 BUILD_DIR = Path("build") / "site"
 DEFAULT_ROOT = Path("/srv/tgforge-site")
 REPOSITORY = Path(__file__).resolve().parent.parent

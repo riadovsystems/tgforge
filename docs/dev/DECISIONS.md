@@ -6030,3 +6030,40 @@ it); a `health` property (it takes `window`); `last_poll_at` as a float (Bot API
 API value and a float invites `time.localtime` mistakes); a fixed default window (wrong for `timeout=50`); counting
 failed calls as "alive" (a bot that cannot reach Telegram is exactly what the check is for); a callback hook per poll
 (the earlier "polling hook" gap item, covered by this read-side status).
+
+## DEC-153. The site also in Polish, at `/pl/` — `active`
+
+The maintainer (2026-12-11): add a Polish version of the site. It is one more translated language under DEC-142, with
+nothing changed in how translations work: `pl` is the third entry of `LANGUAGES` (`codegen.site`, and the copies in
+`scripts/build_site.py` and `scripts/deploy_site.py`), `mkdocs.pl.yml` inherits `mkdocs.yml` like the other language
+configs (`theme.language: pl`, the toggle names and `nav` labels in Polish), the English build excludes `/pl/`, the
+switcher lists Polski after Русский, and every hand-written page has a translation in `docs/i18n/pl/`, by hand, with
+its fingerprint line. The exception to DEC-004 now covers `docs/i18n/pl/` and the Polish labels of `mkdocs.pl.yml`.
+An agent who changes the README or the guide updates all three translations in the same commit (root `AGENTS.md`).
+The `docs` job checks `build/site/pl/index.html` and `<html lang="pl">`; nginx serves `/pl/` from the same `current`
+with no change to the vhost (`docs/dev/DEPLOY.md`).
+
+**Terms.** As for Ukrainian and Russian: translated from the English source; code, names in backticks, file names,
+URLs and the library's own English messages stay as they are; a heading is translated, its anchor is the English one
+(`## Routery { #routers }`); quotes „…”, dashes —. Polish:
+- update → aktualizacja (update kind → typ aktualizacji); handler → handler (Latin, masculine); error handler →
+  handler błędów; filter → filtr; dispatcher → dispatcher; router → router; middleware → middleware (masculine,
+  indeclinable);
+- shortcut → metoda-skrót at its first mention on a page, skrót after; convenience → udogodnienie; context → kontekst;
+  state → stan; storage → magazyn (stanu); lock → blokada; worker → worker; background work → praca w tle (zadanie only
+  for an asyncio task or a job);
+- long polling, webhook, callback query, inline query, deep link, payload, rate limit, extra, pull request stay Latin;
+  inline mode → tryb inline; inline keyboard → klawiatura inline; button → przycisk; keyboard → klawiatura;
+  pagination → paginacja;
+- the limiter → ogranicznik częstotliwości wysyłania; throttling → ograniczanie częstotliwości; retry → ponowienie;
+  defaults → wartości domyślne („domyślnie” for "by default"); safe edits → bezpieczna edycja; album → album;
+  broadcast → rozsyłka; download → pobieranie pliku (from Telegram); upload → wysyłanie pliku (to Telegram);
+- AI agent → agent AI; guide → przewodnik; reference → dokumentacja referencyjna; example → przykład;
+  raise → zgłaszać wyjątek; awaited → z `await`; keyword-only → przekazywane tylko po nazwie; release → wydanie;
+  type hints → adnotacje typów; pyright strict → pyright w trybie strict;
+- mental model → model działania; worker thread → wątek roboczy; flood wait → ograniczenie flood; error response →
+  odpowiedź Telegrama z błędem, its text → komunikat o błędzie; bot member → atrybut bota; enum → wyliczenie;
+  helper → funkcja pomocnicza (a class: klasa pomocnicza); payload of an update → zawartość aktualizacji.
+
+**Rejected.** Translating from the Ukrainian or Russian text (errors would compound; English is the source the
+fingerprints track); a separate Polish site or domain (the switcher and one build cover it).

@@ -27,7 +27,7 @@ byte in a ``python`` block.
 files, served as text at ``https://tgforge.riadov.app/llms.txt``); the root files, written by the step before, stay
 the sources. The README's and the guide's GitHub links to them point to the site's copies (:data:`FILE_PAGES`).
 
-The site is also in Ukrainian and Russian (DEC-142): each translated language :data:`LANGUAGES` has its pages under
+The site is also translated (DEC-142, DEC-153): each translated language :data:`LANGUAGES` has its pages under
 ``docs/site/<lang>/``, built by its own ``mkdocs.<lang>.yml`` into ``build/site/<lang>/``. Only the hand-written
 pages (the README pages and the guide) are translated: a translation is ``docs/i18n/<lang>/<page>``, written by hand,
 starting with the fingerprint line of its English source (:func:`source_pages`, :func:`fingerprint_line`) and keeping
@@ -132,7 +132,7 @@ LLMS_FILES = ("llms.txt", "llms-full.txt")
 
 BOT_API = "https://core.telegram.org/bots/api"
 
-LANGUAGES = ("uk", "ru")
+LANGUAGES = ("uk", "ru", "pl")
 """The translated languages (DEC-142), in the switcher's order after English: pages under ``docs/site/<lang>/``,
 configuration ``mkdocs.<lang>.yml``, served at ``/<lang>/``. ``scripts/build_site.py`` and ``scripts/deploy_site.py``
 keep a copy (stdlib scripts that cannot import this), checked equal by tests."""

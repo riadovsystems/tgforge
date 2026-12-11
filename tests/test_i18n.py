@@ -172,7 +172,7 @@ def translation_problems(readme: str, guide: str, sources: dict[str, str]) -> li
 
 def test_the_committed_translations_follow_the_rules() -> None:
     """``docs/i18n/`` holds a current, well-formed translation of every hand-written page in every language, and
-    nothing else: a changed English page fails here until both translations and their fingerprints are updated."""
+    nothing else: a changed English page fails here until every translation and its fingerprint are updated."""
     readme = (ROOT / README).read_bytes().decode("utf-8")
     guide = (ROOT / GUIDE).read_bytes().decode("utf-8")
     sources = translations(ROOT)
@@ -365,7 +365,7 @@ def test_main_places_the_translations(
 
 
 def test_a_changed_readme_sentence_end_to_end(tmp_path: Path) -> None:
-    """End to end on a copy of the repository (DEC-142): a changed README sentence makes both translations of its
+    """End to end on a copy of the repository (DEC-142): a changed README sentence makes every translation of its
     page stale until each is updated; then ``python -m codegen`` restores a deleted translated page, writes the
     change, and the link checker is green over every language."""
     root = _copy_for_the_command(tmp_path / "repo")
@@ -379,17 +379,16 @@ def test_a_changed_readme_sentence_end_to_end(tmp_path: Path) -> None:
     changed = readme.replace(sentence, f"{sentence} Changed.")
     (root / README).write_bytes(changed.encode())
     sources = translations(root)
-    assert [problem.partition(":")[0] for problem in translation_problems(changed, guide, sources)] == [
-        "ru/testing.md",
-        "uk/testing.md",
-    ]
+    stale = sorted(f"{language}/testing.md" for language in LANGUAGES)
+    assert [problem.partition(":")[0] for problem in translation_problems(changed, guide, sources)] == stale
     new_line = fingerprint_line("testing.md", source_pages(changed, guide)["testing.md"])
     for language in LANGUAGES:  # the translator's update: the change translated, the first line renewed
         path = root / I18N_DIR / language / "testing.md"
         _, body = translation_body(f"{language}/testing.md", path.read_bytes().decode("utf-8"))
         path.write_bytes(f"{new_line}\n\n{body}".encode())
         remaining = translation_problems(changed, guide, translations(root))
-        assert [problem.partition(":")[0] for problem in remaining] == (["ru/testing.md"] if language == "uk" else [])
+        stale.remove(f"{language}/testing.md")
+        assert [problem.partition(":")[0] for problem in remaining] == stale
     deleted = root / SITE_DIR / "uk" / "testing.md"
     deleted.unlink()
     result = subprocess.run(  # noqa: S603 - fixed arguments, the copied repository's codegen

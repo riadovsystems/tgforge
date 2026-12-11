@@ -1105,6 +1105,8 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `docs/dev/UPDATING.md`).
 - [x] The logo in the colours of the Ukrainian flag instead of the flag beside it (DEC-151, the maintainer's request
   2026-12-10). → Done 2026-12-10.
+- [x] The site in Polish at `/pl/` (DEC-153, the maintainer's request 2026-12-11): `mkdocs.pl.yml`, `pl` in
+  `LANGUAGES` and the switcher, every hand-written page translated into `docs/i18n/pl/`. → Done 2026-12-11.
 - [ ] Stage 11 — pilot bot.
   - [x] Split stage 11 into items: the pilot bot `bots/east_nato_alert_bot` of the stack (the maintainer's choice:
     the least critical of his bots, with real users; migrate it, run it in production, watch it, then migrate the

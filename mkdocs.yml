@@ -1,6 +1,7 @@
 # The docs site (DEC-137, DEC-139), built with Zensical (the `docs` dependency group), every language at once (DEC-142):
 #   uv run --group docs python scripts/build_site.py
-# This file builds the English site; mkdocs.uk.yml and mkdocs.ru.yml inherit it (INHERIT) for /uk/ and /ru/.
+# This file builds the English site; mkdocs.uk.yml, mkdocs.ru.yml and mkdocs.pl.yml inherit it (INHERIT) for /uk/, /ru/
+# and /pl/.
 # The only hand-written site files, with them and the theme override docs/overrides/ (switcher, two-coloured logo): every
 # page under docs/site/ is written by `python -m codegen`, the translated ones from docs/i18n/ (DEC-142).
 # Nothing here may make a visitor's browser contact a third party (DEC-139): no fonts, analytics or `repo_url` (whose
@@ -14,6 +15,7 @@ site_dir: build/site
 exclude_docs: |
   /uk/
   /ru/
+  /pl/
 
 theme:
   custom_dir: docs/overrides  # the switcher (partials/alternate.html) and the logo (logo.html, DEC-151)
@@ -47,6 +49,9 @@ extra:
     - name: Русский
       link: /ru/
       lang: ru
+    - name: Polski
+      link: /pl/
+      lang: pl
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/riadovsystems/tgforge

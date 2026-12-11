@@ -1,0 +1,322 @@
+<!-- source: handling-updates.md sha256:c53fb710991841ed8d3079234a2a6a877242a745422e9038653ddb3412b28714 -->
+
+# Obsługa aktualizacji { #handling-updates }
+
+Handlery rejestruje się dekoratorami `on_<kind>`, po jednym na każdy typ aktualizacji (`on_message`, `on_callback_query`,
+`on_inline_query`, `on_chat_member`, …). Handler otrzymuje zawartość aktualizacji: `Message`, `CallbackQuery` i tak
+dalej. Filtry to argumenty dekoratora przekazywane po nazwie. Handlery jednego typu są sprawdzane w kolejności
+rejestracji; aktualizację obsługuje pierwszy, którego wszystkie filtry przechodzą.
+
+```python
+from tgforge import Bot
+from tgforge.types import Message
+
+bot = Bot(TOKEN)
+
+
+@bot.on_message(commands="start")
+def start(message: Message) -> None:
+    bot.reply_to(message, "Hi! Send me an order number, like #17.")
+
+
+@bot.on_message(text=["hi", "hello"], chat_type="private")
+def greet(message: Message) -> None:
+    bot.answer_to(message, "Hello!")
+
+
+@bot.on_message(regexp=r"#\d+")
+def order(message: Message) -> None:
+    bot.reply_to(message, "Order #17 is ready", parse_mode="HTML")
+
+
+@bot.on_message(commands="ban", chat_type=["group", "supergroup"], admin_only=True)
+def ban(message: Message) -> None:
+    bot.answer_to(message, "Only admins get here")
+```
+
+Filtry (muszą przejść wszystkie podane; lista oznacza dowolną z jej wartości):
+
+<!-- generated: filters -->
+<!-- /generated -->
+
+Każdy dekorator przyjmuje tylko filtry, które mają sens dla jego typu (tabela poniżej), a błędna wartość
+(`chat_type="privat"`, pusta lista) jest błędem już w chwili wykonania dekoratora, a nie dopiero gdy nadejdzie
+aktualizacja.
+
+<!-- generated: filter-kinds -->
+<!-- /generated -->
+
+Metody-skróty takie jak `bot.reply_to(message, …)` powyżej to metody bota, które przyjmują otrzymany obiekt i odczytują
+z niego id czatu, wiadomości lub zapytania, więc przekazujesz tylko to, co chcesz powiedzieć. Mają te same nazwy w `Bot`
+i `AsyncBot` i wywołują jedną wygenerowaną metodę (`reply_to` → `send_message`), więc pozostałe parametry tej metody
+są dostępne, a opcjonalne z nich są przekazywane tylko po nazwie. Wszystkie skróty:
+
+<!-- generated: shortcuts -->
+<!-- /generated -->
+
+## Routery { #routers }
+
+`Router` ma te same dekoratory i filtry; `bot.include(router)` dodaje jego handlery w tym miejscu kolejności.
+Routerom jest obojętne, czy trafią do `Bot`, czy do `AsyncBot`, więc moduł z handlerami można użyć ponownie.
+
+```python
+from tgforge.router import Router
+from tgforge.types import CallbackQuery
+
+orders = Router()
+
+
+@orders.on_callback_query(prefix="order:")
+def order_button(callback_query: CallbackQuery) -> None:
+    bot.answer_callback(callback_query, text="Confirmed")
+    if callback_query.message is not None:
+        bot.edit_text(callback_query.message, text="Order #17 confirmed")
+
+
+bot.include(orders)
+```
+
+## Middleware { #middleware }
+
+Middleware opakowuje obsługę każdej aktualizacji, także tych, do których nie pasuje żaden handler. Otrzymuje `Update`
+i `call_next`; jeśli nie wywoła `call_next()`, aktualizacja zostaje pominięta. Pierwszy zarejestrowany middleware jest
+najbardziej zewnętrzny.
+
+```python
+import logging
+import time
+
+from tgforge.types import Update
+
+log = logging.getLogger("orders_bot")
+
+
+@bot.middleware
+def timing(update: Update, call_next) -> None:
+    started = time.monotonic()
+    call_next()
+    log.info("update %s took %.3f s", update.update_id, time.monotonic() - started)
+```
+
+## Błędy { #errors }
+
+Wyjątek z handlera, filtra lub middleware trafia razem z aktualizacją do handlera błędów, a obsługa aktualizacji toczy
+się dalej. Bez handlera błędów wyjątek jest zapisywany w logu wraz z tracebackiem (token nigdy nie pojawia się
+w logach). Aktualizacja, której ta wersja nie potrafi zdekodować, przychodzi jako `UndecodableUpdate` z surowymi
+danymi. Wyjątek z pracy w tle uruchomionej przez `bot.run_in_background(...)` przychodzi z `update` (i `context`)
+równym `None`: wykonywała się poza jakąkolwiek aktualizacją.
+
+```python
+from tgforge.errors import BotBlocked, UndecodableUpdate
+
+
+@bot.on_error
+def on_error(error: Exception, update: Update | None) -> None:
+    if isinstance(error, BotBlocked):
+        return  # the user blocked the bot
+    if isinstance(error, UndecodableUpdate):
+        log.warning("skipped an update tgforge cannot read yet: %r", error.raw)
+        return
+    log.error("update failed: %s", update, exc_info=error)
+```
+
+Odpowiedź Telegrama z błędem zgłasza wyjątek będący podklasą `TelegramError` dla jej kodu (`BadRequest`, `Forbidden`,
+…); odpowiedzi, które boty dostają najczęściej, mają własne klasy, a ich komunikat o błędzie kończy się wskazówką, co
+zrobić:
+
+<!-- generated: errors -->
+<!-- /generated -->
+
+## Kontekst { #context }
+
+Handler, middleware lub handler błędów, który deklaruje jeszcze jeden parametr pozycyjny, otrzymuje kontekst
+aktualizacji (tutaj nazwany `context`; każda nazwa zadziała, bo jest przekazywany pozycyjnie): `context.bot`,
+`context.update` (całe `Update`) i jego autora, `context.user` oraz `context.chat` (`None`, gdy aktualizacja ich nie
+ma: post na kanale nie ma użytkownika, inline query nie ma czatu). Dla funkcji, które go nie deklarują, nic nie jest
+tworzone, a middleware, handler i handler błędów jednej aktualizacji otrzymują ten sam obiekt. Dodaj adnotację
+`Context[Bot]` lub `Context[AsyncBot]`, aby otypować `context.bot`.
+
+```python
+from tgforge.context import Context
+
+
+@bot.middleware
+def audit(update: Update, call_next, context: Context[Bot]) -> None:
+    if context.user is not None and context.chat is not None:
+        log.info("update %s from user %s in chat %s", update.update_id, context.user.id, context.chat.id)
+    call_next()
+```
+
+## Stan { #state }
+
+Stan należy do użytkownika w czacie: ten sam użytkownik prowadzi jeden dialog na czacie prywatnym, a inny w grupie.
+`context.state` to stan tego użytkownika w tym czacie (`str` lub `None`, gdy nie jest ustawiony), a `context.data` to
+`dict` z jego danymi; oba obsługuje się zwykłymi operacjami na atrybucie i na `dict`, tak samo w `Bot` i `AsyncBot`,
+a zapisywane są raz, po powrocie z handlera, i nie są zapisywane, gdy handler zgłosi wyjątek. Filtr `state=` wybiera
+handler dla danego kroku: nazwa, lista nazw, `""` dla braku stanu albo `"*"` dla dowolnego stanu.
+
+```python
+@bot.on_message(commands="order")
+def new_order(message: Message, context: Context[Bot]) -> None:
+    context.state = "address"
+    context.data["items"] = bot.data["menu"][:1]
+    bot.reply_to(message, "Where should we deliver it?")
+
+
+@bot.on_message(state="address", content="text")
+def address(message: Message, context: Context[Bot]) -> None:
+    context.data["address"] = message.text
+    context.state = None  # the dialog is over; the data stays for the next order
+    discount = context.data.get("discount", 0)
+    bot.reply_to(message, f"{', '.join(context.data['items'])} to {message.text}, {discount}% off")
+
+
+@bot.on_message(commands="cancel", state="*")
+def cancel(message: Message, context: Context[Bot]) -> None:
+    context.state = None
+    bot.answer_to(message, "Cancelled")
+```
+
+`bot.state(...)` daje dostęp do stanu użytkownika tam, gdzie nie ma pod ręką aktualizacji: w narzędziu
+administracyjnym, zaplanowanym zadaniu, innym wątku. Przekaż otrzymany obiekt (`bot.state(message)`,
+`bot.state(callback_query)`) albo identyfikatory (samo `user_id=` to prywatny czat użytkownika, dla grupy dodaj
+`chat_id=`). Jego metody, `get()`, `set(state)`, `clear()`, `get_data()`, `set_data(data)` i `update_data(**values)`,
+od razu czytają z magazynu i zapisują do niego; w `AsyncBot` wywołuje się je z `await`.
+
+```python
+def give_discount(user_id: int, percent: int) -> None:
+    """Called by an admin command or a scheduler."""
+    bot.state(user_id=user_id).update_data(discount=percent)
+
+
+give_discount(USER_ID, 10)
+```
+
+`bot.data` to zwykły `dict` współdzielony przez wszystkie handlery i middleware bota, trzymany w pamięci i nigdy nie
+zapisywany: miejsce na konfigurację, pule połączeń z bazą danych i inne obiekty, które nie należą do pojedynczego
+użytkownika.
+
+```python
+bot.data["menu"] = ["tea", "coffee"]
+```
+
+Przy `workers=` większym niż 1 dwie aktualizacje tego samego użytkownika w tym samym czacie, które korzystają ze stanu,
+nigdy nie są obsługiwane jednocześnie: każda trzyma wewnątrzprocesową blokadę dla tego klucza, dopóki nie zostanie
+obsłużona (łącznie z zapisem, a po błędzie także z handlerem błędów), podczas gdy inni użytkownicy są obsługiwani
+równolegle. W `Bot` blokada jest zakładana przy pierwszym odczycie stanu (`context.state`, `context.data` lub
+sprawdzenie `state=`); w `AsyncBot` — gdy tylko `context` zostanie przekazany do middleware, handlera lub handlera
+błędów albo wykona się sprawdzenie `state=`, więc tam już samo zadeklarowanie `context` liczy się jako użycie stanu
+i szereguje aktualizacje jednego użytkownika w jednym czacie (`context.state` to atrybut i nie może czekać z `await` na
+blokadę trzymaną przez inną aktualizację). Długa praca powinna trafić do `bot.run_in_background(...)`, która nie trzyma
+blokady, a handler, który potrzebuje tylko użytkownika, odczytuje `message.from_user` (`callback_query.from_user`, …)
+zamiast deklarować `context`.
+`bot.state(...)` nie zakłada blokady (handler może go wywołać dla własnego użytkownika): jego zapisy trafiają prosto do
+magazynu, a jeśli akurat obsługiwana jest aktualizacja tego użytkownika, która zmienia `context.state` /
+`context.data`, wygrywa jej zapis. Między procesami współdzielącymi jeden magazyn również wygrywa ostatni zapis.
+
+## Magazyny stanu { #storages }
+
+Stan znajduje się w magazynie bota, `storage=` w `Bot(...)` / `AsyncBot(...)`. Domyślny `MemoryStorage()` trzyma go
+w procesie, więc ginie przy restarcie. `SqliteStorage` trzyma go w pliku bazy danych SQLite (biblioteka standardowa,
+bez serwera), więc zrestartowany bot kontynuuje dialogi; plik może zawierać też twoje własne tabele. Oba działają
+z oboma botami (`AsyncBot` uruchamia SQLite w wątku roboczym). Boty nigdy nie zamykają magazynu: robi to ten, kto go
+utworzył (`close()` albo blok `with`).
+
+```python
+from tgforge.state import SqliteStorage
+
+storage = SqliteStorage("bot_state.sqlite3", ttl=30 * 24 * 3600)  # forget dialogs untouched for 30 days
+shop_bot = Bot(TOKEN, storage=storage)
+```
+
+Wygasanie jest domyślnie wyłączone: `ttl=` (w sekundach, w każdym wbudowanym magazynie) sprawia, że stan i dane klucza
+wygasają po takim czasie od ostatniego zapisu. Redis wymaga extra, `pip install "tgforge[redis]"`, i ma własny moduł:
+`RedisStorage` przyjmuje klienta `redis.Redis` (oba boty; `AsyncBot` uruchamia go w wątku roboczym),
+`AsyncRedisStorage` klienta `redis.asyncio.Redis` (tylko `AsyncBot`). Ich klucze zaczynają się od `prefix=`
+(domyślnie `"tgforge:"`), a o ich wygasanie dba sam Redis.
+
+```python
+import redis
+import redis.asyncio
+
+from tgforge.state.redis import AsyncRedisStorage, RedisStorage
+
+redis_bot = Bot(TOKEN, storage=RedisStorage(redis.Redis(host="localhost"), ttl=24 * 3600))
+async_redis_bot = AsyncBot(TOKEN, storage=AsyncRedisStorage(redis.asyncio.Redis(), prefix="shop:"))
+```
+
+Kilka botów może współdzielić jeden magazyn (jeden plik SQLite, jedną bazę Redis): każdy klucz zaczyna się od id bota,
+czyli części tokena przed `:`, więc ich dialogi nigdy się nie mieszają (`tgforge:<bot id>:<chat id>:<user id>`
+w Redis). Token, który nie ma tam liczby całkowitej, powoduje `ValueError` przy tworzeniu bota.
+
+Własny magazyn to trzy metody operujące na bajtach, `get(key)`, `set(key, value)` i `delete(key)` (`async def` dla
+`AsyncBot`): format rekordu i klucz należą do tgforge (`tgforge.state.Storage` / `AsyncStorage`).
+
+## Long polling { #long-polling }
+
+```python
+bot.run_polling()
+```
+
+`run_polling()` działa do wywołania `bot.stop_polling()` (z handlera lub innego wątku) albo do Ctrl+C. Prosi Telegram
+tylko o typy aktualizacji, które mają handlery (`allowed_updates=`, aby wybrać samemu), ponawia żądania po błędach sieci
+i odpowiedziach `429` / `5xx` z rosnącym opóźnieniem, a zatrzymuje się z błędem przy złym tokenie (`Unauthorized`)
+lub drugiej instancji (`Conflict`). Aktualizacje obsługuje jednocześnie `workers=2` wątków (`workers=1`, aby jedna po
+drugiej); zatrzymanie czeka na trwające handlery i potwierdza obsłużone aktualizacje, więc żadna nie zostanie
+dostarczona dwa razy.
+
+## AsyncBot { #asyncbot }
+
+To samo z handlerami, middleware i handlerem błędów jako `async def` oraz z `await`; `workers` to zadania asyncio.
+
+```python
+import asyncio
+
+from tgforge import AsyncBot
+from tgforge.types import Message
+
+
+async def main() -> None:
+    async with AsyncBot(TOKEN) as bot:
+
+        @bot.on_message(commands="start")
+        async def start(message: Message) -> None:
+            await bot.reply_to(message, "Hi!")
+
+        @bot.on_message(content="photo")
+        async def photo(message: Message) -> None:
+            await bot.answer_to(message, "Nice photo", disable_notification=True)
+
+        await bot.run_polling(workers=8)
+
+
+asyncio.run(main())
+```
+
+## Webhook { #webhook }
+
+`run_webhook(url)` obsługuje webhook za pomocą biblioteki standardowej i jest przeznaczony do pracy za reverse proxy
+(nginx, Caddy), które terminuje HTTPS: domyślnie nasłuchuje na `127.0.0.1:8080`, wywołuje `setWebhook` z losowym
+tokenem sekretnym i typami aktualizacji, które mają handlery, oraz odrzuca żądania bez tego sekretu. `stop_webhook()`
+zatrzymuje go w ten sam łagodny sposób co polling. W `AsyncBot` wywołuje się go z `await`.
+
+```python
+bot.run_webhook("https://bot.example.com/telegram", port=8080)
+```
+
+Z frameworkiem webowym sprawdź nagłówek z sekretem i przekaż treść żądania do `process_update` (z `await` w `AsyncBot`),
+który uruchamia middleware, handlery i handler błędów dla tej aktualizacji:
+
+```python
+from tgforge.webhook import SECRET_TOKEN_HEADER, check_secret_token
+
+
+def telegram_view(headers: dict[str, str], body: bytes) -> int:
+    """The view of POST /telegram in your framework; returns the HTTP status."""
+    if not check_secret_token(headers.get(SECRET_TOKEN_HEADER), SECRET):
+        return 403
+    bot.process_update(body)
+    return 200
+```
+
+Webhook ustawia się raz przez `bot.set_webhook(url, secret_token=SECRET)`.
