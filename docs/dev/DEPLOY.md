@@ -18,7 +18,7 @@ The VPS runs everything in Docker (the maintainer's `stack`, `/opt/stack`): the 
 
 The host has no Python 3.11 and no uv, so the script runs in the `ghcr.io/astral-sh/uv:python3.13-bookworm` image
 (it has git, Python and uv; the build installs the pinned Zensical from `uv.lock`). The build is one command for every
-language, `uv run --group docs python scripts/build_site.py` (DEC-142): English into `build/site/`, Ukrainian,
+language, `uv run --locked --group docs python scripts/build_site.py` (DEC-142): English into `build/site/`, Ukrainian,
 Russian and Polish into `build/site/uk/`, `build/site/ru/` and `build/site/pl/`, so a release holds all four and nginx
 serves `/uk/`, `/ru/` and `/pl/`
 from the same `current` with no change to the vhost. The symlink is relative, so the path inside the container does
