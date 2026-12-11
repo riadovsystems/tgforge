@@ -1070,3 +1070,11 @@ def test_slots_count_per_address(monkeypatch: pytest.MonkeyPatch) -> None:
 )
 def test_client_key(peer: object, key: str) -> None:
     assert client_key(peer) == key
+
+
+def test_cap_per_address_leaves_headroom_over_telegram() -> None:
+    # Over Telegram's largest max_connections (100): a slot comes back only after the linger, and behind a proxy
+    # Telegram shares one address with whatever else the proxy forwards; under the total, so one client never takes all.
+    telegram_max_connections = 100
+    per_address, total = tgforge._webhook_server._MAX_PER_ADDRESS, tgforge._webhook_server._MAX_CONNECTIONS
+    assert telegram_max_connections + 50 <= per_address < total

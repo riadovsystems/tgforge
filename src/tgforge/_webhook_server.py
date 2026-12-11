@@ -55,10 +55,10 @@ _MAX_CONNECTIONS: Final = 200
 """The most connections a ``run_webhook`` server keeps open at a time; more are closed at once (Telegram allows 40 by
 default, ``max_connections`` up to 100)."""
 
-_MAX_PER_ADDRESS: Final = 100
+_MAX_PER_ADDRESS: Final = 150
 """The most connections a ``run_webhook`` server keeps open from one client address (an IPv6 one counted by its
-``/64``); at least Telegram's largest ``max_connections``, so Telegram, or a reverse proxy on one address, is never
-limited by it (DEC-159)."""
+``/64``); headroom over Telegram's largest ``max_connections`` (100), as a slot is given back only after the linger,
+and for what else a reverse proxy on one address forwards (DEC-159)."""
 
 _FULL_WARNING_INTERVAL: Final = 60.0
 """Seconds between two ``WARNING`` records of a server whose connections are all taken."""

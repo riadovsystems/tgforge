@@ -2429,7 +2429,7 @@ ends, `AsyncBot` counts its connection tasks. A flood of idle connections then c
 started (`RuntimeError: can't start new thread`), `process_request` takes the thread out of the set (so shutdown never
 joins a thread that did not start), gives the slot back, closes the connection and re-raises; `socketserver` logs it
 through `handle_error` and the server goes on.
-Amended by DEC-159: also at most 100 per client address (a shared `Slots` replaces the semaphore and the task
+Amended by DEC-159: also at most 150 per client address (a shared `Slots` replaces the semaphore and the task
 count), 5 s for the request line and headers, and a `WARNING` when the total is full.
 
 **`Bot`.** A `http.server.ThreadingHTTPServer` subclass with a plain `socketserver.StreamRequestHandler`: a daemon
@@ -6448,16 +6448,21 @@ derived files only), so no step of `update.yml` fails under `--locked`; the rele
 
 The deploy script's `BUILD_COMMAND` (`scripts/deploy_site.py`) carries `--locked` too, as it must equal the docs job's command (DEC-142).
 
-## DEC-159. The webhook server against slow connections: 100 per client address, 5 s for the head, one warning a minute — `active`
+## DEC-159. The webhook server against slow connections: 150 per client address, 5 s for the head, one warning a minute — `active`
 
 Stage 11 item "Audit: webhook against slow connections". Amends DEC-065 ("Connection limit", the deadlines of `Bot` and
 `AsyncBot`). Before it, each server kept 200 connections (`_MAX_CONNECTIONS`) and a connection could hold its slot for the
 10 s request deadline plus 1 s of linger, so one client opening slow connections again and again kept Telegram out of a
 server bound to all interfaces without a proxy.
 
-**A cap per client address: 100** (`_MAX_PER_ADDRESS`, private), under the total of 200, which stays. It is Telegram's
-largest `max_connections`, so Telegram is never limited by it; nor is a reverse proxy, whose connections all come from one
-address (usually `127.0.0.1`). One client then takes half the server at most; the other half stays for everyone else.
+**A cap per client address: 150** (`_MAX_PER_ADDRESS`, private), under the total of 200, which stays. It leaves
+headroom over Telegram's largest `max_connections` (100) rather than matching it: a slot is given back only after the
+linger (up to 1 s) and the end of the connection's thread or task, while Telegram counts the connection free as soon as
+it has read the answer, so at 100 its next connection under full load could be refused (and the update delayed by a
+retry). Behind a reverse proxy every connection comes from one address (usually `127.0.0.1`), so Telegram's connections
+share the cap with health checks and whatever else the proxy forwards: 50 slots over Telegram's 100 for both. One
+client then takes three quarters of the server at most; the other 50 slots stay for everyone else. (Review round 1
+raised it from 100.)
 The address counted is the client's IPv4 address (an IPv4-mapped IPv6 one as its IPv4 address, for a dual-stack bind) or
 the `/64` of an IPv6 one, as one host is usually given a whole `/64` and could otherwise use a new address per
 connection; anything else (no address) counts as one key. Both servers share one private class, `Slots` (a lock, the

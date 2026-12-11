@@ -82,7 +82,7 @@ if __name__ == "__main__":
 a `bot.process_update(body)` przekazuje handlerom jedną aktualizację z twojego własnego frameworka webowego. Duży bot
 dzieli swoje handlery na moduły za pomocą `tgforge.router.Router` (te same dekoratory) i `bot.include(router)`;
 handlery routera sięgają do bota przez `context.bot`. Port `run_webhook` wystawiony na zewnątrz trzymaj za proxy:
-własne limity serwera (100 połączeń z jednego adresu klienta, 5 s na nagłówki żądania) sprawiają, że zalew wolnych
+własne limity serwera (150 połączeń z jednego adresu klienta, 5 s na nagłówki żądania) sprawiają, że zalew wolnych
 połączeń jest tańszy, ale nie nieszkodliwy.
 
 ## Handlery i filtry { #handlers-and-filters }

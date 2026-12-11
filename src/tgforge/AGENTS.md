@@ -77,7 +77,7 @@ if __name__ == "__main__":
 `run_polling()` runs until Ctrl+C or `bot.stop_polling()`; `run_webhook(url)` serves a webhook behind a reverse proxy,
 and `bot.process_update(body)` hands one update from your own web framework to the handlers. A big bot splits its
 handlers into modules with `tgforge.router.Router` (same decorators) and `bot.include(router)`; a router's handlers
-reach the bot as `context.bot`. Keep an exposed port of `run_webhook` behind the proxy: its own limits (100
+reach the bot as `context.bot`. Keep an exposed port of `run_webhook` behind the proxy: its own limits (150
 connections per client address, 5 s for the request head) make a flood of slow connections cheaper, not harmless.
 
 ## Handlers and filters

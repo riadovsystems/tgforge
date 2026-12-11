@@ -389,7 +389,7 @@ the update kinds that have handlers, and rejects requests without that secret. `
 graceful way as polling. On `AsyncBot` it is awaited.
 
 Keep an exposed port behind the proxy, also with `host="0.0.0.0"` or `ssl_context=`: the server's own limits (at most
-100 connections per client address and 200 in all, 5 s for the request line and headers) make a flood of slow
+150 connections per client address and 200 in all, 5 s for the request line and headers) make a flood of slow
 connections cheaper to survive, not harmless. It logs a warning when all its connections are taken.
 
 ```python

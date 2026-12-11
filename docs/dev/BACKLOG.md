@@ -1253,7 +1253,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     Verified by loopback tests on `Bot` and `AsyncBot`: the per-address cap refusing the next connection of one
     address while a connection from a second loopback address (`127.0.0.2` where available, or the check driven
     without a socket) is served; a client sending headers byte by byte dropped at the head deadline; the warning once.
-    Done (DEC-159): 100 per address, 5 s for the head, one warning a minute.
+    Done (DEC-159): 150 per address, 5 s for the head, one warning a minute.
   - [ ] Audit: `AsyncBot` reads uploads off the event loop (tgforge): the contents of an `InputFile` from a path or a
     file-like object are read in a worker thread (`asyncio.to_thread`) when `AsyncBot` builds a request; `bytes` are
     used as they are; each object still read once and every retry sends the same body (DEC-025); `Bot` unchanged.

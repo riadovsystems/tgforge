@@ -1,4 +1,4 @@
-<!-- source: handling-updates.md sha256:49c8338706067779c4826d07f7076c63e479da85a95d32530ab8071b21953c31 -->
+<!-- source: handling-updates.md sha256:a131114f314bbb6a858add50a992a362aa3bd87aa0ff9edecbd2a6d46c0b5260 -->
 
 # Obsługa aktualizacji { #handling-updates }
 
@@ -321,7 +321,7 @@ tokenem sekretnym i typami aktualizacji, które mają handlery, oraz odrzuca ż�
 zatrzymuje go w ten sam łagodny sposób co polling. W `AsyncBot` wywołuje się go z `await`.
 
 Port wystawiony na zewnątrz trzymaj za proxy, także z `host="0.0.0.0"` albo `ssl_context=`: własne limity serwera
-(najwyżej 100 połączeń z jednego adresu klienta i 200 łącznie, 5 s na wiersz żądania i nagłówki) sprawiają, że zalew
+(najwyżej 150 połączeń z jednego adresu klienta i 200 łącznie, 5 s na wiersz żądania i nagłówki) sprawiają, że zalew
 wolnych połączeń łatwiej przetrwać, ale nie czynią go nieszkodliwym. Gdy wszystkie jego połączenia są zajęte, zapisuje
 ostrzeżenie w logu.
 

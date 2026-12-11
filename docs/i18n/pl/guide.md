@@ -1,4 +1,4 @@
-<!-- source: guide.md sha256:f16cfab4f6677a4ea42aa4fb91273f7d676dddb8ef372c9e7d73efc47c280f8c -->
+<!-- source: guide.md sha256:dc5ba3bde1a6a8bd786a49e91fc527ebbb9fbe9f13c658ee8dbda03dd12a4aaf -->
 
 # Pisanie botów Telegrama z tgforge { #writing-telegram-bots-with-tgforge }
 
@@ -84,7 +84,7 @@ if __name__ == "__main__":
 a `bot.process_update(body)` przekazuje handlerom jedną aktualizację z twojego własnego frameworka webowego. Duży bot
 dzieli swoje handlery na moduły za pomocą `tgforge.router.Router` (te same dekoratory) i `bot.include(router)`;
 handlery routera sięgają do bota przez `context.bot`. Port `run_webhook` wystawiony na zewnątrz trzymaj za proxy:
-własne limity serwera (100 połączeń z jednego adresu klienta, 5 s na nagłówki żądania) sprawiają, że zalew wolnych
+własne limity serwera (150 połączeń z jednego adresu klienta, 5 s na nagłówki żądania) sprawiają, że zalew wolnych
 połączeń jest tańszy, ale nie nieszkodliwy.
 
 ## Handlery i filtry { #handlers-and-filters }
