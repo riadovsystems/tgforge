@@ -130,7 +130,9 @@ def test_update_runs_the_copy_of_the_script_made_before_the_update() -> None:
     copy = 'cp scripts/update_pr.py "$RUNNER_TEMP/update_pr.py"'
     assert names.index(copy) < names.index("update")
     last = update_steps()[-1]["run"]
-    assert 'uv run --no-project --no-config python -I "$RUNNER_TEMP/update_pr.py" "$@"' in last
+    # The system interpreter, isolated; not uv, which picks the checkout's .venv (its .pth files run even with -I).
+    assert '/usr/bin/python3 -I "$RUNNER_TEMP/update_pr.py" "$@"' in last.splitlines()[-1]
+    assert "uv " not in last and ".venv" not in last
     assert "scripts/" not in last
     assert "git " not in last and "gh " not in last  # nothing but the copy talks to GitHub
 
@@ -164,7 +166,7 @@ def test_update_checkout_has_the_full_history() -> None:
 
 
 def _commands(run: str) -> list[list[str]]:
-    return [shlex.split(line) for line in run.splitlines() if line.strip().startswith("uv run ")]
+    return [shlex.split(line) for line in run.splitlines() if line.strip().startswith(("uv run ", "/usr/bin/python3 "))]
 
 
 def test_modules_and_scripts_named_in_run_exist() -> None:

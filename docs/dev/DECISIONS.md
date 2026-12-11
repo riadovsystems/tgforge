@@ -5889,8 +5889,11 @@ on `git add`), and `-c credential.helper=` followed by `-c credential.helper=!gh
 value drops every helper configured before it (the checkout's `.git/config` included), so the push asks only `gh`,
 which answers with the step's `GH_TOKEN`. This is the equivalent of `gh auth setup-git` the audit item allows, scoped
 to the script's own `git` calls instead of a global `~/.gitconfig` entry that every later command would see. The fake
-runners of the tests see the plain commands; `tests/test_update_pr.py` checks the options on the real runner and
-pushes through it in a temporary repository whose hooks and credential helper would fail and leave a marker.
+runners of the tests see the plain commands; `tests/test_update_pr.py` checks the options on the real runner, pushes
+through it in a temporary repository whose hooks would fail and leave a marker, and runs `git credential fill`
+through it with a failing marker helper in the checkout's `.git/config` and a fake `gh` first on `PATH`: the answer is
+the fake's, the marker never appears (a push to a local path asks no helper, so the push test alone proves nothing
+about helpers; review round 1).
 
 ## DEC-148. `update.yml` and the pins: the newest release of each action, checks as step outcomes — `active`
 
@@ -5929,10 +5932,12 @@ step only. What each step can reach:
   copied before any generated code runs.
 - `codegen.update` and the four checks: no token at all; they can change the checkout (its files, `.git/config`,
   `.git/hooks`, `pyproject.toml`), which the last step does not trust.
-- the last step (`GH_TOKEN: ${{ github.token }}` in its own `env`, the only `github.token` of the file): `uv run
-  --no-project --no-config python -I "$RUNNER_TEMP/update_pr.py"`; `--no-project` and `--no-config` keep uv from
-  reading the checkout's `pyproject.toml` / `uv.toml`, `-I` keeps Python from the current directory, `PYTHON*`
-  variables and the user site; its `git` calls carry DEC-147's `GIT_OPTIONS` (no hook, no fsmonitor, no credential
+- the last step (`GH_TOKEN: ${{ github.token }}` in its own `env`, the only `github.token` of the file):
+  `/usr/bin/python3 -I "$RUNNER_TEMP/update_pr.py"`, the runner image's system Python (root-owned, always present on
+  `ubuntu-latest`; the script is standard library only and runs on 3.11+). Not `uv run --no-project`: uv still picks
+  the checkout's `.venv`, made by the earlier `uv run --group dev` steps and writable by the generated code, and a
+  `.pth` file in its site-packages runs even under `-I` (review round 1). `-I` keeps Python from the current
+  directory, `PYTHON*` variables and the user site; its `git` calls carry DEC-147's `GIT_OPTIONS` (no hook, no fsmonitor, no credential
   helper but `gh`'s), and `gh` reads the token from the environment and the repository from `GH_REPO: ${{
   github.repository }}`, not from the checkout's remotes. `gh`'s credential helper gives the token to `github.com`
   only, and the token itself reaches this repository only, so a remote URL rewritten in `.git/config` gets nothing.
@@ -5942,7 +5947,7 @@ GitHub's hosted runners), so code planted in the generated output could still ov
 replace `uv`, `python`, `git` or `gh`, or set variables and `PATH` entries for the last step through `$GITHUB_ENV` /
 `$GITHUB_PATH`; a `.gitattributes` filter defined in the checkout's config would still run on `git add`. What the
 change removes is the direct reach (the token in every step's environment and in `.git/config`) and the ordinary
-paths (the checkout's hooks, credential helpers and uv config, a modified `scripts/update_pr.py`). The generated code
+paths (the checkout's hooks, credential helpers, `.venv` and config, a modified `scripts/update_pr.py`). The generated code
 comes from the official Bot API page through the parser and generator, never from a pull request, and every PR is
 reviewed by the maintainer before it is merged (DEC-143). Closing the rest needs a second job with the token that
 receives only an artifact (a patch and the outcomes) from a job without one; rejected for now as more moving parts

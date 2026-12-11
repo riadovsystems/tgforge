@@ -427,7 +427,6 @@ def test_git_hooks_of_the_checkout_never_run(repos: tuple[Path, Path], monkeypat
     for hook in ("pre-commit", "commit-msg", "post-commit", "pre-push", "reference-transaction"):
         (hooks / hook).write_bytes(f"#!/bin/sh\necho {hook} >> '{marker.as_posix()}'\nexit 1\n".encode())
         (hooks / hook).chmod(0o755)
-    git(checkout, "config", "credential.helper", f"!echo helper >> '{marker.as_posix()}'; false")
     with pytest.raises(subprocess.CalledProcessError):  # the hooks are live: a plain push fails
         git(checkout, "push", "--quiet", "origin", "HEAD:refs/heads/probe")
     marker.unlink()
@@ -437,3 +436,35 @@ def test_git_hooks_of_the_checkout_never_run(repos: tuple[Path, Path], monkeypat
     branch = f"refs/heads/{update_pr.BRANCH}"
     assert git(origin, "log", "--format=%s", branch).splitlines() == [TITLE, "initial"]
     assert runner.commands(("gh", "workflow")) == [DISPATCH]
+
+
+def test_git_credentials_come_only_from_gh(
+    tmp_path: Path, repos: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _, checkout = repos
+    for key in [key for key in os.environ if key.startswith("GIT_")]:
+        monkeypatch.delenv(key)
+    for key, value in {**BOT_ENV, "GIT_TERMINAL_PROMPT": "0"}.items():
+        monkeypatch.setenv(key, value)
+    bin_dir = tmp_path / "bin"  # a fake gh first on PATH: git runs the helper through its own sh, on Windows too
+    bin_dir.mkdir()
+    (bin_dir / "gh").write_bytes(b"#!/bin/sh\nprintf 'username=x\\npassword=from-gh\\n'\n")
+    (bin_dir / "gh").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
+    marker = tmp_path / "helper-ran"
+    git(checkout, "config", "credential.helper", f"!echo helper >> '{marker.as_posix()}'; false")
+    query = "protocol=https\nhost=github.com\n\n"
+    plain = subprocess.run(  # noqa: S603 - the checkout's own helper is live without the options
+        ["git", "credential", "fill"],  # noqa: S607
+        cwd=checkout,
+        input=query,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert plain.returncode != 0 and marker.exists()
+    marker.unlink()
+    result = update_pr.subprocess_runner(checkout)(("git", "credential", "fill"), query)
+    assert result.returncode == 0, result.stderr
+    assert "username=x\n" in result.stdout and "password=from-gh\n" in result.stdout
+    assert not marker.exists()
