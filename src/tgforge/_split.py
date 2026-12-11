@@ -59,12 +59,13 @@ def _is_regional_indicator(char: str) -> bool:
     return "\U0001f1e6" <= char <= "\U0001f1ff"
 
 
-def _inside_cluster(text: str, index: int) -> bool:
+def _inside_cluster(text: str, index: int, start: int) -> bool:
     """A cut before ``text[index]`` would fall inside a grapheme cluster (an emoji sequence, a letter and its marks).
 
-    A simplified rule of the standard library only (DEC-105): never before a combining mark (category ``M*``), a
+    A simplified rule of the standard library only (DEC-167): never before a combining mark (category ``M*``), a
     variation selector, a skin-tone modifier, a ZWJ or a tag character, never after a ZWJ, and never between the two
-    regional indicators of a flag.
+    regional indicators of a flag. Regional indicators are counted back only to ``start`` (the part's start, already
+    a cluster boundary), so a long run of flags stays linear.
     """
     char, previous = text[index], text[index - 1]
     if previous == _ZWJ or char == _ZWJ:
@@ -74,9 +75,9 @@ def _inside_cluster(text: str, index: int) -> bool:
     if "\U0001f3fb" <= char <= "\U0001f3ff" or "\U000e0020" <= char <= "\U000e007f":
         return True
     if _is_regional_indicator(char) and _is_regional_indicator(previous):
-        # Regional indicators pair from the start of their run: the cut is inside a flag after an odd count.
+        # Regional indicators pair from a boundary: the cut is inside a flag after an odd count since ``start``.
         run = 0
-        while index - run - 1 >= 0 and _is_regional_indicator(text[index - run - 1]):
+        while index - run - 1 >= start and _is_regional_indicator(text[index - run - 1]):
             run += 1
         return run % 2 == 1
     return False
@@ -164,7 +165,7 @@ def _plan(text: str, limit: int) -> list[_Part]:
             raise ValueError(f"limit {limit} leaves no room for a character")
         # Back to the start of the cluster; one longer than the part is still cut (it cannot fit).
         cut_at = fits
-        while cut_at > position and _inside_cluster(text, cut_at):
+        while cut_at > position and _inside_cluster(text, cut_at, position):
             cut_at -= 1
         if cut_at > position:
             fits = cut_at

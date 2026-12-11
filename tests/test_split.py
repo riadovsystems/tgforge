@@ -174,6 +174,17 @@ def test_cut_between_two_flags_is_allowed() -> None:
         assert unmark(parts[1]).startswith(flags[2:])
 
 
+def test_long_run_of_flags_stays_paired_and_linear() -> None:
+    flags = "\U0001f1fa\U0001f1e6" * 50_000  # 100,000 regional indicators, no break anywhere
+    for limit in (4096, 4095, 1023):
+        parts = split_text(flags, limit)  # quadratic before the scan stopped at the part start: seconds, not ms
+        for part in parts:
+            body = unmark(part)
+            assert utf16_length(part) <= limit
+            assert len(body) % 2 == 0 and body[:2] == flags[:2]  # whole flags only
+        assert "".join(unmark(part) for part in parts) == flags
+
+
 def test_cluster_longer_than_a_part_is_still_cut() -> None:
     text = "e" + "\u0301" * 30
     for parts in split_three_ways(text, 12):

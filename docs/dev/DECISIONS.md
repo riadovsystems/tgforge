@@ -3280,8 +3280,7 @@ over 4096 characters goes out in several messages; a caption over 1024 sends the
 caption and the rest as text messages after it. Reply parameters go on the first message, the reply markup on the last.
 
 **How it cuts.** At a paragraph, else a sentence, else a word, else a character; a word or character cut ends the part
-with `...` and starts the next with `...`; a character cut never falls inside an emoji sequence or a letter with its
-combining marks (the rule in DEC-105, "Clusters"). With `parse_mode="HTML"` tags open at a cut are closed at the end of a part
+with `...` and starts the next with `...`. With `parse_mode="HTML"` tags open at a cut are closed at the end of a part
 and reopened at the start of the next; with `entities=` offsets are recomputed per part; Markdown parse modes are not
 split (`ValueError` with `split=True`).
 
@@ -3298,6 +3297,7 @@ the name cannot silently clash.
 **Rejected.** A bot-level switch splitting every send (hidden multi-message calls); splitting only in the shortcuts
 (`send_message` and captions are where long texts are sent); a separate `send_long` method (a second name for
 `sendMessage`).
+Amended by DEC-167: a character cut moves back to the cluster start.
 
 ## DEC-089. Albums are collected before dispatch and handled once by `on_message`; `context.album` — `active`
 
@@ -3754,18 +3754,6 @@ run with two or more line breaks (paragraph), the last run that contains a line 
 (also `。！？`), maybe behind closing quotes or brackets (sentence), and, with room left for the end marker, the last
 run (word).
 
-**Clusters.** Added by the stage 11 item "Audit: long texts never cut inside an emoji" (the external audit of
-2026-12-11): a character cut, taken when no whitespace break is in the window, moves back from the last code point that
-fits to the nearest position not inside a grapheme cluster, so an emoji sequence or a letter with its accents goes
-whole to the next part. A position is inside one when the code point after it is a combining mark (Unicode category
-`M*`, which also takes a keycap's U+20E3), a variation selector (U+FE00–U+FE0F, so U+FE0E / U+FE0F), a skin-tone
-modifier (U+1F3FB–U+1F3FF), a ZWJ (U+200D) or a tag character (U+E0020–U+E007F, a subdivision flag), when the code
-point before it is a ZWJ, or when it falls between two regional indicators after an odd number of them in their run
-(the two halves of a flag; between two flags is a boundary). Standard library only (`unicodedata.category` and fixed
-ranges): a simplification of UAX #29 that covers emoji and combining marks, not Hangul jamo or Indic conjuncts, with
-no dependency on a grapheme library. A cluster longer than the part (moving back would reach the part's start) is
-still cut at the last code point that fits: it cannot fit anywhere. Whitespace cuts are unchanged.
-
 **Fill floor.** DEC-088's order is a preference between kinds of break, not "any position": a break counts only when
 it starts in the last half of the window (in UTF-16 units). The first kind in the order paragraph, sentence, word whose
 last break is in the last half is taken; if none of them is, the cut keeps the plain order over the whole window
@@ -3789,6 +3777,7 @@ leading marker, a copy made with `msgspec.structs.replace`; an entity spanning a
 tags by hand anyway); keeping the whitespace at a cut in one of the parts (Telegram trims it, and it would count in the
 limit); counting code points (below Telegram's entity unit for astral characters); taking the last paragraph break
 wherever it falls (a heading alone in a message and one more send).
+Amended by DEC-167: a character cut moves back to the cluster start.
 
 ## DEC-106. `split=True`: generated overloads and `SPLITTABLE`, requests planned in `_BotCore`, one `_call` per part — `active`
 
@@ -6812,3 +6801,27 @@ end in every case, and a middleware may answer either way); letting a middleware
 Verified by tests on both bots on `MockBot` / `AsyncMockBot` (`tests/test_auto_answer.py`): a middleware answering
 before `call_next()` → one `answerCallbackQuery`; a `func=` filter answering → one; a handler answering → one; nobody
 answering → the empty auto-answer; an update no handler matches → none, and nothing left tracked.
+
+## DEC-167. Long-text splitter: a character cut never falls inside a grapheme cluster — `active`
+
+Stage 11 item "Audit: long texts never cut inside an emoji" (the external audit of 2026-12-11). Amends DEC-088 and
+DEC-105. Before it, a character cut (taken when no whitespace break is in the window) ended a part at the last code
+point that fit, so it could split a ZWJ family, a flag, an emoji from its skin tone or U+FE0F, or a letter from its
+combining accent: Telegram showed broken halves in two messages.
+
+**Rule.** The character cut moves back from the last code point that fits to the nearest position not inside a
+grapheme cluster (`_inside_cluster` in `tgforge._split`), so the cluster goes whole to the next part. A position is
+inside one when the code point after it is a combining mark (Unicode category `M*`, which also takes a keycap's
+U+20E3), a variation selector (U+FE00–U+FE0F, so U+FE0E / U+FE0F), a skin-tone modifier (U+1F3FB–U+1F3FF), a ZWJ
+(U+200D) or a tag character (U+E0020–U+E007F, a subdivision flag), when the code point before it is a ZWJ, or when it
+falls between two regional indicators after an odd number of them (the two halves of a flag; between two flags is a
+boundary). The regional indicators are counted back only to the part's start, which is already a cluster boundary, so
+a long run of flags costs linear time, not quadratic. A cluster longer than the part (moving back would reach the
+part's start) is still cut at the last code point that fits: it cannot fit anywhere. Whitespace cuts are unchanged.
+
+**Reason.** Standard library only (`unicodedata.category` and fixed ranges): it covers what users send (emoji and
+accented letters) at the cost of a few lines, with no new dependency and no Unicode tables of our own to keep current.
+
+**Rejected.** A grapheme library dependency (`grapheme`, `regex`'s `\X`): a runtime dependency for one rare cut in an
+internal module; full UAX #29 by hand (Hangul jamo, Indic conjuncts, extended pictographic tables): far more code and
+data to maintain for scripts whose long unbroken runs are rare, while a cut there still keeps every part valid.

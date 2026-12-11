@@ -1305,7 +1305,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     in `tests/test_split.py` with the cut forced at each position of a ZWJ family, a flag (two regional indicators),
     a thumbs-up with a skin tone, a heart with U+FE0F, a subdivision flag (tag characters) and `e` + U+0301, on all
     three functions, every part within the limit.
-    Done (DEC-105 "Clusters", DEC-088): `_inside_cluster` in `_split.py`; a cut between two flags stays allowed.
+    Done (DEC-167): `_inside_cluster` in `_split.py`; a cut between two flags stays allowed.
   - [ ] Audit: a re-sent webhook update is not dispatched again (tgforge): `process_update` and `run_webhook` remember
     the `update_id`s of the last updates taken (a bounded window, its size in the DEC) and skip one seen again with a
     `DEBUG` record; this covers an album part re-sent after its album was flushed (`_Albums.add` keeps a duplicate
