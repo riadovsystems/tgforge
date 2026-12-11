@@ -8,7 +8,7 @@ in-process fake transport and a fixed fake token: no request ever leaves the pro
     from tgforge.testing import MockBot
 
     bot = MockBot(parse_mode="HTML")
-    message = bot.send_message("Hi", chat_id=42)  # a synthesized Message in chat 42
+    message = bot.send_message(42, "Hi")  # a synthesized Message in chat 42
     assert bot.calls[-1].method == "send_message"
     assert bot.calls[-1].params == {"chat_id": 42, "text": "Hi", "parse_mode": "HTML"}
 
@@ -593,7 +593,7 @@ class MockBot(_MockCore, Bot):
     :meth:`flush_albums`::
 
         bot = MockBot()
-        bot.send_message("Hi", chat_id=42)
+        bot.send_message(42, "Hi")
         assert bot.calls[-1] == Call("send_message", {"chat_id": 42, "text": "Hi"})
     """
 
@@ -745,7 +745,7 @@ class AsyncMockBot(_MockCore, AsyncBot):
     plain methods here too, an answer function a plain ``def``); the bot's methods are awaited::
 
         bot = AsyncMockBot()
-        await bot.send_message("Hi", chat_id=42)
+        await bot.send_message(42, "Hi")
         assert bot.calls[-1].method == "send_message"
     """
 

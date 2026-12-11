@@ -1,4 +1,4 @@
-<!-- source: calling-the-api.md sha256:6105b52795736f758504910919e3bfcb485ad1ba8af33f1fb57af0b1c19f22e9 -->
+<!-- source: calling-the-api.md sha256:5b9bccee9c63b7a33e5a65a779a28e198ceee6b57a978ffecc1adab6b269e376 -->
 
 # Вызов API { #calling-the-api }
 
@@ -11,9 +11,9 @@ from tgforge.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 with Bot(TOKEN) as bot:
     keyboard = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="Track", url="https://example.com")]])
-    bot.send_message("Your order is ready", chat_id=CHAT_ID, reply_markup=keyboard)
+    bot.send_message(CHAT_ID, "Your order is ready", reply_markup=keyboard)
     try:
-        bot.send_photo(InputFile("receipt.png"), chat_id=CHAT_ID, caption="Receipt")
+        bot.send_photo(CHAT_ID, InputFile("receipt.png"), caption="Receipt")
     except BotBlocked:
         pass  # the user blocked the bot
 ```
@@ -27,7 +27,7 @@ from tgforge import AsyncBot
 async def main() -> None:
     async with AsyncBot(TOKEN) as bot:
         me = await bot.get_me()
-        await bot.send_message(f"Hi, I am {me.first_name}", chat_id=CHAT_ID)
+        await bot.send_message(CHAT_ID, f"Hi, I am {me.first_name}")
 
 
 asyncio.run(main())

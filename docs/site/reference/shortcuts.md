@@ -57,7 +57,7 @@ Example:
 from tgforge.utils import keyboards
 
 days = keyboards.reply_keyboard(["Today", "Tomorrow"], columns=2, resize_keyboard=True)
-bot.reply_to(message, text="When should we deliver?", reply_markup=days)
+bot.reply_to(message, "When should we deliver?", reply_markup=days)
 ```
 
 Calls [`send_message`](bot-api-methods.md#send_message) (sendMessage): <https://core.telegram.org/bots/api#sendmessage>
@@ -120,7 +120,7 @@ Example:
 from tgforge.utils import html
 
 name = message.from_user.first_name if message.from_user else "there"  # html.bold() escapes it
-bot.answer_to(message, text=f"Hello, {html.bold(name)}!", parse_mode="HTML")
+bot.answer_to(message, f"Hello, {html.bold(name)}!", parse_mode="HTML")
 ```
 
 Calls [`send_message`](bot-api-methods.md#send_message) (sendMessage): <https://core.telegram.org/bots/api#sendmessage>
@@ -135,8 +135,8 @@ Shortcut; awaited on AsyncBot.
 bot.edit_text(
     message: Message | InaccessibleMessage,
     /,
-    *,
     text: str | None = None,
+    *,
     parse_mode: str | None = None,
     entities: Sequence[MessageEntity] | None = None,
     link_preview_options: LinkPreviewOptions | None = None,
@@ -182,9 +182,9 @@ Example:
 ```python
 from tgforge.utils import keyboards
 
-sent = bot.reply_to(message, text="Searching flights...")
+sent = bot.reply_to(message, "Searching flights...")
 markup = keyboards.inline_keyboard([keyboards.button("Book", data="book:LH123")])
-bot.edit_text(sent, text="Found <b>3</b> flights", parse_mode="HTML", reply_markup=markup)
+bot.edit_text(sent, "Found <b>3</b> flights", parse_mode="HTML", reply_markup=markup)
 ```
 
 Calls [`edit_message_text`](bot-api-methods.md#edit_message_text) (editMessageText): <https://core.telegram.org/bots/api#editmessagetext>
@@ -199,8 +199,8 @@ Shortcut; awaited on AsyncBot.
 bot.edit_caption(
     message: Message | InaccessibleMessage,
     /,
-    *,
     caption: str | None = None,
+    *,
     parse_mode: str | None = None,
     caption_entities: Sequence[MessageEntity] | None = None,
     show_caption_above_media: bool | None = None,
@@ -272,7 +272,7 @@ With the bot's `safe_edits` on (the default), [`MessageNotModified`](errors.md#M
 Example:
 
 ```python
-bot.edit_media(message, media=InputMediaAnimation(media="AgACAgIAAxkBAAIBOWZ"))
+bot.edit_media(message, InputMediaAnimation(media="AgACAgIAAxkBAAIBOWZ"))
 ```
 
 Calls [`edit_message_media`](bot-api-methods.md#edit_message_media) (editMessageMedia): <https://core.telegram.org/bots/api#editmessagemedia>
@@ -287,7 +287,6 @@ Shortcut; awaited on AsyncBot.
 bot.edit_reply_markup(
     message: Message | InaccessibleMessage,
     /,
-    *,
     reply_markup: InlineKeyboardMarkup | None = None,
 ) -> Message | Literal[True]
 ```
@@ -337,7 +336,7 @@ Example:
 
 ```python
 bot.delete(message)
-bot.answer_to(message, text="Deleted: never send a password in a chat.")
+bot.answer_to(message, "Deleted: never send a password in a chat.")
 ```
 
 Calls [`delete_message`](bot-api-methods.md#delete_message) (deleteMessage): <https://core.telegram.org/bots/api#deletemessage>
@@ -352,8 +351,8 @@ Shortcut; awaited on AsyncBot.
 bot.answer_callback(
     callback_query: CallbackQuery,
     /,
-    *,
     text: str | None = None,
+    *,
     show_alert: bool | None = None,
     url: str | None = None,
     cache_time: int | None = None,
@@ -376,7 +375,7 @@ Parameters:
 Example:
 
 ```python
-bot.answer_callback(callback_query, text="Sorry, this offer has expired", show_alert=True)
+bot.answer_callback(callback_query, "Sorry, this offer has expired", show_alert=True)
 ```
 
 Calls [`answer_callback_query`](bot-api-methods.md#answer_callback_query) (answerCallbackQuery):
@@ -422,7 +421,7 @@ article = InlineQueryResultArticle(
     title=f"Tea for {inline_query.query!r}",
     input_message_content=InputTextMessageContent(message_text="Try <b>green tea</b>", parse_mode="HTML"),
 )
-bot.answer_inline(inline_query, results=[article], cache_time=60, is_personal=True)
+bot.answer_inline(inline_query, [article], cache_time=60, is_personal=True)
 ```
 
 Calls [`answer_inline_query`](bot-api-methods.md#answer_inline_query) (answerInlineQuery): <https://core.telegram.org/bots/api#answerinlinequery>
@@ -461,7 +460,7 @@ Example:
 ```python
 bot.answer_shipping(
     shipping_query,
-    ok=True,
+    True,
     shipping_options=[
         ShippingOption(id="example", title="example", prices=[LabeledPrice(label="example", amount=1)])
     ],
@@ -500,7 +499,7 @@ Parameters:
 Example:
 
 ```python
-bot.answer_pre_checkout(pre_checkout_query, ok=True)
+bot.answer_pre_checkout(pre_checkout_query, True)
 ```
 
 Calls [`answer_pre_checkout_query`](bot-api-methods.md#answer_pre_checkout_query) (answerPreCheckoutQuery):
@@ -512,7 +511,7 @@ Calls [`answer_pre_checkout_query`](bot-api-methods.md#answer_pre_checkout_query
 Shortcut; awaited on AsyncBot.
 
 ```python
-bot.answer_widget(widget_query: WidgetQuery | SharedWidgetQuery, /, *, data: str | None = None) -> Literal[True]
+bot.answer_widget(widget_query: WidgetQuery | SharedWidgetQuery, /, data: str | None = None) -> Literal[True]
 ```
 
 Answer a query from a widget or a shared widget (optionally with data for the widget).
@@ -576,7 +575,7 @@ Parameters:
 Example:
 
 ```python
-bot.forward(message, chat_id=-1001234567890)  # to the support group, with "Forwarded from"
+bot.forward(message, -1001234567890)  # to the support group, with "Forwarded from"
 ```
 
 Calls [`forward_message`](bot-api-methods.md#forward_message) (forwardMessage): <https://core.telegram.org/bots/api#forwardmessage>
@@ -638,8 +637,8 @@ Parameters:
 Example:
 
 ```python
-copied = bot.copy(message, chat_id=-1001234567890)  # no "Forwarded from"; returns only the new id
-bot.answer_to(message, text=f"Posted to the channel as message {copied.message_id}")
+copied = bot.copy(message, -1001234567890)  # no "Forwarded from"; returns only the new id
+bot.answer_to(message, f"Posted to the channel as message {copied.message_id}")
 ```
 
 Calls [`copy_message`](bot-api-methods.md#copy_message) (copyMessage): <https://core.telegram.org/bots/api#copymessage>
@@ -710,8 +709,8 @@ Shortcut; awaited on AsyncBot.
 bot.react(
     message: Message | InaccessibleMessage,
     /,
-    *,
     reaction: Sequence[ReactionType] | None = None,
+    *,
     is_big: bool | None = None,
 ) -> Literal[True]
 ```

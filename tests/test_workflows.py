@@ -197,6 +197,8 @@ def test_the_check_steps_and_their_outcomes() -> None:
     last = update_steps()[-1]
     assert last["env"]["OUTCOME"] == "${{ steps.update.outputs.outcome }}"
     assert last["env"]["CODEGEN"] == "${{ steps.update.outputs.codegen }}"
+    assert last["env"]["POSITIONAL"] == "${{ steps.update.outputs.positional }}"  # DEC-161
+    assert '--check "positional order=$POSITIONAL"' in last["run"]
     for variable, step_id in {"FORMAT": "format", "PYTEST": "pytest", "PYRIGHT": "pyright", "SITE": "site"}.items():
         assert last["env"][variable] == f"${{{{ steps.{step_id}.outcome }}}}"
         assert f'=${variable}"' in last["run"]

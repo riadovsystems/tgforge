@@ -80,7 +80,7 @@ def send_inbox(message: Message) -> None:
     if not photos:
         bot.reply_to(message, "The inbox is empty: send me some photos first.")
     elif len(photos) == 1:
-        bot.send_photo(InputFile(photos[0]), chat_id=message.chat.id, caption="Your only photo")
+        bot.send_photo(message.chat.id, InputFile(photos[0]), caption="Your only photo")
     else:
         first = InputMediaPhoto(media=InputFile(photos[0]), caption=f"Your last {len(photos)} photos")
         rest = [InputMediaPhoto(media=InputFile(path)) for path in photos[1:]]
@@ -95,7 +95,7 @@ def export(message: Message) -> None:
     for path in sorted(chat_folder(message.chat.id).iterdir()):
         writer.writerow([path.name, path.stat().st_size])
     report = InputFile(table.getvalue().encode(), filename="inbox.csv")
-    bot.send_document(report, chat_id=message.chat.id, caption="Your saved files")
+    bot.send_document(message.chat.id, report, caption="Your saved files")
 
 
 if __name__ == "__main__":

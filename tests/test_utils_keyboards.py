@@ -165,8 +165,8 @@ def test_built_keyboard_is_sent() -> None:
         columns=2,
     )
     with Bot(TOKEN, transport=httpx.MockTransport(fake)) as bot:
-        bot.send_message("Vote", chat_id=1, reply_markup=markup)
-        bot.send_message("Menu", chat_id=1, reply_markup=reply_keyboard(["A", "B"], resize_keyboard=True))
+        bot.send_message(1, "Vote", reply_markup=markup)
+        bot.send_message(1, "Menu", reply_markup=reply_keyboard(["A", "B"], resize_keyboard=True))
     assert json.loads(requests[0].content)["reply_markup"] == {
         "inline_keyboard": [
             [{"text": "Да", "callback_data": "vote:да"}, {"text": "Нет", "callback_data": "vote:нет"}],
@@ -316,7 +316,7 @@ def test_module_example_flow_edits_the_message(flavor: Flavor) -> None:
                 await bot.edit_text(callback_query.message, text=text, reply_markup=markup)
 
             text, markup = render(1)
-            asyncio.run(bot.send_message(text, chat_id=1, reply_markup=markup))
+            asyncio.run(bot.send_message(1, text, reply_markup=markup))
         else:
 
             def turn(callback_query: CallbackQuery) -> None:
@@ -324,7 +324,7 @@ def test_module_example_flow_edits_the_message(flavor: Flavor) -> None:
                 bot.edit_text(callback_query.message, text=text, reply_markup=markup)
 
             text, markup = render(1)
-            bot.send_message(text, chat_id=1, reply_markup=markup)
+            bot.send_message(1, text, reply_markup=markup)
         bot.on_callback_query(prefix="page:")(turn)
         next_button, current_button = markup.inline_keyboard[-1][1], markup.inline_keyboard[-1][0]
         assert (next_button.text, current_button.text) == ("›", "1/3")

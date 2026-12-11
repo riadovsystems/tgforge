@@ -114,7 +114,7 @@ DEFAULTS = [
 @pytest.mark.parametrize(("option", "value", "wire", "sent"), DEFAULTS)
 def test_each_default_with_and_without_a_value(flavor: Flavor, option: str, value: Any, wire: str, sent: Any) -> None:
     def send(bot: Any) -> Any:
-        return bot.send_message("Order #17 is <b>ready</b>", chat_id=CHAT_ID)
+        return bot.send_message(CHAT_ID, "Order #17 is <b>ready</b>")
 
     without = _send(flavor, send).body("sendMessage")
     assert wire not in without
@@ -123,7 +123,7 @@ def test_each_default_with_and_without_a_value(flavor: Flavor, option: str, valu
 
 
 def test_link_preview_true_sets_nothing(flavor: Flavor) -> None:
-    body = _send(flavor, lambda bot: bot.send_message("x", chat_id=CHAT_ID), link_preview=True).body("sendMessage")
+    body = _send(flavor, lambda bot: bot.send_message(CHAT_ID, "x"), link_preview=True).body("sendMessage")
     assert "link_preview_options" not in body
 
 
@@ -132,8 +132,8 @@ def test_an_explicit_value_wins(flavor: Flavor) -> None:
     body = _send(
         flavor,
         lambda bot: bot.send_message(
+            CHAT_ID,
             "*x*",
-            chat_id=CHAT_ID,
             parse_mode="MarkdownV2",
             link_preview_options=other,
             protect_content=False,
@@ -151,7 +151,7 @@ def test_an_explicit_value_wins(flavor: Flavor) -> None:
 
 
 def test_empty_parse_mode_is_the_per_call_opt_out(flavor: Flavor) -> None:
-    body = _send(flavor, lambda bot: bot.send_message("<b>", chat_id=CHAT_ID, parse_mode=""), parse_mode="HTML").body(
+    body = _send(flavor, lambda bot: bot.send_message(CHAT_ID, "<b>", parse_mode=""), parse_mode="HTML").body(
         "sendMessage"
     )
     assert body["parse_mode"] == ""
@@ -161,7 +161,7 @@ def test_entities_keep_the_default_parse_mode_out(flavor: Flavor) -> None:
     recorder = Recorder()
     flavor.run(
         recorder,
-        lambda bot: bot.send_message("Ready", chat_id=CHAT_ID, entities=[BOLD]),
+        lambda bot: bot.send_message(CHAT_ID, "Ready", entities=[BOLD]),
         lambda bot: bot.copy_message(
             CHAT_ID, from_chat_id=CHAT_ID, message_id=7, caption="Ready", caption_entities=[BOLD]
         ),
@@ -194,7 +194,7 @@ def test_caption_of_an_upload(flavor: Flavor) -> None:
     fake = FakeUpload("send_photo.json")
     flavor.run_one(
         fake,
-        lambda bot: bot.send_photo(InputFile(b"\x89PNG", filename="p.png"), chat_id=CHAT_ID, caption="<b>Parcel</b>"),
+        lambda bot: bot.send_photo(CHAT_ID, InputFile(b"\x89PNG", filename="p.png"), caption="<b>Parcel</b>"),
         parse_mode="HTML",
         protect_content=True,
     )

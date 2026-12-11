@@ -22,7 +22,7 @@ Send to many chats, one after another, and report who got it:
 report = bot.broadcast(user_ids, copy=post)  # post: a Message, copied with its media and buttons
 
 def send(chat_id):
-    bot.send_photo(photo, chat_id=chat_id, caption="New in stock")
+    bot.send_photo(chat_id, photo, caption="New in stock")
 
 report = bot.broadcast(user_ids, send)
 forget(report.blocked)

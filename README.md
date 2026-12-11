@@ -42,9 +42,9 @@ from tgforge.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 with Bot(TOKEN) as bot:
     keyboard = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="Track", url="https://example.com")]])
-    bot.send_message("Your order is ready", chat_id=CHAT_ID, reply_markup=keyboard)
+    bot.send_message(CHAT_ID, "Your order is ready", reply_markup=keyboard)
     try:
-        bot.send_photo(InputFile("receipt.png"), chat_id=CHAT_ID, caption="Receipt")
+        bot.send_photo(CHAT_ID, InputFile("receipt.png"), caption="Receipt")
     except BotBlocked:
         pass  # the user blocked the bot
 ```
@@ -58,7 +58,7 @@ from tgforge import AsyncBot
 async def main() -> None:
     async with AsyncBot(TOKEN) as bot:
         me = await bot.get_me()
-        await bot.send_message(f"Hi, I am {me.first_name}", chat_id=CHAT_ID)
+        await bot.send_message(CHAT_ID, f"Hi, I am {me.first_name}")
 
 
 asyncio.run(main())
@@ -516,8 +516,8 @@ call as plain text, and a call with `entities=` gets no default `parse_mode`.
 
 ```python
 store_bot = Bot(TOKEN, parse_mode="HTML", link_preview=False, disable_notification=True, rate_limit=True)
-store_bot.send_message("<b>Tea</b> is back in stock: https://example.com/tea", chat_id=CHAT_ID)
-store_bot.send_message("Write <b> for bold", chat_id=CHAT_ID, parse_mode="")  # this one is plain text
+store_bot.send_message(CHAT_ID, "<b>Tea</b> is back in stock: https://example.com/tea")
+store_bot.send_message(CHAT_ID, "Write <b> for bold", parse_mode="")  # this one is plain text
 ```
 
 A `429 Too Many Requests` answer means Telegram did not process the request, so the bot sends it again after exactly
@@ -592,7 +592,7 @@ from tgforge.utils import html
 
 customer = "Taras <the tea lover>"
 receipt = html.join([html.bold("Order #17"), " for ", customer, "\n", html.link("Track it", "https://example.com/17")])
-bot.send_message(receipt, chat_id=CHAT_ID, parse_mode="HTML")
+bot.send_message(CHAT_ID, receipt, parse_mode="HTML")
 ```
 
 ### Long texts
@@ -688,7 +688,7 @@ PHOTOS.mkdir(exist_ok=True)
 def save_photos(chat_id: int, photos: list[PhotoSize]) -> None:
     for photo in photos:
         bot.download(photo, save_to=PHOTOS / f"{photo.file_unique_id}.jpg")
-    bot.send_message(f"Saved {len(photos)} photos", chat_id=chat_id)
+    bot.send_message(chat_id, f"Saved {len(photos)} photos")
 ```
 
 ### Background work
@@ -753,7 +753,7 @@ as `sent`, with a warning. From a handler, start it with `bot.run_in_background(
 
 ```python
 def send_news(chat_id: int) -> None:
-    bot.send_message("Tea is 10% off today", chat_id=chat_id)
+    bot.send_message(chat_id, "Tea is 10% off today")
 
 
 subscribers = [384719265, 528193746, 610245873]  # from your database
@@ -791,7 +791,7 @@ async def evening_news() -> None:
 
         async def send(chat_id: int) -> None:
             text = html.join([html.bold("Evening news"), "\nTea is 10% off. ", html.link("Tell a friend", link)])
-            await news_bot.send_message(text, chat_id=chat_id)
+            await news_bot.send_message(chat_id, text)
 
         task = news_bot.run_in_background(news_bot.broadcast, subscribers, send)  # returns at once
         news = await task

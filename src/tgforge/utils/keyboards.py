@@ -10,7 +10,7 @@
         ],
         columns=2,
     )
-    bot.send_message("Vote:", chat_id=chat_id, reply_markup=markup)
+    bot.send_message(chat_id, "Vote:", reply_markup=markup)
 
 A list split into pages: the first page is sent, the page buttons edit that message, routed back by ``prefix=``::
 
@@ -25,7 +25,7 @@ A list split into pages: the first page is sent, the page buttons edit that mess
         return f"Page {number} of {pages}", keyboards.inline_keyboard([*rows, nav] if nav else rows)
 
     text, markup = render(1)
-    bot.send_message(text, chat_id=chat_id, reply_markup=markup)
+    bot.send_message(chat_id, text, reply_markup=markup)
 
     @bot.on_callback_query(prefix="page:")
     def turn(callback_query):

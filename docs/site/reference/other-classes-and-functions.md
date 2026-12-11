@@ -33,7 +33,7 @@ AsyncBot(
 
 A Telegram bot for `asyncio`: every Bot API method as an `async` method.
 
-The same names, parameters, answers and errors as [`Bot`](#Bot), awaited (`await bot.send_message("Hi", chat_id=chat_id)`), over an `httpx.AsyncClient`: `client=` takes your own `httpx.AsyncClient` (you close it), `transport=` an `httpx.AsyncBaseTransport` for the bot's own client.
+The same names, parameters, answers and errors as [`Bot`](#Bot), awaited (`await bot.send_message(chat_id, "Hi")`), over an `httpx.AsyncClient`: `client=` takes your own `httpx.AsyncClient` (you close it), `transport=` an `httpx.AsyncBaseTransport` for the bot's own client.
 
 A request that never left the bot is retried exactly as on [`Bot`](#Bot): only after `httpx.ConnectError`, `httpx.ConnectTimeout` or `httpx.PoolTimeout`, up to `connect_retries` times (`0` switches retries off), pausing `connect_backoff` seconds and twice as long before each next retry (at most 30 seconds, with `asyncio.sleep`). Read and write timeouts, a connection lost during the request, protocol errors and [`BadResponse`](errors.md#BadResponse) are never retried. A [`TooManyRequests`](errors.md#TooManyRequests) answer is sent again after exactly its `retry_after`, as on [`Bot`](#Bot) (`flood_retries=`, `max_retry_after=`; not `getUpdates`, never a [`ServerError`](errors.md#ServerError)), pausing with `asyncio.sleep`. `rate_limit=True` paces message sends exactly as on [`Bot`](#Bot), the waiting task sleeping with `asyncio.sleep` (other tasks run meanwhile). `safe_edits=` and `edit_text(..., fallback="send")` work as on [`Bot`](#Bot), and so does `auto_answer_callbacks=`, the answer awaited after the handler. `collect_albums=` collects albums as on [`Bot`](#Bot), the timer a task in the event loop.
 
@@ -79,7 +79,7 @@ Bot(
 )
 ```
 
-A Telegram bot: every Bot API method as a plain method (`bot.send_message("Hi", chat_id=chat_id)`).
+A Telegram bot: every Bot API method as a plain method (`bot.send_message(chat_id, "Hi")`).
 
 `token` is the token from @BotFather (`ValueError` without an integer bot id before its `:`). `base_url` points to a local Bot API server if you run one. By default the bot creates its own `httpx.Client` and closes it in [`close_client`](other-bot-members-and-decorators.md#close_client); pass `client=` to use your own `httpx.Client` (proxies, limits, timeouts; you close it) or `transport=` to give the bot's client a custom `httpx.BaseTransport` (e.g. `httpx.MockTransport` in tests). With `asyncio`, use [`AsyncBot`](#AsyncBot): the same names and parameters, awaited.
 
@@ -113,7 +113,7 @@ Defaults for every call: `parse_mode=` (`"HTML"`, `"MarkdownV2"`), `link_preview
 
 ```python
 bot = Bot(token, parse_mode="HTML", link_preview=False)
-bot.send_message("<b>bold</b>", chat_id=chat_id)  # sent with parse_mode="HTML"
+bot.send_message(chat_id, "<b>bold</b>")  # sent with parse_mode="HTML"
 ```
 
 Use it as a context manager, or call [`close_client`](other-bot-members-and-decorators.md#close_client) when done:
@@ -301,7 +301,7 @@ The same recording and answers as [`MockBot`](#MockBot) (`set_answer`, `set_erro
 
 ```python
 bot = AsyncMockBot()
-await bot.send_message("Hi", chat_id=42)
+await bot.send_message(42, "Hi")
 assert bot.calls[-1].method == "send_message"
 ```
 
@@ -352,7 +352,7 @@ Every method, shortcut, decorator and option of [`Bot`](#Bot), with a fixed fake
 
 ```python
 bot = MockBot()
-bot.send_message("Hi", chat_id=42)
+bot.send_message(42, "Hi")
 assert bot.calls[-1] == Call("send_message", {"chat_id": 42, "text": "Hi"})
 ```
 

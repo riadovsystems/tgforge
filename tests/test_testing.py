@@ -52,7 +52,7 @@ def test_module_surface() -> None:
 
 
 def test_a_call_is_recorded_with_its_snake_case_name_and_params(bot: MockBot | AsyncMockBot) -> None:
-    run(bot, lambda b: b.send_message("Hi", chat_id=42))
+    run(bot, lambda b: b.send_message(42, "Hi"))
     run(bot, lambda b: b.delete_message(chat_id=42, message_id=3))
     assert bot.calls == [
         Call("send_message", {"chat_id": 42, "text": "Hi"}),
@@ -79,22 +79,22 @@ def test_call_is_recorded_in_snake_case(bot: MockBot | AsyncMockBot) -> None:
 
 def test_bot_defaults_are_in_the_recorded_params(mock_class: MockClass) -> None:
     bot = mock_class(parse_mode="HTML", protect_content=True)
-    run(bot, lambda b: b.send_message("<b>Hi</b>", chat_id=1))
-    run(bot, lambda b: b.send_message("plain", chat_id=1, parse_mode=""))
+    run(bot, lambda b: b.send_message(1, "<b>Hi</b>"))
+    run(bot, lambda b: b.send_message(1, "plain", parse_mode=""))
     assert bot.calls[0].params == {"chat_id": 1, "text": "<b>Hi</b>", "parse_mode": "HTML", "protect_content": True}
     assert bot.calls[1].params["parse_mode"] == ""
 
 
 def test_an_input_file_is_kept_as_the_object(bot: MockBot | AsyncMockBot) -> None:
     photo = InputFile(b"\x89PNG", filename="a.png")
-    message = run(bot, lambda b: b.send_photo(photo, chat_id=5, caption="Look"))
+    message = run(bot, lambda b: b.send_photo(5, photo, caption="Look"))
     assert bot.calls[0].params["photo"] is photo
     assert message.caption == "Look"
 
 
 def test_synthesized_messages(bot: MockBot | AsyncMockBot) -> None:
-    first = run(bot, lambda b: b.send_message("Hi", chat_id=42, message_thread_id=3))
-    second = run(bot, lambda b: b.send_photo("file-id", chat_id=-1001234, caption="Pic"))
+    first = run(bot, lambda b: b.send_message(42, "Hi", message_thread_id=3))
+    second = run(bot, lambda b: b.send_photo(-1001234, "file-id", caption="Pic"))
     assert isinstance(first, Message)
     assert (first.message_id, first.chat.id, first.chat.type, first.text, first.message_thread_id) == (
         1,
@@ -106,9 +106,9 @@ def test_synthesized_messages(bot: MockBot | AsyncMockBot) -> None:
     assert first.from_user is not None and first.from_user.username == "MockBot" and first.from_user.is_bot
     assert first.date > 0
     assert (second.message_id, second.chat.type, second.caption, second.text) == (2, "supergroup", "Pic", None)
-    channel = run(bot, lambda b: b.send_message("News", chat_id="@news"))
+    channel = run(bot, lambda b: b.send_message("@news", "News"))
     assert (channel.chat.type, channel.chat.username) == ("channel", "news")
-    group = run(bot, lambda b: b.send_message("Hi", chat_id=-5))
+    group = run(bot, lambda b: b.send_message(-5, "Hi"))
     assert group.chat.type == "group"
 
 
@@ -172,8 +172,8 @@ def test_set_answer_standing_once_and_function(bot: MockBot | AsyncMockBot) -> N
     assert run(bot, lambda b: b.get_chat_member_count(3)) == 30
     assert run(bot, lambda b: b.get_chat_member_count(4)) == 40
     bot.set_answer("send_message", lambda params: received(params["chat_id"], 99), once=True)
-    assert run(bot, lambda b: b.send_message("Hi", chat_id=6)).message_id == 99
-    assert run(bot, lambda b: b.send_message("Hi", chat_id=6)).message_id == 1  # back to the default
+    assert run(bot, lambda b: b.send_message(6, "Hi")).message_id == 99
+    assert run(bot, lambda b: b.send_message(6, "Hi")).message_id == 1  # back to the default
 
 
 def test_set_answer_is_decoded_into_the_return_type(bot: MockBot | AsyncMockBot) -> None:
@@ -193,11 +193,11 @@ def test_set_answer_is_decoded_into_the_return_type(bot: MockBot | AsyncMockBot)
 def test_set_error_raises_the_named_error_with_its_hint(bot: MockBot | AsyncMockBot) -> None:
     bot.set_error("send_message", ChatNotFound, once=True)
     with pytest.raises(ChatNotFound) as caught:
-        run(bot, lambda b: b.send_message("Hi", chat_id=1))
+        run(bot, lambda b: b.send_message(1, "Hi"))
     assert caught.value.error_code == 400
     assert caught.value.description == "Bad Request: chat not found"
     assert str(caught.value).endswith(ChatNotFound.hint)
-    assert run(bot, lambda b: b.send_message("Hi", chat_id=1)).text == "Hi"  # once: the next call is answered
+    assert run(bot, lambda b: b.send_message(1, "Hi")).text == "Hi"  # once: the next call is answered
 
     bot.set_error("ban_chat_member", ChatNotFound)
     for _ in range(2):  # standing: every later call
@@ -246,7 +246,7 @@ def test_no_answer_is_a_lookup_error_naming_set_answer(bot: MockBot | AsyncMockB
 
 def test_split_is_recorded_as_several_calls(bot: MockBot | AsyncMockBot) -> None:
     text = ("word " * 1000).strip()  # 4999 characters: two parts
-    messages = run(bot, lambda b: b.send_message(text, chat_id=1, split=True))
+    messages = run(bot, lambda b: b.send_message(1, text, split=True))
     assert [call.method for call in bot.calls] == ["send_message", "send_message"]
     assert all(0 < len(call.params["text"]) <= 4096 for call in bot.calls)
     assert all(call.params["chat_id"] == 1 for call in bot.calls)
@@ -254,8 +254,8 @@ def test_split_is_recorded_as_several_calls(bot: MockBot | AsyncMockBot) -> None
 
 
 def test_no_request_leaves_the_process(bot: MockBot | AsyncMockBot, no_network: list[str]) -> None:
-    run(bot, lambda b: b.send_message("Hi", chat_id=1))
-    run(bot, lambda b: b.send_photo(InputFile(b"x", filename="x.jpg"), chat_id=1))
+    run(bot, lambda b: b.send_message(1, "Hi"))
+    run(bot, lambda b: b.send_photo(1, InputFile(b"x", filename="x.jpg")))
     bot.set_answer("get_file", {"file_id": "a", "file_unique_id": "b", "file_path": "x.jpg"}, once=True)
     with pytest.raises(LookupError, match=r"files set with bot\.set_file\(file_id, data\) only"):
         run(bot, lambda b: b.download("a"))

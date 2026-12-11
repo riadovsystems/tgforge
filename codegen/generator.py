@@ -992,30 +992,42 @@ def _method_doc(method: Method, ordered: list[tuple[str, Field]]) -> str:
     return "\n".join(lines).strip()
 
 
-def _ordered_parameters(method: Method) -> list[tuple[str, Field]]:
-    """``(Python name, parameter)`` in signature order: required ones first, then the optional ones (docs order)."""
+def _ordered_parameters(method: Method, positional: Iterable[str] = ()) -> list[tuple[str, Field]]:
+    """``(Python name, parameter)`` in signature order (DEC-161): the ``positional`` ones (docs names) in their
+    order, then the keyword-only rest, required ones first, then the optional ones (docs order)."""
     pairs = python_names(method.parameters, method.name)
     for py_name, wire in pairs:
         if py_name in METHOD_LOCALS:
             raise GenerationError(f"{method.name}.{wire}: parameter name {py_name!r} is used by the method body")
-    ordered = [(py, item) for (py, _), item in zip(pairs, method.parameters, strict=True) if item.required]
-    ordered += [(py, item) for (py, _), item in zip(pairs, method.parameters, strict=True) if not item.required]
+    by_wire = {wire: (py, item) for (py, wire), item in zip(pairs, method.parameters, strict=True)}
+    ordered = [by_wire[wire] for wire in positional]
+    rest = [(py, item) for (py, wire), item in zip(pairs, method.parameters, strict=True) if wire not in positional]
+    ordered += [(py, item) for py, item in rest if item.required]
+    ordered += [(py, item) for py, item in rest if not item.required]
     return ordered
 
 
 def _parameter_entries(
-    method: Method, ordered: list[tuple[str, Field]], aliases: dict[tuple[str, str], str]
+    method: Method, ordered: list[tuple[str, Field]], aliases: dict[tuple[str, str], str], positional: int = 0
 ) -> list[str]:
-    """Signature entries of ``ordered`` (DEC-017): required ones as is, then ``*`` and the optional ones."""
+    """Signature entries of ``ordered`` (DEC-017, DEC-161): its first ``positional`` ones positional (an optional one
+    typed ``X | None``, with the default ``None`` only when every positional one after it has it), then ``*`` and the
+    rest, keyword-only (a required one without a default, an optional one ``= None``)."""
     params: list[str] = []
-    for py_name, item in ordered:
+    defaults = [item.default for item in positional_parameters(method, [p.name for _, p in ordered[:positional]])]
+    for index, (py_name, item) in enumerate(ordered):
         try:
             ann = parameter_annotation(item.type, aliases.get((method.name, item.name)))
         except GenerationError as error:
             raise GenerationError(f"{method.name}.{item.name}: {error}") from None
-        if not item.required and "*" not in params:
+        if index == positional:
             params.append("*")
-        params.append(f"{py_name}: {ann}" if item.required else f"{py_name}: {ann} | None = None")
+        if item.required:
+            params.append(f"{py_name}: {ann}")
+        elif index < positional and not defaults[index]:
+            params.append(f"{py_name}: {ann} | None")
+        else:
+            params.append(f"{py_name}: {ann} | None = None")
     return params
 
 
@@ -1026,15 +1038,17 @@ def _render_method(
     written: str | None = None,
     *,
     sync: bool,
+    positional: tuple[str, ...] = (),
     split: SplitPlan | None = None,
 ) -> str:
     """One method of the mixin; ``sync`` only drops ``async`` / ``await``, so both mixins share this code.
 
-    With ``split``, the method gains ``split: bool = False`` and two ``@overload`` stubs before it (DEC-088)."""
+    ``positional`` (docs names) are the method's positional part (DEC-161); the rest are keyword-only. With
+    ``split``, the method gains ``split: bool = False`` and two ``@overload`` stubs before it (DEC-088)."""
     name = python_name(method.name)
     pairs = python_names(method.parameters, method.name)
-    ordered = _ordered_parameters(method)
-    params = ["self", *_parameter_entries(method, ordered, aliases)]
+    ordered = _ordered_parameters(method, positional)
+    params = ["self", *_parameter_entries(method, ordered, aliases, len(positional))]
     returns = annotation(method.returns)
     head = f"{'' if sync else 'async '}def {name}("
     stubs = ""
@@ -1065,7 +1079,8 @@ def _render_method(
     if split is not None:
         doc = doc.replace(f"\n\n{docs_url(method.name)}", f"\n{_split_doc(split)}\n\n{docs_url(method.name)}")
     if written is None:
-        example = example_call(name, _example_arguments(method.name, ordered, context), sync=sync)
+        arguments = _example_arguments(method.name, ordered, context, positional=len(positional))
+        example = example_call(name, arguments, sync=sync)
     else:
         example = written_example(name, written, sync=sync)
     doc = _with_example(doc, example)
@@ -1403,12 +1418,25 @@ def example_call(callee: str, arguments: list[ExampleCode | str], *, sync: bool)
 
 
 def _example_arguments(
-    owner: str, ordered: list[tuple[str, Field]], context: ExampleContext, leading: tuple[str, ...] = ()
+    owner: str,
+    ordered: list[tuple[str, Field]],
+    context: ExampleContext,
+    leading: tuple[str, ...] = (),
+    *,
+    positional: int = 0,
 ) -> list[ExampleCode | str]:
+    """The example's arguments: ``leading``, then the first ``positional`` parameters of ``ordered`` without their
+    names as long as the example passes every one before them (DEC-161), the others by keyword."""
     arguments: list[ExampleCode | str] = list(leading)
-    for py_name, item in example_parameters(ordered):
+    picked = example_parameters(ordered)
+    chosen = {py_name for py_name, _ in picked}
+    leading_run = 0
+    while leading_run < positional and ordered[leading_run][0] in chosen:
+        leading_run += 1
+    bare = {py_name for py_name, _ in ordered[:leading_run]}
+    for py_name, item in picked:
         code = _example_code(item.type, item.name, context, f"{owner}.{item.name}", item.values)
-        arguments.append(_keyword(py_name, code))
+        arguments.append(code if py_name in bare else _keyword(py_name, code))
     return arguments
 
 
@@ -1464,7 +1492,14 @@ def _import_block(module: str, names: Iterable[str]) -> str:
     return f"from {module} import (\n" + "".join(f"    {name},\n" for name in ordered) + ")\n"
 
 
-def _methods_class(spec: Spec, plans: list[ShortcutPlan], examples: dict[str, str], *, sync: bool) -> str:
+def _methods_class(
+    spec: Spec,
+    plans: list[ShortcutPlan],
+    examples: dict[str, str],
+    parts_by_method: dict[str, tuple[str, ...]],
+    *,
+    sync: bool,
+) -> str:
     """The mixin class with ``_call``, one method per spec method in docs order, then the shortcuts (DEC-036)."""
     aliases = {(a.owner, a.field): a.name for a in enum_aliases(spec)}
     call_doc = (
@@ -1479,8 +1514,9 @@ def _methods_class(spec: Spec, plans: list[ShortcutPlan], examples: dict[str, st
             "Every Bot API method as "
             + ("a plain" if sync else "an ``async``")
             + " method: names and parameters as in the docs, in snake_case (DEC-017).\n\n"
-            "Required parameters come first, the rest are keyword-only and default to ``None`` (left out of the "
-            "request). Subclasses implement :meth:`_call`."
+            "The address part (the chat, user, message or query acted on) and then the content part are "
+            "positional, the rest keyword-only (DEC-161); an optional parameter defaults to ``None`` (left out of "
+            "the request). Subclasses implement :meth:`_call`."
             + (
                 "\n\nAfter them come the shortcuts of ``overrides.yaml``: methods that take a decoded object and call "
                 "one of the methods above with parameters read from it (DEC-034, DEC-036)."
@@ -1521,10 +1557,18 @@ def _methods_class(spec: Spec, plans: list[ShortcutPlan], examples: dict[str, st
         ]
     for method in spec.methods:
         written = examples.get(python_name(method.name))
-        parts += ["\n", _render_method(method, aliases, context, written, sync=sync, split=split.get(method.name))]
+        positional = parts_by_method.get(method.name, ())
+        rendered = _render_method(
+            method, aliases, context, written, sync=sync, positional=positional, split=split.get(method.name)
+        )
+        parts += ["\n", rendered]
     for plan in plans:
         written = examples.get(plan.name)
-        parts += ["\n", _render_shortcut(plan, aliases, context, written, sync=sync, split=split.get(plan.method.name))]
+        positional = shortcut_positional(plan, parts_by_method.get(plan.method.name, ()))
+        rendered = _render_shortcut(
+            plan, aliases, context, written, sync=sync, positional=positional, split=split.get(plan.method.name)
+        )
+        parts += ["\n", rendered]
     return "".join(parts)
 
 
@@ -1823,8 +1867,16 @@ def _split_signatures(head: str, params: list[str], returns: str) -> tuple[str, 
     return stubs, implementation
 
 
-def _render_methods(spec: Spec, plans: list[ShortcutPlan], examples: dict[str, str] | None = None) -> str:
+def _render_methods(
+    spec: Spec,
+    plans: list[ShortcutPlan],
+    examples: dict[str, str] | None = None,
+    parts_by_method: dict[str, tuple[str, ...]] | None = None,
+) -> str:
+    """``methods.py``; ``parts_by_method`` is :func:`positional_parts` (``None``: by the rule, no overrides)."""
     examples = {} if examples is None else examples
+    if parts_by_method is None:
+        parts_by_method = {method.name: rule_positional(method) for method in spec.methods}
     type_names = {t.name for t in spec.types}
     if clash := type_names & _METHODS_RESERVED:
         raise GenerationError(f"spec types clash with names used by methods.py: {sorted(clash)}")
@@ -1848,7 +1900,11 @@ def _render_methods(spec: Spec, plans: list[ShortcutPlan], examples: dict[str, s
             used_errors.update(plan.fallback.errors)
     if clash := used_errors & (type_names | _METHODS_RESERVED):
         raise GenerationError(f"error classes clash with names used by methods.py: {sorted(clash)}")
-    body = _methods_class(spec, plans, examples, sync=True) + "\n\n" + _methods_class(spec, plans, examples, sync=False)
+    body = (
+        _methods_class(spec, plans, examples, parts_by_method, sync=True)
+        + "\n\n"
+        + _methods_class(spec, plans, examples, parts_by_method, sync=False)
+    )
     uses_upload = UPLOAD_CLASS in used_types
     used_types -= HAND_WRITTEN_TYPES
     typing_names = ["Any", "Final"] + (["Literal"] if "Literal[" in body else [])
@@ -2508,23 +2564,26 @@ def _render_shortcut(
     written: str | None = None,
     *,
     sync: bool,
+    positional: tuple[str, ...] = (),
     split: SplitPlan | None = None,
 ) -> str:
     """One shortcut of a mixin (DEC-036): the object positional-only, then the method's parameters that are not
-    filled (API rule 2, the method's annotations and defaults); the body calls the generated method by keyword.
+    filled: ``positional`` (docs names, :func:`shortcut_positional`) positional, the rest keyword-only (DEC-161, the
+    method's annotations and defaults); the body calls the generated method by keyword.
 
     A shortcut of a splittable method takes ``split`` too and passes it on (DEC-088)."""
     method = plan.method
     if split is not None and (plan.ignore or plan.fallback is not None):
         raise GenerationError(f"shortcut {plan.name}: split=True does not combine with ignore or fallback")
     obj = shortcut_object_name(plan)
-    ordered = _ordered_parameters(method)
+    ordered = _ordered_parameters(method, positional)
     filled = {param.python_name: param for param in plan.params}
     if any(py_name == obj for py_name, _ in ordered):
         raise GenerationError(f"shortcut {plan.name}: object name {obj!r} clashes with a parameter of {method.name}")
     ordered = [(py_name, item) for py_name, item in ordered if py_name not in plan.omitted]
     unfilled = [(py_name, item) for py_name, item in ordered if py_name not in filled]
-    params = ["self", f"{obj}: {' | '.join(plan.targets)}", "/", *_parameter_entries(method, unfilled, aliases)]
+    entries = _parameter_entries(method, unfilled, aliases, len(positional))
+    params = ["self", f"{obj}: {' | '.join(plan.targets)}", "/", *entries]
     if plan.fallback is not None:
         if "*" not in params:
             params.append("*")
@@ -2582,7 +2641,8 @@ def _render_shortcut(
         raise GenerationError(f"shortcut {plan.name}: generated line too long")
     doc = _shortcut_doc(plan, obj, texts, unfilled, fallback_texts, split)
     if written is None:
-        example = example_call(plan.name, _example_arguments(plan.name, unfilled, context, (obj,)), sync=sync)
+        arguments = _example_arguments(plan.name, unfilled, context, (obj,), positional=len(positional))
+        example = example_call(plan.name, arguments, sync=sync)
     else:
         example = written_example(plan.name, written, sync=sync)
     doc = _with_example(doc, example)
@@ -3635,10 +3695,10 @@ def render(spec: Spec, overrides: Overrides | None = None) -> dict[str, bytes]:
     ``overrides`` is ``spec/overrides.yaml`` (DEC-020); ``None`` means an empty one.
     """
     overrides = Overrides() if overrides is None else overrides
-    positional_parts(spec, overrides)  # checks the positional overrides (DEC-161)
+    parts = positional_parts(spec, overrides)  # also checks the positional overrides (DEC-161)
     modules = {
         "enums.py": _render_enums(spec),
-        "methods.py": _render_methods(spec, shortcut_plans(spec, overrides), example_overrides(spec, overrides)),
+        "methods.py": _render_methods(spec, shortcut_plans(spec, overrides), example_overrides(spec, overrides), parts),
         "types.py": _render_types(spec, property_plans(spec, overrides)),
     }
     if any(t.name == UPDATE_TYPE for t in spec.types):  # small test specs may have no Update; the real one has

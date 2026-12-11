@@ -182,7 +182,8 @@ EDITS = ["edit_text", "edit_caption", "edit_media", "edit_reply_markup"]
 @pytest.mark.parametrize("shortcut", [*EDITS, "delete"])
 def test_signature(bot_class: type[Bot] | type[AsyncBot], shortcut: str) -> None:
     """The message positional-only (``Message | InaccessibleMessage``); no chat / message ids, no inline_message_id;
-    ``media`` positional as in ``edit_message_media``, ``text`` keyword-only as it is optional at 10.5."""
+    the content part positional as in the method (``media``, ``text``, ``caption``, ``reply_markup``; DEC-161,
+    DEC-173), the rest keyword-only."""
     function = getattr(bot_class, shortcut)
     params = inspect.signature(function).parameters
     message = params["message"]
@@ -190,12 +191,17 @@ def test_signature(bot_class: type[Bot] | type[AsyncBot], shortcut: str) -> None
     assert message.annotation == "Message | InaccessibleMessage"
     assert not {"chat_id", "message_id", "inline_message_id", "business_connection_id"} & set(params)
     rest = list(params.values())[2:]
-    if shortcut == "edit_media":
-        assert (rest[0].name, rest[0].kind) == ("media", inspect.Parameter.POSITIONAL_OR_KEYWORD)
+    content = {
+        "edit_text": "text",
+        "edit_caption": "caption",
+        "edit_media": "media",
+        "edit_reply_markup": "reply_markup",
+    }
+    if shortcut in content:
+        assert (rest[0].name, rest[0].kind) == (content[shortcut], inspect.Parameter.POSITIONAL_OR_KEYWORD)
         rest = rest[1:]
     assert all(p.kind is inspect.Parameter.KEYWORD_ONLY for p in rest)
     if shortcut == "edit_text":
-        assert params["text"].kind is inspect.Parameter.KEYWORD_ONLY
         # DEC-086: the last parameter, off unless passed
         assert rest[-1].name == "fallback"
         assert (rest[-1].annotation.replace("'", '"'), rest[-1].default) == ('Literal["send"] | None', None)

@@ -80,8 +80,14 @@ docs/dev/             ROADMAP, DECISIONS, BACKLOG, DEPLOY (the site's VPS setup,
 
 1. **Names = Bot API in snake_case.** `sendMessage` → `bot.send_message`; parameters exactly as in the docs. Renamed
    only on clashes with Python (`from` → `from_user`). Conveniences live in a separate layer; base names never change.
-2. **Required parameters first, the rest keyword-only** (`*`). `Literal[...]` for enums, `Annotated[..., MaxLen(n)]`
-   for constraints, `X | None = None` for optional parameters.
+2. **The target first, then the content, the rest keyword-only** (`*`; DEC-161, DEC-172, DEC-173). Positional are
+   the address part (`chat_id`, `from_chat_id`, `user_id`, `message_id`, `*_query_id`, …) and then the content part
+   named by the method (`bot.send_message(chat_id, text)`, `bot.send_photo(chat_id, photo)`,
+   `bot.ban_chat_member(chat_id, user_id)`), decided by parameter names, never by Telegram's `required` flags;
+   `inline_message_id` is keyword-only and, where it is the alternative, `chat_id` / `message_id` follow the content
+   (`bot.edit_message_text("new", chat_id, message_id)`); exceptions are listed under `positional:` of
+   `overrides.yaml`. `Literal[...]` for enums, `Annotated[..., MaxLen(n)]` for constraints, `X | None = None` for
+   optional parameters (an optional positional one before a required one is `X | None` without a default).
 3. **Docstrings** from the official docs + `overrides.yaml`: description, parameters, link to the docs section, example.
 4. **Types:** `msgspec.Struct(frozen=True, kw_only=True)`; discriminated unions (`status`, `type`) are generated.
 5. **Sync first:** `Bot` is the sync client, `AsyncBot` the async one with the same names (DEC-031).
@@ -99,8 +105,10 @@ docs/dev/             ROADMAP, DECISIONS, BACKLOG, DEPLOY (the site's VPS setup,
    `ctx.state` / `ctx.data` are a session saved after the handler returns (DEC-070).
 10. **Escape hatch:** `bot.call("anyNewMethod", **params)` (awaited on `AsyncBot`) — raw call by the docs name.
 11. **Shortcuts are bot methods that take the object:** `bot.reply_to(message, "text")`,
-    `bot.answer_callback(callback_query, text="Done")` — never `msg.reply()`; decoded types stay plain data. A shortcut
-    name never equals a Bot API method name (DEC-034).
+    `bot.answer_callback(callback_query, "Done")`, `bot.forward(message, chat_id)` — never `msg.reply()`; decoded types
+    stay plain data. The object (positional-only) replaces the part of the address it fills; the method's other
+    positional parameters follow it, the rest keyword-only (DEC-161, DEC-172). A shortcut name never equals a Bot API
+    method name (DEC-034).
 
 ## Conveniences
 

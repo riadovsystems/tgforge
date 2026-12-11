@@ -115,11 +115,11 @@ def scenario(flavor: Flavor, updates: list[dict[str, Any]], **options: Any) -> t
 
         @bot.on_message(text="flood")
         async def async_flood(message: Any) -> None:
-            await bot.send_message("Flood", chat_id=message.chat.id)
+            await bot.send_message(message.chat.id, "Flood")
 
         @bot.on_message(text="plain")
         async def async_plain(message: Any) -> None:
-            await bot.send_message("Plain", chat_id=message.chat.id)
+            await bot.send_message(message.chat.id, "Plain")
 
         @bot.on_message(content="photo")
         async def async_photo(message: Any, context: Any) -> None:
@@ -140,11 +140,11 @@ def scenario(flavor: Flavor, updates: list[dict[str, Any]], **options: Any) -> t
 
         @bot.on_message(text="flood")
         def flood(message: Any) -> None:
-            bot.send_message("Flood", chat_id=message.chat.id)
+            bot.send_message(message.chat.id, "Flood")
 
         @bot.on_message(text="plain")
         def plain(message: Any) -> None:
-            bot.send_message("Plain", chat_id=message.chat.id)
+            bot.send_message(message.chat.id, "Plain")
 
         @bot.on_message(content="photo")
         def photo(message: Any, context: Any) -> None:

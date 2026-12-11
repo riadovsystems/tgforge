@@ -91,7 +91,7 @@ class Recorder:
 
 
 def sends(*chat_ids: Any) -> list[Any]:
-    return [lambda bot, chat=chat: bot.send_message("hi", chat_id=chat) for chat in chat_ids]
+    return [lambda bot, chat=chat: bot.send_message(chat, "hi") for chat in chat_ids]
 
 
 def most_in_window(times: list[float], window: float) -> int:
@@ -139,7 +139,7 @@ def test_the_limiter_frees_up_as_time_passes(flavor: Flavor, waits: list[float],
 
     def later(bot: Any) -> Any:
         clock.now += 5.0
-        return bot.send_message("hi", chat_id=7)
+        return bot.send_message(7, "hi")
 
     flavor.run(recorder, *sends(7), later, rate_limit=True)
     assert waits == []
@@ -227,7 +227,7 @@ def test_threads_never_exceed_the_limits(monkeypatch: pytest.MonkeyPatch, clock:
         def sender(chat: int) -> None:
             try:
                 start.wait()
-                bot.send_message("hi", chat_id=chat)
+                bot.send_message(chat, "hi")
             except BaseException as exc:  # pragma: no cover - reported below
                 errors.append(exc)
 
@@ -252,7 +252,7 @@ def test_tasks_never_exceed_the_limits(monkeypatch: pytest.MonkeyPatch, clock: C
 
     async def main() -> None:
         async with AsyncBot(TOKEN, transport=httpx.MockTransport(recorder), rate_limit=True) as bot:
-            await asyncio.gather(*(bot.send_message("hi", chat_id=chat) for chat in CHATS))
+            await asyncio.gather(*(bot.send_message(chat, "hi") for chat in CHATS))
 
     asyncio.run(main())
     assert len(recorder.sent) == len(CHATS)

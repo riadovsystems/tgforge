@@ -246,18 +246,19 @@ def test_same_request_as_the_method(flavor: Flavor) -> None:
 
 SIGNATURES = {
     # shortcut: (object name, annotation, positional parameters after it)
-    "answer_callback": ("callback_query", "CallbackQuery", []),
+    "answer_callback": ("callback_query", "CallbackQuery", ["text"]),
     "answer_inline": ("inline_query", "InlineQuery", ["results"]),
     "answer_shipping": ("shipping_query", "ShippingQuery", ["ok"]),
     "answer_pre_checkout": ("pre_checkout_query", "PreCheckoutQuery", ["ok"]),
-    "answer_widget": ("widget_query", "WidgetQuery | SharedWidgetQuery", []),
+    "answer_widget": ("widget_query", "WidgetQuery | SharedWidgetQuery", ["data"]),
 }
 
 
 @pytest.mark.parametrize("bot_class", [Bot, AsyncBot])
 @pytest.mark.parametrize("shortcut", list(SIGNATURES))
 def test_signature(bot_class: type[Bot] | type[AsyncBot], shortcut: str) -> None:
-    """The query positional-only, no ``*_query_id``, required parameters positional, optional ones keyword-only."""
+    """The query positional-only, no ``*_query_id``, the content part positional (DEC-161, DEC-173), the rest
+    keyword-only."""
     name, annotation, positional = SIGNATURES[shortcut]
     function = getattr(bot_class, shortcut)
     signature = inspect.signature(function)

@@ -85,10 +85,10 @@ def test_sync_bot_end_to_end(tmp_path: Path) -> None:
     fake = FakeTelegram()
     error = None
     with Bot(TOKEN, transport=httpx.MockTransport(fake)) as bot:
-        sent = bot.send_message("Order #17 is ready", chat_id=384719265, reply_markup=KEYBOARD)
-        photo = bot.send_photo(InputFile(path), chat_id=384719265, caption="Order #17")
+        sent = bot.send_message(384719265, "Order #17 is ready", reply_markup=KEYBOARD)
+        photo = bot.send_photo(384719265, InputFile(path), caption="Order #17")
         try:
-            bot.send_message("nobody", chat_id=-1)
+            bot.send_message(-1, "nobody")
         except ChatNotFound as exc:
             error = exc
     _check(fake, sent, photo, error)
@@ -102,10 +102,10 @@ def test_async_bot_end_to_end(tmp_path: Path) -> None:
     async def main() -> tuple[Message, Message, ChatNotFound | None]:
         error = None
         async with AsyncBot(TOKEN, transport=httpx.MockTransport(fake)) as bot:
-            sent = await bot.send_message("Order #17 is ready", chat_id=384719265, reply_markup=KEYBOARD)
-            photo = await bot.send_photo(InputFile(path), chat_id=384719265, caption="Order #17")
+            sent = await bot.send_message(384719265, "Order #17 is ready", reply_markup=KEYBOARD)
+            photo = await bot.send_photo(384719265, InputFile(path), caption="Order #17")
             try:
-                await bot.send_message("nobody", chat_id=-1)
+                await bot.send_message(-1, "nobody")
             except ChatNotFound as exc:
                 error = exc
         return sent, photo, error

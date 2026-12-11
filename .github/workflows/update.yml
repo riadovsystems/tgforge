@@ -67,6 +67,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           OUTCOME: ${{ steps.update.outputs.outcome }}
           CODEGEN: ${{ steps.update.outputs.codegen }}
+          POSITIONAL: ${{ steps.update.outputs.positional }}
           FORMAT: ${{ steps.format.outcome }}
           PYTEST: ${{ steps.pytest.outcome }}
           PYRIGHT: ${{ steps.pyright.outcome }}
@@ -76,6 +77,6 @@ jobs:
           if [ "$OUTCOME" != unchanged ]; then set -- "$@" --body "$RUNNER_TEMP/update-body.md"; fi
           if [ "$OUTCOME" = changed ]; then
             set -- "$@" --check "codegen=$CODEGEN" --check "ruff format=$FORMAT" --check "pytest=$PYTEST"
-            set -- "$@" --check "pyright=$PYRIGHT" --check "site build=$SITE"
+            set -- "$@" --check "pyright=$PYRIGHT" --check "site build=$SITE" --check "positional order=$POSITIONAL"
           fi
           /usr/bin/python3 -I "$RUNNER_TEMP/update_pr.py" "$@"

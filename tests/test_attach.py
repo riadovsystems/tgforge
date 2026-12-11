@@ -219,7 +219,7 @@ def test_one_stream_as_two_top_level_parameters(flavor: Flavor) -> None:
     file = InputFile(stream, filename="thumb.jpg")
     fake = FakeUpload("send_document.json")
 
-    flavor.run_one(fake, lambda bot: bot.send_document(file, chat_id=384719265, thumbnail=file))
+    flavor.run_one(fake, lambda bot: bot.send_document(384719265, file, thumbnail=file))
 
     parts = fake.parts
     assert parts["document"] == Part("thumb.jpg", "image/jpeg", THUMB)

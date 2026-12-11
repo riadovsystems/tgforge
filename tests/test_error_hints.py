@@ -85,7 +85,7 @@ def test_mock_bot_raises_a_new_error_with_its_hint(mock_class: type[MockBot] | t
     bot = mock_class()
     bot.set_error("send_message", e.CantSendToBots)
     with pytest.raises(e.CantSendToBots, match=re.escape(e.CantSendToBots.hint)) as caught:
-        result = bot.send_message("Hi", chat_id=42)
+        result = bot.send_message(42, "Hi")
         if asyncio.iscoroutine(result):
             asyncio.run(result)
     assert caught.value.error_code == 403
@@ -125,7 +125,7 @@ def _long_button_data() -> None:
 
 
 def _split_markdown() -> None:
-    MockBot().send_message("*hi*", chat_id=42, parse_mode="MarkdownV2", split=True)
+    MockBot().send_message(42, "*hi*", parse_mode="MarkdownV2", split=True)
 
 
 def _camel_case_method() -> None:

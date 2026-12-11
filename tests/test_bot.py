@@ -93,9 +93,7 @@ def test_send_message_with_reply_markup(flavor: Flavor) -> None:
             ]
         ]
     )
-    message = flavor.run_one(
-        fake, lambda bot: bot.send_message("Order #17 is ready", chat_id=384719265, reply_markup=keyboard)
-    )
+    message = flavor.run_one(fake, lambda bot: bot.send_message(384719265, "Order #17 is ready", reply_markup=keyboard))
     assert str(fake.request.url) == f"https://api.telegram.org/bot{TOKEN}/sendMessage"
     assert fake.request.content == (
         b'{"chat_id":384719265,"text":"Order #17 is ready","reply_markup":{"inline_keyboard":'

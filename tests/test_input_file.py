@@ -141,8 +141,8 @@ def test_send_photo(flavor: Flavor, tmp_path: Path, kind: str) -> None:
     message = flavor.run_one(
         fake,
         lambda bot: bot.send_photo(
+            384719265,
             photo,
-            chat_id=384719265,
             caption="Order #17: packed",
             has_spoiler=False,
             disable_notification=True,
@@ -179,8 +179,8 @@ def test_send_document_with_thumbnail(flavor: Flavor, tmp_path: Path) -> None:
         message = flavor.run_one(
             fake,
             lambda bot: bot.send_document(
+                "@order_desk",
                 InputFile(stream),
-                chat_id="@order_desk",
                 thumbnail=InputFile(THUMB, filename="thumb.jpg"),
                 caption="Invoice for order #17",
             ),
@@ -197,7 +197,7 @@ def test_send_document_with_thumbnail(flavor: Flavor, tmp_path: Path) -> None:
 
 def test_file_id_and_url_stay_json(flavor: Flavor) -> None:
     fake = FakeUpload("send_photo.json")
-    flavor.run_one(fake, lambda bot: bot.send_photo("https://example.com/parcel.png", chat_id=384719265))
+    flavor.run_one(fake, lambda bot: bot.send_photo(384719265, "https://example.com/parcel.png"))
     request = fake.requests[0]
     assert request.headers["content-type"] == "application/json"
     assert json.loads(request.content) == {"chat_id": 384719265, "photo": "https://example.com/parcel.png"}
@@ -256,7 +256,7 @@ def test_async_bot_reads_a_stream_off_the_event_loop() -> None:
     async def main() -> tuple[Message, int]:
         async with AsyncBot(TOKEN, transport=httpx.MockTransport(fake)) as bot:
             opener = asyncio.create_task(open_gate())
-            message = await bot.send_document(InputFile(stream, filename="invoice.pdf"), chat_id=384719265)
+            message = await bot.send_document(384719265, InputFile(stream, filename="invoice.pdf"))
             await opener
             return message, threading.get_ident()
 
@@ -305,7 +305,7 @@ def test_async_bot_reads_files_once_across_retries(
     async def main() -> int:
         async with AsyncBot(TOKEN, transport=httpx.MockTransport(handler)) as bot:
             # The same object twice: one top-level part and one nested part, still read once.
-            await bot.send_document(document, chat_id=384719265, thumbnail=document)
+            await bot.send_document(384719265, document, thumbnail=document)
             return threading.get_ident()
 
     loop_thread = asyncio.run(main())

@@ -6,6 +6,13 @@ update job; fixes, conveniences and deprecations by hand.
 
 ## Unreleased
 
+- **Breaking:** the argument order of every Bot API method and shortcut is now the target, then the content, the rest
+  keyword-only (`bot.send_message(chat_id, "Hi")`, `bot.edit_message_text("new", chat_id, message_id)`,
+  `bot.answer_callback(callback_query, "Done")`), by parameter names instead of Telegram's required flags; positional
+  calls written for 10.5.0 (`bot.send_message("Hi", chat_id=42)`) now bind to other parameters or fail. Calls by
+  keyword and `bot.call(...)` are unaffected. The daily update check names a method whose positional order would
+  change.
+
 - A misspelt bot attribute (`bot.send_mesage`) shows one "did you mean" suggestion in a printed traceback on Python
   3.12+, not tgforge's and Python's both.
 

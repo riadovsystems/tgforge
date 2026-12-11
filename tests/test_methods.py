@@ -21,6 +21,8 @@ from codegen.generator import (
     docs_url,
     enum_aliases,
     parameter_annotation,
+    positional_parameters,
+    positional_parts,
     python_name,
     python_names,
     render,
@@ -83,9 +85,12 @@ def test_every_spec_method_is_an_async_method() -> None:
 
 
 def test_signatures_follow_the_spec() -> None:
-    """Required parameters first (positional or keyword) in docs order, the rest keyword-only defaulting to None;
-    the splittable methods end with ``split: bool = False`` (DEC-088)."""
+    """The positional part of DEC-161 (rule or override) in its order, an optional one ``X | None`` defaulting to
+    ``None`` only when every positional one after it is optional; then the rest keyword-only, required ones first
+    without a default, then the optional ones defaulting to ``None``; the splittable methods end with
+    ``split: bool = False`` (DEC-088)."""
     splittable = {plan.method for plan in split_methods(SPEC)}
+    parts = positional_parts(SPEC, load_overrides(ROOT / "spec" / "overrides.yaml"))
     for method in SPEC.methods:
         signature = inspect.signature(getattr(AsyncMethods, python_name(method.name)))
         params = list(signature.parameters.values())[1:]
@@ -95,17 +100,24 @@ def test_signatures_follow_the_spec() -> None:
             assert split.kind is inspect.Parameter.KEYWORD_ONLY
             assert split.default is False
         names = {wire: name for name, wire in python_names(method.parameters, method.name)}
-        required = [names[item.name] for item in method.parameters if item.required]
-        optional = [names[item.name] for item in method.parameters if not item.required]
-        assert [p.name for p in params] == required + optional, method.name
-        for param in params[: len(required)]:
-            assert param.kind is inspect.Parameter.POSITIONAL_OR_KEYWORD, (method.name, param.name)
-            assert param.default is inspect.Parameter.empty
-        for param in params[len(required) :]:
-            assert param.kind is inspect.Parameter.KEYWORD_ONLY, (method.name, param.name)
-            assert param.default is None
+        positional = positional_parameters(method, parts[method.name])
+        rest = [item for item in method.parameters if item.name not in parts[method.name]]
+        required = [names[item.name] for item in rest if item.required]
+        optional = [names[item.name] for item in rest if not item.required]
+        expected = [item.python_name for item in positional] + required + optional
+        assert [p.name for p in params] == expected, method.name
         hints = _hints(python_name(method.name))
-        for param in params[len(required) :]:
+        for param, item in zip(params, positional, strict=False):
+            assert param.kind is inspect.Parameter.POSITIONAL_OR_KEYWORD, (method.name, param.name)
+            assert param.default is (None if item.default else inspect.Parameter.empty), (method.name, param.name)
+            assert (type(None) in typing.get_args(hints[param.name])) is not item.parameter.required
+        keyword = params[len(positional) :]
+        for param in keyword:
+            assert param.kind is inspect.Parameter.KEYWORD_ONLY, (method.name, param.name)
+        for param in keyword[: len(required)]:
+            assert param.default is inspect.Parameter.empty, (method.name, param.name)
+        for param in keyword[len(required) :]:
+            assert param.default is None, (method.name, param.name)
             assert type(None) in typing.get_args(hints[param.name]), (method.name, param.name)
 
 
@@ -203,7 +215,7 @@ def test_sync_recorder_records_the_same_requests() -> None:
     media = (t.InputMediaPhoto(media="file-id-1"), t.InputMediaPhoto(media="file-id-2", caption="Two"))
     sync_bot = Recorder(result="ok")
     assert sync_bot.get_me() == "ok"
-    assert sync_bot.send_message("Hello", chat_id=42, parse_mode="HTML", reply_markup=markup) == "ok"
+    assert sync_bot.send_message(42, "Hello", parse_mode="HTML", reply_markup=markup) == "ok"
     assert sync_bot.send_media_group(-100123, media, protect_content=True) == "ok"
     assert sync_bot.edit_message_text(inline_message_id="abc", text="New") == "ok"
     assert sync_bot.calls == [
@@ -216,7 +228,7 @@ def test_sync_recorder_records_the_same_requests() -> None:
 
     async def replay() -> None:
         await async_bot.get_me()
-        await async_bot.send_message("Hello", chat_id=42, parse_mode="HTML", reply_markup=markup)
+        await async_bot.send_message(42, "Hello", parse_mode="HTML", reply_markup=markup)
         await async_bot.send_media_group(-100123, media, protect_content=True)
         await async_bot.edit_message_text(inline_message_id="abc", text="New")
 
@@ -241,7 +253,7 @@ def test_get_me_sends_no_parameters() -> None:
 def test_send_message_drops_none_and_uses_wire_names() -> None:
     bot = AsyncRecorder()
     markup = t.InlineKeyboardMarkup(inline_keyboard=[[t.InlineKeyboardButton(text="Hi", callback_data="hi")]])
-    asyncio.run(bot.send_message("Hello", chat_id=42, parse_mode="HTML", reply_markup=markup))
+    asyncio.run(bot.send_message(42, "Hello", parse_mode="HTML", reply_markup=markup))
     asyncio.run(bot.send_message(text="Bye", chat_id="@channel", disable_notification=False))
     assert bot.calls == [
         ("sendMessage", {"chat_id": 42, "text": "Hello", "parse_mode": "HTML", "reply_markup": markup}, t.Message),
@@ -360,7 +372,7 @@ def test_signature_layouts_are_ruff_clean(tmp_path: Path) -> None:
     assert '    def ping(self) -> Literal[True]:\n        """Does things.' in text
     assert '        return self._call("ping", {}, Literal[True])\n' in text
     assert "    async def medium_length_method_name(\n        self, *, first_with" in text
-    assert "        from_user: int,\n        *,\n" in text
+    assert "        *,\n        from_user: int,\n" in text  # required, but not an address or content (DEC-161)
     assert '"from": from_user' in text
     path = tmp_path / "methods.py"
     path.write_bytes(source)

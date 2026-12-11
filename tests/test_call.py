@@ -42,9 +42,7 @@ def test_method_not_in_the_spec(flavor: Flavor) -> None:
 
 def test_known_method_sends_the_same_request_as_its_generated_twin(flavor: Flavor) -> None:
     generated, raw = FakeUpload("send_message.json"), FakeUpload("send_message.json")
-    message = flavor.run_one(
-        generated, lambda bot: bot.send_message("Order #17", chat_id=384719265, reply_markup=KEYBOARD)
-    )
+    message = flavor.run_one(generated, lambda bot: bot.send_message(384719265, "Order #17", reply_markup=KEYBOARD))
     result = flavor.run_one(
         raw,
         lambda bot: bot.call(
@@ -65,7 +63,7 @@ def test_top_level_upload(flavor: Flavor) -> None:
     generated, raw = FakeUpload("send_photo.json"), FakeUpload("send_photo.json")
     flavor.run_one(
         generated,
-        lambda bot: bot.send_photo(InputFile(PHOTO, filename="parcel.png"), chat_id=384719265, reply_markup=KEYBOARD),
+        lambda bot: bot.send_photo(384719265, InputFile(PHOTO, filename="parcel.png"), reply_markup=KEYBOARD),
     )
     flavor.run_one(
         raw,

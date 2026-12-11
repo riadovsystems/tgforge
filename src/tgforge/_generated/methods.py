@@ -318,8 +318,9 @@ SEND_MESSAGE_PARAMETERS: Final[frozenset[str]] = frozenset(
 class Methods:
     """Every Bot API method as a plain method: names and parameters as in the docs, in snake_case (DEC-017).
 
-    Required parameters come first, the rest are keyword-only and default to ``None`` (left out of the request).
-    Subclasses implement :meth:`_call`.
+    The address part (the chat, user, message or query acted on) and then the content part are positional, the rest
+    keyword-only (DEC-161); an optional parameter defaults to ``None`` (left out of the request). Subclasses implement
+    :meth:`_call`.
 
     After them come the shortcuts of ``overrides.yaml``: methods that take a decoded object and call one of the methods
     above with parameters read from it (DEC-034, DEC-036).
@@ -433,7 +434,7 @@ class Methods:
 
         Example::
 
-            bot.set_webhook(url="https://example.com")
+            bot.set_webhook("https://example.com")
 
         https://core.telegram.org/bots/api#setwebhook
         """
@@ -519,10 +520,10 @@ class Methods:
     @overload
     def send_message(
         self,
+        chat_id: int | str | None,
         text: str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -542,10 +543,10 @@ class Methods:
     @overload
     def send_message(
         self,
+        chat_id: int | str | None,
         text: str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -565,10 +566,10 @@ class Methods:
     @overload
     def send_message(
         self,
+        chat_id: int | str | None,
         text: str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -587,10 +588,10 @@ class Methods:
 
     def send_message(
         self,
+        chat_id: int | str | None,
         text: str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -609,11 +610,11 @@ class Methods:
         """Use this method to send text messages. On success, the sent Message is returned.
 
         Parameters:
+        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
+          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - text: Text of the message to be sent, 1-4096 characters after entities parsing
         - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
           will be sent
-        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
-          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - message_thread_id: Optional. Unique identifier for the target message thread (topic) of a forum; for forum
           supergroups and private chats of bots with forum topic mode enabled only
         - direct_messages_topic_id: Optional. Identifier of the direct messages topic to which the message will be sent;
@@ -648,9 +649,7 @@ class Methods:
             markup = keyboards.inline_keyboard(
                 [keyboards.button("Yes", data="vote:yes"), keyboards.button("No", data="vote:no")], columns=2
             )
-            bot.send_message(
-                text="<b>Do you like green tea?</b>", chat_id=123456789, parse_mode="HTML", reply_markup=markup
-            )
+            bot.send_message(123456789, "<b>Do you like green tea?</b>", parse_mode="HTML", reply_markup=markup)
 
         https://core.telegram.org/bots/api#sendmessage
         """
@@ -713,7 +712,7 @@ class Methods:
 
         Example::
 
-            bot.forward_message(chat_id=123456789, from_chat_id=123456789, message_id=42)
+            bot.forward_message(123456789, 123456789, 42)
 
         https://core.telegram.org/bots/api#forwardmessage
         """
@@ -762,7 +761,7 @@ class Methods:
 
         Example::
 
-            bot.forward_messages(chat_id=123456789, from_chat_id=123456789, message_ids=[42, 43])
+            bot.forward_messages(123456789, 123456789, [42, 43])
 
         https://core.telegram.org/bots/api#forwardmessages
         """
@@ -838,7 +837,7 @@ class Methods:
 
         Example::
 
-            bot.copy_message(chat_id=123456789, from_chat_id=123456789, message_id=42)
+            bot.copy_message(123456789, 123456789, 42)
 
         https://core.telegram.org/bots/api#copymessage
         """
@@ -899,7 +898,7 @@ class Methods:
 
         Example::
 
-            bot.copy_messages(chat_id=123456789, from_chat_id=123456789, message_ids=[42, 43])
+            bot.copy_messages(123456789, 123456789, [42, 43])
 
         https://core.telegram.org/bots/api#copymessages
         """
@@ -918,10 +917,10 @@ class Methods:
     @overload
     def send_photo(
         self,
+        chat_id: int | str | None,
         photo: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -943,10 +942,10 @@ class Methods:
     @overload
     def send_photo(
         self,
+        chat_id: int | str | None,
         photo: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -968,10 +967,10 @@ class Methods:
     @overload
     def send_photo(
         self,
+        chat_id: int | str | None,
         photo: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -992,10 +991,10 @@ class Methods:
 
     def send_photo(
         self,
+        chat_id: int | str | None,
         photo: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -1016,14 +1015,14 @@ class Methods:
         """Use this method to send photos. On success, the sent Message is returned.
 
         Parameters:
+        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
+          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - photo: Photo to send. Pass a file_id as String to send a photo that exists on the Telegram servers
           (recommended), pass an HTTP URL as a String for Telegram to get a photo from the Internet, or upload a new
           photo using multipart/form-data. The photo must be at most 10 MB in size. The photo's width and height must
           not exceed 10000 in total. Width and height ratio must be at most 20. More information on Sending Files »
         - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
           will be sent
-        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
-          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - message_thread_id: Optional. Unique identifier for the target message thread (topic) of a forum; for forum
           supergroups and private chats of bots with forum topic mode enabled only
         - direct_messages_topic_id: Optional. Identifier of the direct messages topic to which the message will be sent;
@@ -1057,10 +1056,8 @@ class Methods:
 
         Example::
 
-            bot.send_photo(
-                photo=InputFile("photo.jpg"), chat_id=123456789, caption="<b>Sunset</b> over the bay", parse_mode="HTML"
-            )
-            bot.send_photo(photo="AgACAgIAAxkBAAIBOWZ", chat_id=123456789)  # the file_id of a photo sent before
+            bot.send_photo(123456789, InputFile("photo.jpg"), caption="<b>Sunset</b> at sea", parse_mode="HTML")
+            bot.send_photo(123456789, "AgACAgIAAxkBAAIBOWZ")  # the file_id of a photo sent before
 
         https://core.telegram.org/bots/api#sendphoto
         """
@@ -1091,11 +1088,11 @@ class Methods:
     @overload
     def send_live_photo(
         self,
+        chat_id: int | str | None,
         live_photo: InputFile | str,
         photo: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -1117,11 +1114,11 @@ class Methods:
     @overload
     def send_live_photo(
         self,
+        chat_id: int | str | None,
         live_photo: InputFile | str,
         photo: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -1143,11 +1140,11 @@ class Methods:
     @overload
     def send_live_photo(
         self,
+        chat_id: int | str | None,
         live_photo: InputFile | str,
         photo: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -1168,11 +1165,11 @@ class Methods:
 
     def send_live_photo(
         self,
+        chat_id: int | str | None,
         live_photo: InputFile | str,
         photo: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -1193,6 +1190,8 @@ class Methods:
         """Use this method to send live photos. On success, the sent Message is returned.
 
         Parameters:
+        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
+          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - live_photo: Live photo video to send. The video must be no longer than 10 seconds and must not exceed 10 MB in
           size. Pass a file_id as String to send a video that exists on the Telegram servers (recommended) or upload a
           new video using multipart/form-data. More information on Sending Files ». Sending live photos by a URL is
@@ -1202,8 +1201,6 @@ class Methods:
           live photos by a URL is currently unsupported.
         - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
           will be sent
-        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
-          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - message_thread_id: Optional. Unique identifier for the target message thread (topic) of a forum; for forum
           supergroups and private chats of bots with forum topic mode enabled only
         - direct_messages_topic_id: Optional. Identifier of the direct messages topic to which the message will be sent;
@@ -1238,7 +1235,7 @@ class Methods:
 
         Example::
 
-            bot.send_live_photo(live_photo="AgACAgIAAxkBAAIBOWZ", photo="AgACAgIAAxkBAAIBOWZ", chat_id=123456789)
+            bot.send_live_photo(123456789, "AgACAgIAAxkBAAIBOWZ", "AgACAgIAAxkBAAIBOWZ")
 
         https://core.telegram.org/bots/api#sendlivephoto
         """
@@ -1270,10 +1267,10 @@ class Methods:
     @overload
     def send_audio(
         self,
+        chat_id: int | str | None,
         audio: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -1297,10 +1294,10 @@ class Methods:
     @overload
     def send_audio(
         self,
+        chat_id: int | str | None,
         audio: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -1324,10 +1321,10 @@ class Methods:
     @overload
     def send_audio(
         self,
+        chat_id: int | str | None,
         audio: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -1350,10 +1347,10 @@ class Methods:
 
     def send_audio(
         self,
+        chat_id: int | str | None,
         audio: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -1380,13 +1377,13 @@ class Methods:
         For sending voice messages, use the sendVoice method instead.
 
         Parameters:
+        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
+          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - audio: Audio file to send. Pass a file_id as String to send an audio file that exists on the Telegram servers
           (recommended), pass an HTTP URL as a String for Telegram to get an audio file from the Internet, or upload a
           new one using multipart/form-data. More information on Sending Files »
         - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
           will be sent
-        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
-          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - message_thread_id: Optional. Unique identifier for the target message thread (topic) of a forum; for forum
           supergroups and private chats of bots with forum topic mode enabled only
         - direct_messages_topic_id: Optional. Identifier of the direct messages topic to which the message will be sent;
@@ -1426,7 +1423,7 @@ class Methods:
 
         Example::
 
-            bot.send_audio(audio="AgACAgIAAxkBAAIBOWZ", chat_id=123456789)
+            bot.send_audio(123456789, "AgACAgIAAxkBAAIBOWZ")
 
         https://core.telegram.org/bots/api#sendaudio
         """
@@ -1459,10 +1456,10 @@ class Methods:
     @overload
     def send_document(
         self,
+        chat_id: int | str | None,
         document: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -1484,10 +1481,10 @@ class Methods:
     @overload
     def send_document(
         self,
+        chat_id: int | str | None,
         document: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -1509,10 +1506,10 @@ class Methods:
     @overload
     def send_document(
         self,
+        chat_id: int | str | None,
         document: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -1533,10 +1530,10 @@ class Methods:
 
     def send_document(
         self,
+        chat_id: int | str | None,
         document: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -1558,13 +1555,13 @@ class Methods:
         files of any type of up to 50 MB in size; this limit may be changed in the future.
 
         Parameters:
+        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
+          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - document: File to send. Pass a file_id as String to send a file that exists on the Telegram servers
           (recommended), pass an HTTP URL as a String for Telegram to get a file from the Internet, or upload a new one
           using multipart/form-data. More information on Sending Files »
         - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
           will be sent
-        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
-          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - message_thread_id: Optional. Unique identifier for the target message thread (topic) of a forum; for forum
           supergroups and private chats of bots with forum topic mode enabled only
         - direct_messages_topic_id: Optional. Identifier of the direct messages topic to which the message will be sent;
@@ -1605,9 +1602,9 @@ class Methods:
 
         Example::
 
-            bot.send_document(document=InputFile("report.pdf"), chat_id=123456789, caption="Monthly report")
+            bot.send_document(123456789, InputFile("report.pdf"), caption="Monthly report")
             csv = InputFile(b"id,name\\n1,Green tea\\n", filename="teas.csv")  # contents made in memory
-            bot.send_document(document=csv, chat_id=123456789, protect_content=True)
+            bot.send_document(123456789, csv, protect_content=True)
 
         https://core.telegram.org/bots/api#senddocument
         """
@@ -1638,10 +1635,10 @@ class Methods:
     @overload
     def send_video(
         self,
+        chat_id: int | str | None,
         video: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -1670,10 +1667,10 @@ class Methods:
     @overload
     def send_video(
         self,
+        chat_id: int | str | None,
         video: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -1702,10 +1699,10 @@ class Methods:
     @overload
     def send_video(
         self,
+        chat_id: int | str | None,
         video: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -1733,10 +1730,10 @@ class Methods:
 
     def send_video(
         self,
+        chat_id: int | str | None,
         video: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -1766,13 +1763,13 @@ class Methods:
         this limit may be changed in the future.
 
         Parameters:
+        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
+          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - video: Video to send. Pass a file_id as String to send a video that exists on the Telegram servers
           (recommended), pass an HTTP URL as a String for Telegram to get a video from the Internet, or upload a new
           video using multipart/form-data. More information on Sending Files »
         - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
           will be sent
-        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
-          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - message_thread_id: Optional. Unique identifier for the target message thread (topic) of a forum; for forum
           supergroups and private chats of bots with forum topic mode enabled only
         - direct_messages_topic_id: Optional. Identifier of the direct messages topic to which the message will be sent;
@@ -1821,7 +1818,7 @@ class Methods:
 
         Example::
 
-            bot.send_video(video="AgACAgIAAxkBAAIBOWZ", chat_id=123456789)
+            bot.send_video(123456789, "AgACAgIAAxkBAAIBOWZ")
 
         https://core.telegram.org/bots/api#sendvideo
         """
@@ -1859,10 +1856,10 @@ class Methods:
     @overload
     def send_animation(
         self,
+        chat_id: int | str | None,
         animation: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -1888,10 +1885,10 @@ class Methods:
     @overload
     def send_animation(
         self,
+        chat_id: int | str | None,
         animation: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -1917,10 +1914,10 @@ class Methods:
     @overload
     def send_animation(
         self,
+        chat_id: int | str | None,
         animation: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -1945,10 +1942,10 @@ class Methods:
 
     def send_animation(
         self,
+        chat_id: int | str | None,
         animation: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -1975,13 +1972,13 @@ class Methods:
         in the future.
 
         Parameters:
+        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
+          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - animation: Animation to send. Pass a file_id as String to send an animation that exists on the Telegram
           servers (recommended), pass an HTTP URL as a String for Telegram to get an animation from the Internet, or
           upload a new animation using multipart/form-data. More information on Sending Files »
         - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
           will be sent
-        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
-          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - message_thread_id: Optional. Unique identifier for the target message thread (topic) of a forum; for forum
           supergroups and private chats of bots with forum topic mode enabled only
         - direct_messages_topic_id: Optional. Identifier of the direct messages topic to which the message will be sent;
@@ -2025,7 +2022,7 @@ class Methods:
 
         Example::
 
-            bot.send_animation(animation="AgACAgIAAxkBAAIBOWZ", chat_id=123456789)
+            bot.send_animation(123456789, "AgACAgIAAxkBAAIBOWZ")
 
         https://core.telegram.org/bots/api#sendanimation
         """
@@ -2060,10 +2057,10 @@ class Methods:
     @overload
     def send_voice(
         self,
+        chat_id: int | str | None,
         voice: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -2084,10 +2081,10 @@ class Methods:
     @overload
     def send_voice(
         self,
+        chat_id: int | str | None,
         voice: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -2108,10 +2105,10 @@ class Methods:
     @overload
     def send_voice(
         self,
+        chat_id: int | str | None,
         voice: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -2131,10 +2128,10 @@ class Methods:
 
     def send_voice(
         self,
+        chat_id: int | str | None,
         voice: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -2157,13 +2154,13 @@ class Methods:
         currently send voice messages of up to 50 MB in size; this limit may be changed in the future.
 
         Parameters:
+        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
+          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - voice: Audio file to send. Pass a file_id as String to send a file that exists on the Telegram servers
           (recommended), pass an HTTP URL as a String for Telegram to get a file from the Internet, or upload a new one
           using multipart/form-data. More information on Sending Files »
         - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
           will be sent
-        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
-          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - message_thread_id: Optional. Unique identifier for the target message thread (topic) of a forum; for forum
           supergroups and private chats of bots with forum topic mode enabled only
         - direct_messages_topic_id: Optional. Identifier of the direct messages topic to which the message will be sent;
@@ -2196,7 +2193,7 @@ class Methods:
 
         Example::
 
-            bot.send_voice(voice="AgACAgIAAxkBAAIBOWZ", chat_id=123456789)
+            bot.send_voice(123456789, "AgACAgIAAxkBAAIBOWZ")
 
         https://core.telegram.org/bots/api#sendvoice
         """
@@ -2225,10 +2222,10 @@ class Methods:
 
     def send_video_note(
         self,
+        chat_id: int | str | None,
         video_note: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -2247,13 +2244,13 @@ class Methods:
         returned.
 
         Parameters:
+        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
+          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - video_note: Video note to send. Pass a file_id as String to send a video note that exists on the Telegram
           servers (recommended) or upload a new video using multipart/form-data. More information on Sending Files ».
           Sending video notes by a URL is currently unsupported.
         - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
           will be sent
-        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
-          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - message_thread_id: Optional. Unique identifier for the target message thread (topic) of a forum; for forum
           supergroups and private chats of bots with forum topic mode enabled only
         - direct_messages_topic_id: Optional. Identifier of the direct messages topic to which the message will be sent;
@@ -2284,7 +2281,7 @@ class Methods:
 
         Example::
 
-            bot.send_video_note(video_note="AgACAgIAAxkBAAIBOWZ", chat_id=123456789)
+            bot.send_video_note(123456789, "AgACAgIAAxkBAAIBOWZ")
 
         https://core.telegram.org/bots/api#sendvideonote
         """
@@ -2454,7 +2451,7 @@ class Methods:
 
         Example::
 
-            bot.send_widget(chat_id=123456789, html="example")
+            bot.send_widget(123456789, "example")
 
         https://core.telegram.org/bots/api#sendwidget
         """
@@ -2598,7 +2595,7 @@ class Methods:
 
         Example::
 
-            bot.send_shared_widget(chat_id=123456789, widget_id="example")
+            bot.send_shared_widget(123456789, "example")
 
         https://core.telegram.org/bots/api#sendsharedwidget
         """
@@ -2756,9 +2753,7 @@ class Methods:
         Example::
 
             bot.send_paid_media(
-                chat_id=123456789,
-                star_count=1,
-                media=[InputPaidMediaLivePhoto(media="AgACAgIAAxkBAAIBOWZ", photo="AgACAgIAAxkBAAIBOWZ")],
+                123456789, 1, [InputPaidMediaLivePhoto(media="AgACAgIAAxkBAAIBOWZ", photo="AgACAgIAAxkBAAIBOWZ")]
             )
 
         https://core.telegram.org/bots/api#sendpaidmedia
@@ -2826,8 +2821,8 @@ class Methods:
         Example::
 
             bot.send_media_group(
-                chat_id=123456789,
-                media=[
+                123456789,
+                [
                     InputMediaPhoto(media=InputFile("day1.jpg"), caption="Our trip, day 1"),
                     InputMediaPhoto(media=InputFile("day2.jpg")),
                     InputMediaPhoto(media="AgACAgIAAxkBAAIBOWZ"),  # the file_id of a photo sent before
@@ -2852,11 +2847,11 @@ class Methods:
 
     def send_location(
         self,
+        chat_id: int | str | None,
         latitude: float,
         longitude: float,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -2875,12 +2870,12 @@ class Methods:
         """Use this method to send a point on the map. On success, the sent Message is returned.
 
         Parameters:
+        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
+          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - latitude: Latitude of the location
         - longitude: Longitude of the location
         - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
           will be sent
-        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
-          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - message_thread_id: Optional. Unique identifier for the target message thread (topic) of a forum; for forum
           supergroups and private chats of bots with forum topic mode enabled only
         - direct_messages_topic_id: Optional. Identifier of the direct messages topic to which the message will be sent;
@@ -2911,7 +2906,7 @@ class Methods:
 
         Example::
 
-            bot.send_location(latitude=1.0, longitude=1.0, chat_id=123456789)
+            bot.send_location(123456789, 1.0, 1.0)
 
         https://core.telegram.org/bots/api#sendlocation
         """
@@ -2939,13 +2934,13 @@ class Methods:
 
     def send_venue(
         self,
+        chat_id: int | str | None,
         latitude: float,
         longitude: float,
         title: str,
         address: str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -2964,14 +2959,14 @@ class Methods:
         """Use this method to send information about a venue. On success, the sent Message is returned.
 
         Parameters:
+        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
+          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - latitude: Latitude of the venue
         - longitude: Longitude of the venue
         - title: Name of the venue
         - address: Address of the venue
         - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
           will be sent
-        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
-          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - message_thread_id: Optional. Unique identifier for the target message thread (topic) of a forum; for forum
           supergroups and private chats of bots with forum topic mode enabled only
         - direct_messages_topic_id: Optional. Identifier of the direct messages topic to which the message will be sent;
@@ -2999,7 +2994,7 @@ class Methods:
 
         Example::
 
-            bot.send_venue(latitude=1.0, longitude=1.0, title="example", address="example", chat_id=123456789)
+            bot.send_venue(123456789, 1.0, 1.0, "example", "example")
 
         https://core.telegram.org/bots/api#sendvenue
         """
@@ -3029,11 +3024,11 @@ class Methods:
 
     def send_contact(
         self,
+        chat_id: int | str | None,
         phone_number: str,
         first_name: str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -3050,12 +3045,12 @@ class Methods:
         """Use this method to send phone contacts. On success, the sent Message is returned.
 
         Parameters:
+        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
+          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - phone_number: Contact's phone number
         - first_name: Contact's first name
         - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
           will be sent
-        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
-          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - message_thread_id: Optional. Unique identifier for the target message thread (topic) of a forum; for forum
           supergroups and private chats of bots with forum topic mode enabled only
         - direct_messages_topic_id: Optional. Identifier of the direct messages topic to which the message will be sent;
@@ -3080,7 +3075,7 @@ class Methods:
 
         Example::
 
-            bot.send_contact(phone_number="example", first_name="example", chat_id=123456789)
+            bot.send_contact(123456789, "example", "example")
 
         https://core.telegram.org/bots/api#sendcontact
         """
@@ -3206,7 +3201,7 @@ class Methods:
 
         Example::
 
-            bot.send_poll(chat_id=123456789, question="example", options=[InputPollOption(text="Hello")])
+            bot.send_poll(123456789, "example", [InputPollOption(text="Hello")])
 
         https://core.telegram.org/bots/api#sendpoll
         """
@@ -3277,9 +3272,7 @@ class Methods:
         Example::
 
             bot.send_checklist(
-                business_connection_id="example",
-                chat_id=123456789,
-                checklist=InputChecklist(title="example", tasks=[InputChecklistTask(id=1, text="Hello")]),
+                "example", 123456789, InputChecklist(title="example", tasks=[InputChecklistTask(id=1, text="Hello")])
             )
 
         https://core.telegram.org/bots/api#sendchecklist
@@ -3343,7 +3336,7 @@ class Methods:
 
         Example::
 
-            bot.send_dice(chat_id=123456789)
+            bot.send_dice(123456789)
 
         https://core.telegram.org/bots/api#senddice
         """
@@ -3367,9 +3360,9 @@ class Methods:
         self,
         chat_id: int,
         draft_id: int,
+        text: str | None = None,
         *,
         message_thread_id: int | None = None,
-        text: str | None = None,
         parse_mode: str | None = None,
         entities: Sequence[MessageEntity] | None = None,
         can_stop: bool | None = None,
@@ -3383,9 +3376,9 @@ class Methods:
         - chat_id: Unique identifier for the target private chat
         - draft_id: Unique identifier of the message draft; must be non-zero. Changes to drafts with the same identifier
           are animated. Otherwise, the draft is replaced without animation.
-        - message_thread_id: Optional. Unique identifier for the target message thread
         - text: Optional. Text of the message to be sent, 0-4096 characters after entities parsing. Pass an empty text
           to show a “Thinking…” placeholder.
+        - message_thread_id: Optional. Unique identifier for the target message thread
         - parse_mode: Optional. Mode for parsing entities in the message text. See formatting options for more details.
         - entities: Optional. A JSON-serialized list of special entities that appear in message text, which can be
           specified instead of parse_mode
@@ -3397,7 +3390,7 @@ class Methods:
 
         Example::
 
-            bot.send_message_draft(chat_id=123456789, draft_id=1)
+            bot.send_message_draft(123456789, 1)
 
         https://core.telegram.org/bots/api#sendmessagedraft
         """
@@ -3446,7 +3439,7 @@ class Methods:
 
         Example::
 
-            bot.send_chat_action(chat_id=123456789, action="typing")
+            bot.send_chat_action(123456789, "typing")
 
         https://core.telegram.org/bots/api#sendchataction
         """
@@ -3462,8 +3455,8 @@ class Methods:
         self,
         chat_id: int | str,
         message_id: int,
-        *,
         reaction: Sequence[ReactionType] | None = None,
+        *,
         is_big: bool | None = None,
     ) -> Literal[True]:
         """Use this method to change the chosen reactions on a message. Service messages of some types can't be reacted
@@ -3483,7 +3476,7 @@ class Methods:
 
         Example::
 
-            bot.set_message_reaction(chat_id=123456789, message_id=42)
+            bot.set_message_reaction(123456789, 42)
 
         https://core.telegram.org/bots/api#setmessagereaction
         """
@@ -3503,7 +3496,7 @@ class Methods:
 
         Example::
 
-            bot.get_user_profile_photos(user_id=987654321)
+            bot.get_user_profile_photos(987654321)
 
         https://core.telegram.org/bots/api#getuserprofilephotos
         """
@@ -3523,7 +3516,7 @@ class Methods:
 
         Example::
 
-            bot.get_user_profile_audios(user_id=987654321)
+            bot.get_user_profile_audios(987654321)
 
         https://core.telegram.org/bots/api#getuserprofileaudios
         """
@@ -3548,7 +3541,7 @@ class Methods:
 
         Example::
 
-            bot.set_user_emoji_status(user_id=987654321)
+            bot.set_user_emoji_status(987654321)
 
         https://core.telegram.org/bots/api#setuseremojistatus
         """
@@ -3574,7 +3567,7 @@ class Methods:
 
         Example::
 
-            bot.get_file(file_id="example")
+            bot.get_file("example")
 
         https://core.telegram.org/bots/api#getfile
         """
@@ -3604,7 +3597,7 @@ class Methods:
 
             import time
 
-            bot.ban_chat_member(chat_id=-1001234567890, user_id=987654321, until_date=int(time.time()) + 86400)
+            bot.ban_chat_member(-1001234567890, 987654321, until_date=int(time.time()) + 86400)
 
         https://core.telegram.org/bots/api#banchatmember
         """
@@ -3628,7 +3621,7 @@ class Methods:
 
         Example::
 
-            bot.unban_chat_member(chat_id=123456789, user_id=987654321)
+            bot.unban_chat_member(123456789, 987654321)
 
         https://core.telegram.org/bots/api#unbanchatmember
         """
@@ -3662,7 +3655,7 @@ class Methods:
 
         Example::
 
-            bot.restrict_chat_member(chat_id=123456789, user_id=987654321, permissions=ChatPermissions())
+            bot.restrict_chat_member(123456789, 987654321, ChatPermissions())
 
         https://core.telegram.org/bots/api#restrictchatmember
         """
@@ -3740,7 +3733,7 @@ class Methods:
 
         Example::
 
-            bot.promote_chat_member(chat_id=123456789, user_id=987654321)
+            bot.promote_chat_member(123456789, 987654321)
 
         https://core.telegram.org/bots/api#promotechatmember
         """
@@ -3779,14 +3772,14 @@ class Methods:
 
         Example::
 
-            bot.set_chat_administrator_custom_title(chat_id=123456789, user_id=987654321, custom_title="example")
+            bot.set_chat_administrator_custom_title(123456789, 987654321, "example")
 
         https://core.telegram.org/bots/api#setchatadministratorcustomtitle
         """
         params = {"chat_id": chat_id, "user_id": user_id, "custom_title": custom_title}
         return self._call("setChatAdministratorCustomTitle", drop_none(params), Literal[True])
 
-    def set_chat_member_tag(self, chat_id: int | str, user_id: int, *, tag: str | None = None) -> Literal[True]:
+    def set_chat_member_tag(self, chat_id: int | str, user_id: int, tag: str | None = None) -> Literal[True]:
         """Use this method to set a tag for a regular member in a group or a supergroup. The bot must be an
         administrator in the chat for this to work and must have the can_manage_tags administrator right. Returns True
         on success.
@@ -3798,7 +3791,7 @@ class Methods:
 
         Example::
 
-            bot.set_chat_member_tag(chat_id=123456789, user_id=987654321)
+            bot.set_chat_member_tag(123456789, 987654321)
 
         https://core.telegram.org/bots/api#setchatmembertag
         """
@@ -3817,7 +3810,7 @@ class Methods:
 
         Example::
 
-            bot.ban_chat_sender_chat(chat_id=123456789, sender_chat_id=1)
+            bot.ban_chat_sender_chat(123456789, 1)
 
         https://core.telegram.org/bots/api#banchatsenderchat
         """
@@ -3834,7 +3827,7 @@ class Methods:
 
         Example::
 
-            bot.unban_chat_sender_chat(chat_id=123456789, sender_chat_id=1)
+            bot.unban_chat_sender_chat(123456789, 1)
 
         https://core.telegram.org/bots/api#unbanchatsenderchat
         """
@@ -3858,7 +3851,7 @@ class Methods:
 
         Example::
 
-            bot.set_chat_permissions(chat_id=123456789, permissions=ChatPermissions())
+            bot.set_chat_permissions(123456789, ChatPermissions())
 
         https://core.telegram.org/bots/api#setchatpermissions
         """
@@ -3884,7 +3877,7 @@ class Methods:
 
         Example::
 
-            bot.export_chat_invite_link(chat_id=123456789)
+            bot.export_chat_invite_link(123456789)
 
         https://core.telegram.org/bots/api#exportchatinvitelink
         """
@@ -3915,7 +3908,7 @@ class Methods:
 
         Example::
 
-            bot.create_chat_invite_link(chat_id=123456789)
+            bot.create_chat_invite_link(123456789)
 
         https://core.telegram.org/bots/api#createchatinvitelink
         """
@@ -3954,7 +3947,7 @@ class Methods:
 
         Example::
 
-            bot.edit_chat_invite_link(chat_id=123456789, invite_link="example")
+            bot.edit_chat_invite_link(123456789, "example")
 
         https://core.telegram.org/bots/api#editchatinvitelink
         """
@@ -3986,7 +3979,7 @@ class Methods:
 
         Example::
 
-            bot.create_chat_subscription_invite_link(chat_id=123456789, subscription_period=1, subscription_price=1)
+            bot.create_chat_subscription_invite_link(123456789, 1, 1)
 
         https://core.telegram.org/bots/api#createchatsubscriptioninvitelink
         """
@@ -4011,7 +4004,7 @@ class Methods:
 
         Example::
 
-            bot.edit_chat_subscription_invite_link(chat_id=123456789, invite_link="example")
+            bot.edit_chat_subscription_invite_link(123456789, "example")
 
         https://core.telegram.org/bots/api#editchatsubscriptioninvitelink
         """
@@ -4029,7 +4022,7 @@ class Methods:
 
         Example::
 
-            bot.revoke_chat_invite_link(chat_id=123456789, invite_link="example")
+            bot.revoke_chat_invite_link(123456789, "example")
 
         https://core.telegram.org/bots/api#revokechatinvitelink
         """
@@ -4046,7 +4039,7 @@ class Methods:
 
         Example::
 
-            bot.approve_chat_join_request(chat_id=123456789, user_id=987654321)
+            bot.approve_chat_join_request(123456789, 987654321)
 
         https://core.telegram.org/bots/api#approvechatjoinrequest
         """
@@ -4063,7 +4056,7 @@ class Methods:
 
         Example::
 
-            bot.decline_chat_join_request(chat_id=123456789, user_id=987654321)
+            bot.decline_chat_join_request(123456789, 987654321)
 
         https://core.telegram.org/bots/api#declinechatjoinrequest
         """
@@ -4082,7 +4075,7 @@ class Methods:
 
         Example::
 
-            bot.answer_chat_join_request_query(chat_join_request_query_id="4382bfdwdsb323b2d9", result="approve")
+            bot.answer_chat_join_request_query("4382bfdwdsb323b2d9", "approve")
 
         https://core.telegram.org/bots/api#answerchatjoinrequestquery
         """
@@ -4100,9 +4093,7 @@ class Methods:
 
         Example::
 
-            bot.send_chat_join_request_web_app(
-                chat_join_request_query_id="4382bfdwdsb323b2d9", web_app_url="https://example.com"
-            )
+            bot.send_chat_join_request_web_app("4382bfdwdsb323b2d9", "https://example.com")
 
         https://core.telegram.org/bots/api#sendchatjoinrequestwebapp
         """
@@ -4120,7 +4111,7 @@ class Methods:
 
         Example::
 
-            bot.set_chat_photo(chat_id=123456789, photo=InputFile(b"example"))
+            bot.set_chat_photo(123456789, InputFile(b"example"))
 
         https://core.telegram.org/bots/api#setchatphoto
         """
@@ -4137,7 +4128,7 @@ class Methods:
 
         Example::
 
-            bot.delete_chat_photo(chat_id=123456789)
+            bot.delete_chat_photo(123456789)
 
         https://core.telegram.org/bots/api#deletechatphoto
         """
@@ -4155,14 +4146,14 @@ class Methods:
 
         Example::
 
-            bot.set_chat_title(chat_id=123456789, title="example")
+            bot.set_chat_title(123456789, "example")
 
         https://core.telegram.org/bots/api#setchattitle
         """
         params = {"chat_id": chat_id, "title": title}
         return self._call("setChatTitle", drop_none(params), Literal[True])
 
-    def set_chat_description(self, chat_id: int | str, *, description: str | None = None) -> Literal[True]:
+    def set_chat_description(self, chat_id: int | str, description: str | None = None) -> Literal[True]:
         """Use this method to change the description of a group, a supergroup or a channel. The bot must be an
         administrator in the chat for this to work and must have the appropriate administrator rights. Returns True on
         success.
@@ -4173,7 +4164,7 @@ class Methods:
 
         Example::
 
-            bot.set_chat_description(chat_id=123456789)
+            bot.set_chat_description(123456789)
 
         https://core.telegram.org/bots/api#setchatdescription
         """
@@ -4203,7 +4194,7 @@ class Methods:
 
         Example::
 
-            bot.pin_chat_message(chat_id=123456789, message_id=42)
+            bot.pin_chat_message(123456789, 42)
 
         https://core.telegram.org/bots/api#pinchatmessage
         """
@@ -4216,7 +4207,7 @@ class Methods:
         return self._call("pinChatMessage", drop_none(params), Literal[True])
 
     def unpin_chat_message(
-        self, chat_id: int | str, *, business_connection_id: str | None = None, message_id: int | None = None
+        self, chat_id: int | str, message_id: int | None = None, *, business_connection_id: str | None = None
     ) -> Literal[True]:
         """Use this method to remove a message from the list of pinned messages in a chat. In private chats and channel
         direct messages chats, all messages can be unpinned. Conversely, the bot must be an administrator with the
@@ -4225,14 +4216,14 @@ class Methods:
 
         Parameters:
         - chat_id: Unique identifier for the target chat or username of the target channel in the format @username
-        - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
-          will be unpinned
         - message_id: Optional. Identifier of the message to unpin. Required if business_connection_id is specified. If
           not specified, the most recent pinned message (by sending date) will be unpinned.
+        - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
+          will be unpinned
 
         Example::
 
-            bot.unpin_chat_message(chat_id=123456789)
+            bot.unpin_chat_message(123456789)
 
         https://core.telegram.org/bots/api#unpinchatmessage
         """
@@ -4250,7 +4241,7 @@ class Methods:
 
         Example::
 
-            bot.unpin_all_chat_messages(chat_id=123456789)
+            bot.unpin_all_chat_messages(123456789)
 
         https://core.telegram.org/bots/api#unpinallchatmessages
         """
@@ -4266,7 +4257,7 @@ class Methods:
 
         Example::
 
-            bot.leave_chat(chat_id=123456789)
+            bot.leave_chat(123456789)
 
         https://core.telegram.org/bots/api#leavechat
         """
@@ -4282,7 +4273,7 @@ class Methods:
 
         Example::
 
-            bot.get_chat(chat_id=123456789)
+            bot.get_chat(123456789)
 
         https://core.telegram.org/bots/api#getchat
         """
@@ -4300,7 +4291,7 @@ class Methods:
 
         Example::
 
-            bot.get_chat_administrators(chat_id=123456789)
+            bot.get_chat_administrators(123456789)
 
         https://core.telegram.org/bots/api#getchatadministrators
         """
@@ -4316,7 +4307,7 @@ class Methods:
 
         Example::
 
-            bot.get_chat_member_count(chat_id=123456789)
+            bot.get_chat_member_count(123456789)
 
         https://core.telegram.org/bots/api#getchatmembercount
         """
@@ -4334,9 +4325,9 @@ class Methods:
 
         Example::
 
-            member = bot.get_chat_member(chat_id=-1001234567890, user_id=987654321)
+            member = bot.get_chat_member(-1001234567890, 987654321)
             if member.status in ("creator", "administrator"):
-                bot.send_message(text="Welcome, admin!", chat_id=-1001234567890)
+                bot.send_message(-1001234567890, "Welcome, admin!")
 
         https://core.telegram.org/bots/api#getchatmember
         """
@@ -4355,7 +4346,7 @@ class Methods:
         """
         return self._call("getChatShareThemeBackdrops", {}, ChatShareThemeBackdrops)
 
-    def get_user_personal_chat_messages(self, user_id: int, limit: int) -> list[Message]:
+    def get_user_personal_chat_messages(self, user_id: int, *, limit: int) -> list[Message]:
         """Use this method to get the last messages from the personal chat (i.e., the chat currently added to their
         profile) of a given user. On success, an Array of Message objects is returned.
 
@@ -4365,7 +4356,7 @@ class Methods:
 
         Example::
 
-            bot.get_user_personal_chat_messages(user_id=987654321, limit=1)
+            bot.get_user_personal_chat_messages(987654321, limit=1)
 
         https://core.telegram.org/bots/api#getuserpersonalchatmessages
         """
@@ -4383,7 +4374,7 @@ class Methods:
 
         Example::
 
-            bot.set_chat_sticker_set(chat_id=123456789, sticker_set_name="example")
+            bot.set_chat_sticker_set(123456789, "example")
 
         https://core.telegram.org/bots/api#setchatstickerset
         """
@@ -4400,7 +4391,7 @@ class Methods:
 
         Example::
 
-            bot.delete_chat_sticker_set(chat_id=123456789)
+            bot.delete_chat_sticker_set(123456789)
 
         https://core.telegram.org/bots/api#deletechatstickerset
         """
@@ -4438,7 +4429,7 @@ class Methods:
 
         Example::
 
-            bot.create_forum_topic(chat_id=123456789, name="example")
+            bot.create_forum_topic(123456789, "example")
 
         https://core.telegram.org/bots/api#createforumtopic
         """
@@ -4473,7 +4464,7 @@ class Methods:
 
         Example::
 
-            bot.edit_forum_topic(chat_id=123456789, message_thread_id=1)
+            bot.edit_forum_topic(123456789, 1)
 
         https://core.telegram.org/bots/api#editforumtopic
         """
@@ -4496,7 +4487,7 @@ class Methods:
 
         Example::
 
-            bot.close_forum_topic(chat_id=123456789, message_thread_id=1)
+            bot.close_forum_topic(123456789, 1)
 
         https://core.telegram.org/bots/api#closeforumtopic
         """
@@ -4514,7 +4505,7 @@ class Methods:
 
         Example::
 
-            bot.reopen_forum_topic(chat_id=123456789, message_thread_id=1)
+            bot.reopen_forum_topic(123456789, 1)
 
         https://core.telegram.org/bots/api#reopenforumtopic
         """
@@ -4532,7 +4523,7 @@ class Methods:
 
         Example::
 
-            bot.delete_forum_topic(chat_id=123456789, message_thread_id=1)
+            bot.delete_forum_topic(123456789, 1)
 
         https://core.telegram.org/bots/api#deleteforumtopic
         """
@@ -4550,7 +4541,7 @@ class Methods:
 
         Example::
 
-            bot.unpin_all_forum_topic_messages(chat_id=123456789, message_thread_id=1)
+            bot.unpin_all_forum_topic_messages(123456789, 1)
 
         https://core.telegram.org/bots/api#unpinallforumtopicmessages
         """
@@ -4568,7 +4559,7 @@ class Methods:
 
         Example::
 
-            bot.edit_general_forum_topic(chat_id=123456789, name="example")
+            bot.edit_general_forum_topic(123456789, "example")
 
         https://core.telegram.org/bots/api#editgeneralforumtopic
         """
@@ -4584,7 +4575,7 @@ class Methods:
 
         Example::
 
-            bot.close_general_forum_topic(chat_id=123456789)
+            bot.close_general_forum_topic(123456789)
 
         https://core.telegram.org/bots/api#closegeneralforumtopic
         """
@@ -4601,7 +4592,7 @@ class Methods:
 
         Example::
 
-            bot.reopen_general_forum_topic(chat_id=123456789)
+            bot.reopen_general_forum_topic(123456789)
 
         https://core.telegram.org/bots/api#reopengeneralforumtopic
         """
@@ -4618,7 +4609,7 @@ class Methods:
 
         Example::
 
-            bot.hide_general_forum_topic(chat_id=123456789)
+            bot.hide_general_forum_topic(123456789)
 
         https://core.telegram.org/bots/api#hidegeneralforumtopic
         """
@@ -4634,7 +4625,7 @@ class Methods:
 
         Example::
 
-            bot.unhide_general_forum_topic(chat_id=123456789)
+            bot.unhide_general_forum_topic(123456789)
 
         https://core.telegram.org/bots/api#unhidegeneralforumtopic
         """
@@ -4651,7 +4642,7 @@ class Methods:
 
         Example::
 
-            bot.unpin_all_general_forum_topic_messages(chat_id=123456789)
+            bot.unpin_all_general_forum_topic_messages(123456789)
 
         https://core.telegram.org/bots/api#unpinallgeneralforumtopicmessages
         """
@@ -4661,8 +4652,8 @@ class Methods:
     def answer_callback_query(
         self,
         callback_query_id: str,
-        *,
         text: str | None = None,
+        *,
         show_alert: bool | None = None,
         url: str | None = None,
         cache_time: int | None = None,
@@ -4690,7 +4681,7 @@ class Methods:
 
         Example::
 
-            bot.answer_callback_query(callback_query_id=callback_query.id, text="Added to cart")
+            bot.answer_callback_query(callback_query.id, "Added to cart")
 
         https://core.telegram.org/bots/api#answercallbackquery
         """
@@ -4703,7 +4694,7 @@ class Methods:
         }
         return self._call("answerCallbackQuery", drop_none(params), Literal[True])
 
-    def answer_widget_query(self, widget_query_id: str, *, data: str | None = None) -> Literal[True]:
+    def answer_widget_query(self, widget_query_id: str, data: str | None = None) -> Literal[True]:
         """Use this method to send an answer to a query from a widget. The query must be answered within 15 seconds. The
         answer is received only by the widget that sent the query and doesn't change data of the widget; use
         editMessageWidgetData or editSharedWidgetData to change it. On success, True is returned.
@@ -4714,7 +4705,7 @@ class Methods:
 
         Example::
 
-            bot.answer_widget_query(widget_query_id="4382bfdwdsb323b2d9")
+            bot.answer_widget_query("4382bfdwdsb323b2d9")
 
         https://core.telegram.org/bots/api#answerwidgetquery
         """
@@ -4731,8 +4722,7 @@ class Methods:
         Example::
 
             bot.answer_guest_query(
-                guest_query_id="4382bfdwdsb323b2d9",
-                result=InlineQueryResultCachedAudio(id="example", audio_file_id="example"),
+                "4382bfdwdsb323b2d9", InlineQueryResultCachedAudio(id="example", audio_file_id="example")
             )
 
         https://core.telegram.org/bots/api#answerguestquery
@@ -4750,7 +4740,7 @@ class Methods:
 
         Example::
 
-            bot.get_user_chat_boosts(chat_id=123456789, user_id=987654321)
+            bot.get_user_chat_boosts(123456789, 987654321)
 
         https://core.telegram.org/bots/api#getuserchatboosts
         """
@@ -4766,7 +4756,7 @@ class Methods:
 
         Example::
 
-            bot.get_business_connection(business_connection_id="example")
+            bot.get_business_connection("example")
 
         https://core.telegram.org/bots/api#getbusinessconnection
         """
@@ -4781,7 +4771,7 @@ class Methods:
 
         Example::
 
-            bot.get_managed_bot_token(user_id=987654321)
+            bot.get_managed_bot_token(987654321)
 
         https://core.telegram.org/bots/api#getmanagedbottoken
         """
@@ -4797,7 +4787,7 @@ class Methods:
 
         Example::
 
-            bot.replace_managed_bot_token(user_id=987654321)
+            bot.replace_managed_bot_token(987654321)
 
         https://core.telegram.org/bots/api#replacemanagedbottoken
         """
@@ -4812,7 +4802,7 @@ class Methods:
 
         Example::
 
-            bot.get_managed_bot_access_settings(user_id=987654321)
+            bot.get_managed_bot_access_settings(987654321)
 
         https://core.telegram.org/bots/api#getmanagedbotaccesssettings
         """
@@ -4833,7 +4823,7 @@ class Methods:
 
         Example::
 
-            bot.set_managed_bot_access_settings(user_id=987654321, is_access_restricted=True)
+            bot.set_managed_bot_access_settings(987654321, True)
 
         https://core.telegram.org/bots/api#setmanagedbotaccesssettings
         """
@@ -4938,7 +4928,7 @@ class Methods:
         Example::
 
             bot.set_my_commands(
-                commands=[
+                [
                     BotCommand(command="start", description="Start the bot"),
                     BotCommand(command="help", description="What the bot can do"),
                 ],
@@ -4990,7 +4980,7 @@ class Methods:
         params = {"scope": scope, "language_code": language_code}
         return self._call("getMyCommands", drop_none(params), list[BotCommand])
 
-    def set_my_name(self, *, name: str | None = None, language_code: str | None = None) -> Literal[True]:
+    def set_my_name(self, name: str | None = None, *, language_code: str | None = None) -> Literal[True]:
         """Use this method to change the bot's name. Returns True on success.
 
         Parameters:
@@ -5023,7 +5013,7 @@ class Methods:
         params = {"language_code": language_code}
         return self._call("getMyName", drop_none(params), BotName)
 
-    def set_my_description(self, *, description: str | None = None, language_code: str | None = None) -> Literal[True]:
+    def set_my_description(self, description: str | None = None, *, language_code: str | None = None) -> Literal[True]:
         """Use this method to change the bot's description, which is shown in the chat with the bot if the chat is
         empty. Returns True on success.
 
@@ -5059,7 +5049,7 @@ class Methods:
         return self._call("getMyDescription", drop_none(params), BotDescription)
 
     def set_my_short_description(
-        self, *, short_description: str | None = None, language_code: str | None = None
+        self, short_description: str | None = None, *, language_code: str | None = None
     ) -> Literal[True]:
         """Use this method to change the bot's short description, which is shown on the bot's profile page and is sent
         together with the link when users share the bot. Returns True on success.
@@ -5103,7 +5093,7 @@ class Methods:
 
         Example::
 
-            bot.set_my_profile_photo(photo=InputProfilePhotoStatic(photo="AgACAgIAAxkBAAIBOWZ"))
+            bot.set_my_profile_photo(InputProfilePhotoStatic(photo="AgACAgIAAxkBAAIBOWZ"))
 
         https://core.telegram.org/bots/api#setmyprofilephoto
         """
@@ -5121,9 +5111,7 @@ class Methods:
         """
         return self._call("removeMyProfilePhoto", {}, Literal[True])
 
-    def set_chat_menu_button(
-        self, *, chat_id: int | None = None, menu_button: MenuButton | None = None
-    ) -> Literal[True]:
+    def set_chat_menu_button(self, chat_id: int | None = None, menu_button: MenuButton | None = None) -> Literal[True]:
         """Use this method to change the bot's menu button in a private chat, or the default menu button. Returns True
         on success.
 
@@ -5141,7 +5129,7 @@ class Methods:
         params = {"chat_id": chat_id, "menu_button": menu_button}
         return self._call("setChatMenuButton", drop_none(params), Literal[True])
 
-    def get_chat_menu_button(self, *, chat_id: int | None = None) -> MenuButton:
+    def get_chat_menu_button(self, chat_id: int | None = None) -> MenuButton:
         """Use this method to get the current value of the bot's menu button in a private chat, or the default menu
         button. Returns MenuButton on success.
 
@@ -5159,7 +5147,7 @@ class Methods:
         return self._call("getChatMenuButton", drop_none(params), MenuButton)
 
     def set_my_default_administrator_rights(
-        self, *, rights: ChatAdministratorRights | None = None, for_channels: bool | None = None
+        self, rights: ChatAdministratorRights | None = None, *, for_channels: bool | None = None
     ) -> Literal[True]:
         """Use this method to change the default administrator rights requested by the bot when it's added as an
         administrator to groups or channels. These rights will be suggested to users, but they are free to modify the
@@ -5212,9 +5200,9 @@ class Methods:
     def send_gift(
         self,
         gift_id: str,
-        *,
         user_id: int | None = None,
         chat_id: int | str | None = None,
+        *,
         pay_for_upgrade: bool | None = None,
         text: str | None = None,
         text_parse_mode: str | None = None,
@@ -5241,7 +5229,7 @@ class Methods:
 
         Example::
 
-            bot.send_gift(gift_id="example", user_id=987654321)
+            bot.send_gift("example", 987654321)
 
         https://core.telegram.org/bots/api#sendgift
         """
@@ -5285,7 +5273,7 @@ class Methods:
 
         Example::
 
-            bot.gift_premium_subscription(user_id=987654321, month_count=1, star_count=1)
+            bot.gift_premium_subscription(987654321, 1, 1)
 
         https://core.telegram.org/bots/api#giftpremiumsubscription
         """
@@ -5321,7 +5309,7 @@ class Methods:
 
         Example::
 
-            bot.verify_user(user_id=987654321)
+            bot.verify_user(987654321)
 
         https://core.telegram.org/bots/api#verifyuser
         """
@@ -5356,7 +5344,7 @@ class Methods:
 
         Example::
 
-            bot.verify_chat(chat_id=123456789)
+            bot.verify_chat(123456789)
 
         https://core.telegram.org/bots/api#verifychat
         """
@@ -5377,7 +5365,7 @@ class Methods:
 
         Example::
 
-            bot.remove_user_verification(user_id=987654321)
+            bot.remove_user_verification(987654321)
 
         https://core.telegram.org/bots/api#removeuserverification
         """
@@ -5394,7 +5382,7 @@ class Methods:
 
         Example::
 
-            bot.remove_chat_verification(chat_id=123456789)
+            bot.remove_chat_verification(123456789)
 
         https://core.telegram.org/bots/api#removechatverification
         """
@@ -5413,7 +5401,7 @@ class Methods:
 
         Example::
 
-            bot.read_business_message(business_connection_id="example", chat_id=123456789, message_id=42)
+            bot.read_business_message("example", 123456789, 42)
 
         https://core.telegram.org/bots/api#readbusinessmessage
         """
@@ -5432,7 +5420,7 @@ class Methods:
 
         Example::
 
-            bot.delete_business_messages(business_connection_id="example", message_ids=[42, 43])
+            bot.delete_business_messages("example", [42, 43])
 
         https://core.telegram.org/bots/api#deletebusinessmessages
         """
@@ -5452,16 +5440,14 @@ class Methods:
 
         Example::
 
-            bot.set_business_account_name(business_connection_id="example", first_name="example")
+            bot.set_business_account_name("example", "example")
 
         https://core.telegram.org/bots/api#setbusinessaccountname
         """
         params = {"business_connection_id": business_connection_id, "first_name": first_name, "last_name": last_name}
         return self._call("setBusinessAccountName", drop_none(params), Literal[True])
 
-    def set_business_account_username(
-        self, business_connection_id: str, *, username: str | None = None
-    ) -> Literal[True]:
+    def set_business_account_username(self, business_connection_id: str, username: str | None = None) -> Literal[True]:
         """Changes the username of a managed business account. Requires the can_edit_username business bot right.
         Returns True on success.
 
@@ -5471,14 +5457,14 @@ class Methods:
 
         Example::
 
-            bot.set_business_account_username(business_connection_id="example")
+            bot.set_business_account_username("example")
 
         https://core.telegram.org/bots/api#setbusinessaccountusername
         """
         params = {"business_connection_id": business_connection_id, "username": username}
         return self._call("setBusinessAccountUsername", drop_none(params), Literal[True])
 
-    def set_business_account_bio(self, business_connection_id: str, *, bio: str | None = None) -> Literal[True]:
+    def set_business_account_bio(self, business_connection_id: str, bio: str | None = None) -> Literal[True]:
         """Changes the bio of a managed business account. Requires the can_edit_bio business bot right. Returns True on
         success.
 
@@ -5488,7 +5474,7 @@ class Methods:
 
         Example::
 
-            bot.set_business_account_bio(business_connection_id="example")
+            bot.set_business_account_bio("example")
 
         https://core.telegram.org/bots/api#setbusinessaccountbio
         """
@@ -5509,9 +5495,7 @@ class Methods:
 
         Example::
 
-            bot.set_business_account_profile_photo(
-                business_connection_id="example", photo=InputProfilePhotoStatic(photo="AgACAgIAAxkBAAIBOWZ")
-            )
+            bot.set_business_account_profile_photo("example", InputProfilePhotoStatic(photo="AgACAgIAAxkBAAIBOWZ"))
 
         https://core.telegram.org/bots/api#setbusinessaccountprofilephoto
         """
@@ -5532,7 +5516,7 @@ class Methods:
 
         Example::
 
-            bot.remove_business_account_profile_photo(business_connection_id="example")
+            bot.remove_business_account_profile_photo("example")
 
         https://core.telegram.org/bots/api#removebusinessaccountprofilephoto
         """
@@ -5554,9 +5538,9 @@ class Methods:
         Example::
 
             bot.set_business_account_gift_settings(
-                business_connection_id="example",
-                show_gift_button=True,
-                accepted_gift_types=AcceptedGiftTypes(
+                "example",
+                True,
+                AcceptedGiftTypes(
                     unlimited_gifts=True,
                     limited_gifts=True,
                     unique_gifts=True,
@@ -5583,7 +5567,7 @@ class Methods:
 
         Example::
 
-            bot.get_business_account_star_balance(business_connection_id="example")
+            bot.get_business_account_star_balance("example")
 
         https://core.telegram.org/bots/api#getbusinessaccountstarbalance
         """
@@ -5600,7 +5584,7 @@ class Methods:
 
         Example::
 
-            bot.transfer_business_account_stars(business_connection_id="example", star_count=1)
+            bot.transfer_business_account_stars("example", 1)
 
         https://core.telegram.org/bots/api#transferbusinessaccountstars
         """
@@ -5645,7 +5629,7 @@ class Methods:
 
         Example::
 
-            bot.get_business_account_gifts(business_connection_id="example")
+            bot.get_business_account_gifts("example")
 
         https://core.telegram.org/bots/api#getbusinessaccountgifts
         """
@@ -5697,7 +5681,7 @@ class Methods:
 
         Example::
 
-            bot.get_user_gifts(user_id=987654321)
+            bot.get_user_gifts(987654321)
 
         https://core.telegram.org/bots/api#getusergifts
         """
@@ -5753,7 +5737,7 @@ class Methods:
 
         Example::
 
-            bot.get_chat_gifts(chat_id=123456789)
+            bot.get_chat_gifts(123456789)
 
         https://core.telegram.org/bots/api#getchatgifts
         """
@@ -5780,7 +5764,7 @@ class Methods:
 
         Example::
 
-            bot.get_unique_gift(name="example")
+            bot.get_unique_gift("example")
 
         https://core.telegram.org/bots/api#getuniquegift
         """
@@ -5797,7 +5781,7 @@ class Methods:
 
         Example::
 
-            bot.convert_gift_to_stars(business_connection_id="example", owned_gift_id="example")
+            bot.convert_gift_to_stars("example", "example")
 
         https://core.telegram.org/bots/api#convertgifttostars
         """
@@ -5827,7 +5811,7 @@ class Methods:
 
         Example::
 
-            bot.upgrade_gift(business_connection_id="example", owned_gift_id="example")
+            bot.upgrade_gift("example", "example")
 
         https://core.telegram.org/bots/api#upgradegift
         """
@@ -5855,7 +5839,7 @@ class Methods:
 
         Example::
 
-            bot.transfer_gift(business_connection_id="example", owned_gift_id="example", new_owner_chat_id=1)
+            bot.transfer_gift("example", "example", 1)
 
         https://core.telegram.org/bots/api#transfergift
         """
@@ -5878,7 +5862,7 @@ class Methods:
 
         Example::
 
-            bot.delete_business_account_gift(business_connection_id="example", owned_gift_id="example")
+            bot.delete_business_account_gift("example", "example")
 
         https://core.telegram.org/bots/api#deletebusinessaccountgift
         """
@@ -5917,11 +5901,7 @@ class Methods:
 
         Example::
 
-            bot.post_story(
-                business_connection_id="example",
-                content=InputStoryContentPhoto(photo="AgACAgIAAxkBAAIBOWZ"),
-                active_period=1,
-            )
+            bot.post_story("example", InputStoryContentPhoto(photo="AgACAgIAAxkBAAIBOWZ"), 1)
 
         https://core.telegram.org/bots/api#poststory
         """
@@ -5964,7 +5944,7 @@ class Methods:
 
         Example::
 
-            bot.repost_story(business_connection_id="example", from_chat_id=123456789, from_story_id=1, active_period=1)
+            bot.repost_story("example", 123456789, 1, 1)
 
         https://core.telegram.org/bots/api#repoststory
         """
@@ -6004,11 +5984,7 @@ class Methods:
 
         Example::
 
-            bot.edit_story(
-                business_connection_id="example",
-                story_id=1,
-                content=InputStoryContentPhoto(photo="AgACAgIAAxkBAAIBOWZ"),
-            )
+            bot.edit_story("example", 1, InputStoryContentPhoto(photo="AgACAgIAAxkBAAIBOWZ"))
 
         https://core.telegram.org/bots/api#editstory
         """
@@ -6033,7 +6009,7 @@ class Methods:
 
         Example::
 
-            bot.delete_story(business_connection_id="example", story_id=1)
+            bot.delete_story("example", 1)
 
         https://core.telegram.org/bots/api#deletestory
         """
@@ -6051,8 +6027,7 @@ class Methods:
         Example::
 
             bot.answer_web_app_query(
-                web_app_query_id="4382bfdwdsb323b2d9",
-                result=InlineQueryResultCachedAudio(id="example", audio_file_id="example"),
+                "4382bfdwdsb323b2d9", InlineQueryResultCachedAudio(id="example", audio_file_id="example")
             )
 
         https://core.telegram.org/bots/api#answerwebappquery
@@ -6083,7 +6058,7 @@ class Methods:
         Example::
 
             bot.save_prepared_inline_message(
-                user_id=987654321, result=InlineQueryResultCachedAudio(id="example", audio_file_id="example")
+                987654321, InlineQueryResultCachedAudio(id="example", audio_file_id="example")
             )
 
         https://core.telegram.org/bots/api#savepreparedinlinemessage
@@ -6109,7 +6084,7 @@ class Methods:
 
         Example::
 
-            bot.save_prepared_keyboard_button(user_id=987654321, button=KeyboardButton(text="Hello"))
+            bot.save_prepared_keyboard_button(987654321, KeyboardButton(text="Hello"))
 
         https://core.telegram.org/bots/api#savepreparedkeyboardbutton
         """
@@ -6118,12 +6093,12 @@ class Methods:
 
     def edit_message_text(
         self,
-        *,
-        business_connection_id: str | None = None,
+        text: str | None = None,
         chat_id: int | str | None = None,
         message_id: int | None = None,
+        *,
+        business_connection_id: str | None = None,
         inline_message_id: str | None = None,
-        text: str | None = None,
         parse_mode: str | None = None,
         entities: Sequence[MessageEntity] | None = None,
         link_preview_options: LinkPreviewOptions | None = None,
@@ -6136,15 +6111,15 @@ class Methods:
         sent.
 
         Parameters:
-        - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
-          to be edited was sent
+        - text: Optional. New text of the message, 1-4096 characters after entity parsing; required if rich_message
+          isn't specified
         - chat_id: Optional. Required if inline_message_id is not specified. Unique identifier for the target chat or
           username of the target bot, supergroup, or channel in the format @username.
         - message_id: Optional. Required if inline_message_id is not specified. Identifier of the message to edit.
+        - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
+          to be edited was sent
         - inline_message_id: Optional. Required if chat_id and message_id are not specified. Identifier of the inline
           message.
-        - text: Optional. New text of the message, 1-4096 characters after entity parsing; required if rich_message
-          isn't specified
         - parse_mode: Optional. Mode for parsing entities in the message text. See formatting options for more details.
         - entities: Optional. A JSON-serialized list of special entities that appear in message text, which can be
           specified instead of parse_mode
@@ -6155,10 +6130,8 @@ class Methods:
 
         Example::
 
-            sent = bot.send_message(text="Processing your order...", chat_id=123456789)
-            bot.edit_message_text(
-                chat_id=123456789, message_id=sent.message_id, text="Order <b>#1042</b> is confirmed", parse_mode="HTML"
-            )
+            sent = bot.send_message(123456789, "Processing your order...")
+            bot.edit_message_text("Order <b>#1042</b> confirmed", 123456789, sent.message_id, parse_mode="HTML")
 
         https://core.telegram.org/bots/api#editmessagetext
         """
@@ -6178,12 +6151,12 @@ class Methods:
 
     def edit_message_caption(
         self,
-        *,
-        business_connection_id: str | None = None,
+        caption: str | None = None,
         chat_id: int | str | None = None,
         message_id: int | None = None,
+        *,
+        business_connection_id: str | None = None,
         inline_message_id: str | None = None,
-        caption: str | None = None,
         parse_mode: str | None = None,
         caption_entities: Sequence[MessageEntity] | None = None,
         show_caption_above_media: bool | None = None,
@@ -6194,14 +6167,14 @@ class Methods:
         bot and do not contain an inline keyboard can only be edited within 48 hours from the time they were sent.
 
         Parameters:
-        - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
-          to be edited was sent
+        - caption: Optional. New caption of the message, 0-1024 characters after entities parsing
         - chat_id: Optional. Required if inline_message_id is not specified. Unique identifier for the target chat or
           username of the target bot, supergroup, or channel in the format @username.
         - message_id: Optional. Required if inline_message_id is not specified. Identifier of the message to edit.
+        - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
+          to be edited was sent
         - inline_message_id: Optional. Required if chat_id and message_id are not specified. Identifier of the inline
           message.
-        - caption: Optional. New caption of the message, 0-1024 characters after entities parsing
         - parse_mode: Optional. Mode for parsing entities in the message caption. See formatting options for more
           details.
         - caption_entities: Optional. A JSON-serialized list of special entities that appear in the caption, which can
@@ -6232,10 +6205,10 @@ class Methods:
     def edit_message_media(
         self,
         media: InputMedia,
-        *,
-        business_connection_id: str | None = None,
         chat_id: int | str | None = None,
         message_id: int | None = None,
+        *,
+        business_connection_id: str | None = None,
         inline_message_id: str | None = None,
         reply_markup: InlineKeyboardMarkup | None = None,
     ) -> Message | Literal[True]:
@@ -6249,20 +6222,18 @@ class Methods:
 
         Parameters:
         - media: A JSON-serialized object for the new media content of the message
-        - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
-          to be edited was sent
         - chat_id: Optional. Required if inline_message_id is not specified. Unique identifier for the target chat or
           username of the target bot, supergroup, or channel in the format @username.
         - message_id: Optional. Required if inline_message_id is not specified. Identifier of the message to edit.
+        - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
+          to be edited was sent
         - inline_message_id: Optional. Required if chat_id and message_id are not specified. Identifier of the inline
           message.
         - reply_markup: Optional. A JSON-serialized object for a new inline keyboard
 
         Example::
 
-            bot.edit_message_media(
-                media=InputMediaAnimation(media="AgACAgIAAxkBAAIBOWZ"), chat_id=123456789, message_id=42
-            )
+            bot.edit_message_media(InputMediaAnimation(media="AgACAgIAAxkBAAIBOWZ"), 123456789, 42)
 
         https://core.telegram.org/bots/api#editmessagemedia
         """
@@ -6280,10 +6251,10 @@ class Methods:
         self,
         latitude: float,
         longitude: float,
-        *,
-        business_connection_id: str | None = None,
         chat_id: int | str | None = None,
         message_id: int | None = None,
+        *,
+        business_connection_id: str | None = None,
         inline_message_id: str | None = None,
         live_period: int | None = None,
         horizontal_accuracy: float | None = None,
@@ -6298,11 +6269,11 @@ class Methods:
         Parameters:
         - latitude: Latitude of new location
         - longitude: Longitude of new location
-        - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
-          to be edited was sent
         - chat_id: Optional. Required if inline_message_id is not specified. Unique identifier for the target chat or
           username of the target bot, supergroup, or channel in the format @username.
         - message_id: Optional. Required if inline_message_id is not specified. Identifier of the message to edit.
+        - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
+          to be edited was sent
         - inline_message_id: Optional. Required if chat_id and message_id are not specified. Identifier of the inline
           message.
         - live_period: Optional. New period in seconds during which the location can be updated, starting from the
@@ -6317,7 +6288,7 @@ class Methods:
 
         Example::
 
-            bot.edit_message_live_location(latitude=1.0, longitude=1.0, chat_id=123456789, message_id=42)
+            bot.edit_message_live_location(1.0, 1.0, 123456789, 42)
 
         https://core.telegram.org/bots/api#editmessagelivelocation
         """
@@ -6338,10 +6309,10 @@ class Methods:
 
     def stop_message_live_location(
         self,
-        *,
-        business_connection_id: str | None = None,
         chat_id: int | str | None = None,
         message_id: int | None = None,
+        *,
+        business_connection_id: str | None = None,
         inline_message_id: str | None = None,
         reply_markup: InlineKeyboardMarkup | None = None,
     ) -> Message | Literal[True]:
@@ -6349,19 +6320,19 @@ class Methods:
         message is not an inline message, the edited Message is returned; otherwise, True is returned.
 
         Parameters:
-        - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
-          to be edited was sent
         - chat_id: Optional. Required if inline_message_id is not specified. Unique identifier for the target chat or
           username of the target bot, supergroup, or channel in the format @username.
         - message_id: Optional. Required if inline_message_id is not specified. Identifier of the message with live
           location to stop.
+        - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
+          to be edited was sent
         - inline_message_id: Optional. Required if chat_id and message_id are not specified. Identifier of the inline
           message.
         - reply_markup: Optional. A JSON-serialized object for a new inline keyboard
 
         Example::
 
-            bot.stop_message_live_location(chat_id=123456789, message_id=42)
+            bot.stop_message_live_location(123456789, 42)
 
         https://core.telegram.org/bots/api#stopmessagelivelocation
         """
@@ -6397,10 +6368,10 @@ class Methods:
         Example::
 
             bot.edit_message_checklist(
-                business_connection_id="example",
-                chat_id=123456789,
-                message_id=42,
-                checklist=InputChecklist(title="example", tasks=[InputChecklistTask(id=1, text="Hello")]),
+                "example",
+                123456789,
+                42,
+                InputChecklist(title="example", tasks=[InputChecklistTask(id=1, text="Hello")]),
             )
 
         https://core.telegram.org/bots/api#editmessagechecklist
@@ -6416,9 +6387,9 @@ class Methods:
 
     def edit_message_widget_data(
         self,
-        *,
         chat_id: int | str | None = None,
         message_id: int | None = None,
+        *,
         inline_message_id: str | None = None,
         public_data: str | None = None,
         chat_data: str | None = None,
@@ -6440,7 +6411,7 @@ class Methods:
 
         Example::
 
-            bot.edit_message_widget_data(chat_id=123456789, message_id=42)
+            bot.edit_message_widget_data(123456789, 42)
 
         https://core.telegram.org/bots/api#editmessagewidgetdata
         """
@@ -6467,7 +6438,7 @@ class Methods:
 
         Example::
 
-            bot.edit_shared_widget_data(widget_id="example", public_data="example")
+            bot.edit_shared_widget_data("example", "example")
 
         https://core.telegram.org/bots/api#editsharedwidgetdata
         """
@@ -6476,12 +6447,12 @@ class Methods:
 
     def edit_message_reply_markup(
         self,
-        *,
-        business_connection_id: str | None = None,
+        reply_markup: InlineKeyboardMarkup | None = None,
         chat_id: int | str | None = None,
         message_id: int | None = None,
+        *,
+        business_connection_id: str | None = None,
         inline_message_id: str | None = None,
-        reply_markup: InlineKeyboardMarkup | None = None,
     ) -> Message | Literal[True]:
         """Use this method to edit only the reply markup of messages. On success, if the edited message is not an inline
         message, the edited Message is returned; otherwise, True is returned. Note that business messages that were not
@@ -6489,14 +6460,14 @@ class Methods:
         sent.
 
         Parameters:
-        - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
-          to be edited was sent
+        - reply_markup: Optional. A JSON-serialized object for an inline keyboard
         - chat_id: Optional. Required if inline_message_id is not specified. Unique identifier for the target chat or
           username of the target bot, supergroup, or channel in the format @username.
         - message_id: Optional. Required if inline_message_id is not specified. Identifier of the message to edit.
+        - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
+          to be edited was sent
         - inline_message_id: Optional. Required if chat_id and message_id are not specified. Identifier of the inline
           message.
-        - reply_markup: Optional. A JSON-serialized object for an inline keyboard
 
         Example::
 
@@ -6533,7 +6504,7 @@ class Methods:
 
         Example::
 
-            bot.stop_poll(chat_id=123456789, message_id=42)
+            bot.stop_poll(123456789, 42)
 
         https://core.telegram.org/bots/api#stoppoll
         """
@@ -6550,8 +6521,8 @@ class Methods:
         chat_id: int | str,
         receiver_user_id: int,
         ephemeral_message_id: int,
-        *,
         text: str | None = None,
+        *,
         parse_mode: str | None = None,
         entities: Sequence[MessageEntity] | None = None,
         rich_message: InputRichMessage | None = None,
@@ -6576,7 +6547,7 @@ class Methods:
 
         Example::
 
-            bot.edit_ephemeral_message_text(chat_id=123456789, receiver_user_id=1, ephemeral_message_id=1, text="Hello")
+            bot.edit_ephemeral_message_text(123456789, 1, 1, "Hello")
 
         https://core.telegram.org/bots/api#editephemeralmessagetext
         """
@@ -6614,12 +6585,7 @@ class Methods:
 
         Example::
 
-            bot.edit_ephemeral_message_media(
-                chat_id=123456789,
-                receiver_user_id=1,
-                ephemeral_message_id=1,
-                media=InputMediaAnimation(media="AgACAgIAAxkBAAIBOWZ"),
-            )
+            bot.edit_ephemeral_message_media(123456789, 1, 1, InputMediaAnimation(media="AgACAgIAAxkBAAIBOWZ"))
 
         https://core.telegram.org/bots/api#editephemeralmessagemedia
         """
@@ -6637,8 +6603,8 @@ class Methods:
         chat_id: int | str,
         receiver_user_id: int,
         ephemeral_message_id: int,
-        *,
         caption: str | None = None,
+        *,
         parse_mode: str | None = None,
         caption_entities: Sequence[MessageEntity] | None = None,
         show_caption_above_media: bool | None = None,
@@ -6662,7 +6628,7 @@ class Methods:
 
         Example::
 
-            bot.edit_ephemeral_message_caption(chat_id=123456789, receiver_user_id=1, ephemeral_message_id=1)
+            bot.edit_ephemeral_message_caption(123456789, 1, 1)
 
         https://core.telegram.org/bots/api#editephemeralmessagecaption
         """
@@ -6683,7 +6649,6 @@ class Methods:
         chat_id: int | str,
         receiver_user_id: int,
         ephemeral_message_id: int,
-        *,
         reply_markup: InlineKeyboardMarkup | None = None,
     ) -> Literal[True]:
         """Use this method to edit only the reply markup of an ephemeral message. Note that it is not guaranteed that
@@ -6697,7 +6662,7 @@ class Methods:
 
         Example::
 
-            bot.edit_ephemeral_message_reply_markup(chat_id=123456789, receiver_user_id=1, ephemeral_message_id=1)
+            bot.edit_ephemeral_message_reply_markup(123456789, 1, 1)
 
         https://core.telegram.org/bots/api#editephemeralmessagereplymarkup
         """
@@ -6722,7 +6687,7 @@ class Methods:
 
         Example::
 
-            bot.approve_suggested_post(chat_id=123456789, message_id=42)
+            bot.approve_suggested_post(123456789, 42)
 
         https://core.telegram.org/bots/api#approvesuggestedpost
         """
@@ -6740,7 +6705,7 @@ class Methods:
 
         Example::
 
-            bot.decline_suggested_post(chat_id=123456789, message_id=42)
+            bot.decline_suggested_post(123456789, 42)
 
         https://core.telegram.org/bots/api#declinesuggestedpost
         """
@@ -6769,8 +6734,8 @@ class Methods:
 
         Example::
 
-            sent = bot.send_message(text="Uploading...", chat_id=123456789)
-            bot.delete_message(chat_id=123456789, message_id=sent.message_id)
+            sent = bot.send_message(123456789, "Uploading...")
+            bot.delete_message(123456789, sent.message_id)
 
         https://core.telegram.org/bots/api#deletemessage
         """
@@ -6789,7 +6754,7 @@ class Methods:
 
         Example::
 
-            bot.delete_messages(chat_id=123456789, message_ids=[42, 43])
+            bot.delete_messages(123456789, [42, 43])
 
         https://core.telegram.org/bots/api#deletemessages
         """
@@ -6809,7 +6774,7 @@ class Methods:
 
         Example::
 
-            bot.delete_ephemeral_message(chat_id=123456789, receiver_user_id=1, ephemeral_message_id=1)
+            bot.delete_ephemeral_message(123456789, 1, 1)
 
         https://core.telegram.org/bots/api#deleteephemeralmessage
         """
@@ -6821,7 +6786,7 @@ class Methods:
         return self._call("deleteEphemeralMessage", drop_none(params), Literal[True])
 
     def delete_message_reaction(
-        self, chat_id: int | str, message_id: int, *, user_id: int | None = None, actor_chat_id: int | None = None
+        self, chat_id: int | str, message_id: int, user_id: int | None = None, *, actor_chat_id: int | None = None
     ) -> Literal[True]:
         """Use this method to remove a reaction from a message in a group or a supergroup chat. The bot must have the
         'can_delete_messages' administrator right in the chat. Returns True on success.
@@ -6835,7 +6800,7 @@ class Methods:
 
         Example::
 
-            bot.delete_message_reaction(chat_id=123456789, message_id=42)
+            bot.delete_message_reaction(123456789, 42)
 
         https://core.telegram.org/bots/api#deletemessagereaction
         """
@@ -6843,7 +6808,7 @@ class Methods:
         return self._call("deleteMessageReaction", drop_none(params), Literal[True])
 
     def delete_all_message_reactions(
-        self, chat_id: int | str, *, user_id: int | None = None, actor_chat_id: int | None = None
+        self, chat_id: int | str, user_id: int | None = None, *, actor_chat_id: int | None = None
     ) -> Literal[True]:
         """Use this method to remove up to 10000 recent reactions in a group or a supergroup chat added by a given user
         or chat. The bot must have the 'can_delete_messages' administrator right in the chat. Returns True on success.
@@ -6857,7 +6822,7 @@ class Methods:
 
         Example::
 
-            bot.delete_all_message_reactions(chat_id=123456789)
+            bot.delete_all_message_reactions(123456789)
 
         https://core.telegram.org/bots/api#deleteallmessagereactions
         """
@@ -6866,10 +6831,10 @@ class Methods:
 
     def send_sticker(
         self,
+        chat_id: int | str | None,
         sticker: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -6886,14 +6851,14 @@ class Methods:
         returned.
 
         Parameters:
+        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
+          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - sticker: Sticker to send. Pass a file_id as String to send a file that exists on the Telegram servers
           (recommended), pass an HTTP URL as a String for Telegram to get a .WEBP sticker from the Internet, or upload a
           new .WEBP, .TGS, or .WEBM sticker using multipart/form-data. More information on Sending Files ». Video and
           animated stickers can't be sent via an HTTP URL.
         - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
           will be sent
-        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
-          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - message_thread_id: Optional. Unique identifier for the target message thread (topic) of a forum; for forum
           supergroups and private chats of bots with forum topic mode enabled only
         - direct_messages_topic_id: Optional. Identifier of the direct messages topic to which the message will be sent;
@@ -6917,7 +6882,7 @@ class Methods:
 
         Example::
 
-            bot.send_sticker(sticker="AgACAgIAAxkBAAIBOWZ", chat_id=123456789)
+            bot.send_sticker(123456789, "AgACAgIAAxkBAAIBOWZ")
 
         https://core.telegram.org/bots/api#sendsticker
         """
@@ -6947,7 +6912,7 @@ class Methods:
 
         Example::
 
-            bot.get_sticker_set(name="example")
+            bot.get_sticker_set("example")
 
         https://core.telegram.org/bots/api#getstickerset
         """
@@ -6964,7 +6929,7 @@ class Methods:
 
         Example::
 
-            bot.get_custom_emoji_stickers(custom_emoji_ids=["example"])
+            bot.get_custom_emoji_stickers(["example"])
 
         https://core.telegram.org/bots/api#getcustomemojistickers
         """
@@ -6985,7 +6950,7 @@ class Methods:
 
         Example::
 
-            bot.upload_sticker_file(user_id=987654321, sticker=InputFile(b"example"), sticker_format="static")
+            bot.upload_sticker_file(987654321, InputFile(b"example"), "static")
 
         https://core.telegram.org/bots/api#uploadstickerfile
         """
@@ -7021,10 +6986,10 @@ class Methods:
         Example::
 
             bot.create_new_sticker_set(
-                user_id=987654321,
-                name="example",
-                title="example",
-                stickers=[InputSticker(sticker="AgACAgIAAxkBAAIBOWZ", format="static", emoji_list=["example"])],
+                987654321,
+                "example",
+                "example",
+                [InputSticker(sticker="AgACAgIAAxkBAAIBOWZ", format="static", emoji_list=["example"])],
             )
 
         https://core.telegram.org/bots/api#createnewstickerset
@@ -7052,9 +7017,9 @@ class Methods:
         Example::
 
             bot.add_sticker_to_set(
-                user_id=987654321,
-                name="example",
-                sticker=InputSticker(sticker="AgACAgIAAxkBAAIBOWZ", format="static", emoji_list=["example"]),
+                987654321,
+                "example",
+                InputSticker(sticker="AgACAgIAAxkBAAIBOWZ", format="static", emoji_list=["example"]),
             )
 
         https://core.telegram.org/bots/api#addstickertoset
@@ -7072,7 +7037,7 @@ class Methods:
 
         Example::
 
-            bot.set_sticker_position_in_set(sticker="example", position=1)
+            bot.set_sticker_position_in_set("example", 1)
 
         https://core.telegram.org/bots/api#setstickerpositioninset
         """
@@ -7087,7 +7052,7 @@ class Methods:
 
         Example::
 
-            bot.delete_sticker_from_set(sticker="example")
+            bot.delete_sticker_from_set("example")
 
         https://core.telegram.org/bots/api#deletestickerfromset
         """
@@ -7108,10 +7073,10 @@ class Methods:
         Example::
 
             bot.replace_sticker_in_set(
-                user_id=987654321,
-                name="example",
-                old_sticker="example",
-                sticker=InputSticker(sticker="AgACAgIAAxkBAAIBOWZ", format="static", emoji_list=["example"]),
+                987654321,
+                "example",
+                "example",
+                InputSticker(sticker="AgACAgIAAxkBAAIBOWZ", format="static", emoji_list=["example"]),
             )
 
         https://core.telegram.org/bots/api#replacestickerinset
@@ -7129,14 +7094,14 @@ class Methods:
 
         Example::
 
-            bot.set_sticker_emoji_list(sticker="example", emoji_list=["example"])
+            bot.set_sticker_emoji_list("example", ["example"])
 
         https://core.telegram.org/bots/api#setstickeremojilist
         """
         params = {"sticker": sticker, "emoji_list": emoji_list}
         return self._call("setStickerEmojiList", drop_none(params), Literal[True])
 
-    def set_sticker_keywords(self, sticker: str, *, keywords: list[str] | None = None) -> Literal[True]:
+    def set_sticker_keywords(self, sticker: str, keywords: list[str] | None = None) -> Literal[True]:
         """Use this method to change search keywords assigned to a regular or custom emoji sticker. The sticker must
         belong to a sticker set created by the bot. Returns True on success.
 
@@ -7147,14 +7112,14 @@ class Methods:
 
         Example::
 
-            bot.set_sticker_keywords(sticker="example")
+            bot.set_sticker_keywords("example")
 
         https://core.telegram.org/bots/api#setstickerkeywords
         """
         params = {"sticker": sticker, "keywords": keywords}
         return self._call("setStickerKeywords", drop_none(params), Literal[True])
 
-    def set_sticker_mask_position(self, sticker: str, *, mask_position: MaskPosition | None = None) -> Literal[True]:
+    def set_sticker_mask_position(self, sticker: str, mask_position: MaskPosition | None = None) -> Literal[True]:
         """Use this method to change the mask position of a mask sticker. The sticker must belong to a sticker set that
         was created by the bot. Returns True on success.
 
@@ -7165,7 +7130,7 @@ class Methods:
 
         Example::
 
-            bot.set_sticker_mask_position(sticker="example")
+            bot.set_sticker_mask_position("example")
 
         https://core.telegram.org/bots/api#setstickermaskposition
         """
@@ -7181,7 +7146,7 @@ class Methods:
 
         Example::
 
-            bot.set_sticker_set_title(name="example", title="example")
+            bot.set_sticker_set_title("example", "example")
 
         https://core.telegram.org/bots/api#setstickersettitle
         """
@@ -7189,7 +7154,7 @@ class Methods:
         return self._call("setStickerSetTitle", drop_none(params), Literal[True])
 
     def set_sticker_set_thumbnail(
-        self, name: str, user_id: int, format: SetStickerSetThumbnailFormat, *, thumbnail: InputFile | str | None = None
+        self, name: str, user_id: int, format: SetStickerSetThumbnailFormat, thumbnail: InputFile | str | None = None
     ) -> Literal[True]:
         """Use this method to set the thumbnail of a regular or mask sticker set. The format of the thumbnail file must
         match the format of the stickers in the set. Returns True on success.
@@ -7211,14 +7176,14 @@ class Methods:
 
         Example::
 
-            bot.set_sticker_set_thumbnail(name="example", user_id=987654321, format="static")
+            bot.set_sticker_set_thumbnail("example", 987654321, "static")
 
         https://core.telegram.org/bots/api#setstickersetthumbnail
         """
         params = {"name": name, "user_id": user_id, "thumbnail": thumbnail, "format": format}
         return self._call("setStickerSetThumbnail", drop_none(params), Literal[True])
 
-    def set_custom_emoji_sticker_set_thumbnail(self, name: str, *, custom_emoji_id: str | None = None) -> Literal[True]:
+    def set_custom_emoji_sticker_set_thumbnail(self, name: str, custom_emoji_id: str | None = None) -> Literal[True]:
         """Use this method to set the thumbnail of a custom emoji sticker set. Returns True on success.
 
         Parameters:
@@ -7228,7 +7193,7 @@ class Methods:
 
         Example::
 
-            bot.set_custom_emoji_sticker_set_thumbnail(name="example")
+            bot.set_custom_emoji_sticker_set_thumbnail("example")
 
         https://core.telegram.org/bots/api#setcustomemojistickersetthumbnail
         """
@@ -7243,7 +7208,7 @@ class Methods:
 
         Example::
 
-            bot.delete_sticker_set(name="example")
+            bot.delete_sticker_set("example")
 
         https://core.telegram.org/bots/api#deletestickerset
         """
@@ -7252,10 +7217,10 @@ class Methods:
 
     def send_rich_message(
         self,
+        chat_id: int | str | None,
         rich_message: InputRichMessage,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -7271,12 +7236,12 @@ class Methods:
         must have the right to send the media to the chat. On success, the sent Message is returned.
 
         Parameters:
+        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
+          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - rich_message: The message to be sent
         - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
           will be sent. The bot can send rich messages on behalf of a business account only if the corresponding user
           can send rich messages.
-        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
-          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - message_thread_id: Optional. Unique identifier for the target message thread (topic) of a forum; for forum
           supergroups and private chats of bots with forum topic mode enabled only
         - direct_messages_topic_id: Optional. Identifier of the direct messages topic to which the message will be sent;
@@ -7299,7 +7264,7 @@ class Methods:
 
         Example::
 
-            bot.send_rich_message(rich_message=InputRichMessage(), chat_id=123456789)
+            bot.send_rich_message(123456789, InputRichMessage())
 
         https://core.telegram.org/bots/api#sendrichmessage
         """
@@ -7349,7 +7314,7 @@ class Methods:
 
         Example::
 
-            bot.send_rich_message_draft(chat_id=123456789, draft_id=1, rich_message=InputRichMessage())
+            bot.send_rich_message_draft(123456789, 1, InputRichMessage())
 
         https://core.telegram.org/bots/api#sendrichmessagedraft
         """
@@ -7391,8 +7356,7 @@ class Methods:
         Example::
 
             bot.answer_inline_query(
-                inline_query_id="4382bfdwdsb323b2d9",
-                results=[InlineQueryResultCachedAudio(id="example", audio_file_id="example")],
+                "4382bfdwdsb323b2d9", [InlineQueryResultCachedAudio(id="example", audio_file_id="example")]
             )
 
         https://core.telegram.org/bots/api#answerinlinequery
@@ -7510,12 +7474,7 @@ class Methods:
         Example::
 
             bot.send_invoice(
-                chat_id=123456789,
-                title="example",
-                description="example",
-                payload="example",
-                currency="XTR",
-                prices=[LabeledPrice(label="example", amount=1)],
+                123456789, "example", "example", "example", "XTR", [LabeledPrice(label="example", amount=1)]
             )
 
         https://core.telegram.org/bots/api#sendinvoice
@@ -7632,13 +7591,7 @@ class Methods:
 
         Example::
 
-            bot.create_invoice_link(
-                title="example",
-                description="example",
-                payload="example",
-                currency="XTR",
-                prices=[LabeledPrice(label="example", amount=1)],
-            )
+            bot.create_invoice_link("example", "example", "example", "XTR", [LabeledPrice(label="example", amount=1)])
 
         https://core.telegram.org/bots/api#createinvoicelink
         """
@@ -7692,8 +7645,8 @@ class Methods:
         Example::
 
             bot.answer_shipping_query(
-                shipping_query_id="4382bfdwdsb323b2d9",
-                ok=True,
+                "4382bfdwdsb323b2d9",
+                True,
                 shipping_options=[
                     ShippingOption(id="example", title="example", prices=[LabeledPrice(label="example", amount=1)])
                 ],
@@ -7728,7 +7681,7 @@ class Methods:
 
         Example::
 
-            bot.answer_pre_checkout_query(pre_checkout_query_id="4382bfdwdsb323b2d9", ok=True)
+            bot.answer_pre_checkout_query("4382bfdwdsb323b2d9", True)
 
         https://core.telegram.org/bots/api#answerprecheckoutquery
         """
@@ -7774,7 +7727,7 @@ class Methods:
 
         Example::
 
-            bot.refund_star_payment(user_id=987654321, telegram_payment_charge_id="example")
+            bot.refund_star_payment(987654321, "example")
 
         https://core.telegram.org/bots/api#refundstarpayment
         """
@@ -7796,7 +7749,7 @@ class Methods:
 
         Example::
 
-            bot.edit_user_star_subscription(user_id=987654321, telegram_payment_charge_id="example", is_canceled=True)
+            bot.edit_user_star_subscription(987654321, "example", True)
 
         https://core.telegram.org/bots/api#edituserstarsubscription
         """
@@ -7823,8 +7776,8 @@ class Methods:
         Example::
 
             bot.set_passport_data_errors(
-                user_id=987654321,
-                errors=[
+                987654321,
+                [
                     PassportElementErrorDataField(
                         type="personal_details", field_name="example", data_hash="example", message="example"
                     )
@@ -7874,7 +7827,7 @@ class Methods:
 
         Example::
 
-            bot.send_game(chat_id=123456789, game_short_name="example")
+            bot.send_game(123456789, "example")
 
         https://core.telegram.org/bots/api#sendgame
         """
@@ -7896,11 +7849,11 @@ class Methods:
         self,
         user_id: int,
         score: int,
+        chat_id: int | None = None,
+        message_id: int | None = None,
         *,
         force: bool | None = None,
         disable_edit_message: bool | None = None,
-        chat_id: int | None = None,
-        message_id: int | None = None,
         inline_message_id: str | None = None,
     ) -> Message | Literal[True]:
         """Use this method to set the score of the specified user in a game message. On success, if the message is not
@@ -7910,18 +7863,18 @@ class Methods:
         Parameters:
         - user_id: User identifier
         - score: New score, must be non-negative
+        - chat_id: Optional. Required if inline_message_id is not specified. Unique identifier for the target chat.
+        - message_id: Optional. Required if inline_message_id is not specified. Identifier of the sent message.
         - force: Optional. Pass True if the high score is allowed to decrease. This can be useful when fixing mistakes
           or banning cheaters.
         - disable_edit_message: Optional. Pass True if the game message should not be automatically edited to include
           the current scoreboard
-        - chat_id: Optional. Required if inline_message_id is not specified. Unique identifier for the target chat.
-        - message_id: Optional. Required if inline_message_id is not specified. Identifier of the sent message.
         - inline_message_id: Optional. Required if chat_id and message_id are not specified. Identifier of the inline
           message.
 
         Example::
 
-            bot.set_game_score(user_id=987654321, score=1, chat_id=123456789, message_id=42)
+            bot.set_game_score(987654321, 1, 123456789, 42)
 
         https://core.telegram.org/bots/api#setgamescore
         """
@@ -7939,9 +7892,9 @@ class Methods:
     def get_game_high_scores(
         self,
         user_id: int,
-        *,
         chat_id: int | None = None,
         message_id: int | None = None,
+        *,
         inline_message_id: str | None = None,
     ) -> list[GameHighScore]:
         """Use this method to get data for high score tables. Will return the score of the specified user and several of
@@ -7960,7 +7913,7 @@ class Methods:
 
         Example::
 
-            bot.get_game_high_scores(user_id=987654321, chat_id=123456789, message_id=42)
+            bot.get_game_high_scores(987654321, 123456789, 42)
 
         https://core.telegram.org/bots/api#getgamehighscores
         """
@@ -8088,7 +8041,7 @@ class Methods:
             from tgforge.utils import keyboards
 
             days = keyboards.reply_keyboard(["Today", "Tomorrow"], columns=2, resize_keyboard=True)
-            bot.reply_to(message, text="When should we deliver?", reply_markup=days)
+            bot.reply_to(message, "When should we deliver?", reply_markup=days)
 
         Calls :meth:`send_message` (sendMessage): https://core.telegram.org/bots/api#sendmessage
         """
@@ -8238,7 +8191,7 @@ class Methods:
             from tgforge.utils import html
 
             name = message.from_user.first_name if message.from_user else "there"  # html.bold() escapes it
-            bot.answer_to(message, text=f"Hello, {html.bold(name)}!", parse_mode="HTML")
+            bot.answer_to(message, f"Hello, {html.bold(name)}!", parse_mode="HTML")
 
         Calls :meth:`send_message` (sendMessage): https://core.telegram.org/bots/api#sendmessage
         """
@@ -8272,8 +8225,8 @@ class Methods:
         self,
         message: Message | InaccessibleMessage,
         /,
-        *,
         text: str | None = None,
+        *,
         parse_mode: str | None = None,
         entities: Sequence[MessageEntity] | None = None,
         link_preview_options: LinkPreviewOptions | None = None,
@@ -8322,9 +8275,9 @@ class Methods:
 
             from tgforge.utils import keyboards
 
-            sent = bot.reply_to(message, text="Searching flights...")
+            sent = bot.reply_to(message, "Searching flights...")
             markup = keyboards.inline_keyboard([keyboards.button("Book", data="book:LH123")])
-            bot.edit_text(sent, text="Found <b>3</b> flights", parse_mode="HTML", reply_markup=markup)
+            bot.edit_text(sent, "Found <b>3</b> flights", parse_mode="HTML", reply_markup=markup)
 
         Calls :meth:`edit_message_text` (editMessageText): https://core.telegram.org/bots/api#editmessagetext
         """
@@ -8340,10 +8293,10 @@ class Methods:
             business_connection_id = message.business_connection_id
         try:
             return self.edit_message_text(
+                text=text,
                 business_connection_id=business_connection_id,
                 chat_id=message.chat.id,
                 message_id=message.message_id,
-                text=text,
                 parse_mode=parse_mode,
                 entities=entities,
                 link_preview_options=link_preview_options,
@@ -8382,8 +8335,8 @@ class Methods:
         self,
         message: Message | InaccessibleMessage,
         /,
-        *,
         caption: str | None = None,
+        *,
         parse_mode: str | None = None,
         caption_entities: Sequence[MessageEntity] | None = None,
         show_caption_above_media: bool | None = None,
@@ -8422,10 +8375,10 @@ class Methods:
             business_connection_id = message.business_connection_id
         try:
             return self.edit_message_caption(
+                caption=caption,
                 business_connection_id=business_connection_id,
                 chat_id=message.chat.id,
                 message_id=message.message_id,
-                caption=caption,
                 parse_mode=parse_mode,
                 caption_entities=caption_entities,
                 show_caption_above_media=show_caption_above_media,
@@ -8462,7 +8415,7 @@ class Methods:
 
         Example::
 
-            bot.edit_media(message, media=InputMediaAnimation(media="AgACAgIAAxkBAAIBOWZ"))
+            bot.edit_media(message, InputMediaAnimation(media="AgACAgIAAxkBAAIBOWZ"))
 
         Calls :meth:`edit_message_media` (editMessageMedia): https://core.telegram.org/bots/api#editmessagemedia
         """
@@ -8483,7 +8436,7 @@ class Methods:
             return message if isinstance(message, Message) else True
 
     def edit_reply_markup(
-        self, message: Message | InaccessibleMessage, /, *, reply_markup: InlineKeyboardMarkup | None = None
+        self, message: Message | InaccessibleMessage, /, reply_markup: InlineKeyboardMarkup | None = None
     ) -> Message | Literal[True]:
         """Edit the inline keyboard of a message.
 
@@ -8512,10 +8465,10 @@ class Methods:
             business_connection_id = message.business_connection_id
         try:
             return self.edit_message_reply_markup(
+                reply_markup=reply_markup,
                 business_connection_id=business_connection_id,
                 chat_id=message.chat.id,
                 message_id=message.message_id,
-                reply_markup=reply_markup,
             )
         except MessageNotModified:
             if not self._safe_edits:
@@ -8532,7 +8485,7 @@ class Methods:
         Example::
 
             bot.delete(message)
-            bot.answer_to(message, text="Deleted: never send a password in a chat.")
+            bot.answer_to(message, "Deleted: never send a password in a chat.")
 
         Calls :meth:`delete_message` (deleteMessage): https://core.telegram.org/bots/api#deletemessage
         """
@@ -8542,8 +8495,8 @@ class Methods:
         self,
         callback_query: CallbackQuery,
         /,
-        *,
         text: str | None = None,
+        *,
         show_alert: bool | None = None,
         url: str | None = None,
         cache_time: int | None = None,
@@ -8567,13 +8520,13 @@ class Methods:
 
         Example::
 
-            bot.answer_callback(callback_query, text="Sorry, this offer has expired", show_alert=True)
+            bot.answer_callback(callback_query, "Sorry, this offer has expired", show_alert=True)
 
         Calls :meth:`answer_callback_query` (answerCallbackQuery):
         https://core.telegram.org/bots/api#answercallbackquery
         """
         return self.answer_callback_query(
-            callback_query_id=callback_query.id, text=text, show_alert=show_alert, url=url, cache_time=cache_time
+            text=text, callback_query_id=callback_query.id, show_alert=show_alert, url=url, cache_time=cache_time
         )
 
     def answer_inline(
@@ -8610,13 +8563,13 @@ class Methods:
                 title=f"Tea for {inline_query.query!r}",
                 input_message_content=InputTextMessageContent(message_text="Try <b>green tea</b>", parse_mode="HTML"),
             )
-            bot.answer_inline(inline_query, results=[article], cache_time=60, is_personal=True)
+            bot.answer_inline(inline_query, [article], cache_time=60, is_personal=True)
 
         Calls :meth:`answer_inline_query` (answerInlineQuery): https://core.telegram.org/bots/api#answerinlinequery
         """
         return self.answer_inline_query(
-            inline_query_id=inline_query.id,
             results=results,
+            inline_query_id=inline_query.id,
             cache_time=cache_time,
             is_personal=is_personal,
             next_offset=next_offset,
@@ -8649,7 +8602,7 @@ class Methods:
 
             bot.answer_shipping(
                 shipping_query,
-                ok=True,
+                True,
                 shipping_options=[
                     ShippingOption(id="example", title="example", prices=[LabeledPrice(label="example", amount=1)])
                 ],
@@ -8659,7 +8612,7 @@ class Methods:
         https://core.telegram.org/bots/api#answershippingquery
         """
         return self.answer_shipping_query(
-            shipping_query_id=shipping_query.id, ok=ok, shipping_options=shipping_options, error_message=error_message
+            ok=ok, shipping_query_id=shipping_query.id, shipping_options=shipping_options, error_message=error_message
         )
 
     def answer_pre_checkout(
@@ -8680,18 +8633,16 @@ class Methods:
 
         Example::
 
-            bot.answer_pre_checkout(pre_checkout_query, ok=True)
+            bot.answer_pre_checkout(pre_checkout_query, True)
 
         Calls :meth:`answer_pre_checkout_query` (answerPreCheckoutQuery):
         https://core.telegram.org/bots/api#answerprecheckoutquery
         """
         return self.answer_pre_checkout_query(
-            pre_checkout_query_id=pre_checkout_query.id, ok=ok, error_message=error_message
+            ok=ok, pre_checkout_query_id=pre_checkout_query.id, error_message=error_message
         )
 
-    def answer_widget(
-        self, widget_query: WidgetQuery | SharedWidgetQuery, /, *, data: str | None = None
-    ) -> Literal[True]:
+    def answer_widget(self, widget_query: WidgetQuery | SharedWidgetQuery, /, data: str | None = None) -> Literal[True]:
         """Answer a query from a widget or a shared widget (optionally with data for the widget).
 
         From ``widget_query``:
@@ -8706,7 +8657,7 @@ class Methods:
 
         Calls :meth:`answer_widget_query` (answerWidgetQuery): https://core.telegram.org/bots/api#answerwidgetquery
         """
-        return self.answer_widget_query(widget_query_id=widget_query.id, data=data)
+        return self.answer_widget_query(data=data, widget_query_id=widget_query.id)
 
     def forward(
         self,
@@ -8745,7 +8696,7 @@ class Methods:
 
         Example::
 
-            bot.forward(message, chat_id=-1001234567890)  # to the support group, with "Forwarded from"
+            bot.forward(message, -1001234567890)  # to the support group, with "Forwarded from"
 
         Calls :meth:`forward_message` (forwardMessage): https://core.telegram.org/bots/api#forwardmessage
         """
@@ -8820,8 +8771,8 @@ class Methods:
 
         Example::
 
-            copied = bot.copy(message, chat_id=-1001234567890)  # no "Forwarded from"; returns only the new id
-            bot.answer_to(message, text=f"Posted to the channel as message {copied.message_id}")
+            copied = bot.copy(message, -1001234567890)  # no "Forwarded from"; returns only the new id
+            bot.answer_to(message, f"Posted to the channel as message {copied.message_id}")
 
         Calls :meth:`copy_message` (copyMessage): https://core.telegram.org/bots/api#copymessage
         """
@@ -8900,8 +8851,8 @@ class Methods:
         self,
         message: Message | InaccessibleMessage,
         /,
-        *,
         reaction: Sequence[ReactionType] | None = None,
+        *,
         is_big: bool | None = None,
     ) -> Literal[True]:
         """Set (or, with no reaction, remove) the bot's reaction on a message.
@@ -8924,15 +8875,16 @@ class Methods:
         Calls :meth:`set_message_reaction` (setMessageReaction): https://core.telegram.org/bots/api#setmessagereaction
         """
         return self.set_message_reaction(
-            chat_id=message.chat.id, message_id=message.message_id, reaction=reaction, is_big=is_big
+            reaction=reaction, chat_id=message.chat.id, message_id=message.message_id, is_big=is_big
         )
 
 
 class AsyncMethods:
     """Every Bot API method as an ``async`` method: names and parameters as in the docs, in snake_case (DEC-017).
 
-    Required parameters come first, the rest are keyword-only and default to ``None`` (left out of the request).
-    Subclasses implement :meth:`_call`.
+    The address part (the chat, user, message or query acted on) and then the content part are positional, the rest
+    keyword-only (DEC-161); an optional parameter defaults to ``None`` (left out of the request). Subclasses implement
+    :meth:`_call`.
 
     After them come the shortcuts of ``overrides.yaml``: methods that take a decoded object and call one of the methods
     above with parameters read from it (DEC-034, DEC-036).
@@ -9046,7 +8998,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.set_webhook(url="https://example.com")
+            await bot.set_webhook("https://example.com")
 
         https://core.telegram.org/bots/api#setwebhook
         """
@@ -9132,10 +9084,10 @@ class AsyncMethods:
     @overload
     async def send_message(
         self,
+        chat_id: int | str | None,
         text: str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -9155,10 +9107,10 @@ class AsyncMethods:
     @overload
     async def send_message(
         self,
+        chat_id: int | str | None,
         text: str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -9178,10 +9130,10 @@ class AsyncMethods:
     @overload
     async def send_message(
         self,
+        chat_id: int | str | None,
         text: str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -9200,10 +9152,10 @@ class AsyncMethods:
 
     async def send_message(
         self,
+        chat_id: int | str | None,
         text: str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -9222,11 +9174,11 @@ class AsyncMethods:
         """Use this method to send text messages. On success, the sent Message is returned.
 
         Parameters:
+        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
+          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - text: Text of the message to be sent, 1-4096 characters after entities parsing
         - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
           will be sent
-        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
-          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - message_thread_id: Optional. Unique identifier for the target message thread (topic) of a forum; for forum
           supergroups and private chats of bots with forum topic mode enabled only
         - direct_messages_topic_id: Optional. Identifier of the direct messages topic to which the message will be sent;
@@ -9261,9 +9213,7 @@ class AsyncMethods:
             markup = keyboards.inline_keyboard(
                 [keyboards.button("Yes", data="vote:yes"), keyboards.button("No", data="vote:no")], columns=2
             )
-            await bot.send_message(
-                text="<b>Do you like green tea?</b>", chat_id=123456789, parse_mode="HTML", reply_markup=markup
-            )
+            await bot.send_message(123456789, "<b>Do you like green tea?</b>", parse_mode="HTML", reply_markup=markup)
 
         https://core.telegram.org/bots/api#sendmessage
         """
@@ -9326,7 +9276,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.forward_message(chat_id=123456789, from_chat_id=123456789, message_id=42)
+            await bot.forward_message(123456789, 123456789, 42)
 
         https://core.telegram.org/bots/api#forwardmessage
         """
@@ -9375,7 +9325,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.forward_messages(chat_id=123456789, from_chat_id=123456789, message_ids=[42, 43])
+            await bot.forward_messages(123456789, 123456789, [42, 43])
 
         https://core.telegram.org/bots/api#forwardmessages
         """
@@ -9451,7 +9401,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.copy_message(chat_id=123456789, from_chat_id=123456789, message_id=42)
+            await bot.copy_message(123456789, 123456789, 42)
 
         https://core.telegram.org/bots/api#copymessage
         """
@@ -9512,7 +9462,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.copy_messages(chat_id=123456789, from_chat_id=123456789, message_ids=[42, 43])
+            await bot.copy_messages(123456789, 123456789, [42, 43])
 
         https://core.telegram.org/bots/api#copymessages
         """
@@ -9531,10 +9481,10 @@ class AsyncMethods:
     @overload
     async def send_photo(
         self,
+        chat_id: int | str | None,
         photo: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -9556,10 +9506,10 @@ class AsyncMethods:
     @overload
     async def send_photo(
         self,
+        chat_id: int | str | None,
         photo: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -9581,10 +9531,10 @@ class AsyncMethods:
     @overload
     async def send_photo(
         self,
+        chat_id: int | str | None,
         photo: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -9605,10 +9555,10 @@ class AsyncMethods:
 
     async def send_photo(
         self,
+        chat_id: int | str | None,
         photo: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -9629,14 +9579,14 @@ class AsyncMethods:
         """Use this method to send photos. On success, the sent Message is returned.
 
         Parameters:
+        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
+          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - photo: Photo to send. Pass a file_id as String to send a photo that exists on the Telegram servers
           (recommended), pass an HTTP URL as a String for Telegram to get a photo from the Internet, or upload a new
           photo using multipart/form-data. The photo must be at most 10 MB in size. The photo's width and height must
           not exceed 10000 in total. Width and height ratio must be at most 20. More information on Sending Files »
         - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
           will be sent
-        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
-          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - message_thread_id: Optional. Unique identifier for the target message thread (topic) of a forum; for forum
           supergroups and private chats of bots with forum topic mode enabled only
         - direct_messages_topic_id: Optional. Identifier of the direct messages topic to which the message will be sent;
@@ -9670,10 +9620,8 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_photo(
-                photo=InputFile("photo.jpg"), chat_id=123456789, caption="<b>Sunset</b> over the bay", parse_mode="HTML"
-            )
-            await bot.send_photo(photo="AgACAgIAAxkBAAIBOWZ", chat_id=123456789)  # the file_id of a photo sent before
+            await bot.send_photo(123456789, InputFile("photo.jpg"), caption="<b>Sunset</b> at sea", parse_mode="HTML")
+            await bot.send_photo(123456789, "AgACAgIAAxkBAAIBOWZ")  # the file_id of a photo sent before
 
         https://core.telegram.org/bots/api#sendphoto
         """
@@ -9704,11 +9652,11 @@ class AsyncMethods:
     @overload
     async def send_live_photo(
         self,
+        chat_id: int | str | None,
         live_photo: InputFile | str,
         photo: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -9730,11 +9678,11 @@ class AsyncMethods:
     @overload
     async def send_live_photo(
         self,
+        chat_id: int | str | None,
         live_photo: InputFile | str,
         photo: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -9756,11 +9704,11 @@ class AsyncMethods:
     @overload
     async def send_live_photo(
         self,
+        chat_id: int | str | None,
         live_photo: InputFile | str,
         photo: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -9781,11 +9729,11 @@ class AsyncMethods:
 
     async def send_live_photo(
         self,
+        chat_id: int | str | None,
         live_photo: InputFile | str,
         photo: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -9806,6 +9754,8 @@ class AsyncMethods:
         """Use this method to send live photos. On success, the sent Message is returned.
 
         Parameters:
+        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
+          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - live_photo: Live photo video to send. The video must be no longer than 10 seconds and must not exceed 10 MB in
           size. Pass a file_id as String to send a video that exists on the Telegram servers (recommended) or upload a
           new video using multipart/form-data. More information on Sending Files ». Sending live photos by a URL is
@@ -9815,8 +9765,6 @@ class AsyncMethods:
           live photos by a URL is currently unsupported.
         - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
           will be sent
-        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
-          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - message_thread_id: Optional. Unique identifier for the target message thread (topic) of a forum; for forum
           supergroups and private chats of bots with forum topic mode enabled only
         - direct_messages_topic_id: Optional. Identifier of the direct messages topic to which the message will be sent;
@@ -9851,7 +9799,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_live_photo(live_photo="AgACAgIAAxkBAAIBOWZ", photo="AgACAgIAAxkBAAIBOWZ", chat_id=123456789)
+            await bot.send_live_photo(123456789, "AgACAgIAAxkBAAIBOWZ", "AgACAgIAAxkBAAIBOWZ")
 
         https://core.telegram.org/bots/api#sendlivephoto
         """
@@ -9883,10 +9831,10 @@ class AsyncMethods:
     @overload
     async def send_audio(
         self,
+        chat_id: int | str | None,
         audio: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -9910,10 +9858,10 @@ class AsyncMethods:
     @overload
     async def send_audio(
         self,
+        chat_id: int | str | None,
         audio: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -9937,10 +9885,10 @@ class AsyncMethods:
     @overload
     async def send_audio(
         self,
+        chat_id: int | str | None,
         audio: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -9963,10 +9911,10 @@ class AsyncMethods:
 
     async def send_audio(
         self,
+        chat_id: int | str | None,
         audio: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -9993,13 +9941,13 @@ class AsyncMethods:
         For sending voice messages, use the sendVoice method instead.
 
         Parameters:
+        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
+          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - audio: Audio file to send. Pass a file_id as String to send an audio file that exists on the Telegram servers
           (recommended), pass an HTTP URL as a String for Telegram to get an audio file from the Internet, or upload a
           new one using multipart/form-data. More information on Sending Files »
         - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
           will be sent
-        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
-          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - message_thread_id: Optional. Unique identifier for the target message thread (topic) of a forum; for forum
           supergroups and private chats of bots with forum topic mode enabled only
         - direct_messages_topic_id: Optional. Identifier of the direct messages topic to which the message will be sent;
@@ -10039,7 +9987,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_audio(audio="AgACAgIAAxkBAAIBOWZ", chat_id=123456789)
+            await bot.send_audio(123456789, "AgACAgIAAxkBAAIBOWZ")
 
         https://core.telegram.org/bots/api#sendaudio
         """
@@ -10072,10 +10020,10 @@ class AsyncMethods:
     @overload
     async def send_document(
         self,
+        chat_id: int | str | None,
         document: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -10097,10 +10045,10 @@ class AsyncMethods:
     @overload
     async def send_document(
         self,
+        chat_id: int | str | None,
         document: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -10122,10 +10070,10 @@ class AsyncMethods:
     @overload
     async def send_document(
         self,
+        chat_id: int | str | None,
         document: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -10146,10 +10094,10 @@ class AsyncMethods:
 
     async def send_document(
         self,
+        chat_id: int | str | None,
         document: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -10171,13 +10119,13 @@ class AsyncMethods:
         files of any type of up to 50 MB in size; this limit may be changed in the future.
 
         Parameters:
+        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
+          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - document: File to send. Pass a file_id as String to send a file that exists on the Telegram servers
           (recommended), pass an HTTP URL as a String for Telegram to get a file from the Internet, or upload a new one
           using multipart/form-data. More information on Sending Files »
         - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
           will be sent
-        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
-          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - message_thread_id: Optional. Unique identifier for the target message thread (topic) of a forum; for forum
           supergroups and private chats of bots with forum topic mode enabled only
         - direct_messages_topic_id: Optional. Identifier of the direct messages topic to which the message will be sent;
@@ -10218,9 +10166,9 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_document(document=InputFile("report.pdf"), chat_id=123456789, caption="Monthly report")
+            await bot.send_document(123456789, InputFile("report.pdf"), caption="Monthly report")
             csv = InputFile(b"id,name\\n1,Green tea\\n", filename="teas.csv")  # contents made in memory
-            await bot.send_document(document=csv, chat_id=123456789, protect_content=True)
+            await bot.send_document(123456789, csv, protect_content=True)
 
         https://core.telegram.org/bots/api#senddocument
         """
@@ -10251,10 +10199,10 @@ class AsyncMethods:
     @overload
     async def send_video(
         self,
+        chat_id: int | str | None,
         video: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -10283,10 +10231,10 @@ class AsyncMethods:
     @overload
     async def send_video(
         self,
+        chat_id: int | str | None,
         video: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -10315,10 +10263,10 @@ class AsyncMethods:
     @overload
     async def send_video(
         self,
+        chat_id: int | str | None,
         video: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -10346,10 +10294,10 @@ class AsyncMethods:
 
     async def send_video(
         self,
+        chat_id: int | str | None,
         video: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -10379,13 +10327,13 @@ class AsyncMethods:
         this limit may be changed in the future.
 
         Parameters:
+        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
+          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - video: Video to send. Pass a file_id as String to send a video that exists on the Telegram servers
           (recommended), pass an HTTP URL as a String for Telegram to get a video from the Internet, or upload a new
           video using multipart/form-data. More information on Sending Files »
         - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
           will be sent
-        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
-          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - message_thread_id: Optional. Unique identifier for the target message thread (topic) of a forum; for forum
           supergroups and private chats of bots with forum topic mode enabled only
         - direct_messages_topic_id: Optional. Identifier of the direct messages topic to which the message will be sent;
@@ -10434,7 +10382,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_video(video="AgACAgIAAxkBAAIBOWZ", chat_id=123456789)
+            await bot.send_video(123456789, "AgACAgIAAxkBAAIBOWZ")
 
         https://core.telegram.org/bots/api#sendvideo
         """
@@ -10472,10 +10420,10 @@ class AsyncMethods:
     @overload
     async def send_animation(
         self,
+        chat_id: int | str | None,
         animation: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -10501,10 +10449,10 @@ class AsyncMethods:
     @overload
     async def send_animation(
         self,
+        chat_id: int | str | None,
         animation: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -10530,10 +10478,10 @@ class AsyncMethods:
     @overload
     async def send_animation(
         self,
+        chat_id: int | str | None,
         animation: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -10558,10 +10506,10 @@ class AsyncMethods:
 
     async def send_animation(
         self,
+        chat_id: int | str | None,
         animation: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -10588,13 +10536,13 @@ class AsyncMethods:
         in the future.
 
         Parameters:
+        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
+          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - animation: Animation to send. Pass a file_id as String to send an animation that exists on the Telegram
           servers (recommended), pass an HTTP URL as a String for Telegram to get an animation from the Internet, or
           upload a new animation using multipart/form-data. More information on Sending Files »
         - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
           will be sent
-        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
-          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - message_thread_id: Optional. Unique identifier for the target message thread (topic) of a forum; for forum
           supergroups and private chats of bots with forum topic mode enabled only
         - direct_messages_topic_id: Optional. Identifier of the direct messages topic to which the message will be sent;
@@ -10638,7 +10586,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_animation(animation="AgACAgIAAxkBAAIBOWZ", chat_id=123456789)
+            await bot.send_animation(123456789, "AgACAgIAAxkBAAIBOWZ")
 
         https://core.telegram.org/bots/api#sendanimation
         """
@@ -10673,10 +10621,10 @@ class AsyncMethods:
     @overload
     async def send_voice(
         self,
+        chat_id: int | str | None,
         voice: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -10697,10 +10645,10 @@ class AsyncMethods:
     @overload
     async def send_voice(
         self,
+        chat_id: int | str | None,
         voice: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -10721,10 +10669,10 @@ class AsyncMethods:
     @overload
     async def send_voice(
         self,
+        chat_id: int | str | None,
         voice: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -10744,10 +10692,10 @@ class AsyncMethods:
 
     async def send_voice(
         self,
+        chat_id: int | str | None,
         voice: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -10770,13 +10718,13 @@ class AsyncMethods:
         currently send voice messages of up to 50 MB in size; this limit may be changed in the future.
 
         Parameters:
+        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
+          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - voice: Audio file to send. Pass a file_id as String to send a file that exists on the Telegram servers
           (recommended), pass an HTTP URL as a String for Telegram to get a file from the Internet, or upload a new one
           using multipart/form-data. More information on Sending Files »
         - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
           will be sent
-        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
-          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - message_thread_id: Optional. Unique identifier for the target message thread (topic) of a forum; for forum
           supergroups and private chats of bots with forum topic mode enabled only
         - direct_messages_topic_id: Optional. Identifier of the direct messages topic to which the message will be sent;
@@ -10809,7 +10757,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_voice(voice="AgACAgIAAxkBAAIBOWZ", chat_id=123456789)
+            await bot.send_voice(123456789, "AgACAgIAAxkBAAIBOWZ")
 
         https://core.telegram.org/bots/api#sendvoice
         """
@@ -10838,10 +10786,10 @@ class AsyncMethods:
 
     async def send_video_note(
         self,
+        chat_id: int | str | None,
         video_note: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -10860,13 +10808,13 @@ class AsyncMethods:
         returned.
 
         Parameters:
+        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
+          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - video_note: Video note to send. Pass a file_id as String to send a video note that exists on the Telegram
           servers (recommended) or upload a new video using multipart/form-data. More information on Sending Files ».
           Sending video notes by a URL is currently unsupported.
         - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
           will be sent
-        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
-          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - message_thread_id: Optional. Unique identifier for the target message thread (topic) of a forum; for forum
           supergroups and private chats of bots with forum topic mode enabled only
         - direct_messages_topic_id: Optional. Identifier of the direct messages topic to which the message will be sent;
@@ -10897,7 +10845,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_video_note(video_note="AgACAgIAAxkBAAIBOWZ", chat_id=123456789)
+            await bot.send_video_note(123456789, "AgACAgIAAxkBAAIBOWZ")
 
         https://core.telegram.org/bots/api#sendvideonote
         """
@@ -11067,7 +11015,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_widget(chat_id=123456789, html="example")
+            await bot.send_widget(123456789, "example")
 
         https://core.telegram.org/bots/api#sendwidget
         """
@@ -11211,7 +11159,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_shared_widget(chat_id=123456789, widget_id="example")
+            await bot.send_shared_widget(123456789, "example")
 
         https://core.telegram.org/bots/api#sendsharedwidget
         """
@@ -11369,9 +11317,7 @@ class AsyncMethods:
         Example::
 
             await bot.send_paid_media(
-                chat_id=123456789,
-                star_count=1,
-                media=[InputPaidMediaLivePhoto(media="AgACAgIAAxkBAAIBOWZ", photo="AgACAgIAAxkBAAIBOWZ")],
+                123456789, 1, [InputPaidMediaLivePhoto(media="AgACAgIAAxkBAAIBOWZ", photo="AgACAgIAAxkBAAIBOWZ")]
             )
 
         https://core.telegram.org/bots/api#sendpaidmedia
@@ -11439,8 +11385,8 @@ class AsyncMethods:
         Example::
 
             await bot.send_media_group(
-                chat_id=123456789,
-                media=[
+                123456789,
+                [
                     InputMediaPhoto(media=InputFile("day1.jpg"), caption="Our trip, day 1"),
                     InputMediaPhoto(media=InputFile("day2.jpg")),
                     InputMediaPhoto(media="AgACAgIAAxkBAAIBOWZ"),  # the file_id of a photo sent before
@@ -11465,11 +11411,11 @@ class AsyncMethods:
 
     async def send_location(
         self,
+        chat_id: int | str | None,
         latitude: float,
         longitude: float,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -11488,12 +11434,12 @@ class AsyncMethods:
         """Use this method to send a point on the map. On success, the sent Message is returned.
 
         Parameters:
+        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
+          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - latitude: Latitude of the location
         - longitude: Longitude of the location
         - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
           will be sent
-        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
-          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - message_thread_id: Optional. Unique identifier for the target message thread (topic) of a forum; for forum
           supergroups and private chats of bots with forum topic mode enabled only
         - direct_messages_topic_id: Optional. Identifier of the direct messages topic to which the message will be sent;
@@ -11524,7 +11470,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_location(latitude=1.0, longitude=1.0, chat_id=123456789)
+            await bot.send_location(123456789, 1.0, 1.0)
 
         https://core.telegram.org/bots/api#sendlocation
         """
@@ -11552,13 +11498,13 @@ class AsyncMethods:
 
     async def send_venue(
         self,
+        chat_id: int | str | None,
         latitude: float,
         longitude: float,
         title: str,
         address: str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -11577,14 +11523,14 @@ class AsyncMethods:
         """Use this method to send information about a venue. On success, the sent Message is returned.
 
         Parameters:
+        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
+          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - latitude: Latitude of the venue
         - longitude: Longitude of the venue
         - title: Name of the venue
         - address: Address of the venue
         - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
           will be sent
-        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
-          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - message_thread_id: Optional. Unique identifier for the target message thread (topic) of a forum; for forum
           supergroups and private chats of bots with forum topic mode enabled only
         - direct_messages_topic_id: Optional. Identifier of the direct messages topic to which the message will be sent;
@@ -11612,7 +11558,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_venue(latitude=1.0, longitude=1.0, title="example", address="example", chat_id=123456789)
+            await bot.send_venue(123456789, 1.0, 1.0, "example", "example")
 
         https://core.telegram.org/bots/api#sendvenue
         """
@@ -11642,11 +11588,11 @@ class AsyncMethods:
 
     async def send_contact(
         self,
+        chat_id: int | str | None,
         phone_number: str,
         first_name: str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -11663,12 +11609,12 @@ class AsyncMethods:
         """Use this method to send phone contacts. On success, the sent Message is returned.
 
         Parameters:
+        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
+          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - phone_number: Contact's phone number
         - first_name: Contact's first name
         - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
           will be sent
-        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
-          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - message_thread_id: Optional. Unique identifier for the target message thread (topic) of a forum; for forum
           supergroups and private chats of bots with forum topic mode enabled only
         - direct_messages_topic_id: Optional. Identifier of the direct messages topic to which the message will be sent;
@@ -11693,7 +11639,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_contact(phone_number="example", first_name="example", chat_id=123456789)
+            await bot.send_contact(123456789, "example", "example")
 
         https://core.telegram.org/bots/api#sendcontact
         """
@@ -11819,7 +11765,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_poll(chat_id=123456789, question="example", options=[InputPollOption(text="Hello")])
+            await bot.send_poll(123456789, "example", [InputPollOption(text="Hello")])
 
         https://core.telegram.org/bots/api#sendpoll
         """
@@ -11890,9 +11836,7 @@ class AsyncMethods:
         Example::
 
             await bot.send_checklist(
-                business_connection_id="example",
-                chat_id=123456789,
-                checklist=InputChecklist(title="example", tasks=[InputChecklistTask(id=1, text="Hello")]),
+                "example", 123456789, InputChecklist(title="example", tasks=[InputChecklistTask(id=1, text="Hello")])
             )
 
         https://core.telegram.org/bots/api#sendchecklist
@@ -11956,7 +11900,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_dice(chat_id=123456789)
+            await bot.send_dice(123456789)
 
         https://core.telegram.org/bots/api#senddice
         """
@@ -11980,9 +11924,9 @@ class AsyncMethods:
         self,
         chat_id: int,
         draft_id: int,
+        text: str | None = None,
         *,
         message_thread_id: int | None = None,
-        text: str | None = None,
         parse_mode: str | None = None,
         entities: Sequence[MessageEntity] | None = None,
         can_stop: bool | None = None,
@@ -11996,9 +11940,9 @@ class AsyncMethods:
         - chat_id: Unique identifier for the target private chat
         - draft_id: Unique identifier of the message draft; must be non-zero. Changes to drafts with the same identifier
           are animated. Otherwise, the draft is replaced without animation.
-        - message_thread_id: Optional. Unique identifier for the target message thread
         - text: Optional. Text of the message to be sent, 0-4096 characters after entities parsing. Pass an empty text
           to show a “Thinking…” placeholder.
+        - message_thread_id: Optional. Unique identifier for the target message thread
         - parse_mode: Optional. Mode for parsing entities in the message text. See formatting options for more details.
         - entities: Optional. A JSON-serialized list of special entities that appear in message text, which can be
           specified instead of parse_mode
@@ -12010,7 +11954,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_message_draft(chat_id=123456789, draft_id=1)
+            await bot.send_message_draft(123456789, 1)
 
         https://core.telegram.org/bots/api#sendmessagedraft
         """
@@ -12059,7 +12003,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_chat_action(chat_id=123456789, action="typing")
+            await bot.send_chat_action(123456789, "typing")
 
         https://core.telegram.org/bots/api#sendchataction
         """
@@ -12075,8 +12019,8 @@ class AsyncMethods:
         self,
         chat_id: int | str,
         message_id: int,
-        *,
         reaction: Sequence[ReactionType] | None = None,
+        *,
         is_big: bool | None = None,
     ) -> Literal[True]:
         """Use this method to change the chosen reactions on a message. Service messages of some types can't be reacted
@@ -12096,7 +12040,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.set_message_reaction(chat_id=123456789, message_id=42)
+            await bot.set_message_reaction(123456789, 42)
 
         https://core.telegram.org/bots/api#setmessagereaction
         """
@@ -12116,7 +12060,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.get_user_profile_photos(user_id=987654321)
+            await bot.get_user_profile_photos(987654321)
 
         https://core.telegram.org/bots/api#getuserprofilephotos
         """
@@ -12136,7 +12080,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.get_user_profile_audios(user_id=987654321)
+            await bot.get_user_profile_audios(987654321)
 
         https://core.telegram.org/bots/api#getuserprofileaudios
         """
@@ -12161,7 +12105,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.set_user_emoji_status(user_id=987654321)
+            await bot.set_user_emoji_status(987654321)
 
         https://core.telegram.org/bots/api#setuseremojistatus
         """
@@ -12187,7 +12131,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.get_file(file_id="example")
+            await bot.get_file("example")
 
         https://core.telegram.org/bots/api#getfile
         """
@@ -12217,7 +12161,7 @@ class AsyncMethods:
 
             import time
 
-            await bot.ban_chat_member(chat_id=-1001234567890, user_id=987654321, until_date=int(time.time()) + 86400)
+            await bot.ban_chat_member(-1001234567890, 987654321, until_date=int(time.time()) + 86400)
 
         https://core.telegram.org/bots/api#banchatmember
         """
@@ -12241,7 +12185,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.unban_chat_member(chat_id=123456789, user_id=987654321)
+            await bot.unban_chat_member(123456789, 987654321)
 
         https://core.telegram.org/bots/api#unbanchatmember
         """
@@ -12275,7 +12219,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.restrict_chat_member(chat_id=123456789, user_id=987654321, permissions=ChatPermissions())
+            await bot.restrict_chat_member(123456789, 987654321, ChatPermissions())
 
         https://core.telegram.org/bots/api#restrictchatmember
         """
@@ -12353,7 +12297,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.promote_chat_member(chat_id=123456789, user_id=987654321)
+            await bot.promote_chat_member(123456789, 987654321)
 
         https://core.telegram.org/bots/api#promotechatmember
         """
@@ -12394,14 +12338,14 @@ class AsyncMethods:
 
         Example::
 
-            await bot.set_chat_administrator_custom_title(chat_id=123456789, user_id=987654321, custom_title="example")
+            await bot.set_chat_administrator_custom_title(123456789, 987654321, "example")
 
         https://core.telegram.org/bots/api#setchatadministratorcustomtitle
         """
         params = {"chat_id": chat_id, "user_id": user_id, "custom_title": custom_title}
         return await self._call("setChatAdministratorCustomTitle", drop_none(params), Literal[True])
 
-    async def set_chat_member_tag(self, chat_id: int | str, user_id: int, *, tag: str | None = None) -> Literal[True]:
+    async def set_chat_member_tag(self, chat_id: int | str, user_id: int, tag: str | None = None) -> Literal[True]:
         """Use this method to set a tag for a regular member in a group or a supergroup. The bot must be an
         administrator in the chat for this to work and must have the can_manage_tags administrator right. Returns True
         on success.
@@ -12413,7 +12357,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.set_chat_member_tag(chat_id=123456789, user_id=987654321)
+            await bot.set_chat_member_tag(123456789, 987654321)
 
         https://core.telegram.org/bots/api#setchatmembertag
         """
@@ -12432,7 +12376,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.ban_chat_sender_chat(chat_id=123456789, sender_chat_id=1)
+            await bot.ban_chat_sender_chat(123456789, 1)
 
         https://core.telegram.org/bots/api#banchatsenderchat
         """
@@ -12449,7 +12393,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.unban_chat_sender_chat(chat_id=123456789, sender_chat_id=1)
+            await bot.unban_chat_sender_chat(123456789, 1)
 
         https://core.telegram.org/bots/api#unbanchatsenderchat
         """
@@ -12473,7 +12417,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.set_chat_permissions(chat_id=123456789, permissions=ChatPermissions())
+            await bot.set_chat_permissions(123456789, ChatPermissions())
 
         https://core.telegram.org/bots/api#setchatpermissions
         """
@@ -12499,7 +12443,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.export_chat_invite_link(chat_id=123456789)
+            await bot.export_chat_invite_link(123456789)
 
         https://core.telegram.org/bots/api#exportchatinvitelink
         """
@@ -12530,7 +12474,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.create_chat_invite_link(chat_id=123456789)
+            await bot.create_chat_invite_link(123456789)
 
         https://core.telegram.org/bots/api#createchatinvitelink
         """
@@ -12569,7 +12513,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.edit_chat_invite_link(chat_id=123456789, invite_link="example")
+            await bot.edit_chat_invite_link(123456789, "example")
 
         https://core.telegram.org/bots/api#editchatinvitelink
         """
@@ -12601,9 +12545,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.create_chat_subscription_invite_link(
-                chat_id=123456789, subscription_period=1, subscription_price=1
-            )
+            await bot.create_chat_subscription_invite_link(123456789, 1, 1)
 
         https://core.telegram.org/bots/api#createchatsubscriptioninvitelink
         """
@@ -12628,7 +12570,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.edit_chat_subscription_invite_link(chat_id=123456789, invite_link="example")
+            await bot.edit_chat_subscription_invite_link(123456789, "example")
 
         https://core.telegram.org/bots/api#editchatsubscriptioninvitelink
         """
@@ -12646,7 +12588,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.revoke_chat_invite_link(chat_id=123456789, invite_link="example")
+            await bot.revoke_chat_invite_link(123456789, "example")
 
         https://core.telegram.org/bots/api#revokechatinvitelink
         """
@@ -12663,7 +12605,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.approve_chat_join_request(chat_id=123456789, user_id=987654321)
+            await bot.approve_chat_join_request(123456789, 987654321)
 
         https://core.telegram.org/bots/api#approvechatjoinrequest
         """
@@ -12680,7 +12622,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.decline_chat_join_request(chat_id=123456789, user_id=987654321)
+            await bot.decline_chat_join_request(123456789, 987654321)
 
         https://core.telegram.org/bots/api#declinechatjoinrequest
         """
@@ -12699,7 +12641,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.answer_chat_join_request_query(chat_join_request_query_id="4382bfdwdsb323b2d9", result="approve")
+            await bot.answer_chat_join_request_query("4382bfdwdsb323b2d9", "approve")
 
         https://core.telegram.org/bots/api#answerchatjoinrequestquery
         """
@@ -12717,9 +12659,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_chat_join_request_web_app(
-                chat_join_request_query_id="4382bfdwdsb323b2d9", web_app_url="https://example.com"
-            )
+            await bot.send_chat_join_request_web_app("4382bfdwdsb323b2d9", "https://example.com")
 
         https://core.telegram.org/bots/api#sendchatjoinrequestwebapp
         """
@@ -12737,7 +12677,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.set_chat_photo(chat_id=123456789, photo=InputFile(b"example"))
+            await bot.set_chat_photo(123456789, InputFile(b"example"))
 
         https://core.telegram.org/bots/api#setchatphoto
         """
@@ -12754,7 +12694,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.delete_chat_photo(chat_id=123456789)
+            await bot.delete_chat_photo(123456789)
 
         https://core.telegram.org/bots/api#deletechatphoto
         """
@@ -12772,14 +12712,14 @@ class AsyncMethods:
 
         Example::
 
-            await bot.set_chat_title(chat_id=123456789, title="example")
+            await bot.set_chat_title(123456789, "example")
 
         https://core.telegram.org/bots/api#setchattitle
         """
         params = {"chat_id": chat_id, "title": title}
         return await self._call("setChatTitle", drop_none(params), Literal[True])
 
-    async def set_chat_description(self, chat_id: int | str, *, description: str | None = None) -> Literal[True]:
+    async def set_chat_description(self, chat_id: int | str, description: str | None = None) -> Literal[True]:
         """Use this method to change the description of a group, a supergroup or a channel. The bot must be an
         administrator in the chat for this to work and must have the appropriate administrator rights. Returns True on
         success.
@@ -12790,7 +12730,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.set_chat_description(chat_id=123456789)
+            await bot.set_chat_description(123456789)
 
         https://core.telegram.org/bots/api#setchatdescription
         """
@@ -12820,7 +12760,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.pin_chat_message(chat_id=123456789, message_id=42)
+            await bot.pin_chat_message(123456789, 42)
 
         https://core.telegram.org/bots/api#pinchatmessage
         """
@@ -12833,7 +12773,7 @@ class AsyncMethods:
         return await self._call("pinChatMessage", drop_none(params), Literal[True])
 
     async def unpin_chat_message(
-        self, chat_id: int | str, *, business_connection_id: str | None = None, message_id: int | None = None
+        self, chat_id: int | str, message_id: int | None = None, *, business_connection_id: str | None = None
     ) -> Literal[True]:
         """Use this method to remove a message from the list of pinned messages in a chat. In private chats and channel
         direct messages chats, all messages can be unpinned. Conversely, the bot must be an administrator with the
@@ -12842,14 +12782,14 @@ class AsyncMethods:
 
         Parameters:
         - chat_id: Unique identifier for the target chat or username of the target channel in the format @username
-        - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
-          will be unpinned
         - message_id: Optional. Identifier of the message to unpin. Required if business_connection_id is specified. If
           not specified, the most recent pinned message (by sending date) will be unpinned.
+        - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
+          will be unpinned
 
         Example::
 
-            await bot.unpin_chat_message(chat_id=123456789)
+            await bot.unpin_chat_message(123456789)
 
         https://core.telegram.org/bots/api#unpinchatmessage
         """
@@ -12867,7 +12807,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.unpin_all_chat_messages(chat_id=123456789)
+            await bot.unpin_all_chat_messages(123456789)
 
         https://core.telegram.org/bots/api#unpinallchatmessages
         """
@@ -12883,7 +12823,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.leave_chat(chat_id=123456789)
+            await bot.leave_chat(123456789)
 
         https://core.telegram.org/bots/api#leavechat
         """
@@ -12899,7 +12839,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.get_chat(chat_id=123456789)
+            await bot.get_chat(123456789)
 
         https://core.telegram.org/bots/api#getchat
         """
@@ -12917,7 +12857,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.get_chat_administrators(chat_id=123456789)
+            await bot.get_chat_administrators(123456789)
 
         https://core.telegram.org/bots/api#getchatadministrators
         """
@@ -12933,7 +12873,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.get_chat_member_count(chat_id=123456789)
+            await bot.get_chat_member_count(123456789)
 
         https://core.telegram.org/bots/api#getchatmembercount
         """
@@ -12951,9 +12891,9 @@ class AsyncMethods:
 
         Example::
 
-            member = await bot.get_chat_member(chat_id=-1001234567890, user_id=987654321)
+            member = await bot.get_chat_member(-1001234567890, 987654321)
             if member.status in ("creator", "administrator"):
-                await bot.send_message(text="Welcome, admin!", chat_id=-1001234567890)
+                await bot.send_message(-1001234567890, "Welcome, admin!")
 
         https://core.telegram.org/bots/api#getchatmember
         """
@@ -12972,7 +12912,7 @@ class AsyncMethods:
         """
         return await self._call("getChatShareThemeBackdrops", {}, ChatShareThemeBackdrops)
 
-    async def get_user_personal_chat_messages(self, user_id: int, limit: int) -> list[Message]:
+    async def get_user_personal_chat_messages(self, user_id: int, *, limit: int) -> list[Message]:
         """Use this method to get the last messages from the personal chat (i.e., the chat currently added to their
         profile) of a given user. On success, an Array of Message objects is returned.
 
@@ -12982,7 +12922,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.get_user_personal_chat_messages(user_id=987654321, limit=1)
+            await bot.get_user_personal_chat_messages(987654321, limit=1)
 
         https://core.telegram.org/bots/api#getuserpersonalchatmessages
         """
@@ -13000,7 +12940,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.set_chat_sticker_set(chat_id=123456789, sticker_set_name="example")
+            await bot.set_chat_sticker_set(123456789, "example")
 
         https://core.telegram.org/bots/api#setchatstickerset
         """
@@ -13017,7 +12957,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.delete_chat_sticker_set(chat_id=123456789)
+            await bot.delete_chat_sticker_set(123456789)
 
         https://core.telegram.org/bots/api#deletechatstickerset
         """
@@ -13055,7 +12995,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.create_forum_topic(chat_id=123456789, name="example")
+            await bot.create_forum_topic(123456789, "example")
 
         https://core.telegram.org/bots/api#createforumtopic
         """
@@ -13090,7 +13030,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.edit_forum_topic(chat_id=123456789, message_thread_id=1)
+            await bot.edit_forum_topic(123456789, 1)
 
         https://core.telegram.org/bots/api#editforumtopic
         """
@@ -13113,7 +13053,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.close_forum_topic(chat_id=123456789, message_thread_id=1)
+            await bot.close_forum_topic(123456789, 1)
 
         https://core.telegram.org/bots/api#closeforumtopic
         """
@@ -13131,7 +13071,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.reopen_forum_topic(chat_id=123456789, message_thread_id=1)
+            await bot.reopen_forum_topic(123456789, 1)
 
         https://core.telegram.org/bots/api#reopenforumtopic
         """
@@ -13149,7 +13089,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.delete_forum_topic(chat_id=123456789, message_thread_id=1)
+            await bot.delete_forum_topic(123456789, 1)
 
         https://core.telegram.org/bots/api#deleteforumtopic
         """
@@ -13167,7 +13107,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.unpin_all_forum_topic_messages(chat_id=123456789, message_thread_id=1)
+            await bot.unpin_all_forum_topic_messages(123456789, 1)
 
         https://core.telegram.org/bots/api#unpinallforumtopicmessages
         """
@@ -13185,7 +13125,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.edit_general_forum_topic(chat_id=123456789, name="example")
+            await bot.edit_general_forum_topic(123456789, "example")
 
         https://core.telegram.org/bots/api#editgeneralforumtopic
         """
@@ -13201,7 +13141,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.close_general_forum_topic(chat_id=123456789)
+            await bot.close_general_forum_topic(123456789)
 
         https://core.telegram.org/bots/api#closegeneralforumtopic
         """
@@ -13218,7 +13158,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.reopen_general_forum_topic(chat_id=123456789)
+            await bot.reopen_general_forum_topic(123456789)
 
         https://core.telegram.org/bots/api#reopengeneralforumtopic
         """
@@ -13235,7 +13175,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.hide_general_forum_topic(chat_id=123456789)
+            await bot.hide_general_forum_topic(123456789)
 
         https://core.telegram.org/bots/api#hidegeneralforumtopic
         """
@@ -13251,7 +13191,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.unhide_general_forum_topic(chat_id=123456789)
+            await bot.unhide_general_forum_topic(123456789)
 
         https://core.telegram.org/bots/api#unhidegeneralforumtopic
         """
@@ -13268,7 +13208,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.unpin_all_general_forum_topic_messages(chat_id=123456789)
+            await bot.unpin_all_general_forum_topic_messages(123456789)
 
         https://core.telegram.org/bots/api#unpinallgeneralforumtopicmessages
         """
@@ -13278,8 +13218,8 @@ class AsyncMethods:
     async def answer_callback_query(
         self,
         callback_query_id: str,
-        *,
         text: str | None = None,
+        *,
         show_alert: bool | None = None,
         url: str | None = None,
         cache_time: int | None = None,
@@ -13307,7 +13247,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.answer_callback_query(callback_query_id=callback_query.id, text="Added to cart")
+            await bot.answer_callback_query(callback_query.id, "Added to cart")
 
         https://core.telegram.org/bots/api#answercallbackquery
         """
@@ -13320,7 +13260,7 @@ class AsyncMethods:
         }
         return await self._call("answerCallbackQuery", drop_none(params), Literal[True])
 
-    async def answer_widget_query(self, widget_query_id: str, *, data: str | None = None) -> Literal[True]:
+    async def answer_widget_query(self, widget_query_id: str, data: str | None = None) -> Literal[True]:
         """Use this method to send an answer to a query from a widget. The query must be answered within 15 seconds. The
         answer is received only by the widget that sent the query and doesn't change data of the widget; use
         editMessageWidgetData or editSharedWidgetData to change it. On success, True is returned.
@@ -13331,7 +13271,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.answer_widget_query(widget_query_id="4382bfdwdsb323b2d9")
+            await bot.answer_widget_query("4382bfdwdsb323b2d9")
 
         https://core.telegram.org/bots/api#answerwidgetquery
         """
@@ -13348,8 +13288,7 @@ class AsyncMethods:
         Example::
 
             await bot.answer_guest_query(
-                guest_query_id="4382bfdwdsb323b2d9",
-                result=InlineQueryResultCachedAudio(id="example", audio_file_id="example"),
+                "4382bfdwdsb323b2d9", InlineQueryResultCachedAudio(id="example", audio_file_id="example")
             )
 
         https://core.telegram.org/bots/api#answerguestquery
@@ -13367,7 +13306,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.get_user_chat_boosts(chat_id=123456789, user_id=987654321)
+            await bot.get_user_chat_boosts(123456789, 987654321)
 
         https://core.telegram.org/bots/api#getuserchatboosts
         """
@@ -13383,7 +13322,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.get_business_connection(business_connection_id="example")
+            await bot.get_business_connection("example")
 
         https://core.telegram.org/bots/api#getbusinessconnection
         """
@@ -13398,7 +13337,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.get_managed_bot_token(user_id=987654321)
+            await bot.get_managed_bot_token(987654321)
 
         https://core.telegram.org/bots/api#getmanagedbottoken
         """
@@ -13414,7 +13353,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.replace_managed_bot_token(user_id=987654321)
+            await bot.replace_managed_bot_token(987654321)
 
         https://core.telegram.org/bots/api#replacemanagedbottoken
         """
@@ -13429,7 +13368,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.get_managed_bot_access_settings(user_id=987654321)
+            await bot.get_managed_bot_access_settings(987654321)
 
         https://core.telegram.org/bots/api#getmanagedbotaccesssettings
         """
@@ -13450,7 +13389,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.set_managed_bot_access_settings(user_id=987654321, is_access_restricted=True)
+            await bot.set_managed_bot_access_settings(987654321, True)
 
         https://core.telegram.org/bots/api#setmanagedbotaccesssettings
         """
@@ -13555,7 +13494,7 @@ class AsyncMethods:
         Example::
 
             await bot.set_my_commands(
-                commands=[
+                [
                     BotCommand(command="start", description="Start the bot"),
                     BotCommand(command="help", description="What the bot can do"),
                 ],
@@ -13607,7 +13546,7 @@ class AsyncMethods:
         params = {"scope": scope, "language_code": language_code}
         return await self._call("getMyCommands", drop_none(params), list[BotCommand])
 
-    async def set_my_name(self, *, name: str | None = None, language_code: str | None = None) -> Literal[True]:
+    async def set_my_name(self, name: str | None = None, *, language_code: str | None = None) -> Literal[True]:
         """Use this method to change the bot's name. Returns True on success.
 
         Parameters:
@@ -13641,7 +13580,7 @@ class AsyncMethods:
         return await self._call("getMyName", drop_none(params), BotName)
 
     async def set_my_description(
-        self, *, description: str | None = None, language_code: str | None = None
+        self, description: str | None = None, *, language_code: str | None = None
     ) -> Literal[True]:
         """Use this method to change the bot's description, which is shown in the chat with the bot if the chat is
         empty. Returns True on success.
@@ -13678,7 +13617,7 @@ class AsyncMethods:
         return await self._call("getMyDescription", drop_none(params), BotDescription)
 
     async def set_my_short_description(
-        self, *, short_description: str | None = None, language_code: str | None = None
+        self, short_description: str | None = None, *, language_code: str | None = None
     ) -> Literal[True]:
         """Use this method to change the bot's short description, which is shown on the bot's profile page and is sent
         together with the link when users share the bot. Returns True on success.
@@ -13722,7 +13661,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.set_my_profile_photo(photo=InputProfilePhotoStatic(photo="AgACAgIAAxkBAAIBOWZ"))
+            await bot.set_my_profile_photo(InputProfilePhotoStatic(photo="AgACAgIAAxkBAAIBOWZ"))
 
         https://core.telegram.org/bots/api#setmyprofilephoto
         """
@@ -13741,7 +13680,7 @@ class AsyncMethods:
         return await self._call("removeMyProfilePhoto", {}, Literal[True])
 
     async def set_chat_menu_button(
-        self, *, chat_id: int | None = None, menu_button: MenuButton | None = None
+        self, chat_id: int | None = None, menu_button: MenuButton | None = None
     ) -> Literal[True]:
         """Use this method to change the bot's menu button in a private chat, or the default menu button. Returns True
         on success.
@@ -13760,7 +13699,7 @@ class AsyncMethods:
         params = {"chat_id": chat_id, "menu_button": menu_button}
         return await self._call("setChatMenuButton", drop_none(params), Literal[True])
 
-    async def get_chat_menu_button(self, *, chat_id: int | None = None) -> MenuButton:
+    async def get_chat_menu_button(self, chat_id: int | None = None) -> MenuButton:
         """Use this method to get the current value of the bot's menu button in a private chat, or the default menu
         button. Returns MenuButton on success.
 
@@ -13778,7 +13717,7 @@ class AsyncMethods:
         return await self._call("getChatMenuButton", drop_none(params), MenuButton)
 
     async def set_my_default_administrator_rights(
-        self, *, rights: ChatAdministratorRights | None = None, for_channels: bool | None = None
+        self, rights: ChatAdministratorRights | None = None, *, for_channels: bool | None = None
     ) -> Literal[True]:
         """Use this method to change the default administrator rights requested by the bot when it's added as an
         administrator to groups or channels. These rights will be suggested to users, but they are free to modify the
@@ -13831,9 +13770,9 @@ class AsyncMethods:
     async def send_gift(
         self,
         gift_id: str,
-        *,
         user_id: int | None = None,
         chat_id: int | str | None = None,
+        *,
         pay_for_upgrade: bool | None = None,
         text: str | None = None,
         text_parse_mode: str | None = None,
@@ -13860,7 +13799,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_gift(gift_id="example", user_id=987654321)
+            await bot.send_gift("example", 987654321)
 
         https://core.telegram.org/bots/api#sendgift
         """
@@ -13904,7 +13843,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.gift_premium_subscription(user_id=987654321, month_count=1, star_count=1)
+            await bot.gift_premium_subscription(987654321, 1, 1)
 
         https://core.telegram.org/bots/api#giftpremiumsubscription
         """
@@ -13940,7 +13879,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.verify_user(user_id=987654321)
+            await bot.verify_user(987654321)
 
         https://core.telegram.org/bots/api#verifyuser
         """
@@ -13975,7 +13914,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.verify_chat(chat_id=123456789)
+            await bot.verify_chat(123456789)
 
         https://core.telegram.org/bots/api#verifychat
         """
@@ -13996,7 +13935,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.remove_user_verification(user_id=987654321)
+            await bot.remove_user_verification(987654321)
 
         https://core.telegram.org/bots/api#removeuserverification
         """
@@ -14013,7 +13952,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.remove_chat_verification(chat_id=123456789)
+            await bot.remove_chat_verification(123456789)
 
         https://core.telegram.org/bots/api#removechatverification
         """
@@ -14032,7 +13971,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.read_business_message(business_connection_id="example", chat_id=123456789, message_id=42)
+            await bot.read_business_message("example", 123456789, 42)
 
         https://core.telegram.org/bots/api#readbusinessmessage
         """
@@ -14051,7 +13990,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.delete_business_messages(business_connection_id="example", message_ids=[42, 43])
+            await bot.delete_business_messages("example", [42, 43])
 
         https://core.telegram.org/bots/api#deletebusinessmessages
         """
@@ -14071,7 +14010,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.set_business_account_name(business_connection_id="example", first_name="example")
+            await bot.set_business_account_name("example", "example")
 
         https://core.telegram.org/bots/api#setbusinessaccountname
         """
@@ -14079,7 +14018,7 @@ class AsyncMethods:
         return await self._call("setBusinessAccountName", drop_none(params), Literal[True])
 
     async def set_business_account_username(
-        self, business_connection_id: str, *, username: str | None = None
+        self, business_connection_id: str, username: str | None = None
     ) -> Literal[True]:
         """Changes the username of a managed business account. Requires the can_edit_username business bot right.
         Returns True on success.
@@ -14090,14 +14029,14 @@ class AsyncMethods:
 
         Example::
 
-            await bot.set_business_account_username(business_connection_id="example")
+            await bot.set_business_account_username("example")
 
         https://core.telegram.org/bots/api#setbusinessaccountusername
         """
         params = {"business_connection_id": business_connection_id, "username": username}
         return await self._call("setBusinessAccountUsername", drop_none(params), Literal[True])
 
-    async def set_business_account_bio(self, business_connection_id: str, *, bio: str | None = None) -> Literal[True]:
+    async def set_business_account_bio(self, business_connection_id: str, bio: str | None = None) -> Literal[True]:
         """Changes the bio of a managed business account. Requires the can_edit_bio business bot right. Returns True on
         success.
 
@@ -14107,7 +14046,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.set_business_account_bio(business_connection_id="example")
+            await bot.set_business_account_bio("example")
 
         https://core.telegram.org/bots/api#setbusinessaccountbio
         """
@@ -14129,7 +14068,7 @@ class AsyncMethods:
         Example::
 
             await bot.set_business_account_profile_photo(
-                business_connection_id="example", photo=InputProfilePhotoStatic(photo="AgACAgIAAxkBAAIBOWZ")
+                "example", InputProfilePhotoStatic(photo="AgACAgIAAxkBAAIBOWZ")
             )
 
         https://core.telegram.org/bots/api#setbusinessaccountprofilephoto
@@ -14151,7 +14090,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.remove_business_account_profile_photo(business_connection_id="example")
+            await bot.remove_business_account_profile_photo("example")
 
         https://core.telegram.org/bots/api#removebusinessaccountprofilephoto
         """
@@ -14173,9 +14112,9 @@ class AsyncMethods:
         Example::
 
             await bot.set_business_account_gift_settings(
-                business_connection_id="example",
-                show_gift_button=True,
-                accepted_gift_types=AcceptedGiftTypes(
+                "example",
+                True,
+                AcceptedGiftTypes(
                     unlimited_gifts=True,
                     limited_gifts=True,
                     unique_gifts=True,
@@ -14202,7 +14141,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.get_business_account_star_balance(business_connection_id="example")
+            await bot.get_business_account_star_balance("example")
 
         https://core.telegram.org/bots/api#getbusinessaccountstarbalance
         """
@@ -14219,7 +14158,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.transfer_business_account_stars(business_connection_id="example", star_count=1)
+            await bot.transfer_business_account_stars("example", 1)
 
         https://core.telegram.org/bots/api#transferbusinessaccountstars
         """
@@ -14264,7 +14203,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.get_business_account_gifts(business_connection_id="example")
+            await bot.get_business_account_gifts("example")
 
         https://core.telegram.org/bots/api#getbusinessaccountgifts
         """
@@ -14316,7 +14255,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.get_user_gifts(user_id=987654321)
+            await bot.get_user_gifts(987654321)
 
         https://core.telegram.org/bots/api#getusergifts
         """
@@ -14372,7 +14311,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.get_chat_gifts(chat_id=123456789)
+            await bot.get_chat_gifts(123456789)
 
         https://core.telegram.org/bots/api#getchatgifts
         """
@@ -14399,7 +14338,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.get_unique_gift(name="example")
+            await bot.get_unique_gift("example")
 
         https://core.telegram.org/bots/api#getuniquegift
         """
@@ -14416,7 +14355,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.convert_gift_to_stars(business_connection_id="example", owned_gift_id="example")
+            await bot.convert_gift_to_stars("example", "example")
 
         https://core.telegram.org/bots/api#convertgifttostars
         """
@@ -14446,7 +14385,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.upgrade_gift(business_connection_id="example", owned_gift_id="example")
+            await bot.upgrade_gift("example", "example")
 
         https://core.telegram.org/bots/api#upgradegift
         """
@@ -14474,7 +14413,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.transfer_gift(business_connection_id="example", owned_gift_id="example", new_owner_chat_id=1)
+            await bot.transfer_gift("example", "example", 1)
 
         https://core.telegram.org/bots/api#transfergift
         """
@@ -14497,7 +14436,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.delete_business_account_gift(business_connection_id="example", owned_gift_id="example")
+            await bot.delete_business_account_gift("example", "example")
 
         https://core.telegram.org/bots/api#deletebusinessaccountgift
         """
@@ -14536,11 +14475,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.post_story(
-                business_connection_id="example",
-                content=InputStoryContentPhoto(photo="AgACAgIAAxkBAAIBOWZ"),
-                active_period=1,
-            )
+            await bot.post_story("example", InputStoryContentPhoto(photo="AgACAgIAAxkBAAIBOWZ"), 1)
 
         https://core.telegram.org/bots/api#poststory
         """
@@ -14583,9 +14518,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.repost_story(
-                business_connection_id="example", from_chat_id=123456789, from_story_id=1, active_period=1
-            )
+            await bot.repost_story("example", 123456789, 1, 1)
 
         https://core.telegram.org/bots/api#repoststory
         """
@@ -14625,11 +14558,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.edit_story(
-                business_connection_id="example",
-                story_id=1,
-                content=InputStoryContentPhoto(photo="AgACAgIAAxkBAAIBOWZ"),
-            )
+            await bot.edit_story("example", 1, InputStoryContentPhoto(photo="AgACAgIAAxkBAAIBOWZ"))
 
         https://core.telegram.org/bots/api#editstory
         """
@@ -14654,7 +14583,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.delete_story(business_connection_id="example", story_id=1)
+            await bot.delete_story("example", 1)
 
         https://core.telegram.org/bots/api#deletestory
         """
@@ -14672,8 +14601,7 @@ class AsyncMethods:
         Example::
 
             await bot.answer_web_app_query(
-                web_app_query_id="4382bfdwdsb323b2d9",
-                result=InlineQueryResultCachedAudio(id="example", audio_file_id="example"),
+                "4382bfdwdsb323b2d9", InlineQueryResultCachedAudio(id="example", audio_file_id="example")
             )
 
         https://core.telegram.org/bots/api#answerwebappquery
@@ -14704,7 +14632,7 @@ class AsyncMethods:
         Example::
 
             await bot.save_prepared_inline_message(
-                user_id=987654321, result=InlineQueryResultCachedAudio(id="example", audio_file_id="example")
+                987654321, InlineQueryResultCachedAudio(id="example", audio_file_id="example")
             )
 
         https://core.telegram.org/bots/api#savepreparedinlinemessage
@@ -14730,7 +14658,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.save_prepared_keyboard_button(user_id=987654321, button=KeyboardButton(text="Hello"))
+            await bot.save_prepared_keyboard_button(987654321, KeyboardButton(text="Hello"))
 
         https://core.telegram.org/bots/api#savepreparedkeyboardbutton
         """
@@ -14739,12 +14667,12 @@ class AsyncMethods:
 
     async def edit_message_text(
         self,
-        *,
-        business_connection_id: str | None = None,
+        text: str | None = None,
         chat_id: int | str | None = None,
         message_id: int | None = None,
+        *,
+        business_connection_id: str | None = None,
         inline_message_id: str | None = None,
-        text: str | None = None,
         parse_mode: str | None = None,
         entities: Sequence[MessageEntity] | None = None,
         link_preview_options: LinkPreviewOptions | None = None,
@@ -14757,15 +14685,15 @@ class AsyncMethods:
         sent.
 
         Parameters:
-        - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
-          to be edited was sent
+        - text: Optional. New text of the message, 1-4096 characters after entity parsing; required if rich_message
+          isn't specified
         - chat_id: Optional. Required if inline_message_id is not specified. Unique identifier for the target chat or
           username of the target bot, supergroup, or channel in the format @username.
         - message_id: Optional. Required if inline_message_id is not specified. Identifier of the message to edit.
+        - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
+          to be edited was sent
         - inline_message_id: Optional. Required if chat_id and message_id are not specified. Identifier of the inline
           message.
-        - text: Optional. New text of the message, 1-4096 characters after entity parsing; required if rich_message
-          isn't specified
         - parse_mode: Optional. Mode for parsing entities in the message text. See formatting options for more details.
         - entities: Optional. A JSON-serialized list of special entities that appear in message text, which can be
           specified instead of parse_mode
@@ -14776,10 +14704,8 @@ class AsyncMethods:
 
         Example::
 
-            sent = await bot.send_message(text="Processing your order...", chat_id=123456789)
-            await bot.edit_message_text(
-                chat_id=123456789, message_id=sent.message_id, text="Order <b>#1042</b> is confirmed", parse_mode="HTML"
-            )
+            sent = await bot.send_message(123456789, "Processing your order...")
+            await bot.edit_message_text("Order <b>#1042</b> confirmed", 123456789, sent.message_id, parse_mode="HTML")
 
         https://core.telegram.org/bots/api#editmessagetext
         """
@@ -14799,12 +14725,12 @@ class AsyncMethods:
 
     async def edit_message_caption(
         self,
-        *,
-        business_connection_id: str | None = None,
+        caption: str | None = None,
         chat_id: int | str | None = None,
         message_id: int | None = None,
+        *,
+        business_connection_id: str | None = None,
         inline_message_id: str | None = None,
-        caption: str | None = None,
         parse_mode: str | None = None,
         caption_entities: Sequence[MessageEntity] | None = None,
         show_caption_above_media: bool | None = None,
@@ -14815,14 +14741,14 @@ class AsyncMethods:
         bot and do not contain an inline keyboard can only be edited within 48 hours from the time they were sent.
 
         Parameters:
-        - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
-          to be edited was sent
+        - caption: Optional. New caption of the message, 0-1024 characters after entities parsing
         - chat_id: Optional. Required if inline_message_id is not specified. Unique identifier for the target chat or
           username of the target bot, supergroup, or channel in the format @username.
         - message_id: Optional. Required if inline_message_id is not specified. Identifier of the message to edit.
+        - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
+          to be edited was sent
         - inline_message_id: Optional. Required if chat_id and message_id are not specified. Identifier of the inline
           message.
-        - caption: Optional. New caption of the message, 0-1024 characters after entities parsing
         - parse_mode: Optional. Mode for parsing entities in the message caption. See formatting options for more
           details.
         - caption_entities: Optional. A JSON-serialized list of special entities that appear in the caption, which can
@@ -14853,10 +14779,10 @@ class AsyncMethods:
     async def edit_message_media(
         self,
         media: InputMedia,
-        *,
-        business_connection_id: str | None = None,
         chat_id: int | str | None = None,
         message_id: int | None = None,
+        *,
+        business_connection_id: str | None = None,
         inline_message_id: str | None = None,
         reply_markup: InlineKeyboardMarkup | None = None,
     ) -> Message | Literal[True]:
@@ -14870,20 +14796,18 @@ class AsyncMethods:
 
         Parameters:
         - media: A JSON-serialized object for the new media content of the message
-        - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
-          to be edited was sent
         - chat_id: Optional. Required if inline_message_id is not specified. Unique identifier for the target chat or
           username of the target bot, supergroup, or channel in the format @username.
         - message_id: Optional. Required if inline_message_id is not specified. Identifier of the message to edit.
+        - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
+          to be edited was sent
         - inline_message_id: Optional. Required if chat_id and message_id are not specified. Identifier of the inline
           message.
         - reply_markup: Optional. A JSON-serialized object for a new inline keyboard
 
         Example::
 
-            await bot.edit_message_media(
-                media=InputMediaAnimation(media="AgACAgIAAxkBAAIBOWZ"), chat_id=123456789, message_id=42
-            )
+            await bot.edit_message_media(InputMediaAnimation(media="AgACAgIAAxkBAAIBOWZ"), 123456789, 42)
 
         https://core.telegram.org/bots/api#editmessagemedia
         """
@@ -14901,10 +14825,10 @@ class AsyncMethods:
         self,
         latitude: float,
         longitude: float,
-        *,
-        business_connection_id: str | None = None,
         chat_id: int | str | None = None,
         message_id: int | None = None,
+        *,
+        business_connection_id: str | None = None,
         inline_message_id: str | None = None,
         live_period: int | None = None,
         horizontal_accuracy: float | None = None,
@@ -14919,11 +14843,11 @@ class AsyncMethods:
         Parameters:
         - latitude: Latitude of new location
         - longitude: Longitude of new location
-        - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
-          to be edited was sent
         - chat_id: Optional. Required if inline_message_id is not specified. Unique identifier for the target chat or
           username of the target bot, supergroup, or channel in the format @username.
         - message_id: Optional. Required if inline_message_id is not specified. Identifier of the message to edit.
+        - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
+          to be edited was sent
         - inline_message_id: Optional. Required if chat_id and message_id are not specified. Identifier of the inline
           message.
         - live_period: Optional. New period in seconds during which the location can be updated, starting from the
@@ -14938,7 +14862,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.edit_message_live_location(latitude=1.0, longitude=1.0, chat_id=123456789, message_id=42)
+            await bot.edit_message_live_location(1.0, 1.0, 123456789, 42)
 
         https://core.telegram.org/bots/api#editmessagelivelocation
         """
@@ -14959,10 +14883,10 @@ class AsyncMethods:
 
     async def stop_message_live_location(
         self,
-        *,
-        business_connection_id: str | None = None,
         chat_id: int | str | None = None,
         message_id: int | None = None,
+        *,
+        business_connection_id: str | None = None,
         inline_message_id: str | None = None,
         reply_markup: InlineKeyboardMarkup | None = None,
     ) -> Message | Literal[True]:
@@ -14970,19 +14894,19 @@ class AsyncMethods:
         message is not an inline message, the edited Message is returned; otherwise, True is returned.
 
         Parameters:
-        - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
-          to be edited was sent
         - chat_id: Optional. Required if inline_message_id is not specified. Unique identifier for the target chat or
           username of the target bot, supergroup, or channel in the format @username.
         - message_id: Optional. Required if inline_message_id is not specified. Identifier of the message with live
           location to stop.
+        - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
+          to be edited was sent
         - inline_message_id: Optional. Required if chat_id and message_id are not specified. Identifier of the inline
           message.
         - reply_markup: Optional. A JSON-serialized object for a new inline keyboard
 
         Example::
 
-            await bot.stop_message_live_location(chat_id=123456789, message_id=42)
+            await bot.stop_message_live_location(123456789, 42)
 
         https://core.telegram.org/bots/api#stopmessagelivelocation
         """
@@ -15018,10 +14942,10 @@ class AsyncMethods:
         Example::
 
             await bot.edit_message_checklist(
-                business_connection_id="example",
-                chat_id=123456789,
-                message_id=42,
-                checklist=InputChecklist(title="example", tasks=[InputChecklistTask(id=1, text="Hello")]),
+                "example",
+                123456789,
+                42,
+                InputChecklist(title="example", tasks=[InputChecklistTask(id=1, text="Hello")]),
             )
 
         https://core.telegram.org/bots/api#editmessagechecklist
@@ -15037,9 +14961,9 @@ class AsyncMethods:
 
     async def edit_message_widget_data(
         self,
-        *,
         chat_id: int | str | None = None,
         message_id: int | None = None,
+        *,
         inline_message_id: str | None = None,
         public_data: str | None = None,
         chat_data: str | None = None,
@@ -15061,7 +14985,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.edit_message_widget_data(chat_id=123456789, message_id=42)
+            await bot.edit_message_widget_data(123456789, 42)
 
         https://core.telegram.org/bots/api#editmessagewidgetdata
         """
@@ -15088,7 +15012,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.edit_shared_widget_data(widget_id="example", public_data="example")
+            await bot.edit_shared_widget_data("example", "example")
 
         https://core.telegram.org/bots/api#editsharedwidgetdata
         """
@@ -15097,12 +15021,12 @@ class AsyncMethods:
 
     async def edit_message_reply_markup(
         self,
-        *,
-        business_connection_id: str | None = None,
+        reply_markup: InlineKeyboardMarkup | None = None,
         chat_id: int | str | None = None,
         message_id: int | None = None,
+        *,
+        business_connection_id: str | None = None,
         inline_message_id: str | None = None,
-        reply_markup: InlineKeyboardMarkup | None = None,
     ) -> Message | Literal[True]:
         """Use this method to edit only the reply markup of messages. On success, if the edited message is not an inline
         message, the edited Message is returned; otherwise, True is returned. Note that business messages that were not
@@ -15110,14 +15034,14 @@ class AsyncMethods:
         sent.
 
         Parameters:
-        - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
-          to be edited was sent
+        - reply_markup: Optional. A JSON-serialized object for an inline keyboard
         - chat_id: Optional. Required if inline_message_id is not specified. Unique identifier for the target chat or
           username of the target bot, supergroup, or channel in the format @username.
         - message_id: Optional. Required if inline_message_id is not specified. Identifier of the message to edit.
+        - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
+          to be edited was sent
         - inline_message_id: Optional. Required if chat_id and message_id are not specified. Identifier of the inline
           message.
-        - reply_markup: Optional. A JSON-serialized object for an inline keyboard
 
         Example::
 
@@ -15154,7 +15078,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.stop_poll(chat_id=123456789, message_id=42)
+            await bot.stop_poll(123456789, 42)
 
         https://core.telegram.org/bots/api#stoppoll
         """
@@ -15171,8 +15095,8 @@ class AsyncMethods:
         chat_id: int | str,
         receiver_user_id: int,
         ephemeral_message_id: int,
-        *,
         text: str | None = None,
+        *,
         parse_mode: str | None = None,
         entities: Sequence[MessageEntity] | None = None,
         rich_message: InputRichMessage | None = None,
@@ -15197,9 +15121,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.edit_ephemeral_message_text(
-                chat_id=123456789, receiver_user_id=1, ephemeral_message_id=1, text="Hello"
-            )
+            await bot.edit_ephemeral_message_text(123456789, 1, 1, "Hello")
 
         https://core.telegram.org/bots/api#editephemeralmessagetext
         """
@@ -15237,12 +15159,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.edit_ephemeral_message_media(
-                chat_id=123456789,
-                receiver_user_id=1,
-                ephemeral_message_id=1,
-                media=InputMediaAnimation(media="AgACAgIAAxkBAAIBOWZ"),
-            )
+            await bot.edit_ephemeral_message_media(123456789, 1, 1, InputMediaAnimation(media="AgACAgIAAxkBAAIBOWZ"))
 
         https://core.telegram.org/bots/api#editephemeralmessagemedia
         """
@@ -15260,8 +15177,8 @@ class AsyncMethods:
         chat_id: int | str,
         receiver_user_id: int,
         ephemeral_message_id: int,
-        *,
         caption: str | None = None,
+        *,
         parse_mode: str | None = None,
         caption_entities: Sequence[MessageEntity] | None = None,
         show_caption_above_media: bool | None = None,
@@ -15285,7 +15202,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.edit_ephemeral_message_caption(chat_id=123456789, receiver_user_id=1, ephemeral_message_id=1)
+            await bot.edit_ephemeral_message_caption(123456789, 1, 1)
 
         https://core.telegram.org/bots/api#editephemeralmessagecaption
         """
@@ -15306,7 +15223,6 @@ class AsyncMethods:
         chat_id: int | str,
         receiver_user_id: int,
         ephemeral_message_id: int,
-        *,
         reply_markup: InlineKeyboardMarkup | None = None,
     ) -> Literal[True]:
         """Use this method to edit only the reply markup of an ephemeral message. Note that it is not guaranteed that
@@ -15320,7 +15236,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.edit_ephemeral_message_reply_markup(chat_id=123456789, receiver_user_id=1, ephemeral_message_id=1)
+            await bot.edit_ephemeral_message_reply_markup(123456789, 1, 1)
 
         https://core.telegram.org/bots/api#editephemeralmessagereplymarkup
         """
@@ -15347,7 +15263,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.approve_suggested_post(chat_id=123456789, message_id=42)
+            await bot.approve_suggested_post(123456789, 42)
 
         https://core.telegram.org/bots/api#approvesuggestedpost
         """
@@ -15367,7 +15283,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.decline_suggested_post(chat_id=123456789, message_id=42)
+            await bot.decline_suggested_post(123456789, 42)
 
         https://core.telegram.org/bots/api#declinesuggestedpost
         """
@@ -15396,8 +15312,8 @@ class AsyncMethods:
 
         Example::
 
-            sent = await bot.send_message(text="Uploading...", chat_id=123456789)
-            await bot.delete_message(chat_id=123456789, message_id=sent.message_id)
+            sent = await bot.send_message(123456789, "Uploading...")
+            await bot.delete_message(123456789, sent.message_id)
 
         https://core.telegram.org/bots/api#deletemessage
         """
@@ -15416,7 +15332,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.delete_messages(chat_id=123456789, message_ids=[42, 43])
+            await bot.delete_messages(123456789, [42, 43])
 
         https://core.telegram.org/bots/api#deletemessages
         """
@@ -15436,7 +15352,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.delete_ephemeral_message(chat_id=123456789, receiver_user_id=1, ephemeral_message_id=1)
+            await bot.delete_ephemeral_message(123456789, 1, 1)
 
         https://core.telegram.org/bots/api#deleteephemeralmessage
         """
@@ -15448,7 +15364,7 @@ class AsyncMethods:
         return await self._call("deleteEphemeralMessage", drop_none(params), Literal[True])
 
     async def delete_message_reaction(
-        self, chat_id: int | str, message_id: int, *, user_id: int | None = None, actor_chat_id: int | None = None
+        self, chat_id: int | str, message_id: int, user_id: int | None = None, *, actor_chat_id: int | None = None
     ) -> Literal[True]:
         """Use this method to remove a reaction from a message in a group or a supergroup chat. The bot must have the
         'can_delete_messages' administrator right in the chat. Returns True on success.
@@ -15462,7 +15378,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.delete_message_reaction(chat_id=123456789, message_id=42)
+            await bot.delete_message_reaction(123456789, 42)
 
         https://core.telegram.org/bots/api#deletemessagereaction
         """
@@ -15470,7 +15386,7 @@ class AsyncMethods:
         return await self._call("deleteMessageReaction", drop_none(params), Literal[True])
 
     async def delete_all_message_reactions(
-        self, chat_id: int | str, *, user_id: int | None = None, actor_chat_id: int | None = None
+        self, chat_id: int | str, user_id: int | None = None, *, actor_chat_id: int | None = None
     ) -> Literal[True]:
         """Use this method to remove up to 10000 recent reactions in a group or a supergroup chat added by a given user
         or chat. The bot must have the 'can_delete_messages' administrator right in the chat. Returns True on success.
@@ -15484,7 +15400,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.delete_all_message_reactions(chat_id=123456789)
+            await bot.delete_all_message_reactions(123456789)
 
         https://core.telegram.org/bots/api#deleteallmessagereactions
         """
@@ -15493,10 +15409,10 @@ class AsyncMethods:
 
     async def send_sticker(
         self,
+        chat_id: int | str | None,
         sticker: InputFile | str,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -15513,14 +15429,14 @@ class AsyncMethods:
         returned.
 
         Parameters:
+        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
+          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - sticker: Sticker to send. Pass a file_id as String to send a file that exists on the Telegram servers
           (recommended), pass an HTTP URL as a String for Telegram to get a .WEBP sticker from the Internet, or upload a
           new .WEBP, .TGS, or .WEBM sticker using multipart/form-data. More information on Sending Files ». Video and
           animated stickers can't be sent via an HTTP URL.
         - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
           will be sent
-        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
-          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - message_thread_id: Optional. Unique identifier for the target message thread (topic) of a forum; for forum
           supergroups and private chats of bots with forum topic mode enabled only
         - direct_messages_topic_id: Optional. Identifier of the direct messages topic to which the message will be sent;
@@ -15544,7 +15460,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_sticker(sticker="AgACAgIAAxkBAAIBOWZ", chat_id=123456789)
+            await bot.send_sticker(123456789, "AgACAgIAAxkBAAIBOWZ")
 
         https://core.telegram.org/bots/api#sendsticker
         """
@@ -15574,7 +15490,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.get_sticker_set(name="example")
+            await bot.get_sticker_set("example")
 
         https://core.telegram.org/bots/api#getstickerset
         """
@@ -15591,7 +15507,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.get_custom_emoji_stickers(custom_emoji_ids=["example"])
+            await bot.get_custom_emoji_stickers(["example"])
 
         https://core.telegram.org/bots/api#getcustomemojistickers
         """
@@ -15612,7 +15528,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.upload_sticker_file(user_id=987654321, sticker=InputFile(b"example"), sticker_format="static")
+            await bot.upload_sticker_file(987654321, InputFile(b"example"), "static")
 
         https://core.telegram.org/bots/api#uploadstickerfile
         """
@@ -15648,10 +15564,10 @@ class AsyncMethods:
         Example::
 
             await bot.create_new_sticker_set(
-                user_id=987654321,
-                name="example",
-                title="example",
-                stickers=[InputSticker(sticker="AgACAgIAAxkBAAIBOWZ", format="static", emoji_list=["example"])],
+                987654321,
+                "example",
+                "example",
+                [InputSticker(sticker="AgACAgIAAxkBAAIBOWZ", format="static", emoji_list=["example"])],
             )
 
         https://core.telegram.org/bots/api#createnewstickerset
@@ -15679,9 +15595,9 @@ class AsyncMethods:
         Example::
 
             await bot.add_sticker_to_set(
-                user_id=987654321,
-                name="example",
-                sticker=InputSticker(sticker="AgACAgIAAxkBAAIBOWZ", format="static", emoji_list=["example"]),
+                987654321,
+                "example",
+                InputSticker(sticker="AgACAgIAAxkBAAIBOWZ", format="static", emoji_list=["example"]),
             )
 
         https://core.telegram.org/bots/api#addstickertoset
@@ -15699,7 +15615,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.set_sticker_position_in_set(sticker="example", position=1)
+            await bot.set_sticker_position_in_set("example", 1)
 
         https://core.telegram.org/bots/api#setstickerpositioninset
         """
@@ -15714,7 +15630,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.delete_sticker_from_set(sticker="example")
+            await bot.delete_sticker_from_set("example")
 
         https://core.telegram.org/bots/api#deletestickerfromset
         """
@@ -15737,10 +15653,10 @@ class AsyncMethods:
         Example::
 
             await bot.replace_sticker_in_set(
-                user_id=987654321,
-                name="example",
-                old_sticker="example",
-                sticker=InputSticker(sticker="AgACAgIAAxkBAAIBOWZ", format="static", emoji_list=["example"]),
+                987654321,
+                "example",
+                "example",
+                InputSticker(sticker="AgACAgIAAxkBAAIBOWZ", format="static", emoji_list=["example"]),
             )
 
         https://core.telegram.org/bots/api#replacestickerinset
@@ -15758,14 +15674,14 @@ class AsyncMethods:
 
         Example::
 
-            await bot.set_sticker_emoji_list(sticker="example", emoji_list=["example"])
+            await bot.set_sticker_emoji_list("example", ["example"])
 
         https://core.telegram.org/bots/api#setstickeremojilist
         """
         params = {"sticker": sticker, "emoji_list": emoji_list}
         return await self._call("setStickerEmojiList", drop_none(params), Literal[True])
 
-    async def set_sticker_keywords(self, sticker: str, *, keywords: list[str] | None = None) -> Literal[True]:
+    async def set_sticker_keywords(self, sticker: str, keywords: list[str] | None = None) -> Literal[True]:
         """Use this method to change search keywords assigned to a regular or custom emoji sticker. The sticker must
         belong to a sticker set created by the bot. Returns True on success.
 
@@ -15776,16 +15692,14 @@ class AsyncMethods:
 
         Example::
 
-            await bot.set_sticker_keywords(sticker="example")
+            await bot.set_sticker_keywords("example")
 
         https://core.telegram.org/bots/api#setstickerkeywords
         """
         params = {"sticker": sticker, "keywords": keywords}
         return await self._call("setStickerKeywords", drop_none(params), Literal[True])
 
-    async def set_sticker_mask_position(
-        self, sticker: str, *, mask_position: MaskPosition | None = None
-    ) -> Literal[True]:
+    async def set_sticker_mask_position(self, sticker: str, mask_position: MaskPosition | None = None) -> Literal[True]:
         """Use this method to change the mask position of a mask sticker. The sticker must belong to a sticker set that
         was created by the bot. Returns True on success.
 
@@ -15796,7 +15710,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.set_sticker_mask_position(sticker="example")
+            await bot.set_sticker_mask_position("example")
 
         https://core.telegram.org/bots/api#setstickermaskposition
         """
@@ -15812,7 +15726,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.set_sticker_set_title(name="example", title="example")
+            await bot.set_sticker_set_title("example", "example")
 
         https://core.telegram.org/bots/api#setstickersettitle
         """
@@ -15820,7 +15734,7 @@ class AsyncMethods:
         return await self._call("setStickerSetTitle", drop_none(params), Literal[True])
 
     async def set_sticker_set_thumbnail(
-        self, name: str, user_id: int, format: SetStickerSetThumbnailFormat, *, thumbnail: InputFile | str | None = None
+        self, name: str, user_id: int, format: SetStickerSetThumbnailFormat, thumbnail: InputFile | str | None = None
     ) -> Literal[True]:
         """Use this method to set the thumbnail of a regular or mask sticker set. The format of the thumbnail file must
         match the format of the stickers in the set. Returns True on success.
@@ -15842,7 +15756,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.set_sticker_set_thumbnail(name="example", user_id=987654321, format="static")
+            await bot.set_sticker_set_thumbnail("example", 987654321, "static")
 
         https://core.telegram.org/bots/api#setstickersetthumbnail
         """
@@ -15850,7 +15764,7 @@ class AsyncMethods:
         return await self._call("setStickerSetThumbnail", drop_none(params), Literal[True])
 
     async def set_custom_emoji_sticker_set_thumbnail(
-        self, name: str, *, custom_emoji_id: str | None = None
+        self, name: str, custom_emoji_id: str | None = None
     ) -> Literal[True]:
         """Use this method to set the thumbnail of a custom emoji sticker set. Returns True on success.
 
@@ -15861,7 +15775,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.set_custom_emoji_sticker_set_thumbnail(name="example")
+            await bot.set_custom_emoji_sticker_set_thumbnail("example")
 
         https://core.telegram.org/bots/api#setcustomemojistickersetthumbnail
         """
@@ -15876,7 +15790,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.delete_sticker_set(name="example")
+            await bot.delete_sticker_set("example")
 
         https://core.telegram.org/bots/api#deletestickerset
         """
@@ -15885,10 +15799,10 @@ class AsyncMethods:
 
     async def send_rich_message(
         self,
+        chat_id: int | str | None,
         rich_message: InputRichMessage,
         *,
         business_connection_id: str | None = None,
-        chat_id: int | str | None = None,
         message_thread_id: int | None = None,
         direct_messages_topic_id: int | None = None,
         ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -15904,12 +15818,12 @@ class AsyncMethods:
         must have the right to send the media to the chat. On success, the sent Message is returned.
 
         Parameters:
+        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
+          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - rich_message: The message to be sent
         - business_connection_id: Optional. Unique identifier of the business connection on behalf of which the message
           will be sent. The bot can send rich messages on behalf of a business account only if the corresponding user
           can send rich messages.
-        - chat_id: Optional. Unique identifier for the target chat or username of the target bot, supergroup, or channel
-          in the format @username; required unless the message is sent as an ephemeral reply to a callback query
         - message_thread_id: Optional. Unique identifier for the target message thread (topic) of a forum; for forum
           supergroups and private chats of bots with forum topic mode enabled only
         - direct_messages_topic_id: Optional. Identifier of the direct messages topic to which the message will be sent;
@@ -15932,7 +15846,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_rich_message(rich_message=InputRichMessage(), chat_id=123456789)
+            await bot.send_rich_message(123456789, InputRichMessage())
 
         https://core.telegram.org/bots/api#sendrichmessage
         """
@@ -15982,7 +15896,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_rich_message_draft(chat_id=123456789, draft_id=1, rich_message=InputRichMessage())
+            await bot.send_rich_message_draft(123456789, 1, InputRichMessage())
 
         https://core.telegram.org/bots/api#sendrichmessagedraft
         """
@@ -16024,8 +15938,7 @@ class AsyncMethods:
         Example::
 
             await bot.answer_inline_query(
-                inline_query_id="4382bfdwdsb323b2d9",
-                results=[InlineQueryResultCachedAudio(id="example", audio_file_id="example")],
+                "4382bfdwdsb323b2d9", [InlineQueryResultCachedAudio(id="example", audio_file_id="example")]
             )
 
         https://core.telegram.org/bots/api#answerinlinequery
@@ -16143,12 +16056,7 @@ class AsyncMethods:
         Example::
 
             await bot.send_invoice(
-                chat_id=123456789,
-                title="example",
-                description="example",
-                payload="example",
-                currency="XTR",
-                prices=[LabeledPrice(label="example", amount=1)],
+                123456789, "example", "example", "example", "XTR", [LabeledPrice(label="example", amount=1)]
             )
 
         https://core.telegram.org/bots/api#sendinvoice
@@ -16266,11 +16174,7 @@ class AsyncMethods:
         Example::
 
             await bot.create_invoice_link(
-                title="example",
-                description="example",
-                payload="example",
-                currency="XTR",
-                prices=[LabeledPrice(label="example", amount=1)],
+                "example", "example", "example", "XTR", [LabeledPrice(label="example", amount=1)]
             )
 
         https://core.telegram.org/bots/api#createinvoicelink
@@ -16325,8 +16229,8 @@ class AsyncMethods:
         Example::
 
             await bot.answer_shipping_query(
-                shipping_query_id="4382bfdwdsb323b2d9",
-                ok=True,
+                "4382bfdwdsb323b2d9",
+                True,
                 shipping_options=[
                     ShippingOption(id="example", title="example", prices=[LabeledPrice(label="example", amount=1)])
                 ],
@@ -16361,7 +16265,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.answer_pre_checkout_query(pre_checkout_query_id="4382bfdwdsb323b2d9", ok=True)
+            await bot.answer_pre_checkout_query("4382bfdwdsb323b2d9", True)
 
         https://core.telegram.org/bots/api#answerprecheckoutquery
         """
@@ -16407,7 +16311,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.refund_star_payment(user_id=987654321, telegram_payment_charge_id="example")
+            await bot.refund_star_payment(987654321, "example")
 
         https://core.telegram.org/bots/api#refundstarpayment
         """
@@ -16429,9 +16333,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.edit_user_star_subscription(
-                user_id=987654321, telegram_payment_charge_id="example", is_canceled=True
-            )
+            await bot.edit_user_star_subscription(987654321, "example", True)
 
         https://core.telegram.org/bots/api#edituserstarsubscription
         """
@@ -16458,8 +16360,8 @@ class AsyncMethods:
         Example::
 
             await bot.set_passport_data_errors(
-                user_id=987654321,
-                errors=[
+                987654321,
+                [
                     PassportElementErrorDataField(
                         type="personal_details", field_name="example", data_hash="example", message="example"
                     )
@@ -16509,7 +16411,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_game(chat_id=123456789, game_short_name="example")
+            await bot.send_game(123456789, "example")
 
         https://core.telegram.org/bots/api#sendgame
         """
@@ -16531,11 +16433,11 @@ class AsyncMethods:
         self,
         user_id: int,
         score: int,
+        chat_id: int | None = None,
+        message_id: int | None = None,
         *,
         force: bool | None = None,
         disable_edit_message: bool | None = None,
-        chat_id: int | None = None,
-        message_id: int | None = None,
         inline_message_id: str | None = None,
     ) -> Message | Literal[True]:
         """Use this method to set the score of the specified user in a game message. On success, if the message is not
@@ -16545,18 +16447,18 @@ class AsyncMethods:
         Parameters:
         - user_id: User identifier
         - score: New score, must be non-negative
+        - chat_id: Optional. Required if inline_message_id is not specified. Unique identifier for the target chat.
+        - message_id: Optional. Required if inline_message_id is not specified. Identifier of the sent message.
         - force: Optional. Pass True if the high score is allowed to decrease. This can be useful when fixing mistakes
           or banning cheaters.
         - disable_edit_message: Optional. Pass True if the game message should not be automatically edited to include
           the current scoreboard
-        - chat_id: Optional. Required if inline_message_id is not specified. Unique identifier for the target chat.
-        - message_id: Optional. Required if inline_message_id is not specified. Identifier of the sent message.
         - inline_message_id: Optional. Required if chat_id and message_id are not specified. Identifier of the inline
           message.
 
         Example::
 
-            await bot.set_game_score(user_id=987654321, score=1, chat_id=123456789, message_id=42)
+            await bot.set_game_score(987654321, 1, 123456789, 42)
 
         https://core.telegram.org/bots/api#setgamescore
         """
@@ -16574,9 +16476,9 @@ class AsyncMethods:
     async def get_game_high_scores(
         self,
         user_id: int,
-        *,
         chat_id: int | None = None,
         message_id: int | None = None,
+        *,
         inline_message_id: str | None = None,
     ) -> list[GameHighScore]:
         """Use this method to get data for high score tables. Will return the score of the specified user and several of
@@ -16595,7 +16497,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.get_game_high_scores(user_id=987654321, chat_id=123456789, message_id=42)
+            await bot.get_game_high_scores(987654321, 123456789, 42)
 
         https://core.telegram.org/bots/api#getgamehighscores
         """
@@ -16723,7 +16625,7 @@ class AsyncMethods:
             from tgforge.utils import keyboards
 
             days = keyboards.reply_keyboard(["Today", "Tomorrow"], columns=2, resize_keyboard=True)
-            await bot.reply_to(message, text="When should we deliver?", reply_markup=days)
+            await bot.reply_to(message, "When should we deliver?", reply_markup=days)
 
         Calls :meth:`send_message` (sendMessage): https://core.telegram.org/bots/api#sendmessage
         """
@@ -16873,7 +16775,7 @@ class AsyncMethods:
             from tgforge.utils import html
 
             name = message.from_user.first_name if message.from_user else "there"  # html.bold() escapes it
-            await bot.answer_to(message, text=f"Hello, {html.bold(name)}!", parse_mode="HTML")
+            await bot.answer_to(message, f"Hello, {html.bold(name)}!", parse_mode="HTML")
 
         Calls :meth:`send_message` (sendMessage): https://core.telegram.org/bots/api#sendmessage
         """
@@ -16907,8 +16809,8 @@ class AsyncMethods:
         self,
         message: Message | InaccessibleMessage,
         /,
-        *,
         text: str | None = None,
+        *,
         parse_mode: str | None = None,
         entities: Sequence[MessageEntity] | None = None,
         link_preview_options: LinkPreviewOptions | None = None,
@@ -16957,9 +16859,9 @@ class AsyncMethods:
 
             from tgforge.utils import keyboards
 
-            sent = await bot.reply_to(message, text="Searching flights...")
+            sent = await bot.reply_to(message, "Searching flights...")
             markup = keyboards.inline_keyboard([keyboards.button("Book", data="book:LH123")])
-            await bot.edit_text(sent, text="Found <b>3</b> flights", parse_mode="HTML", reply_markup=markup)
+            await bot.edit_text(sent, "Found <b>3</b> flights", parse_mode="HTML", reply_markup=markup)
 
         Calls :meth:`edit_message_text` (editMessageText): https://core.telegram.org/bots/api#editmessagetext
         """
@@ -16975,10 +16877,10 @@ class AsyncMethods:
             business_connection_id = message.business_connection_id
         try:
             return await self.edit_message_text(
+                text=text,
                 business_connection_id=business_connection_id,
                 chat_id=message.chat.id,
                 message_id=message.message_id,
-                text=text,
                 parse_mode=parse_mode,
                 entities=entities,
                 link_preview_options=link_preview_options,
@@ -17017,8 +16919,8 @@ class AsyncMethods:
         self,
         message: Message | InaccessibleMessage,
         /,
-        *,
         caption: str | None = None,
+        *,
         parse_mode: str | None = None,
         caption_entities: Sequence[MessageEntity] | None = None,
         show_caption_above_media: bool | None = None,
@@ -17057,10 +16959,10 @@ class AsyncMethods:
             business_connection_id = message.business_connection_id
         try:
             return await self.edit_message_caption(
+                caption=caption,
                 business_connection_id=business_connection_id,
                 chat_id=message.chat.id,
                 message_id=message.message_id,
-                caption=caption,
                 parse_mode=parse_mode,
                 caption_entities=caption_entities,
                 show_caption_above_media=show_caption_above_media,
@@ -17097,7 +16999,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.edit_media(message, media=InputMediaAnimation(media="AgACAgIAAxkBAAIBOWZ"))
+            await bot.edit_media(message, InputMediaAnimation(media="AgACAgIAAxkBAAIBOWZ"))
 
         Calls :meth:`edit_message_media` (editMessageMedia): https://core.telegram.org/bots/api#editmessagemedia
         """
@@ -17118,7 +17020,7 @@ class AsyncMethods:
             return message if isinstance(message, Message) else True
 
     async def edit_reply_markup(
-        self, message: Message | InaccessibleMessage, /, *, reply_markup: InlineKeyboardMarkup | None = None
+        self, message: Message | InaccessibleMessage, /, reply_markup: InlineKeyboardMarkup | None = None
     ) -> Message | Literal[True]:
         """Edit the inline keyboard of a message.
 
@@ -17147,10 +17049,10 @@ class AsyncMethods:
             business_connection_id = message.business_connection_id
         try:
             return await self.edit_message_reply_markup(
+                reply_markup=reply_markup,
                 business_connection_id=business_connection_id,
                 chat_id=message.chat.id,
                 message_id=message.message_id,
-                reply_markup=reply_markup,
             )
         except MessageNotModified:
             if not self._safe_edits:
@@ -17167,7 +17069,7 @@ class AsyncMethods:
         Example::
 
             await bot.delete(message)
-            await bot.answer_to(message, text="Deleted: never send a password in a chat.")
+            await bot.answer_to(message, "Deleted: never send a password in a chat.")
 
         Calls :meth:`delete_message` (deleteMessage): https://core.telegram.org/bots/api#deletemessage
         """
@@ -17177,8 +17079,8 @@ class AsyncMethods:
         self,
         callback_query: CallbackQuery,
         /,
-        *,
         text: str | None = None,
+        *,
         show_alert: bool | None = None,
         url: str | None = None,
         cache_time: int | None = None,
@@ -17202,13 +17104,13 @@ class AsyncMethods:
 
         Example::
 
-            await bot.answer_callback(callback_query, text="Sorry, this offer has expired", show_alert=True)
+            await bot.answer_callback(callback_query, "Sorry, this offer has expired", show_alert=True)
 
         Calls :meth:`answer_callback_query` (answerCallbackQuery):
         https://core.telegram.org/bots/api#answercallbackquery
         """
         return await self.answer_callback_query(
-            callback_query_id=callback_query.id, text=text, show_alert=show_alert, url=url, cache_time=cache_time
+            text=text, callback_query_id=callback_query.id, show_alert=show_alert, url=url, cache_time=cache_time
         )
 
     async def answer_inline(
@@ -17245,13 +17147,13 @@ class AsyncMethods:
                 title=f"Tea for {inline_query.query!r}",
                 input_message_content=InputTextMessageContent(message_text="Try <b>green tea</b>", parse_mode="HTML"),
             )
-            await bot.answer_inline(inline_query, results=[article], cache_time=60, is_personal=True)
+            await bot.answer_inline(inline_query, [article], cache_time=60, is_personal=True)
 
         Calls :meth:`answer_inline_query` (answerInlineQuery): https://core.telegram.org/bots/api#answerinlinequery
         """
         return await self.answer_inline_query(
-            inline_query_id=inline_query.id,
             results=results,
+            inline_query_id=inline_query.id,
             cache_time=cache_time,
             is_personal=is_personal,
             next_offset=next_offset,
@@ -17284,7 +17186,7 @@ class AsyncMethods:
 
             await bot.answer_shipping(
                 shipping_query,
-                ok=True,
+                True,
                 shipping_options=[
                     ShippingOption(id="example", title="example", prices=[LabeledPrice(label="example", amount=1)])
                 ],
@@ -17294,7 +17196,7 @@ class AsyncMethods:
         https://core.telegram.org/bots/api#answershippingquery
         """
         return await self.answer_shipping_query(
-            shipping_query_id=shipping_query.id, ok=ok, shipping_options=shipping_options, error_message=error_message
+            ok=ok, shipping_query_id=shipping_query.id, shipping_options=shipping_options, error_message=error_message
         )
 
     async def answer_pre_checkout(
@@ -17315,17 +17217,17 @@ class AsyncMethods:
 
         Example::
 
-            await bot.answer_pre_checkout(pre_checkout_query, ok=True)
+            await bot.answer_pre_checkout(pre_checkout_query, True)
 
         Calls :meth:`answer_pre_checkout_query` (answerPreCheckoutQuery):
         https://core.telegram.org/bots/api#answerprecheckoutquery
         """
         return await self.answer_pre_checkout_query(
-            pre_checkout_query_id=pre_checkout_query.id, ok=ok, error_message=error_message
+            ok=ok, pre_checkout_query_id=pre_checkout_query.id, error_message=error_message
         )
 
     async def answer_widget(
-        self, widget_query: WidgetQuery | SharedWidgetQuery, /, *, data: str | None = None
+        self, widget_query: WidgetQuery | SharedWidgetQuery, /, data: str | None = None
     ) -> Literal[True]:
         """Answer a query from a widget or a shared widget (optionally with data for the widget).
 
@@ -17341,7 +17243,7 @@ class AsyncMethods:
 
         Calls :meth:`answer_widget_query` (answerWidgetQuery): https://core.telegram.org/bots/api#answerwidgetquery
         """
-        return await self.answer_widget_query(widget_query_id=widget_query.id, data=data)
+        return await self.answer_widget_query(data=data, widget_query_id=widget_query.id)
 
     async def forward(
         self,
@@ -17380,7 +17282,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.forward(message, chat_id=-1001234567890)  # to the support group, with "Forwarded from"
+            await bot.forward(message, -1001234567890)  # to the support group, with "Forwarded from"
 
         Calls :meth:`forward_message` (forwardMessage): https://core.telegram.org/bots/api#forwardmessage
         """
@@ -17455,8 +17357,8 @@ class AsyncMethods:
 
         Example::
 
-            copied = await bot.copy(message, chat_id=-1001234567890)  # no "Forwarded from"; returns only the new id
-            await bot.answer_to(message, text=f"Posted to the channel as message {copied.message_id}")
+            copied = await bot.copy(message, -1001234567890)  # no "Forwarded from"; returns only the new id
+            await bot.answer_to(message, f"Posted to the channel as message {copied.message_id}")
 
         Calls :meth:`copy_message` (copyMessage): https://core.telegram.org/bots/api#copymessage
         """
@@ -17535,8 +17437,8 @@ class AsyncMethods:
         self,
         message: Message | InaccessibleMessage,
         /,
-        *,
         reaction: Sequence[ReactionType] | None = None,
+        *,
         is_big: bool | None = None,
     ) -> Literal[True]:
         """Set (or, with no reaction, remove) the bot's reaction on a message.
@@ -17559,5 +17461,5 @@ class AsyncMethods:
         Calls :meth:`set_message_reaction` (setMessageReaction): https://core.telegram.org/bots/api#setmessagereaction
         """
         return await self.set_message_reaction(
-            chat_id=message.chat.id, message_id=message.message_id, reaction=reaction, is_big=is_big
+            reaction=reaction, chat_id=message.chat.id, message_id=message.message_id, is_big=is_big
         )

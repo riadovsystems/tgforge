@@ -16,7 +16,7 @@ def takes_bot(bot: Bot) -> None: ...
 async def mock_bots(message: Message) -> None:
     bot = MockBot(parse_mode="HTML")
     takes_bot(bot)  # a MockBot is a Bot
-    assert_type(bot.send_message("Hi", chat_id=1), Message)
+    assert_type(bot.send_message(1, "Hi"), Message)
     assert_type(bot.calls, list[Call])
     assert_type(bot.calls[-1].method, str)
     assert_type(bot.calls[-1].params, dict[str, Any])
@@ -31,7 +31,7 @@ async def mock_bots(message: Message) -> None:
 
     async_bot = AsyncMockBot()
     async_base: AsyncBot = async_bot
-    assert_type(await async_base.send_message("Hi", chat_id=1), Message)
+    assert_type(await async_base.send_message(1, "Hi"), Message)
     assert_type(async_bot.calls, list[Call])
     assert_type(async_bot.set_answer("get_me", None), None)
 

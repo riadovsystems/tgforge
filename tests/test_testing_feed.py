@@ -137,7 +137,7 @@ def test_a_callback_query_on_a_message_the_bot_sent(bot: MockBot | AsyncMockBot)
         return bot.answer_callback(query, text="Done")
 
     bot.on_callback_query()(of_kind(bot, handler))
-    shown = run(bot, lambda b: b.send_message("Confirm?", chat_id=-1001234567890))
+    shown = run(bot, lambda b: b.send_message(-1001234567890, "Confirm?"))
     run(bot, lambda b: b.feed_callback_query("yes", message=shown, user_id=9))
     run(bot, lambda b: b.feed_callback_query("no", message=shown, user_id=9))
     assert [query.id for query in seen] == ["1", "2"]

@@ -12,9 +12,15 @@ Fetches the Bot API docs page (:mod:`codegen.fetch_docs`, the one network call) 
   ``### Bot API changes`` block, and the body file holds a title line, the same block and a placeholder for the
   checks (filled by ``scripts/update_pr.py``).
 
-``outcome``, ``version`` and ``codegen`` (``success`` / ``failure``, or ``skipped`` when nothing was regenerated) are
-appended to ``$GITHUB_OUTPUT`` when it is set, else printed. A failed fetch (network) prints ``error: ...`` and exits 1,
-so the scheduled run fails; the three outcomes exit 0. The DEC-012 reference fixture is never touched.
+On ``changed`` the positional part of every method (DEC-161) is compared between the committed and the new spec, with
+the ``positional`` overrides of ``spec/overrides.yaml``: a method of both whose list of positional parameters differs
+would silently rebind positional calls, so ``positional`` is ``failure`` and the body names each such method with its
+old and new list (the maintainer pins the old list with an override in the update PR, ``docs/dev/UPDATING.md``).
+
+``outcome``, ``version``, ``codegen`` (``success`` / ``failure``, or ``skipped`` when nothing was regenerated) and
+``positional`` (likewise) are appended to ``$GITHUB_OUTPUT`` when it is set, else printed. A failed fetch (network)
+prints ``error: ...`` and exits 1, so the scheduled run fails; the three outcomes exit 0. The DEC-012 reference
+fixture is never touched.
 """
 
 from __future__ import annotations
@@ -31,8 +37,11 @@ from typing import Literal
 
 from codegen import fetch_docs
 from codegen.changelog import add_unreleased, spec_diff
+from codegen.generator import python_name, rule_positional
+from codegen.overrides import Overrides
+from codegen.overrides import load as overrides_load
 from codegen.parser import DocsParseError, render_spec
-from codegen.spec import decode
+from codegen.spec import Spec, decode
 
 __all__ = [
     "BODY_CHECKS",
@@ -42,14 +51,17 @@ __all__ = [
     "body_text",
     "change_count",
     "main",
+    "positional_changes",
     "update",
 ]
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = Path("spec") / "bot_api.json"
+OVERRIDES = Path("spec") / "overrides.yaml"
 FIXTURE = Path("tests") / "fixtures" / "bot_api.html"
 CHANGELOG = Path("CHANGELOG.md")
 CHANGES_HEADING = "### Bot API changes"
+POSITIONAL_HEADING = "### Positional order changed"
 BODY_CHECKS = "<!-- checks -->"
 """The line of the body that ``scripts/update_pr.py`` replaces with the result of each check."""
 
@@ -59,12 +71,32 @@ Outcome = Literal["changed", "unchanged", "parser-failed"]
 @dataclass(frozen=True)
 class Result:
     """What :func:`update` did: the outcome, the Bot API version (the new one, else the committed one), the codegen
-    result and the text for the body file."""
+    result, the text for the body file and the positional check (DEC-161)."""
 
     outcome: Outcome
     version: str
     codegen: Literal["success", "failure", "skipped"]
     body: str
+    positional: Literal["success", "failure", "skipped"] = "skipped"
+
+
+def _positional(spec: Spec, overrides: Overrides) -> dict[str, tuple[str, ...]]:
+    # Not codegen.generator.positional_parts: its checks of the overrides are codegen's to report, not this one's.
+    return {
+        method.name: tuple(overrides.positional.get(method.name, rule_positional(method))) for method in spec.methods
+    }
+
+
+def positional_changes(old: Spec, new: Spec, overrides: Overrides) -> str:
+    """The methods of both specs whose positional parameters (DEC-161) differ, one ``- `` line each with the old and
+    the new call; ``""`` when none does."""
+    before, after = _positional(old, overrides), _positional(new, overrides)
+    lines: list[str] = []
+    for name, names in after.items():
+        if name in before and before[name] != names:
+            call = python_name(name)
+            lines.append(f"- `{name}`: `{call}({', '.join(before[name])})` → `{call}({', '.join(names)})`")
+    return "\n".join(lines)
 
 
 def change_count(diff: str) -> int:
@@ -78,11 +110,18 @@ def change_count(diff: str) -> int:
     return count
 
 
-def body_text(version: str, block: str) -> str:
-    """The PR body: ``Bot API X.Y: <n> changes``, the changelog block byte for byte, then the checks placeholder."""
+def body_text(version: str, block: str, positional: str = "") -> str:
+    """The PR body: ``Bot API X.Y: <n> changes``, the changelog block byte for byte, the methods whose positional
+    parameters changed (if any), then the checks placeholder."""
     count = change_count(block)
     title = f"Bot API {version}: {count} change{'' if count == 1 else 's'}"
-    return f"{title}\n\n{block}\n### Checks\n\n{BODY_CHECKS}\n"
+    moved = ""
+    if positional:
+        moved = (
+            f"{POSITIONAL_HEADING}\n\nPositional calls of these methods would bind to other parameters; pin the old "
+            f"list with an override under `positional:` of spec/overrides.yaml (DEC-161):\n\n{positional}\n\n"
+        )
+    return f"{title}\n\n{block}\n{moved}### Checks\n\n{BODY_CHECKS}\n"
 
 
 def update(root: Path, html: bytes, regenerate: Callable[[], int]) -> Result:
@@ -100,12 +139,14 @@ def update(root: Path, html: bytes, regenerate: Callable[[], int]) -> Result:
         return Result("unchanged", old.version, "skipped", "")
     new = decode(data)
     block = f"{CHANGES_HEADING}\n\n{spec_diff(old, new)}"
+    moved = positional_changes(old, new, overrides_load(root / OVERRIDES))
     (root / FIXTURE).write_bytes(html)
     spec_path.write_bytes(data)
     codegen = "success" if regenerate() == 0 else "failure"
     changelog = root / CHANGELOG
     changelog.write_bytes(add_unreleased(changelog.read_bytes().decode(), block).encode())
-    return Result("changed", new.version, codegen, body_text(new.version, block))
+    positional = "failure" if moved else "success"
+    return Result("changed", new.version, codegen, body_text(new.version, block, moved), positional)
 
 
 def _run_codegen() -> int:
@@ -115,7 +156,10 @@ def _run_codegen() -> int:
 
 
 def _write_outputs(result: Result) -> None:
-    lines = f"outcome={result.outcome}\nversion={result.version}\ncodegen={result.codegen}\n"
+    lines = (
+        f"outcome={result.outcome}\nversion={result.version}\ncodegen={result.codegen}\n"
+        f"positional={result.positional}\n"
+    )
     target = os.environ.get("GITHUB_OUTPUT")
     if target:
         with Path(target).open("a", encoding="utf-8", newline="\n") as file:

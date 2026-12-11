@@ -193,7 +193,7 @@ def notify(bot: Bot, chat_id: int, text: str) -> bool:
     For many chats at once, use bot.broadcast(...) (see "Long texts, mass sends, albums, throttling").
     """
     try:
-        bot.send_message(text, chat_id=chat_id)
+        bot.send_message(chat_id, text)
     except (BotBlocked, ChatNotFound):
         return False  # drop this subscriber
     return True
@@ -304,7 +304,7 @@ def from_staff(message: Message) -> bool:
 
 
 def send_announcement(bot: Bot, text: str) -> None:
-    report = bot.broadcast(SUBSCRIBERS, lambda chat_id: bot.send_message(text, chat_id=chat_id))
+    report = bot.broadcast(SUBSCRIBERS, lambda chat_id: bot.send_message(chat_id, text))
     log.info("announcement: %d sent, %d blocked, %d failed", len(report.sent), len(report.blocked), len(report.failed))
 
 
@@ -383,7 +383,7 @@ from tgforge import AsyncBot
 
 async def build_report(bot: AsyncBot, chat_id: int) -> None:
     await asyncio.sleep(0)  # the slow part, awaited
-    await bot.send_message("Report: 3 orders today", chat_id=chat_id)
+    await bot.send_message(chat_id, "Report: 3 orders today")
 
 
 def register_reports(bot: AsyncBot) -> None:
@@ -585,9 +585,9 @@ from tgforge.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 with Bot(TOKEN) as bot:
     keyboard = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="Track", url="https://example.com")]])
-    bot.send_message("Your order is ready", chat_id=CHAT_ID, reply_markup=keyboard)
+    bot.send_message(CHAT_ID, "Your order is ready", reply_markup=keyboard)
     try:
-        bot.send_photo(InputFile("receipt.png"), chat_id=CHAT_ID, caption="Receipt")
+        bot.send_photo(CHAT_ID, InputFile("receipt.png"), caption="Receipt")
     except BotBlocked:
         pass  # the user blocked the bot
 ```
@@ -601,7 +601,7 @@ from tgforge import AsyncBot
 async def main() -> None:
     async with AsyncBot(TOKEN) as bot:
         me = await bot.get_me()
-        await bot.send_message(f"Hi, I am {me.first_name}", chat_id=CHAT_ID)
+        await bot.send_message(CHAT_ID, f"Hi, I am {me.first_name}")
 
 
 asyncio.run(main())
@@ -1043,8 +1043,8 @@ call as plain text, and a call with `entities=` gets no default `parse_mode`.
 
 ```python
 store_bot = Bot(TOKEN, parse_mode="HTML", link_preview=False, disable_notification=True, rate_limit=True)
-store_bot.send_message("<b>Tea</b> is back in stock: https://example.com/tea", chat_id=CHAT_ID)
-store_bot.send_message("Write <b> for bold", chat_id=CHAT_ID, parse_mode="")  # this one is plain text
+store_bot.send_message(CHAT_ID, "<b>Tea</b> is back in stock: https://example.com/tea")
+store_bot.send_message(CHAT_ID, "Write <b> for bold", parse_mode="")  # this one is plain text
 ```
 
 A `429 Too Many Requests` answer means Telegram did not process the request, so the bot sends it again after exactly
@@ -1111,7 +1111,7 @@ from tgforge.utils import html
 
 customer = "Taras <the tea lover>"
 receipt = html.join([html.bold("Order #17"), " for ", customer, "\n", html.link("Track it", "https://example.com/17")])
-bot.send_message(receipt, chat_id=CHAT_ID, parse_mode="HTML")
+bot.send_message(CHAT_ID, receipt, parse_mode="HTML")
 ```
 
 ### Long texts
@@ -1207,7 +1207,7 @@ PHOTOS.mkdir(exist_ok=True)
 def save_photos(chat_id: int, photos: list[PhotoSize]) -> None:
     for photo in photos:
         bot.download(photo, save_to=PHOTOS / f"{photo.file_unique_id}.jpg")
-    bot.send_message(f"Saved {len(photos)} photos", chat_id=chat_id)
+    bot.send_message(chat_id, f"Saved {len(photos)} photos")
 ```
 
 ### Background work
@@ -1272,7 +1272,7 @@ as `sent`, with a warning. From a handler, start it with `bot.run_in_background(
 
 ```python
 def send_news(chat_id: int) -> None:
-    bot.send_message("Tea is 10% off today", chat_id=chat_id)
+    bot.send_message(chat_id, "Tea is 10% off today")
 
 
 subscribers = [384719265, 528193746, 610245873]  # from your database
@@ -1310,7 +1310,7 @@ async def evening_news() -> None:
 
         async def send(chat_id: int) -> None:
             text = html.join([html.bold("Evening news"), "\nTea is 10% off. ", html.link("Tell a friend", link)])
-            await news_bot.send_message(text, chat_id=chat_id)
+            await news_bot.send_message(chat_id, text)
 
         task = news_bot.run_in_background(news_bot.broadcast, subscribers, send)  # returns at once
         news = await task
@@ -1552,10 +1552,10 @@ Bot API method sendMessage; awaited on AsyncBot. Use this method to send text me
 
 ```python
 bot.send_message(
+    chat_id: int | str | None,
     text: str,
     *,
     business_connection_id: str | None = None,
-    chat_id: int | str | None = None,
     message_thread_id: int | None = None,
     direct_messages_topic_id: int | None = None,
     ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -1661,10 +1661,10 @@ Bot API method sendPhoto; awaited on AsyncBot. Use this method to send photos.
 
 ```python
 bot.send_photo(
+    chat_id: int | str | None,
     photo: InputFile | str,
     *,
     business_connection_id: str | None = None,
-    chat_id: int | str | None = None,
     message_thread_id: int | None = None,
     direct_messages_topic_id: int | None = None,
     ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -1690,11 +1690,11 @@ Bot API method sendLivePhoto; awaited on AsyncBot. Use this method to send live 
 
 ```python
 bot.send_live_photo(
+    chat_id: int | str | None,
     live_photo: InputFile | str,
     photo: InputFile | str,
     *,
     business_connection_id: str | None = None,
-    chat_id: int | str | None = None,
     message_thread_id: int | None = None,
     direct_messages_topic_id: int | None = None,
     ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -1720,10 +1720,10 @@ Bot API method sendAudio; awaited on AsyncBot. Use this method to send audio fil
 
 ```python
 bot.send_audio(
+    chat_id: int | str | None,
     audio: InputFile | str,
     *,
     business_connection_id: str | None = None,
-    chat_id: int | str | None = None,
     message_thread_id: int | None = None,
     direct_messages_topic_id: int | None = None,
     ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -1751,10 +1751,10 @@ Bot API method sendDocument; awaited on AsyncBot. Use this method to send genera
 
 ```python
 bot.send_document(
+    chat_id: int | str | None,
     document: InputFile | str,
     *,
     business_connection_id: str | None = None,
-    chat_id: int | str | None = None,
     message_thread_id: int | None = None,
     direct_messages_topic_id: int | None = None,
     ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -1780,10 +1780,10 @@ Bot API method sendVideo; awaited on AsyncBot. Use this method to send video fil
 
 ```python
 bot.send_video(
+    chat_id: int | str | None,
     video: InputFile | str,
     *,
     business_connection_id: str | None = None,
-    chat_id: int | str | None = None,
     message_thread_id: int | None = None,
     direct_messages_topic_id: int | None = None,
     ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -1816,10 +1816,10 @@ Bot API method sendAnimation; awaited on AsyncBot. Use this method to send anima
 
 ```python
 bot.send_animation(
+    chat_id: int | str | None,
     animation: InputFile | str,
     *,
     business_connection_id: str | None = None,
-    chat_id: int | str | None = None,
     message_thread_id: int | None = None,
     direct_messages_topic_id: int | None = None,
     ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -1849,10 +1849,10 @@ Bot API method sendVoice; awaited on AsyncBot. Use this method to send audio fil
 
 ```python
 bot.send_voice(
+    chat_id: int | str | None,
     voice: InputFile | str,
     *,
     business_connection_id: str | None = None,
-    chat_id: int | str | None = None,
     message_thread_id: int | None = None,
     direct_messages_topic_id: int | None = None,
     ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -1877,10 +1877,10 @@ Bot API method sendVideoNote; awaited on AsyncBot. Use this method to send a rou
 
 ```python
 bot.send_video_note(
+    chat_id: int | str | None,
     video_note: InputFile | str,
     *,
     business_connection_id: str | None = None,
-    chat_id: int | str | None = None,
     message_thread_id: int | None = None,
     direct_messages_topic_id: int | None = None,
     ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -2006,11 +2006,11 @@ Bot API method sendLocation; awaited on AsyncBot. Use this method to send a poin
 
 ```python
 bot.send_location(
+    chat_id: int | str | None,
     latitude: float,
     longitude: float,
     *,
     business_connection_id: str | None = None,
-    chat_id: int | str | None = None,
     message_thread_id: int | None = None,
     direct_messages_topic_id: int | None = None,
     ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -2034,13 +2034,13 @@ Bot API method sendVenue; awaited on AsyncBot. Use this method to send informati
 
 ```python
 bot.send_venue(
+    chat_id: int | str | None,
     latitude: float,
     longitude: float,
     title: str,
     address: str,
     *,
     business_connection_id: str | None = None,
-    chat_id: int | str | None = None,
     message_thread_id: int | None = None,
     direct_messages_topic_id: int | None = None,
     ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -2064,11 +2064,11 @@ Bot API method sendContact; awaited on AsyncBot. Use this method to send phone c
 
 ```python
 bot.send_contact(
+    chat_id: int | str | None,
     phone_number: str,
     first_name: str,
     *,
     business_connection_id: str | None = None,
-    chat_id: int | str | None = None,
     message_thread_id: int | None = None,
     direct_messages_topic_id: int | None = None,
     ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -2176,9 +2176,9 @@ Bot API method sendMessageDraft; awaited on AsyncBot. Use this method to stream 
 bot.send_message_draft(
     chat_id: int,
     draft_id: int,
+    text: str | None = None,
     *,
     message_thread_id: int | None = None,
-    text: str | None = None,
     parse_mode: str | None = None,
     entities: Sequence[MessageEntity] | None = None,
     can_stop: bool | None = None,
@@ -2208,8 +2208,8 @@ Bot API method setMessageReaction; awaited on AsyncBot. Use this method to chang
 bot.set_message_reaction(
     chat_id: int | str,
     message_id: int,
-    *,
     reaction: Sequence[ReactionType] | None = None,
+    *,
     is_big: bool | None = None,
 ) -> Literal[True]
 ```
@@ -2331,7 +2331,7 @@ bot.set_chat_administrator_custom_title(chat_id: int | str, user_id: int, custom
 Bot API method setChatMemberTag; awaited on AsyncBot. Use this method to set a tag for a regular member in a group or a supergroup.
 
 ```python
-bot.set_chat_member_tag(chat_id: int | str, user_id: int, *, tag: str | None = None) -> Literal[True]
+bot.set_chat_member_tag(chat_id: int | str, user_id: int, tag: str | None = None) -> Literal[True]
 ```
 
 ### `ban_chat_sender_chat`
@@ -2501,7 +2501,7 @@ bot.set_chat_title(chat_id: int | str, title: str) -> Literal[True]
 Bot API method setChatDescription; awaited on AsyncBot. Use this method to change the description of a group, a supergroup or a channel.
 
 ```python
-bot.set_chat_description(chat_id: int | str, *, description: str | None = None) -> Literal[True]
+bot.set_chat_description(chat_id: int | str, description: str | None = None) -> Literal[True]
 ```
 
 ### `pin_chat_message`
@@ -2525,9 +2525,9 @@ Bot API method unpinChatMessage; awaited on AsyncBot. Use this method to remove 
 ```python
 bot.unpin_chat_message(
     chat_id: int | str,
+    message_id: int | None = None,
     *,
     business_connection_id: str | None = None,
-    message_id: int | None = None,
 ) -> Literal[True]
 ```
 
@@ -2592,7 +2592,7 @@ bot.get_chat_share_theme_backdrops() -> ChatShareThemeBackdrops
 Bot API method getUserPersonalChatMessages; awaited on AsyncBot. Use this method to get the last messages from the personal chat (i.e., the chat currently added to their profile) of a given user.
 
 ```python
-bot.get_user_personal_chat_messages(user_id: int, limit: int) -> list[Message]
+bot.get_user_personal_chat_messages(user_id: int, *, limit: int) -> list[Message]
 ```
 
 ### `set_chat_sticker_set`
@@ -2734,8 +2734,8 @@ Bot API method answerCallbackQuery; awaited on AsyncBot. Use this method to send
 ```python
 bot.answer_callback_query(
     callback_query_id: str,
-    *,
     text: str | None = None,
+    *,
     show_alert: bool | None = None,
     url: str | None = None,
     cache_time: int | None = None,
@@ -2747,7 +2747,7 @@ bot.answer_callback_query(
 Bot API method answerWidgetQuery; awaited on AsyncBot. Use this method to send an answer to a query from a widget.
 
 ```python
-bot.answer_widget_query(widget_query_id: str, *, data: str | None = None) -> Literal[True]
+bot.answer_widget_query(widget_query_id: str, data: str | None = None) -> Literal[True]
 ```
 
 ### `answer_guest_query`
@@ -2870,7 +2870,7 @@ bot.get_my_commands(*, scope: BotCommandScope | None = None, language_code: str 
 Bot API method setMyName; awaited on AsyncBot. Use this method to change the bot's name.
 
 ```python
-bot.set_my_name(*, name: str | None = None, language_code: str | None = None) -> Literal[True]
+bot.set_my_name(name: str | None = None, *, language_code: str | None = None) -> Literal[True]
 ```
 
 ### `get_my_name`
@@ -2886,7 +2886,7 @@ bot.get_my_name(*, language_code: str | None = None) -> BotName
 Bot API method setMyDescription; awaited on AsyncBot. Use this method to change the bot's description, which is shown in the chat with the bot if the chat is empty.
 
 ```python
-bot.set_my_description(*, description: str | None = None, language_code: str | None = None) -> Literal[True]
+bot.set_my_description(description: str | None = None, *, language_code: str | None = None) -> Literal[True]
 ```
 
 ### `get_my_description`
@@ -2902,7 +2902,7 @@ bot.get_my_description(*, language_code: str | None = None) -> BotDescription
 Bot API method setMyShortDescription; awaited on AsyncBot. Use this method to change the bot's short description, which is shown on the bot's profile page and is sent together with the link when users share the bot.
 
 ```python
-bot.set_my_short_description(*, short_description: str | None = None, language_code: str | None = None) -> Literal[True]
+bot.set_my_short_description(short_description: str | None = None, *, language_code: str | None = None) -> Literal[True]
 ```
 
 ### `get_my_short_description`
@@ -2934,7 +2934,7 @@ bot.remove_my_profile_photo() -> Literal[True]
 Bot API method setChatMenuButton; awaited on AsyncBot. Use this method to change the bot's menu button in a private chat, or the default menu button.
 
 ```python
-bot.set_chat_menu_button(*, chat_id: int | None = None, menu_button: MenuButton | None = None) -> Literal[True]
+bot.set_chat_menu_button(chat_id: int | None = None, menu_button: MenuButton | None = None) -> Literal[True]
 ```
 
 ### `get_chat_menu_button`
@@ -2942,7 +2942,7 @@ bot.set_chat_menu_button(*, chat_id: int | None = None, menu_button: MenuButton 
 Bot API method getChatMenuButton; awaited on AsyncBot. Use this method to get the current value of the bot's menu button in a private chat, or the default menu button.
 
 ```python
-bot.get_chat_menu_button(*, chat_id: int | None = None) -> MenuButton
+bot.get_chat_menu_button(chat_id: int | None = None) -> MenuButton
 ```
 
 ### `set_my_default_administrator_rights`
@@ -2951,8 +2951,8 @@ Bot API method setMyDefaultAdministratorRights; awaited on AsyncBot. Use this me
 
 ```python
 bot.set_my_default_administrator_rights(
-    *,
     rights: ChatAdministratorRights | None = None,
+    *,
     for_channels: bool | None = None,
 ) -> Literal[True]
 ```
@@ -2980,9 +2980,9 @@ Bot API method sendGift; awaited on AsyncBot. Sends a gift to the given user or 
 ```python
 bot.send_gift(
     gift_id: str,
-    *,
     user_id: int | None = None,
     chat_id: int | str | None = None,
+    *,
     pay_for_upgrade: bool | None = None,
     text: str | None = None,
     text_parse_mode: str | None = None,
@@ -3084,7 +3084,7 @@ bot.set_business_account_name(
 Bot API method setBusinessAccountUsername; awaited on AsyncBot. Changes the username of a managed business account.
 
 ```python
-bot.set_business_account_username(business_connection_id: str, *, username: str | None = None) -> Literal[True]
+bot.set_business_account_username(business_connection_id: str, username: str | None = None) -> Literal[True]
 ```
 
 ### `set_business_account_bio`
@@ -3092,7 +3092,7 @@ bot.set_business_account_username(business_connection_id: str, *, username: str 
 Bot API method setBusinessAccountBio; awaited on AsyncBot. Changes the bio of a managed business account.
 
 ```python
-bot.set_business_account_bio(business_connection_id: str, *, bio: str | None = None) -> Literal[True]
+bot.set_business_account_bio(business_connection_id: str, bio: str | None = None) -> Literal[True]
 ```
 
 ### `set_business_account_profile_photo`
@@ -3359,12 +3359,12 @@ Bot API method editMessageText; awaited on AsyncBot. Use this method to edit tex
 
 ```python
 bot.edit_message_text(
-    *,
-    business_connection_id: str | None = None,
+    text: str | None = None,
     chat_id: int | str | None = None,
     message_id: int | None = None,
+    *,
+    business_connection_id: str | None = None,
     inline_message_id: str | None = None,
-    text: str | None = None,
     parse_mode: str | None = None,
     entities: Sequence[MessageEntity] | None = None,
     link_preview_options: LinkPreviewOptions | None = None,
@@ -3379,12 +3379,12 @@ Bot API method editMessageCaption; awaited on AsyncBot. Use this method to edit 
 
 ```python
 bot.edit_message_caption(
-    *,
-    business_connection_id: str | None = None,
+    caption: str | None = None,
     chat_id: int | str | None = None,
     message_id: int | None = None,
+    *,
+    business_connection_id: str | None = None,
     inline_message_id: str | None = None,
-    caption: str | None = None,
     parse_mode: str | None = None,
     caption_entities: Sequence[MessageEntity] | None = None,
     show_caption_above_media: bool | None = None,
@@ -3399,10 +3399,10 @@ Bot API method editMessageMedia; awaited on AsyncBot. Use this method to edit an
 ```python
 bot.edit_message_media(
     media: InputMedia,
-    *,
-    business_connection_id: str | None = None,
     chat_id: int | str | None = None,
     message_id: int | None = None,
+    *,
+    business_connection_id: str | None = None,
     inline_message_id: str | None = None,
     reply_markup: InlineKeyboardMarkup | None = None,
 ) -> Message | Literal[True]
@@ -3416,10 +3416,10 @@ Bot API method editMessageLiveLocation; awaited on AsyncBot. Use this method to 
 bot.edit_message_live_location(
     latitude: float,
     longitude: float,
-    *,
-    business_connection_id: str | None = None,
     chat_id: int | str | None = None,
     message_id: int | None = None,
+    *,
+    business_connection_id: str | None = None,
     inline_message_id: str | None = None,
     live_period: int | None = None,
     horizontal_accuracy: float | None = None,
@@ -3435,10 +3435,10 @@ Bot API method stopMessageLiveLocation; awaited on AsyncBot. Use this method to 
 
 ```python
 bot.stop_message_live_location(
-    *,
-    business_connection_id: str | None = None,
     chat_id: int | str | None = None,
     message_id: int | None = None,
+    *,
+    business_connection_id: str | None = None,
     inline_message_id: str | None = None,
     reply_markup: InlineKeyboardMarkup | None = None,
 ) -> Message | Literal[True]
@@ -3465,9 +3465,9 @@ Bot API method editMessageWidgetData; awaited on AsyncBot. Use this method to ed
 
 ```python
 bot.edit_message_widget_data(
-    *,
     chat_id: int | str | None = None,
     message_id: int | None = None,
+    *,
     inline_message_id: str | None = None,
     public_data: str | None = None,
     chat_data: str | None = None,
@@ -3488,12 +3488,12 @@ Bot API method editMessageReplyMarkup; awaited on AsyncBot. Use this method to e
 
 ```python
 bot.edit_message_reply_markup(
-    *,
-    business_connection_id: str | None = None,
+    reply_markup: InlineKeyboardMarkup | None = None,
     chat_id: int | str | None = None,
     message_id: int | None = None,
+    *,
+    business_connection_id: str | None = None,
     inline_message_id: str | None = None,
-    reply_markup: InlineKeyboardMarkup | None = None,
 ) -> Message | Literal[True]
 ```
 
@@ -3520,8 +3520,8 @@ bot.edit_ephemeral_message_text(
     chat_id: int | str,
     receiver_user_id: int,
     ephemeral_message_id: int,
-    *,
     text: str | None = None,
+    *,
     parse_mode: str | None = None,
     entities: Sequence[MessageEntity] | None = None,
     rich_message: InputRichMessage | None = None,
@@ -3554,8 +3554,8 @@ bot.edit_ephemeral_message_caption(
     chat_id: int | str,
     receiver_user_id: int,
     ephemeral_message_id: int,
-    *,
     caption: str | None = None,
+    *,
     parse_mode: str | None = None,
     caption_entities: Sequence[MessageEntity] | None = None,
     show_caption_above_media: bool | None = None,
@@ -3572,7 +3572,6 @@ bot.edit_ephemeral_message_reply_markup(
     chat_id: int | str,
     receiver_user_id: int,
     ephemeral_message_id: int,
-    *,
     reply_markup: InlineKeyboardMarkup | None = None,
 ) -> Literal[True]
 ```
@@ -3625,8 +3624,8 @@ Bot API method deleteMessageReaction; awaited on AsyncBot. Use this method to re
 bot.delete_message_reaction(
     chat_id: int | str,
     message_id: int,
-    *,
     user_id: int | None = None,
+    *,
     actor_chat_id: int | None = None,
 ) -> Literal[True]
 ```
@@ -3638,8 +3637,8 @@ Bot API method deleteAllMessageReactions; awaited on AsyncBot. Use this method t
 ```python
 bot.delete_all_message_reactions(
     chat_id: int | str,
-    *,
     user_id: int | None = None,
+    *,
     actor_chat_id: int | None = None,
 ) -> Literal[True]
 ```
@@ -3650,10 +3649,10 @@ Bot API method sendSticker; awaited on AsyncBot. Use this method to send static 
 
 ```python
 bot.send_sticker(
+    chat_id: int | str | None,
     sticker: InputFile | str,
     *,
     business_connection_id: str | None = None,
-    chat_id: int | str | None = None,
     message_thread_id: int | None = None,
     direct_messages_topic_id: int | None = None,
     ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -3753,7 +3752,7 @@ bot.set_sticker_emoji_list(sticker: str, emoji_list: list[str]) -> Literal[True]
 Bot API method setStickerKeywords; awaited on AsyncBot. Use this method to change search keywords assigned to a regular or custom emoji sticker.
 
 ```python
-bot.set_sticker_keywords(sticker: str, *, keywords: list[str] | None = None) -> Literal[True]
+bot.set_sticker_keywords(sticker: str, keywords: list[str] | None = None) -> Literal[True]
 ```
 
 ### `set_sticker_mask_position`
@@ -3761,7 +3760,7 @@ bot.set_sticker_keywords(sticker: str, *, keywords: list[str] | None = None) -> 
 Bot API method setStickerMaskPosition; awaited on AsyncBot. Use this method to change the mask position of a mask sticker.
 
 ```python
-bot.set_sticker_mask_position(sticker: str, *, mask_position: MaskPosition | None = None) -> Literal[True]
+bot.set_sticker_mask_position(sticker: str, mask_position: MaskPosition | None = None) -> Literal[True]
 ```
 
 ### `set_sticker_set_title`
@@ -3781,7 +3780,6 @@ bot.set_sticker_set_thumbnail(
     name: str,
     user_id: int,
     format: SetStickerSetThumbnailFormat,
-    *,
     thumbnail: InputFile | str | None = None,
 ) -> Literal[True]
 ```
@@ -3791,7 +3789,7 @@ bot.set_sticker_set_thumbnail(
 Bot API method setCustomEmojiStickerSetThumbnail; awaited on AsyncBot. Use this method to set the thumbnail of a custom emoji sticker set.
 
 ```python
-bot.set_custom_emoji_sticker_set_thumbnail(name: str, *, custom_emoji_id: str | None = None) -> Literal[True]
+bot.set_custom_emoji_sticker_set_thumbnail(name: str, custom_emoji_id: str | None = None) -> Literal[True]
 ```
 
 ### `delete_sticker_set`
@@ -3808,10 +3806,10 @@ Bot API method sendRichMessage; awaited on AsyncBot. Use this method to send ric
 
 ```python
 bot.send_rich_message(
+    chat_id: int | str | None,
     rich_message: InputRichMessage,
     *,
     business_connection_id: str | None = None,
-    chat_id: int | str | None = None,
     message_thread_id: int | None = None,
     direct_messages_topic_id: int | None = None,
     ephemeral_message_parameters: EphemeralMessageParameters | None = None,
@@ -4025,11 +4023,11 @@ Bot API method setGameScore; awaited on AsyncBot. Use this method to set the sco
 bot.set_game_score(
     user_id: int,
     score: int,
+    chat_id: int | None = None,
+    message_id: int | None = None,
     *,
     force: bool | None = None,
     disable_edit_message: bool | None = None,
-    chat_id: int | None = None,
-    message_id: int | None = None,
     inline_message_id: str | None = None,
 ) -> Message | Literal[True]
 ```
@@ -4041,9 +4039,9 @@ Bot API method getGameHighScores; awaited on AsyncBot. Use this method to get da
 ```python
 bot.get_game_high_scores(
     user_id: int,
-    *,
     chat_id: int | None = None,
     message_id: int | None = None,
+    *,
     inline_message_id: str | None = None,
 ) -> list[GameHighScore]
 ```
@@ -4109,8 +4107,8 @@ Shortcut; awaited on AsyncBot. Edit the text of a message.
 bot.edit_text(
     message: Message | InaccessibleMessage,
     /,
-    *,
     text: str | None = None,
+    *,
     parse_mode: str | None = None,
     entities: Sequence[MessageEntity] | None = None,
     link_preview_options: LinkPreviewOptions | None = None,
@@ -4128,8 +4126,8 @@ Shortcut; awaited on AsyncBot. Edit the caption of a message.
 bot.edit_caption(
     message: Message | InaccessibleMessage,
     /,
-    *,
     caption: str | None = None,
+    *,
     parse_mode: str | None = None,
     caption_entities: Sequence[MessageEntity] | None = None,
     show_caption_above_media: bool | None = None,
@@ -4159,7 +4157,6 @@ Shortcut; awaited on AsyncBot. Edit the inline keyboard of a message.
 bot.edit_reply_markup(
     message: Message | InaccessibleMessage,
     /,
-    *,
     reply_markup: InlineKeyboardMarkup | None = None,
 ) -> Message | Literal[True]
 ```
@@ -4180,8 +4177,8 @@ Shortcut; awaited on AsyncBot. Answer a callback query (a pressed inline keyboar
 bot.answer_callback(
     callback_query: CallbackQuery,
     /,
-    *,
     text: str | None = None,
+    *,
     show_alert: bool | None = None,
     url: str | None = None,
     cache_time: int | None = None,
@@ -4239,7 +4236,7 @@ bot.answer_pre_checkout(
 Shortcut; awaited on AsyncBot. Answer a query from a widget or a shared widget (optionally with data for the widget).
 
 ```python
-bot.answer_widget(widget_query: WidgetQuery | SharedWidgetQuery, /, *, data: str | None = None) -> Literal[True]
+bot.answer_widget(widget_query: WidgetQuery | SharedWidgetQuery, /, data: str | None = None) -> Literal[True]
 ```
 
 ### `forward`
@@ -4313,8 +4310,8 @@ Shortcut; awaited on AsyncBot. Set (or, with no reaction, remove) the bot's reac
 bot.react(
     message: Message | InaccessibleMessage,
     /,
-    *,
     reaction: Sequence[ReactionType] | None = None,
+    *,
     is_big: bool | None = None,
 ) -> Literal[True]
 ```
@@ -11894,7 +11891,7 @@ AsyncBot(
 
 ### `Bot`
 
-Class (tgforge). A Telegram bot: every Bot API method as a plain method (`bot.send_message("Hi", chat_id=chat_id)`).
+Class (tgforge). A Telegram bot: every Bot API method as a plain method (`bot.send_message(chat_id, "Hi")`).
 
 ```python
 class Bot

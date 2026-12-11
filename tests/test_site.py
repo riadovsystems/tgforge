@@ -718,7 +718,8 @@ def test_send_message_entry() -> None:
     body = reference_entries()["send_message"]
     assert body.startswith("\n\nBot API method sendMessage; awaited on AsyncBot.\n\n```python\nbot.send_message(\n")
     assert "\n\nUse this method to send text messages." in body
-    assert "\n\nParameters:\n\n- `text`: Text of the message to be sent" in body
+    assert "\n\nParameters:\n\n- `chat_id`: Optional. Unique identifier" in body
+    assert "\n- `text`: Text of the message to be sent" in body
     assert "\n- `split`: `True` returns the list of messages sent" in body
     assert body.endswith("\n\n[Bot API docs](https://core.telegram.org/bots/api#sendmessage)\n\n")
 

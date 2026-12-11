@@ -101,7 +101,7 @@ def test_errors_after_the_request_may_have_left_are_not_retried(
 ) -> None:
     handler = always(error)
     with pytest.raises(NetworkError) as info:
-        flavor.run(handler, lambda bot: bot.send_message("hi", chat_id=1))
+        flavor.run(handler, lambda bot: bot.send_message(1, "hi"))
     assert len(handler.requests) == 1
     assert retry_sleeps == []
     assert isinstance(info.value.__cause__, error)
@@ -121,7 +121,7 @@ def test_answers_are_not_retried(flavor: Flavor, retry_sleeps: list[float], stat
         return httpx.Response(status, content=body)
 
     with pytest.raises(Exception):  # noqa: B017, PT011 (ChatNotFound or BadResponse, tested elsewhere)
-        flavor.run(handler, lambda bot: bot.send_message("hi", chat_id=1))
+        flavor.run(handler, lambda bot: bot.send_message(1, "hi"))
     assert len(requests) == 1
     assert retry_sleeps == []
 
@@ -149,7 +149,7 @@ def test_stream_upload_is_sent_identically_on_the_retry(flavor: Flavor, retry_sl
 
     first: list[bytes] = []
     stream = Stream(b"%PDF-1.4 report")
-    flavor.run_one(handler, lambda bot: bot.send_document(InputFile(stream, filename="r.pdf"), chat_id=384719265))
+    flavor.run_one(handler, lambda bot: bot.send_document(384719265, InputFile(stream, filename="r.pdf")))
     assert reads == [len(b"%PDF-1.4 report")]  # read once, when the request was built
     assert first == [upload.requests[0].content]  # byte for byte, boundary included
     assert upload.parts["document"].content == b"%PDF-1.4 report"

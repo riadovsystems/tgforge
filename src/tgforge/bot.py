@@ -1309,7 +1309,7 @@ class _BotCore:
 
 
 class Bot(_BotCore, SyncDispatcher, Methods, Handlers):
-    """A Telegram bot: every Bot API method as a plain method (``bot.send_message("Hi", chat_id=chat_id)``).
+    """A Telegram bot: every Bot API method as a plain method (``bot.send_message(chat_id, "Hi")``).
 
     ``token`` is the token from @BotFather (``ValueError`` without an integer bot id before its ``:``, DEC-098).
     ``base_url`` points to a local Bot API server if you run one.
@@ -1389,7 +1389,7 @@ class Bot(_BotCore, SyncDispatcher, Methods, Handlers):
     struct keep the default ``parse_mode`` out of it::
 
         bot = Bot(token, parse_mode="HTML", link_preview=False)
-        bot.send_message("<b>bold</b>", chat_id=chat_id)  # sent with parse_mode="HTML"
+        bot.send_message(chat_id, "<b>bold</b>")  # sent with parse_mode="HTML"
 
     Use it as a context manager, or call :meth:`close_client` when done::
 
@@ -1556,7 +1556,7 @@ class Bot(_BotCore, SyncDispatcher, Methods, Handlers):
             report = bot.broadcast(user_ids, copy=post)  # post: a Message, copied with its media and buttons
 
             def send(chat_id):
-                bot.send_photo(photo, chat_id=chat_id, caption="New in stock")
+                bot.send_photo(chat_id, photo, caption="New in stock")
 
             report = bot.broadcast(user_ids, send)
             forget(report.blocked)
@@ -1756,7 +1756,7 @@ class AsyncBot(_BotCore, AsyncDispatcher, AsyncMethods, AsyncHandlers):
     """A Telegram bot for ``asyncio``: every Bot API method as an ``async`` method.
 
     The same names, parameters, answers and errors as :class:`Bot`, awaited
-    (``await bot.send_message("Hi", chat_id=chat_id)``), over an ``httpx.AsyncClient``: ``client=`` takes your own
+    (``await bot.send_message(chat_id, "Hi")``), over an ``httpx.AsyncClient``: ``client=`` takes your own
     ``httpx.AsyncClient`` (you close it), ``transport=`` an ``httpx.AsyncBaseTransport`` for the bot's own client.
 
     A request that never left the bot is retried exactly as on :class:`Bot` (DEC-045): only after
@@ -1942,7 +1942,7 @@ class AsyncBot(_BotCore, AsyncDispatcher, AsyncMethods, AsyncHandlers):
             report = await bot.broadcast(user_ids, copy=post)
 
             async def send(chat_id):
-                await bot.send_photo(photo, chat_id=chat_id, caption="New in stock")
+                await bot.send_photo(chat_id, photo, caption="New in stock")
 
             report = await bot.broadcast(user_ids, send)
 

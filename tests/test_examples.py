@@ -195,7 +195,7 @@ def test_commands_and_keyboard(load: Load) -> None:
     assert keys == [["drink:Tea", "drink:Coffee", "drink:Cocoa"], ["close"]]
 
     # A drink edits the menu message, then the bot answers the query (auto-answer)
-    sent = bot.send_message("What would you like?", chat_id=USER_ID)  # the menu message as the user sees it
+    sent = bot.send_message(USER_ID, "What would you like?")  # the menu message as the user sees it
     bot.calls.clear()
     bot.feed_callback_query("drink:Tea", message=sent, user_id=USER_ID)
     edit, answer = bot.calls
@@ -311,7 +311,7 @@ def test_routers(load: Load) -> None:
     (catalog,) = bot.calls
     assert keyboard(catalog) == [["tea:0"], ["tea:1"], ["tea:2"], ["tea:3"], ["catalog:1", "catalog:2", "catalog:3"]]
 
-    sent = bot.send_message("Our teas:", chat_id=USER_ID)
+    sent = bot.send_message(USER_ID, "Our teas:")
     bot.calls.clear()
     bot.feed_callback_query("catalog:2", message=sent, user_id=USER_ID)
     edit, answer = bot.calls

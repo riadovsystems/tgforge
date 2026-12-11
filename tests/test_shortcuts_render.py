@@ -84,6 +84,7 @@ EDIT_TEXT_BODY = """\
         if isinstance(message, Message):
             business_connection_id = message.business_connection_id
         return {call}self.edit_message_text(
+            text=text,
             business_connection_id=business_connection_id,
             chat_id=message.chat.id,
             message_id=message.message_id,
@@ -154,7 +155,7 @@ def test_rendered_docstring(module: ModuleType) -> None:
     ) in edit
     assert "\n\nNot offered (never sent): inline_message_id.\n\nParameters:\n- text: Optional." in edit
     assert "Not offered" not in doc
-    assert '\n\nExample::\n\n    bot.reply_to(message, text="Hello")\n\nCalls :meth:' in doc
+    assert '\n\nExample::\n\n    bot.reply_to(message, "Hello")\n\nCalls :meth:' in doc
     awaited = inspect.getdoc(module.AsyncMethods.reply_to)
     assert awaited == doc.replace("    bot.reply_to(", "    await bot.reply_to(")
 
@@ -314,10 +315,11 @@ def test_empty_shortcuts_render_no_shortcuts() -> None:
     assert b"shortcuts" not in plain
     assert b"def reply_to(" not in plain
     # The committed module (with the shortcuts of overrides.yaml) is the plain one plus added lines only, once the
-    # plain one has the hand-written examples of the methods too (DEC-129).
+    # plain one has the hand-written examples of the methods and the positional overrides too (DEC-129, DEC-161).
     methods = {python_name(method.name) for method in SPEC.methods}
-    examples = load_overrides(ROOT / "spec" / "overrides.yaml").examples
-    plain = render(SPEC, Overrides(examples={k: v for k, v in examples.items() if k in methods}))["methods.py"]
+    overrides = load_overrides(ROOT / "spec" / "overrides.yaml")
+    examples = {k: v for k, v in overrides.examples.items() if k in methods}
+    plain = render(SPEC, Overrides(examples=examples, positional=overrides.positional))["methods.py"]
     committed = (ROOT / "src" / "tgforge" / "_generated" / "methods.py").read_text(encoding="utf-8").splitlines()
     opcodes = difflib.SequenceMatcher(None, plain.decode("utf-8").splitlines(), committed, autojunk=False).get_opcodes()
     assert {tag for tag, *_ in opcodes} == {"equal", "insert"}

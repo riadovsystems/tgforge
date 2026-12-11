@@ -96,7 +96,7 @@ def test_long_html_text_is_sent_in_three_balanced_parts(flavor: Flavor) -> None:
 
     def call(bot: Any) -> Any:
         return bot.send_message(
-            text, chat_id=CHAT_ID, parse_mode="HTML", reply_parameters=REPLY, reply_markup=MARKUP, split=True
+            CHAT_ID, text, parse_mode="HTML", reply_parameters=REPLY, reply_markup=MARKUP, split=True
         )
 
     result, recorder = run(flavor, call)
@@ -120,10 +120,10 @@ def test_long_html_text_is_sent_in_three_balanced_parts(flavor: Flavor) -> None:
 
 def test_short_text_is_one_unchanged_request_in_a_list(flavor: Flavor) -> None:
     def plain(bot: Any) -> Any:
-        return bot.send_message("Order #17 is ready", chat_id=CHAT_ID, reply_markup=MARKUP)
+        return bot.send_message(CHAT_ID, "Order #17 is ready", reply_markup=MARKUP)
 
     def split(bot: Any) -> Any:
-        return bot.send_message("Order #17 is ready", chat_id=CHAT_ID, reply_markup=MARKUP, split=True)
+        return bot.send_message(CHAT_ID, "Order #17 is ready", reply_markup=MARKUP, split=True)
 
     single, without = run(flavor, plain)
     listed, with_split = run(flavor, split)
@@ -135,8 +135,8 @@ def test_short_text_is_one_unchanged_request_in_a_list(flavor: Flavor) -> None:
 def test_plain_text_parts_and_carried_parameters(flavor: Flavor) -> None:
     def call(bot: Any) -> Any:
         return bot.send_message(
+            CHAT_ID,
             SENTENCE * 100,
-            chat_id=CHAT_ID,
             message_thread_id=7,
             disable_notification=True,
             message_effect_id="5104841245755180586",
@@ -161,7 +161,7 @@ def test_bot_default_html_splits_as_html(flavor: Flavor) -> None:
     text = "<i>" + HTML_SENTENCE * 100 + "</i>"
 
     def call(bot: Any) -> Any:
-        return bot.send_message(text, chat_id=CHAT_ID, split=True)
+        return bot.send_message(CHAT_ID, text, split=True)
 
     _, recorder = run(flavor, call, parse_mode="HTML")
     assert len(recorder.requests) == 2
@@ -173,7 +173,7 @@ def test_bot_default_html_splits_as_html(flavor: Flavor) -> None:
 
 def test_per_call_empty_parse_mode_splits_plain_despite_a_markdown_default(flavor: Flavor) -> None:
     def call(bot: Any) -> Any:
-        return bot.send_message(SENTENCE * 100, chat_id=CHAT_ID, parse_mode="", split=True)
+        return bot.send_message(CHAT_ID, SENTENCE * 100, parse_mode="", split=True)
 
     _, recorder = run(flavor, call, parse_mode="MarkdownV2")
     assert [body["parse_mode"] for body in recorder.bodies] == ["", ""]
@@ -192,7 +192,7 @@ def test_markdown_is_rejected_before_anything_is_sent(
     flavor: Flavor, bot_kwargs: dict[str, Any], call_kwargs: dict[str, Any]
 ) -> None:
     def call(bot: Any) -> Any:
-        return bot.send_message("short", chat_id=CHAT_ID, split=True, **call_kwargs)
+        return bot.send_message(CHAT_ID, "short", split=True, **call_kwargs)
 
     recorder = Recorder()
     with pytest.raises(ValueError, match="split=True splits plain text, HTML or entities="):
@@ -202,7 +202,7 @@ def test_markdown_is_rejected_before_anything_is_sent(
 
 def test_markdown_without_split_is_unchanged(flavor: Flavor) -> None:
     def call(bot: Any) -> Any:
-        return bot.send_message("*short*", chat_id=CHAT_ID)
+        return bot.send_message(CHAT_ID, "*short*")
 
     _, recorder = run(flavor, call, parse_mode="MarkdownV2")
     assert recorder.bodies[0]["parse_mode"] == "MarkdownV2"
@@ -211,7 +211,7 @@ def test_markdown_without_split_is_unchanged(flavor: Flavor) -> None:
 def test_html_with_entities_rejected(flavor: Flavor) -> None:
     def call(bot: Any) -> Any:
         entities = [t.MessageEntity(type="bold", offset=0, length=5)]
-        return bot.send_message("short", chat_id=CHAT_ID, parse_mode="HTML", entities=entities, split=True)
+        return bot.send_message(CHAT_ID, "short", parse_mode="HTML", entities=entities, split=True)
 
     recorder = Recorder()
     with pytest.raises(ValueError, match="not both"):
@@ -227,7 +227,7 @@ def test_entities_are_split_and_keep_a_default_parse_mode_out(flavor: Flavor) ->
     ]
 
     def call(bot: Any) -> Any:
-        return bot.send_message(text, chat_id=CHAT_ID, entities=entities, split=True)
+        return bot.send_message(CHAT_ID, text, entities=entities, split=True)
 
     _, recorder = run(flavor, call, parse_mode="HTML")
     first, second = recorder.bodies
@@ -243,7 +243,7 @@ def test_part_without_entities_sends_an_empty_list(flavor: Flavor) -> None:
     entities = [t.MessageEntity(type="bold", offset=0, length=5)]
 
     def call(bot: Any) -> Any:
-        return bot.send_message(SENTENCE * 100, chat_id=CHAT_ID, entities=entities, split=True)
+        return bot.send_message(CHAT_ID, SENTENCE * 100, entities=entities, split=True)
 
     _, recorder = run(flavor, call, parse_mode="HTML")
     second = recorder.bodies[1]
@@ -259,8 +259,8 @@ def test_long_caption_sends_the_photo_then_texts(flavor: Flavor) -> None:
 
     def call(bot: Any) -> Any:
         return bot.send_photo(
+            CHAT_ID,
             PHOTO,
-            chat_id=CHAT_ID,
             message_thread_id=7,
             caption=caption,
             parse_mode="HTML",
@@ -297,7 +297,7 @@ def test_caption_entities_go_to_entities_of_the_texts(flavor: Flavor) -> None:
     entities = [t.MessageEntity(type="bold", offset=1100, length=10)]
 
     def call(bot: Any) -> Any:
-        return bot.send_photo(PHOTO, chat_id=CHAT_ID, caption=caption, caption_entities=entities, split=True)
+        return bot.send_photo(CHAT_ID, PHOTO, caption=caption, caption_entities=entities, split=True)
 
     _, recorder = run(flavor, call)
     photo, text = recorder.bodies
@@ -309,7 +309,7 @@ def test_caption_entities_go_to_entities_of_the_texts(flavor: Flavor) -> None:
 
 def test_media_without_caption_is_one_request(flavor: Flavor) -> None:
     def call(bot: Any) -> Any:
-        return bot.send_photo(PHOTO, chat_id=CHAT_ID, reply_markup=MARKUP, split=True)
+        return bot.send_photo(CHAT_ID, PHOTO, reply_markup=MARKUP, split=True)
 
     result, recorder = run(flavor, call)
     assert recorder.methods == ["sendPhoto"]
@@ -351,7 +351,7 @@ def test_failing_second_part_raises_after_the_first_was_sent(flavor: Flavor) -> 
     blocked = httpx.Response(403, content=(RESPONSES / "error_bot_blocked.json").read_bytes())
 
     def call(bot: Any) -> Any:
-        return bot.send_message(SENTENCE * 200, chat_id=CHAT_ID, split=True)
+        return bot.send_message(CHAT_ID, SENTENCE * 200, split=True)
 
     recorder = Recorder(None, blocked)
     with pytest.raises(BotBlocked):
@@ -365,7 +365,7 @@ def test_flood_retry_applies_to_each_part(flavor: Flavor, retry_sleeps: list[flo
     )
 
     def call(bot: Any) -> Any:
-        return bot.send_message(SENTENCE * 100, chat_id=CHAT_ID, split=True)
+        return bot.send_message(CHAT_ID, SENTENCE * 100, split=True)
 
     result, recorder = run(flavor, call, None, flood)
     assert len(result) == 2
@@ -376,7 +376,7 @@ def test_flood_retry_applies_to_each_part(flavor: Flavor, retry_sleeps: list[flo
 
 def test_rate_limiter_paces_each_part(flavor: Flavor, retry_sleeps: list[float]) -> None:
     def call(bot: Any) -> Any:
-        return bot.send_message(SENTENCE * 100, chat_id=CHAT_ID, split=True)
+        return bot.send_message(CHAT_ID, SENTENCE * 100, split=True)
 
     run(flavor, call, rate_limit=True)
     assert len(retry_sleeps) == 1
@@ -449,10 +449,10 @@ def test_pyright_sees_message_or_list(tmp_path: Path) -> None:
         "from typing import assert_type\n"
         "from tgforge import Bot, types\n"
         "def check(bot: Bot, message: types.Message) -> None:\n"
-        "    assert_type(bot.send_message('x', chat_id=1), types.Message)\n"
-        "    assert_type(bot.send_message('x', chat_id=1, split=True), list[types.Message])\n"
+        "    assert_type(bot.send_message(1, 'x'), types.Message)\n"
+        "    assert_type(bot.send_message(1, 'x', split=True), list[types.Message])\n"
         "    assert_type(bot.reply_to(message, 'x', split=True), list[types.Message])\n"
-        "    assert_type(bot.send_photo('id', chat_id=1, split=False), types.Message)\n"
+        "    assert_type(bot.send_photo(1, 'id', split=False), types.Message)\n"
         # A plain ``bool`` with every optional parameter passed as ``X | None``: pyright's bool expansion stops at
         # its limit here, so this needs the third ``split: bool`` overload (DEC-123).
         "def check_bool(\n"
@@ -470,9 +470,9 @@ def test_pyright_sees_message_or_list(tmp_path: Path) -> None:
         "    | types.ForceReply | None,\n"
         ") -> None:\n"
         "    sent = bot.send_message(\n"
+        "        1,\n"
         "        'x',\n"
         "        business_connection_id=text,\n"
-        "        chat_id=1,\n"
         "        message_thread_id=number,\n"
         "        direct_messages_topic_id=number,\n"
         "        ephemeral_message_parameters=ephemeral,\n"
@@ -497,7 +497,7 @@ def test_pyright_sees_message_or_list(tmp_path: Path) -> None:
 
 def test_token_never_in_split_errors(flavor: Flavor) -> None:
     def call(bot: Any) -> Any:
-        return bot.send_message("short", chat_id=CHAT_ID, parse_mode="MarkdownV2", split=True)
+        return bot.send_message(CHAT_ID, "short", parse_mode="MarkdownV2", split=True)
 
     with pytest.raises(ValueError) as caught:
         flavor.run_one(Recorder(), call)

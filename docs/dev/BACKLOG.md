@@ -1356,7 +1356,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     Done (DEC-172, DEC-173): 124 methods by the rule (19 with no positional part), 70 by override; `python -m
     codegen.positional -o tests/fixtures/positional.txt` prints the table; a shortcut keeps the method's positional
     names its object does not fill (`forward(message, chat_id)`).
-  - [ ] Argument order, 2 — rendered, every call site (tgforge, DEC-161): the generator renders the positional part in
+  - [x] Argument order, 2 — rendered, every call site (tgforge, DEC-161): the generator renders the positional part in
     `Methods` / `AsyncMethods` and their `split=` overloads (an optional positional parameter typed `X | None`, with the
     default `None` only when every positional parameter after it has one; a required keyword-only parameter without a
     default), and the shortcuts' signatures (the object, then the content part it does not fill, the rest keyword-only).
@@ -1374,6 +1374,8 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `bot.edit_message_text(inline_message_id="i", text="x")`, `bot.ban_chat_member(1, 2)`, `bot.forward_message(1, 2,
     3)` accepted; `bot.send_message("hi", chat_id=1)` rejected), `tests/test_update.py` (a new `user_id` inserted into a
     method → the check naming it), `tests/test_i18n.py`, `python -m codegen` without diff and the strict site build.
+    Done (DEC-174): the keyword-only rest required first; generated examples pass the positional part bare; a
+    `positional` output and "positional order" check of the update job.
   - [ ] Argument order, 3 — the words (tgforge, DEC-161): every sentence that states the old rule rewritten: the guide
     (`src/tgforge/AGENTS.md`: calling the API, shortcuts, "What not to do"), the README / site page "Calling the API"
     and the shortcuts section, the repository `AGENTS.md`, docstrings and hand-written summaries (`codegen/llms.py`,

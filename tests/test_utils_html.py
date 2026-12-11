@@ -172,8 +172,8 @@ def test_html_is_sent_as_text() -> None:
 
     text = html.join(["Hi, ", html.bold("<Ann>")])
     with Bot(TOKEN, transport=httpx.MockTransport(fake)) as bot:
-        bot.send_message(text, chat_id=1, parse_mode="HTML")
-        bot.send_photo(InputFile(b"img", filename="a.png"), chat_id=1, caption=html.italic("a&b"), parse_mode="HTML")
+        bot.send_message(1, text, parse_mode="HTML")
+        bot.send_photo(1, InputFile(b"img", filename="a.png"), caption=html.italic("a&b"), parse_mode="HTML")
     assert json.loads(requests[0].content) == {"chat_id": 1, "text": "Hi, <b>&lt;Ann&gt;</b>", "parse_mode": "HTML"}
     upload = FakeUpload("send_photo.json")
     upload.requests.append(requests[1])

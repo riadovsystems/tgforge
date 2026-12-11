@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import io
 from pathlib import Path
-from typing import Any, assert_type
+from typing import Any, Literal, assert_type
 
 from tgforge import AsyncBot, Bot
 from tgforge.health import HealthStatus
@@ -15,10 +15,10 @@ from tgforge.utils.broadcast import BroadcastReport
 
 def sync_bot(bot: Bot, message: Message, photo: PhotoSize, file: File, split: bool) -> None:
     assert_type(bot.get_me(), BotFullInfo)
-    assert_type(bot.send_message("Hi", chat_id=1), Message)
-    assert_type(bot.send_message("Hi", chat_id=1, split=False), Message)
-    assert_type(bot.send_message("Hi", chat_id=1, split=True), list[Message])
-    assert_type(bot.send_message("Hi", chat_id=1, split=split), Message | list[Message])
+    assert_type(bot.send_message(1, "Hi"), Message)
+    assert_type(bot.send_message(1, "Hi", split=False), Message)
+    assert_type(bot.send_message(1, "Hi", split=True), list[Message])
+    assert_type(bot.send_message(1, "Hi", split=split), Message | list[Message])
     assert_type(bot.reply_to(message, "Hi"), Message)
     assert_type(bot.reply_to(message, "Hi", split=True), list[Message])
     assert_type(bot.answer_to(message, "Hi", split=split), Message | list[Message])
@@ -38,8 +38,8 @@ def sync_bot(bot: Bot, message: Message, photo: PhotoSize, file: File, split: bo
 
 async def async_bot(bot: AsyncBot, message: Message, photo: PhotoSize, split: bool) -> None:
     assert_type(await bot.get_me(), BotFullInfo)
-    assert_type(await bot.send_message("Hi", chat_id=1), Message)
-    assert_type(await bot.send_message("Hi", chat_id=1, split=True), list[Message])
+    assert_type(await bot.send_message(1, "Hi"), Message)
+    assert_type(await bot.send_message(1, "Hi", split=True), list[Message])
     assert_type(await bot.reply_to(message, "Hi", split=split), Message | list[Message])
     assert_type(bot.health(window=1.5), HealthStatus)  # a plain method, never awaited
     assert_type(await bot.run_polling(health_port=8081), None)
@@ -52,10 +52,10 @@ async def async_bot(bot: AsyncBot, message: Message, photo: PhotoSize, split: bo
 
 async def broadcasts(bot: Bot, async_bot: AsyncBot, user_ids: list[int], post: Message) -> None:
     def send(chat_id: int) -> None:
-        bot.send_message("New in stock", chat_id=chat_id)
+        bot.send_message(chat_id, "New in stock")
 
     async def async_send(chat_id: int) -> None:
-        await async_bot.send_message("New in stock", chat_id=chat_id)
+        await async_bot.send_message(chat_id, "New in stock")
 
     assert_type(bot.broadcast(user_ids, send), BroadcastReport)
     assert_type(bot.broadcast(user_ids, copy=post), BroadcastReport)
@@ -68,3 +68,15 @@ def misspelt_names(bot: Bot, async_bot: AsyncBot) -> None:
     bot.sendMessage("Hi", chat_id=1)  # pyright: ignore[reportAttributeAccessIssue, reportUnknownMemberType]
     bot.reply(1)  # pyright: ignore[reportAttributeAccessIssue, reportUnknownMemberType]
     async_bot.answerCallbackQuery("1")  # pyright: ignore[reportAttributeAccessIssue, reportUnknownMemberType]
+
+
+async def argument_order(bot: Bot, async_bot: AsyncBot) -> None:
+    # DEC-161, DEC-173: the target first, then the content; inline_message_id by keyword; the rest keyword-only.
+    assert_type(bot.send_message(123, "hi"), Message)
+    assert_type(await async_bot.send_message(123, "hi"), Message)
+    assert_type(bot.edit_message_text("x", 1, 2), Message | Literal[True])
+    assert_type(bot.edit_message_text("x", inline_message_id="i"), Message | Literal[True])
+    assert_type(bot.edit_message_text(inline_message_id="i", text="x"), Message | Literal[True])
+    assert_type(bot.ban_chat_member(1, 2), Literal[True])
+    assert_type(bot.forward_message(1, 2, 3), Message)
+    bot.send_message("hi", chat_id=1)  # pyright: ignore[reportCallIssue]  # the old order: chat_id given twice

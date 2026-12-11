@@ -113,7 +113,7 @@ def test_a_docs_change_goes_through_the_update_to_the_pr(tmp_path: Path) -> None
 
     result = _python(root, "codegen.update", "--html", str(page), "--body", str(body))
     assert result.returncode == 0, result.stderr
-    assert result.stdout == f"outcome=changed\nversion={VERSION}\ncodegen=success\n"
+    assert result.stdout == f"outcome=changed\nversion={VERSION}\ncodegen=success\npositional=success\n"
 
     after = _snapshot(root)
     assert after["tests/fixtures/bot_api.html"] == html

@@ -196,7 +196,7 @@ def notify(bot: Bot, chat_id: int, text: str) -> bool:
     For many chats at once, use bot.broadcast(...) (see "Long texts, mass sends, albums, throttling").
     """
     try:
-        bot.send_message(text, chat_id=chat_id)
+        bot.send_message(chat_id, text)
     except (BotBlocked, ChatNotFound):
         return False  # drop this subscriber
     return True
@@ -308,7 +308,7 @@ def from_staff(message: Message) -> bool:
 
 
 def send_announcement(bot: Bot, text: str) -> None:
-    report = bot.broadcast(SUBSCRIBERS, lambda chat_id: bot.send_message(text, chat_id=chat_id))
+    report = bot.broadcast(SUBSCRIBERS, lambda chat_id: bot.send_message(chat_id, text))
     log.info("announcement: %d sent, %d blocked, %d failed", len(report.sent), len(report.blocked), len(report.failed))
 
 
@@ -388,7 +388,7 @@ from tgforge import AsyncBot
 
 async def build_report(bot: AsyncBot, chat_id: int) -> None:
     await asyncio.sleep(0)  # the slow part, awaited
-    await bot.send_message("Report: 3 orders today", chat_id=chat_id)
+    await bot.send_message(chat_id, "Report: 3 orders today")
 
 
 def register_reports(bot: AsyncBot) -> None:

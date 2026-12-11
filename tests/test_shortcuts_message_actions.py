@@ -196,8 +196,8 @@ RETURNS = {
 @pytest.mark.parametrize("bot_class", [Bot, AsyncBot])
 @pytest.mark.parametrize("shortcut", list(RETURNS))
 def test_signature(bot_class: type[Bot] | type[AsyncBot], shortcut: str) -> None:
-    """The message positional-only; ``chat_id`` (the destination) positional for forward / copy; the rest
-    keyword-only; no source ids or business connection."""
+    """The message positional-only; ``chat_id`` (the destination) positional for forward / copy, ``reaction`` for
+    react; the rest keyword-only; no source ids or business connection."""
     function = getattr(bot_class, shortcut)
     signature = inspect.signature(function)
     params = signature.parameters
@@ -211,6 +211,9 @@ def test_signature(bot_class: type[Bot] | type[AsyncBot], shortcut: str) -> None
         rest = rest[1:]
     else:
         assert "chat_id" not in params
+    if shortcut == "react":  # the content part of setMessageReaction (DEC-161)
+        assert (rest[0].name, rest[0].kind) == ("reaction", inspect.Parameter.POSITIONAL_OR_KEYWORD)
+        rest = rest[1:]
     assert all(p.kind is inspect.Parameter.KEYWORD_ONLY for p in rest)
     assert signature.return_annotation == RETURNS[shortcut]
     assert inspect.iscoroutinefunction(function) is (bot_class is AsyncBot)

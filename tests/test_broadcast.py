@@ -117,12 +117,12 @@ def broadcast(
         if flavor.is_async:
 
             async def send_async(chat_id: Any) -> None:
-                await bot.send_message("hi", chat_id=chat_id)
+                await bot.send_message(chat_id, "hi")
 
             return bot.broadcast(chat_ids, send_async)
 
         def send(chat_id: Any) -> None:
-            bot.send_message("hi", chat_id=chat_id)
+            bot.send_message(chat_id, "hi")
 
         return bot.broadcast(chat_ids, send)
 
@@ -223,14 +223,14 @@ def test_a_non_api_exception_stops_it(flavor: Flavor, clock: Clock, waits: list[
             async def send_async(chat_id: int) -> None:
                 if chat_id == 2:
                     raise Boom
-                await bot.send_message("hi", chat_id=chat_id)
+                await bot.send_message(chat_id, "hi")
 
             return bot.broadcast([1, 2, 3], send_async)
 
         def send(chat_id: int) -> None:
             if chat_id == 2:
                 raise Boom
-            bot.send_message("hi", chat_id=chat_id)
+            bot.send_message(chat_id, "hi")
 
         return bot.broadcast([1, 2, 3], send)
 
@@ -248,7 +248,7 @@ def test_partial_report_on_keyboard_interrupt(clock: Clock, waits: list[float]) 
     def send(chat_id: int) -> None:
         if chat_id == 4:
             raise KeyboardInterrupt
-        bot.send_message("hi", chat_id=chat_id)
+        bot.send_message(chat_id, "hi")
 
     with Bot(TOKEN, transport=httpx.MockTransport(telegram)) as bot, pytest.raises(KeyboardInterrupt) as info:
         bot.broadcast([1, 2, 3, 4, 5], send)
@@ -267,7 +267,7 @@ def test_partial_report_on_cancellation(clock: Clock, waits: list[float]) -> Non
                 if chat_id == 3:
                     stuck.set()
                     await asyncio.Event().wait()  # never set: only the cancellation ends it
-                await bot.send_message("hi", chat_id=chat_id)
+                await bot.send_message(chat_id, "hi")
 
             task = asyncio.create_task(bot.broadcast([1, 2, 3, 4], send))
             await stuck.wait()
@@ -355,7 +355,7 @@ def test_calls_outside_the_broadcast_keep_the_usual_retry(flavor: Flavor, clock:
         telegram.scripts[1] = [flood(2)]
         return report
 
-    flavor.run(telegram, call, lambda bot: bot.send_message("hi", chat_id=1))
+    flavor.run(telegram, call, lambda bot: bot.send_message(1, "hi"))
     assert waits == [2.0]  # the _call retry; no pacing wait although chat 1 got a message a moment ago
     assert telegram.to(1) == 3
 
@@ -372,11 +372,11 @@ def test_background_work_outliving_the_broadcast_is_not_in_it(flavor: Flavor, cl
 
         def work() -> None:
             assert release.wait(5)
-            bot.send_message("late", chat_id=1)
+            bot.send_message(1, "late")
 
         def send(chat_id: int) -> None:
             futures.append(bot.run_in_background(work))
-            bot.send_message("hi", chat_id=chat_id)
+            bot.send_message(chat_id, "hi")
 
         report = bot.broadcast([1], send)
         release.set()
@@ -389,11 +389,11 @@ def test_background_work_outliving_the_broadcast_is_not_in_it(flavor: Flavor, cl
 
         async def work() -> None:
             await release.wait()
-            await bot.send_message("late", chat_id=1)
+            await bot.send_message(1, "late")
 
         async def send(chat_id: int) -> None:
             tasks.append(bot.run_in_background(work))
-            await bot.send_message("hi", chat_id=chat_id)
+            await bot.send_message(chat_id, "hi")
 
         report = await bot.broadcast([1], send)
         release.set()

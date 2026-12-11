@@ -14,8 +14,8 @@
 
 ```python
 store_bot = Bot(TOKEN, parse_mode="HTML", link_preview=False, disable_notification=True, rate_limit=True)
-store_bot.send_message("<b>Tea</b> is back in stock: https://example.com/tea", chat_id=CHAT_ID)
-store_bot.send_message("Write <b> for bold", chat_id=CHAT_ID, parse_mode="")  # this one is plain text
+store_bot.send_message(CHAT_ID, "<b>Tea</b> is back in stock: https://example.com/tea")
+store_bot.send_message(CHAT_ID, "Write <b> for bold", parse_mode="")  # this one is plain text
 ```
 
 Відповідь `429 Too Many Requests` означає, що Telegram не обробив запит, тож бот надсилає його ще раз рівно через
@@ -84,7 +84,7 @@ from tgforge.utils import html
 
 customer = "Taras <the tea lover>"
 receipt = html.join([html.bold("Order #17"), " for ", customer, "\n", html.link("Track it", "https://example.com/17")])
-bot.send_message(receipt, chat_id=CHAT_ID, parse_mode="HTML")
+bot.send_message(CHAT_ID, receipt, parse_mode="HTML")
 ```
 
 ## Довгі тексти { #long-texts }
@@ -183,7 +183,7 @@ PHOTOS.mkdir(exist_ok=True)
 def save_photos(chat_id: int, photos: list[PhotoSize]) -> None:
     for photo in photos:
         bot.download(photo, save_to=PHOTOS / f"{photo.file_unique_id}.jpg")
-    bot.send_message(f"Saved {len(photos)} photos", chat_id=chat_id)
+    bot.send_message(chat_id, f"Saved {len(photos)} photos")
 ```
 
 ## Фонова робота { #background-work }
@@ -249,7 +249,7 @@ Telegram виконав, але відповідь на яке не вдаєть
 
 ```python
 def send_news(chat_id: int) -> None:
-    bot.send_message("Tea is 10% off today", chat_id=chat_id)
+    bot.send_message(chat_id, "Tea is 10% off today")
 
 
 subscribers = [384719265, 528193746, 610245873]  # from your database
@@ -288,7 +288,7 @@ async def evening_news() -> None:
 
         async def send(chat_id: int) -> None:
             text = html.join([html.bold("Evening news"), "\nTea is 10% off. ", html.link("Tell a friend", link)])
-            await news_bot.send_message(text, chat_id=chat_id)
+            await news_bot.send_message(chat_id, text)
 
         task = news_bot.run_in_background(news_bot.broadcast, subscribers, send)  # returns at once
         news = await task

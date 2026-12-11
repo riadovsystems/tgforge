@@ -16,7 +16,9 @@ parser-failure path.
   changing the spec is not committed either). If a parser issue is open, it is commented and closed.
 - **changed**: the recorded page `tests/fixtures/bot_api.html` and `spec/bot_api.json` are rewritten, `python -m
   codegen` regenerates every derived file, the spec diff (DEC-144) goes into `CHANGELOG.md` under `## Unreleased` as
-  a `### Bot API changes` block, and the checks run (codegen, `ruff format`, pytest, pyright, the site build). One
+  a `### Bot API changes` block, and the checks run (codegen, `ruff format`, pytest, pyright, the site build, and
+  the positional order: a method whose positional parameters, DEC-161, differ from the committed spec's is named
+  under `### Positional order changed` in the body and fails the check). One
   commit by `github-actions[bot]` on the fixed branch `auto/bot-api-update`, rebuilt from `main`, and one PR with the
   label `bot-api-update`: opened, or its title and body updated. The body holds the same changelog block byte for
   byte and each check's result; any check that is not `success` makes the PR a draft. Then the job dispatches
@@ -115,6 +117,11 @@ DEC-142, DEC-143 ... DEC-149) first. Commands go through `uv run --group dev ...
 3. For each new method or type decide and, where useful, add: a hand-written example (`examples:` in
    spec/overrides.yaml), shortcuts and conveniences (`shortcuts:` in spec/overrides.yaml, or the convenience layer),
    error hints (`errors:` in spec/overrides.yaml), and guide / README text. List what you chose not to add, and why.
+   If the body lists methods under "Positional order changed", pin each one's old list with an override under
+   `positional:` in spec/overrides.yaml (DEC-161), so positional calls keep their meaning, then rewrite
+   tests/fixtures/positional.txt with `uv run --group dev python -m codegen.positional -o
+   tests/fixtures/positional.txt` and review its diff; a new method keeps the rule's list (or an override if it
+   reads badly).
 4. Keep translations in sync (AGENTS.md, DEC-142): a change to the README or the guide src/tgforge/AGENTS.md is
    translated by hand into docs/i18n/uk/, docs/i18n/ru/ and docs/i18n/pl/, and each fingerprint line is taken from
    `uv run --group dev python -m codegen.site --source <page> -o <scratch file>`.

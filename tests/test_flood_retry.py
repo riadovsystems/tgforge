@@ -65,7 +65,7 @@ def full_text(exc: BaseException) -> str:
 
 def test_flood_then_success_waits_retry_after_once(flavor: Flavor, retry_sleeps: list[float]) -> None:
     script = Script(flood(7), recorded("send_message.json"))
-    message = flavor.run_one(script, lambda bot: bot.send_message("hi", chat_id=1))
+    message = flavor.run_one(script, lambda bot: bot.send_message(1, "hi"))
     assert message.message_id
     assert len(script.requests) == 2
     assert retry_sleeps == [7.0]
@@ -75,7 +75,7 @@ def test_flood_then_success_waits_retry_after_once(flavor: Flavor, retry_sleeps:
 def test_flood_four_times_is_raised_after_three_retries(flavor: Flavor, retry_sleeps: list[float]) -> None:
     script = Script(flood(3))
     with pytest.raises(TooManyRequests) as info:
-        flavor.run(script, lambda bot: bot.send_message("hi", chat_id=1))
+        flavor.run(script, lambda bot: bot.send_message(1, "hi"))
     assert len(script.requests) == DEFAULT_FLOOD_RETRIES + 1 == 4
     assert retry_sleeps == [3.0, 3.0, 3.0]
     assert info.value.retry_after == 3
@@ -145,7 +145,7 @@ def test_upload_is_sent_again_with_identical_bytes(flavor: Flavor, retry_sleeps:
 
     script = Script(flood(1), recorded("send_document.json"))
     document = InputFile(Stream(b"%PDF-1.4 report"), filename="r.pdf")
-    flavor.run_one(script, lambda bot: bot.send_document(document, chat_id=384719265))
+    flavor.run_one(script, lambda bot: bot.send_document(384719265, document))
     assert reads == [len(b"%PDF-1.4 report")]  # read once, when the request was built
     assert len(script.bodies) == 2
     assert script.bodies[0] == script.bodies[1]  # byte for byte, boundary included
@@ -174,7 +174,7 @@ def test_connect_and_flood_retries_combined(flavor: Flavor, retry_sleeps: list[f
 def test_server_error_is_raised_after_one_request(flavor: Flavor, retry_sleeps: list[float]) -> None:
     script = Script(httpx.Response(500, json={"ok": False, "error_code": 500, "description": "Internal Server Error"}))
     with pytest.raises(ServerError):
-        flavor.run(script, lambda bot: bot.send_message("hi", chat_id=1))
+        flavor.run(script, lambda bot: bot.send_message(1, "hi"))
     assert len(script.requests) == 1
     assert retry_sleeps == []
 
@@ -183,7 +183,7 @@ def test_waits_are_logged_without_the_token(
     flavor: Flavor, retry_sleeps: list[float], caplog: pytest.LogCaptureFixture
 ) -> None:
     caplog.set_level(logging.DEBUG)
-    flavor.run(Script(flood(7), recorded("send_message.json")), lambda bot: bot.send_message("hi", chat_id=1))
+    flavor.run(Script(flood(7), recorded("send_message.json")), lambda bot: bot.send_message(1, "hi"))
     (record,) = [r for r in caplog.records if r.name == "tgforge.bot"]
     assert record.levelno == logging.WARNING
     assert record.getMessage() == (

@@ -6628,6 +6628,7 @@ edit, member and answer methods would keep the old inconsistency).
 
 → The review of all 194 methods, the counts and two refinements (a shortcut's positional part): DEC-172.
 → Amended by DEC-173: content before an alternative address (the edits), answers and required content positional.
+→ Rendered by DEC-174: the signatures, the generated examples, the update check, every call site.
 
 ## DEC-162. Sync and async from one source: sans-IO helpers, the async runtime hand-written, the sync one generated — `active`
 
@@ -7099,3 +7100,36 @@ message_id=None)` (unchanged). `editMessageChecklist` has no `inline_message_id`
 chat_id)`, `copy(message, chat_id)`, DEC-172).
 
 **Counts** (Bot API 10.5, 194 methods): 124 by the rule (19 of them with no positional part), 70 by override.
+
+## DEC-174. Argument order, rendered: the signatures, the examples and the update check — `active`
+
+Stage 11 item "Argument order, 2 — rendered, every call site". Implements DEC-161 with the table of DEC-172 / DEC-173
+(unchanged: `tests/fixtures/positional.txt` is the same).
+
+**Signatures.** `Methods` / `AsyncMethods`, their `split=` overloads (DEC-088) and the shortcuts take the positional
+part in the table's order, then `*` and the rest: the required keyword-only parameters first (no default), then the
+optional ones (`= None`), each group in docs order, as the keyword-only part was ordered before. A shortcut's object
+stays positional-only; the method's positional parameters it does not fill or omit follow it (DEC-172); its call of
+the method and of its fallback stays by keyword. `Methods`' docstring states the rule.
+
+**Generated examples** (DEC-119) pass the positional parameters bare, in order, as long as the example passes every
+positional parameter before them; from the first one it leaves out, the rest go by keyword
+(`bot.edit_message_caption(chat_id=123456789, message_id=42)`: the optional `caption` is left out). The hand-written
+`examples:` of `overrides.yaml` were rewritten in the same style; they bound before too, by keyword.
+
+**The update check** (amends DEC-146). On `changed`, `codegen.update` compares each method's positional names (rule or
+override, the overrides read without codegen's checks, which codegen reports) in the committed and the new spec. A
+method of both whose list differs is listed under `### Positional order changed` in the PR body with its old and new
+call, and a new output `positional` (`success` / `failure`, `skipped` on the other outcomes) becomes the PR's
+"positional order" check, so the PR is a draft (DEC-147); `docs/dev/UPDATING.md` says to pin the old list with an
+override. Only the names are compared: a parameter turning optional changes a default, not what a positional argument
+binds to. A new method is not compared.
+
+**Call sites.** Every call that relied on the old order (a positional argument bound by "required first", mostly
+`send_message(text, chat_id=...)` and the other `send_*` methods whose `chat_id` became optional in 10.5) was rewritten
+in `src/` docstrings, `examples/`, `tests/`, the README, the guide and the translations' code blocks; calls by keyword
+were left as they are. No shim (DEC-161).
+
+Rejected: the keyword-only rest in plain docs order (required keyword-only parameters scattered among the optional ones
+in a long signature); examples entirely by keyword (they would not show the order DEC-161 introduces); failing the
+`codegen` output instead of a check of its own (codegen did not fail, and the body would not say why).
