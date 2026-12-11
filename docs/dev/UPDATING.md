@@ -127,6 +127,8 @@ DEC-142, DEC-143 ... DEC-149) first. Commands go through `uv run --group dev ...
 7. Run the full checks: `uv run --group dev ruff check --fix .`, `uv run --group dev ruff format .`,
    `uv run --group dev pytest -q`, `uv run --group dev pyright`, `uv run --group dev python -m codegen` with no
    diff afterwards (`git status` clean), and the site build `uv run --group docs python scripts/build_site.py`.
+   A dependency change needs `uv lock` in the same commit: the workflows run `uv run --locked` (DEC-158), so a stale
+   `uv.lock` fails them; `uv lock --check` tells.
 8. Commit on auto/bot-api-update (local commits need no OK). Then report: what changed, what you added, the
    check results, open questions.
 

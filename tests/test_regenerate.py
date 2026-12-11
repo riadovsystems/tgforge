@@ -246,7 +246,7 @@ def test_mention_check_fails_for_a_removed_option() -> None:
 def test_ci_regenerates_and_fails_on_any_diff() -> None:
     workflow = yaml.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
     runs = "\n".join(step.get("run", "") for step in workflow["jobs"]["lint"]["steps"])
-    assert "uv run --group dev python -m codegen\n" in runs
+    assert "uv run --locked --group dev python -m codegen\n" in runs
     assert "git diff --exit-code\n" in runs  # the whole repository, no path
     assert "git ls-files --others --exclude-standard)" in runs
     assert "codegen.generator" not in runs

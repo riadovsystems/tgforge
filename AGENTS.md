@@ -46,6 +46,8 @@ the package and printed by `python -m tgforge agents` (DEC-117).
   `MockBot` / `AsyncMockBot` (`tgforge.testing`, DEC-115).
 - Before committing: `uv run --group dev ruff check --fix .`, `uv run --group dev ruff format .`,
   `uv run --group dev pytest -q` — all green.
+- A dependency change (`pyproject.toml`) comes with `uv lock` in the same commit: the workflows run `uv run --locked`
+  (DEC-158), so a stale `uv.lock` fails CI. `uv lock --check` tells.
 - Mark the item done in `docs/dev/BACKLOG.md`; record non-obvious choices in `docs/dev/DECISIONS.md`.
 - A user-visible change made by hand (a new or changed public name or behaviour, a fix, a deprecation, a convenience)
   adds one line under `## Unreleased` of `CHANGELOG.md` in the same commit (DEC-143, DEC-145): it becomes the release

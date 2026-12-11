@@ -239,7 +239,7 @@ def test_the_build_command_is_the_docs_jobs() -> None:
     workflow = yaml.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
     runs = [step.get("run") for step in workflow["jobs"]["docs"]["steps"]]
     assert " ".join(deploy_site.BUILD_COMMAND) in runs
-    assert deploy_site.BUILD_COMMAND == ("uv", "run", "--group", "docs", "python", "scripts/build_site.py")
+    assert deploy_site.BUILD_COMMAND == ("uv", "run", "--locked", "--group", "docs", "python", "scripts/build_site.py")
     assert deploy_site.LANGUAGES == LANGUAGES
     assert (ROOT / "scripts" / "build_site.py").is_file()
 

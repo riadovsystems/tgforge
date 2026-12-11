@@ -251,19 +251,35 @@ def _run_line(job: str, start: str) -> str:
 
 
 def test_release_notes_command_matches_the_cli(tmp_path: Path, capsysbinary: pytest.CaptureFixture[bytes]) -> None:
-    line = _run_line("build", "uv run --group dev python -m codegen.changelog")
+    line = _run_line("build", "uv run --locked --group dev python -m codegen.changelog")
     command, redirect = line.split(" > ")
     assert redirect == "notes/notes.md"
     words = shlex.split(command)
-    assert words[:6] == ["uv", "run", "--group", "dev", "python", "-m"]
-    assert words[6:] == ["codegen.changelog", "notes", "${GITHUB_REF_NAME#v}"]
+    assert words[:7] == ["uv", "run", "--locked", "--group", "dev", "python", "-m"]
+    assert words[7:] == ["codegen.changelog", "notes", "${GITHUB_REF_NAME#v}"]
     # The tag v0.0.1 with its `v` stripped, as the shell does, against a fixture changelog.
     fixture = tmp_path / "CHANGELOG.md"
     fixture.write_text("# Changelog\n\n## Unreleased\n\n## 0.0.1 — 2026-12-07\n\nThe placeholder.\n", encoding="utf-8")
-    argv = [word.replace("${GITHUB_REF_NAME#v}", "v0.0.1".removeprefix("v")) for word in words[7:]]
+    argv = [word.replace("${GITHUB_REF_NAME#v}", "v0.0.1".removeprefix("v")) for word in words[8:]]
     assert changelog.main([*argv, "--changelog", str(fixture)]) == 0
     assert capsysbinary.readouterr().out == b"The placeholder.\n"
     assert changelog.main(["notes", "0.0.2", "--changelog", str(fixture)]) == 1
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_every_project_uv_run_resolves_from_the_lock(name: str) -> None:
+    """DEC-158: ``uv run`` of the project carries ``--locked``; ``--no-project`` and ``uvx`` calls do not."""
+    text = (WORKFLOWS / name).read_text(encoding="utf-8")
+    assert "UV_LOCKED" not in text, "one form everywhere: the flag"
+    found = 0
+    for line in text.splitlines():
+        if line.lstrip().startswith("#"):
+            continue
+        for command in re.findall(r"uv run [^|)`]*", line.replace("$(", "")):
+            found += 1
+            words = command.split()
+            assert "--no-project" in words or "--locked" in words, line
+    assert found
 
 
 def test_release_build_checks_and_artifacts() -> None:

@@ -38,29 +38,29 @@ jobs:
         run: cp scripts/update_pr.py "$RUNNER_TEMP/update_pr.py"
       - name: Fetch, parse and regenerate (codegen.update, DEC-146); a fetch failure fails the run
         id: update
-        run: uv run --group dev python -m codegen.update --body "$RUNNER_TEMP/update-body.md"
+        run: uv run --locked --group dev python -m codegen.update --body "$RUNNER_TEMP/update-body.md"
       - name: ruff format
         id: format
         if: steps.update.outputs.outcome == 'changed'
         continue-on-error: true
-        run: uv run --group dev ruff format --check .
+        run: uv run --locked --group dev ruff format --check .
       - name: pytest
         id: pytest
         if: steps.update.outputs.outcome == 'changed'
         continue-on-error: true
-        run: uv run --group dev pytest -q
+        run: uv run --locked --group dev pytest -q
       - name: pyright
         id: pyright
         if: steps.update.outputs.outcome == 'changed'
         continue-on-error: true
-        run: uv run --group dev pyright
+        run: uv run --locked --group dev pyright
         env:
           PYRIGHT_PYTHON_IGNORE_WARNINGS: "1"
       - name: site build
         id: site
         if: steps.update.outputs.outcome == 'changed'
         continue-on-error: true
-        run: uv run --group docs python scripts/build_site.py
+        run: uv run --locked --group docs python scripts/build_site.py
       - name: The PR, the parser issue and the CI dispatch (the copy of scripts/update_pr.py, DEC-147)
         env:
           GH_TOKEN: ${{ github.token }}

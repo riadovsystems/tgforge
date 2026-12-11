@@ -28,8 +28,8 @@ jobs:
       - name: Release notes from CHANGELOG.md (DEC-145)
         run: |
           mkdir -p notes
-          uv run --group dev python -m codegen.changelog notes "${GITHUB_REF_NAME#v}" > notes/notes.md
-      - run: uv run --group dev pytest -q
+          uv run --locked --group dev python -m codegen.changelog notes "${GITHUB_REF_NAME#v}" > notes/notes.md
+      - run: uv run --locked --group dev pytest -q
       - run: uv build
       - name: twine check
         run: uvx twine==7.0.0 check --strict dist/*

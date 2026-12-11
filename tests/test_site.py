@@ -84,11 +84,11 @@ BOOK = (
 """The path of the theme's ``lucide/book-open`` icon (the logo's book)."""
 FAVICON = OVERRIDES / "assets" / "images" / "favicon.svg"
 """The tab icon (DEC-151), copied into the build of every language."""
-BUILD = "uv run --group docs python scripts/build_site.py"
+BUILD = "uv run --locked --group docs python scripts/build_site.py"
 """The one strict build command of every language (DEC-142), used by the ``docs`` job and the deploy script."""
 CONFIGS = {"en": "mkdocs.yml", **{language: f"mkdocs.{language}.yml" for language in LANGUAGES}}
 """Each language's configuration; the translated ones inherit ``mkdocs.yml`` (``INHERIT``)."""
-ENGINE_TESTS = "uv run --group dev --group docs pytest -q tests/test_site.py"
+ENGINE_TESTS = "uv run --locked --group dev --group docs pytest -q tests/test_site.py"
 """How the ``docs`` job runs this file with the engine installed, so the engine's findings are checked in CI."""
 REQUIRE_ENGINE = "TGFORGE_REQUIRE_ZENSICAL"
 """Set to ``1`` (by the ``docs`` job): the engine tests fail instead of skipping when Zensical is missing."""

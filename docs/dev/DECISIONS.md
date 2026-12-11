@@ -6422,3 +6422,26 @@ it: about 1360 entries); reachability as the only
 rule (the guarded functions and `!is_bot` branches are in reached functions); reading the overrides in the extractor
 (the catalogue is derived from the sources only; the naming item joins them); a field per batch in the JSON (the
 batches are a plan of the backlog, the area is a fact of the source).
+
+## DEC-158. `uv run --locked` in the workflows: the flag on every project command, `uv build` and `--no-project` unchanged — `active`
+
+Stage 11 item "Audit: `uv run --locked`". A `uv run` of the project resolves and, when `pyproject.toml` and `uv.lock`
+disagree, silently rewrites the lock in the runner; CI then tests dependencies no commit contains. Every
+`uv run --group …` of `ci.yml`, `update.yml` and `release.yml` now reads `uv run --locked --group …`: a stale
+`uv.lock` fails the job with uv's own message ("The lockfile at `uv.lock` needs to be updated"), and `uv lock` is the fix.
+
+**The form: the flag, not `UV_LOCKED: "1"`.** One form everywhere, visible on the line that runs (a reader of a step sees
+it, the test greps the line), and it does not reach `uvx twine` or the `--no-project` call of `release.yml`, which use no
+lock. The environment variable would apply to every uv call of the job, present and future, but silently.
+
+**Unchanged.** `uv run --no-project python -c …` (reads `pyproject.toml` with `tomllib`, uses no project environment);
+`uvx twine==7.0.0` (a tool, pinned by itself); `uv build` (uv 0.13 has no `--locked` for it: it builds in an isolated
+environment from the sdist and the build requirements of `pyproject.toml`, never from `uv.lock`; the tests before it
+already ran `--locked`). `python -m codegen.update` does not edit `pyproject.toml` or `uv.lock` (it rewrites the spec and
+derived files only), so no step of `update.yml` fails under `--locked`; the release commit already runs `uv lock` after
+`codegen.changelog release` (the project version is in the lock), so the tag's lock is current.
+
+`tests/test_workflows.py` fails on a project `uv run` without `--locked` (or `--no-project`) in any workflow.
+`AGENTS.md` and `docs/dev/UPDATING.md` say: after a dependency change run `uv lock` and commit it.
+
+The deploy script's `BUILD_COMMAND` (`scripts/deploy_site.py`) carries `--locked` too, as it must equal the docs job's command (DEC-142).

@@ -1237,7 +1237,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `persist-credentials: false`, the script run from the copy), `tests/test_update_pr.py` (the runner's `git` calls
     carry the hooks option; a push in a temporary repository with a pre-push hook that would fail still succeeds), and
     actionlint / the YAML test if there is one.
-  - [ ] Audit: `uv run --locked` (tgforge): every `uv run` / `uv build` of `ci.yml`, `update.yml` and `release.yml`
+  - [x] Audit: `uv run --locked` (tgforge): every `uv run` / `uv build` of `ci.yml`, `update.yml` and `release.yml`
     that uses the project resolves from `uv.lock` without changing it (`--locked`, or `UV_LOCKED: "1"` in the
     workflow's `env`, one form everywhere, the DEC says which); `--no-project` calls unchanged; a stale `uv.lock` fails
     CI with uv's message. `docs/dev/UPDATING.md` / `AGENTS.md` mention `uv lock` after a dependency change if they do
