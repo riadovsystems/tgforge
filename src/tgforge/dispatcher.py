@@ -244,8 +244,8 @@ _WEBHOOK_PORT: Final = 8080
 """The default port of ``run_webhook``."""
 
 _TICK: Final = 0.5
-"""Seconds between checks for Ctrl+C while ``Bot.run_polling`` waits for its workers (a bare lock wait may not see it
-on Windows); a wait ends as soon as what it waits for happens, not at the next tick."""
+"""Seconds between checks for Ctrl+C while ``Bot.run_polling`` waits for its workers or pauses after a failure (a bare
+lock wait may not see it on Windows); a wait ends as soon as what it waits for happens, not at the next tick."""
 
 
 _ALBUM_DELAY: Final = 1.0
@@ -283,8 +283,13 @@ def _album_clock() -> float:
 
 
 def _polling_wait(stop: threading.Event, delay: float) -> None:
-    """The pause before ``Bot.run_polling`` polls again after a failure; ``stop_polling()`` ends it early."""
-    stop.wait(delay)
+    """The pause before ``Bot.run_polling`` polls again after a failure; ``stop_polling()`` ends it early.
+
+    Waits in steps of :data:`_TICK` (DEC-169): a bare ``Event.wait(delay)`` does not see Ctrl+C on Windows before
+    Python 3.14, so a 30 s pause or a ``retry_after`` would hold the ``KeyboardInterrupt`` back until it ends."""
+    left = delay
+    while left > 0 and not stop.wait(min(left, _TICK)):
+        left -= _TICK
 
 
 async def _async_polling_wait(stop: asyncio.Event, delay: float) -> None:

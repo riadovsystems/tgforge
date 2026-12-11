@@ -2250,6 +2250,7 @@ warning a second); capping `retry_after` (Telegram would answer 429 again); a ji
 stampede, and fixed delays keep tests deterministic); options for the backoff numbers (none asked for; easy to add as
 keywords); stopping in the middle of a batch (above); recomputing `allowed_updates` per request (handlers are not
 expected to be registered while polling, and `include` after start would make the requests drift).
+Amended by DEC-169: on `Bot` the pause waits in steps of `_TICK`, so Ctrl+C is seen on Windows within a tick.
 
 ## DEC-063. Workers and graceful shutdown: daemon threads / bounded tasks, a confirming `getUpdates(limit=1)` — `active`
 
@@ -2315,6 +2316,8 @@ semantics); an unbounded queue or fetching ahead of free workers (DEC-047: backp
 swallowing `KeyboardInterrupt` and returning normally (code after `run_polling` would run as if `stop_polling()` had
 been called; DEC-044 never catches it); confirming with no `limit` (up to 100 updates fetched for nothing); confirming
 after an error that ended polling; per-chat ordering (DEC-047).
+Amended by DEC-169: the backoff and stall pauses of `run_polling` wait in ticks of `_TICK` too; the list of the
+main-thread waits checked is in DEC-169.
 
 ## DEC-064. Webhook building blocks: `process_update(data, /)`, `tgforge.webhook.check_secret_token` — `active`
 
@@ -6862,3 +6865,56 @@ made-up id 1 fed first made a later hand-written update 1 a repeat.
 storage (a lookup per update for a rare event, and several processes behind a load balancer would still need a shared
 store, which the bot author can add as a middleware); an option to turn it off (an update is never meant to be handled
 twice; `update_id` is unique per bot).
+
+## DEC-169. `Bot.run_polling`: the pauses after a failure wait in ticks, so Ctrl+C is seen on Windows — `active`
+
+Stage 11 item "Audit: Ctrl+C on Windows during polling's waits" (the external audit of 2026-12-11). Amends DEC-062 and
+DEC-063. Before it, the backoff and stall pauses of `Bot.run_polling` (`_polling_wait`, up to 30 s or a `retry_after`)
+were one bare `threading.Event.wait(delay)`, which Ctrl+C does not interrupt on Windows before Python 3.14: the
+`KeyboardInterrupt` waited for the end of the pause.
+
+**Rule.** `_polling_wait(stop, delay)` waits in steps of `_TICK` (0.5 s): `stop.wait(min(left, _TICK))`, `left` less a
+tick after each, until the delay is used up or the wait returns `True`. The total is the same (each wait lasts at least
+its timeout), a `stop_polling()` still ends the pause at once (the event is set), and Ctrl+C is seen within a tick.
+`AsyncBot`'s pause (`asyncio.wait_for` on the stop event) is unchanged: the cancellation reaches it at once.
+
+**The main-thread waits of `Bot.run_polling` / `Bot.run_webhook`, checked.**
+- In ticks already (DEC-063, DEC-065, DEC-094, DEC-089): a free worker (`_acquire` in `wait_free`, `submit`,
+  `wait_idle`), the workers' `join`, the background work (`concurrent.futures.wait(..., timeout=_TICK)`), the album
+  timer's delivery in `_flush_albums` (`condition.wait(_TICK)`), the webhook loop (`handle_request` with a 0.5 s
+  timeout) and the webhook server's `close` (`thread.join(_TICK)`); now the polling pauses too.
+- Bounded by one tick, left as they are: the health server's `close` (`shutdown()` and the thread's `join`, both over
+  within `serve_forever`'s `poll_interval` of 0.5 s) and taking the albums' condition (held by the timer thread for a
+  few operations, never while it delivers).
+- Interruptible on Windows: the request layer's retry pauses (`time.sleep`, DEC-061 / DEC-085; Python's `time.sleep`
+  waits on the Ctrl+C event on Windows).
+- Not interruptible on Windows, on any Python, and not changed here: a request in progress (a blocking socket connect
+  or read: the `getUpdates` long poll, the last confirming `getUpdates`, `setWebhook`). Ctrl+C is seen when the request
+  ends: a long poll answered by Telegram within its `timeout` (10 s by default), a server that never answers at the
+  read timeout (`timeout` + 30 s), a refused connection after Windows' own connect retries (about 2 s). On POSIX the
+  read is interrupted at once. Ending it on Windows would mean sending `getUpdates` from another thread while the main
+  thread waits in ticks, a design change of DEC-063 (a request left running on the client the handlers share), not made
+  by this item.
+
+**Reproduced (Windows 11, offline).** A child process started with `CREATE_NEW_PROCESS_GROUP` (Ctrl+C turned back on
+with `SetConsoleCtrlHandler(None, False)`) runs a polling `Bot` against a local server or an unreachable `base_url`; the
+parent sends a real `CTRL_C_EVENT` (`os.kill(pid, signal.CTRL_C_EVENT)`) and measures the time until
+`KeyboardInterrupt` leaves `run_polling` (after the graceful shutdown).
+- A local server answering every `getUpdates` 429 with `retry_after=30` (a 30 s pause), Ctrl+C 3 s into the pause:
+  Python 3.11.18 before the change 27.2 s (the rest of the pause: the reported hang), after it 0.34 s; 3.14.6 and
+  3.15.2 0.04-0.06 s before the change already (`Event.wait` is interrupted there). 3.12 and 3.13 were not installed,
+  not tried.
+- `base_url="http://127.0.0.1:1"` (connection refused): Ctrl+C during a connect retry pause 0.04 s (3.11, 3.15); during
+  the connect itself 1.45 s (3.11, the connect's end); after the change, during the 1 s polling pause, 0.53 s (3.11).
+- A local server that accepts and never answers, `timeout=20`, Ctrl+C 2 s into the long poll: 48 s on 3.11 and on
+  3.15 (the read timeout of 50 s): the request in progress above, a second cause of a slow shutdown on Windows.
+- `AsyncBot` under `asyncio.run` on 3.11, both the 30 s pause and the silent server: 0.05 s.
+
+**Tests.** `_polling_wait` with a fake event that records its waits and never blocks: 1.2 s is three waits of 0.5, 0.5
+and 0.2 s, 30 s sixty, 0 none; set during the second tick of an hour-long pause, it stops after two. The existing
+`stop_polling()`-ends-the-pause tests keep running on the real functions. A real Ctrl+C is not in the suite (a console
+process group per test, and Windows only); the run above is the manual check.
+
+**Rejected.** `time.sleep` in a loop polling the event (a stop would wait up to a tick); `signal.set_wakeup_fd` or a
+console control handler of tgforge's own (global process state a library should not take over); waiting in ticks only on
+Windows (one code path; a tick costs nothing).

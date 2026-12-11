@@ -1315,13 +1315,15 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     run; an album part re-sent after the album's second → no second album; the window bounded (the oldest id
     forgotten).
     Done (DEC-168): `_SeenUpdates` of 10 000 ids; the mock bots' made-up update ids skip ids already fed.
-  - [ ] Audit: Ctrl+C on Windows during polling's waits (tgforge): `Bot.run_polling`'s backoff and stall pauses
+  - [x] Audit: Ctrl+C on Windows during polling's waits (tgforge): `Bot.run_polling`'s backoff and stall pauses
     (`_polling_wait`, a bare `Event.wait(delay)` up to 30 s or a `retry_after`) wait in steps of `_TICK` like the
     other main-thread waits, so Ctrl+C is seen on Windows within a tick and `stop_polling()` still ends the wait at
     once; every other wait of the main thread in `run_polling` / `run_webhook` checked for the same (the list in the
     DEC); the reported shutdown hang reproduced on Windows or recorded as not found, with what was tried. Verified by
     a unit test (the pause split into ticks with a fake event, ended early by a stop) and a manual Ctrl+C run on
     Windows (a polling bot against an unreachable `base_url`), the result written in the DEC.
+    Done (DEC-169): reproduced on Python 3.11 (a 30 s pause held Ctrl+C 27 s; 0.34 s after), not on 3.14 / 3.15; a
+    `getUpdates` in progress is not interrupted on Windows on any Python (recorded, not changed).
   - [ ] Audit: `run_polling` / `run_webhook` running check is atomic (tgforge): the check "already running" and
     setting the flag happen under one lock on `Bot` (and with no `await` between them on `AsyncBot`), before the
     health server or the webhook port is bound, and the flag is cleared on every exit path. Verified by tests: two

@@ -26,6 +26,8 @@ update job; fixes, conveniences and deprecations by hand.
   remember the `update_id` of the last 10 000 updates, so the handler does not run twice and an album part sent again
   does not start a second album. `MockBot` / `AsyncMockBot.feed_update` does the same: an update whose `update_id` was
   fed before is skipped, and the updates `feed_message` / `feed_callback_query` make have ids from 1 000 000 000 up.
+- On Windows with Python 3.13 or older, Ctrl+C during `Bot.run_polling`'s pause after a failure (up to 30 s, or a
+  `retry_after`) now stops polling within half a second instead of at the end of the pause.
 
 ## 10.5.0 — 2026-12-10
 

@@ -497,6 +497,42 @@ def test_backoff_pause_ends_when_stopped() -> None:
     asyncio.run(main())
 
 
+class TickEvent(threading.Event):
+    """The stop event of ``_polling_wait``, faked: records each wait, never blocks, and counts as set (a stop) after
+    ``set_after`` waits."""
+
+    def __init__(self, set_after: int | None = None) -> None:
+        super().__init__()
+        self.waits: list[float] = []
+        self.set_after = set_after
+
+    def wait(self, timeout: float | None = None) -> bool:
+        assert timeout is not None
+        self.waits.append(timeout)
+        return self.set_after is not None and len(self.waits) >= self.set_after
+
+
+def test_backoff_pause_waits_in_ticks() -> None:
+    """DEC-169: the pause is split into waits of at most ``_TICK``, so Ctrl+C is seen on Windows between two."""
+    event = TickEvent()
+    _polling_wait(event, 1.2)
+    assert event.waits == pytest.approx([0.5, 0.5, 0.2])
+    assert all(wait <= tgforge.dispatcher._TICK for wait in event.waits)
+    event = TickEvent()
+    _polling_wait(event, 30)
+    assert len(event.waits) == 60
+    event = TickEvent()
+    _polling_wait(event, 0)
+    assert event.waits == []
+
+
+def test_a_stop_ends_a_ticked_backoff_pause_early() -> None:
+    """DEC-169: a stop set during the second tick of an hour-long pause ends it there, no third wait."""
+    event = TickEvent(set_after=2)
+    _polling_wait(event, 3600)
+    assert event.waits == [0.5, 0.5]
+
+
 def test_stop_polling_ends_a_backoff_pause(flavor: Flavor, monkeypatch: pytest.MonkeyPatch) -> None:
     """With the real pause functions, a stop before an hour-long ``retry_after`` pause ends it at once."""
     monkeypatch.setattr(tgforge.dispatcher, "_polling_wait", _polling_wait)
