@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+import asyncio
 import io
 import json
+import threading
 from pathlib import Path
 
+import httpx
 import pytest
-from conftest import FakeUpload, Flavor, Part
+from conftest import RESPONSES, TOKEN, FakeUpload, Flavor, Part
 
 from tgforge._generated.types import InlineKeyboardButton, InlineKeyboardMarkup, Message
+from tgforge.bot import AsyncBot
 from tgforge.input_file import DEFAULT_CONTENT_TYPE, DEFAULT_FILENAME, InputFile
 
 PHOTO = b"\x89PNG\r\n\x1a\n fake photo bytes \x00\xff"
@@ -218,3 +222,98 @@ def test_file_id_and_url_stay_json(flavor: Flavor) -> None:
 )
 def test_telegram_extensions_same_on_every_python(filename: str, content_type: str) -> None:
     assert InputFile(b"x", filename=filename).content_type == content_type
+
+
+# --- AsyncBot reads uploads off the event loop (DEC-160) -------------------------------------------------------------
+
+
+class _GatedStream(io.BytesIO):
+    """A stream whose ``read()`` waits until ``gate`` is set and records the thread it ran in."""
+
+    def __init__(self, data: bytes, gate: threading.Event) -> None:
+        super().__init__(data)
+        self.gate = gate
+        self.threads: list[int] = []
+
+    def read(self, size: int | None = -1, /) -> bytes:
+        self.threads.append(threading.get_ident())
+        if not self.gate.wait(timeout=10):
+            raise AssertionError("read() blocked the event loop: the task that opens the gate never ran")
+        return super().read(size)
+
+
+def test_async_bot_reads_a_stream_off_the_event_loop() -> None:
+    gate = threading.Event()
+    stream = _GatedStream(PDF, gate)
+    fake = FakeUpload("send_document.json")
+    opened_by: list[str] = []
+
+    async def open_gate() -> None:
+        await asyncio.sleep(0)  # runs only if the loop is free while read() waits
+        opened_by.append("task")
+        gate.set()
+
+    async def main() -> tuple[Message, int]:
+        async with AsyncBot(TOKEN, transport=httpx.MockTransport(fake)) as bot:
+            opener = asyncio.create_task(open_gate())
+            message = await bot.send_document(InputFile(stream, filename="invoice.pdf"), chat_id=384719265)
+            await opener
+            return message, threading.get_ident()
+
+    message, loop_thread = asyncio.run(main())
+    assert isinstance(message, Message)
+    assert opened_by == ["task"]
+    assert stream.threads and all(thread != loop_thread for thread in stream.threads)
+    assert fake.parts["document"] == Part("invoice.pdf", "application/pdf", PDF)
+    assert not stream.closed
+
+
+@pytest.mark.parametrize("kind", ["path", "stream", "bytes"])
+def test_async_bot_reads_files_once_across_retries(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, retry_sleeps: list[float], kind: str
+) -> None:
+    path = tmp_path / "invoice.pdf"
+    path.write_bytes(PDF)
+    source = {"path": path, "stream": io.BytesIO(PDF), "bytes": PDF}[kind]
+    document = InputFile(source, filename="invoice.pdf")
+    reads: list[int] = []
+    original = InputFile._read  # pyright: ignore[reportPrivateUsage]
+
+    def recording_read(self: InputFile) -> bytes:
+        reads.append(threading.get_ident())
+        return original(self)
+
+    monkeypatch.setattr(InputFile, "_read", recording_read)
+    bodies: list[bytes] = []
+    answers = [
+        httpx.Response(
+            429,
+            json={
+                "ok": False,
+                "error_code": 429,
+                "description": "Too Many Requests: retry after 1",
+                "parameters": {"retry_after": 1},
+            },
+        ),
+        httpx.Response(200, content=(RESPONSES / "send_document.json").read_bytes()),
+    ]
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        bodies.append(request.read())
+        return answers[len(bodies) - 1]
+
+    async def main() -> int:
+        async with AsyncBot(TOKEN, transport=httpx.MockTransport(handler)) as bot:
+            # The same object twice: one top-level part and one nested part, still read once.
+            await bot.send_document(document, chat_id=384719265, thumbnail=document)
+            return threading.get_ident()
+
+    loop_thread = asyncio.run(main())
+    assert len(reads) == 1  # once across the retried request
+    if kind == "bytes":
+        assert reads == [loop_thread]  # in memory already: no thread needed
+    else:
+        assert reads[0] != loop_thread
+    assert retry_sleeps == [1.0]
+    assert len(bodies) == 2 and bodies[0] == bodies[1]
+    assert bodies[0].count(PDF) == 2

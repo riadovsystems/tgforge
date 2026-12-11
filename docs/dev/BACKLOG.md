@@ -1261,14 +1261,15 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     address while a connection from a second loopback address (`127.0.0.2` where available, or the check driven
     without a socket) is served; a client sending headers byte by byte dropped at the head deadline; the warning once.
     Done (DEC-159): 150 per address, 5 s for the head, one warning a minute.
-  - [ ] Audit: `AsyncBot` reads uploads off the event loop (tgforge): the contents of an `InputFile` from a path or a
+  - [x] Audit: `AsyncBot` reads uploads off the event loop (tgforge): the contents of an `InputFile` from a path or a
     file-like object are read in a worker thread (`asyncio.to_thread`) when `AsyncBot` builds a request; `bytes` are
     used as they are; each object still read once and every retry sends the same body (DEC-025); `Bot` unchanged.
     Whole-file reading into memory stays (streaming uploads are not in scope; the DEC says so). A line under
     `## Unreleased`. Verified by tests on `AsyncBot` over `httpx.MockTransport`: a file-like object whose `read()`
     waits on a `threading.Event` while another task of the same loop runs and sets it (the call completes, the loop
     was not blocked), `read()` called from a thread other than the loop's, called once across a retried request, and
-    the existing upload tests unchanged; pyright strict green.
+    the existing upload tests unchanged; pyright strict green. Done (DEC-160): one `to_thread` call per request for
+    all its files, none when every file is `bytes`.
   - [ ] Audit: a result that cannot be decoded (tgforge): a new DEC entry. When the Bot API answers `ok` but the
     result does not decode into the method's return type (a type variant newer than this release, as `getUpdates`
     already handles per update, DEC-016 / DEC-044), the bot raises a tgforge error instead of a raw

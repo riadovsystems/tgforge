@@ -4537,6 +4537,8 @@ The contents of a file to be uploaded with multipart/form-data.
 - `bytes` (or `bytearray` / `memoryview`): uploaded as is (copied now);
 - a binary file-like object with `read()` (an `open(..., "rb")` file, `io.BytesIO`): read from its current position to the end when the request is sent; the bot never closes it, the caller does.
 
+A path or a stream is read once per request, before the first attempt, so every retry sends the same contents; [`AsyncBot`](other-classes-and-functions.md#AsyncBot) reads it in a worker thread (`asyncio.to_thread`), so the event loop is never blocked by the read.
+
 `filename` defaults to the path's name (for a stream, the name of its `name` attribute if it is a path), otherwise `"file"`. `content_type` defaults to the type of the filename extension (built-in table, the same on every machine), otherwise `"application/octet-stream"`.
 
 A `file_id` or an HTTP URL is not an `InputFile`: pass it as a `str` to the method directly.

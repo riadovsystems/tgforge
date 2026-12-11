@@ -800,6 +800,7 @@ reads what is left (usually nothing); paths and bytes can be sent any number of 
 the request: Bot API uploads are at most 50 MB on the public server, and one read keeps the multipart body's length
 known and the `Bot` / `SyncBot` code identical. Streaming large uploads from a local Bot API server can be added later
 without changing this API.
+→ `AsyncBot` reads paths and streams in a worker thread: DEC-160.
 
 **Multipart.** `_BotCore._request` (DEC-024, both bots) checks the top-level parameter values: with no `InputFile` the
 request is the JSON body of DEC-022; with one or more it is `multipart/form-data` built by `httpx` (`data=` / `files=`;
@@ -6505,6 +6506,41 @@ Verified by loopback tests on both servers (`tests/test_run_webhook.py`): a seco
 cap closed while one from `127.0.0.2` is served (driven through `Slots` without a socket where `127.0.0.2` cannot be
 used), a head sent byte by byte dropped at the head deadline, a quick head with a slow body still answered 200, the
 warning once for three refusals; and `client_key` / `Slots` table tests.
+
+## DEC-160. `AsyncBot` reads uploads in a worker thread (`asyncio.to_thread`), whole, once per request — `active`
+
+Stage 11 item "Audit: `AsyncBot` reads uploads off the event loop". Amends DEC-025 ("When files are read"). Before it,
+`_BotCore._request` read every `InputFile` while building the request, which on `AsyncBot` ran in the event loop: a
+large file, a slow disk or network share, or a stream whose `read()` waits blocked every other task (polling, other
+handlers, the webhook server) for as long as the read took.
+
+**Where.** `_BotCore._request` no longer reads: it returns the request and, for a multipart one, its `_Attachments`.
+`_Attachments.read()` reads each `InputFile` object once (by `id`, as before) and `parts(contents)` builds the multipart
+parts from that. `Bot._call` calls `read()` in its own thread, unchanged in effect. `AsyncBot._call` runs it through
+`asyncio.to_thread` (one worker-thread call for all files of the request, in the default executor, the context copied
+as `to_thread` does), unless every file is `bytes` already (`InputFile._in_memory`): then it reads in the loop, as there
+is nothing to wait for and no thread is worth starting.
+
+**What stays.** Files are still read once, when the request is built, before the rate limiter's pause and the first
+attempt, so every retry (connect, flood) sends the same body byte for byte (DEC-025, DEC-045, DEC-061, DEC-085). A stream
+is still read from its position to the end and never closed. Contents are still read whole into memory: streaming an
+upload to `httpx` is not in scope (DEC-025's reasons stand: a known body length, identical retries, `httpx` seeking a
+file to 0); this item only moves the read off the loop. Errors of the read (`OSError`, the `TypeError` of a `read()`
+returning `str`) are raised from the call as before.
+
+**Cancellation.** A call cancelled while the worker thread reads does not stop the read: a thread cannot be interrupted,
+so it finishes and its result is dropped; the stream is left wherever `read()` left it. As with any cancelled upload,
+the caller should not reuse a half-sent stream.
+
+**Rejected.** `loop.run_in_executor` with a private executor (a thread pool to own and shut down, for what the default
+executor already does); reading each file in its own `to_thread` call (more thread hops, no gain: they are read one
+after another anyway); reading in a thread always, `bytes` included (a thread hop for a copy that is already done);
+async file I/O libraries (a dependency, and a user's stream has a blocking `read()` anyway).
+
+Verified by tests on `AsyncBot` over `httpx.MockTransport` (`tests/test_input_file.py`): a stream whose `read()` waits
+on a `threading.Event` set by another task of the same loop (the call completes, so the loop was free), `read()` run in
+a thread other than the loop's, a path / stream / `bytes` file used twice in one request and sent again after a 429
+read once (`bytes` in the loop), the two bodies equal; the existing upload tests unchanged.
 
 ## DEC-161. Argument order: the target first, then the content, the rest keyword-only; by names, not required flags — `active`
 

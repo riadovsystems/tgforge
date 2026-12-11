@@ -13,6 +13,8 @@ update job; fixes, conveniences and deprecations by hand.
 - `run_webhook`'s server keeps at most 150 connections per client address (of 200 in all), drops a client that has
   not sent its request line and headers within 5 s, and logs a `WARNING` (at most one a minute) when all its
   connections are taken; an exposed port still belongs behind a reverse proxy.
+- `AsyncBot` reads an `InputFile` from a path or a stream in a worker thread (`asyncio.to_thread`), so a large file or a
+  slow `read()` no longer blocks the event loop; each file is still read once per request, `bytes` as they are.
 
 ## 10.5.0 — 2026-12-10
 

@@ -66,6 +66,9 @@ class InputFile:
     - a binary file-like object with ``read()`` (an ``open(..., "rb")`` file, ``io.BytesIO``): read from its current
       position to the end when the request is sent; the bot never closes it, the caller does.
 
+    A path or a stream is read once per request, before the first attempt, so every retry sends the same contents;
+    ``AsyncBot`` reads it in a worker thread (``asyncio.to_thread``), so the event loop is never blocked by the read.
+
     ``filename`` defaults to the path's name (for a stream, the name of its ``name`` attribute if it is a path),
     otherwise ``"file"``. ``content_type`` defaults to the type of the filename extension (built-in table, the same on
     every machine), otherwise ``"application/octet-stream"``.
@@ -119,6 +122,11 @@ class InputFile:
 
     def __repr__(self) -> str:
         return f"InputFile(filename={self.filename!r}, content_type={self.content_type!r})"
+
+    @property
+    def _in_memory(self) -> bool:
+        """Whether the contents are ``bytes`` already: reading them opens no file and calls no ``read()`` (DEC-160)."""
+        return isinstance(self._source, bytes)
 
     def _read(self) -> bytes:
         """The contents to send: called by the bot when it builds the request (DEC-025)."""

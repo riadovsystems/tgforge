@@ -463,7 +463,8 @@ class _Attachments:
     :meth:`encode` encodes a value as JSON and replaces every nested ``InputFile`` with ``"attach://<name>"``, keeping
     the file under that part name. Names are unique in the request and never equal a parameter name; the same nested
     ``InputFile`` object gets one name. Every top-level file parameter is its own part, even when two parameters hold
-    the same object; a nested use of such an object refers to the first one. :meth:`parts` reads each object once.
+    the same object; a nested use of such an object refers to the first one. :meth:`read` reads each object once,
+    :meth:`parts` builds the parts from what it read.
     """
 
     def __init__(self, params: dict[str, Any]) -> None:
@@ -479,15 +480,21 @@ class _Attachments:
     def encode(self, value: Any) -> bytes:
         return self._encoder.encode(value)
 
-    def parts(self) -> dict[str, tuple[str, bytes, str]]:
-        """The multipart file parts: name → (filename, contents, content type); each object is read once (DEC-025)."""
+    def in_memory(self) -> bool:
+        """Whether every file is ``bytes`` already, so :meth:`read` neither opens a file nor calls ``read()``."""
+        return all(file._in_memory for file in self.files.values())  # pyright: ignore[reportPrivateUsage]  # DEC-160
+
+    def read(self) -> dict[int, bytes]:
+        """The contents of each ``InputFile`` object, by ``id``; each object is read once (DEC-025)."""
         contents: dict[int, bytes] = {}
-        parts: dict[str, tuple[str, bytes, str]] = {}
-        for name, file in self.files.items():
+        for file in self.files.values():
             if id(file) not in contents:
                 contents[id(file)] = file._read()  # pyright: ignore[reportPrivateUsage]  # bot-only (DEC-025)
-            parts[name] = (file.filename, contents[id(file)], file.content_type)
-        return parts
+        return contents
+
+    def parts(self, contents: dict[int, bytes]) -> dict[str, tuple[str, bytes, str]]:
+        """The multipart file parts from :meth:`read`'s ``contents``: name → (filename, contents, content type)."""
+        return {name: (file.filename, contents[id(file)], file.content_type) for name, file in self.files.items()}
 
     def _enc_hook(self, obj: Any) -> str:
         if isinstance(obj, str):  # a str subclass msgspec does not encode itself, e.g. tgforge.utils.html.Html
@@ -901,14 +908,17 @@ class _BotCore:
                 raise TypeError(f"bot.state() {name}= must be an int, not {type(value).__name__}")
         return state_key(self._bot_id, user_id if chat_id is None else chat_id, user_id)
 
-    def _request(self, method: str, params: dict[str, Any], client_timeout: httpx.Timeout) -> _Request:
-        """URL, body, headers and timeouts of a call of ``method`` with wire-named ``params``.
+    def _request(
+        self, method: str, params: dict[str, Any], client_timeout: httpx.Timeout
+    ) -> tuple[_Request, _Attachments | None]:
+        """URL, body, headers and timeouts of a call of ``method`` with wire-named ``params``, and its files.
 
         The body is JSON, or ``multipart/form-data`` when there is a file to send: a top-level ``InputFile`` is a part
         named after its parameter (DEC-025); an ``InputFile`` nested in a struct or list is encoded as
-        ``"attach://<name>"`` and sent as the part ``<name>`` (DEC-027). Files are read now, each object once. Every
-        other parameter is a form field: a ``str`` as it is, anything else as JSON text, which is how the Bot API reads
-        form fields.
+        ``"attach://<name>"`` and sent as the part ``<name>`` (DEC-027). Every other parameter is a form field: a
+        ``str`` as it is, anything else as JSON text, which is how the Bot API reads form fields. The files are not
+        read here: a multipart request comes with its ``_Attachments``, whose contents the bot reads, each object once,
+        and puts in ``files`` (``Bot`` in its own thread, ``AsyncBot`` in a worker thread, DEC-160).
         """
         protect_token(self._token)  # again: logging may have been reconfigured since the bot was created (DEC-032)
         params = self._with_defaults(method, params)
@@ -918,13 +928,13 @@ class _BotCore:
         if not attachments.files:
             content = attachments.encode(params)
             if not attachments.files:
-                return _Request(url, {"Content-Type": "application/json"}, timeout, content=content)
+                return _Request(url, {"Content-Type": "application/json"}, timeout, content=content), None
         data = {
             name: value if isinstance(value, str) else attachments.encode(value).decode()
             for name, value in params.items()
             if not isinstance(value, InputFile)
         }
-        return _Request(url, {}, timeout, data=data, files=attachments.parts())
+        return _Request(url, {}, timeout, data=data), attachments
 
     def _with_defaults(self, method: str, params: dict[str, Any]) -> dict[str, Any]:
         """``params`` with the bot defaults filled in where the call left the parameter out (DEC-084).
@@ -1447,7 +1457,10 @@ class Bot(_BotCore, SyncDispatcher, Methods, Handlers):
 
     def _call(self, method: str, params: dict[str, Any], return_type: Any) -> Any:
         # Built once: every retry sends the same request, files already read (DEC-025, DEC-045, DEC-061).
-        request = self._client.build_request("POST", **self._request(method, params, self._client.timeout)._asdict())
+        fields, attachments = self._request(method, params, self._client.timeout)
+        if attachments is not None:
+            fields = fields._replace(files=attachments.parts(attachments.read()))
+        request = self._client.build_request("POST", **fields._asdict())
         if delay := self._rate_delay(method, params):
             _sleep(delay)
         retry = 0
@@ -1823,8 +1836,13 @@ class AsyncBot(_BotCore, AsyncDispatcher, AsyncMethods, AsyncHandlers):
             await self._client.aclose()
 
     async def _call(self, method: str, params: dict[str, Any], return_type: Any) -> Any:
-        # Built once: every retry sends the same request, files already read (DEC-025, DEC-045, DEC-061).
-        request = self._client.build_request("POST", **self._request(method, params, self._client.timeout)._asdict())
+        # Built once: every retry sends the same request, files already read (DEC-025, DEC-045, DEC-061); a path or a
+        # stream is read in a worker thread, so a slow disk or read() never blocks the event loop (DEC-160).
+        fields, attachments = self._request(method, params, self._client.timeout)
+        if attachments is not None:
+            contents = attachments.read() if attachments.in_memory() else await asyncio.to_thread(attachments.read)
+            fields = fields._replace(files=attachments.parts(contents))
+        request = self._client.build_request("POST", **fields._asdict())
         if delay := self._rate_delay(method, params):
             await _async_sleep(delay)
         retry = 0
