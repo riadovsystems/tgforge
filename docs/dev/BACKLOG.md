@@ -1161,7 +1161,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     request, in every language build. A line in DEC-151 ("→" pointer if a new DEC is needed). Verified by
     `tests/test_site.py` (the icon link on every built page of every language, the file's colours, no URL) and the
     strict site build; checked in a browser tab.
-  - [ ] Remember the chosen site language (tgforge): the maintainer (2026-12-11) — opening `tgforge.riadov.app`
+  - [x] Remember the chosen site language (tgforge): the maintainer (2026-12-11) — opening `tgforge.riadov.app`
     always shows English even after choosing another language. A new DEC entry (an exception to "no script of our
     own" of the overrides, DEC-139/DEC-142 stay: no third party, no cookie, no analytics — the maintainer rejected
     GA4): a small inline script in the theme override that stores the language picked in the switcher in

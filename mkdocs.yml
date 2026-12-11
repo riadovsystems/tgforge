@@ -18,7 +18,7 @@ exclude_docs: |
   /pl/
 
 theme:
-  custom_dir: docs/overrides  # the switcher (partials/alternate.html) and the logo (logo.html, DEC-151)
+  custom_dir: docs/overrides  # the switcher (partials/alternate.html), the logo (logo.html, DEC-151), main.html (DEC-154)
   language: en
   favicon: assets/images/favicon.svg  # the book in the flag's colours (DEC-151), docs/overrides/assets/images/
   font: false

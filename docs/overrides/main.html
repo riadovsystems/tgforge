@@ -1,0 +1,36 @@
+{#-
+  The remembered site language (DEC-154), hand-written: the theme's main.html with one small inline script at the end
+  of the head's first block, before any stylesheet, so a redirect happens before the page is drawn. A click on a link
+  of the language switcher (partials/alternate.html) stores its language in localStorage, English removes it; on an
+  English page that every language has (not extra.english_only; not the 404 page, the one page with no canonical URL)
+  a stored language other than English replaces the location with the same page in that language, the switcher's own
+  per-page link (DEC-142). Nothing happens without a stored choice, a translated page never redirects (so no loop),
+  and nothing is sent anywhere: no URL, no cookie, no request. The one script of the theme override (DEC-139). Shared
+  by every language config (theme.custom_dir).
+-#}
+{% extends "base.html" %}
+{% block site_meta %}
+  {{ super() }}
+  {% set here = page.url if page and page.url else "" %}
+  {% set english_only = (here | split("/") | first) in config.extra.english_only %}
+  {% set redirects = config.theme.language == "en" and page and page.canonical_url and not english_only %}
+  <script>(function () {
+    var key = "tgforge.language";
+    var pages = {{ "{" }}{% if redirects %}{% for alt in config.extra.alternate if alt.lang != "en" %}"{{ alt.lang }}": "{{ alt.link ~ here }}"{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}{{ "}" }};
+    try {
+      var stored = localStorage.getItem(key);
+      if (stored && Object.prototype.hasOwnProperty.call(pages, stored)) {
+        location.replace(pages[stored] + location.hash);
+      }
+    } catch (error) {}
+    document.addEventListener("click", function (event) {
+      var link = event.target instanceof Element ? event.target.closest("a.md-select__link[hreflang]") : null;
+      if (!link) return;
+      try {
+        var language = link.getAttribute("hreflang");
+        if (language === "en") localStorage.removeItem(key);
+        else localStorage.setItem(key, language);
+      } catch (error) {}
+    });
+  })();</script>
+{% endblock %}

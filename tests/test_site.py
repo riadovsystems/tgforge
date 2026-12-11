@@ -14,6 +14,7 @@ run it skip when it is not installed.
 from __future__ import annotations
 
 import importlib.util
+import json
 import os
 import posixpath
 import re
@@ -68,8 +69,10 @@ ROOT = Path(__file__).resolve().parents[1]
 SPEC = decode((ROOT / "spec" / "bot_api.json").read_bytes())
 MKDOCS = yaml.safe_load((ROOT / "mkdocs.yml").read_text(encoding="utf-8"))
 OVERRIDES = ROOT / "docs" / "overrides"
-"""The hand-written theme override shared by every language (`theme.custom_dir`): the switcher's partial and the logo
-partial, the book in the colours of the Ukrainian flag (DEC-151)."""
+"""The hand-written theme override shared by every language (`theme.custom_dir`): the switcher's partial, the logo
+partial (the book in the colours of the Ukrainian flag, DEC-151) and ``main.html`` (the chosen language, DEC-154)."""
+LANGUAGE_KEY = "tgforge.language"
+"""The ``localStorage`` key of the language picked in the switcher (DEC-154)."""
 LOGO = '<svg class="tg-logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"'
 """The opening of the two-coloured logo, in the header and in the drawer of every built page (DEC-151)."""
 BOOK = (
@@ -1000,6 +1003,7 @@ def test_language_configs() -> None:
         "assets",
         "assets/images",
         "assets/images/favicon.svg",
+        "main.html",
         "partials",
         "partials/alternate.html",
         "partials/logo.html",
@@ -1031,10 +1035,13 @@ def test_language_configs() -> None:
 
 def test_the_override_requests_nothing() -> None:
     """No file of the theme override makes the browser fetch anything (DEC-139): no URL, ``url(`` or ``@import`` but
-    a ``data:`` one, no script."""
+    a ``data:`` one, no script but the one inline script of ``main.html`` (DEC-154)."""
     for path in OVERRIDES.rglob("*.html"):
         text = path.read_text(encoding="utf-8")
-        assert not re.search(r"https?:|//|@import|<script|src=\"(?!\{\{)", text), path
+        if path == OVERRIDES / "main.html":
+            assert text.count("<script") == 1 and "<script>(function () {" in text
+            text = text.replace("<script>", "")
+        assert not re.search(r"https?:|//|@import|<script|\bsrc=\"(?!\{\{)", text), path
         assert re.findall(r"url\(\s*['\"]?(?!data:)", text) == [], path
 
 
@@ -1049,7 +1056,34 @@ def test_the_logo_in_the_colours_of_the_flag() -> None:
     assert '<g style="color: #0057B7; clip-path: inset(0 0 50% 0)">{{ shape }}</g>' in logo
     assert '<g style="color: #FFD700; clip-path: inset(50% 0 0 0)">{{ shape }}</g>' in logo
     assert " id=" not in logo
-    assert not (OVERRIDES / "main.html").exists()
+
+
+def test_the_remembered_language() -> None:
+    """``main.html`` (DEC-154): one inline script at the end of the head's first block, before the stylesheets; it
+    keeps the switcher's pick in ``localStorage`` (English removes it) and redirects only an English page outside
+    ``extra.english_only`` with a canonical URL (not the 404 page), to the switcher's own per-page link; no cookie, no
+    URL, no request, no use of the browser's language."""
+    text = (OVERRIDES / "main.html").read_text(encoding="utf-8")
+    assert '{% extends "base.html" %}' in text
+    assert re.findall(r"\{% block (\w+) %\}", text) == ["site_meta"]
+    assert text.index("{{ super() }}") < text.index("<script>")
+    script = text.split("<script>", 1)[1].split("</script>", 1)[0]
+    assert f'var key = "{LANGUAGE_KEY}";' in script
+    assert "a.md-select__link[hreflang]" in script  # a click on the switcher, nothing else
+    assert 'if (language === "en") localStorage.removeItem(key);' in script
+    assert "else localStorage.setItem(key, language);" in script
+    assert "location.replace(pages[stored] + location.hash);" in script  # no history entry, so Back does not loop
+    assert "Object.prototype.hasOwnProperty.call(pages, stored)" in script
+    assert not re.search(r"cookie|navigator|fetch|XMLHttpRequest|sendBeacon|sessionStorage|import|https?:", script)
+    assert 'config.theme.language == "en" and page and page.canonical_url and not english_only' in text
+    assert "config.extra.english_only" in text and "alt.link ~ here" in text  # the switcher's per-page links
+
+
+def redirect_targets(html: str) -> dict[str, str]:
+    """The pages a built page redirects to, by stored language (DEC-154)."""
+    found = re.findall(r"^\s*var pages = (\{.*\});$", html, re.MULTILINE)
+    assert len(found) == 1
+    return json.loads(found[0])
 
 
 def test_the_favicon_is_the_book_in_the_colours_of_the_flag() -> None:
@@ -1399,6 +1433,14 @@ def test_the_one_build_command_builds_every_language(project: Path) -> None:
         assert re.findall(r'<link rel="icon" href="([^"]*)">', html) == [
             ("../" * depth or "./") + "assets/images/favicon.svg"
         ], relative
+        # The remembered language (DEC-154): the one script, before the stylesheets; an English page every language
+        # has redirects to the switcher's links of the other languages, any other page never.
+        key = f'var key = "{LANGUAGE_KEY}";'
+        assert html.count(key) == 1 and html.index(key) < html.index('rel="stylesheet"'), relative
+        assert "document.cookie" not in html, relative
+        links = switcher_links(relative.removesuffix("index.html"))
+        shared = language == "en" and all(link.endswith(links[0][0]) for link, _ in links)
+        assert redirect_targets(html) == ({lang: link for link, lang in links[1:]} if shared else {}), relative
         logo = html.split(LOGO, 1)[1].split("</svg>", 1)[0]
         assert "<svg" not in logo and logo.count("<path") == 2, relative
     for built in (output, *(output / language for language in LANGUAGES)):

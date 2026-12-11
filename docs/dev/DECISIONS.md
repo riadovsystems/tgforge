@@ -6120,3 +6120,39 @@ URLs and the library's own English messages stay as they are; a heading is trans
 
 **Rejected.** Translating from the Ukrainian or Russian text (errors would compound; English is the source the
 fingerprints track); a separate Polish site or domain (the switcher and one build cover it).
+
+## DEC-154. The site remembers the chosen language: one inline script, `localStorage` only — `active`
+
+The maintainer (2026-12-11): opening `tgforge.riadov.app` always showed English, even after choosing another language.
+He rejected analytics (GA4); DEC-139 and DEC-142 stay: no third party, no cookie, nothing sent anywhere. This is the
+one exception to "no script of our own" in the theme override.
+
+**How.** `docs/overrides/main.html` (the theme's `main.html`, `{% extends "base.html" %}`) appends one inline
+`<script>` to the head's `site_meta` block, after the charset and before any stylesheet, so a redirect happens before
+the page is drawn (no flash of English). It does two things:
+- a click on a link of the language switcher (`a.md-select__link[hreflang]`, the links of
+  `partials/alternate.html`, by event delegation on `document`) stores that link's `hreflang` under the
+  `localStorage` key `tgforge.language`; choosing English removes the key, so English is the default again;
+- on load, if a stored language is in the page's own table of targets, `location.replace()` goes there, keeping the
+  `#anchor` (the translated pages keep the English anchors, DEC-142). The table is written by the template: on an
+  English page with a canonical URL (every page but the 404 page) outside `extra.english_only` it is the switcher's
+  own per-page links of the other languages (`alt.link ~ page.url`; such a page exists in every language, pinned by
+  `tests/test_site.py`); on every other page it is empty.
+
+So: nothing happens without a stored choice (the browser's language is never read); English-only pages (the
+reference, the examples) and the 404 page never redirect; a translated page never redirects, so there is no loop;
+`replace()` adds no history entry, so Back does not bounce. `localStorage` errors (storage disabled) are swallowed and
+the site stays as it was. The key is global (not scoped by the theme's `__md_scope`, which differs per language
+build). The script contains no URL, only site paths of the switcher; no `document.cookie`, no request, no
+`navigator`.
+
+**Rejected.** Redirecting by `navigator.language` or `Accept-Language` (the maintainer asked to remember a choice,
+not guess one; a guess also hides English from people who want it); a cookie or an nginx rule (a cookie is sent to
+the server on every request, and the deploy stays a static copy, DEC-138); a script in the switcher partial (it is in
+the body, so English would flash before the redirect); reading the sitemap to know whether a page exists (a request,
+and asynchronous); storing the language on every visit of a translated page (only an explicit pick counts).
+
+Pinned by `tests/test_site.py` (the partial; the script once, before the stylesheets, on every built page of every
+language, with the redirect table the switcher implies and no cookie). Checked in a browser on `build/site/` served
+by `py -3 -m http.server`: pick Українська, open `/` → `/uk/`, `/testing/#mockbot` → `/uk/testing/#mockbot`;
+`/reference/types/` and `/404.html` stay; pick English on `/uk/testing/` → the key is removed and `/` stays English.
