@@ -72,6 +72,9 @@ FORMS = [
     (f"{CLIENT}:9733", 400, "message to be replied not found", "Bad Request: message to be replied not found"),
     # PSLICE() << message_type << " not found", message_type a parameter: once per literal of the callers
     (f"{CLIENT}:9630", 400, "message to delete not found", "Bad Request: message to delete not found"),
+    # … also when other built parts follow: the parameter substituted, the rest kept as "…"
+    (f"{CLIENT}:10617", 400, "can't parse botcommand", "Bad Request: can't parse BotCommand: …"),
+    (f"{CLIENT}:10611", 400, "expected an array of botcommand", "Bad Request: expected an Array of BotCommand"),
     # fail_query_conflict(message) with message set from literals
     (
         f"{CLIENT}:18309",

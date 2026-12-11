@@ -1127,6 +1127,17 @@
     {
       "area": "request parsing",
       "error_code": 400,
+      "pattern": "can't parse botcommand",
+      "sources": [
+        "telegram-bot-api/Client.cpp:10617"
+      ],
+      "texts": [
+        "Bad Request: can't parse BotCommand: …"
+      ]
+    },
+    {
+      "area": "request parsing",
+      "error_code": 400,
       "pattern": "can't parse botcommandscope",
       "sources": [
         "telegram-bot-api/Client.cpp:11954"
@@ -1303,6 +1314,28 @@
     {
       "area": "request parsing",
       "error_code": 400,
+      "pattern": "can't parse inlinekeyboardbutton",
+      "sources": [
+        "telegram-bot-api/Client.cpp:10640"
+      ],
+      "texts": [
+        "Bad Request: can't parse InlineKeyboardButton: …"
+      ]
+    },
+    {
+      "area": "request parsing",
+      "error_code": 400,
+      "pattern": "can't parse inlinequeryresult",
+      "sources": [
+        "telegram-bot-api/Client.cpp:10640"
+      ],
+      "texts": [
+        "Bad Request: can't parse InlineQueryResult: …"
+      ]
+    },
+    {
+      "area": "request parsing",
+      "error_code": 400,
       "pattern": "can't parse input media json object",
       "sources": [
         "telegram-bot-api/Client.cpp:13478"
@@ -1347,8 +1380,20 @@
     {
       "area": "request parsing",
       "error_code": 400,
+      "pattern": "can't parse inputchecklisttask",
+      "sources": [
+        "telegram-bot-api/Client.cpp:10617"
+      ],
+      "texts": [
+        "Bad Request: can't parse InputChecklistTask: …"
+      ]
+    },
+    {
+      "area": "request parsing",
+      "error_code": 400,
       "pattern": "can't parse inputmedia",
       "sources": [
+        "telegram-bot-api/Client.cpp:10640",
         "telegram-bot-api/Client.cpp:13483"
       ],
       "texts": [
@@ -1360,6 +1405,7 @@
       "error_code": 400,
       "pattern": "can't parse inputpaidmedia",
       "sources": [
+        "telegram-bot-api/Client.cpp:10640",
         "telegram-bot-api/Client.cpp:13677"
       ],
       "texts": [
@@ -1375,6 +1421,72 @@
       ],
       "texts": [
         "Bad Request: can't parse InputPollMedia JSON object"
+      ]
+    },
+    {
+      "area": "request parsing",
+      "error_code": 400,
+      "pattern": "can't parse inputpolloption",
+      "sources": [
+        "telegram-bot-api/Client.cpp:10640"
+      ],
+      "texts": [
+        "Bad Request: can't parse InputPollOption: …"
+      ]
+    },
+    {
+      "area": "request parsing",
+      "error_code": 400,
+      "pattern": "can't parse inputrichblock",
+      "sources": [
+        "telegram-bot-api/Client.cpp:10640"
+      ],
+      "texts": [
+        "Bad Request: can't parse InputRichBlock: …"
+      ]
+    },
+    {
+      "area": "request parsing",
+      "error_code": 400,
+      "pattern": "can't parse inputrichblocklistitem",
+      "sources": [
+        "telegram-bot-api/Client.cpp:10640"
+      ],
+      "texts": [
+        "Bad Request: can't parse InputRichBlockListItem: …"
+      ]
+    },
+    {
+      "area": "request parsing",
+      "error_code": 400,
+      "pattern": "can't parse inputrichmessagemedia",
+      "sources": [
+        "telegram-bot-api/Client.cpp:10640"
+      ],
+      "texts": [
+        "Bad Request: can't parse InputRichMessageMedia: …"
+      ]
+    },
+    {
+      "area": "request parsing",
+      "error_code": 400,
+      "pattern": "can't parse inputsticker",
+      "sources": [
+        "telegram-bot-api/Client.cpp:10640"
+      ],
+      "texts": [
+        "Bad Request: can't parse InputSticker: …"
+      ]
+    },
+    {
+      "area": "request parsing",
+      "error_code": 400,
+      "pattern": "can't parse inputstoryarea",
+      "sources": [
+        "telegram-bot-api/Client.cpp:10617"
+      ],
+      "texts": [
+        "Bad Request: can't parse InputStoryArea: …"
       ]
     },
     {
@@ -1424,12 +1536,34 @@
     {
       "area": "request parsing",
       "error_code": 400,
+      "pattern": "can't parse keyboardbutton",
+      "sources": [
+        "telegram-bot-api/Client.cpp:10617"
+      ],
+      "texts": [
+        "Bad Request: can't parse KeyboardButton: …"
+      ]
+    },
+    {
+      "area": "request parsing",
+      "error_code": 400,
       "pattern": "can't parse keywords json object",
       "sources": [
         "telegram-bot-api/Client.cpp:17647"
       ],
       "texts": [
         "Bad Request: can't parse keywords JSON object"
+      ]
+    },
+    {
+      "area": "request parsing",
+      "error_code": 400,
+      "pattern": "can't parse labeledprice",
+      "sources": [
+        "telegram-bot-api/Client.cpp:10617"
+      ],
+      "texts": [
+        "Bad Request: can't parse LabeledPrice: …"
       ]
     },
     {
@@ -1534,12 +1668,34 @@
     {
       "area": "request parsing",
       "error_code": 400,
+      "pattern": "can't parse pageblocktablecell",
+      "sources": [
+        "telegram-bot-api/Client.cpp:10617"
+      ],
+      "texts": [
+        "Bad Request: can't parse PageBlockTableCell: …"
+      ]
+    },
+    {
+      "area": "request parsing",
+      "error_code": 400,
       "pattern": "can't parse paid media json object",
       "sources": [
         "telegram-bot-api/Client.cpp:13690"
       ],
       "texts": [
         "Bad Request: can't parse paid media JSON object"
+      ]
+    },
+    {
+      "area": "request parsing",
+      "error_code": 400,
+      "pattern": "can't parse passportelementerror",
+      "sources": [
+        "telegram-bot-api/Client.cpp:10617"
+      ],
+      "texts": [
+        "Bad Request: can't parse PassportElementError: …"
       ]
     },
     {
@@ -1591,6 +1747,7 @@
       "error_code": 400,
       "pattern": "can't parse reactiontype",
       "sources": [
+        "telegram-bot-api/Client.cpp:10617",
         "telegram-bot-api/Client.cpp:13868"
       ],
       "texts": [
@@ -1633,6 +1790,17 @@
     {
       "area": "request parsing",
       "error_code": 400,
+      "pattern": "can't parse richmessagebutton",
+      "sources": [
+        "telegram-bot-api/Client.cpp:10617"
+      ],
+      "texts": [
+        "Bad Request: can't parse RichMessageButton: …"
+      ]
+    },
+    {
+      "area": "request parsing",
+      "error_code": 400,
       "pattern": "can't parse shipping option prices",
       "sources": [
         "telegram-bot-api/Client.cpp:11260"
@@ -1650,6 +1818,17 @@
       ],
       "texts": [
         "Bad Request: can't parse shipping options JSON object"
+      ]
+    },
+    {
+      "area": "request parsing",
+      "error_code": 400,
+      "pattern": "can't parse shippingoption",
+      "sources": [
+        "telegram-bot-api/Client.cpp:10617"
+      ],
+      "texts": [
+        "Bad Request: can't parse ShippingOption: …"
       ]
     },
     {
@@ -1716,6 +1895,17 @@
       ],
       "texts": [
         "Bad Request: can't parse suggested post parameters JSON object"
+      ]
+    },
+    {
+      "area": "request parsing",
+      "error_code": 400,
+      "pattern": "can't parse suggested tip amount",
+      "sources": [
+        "telegram-bot-api/Client.cpp:10617"
+      ],
+      "texts": [
+        "Bad Request: can't parse suggested tip amount: …"
       ]
     },
     {
@@ -3296,18 +3486,7 @@
       ]
     },
     {
-      "area": "bot settings, webhooks and misc",
-      "error_code": 400,
-      "pattern": "expected an array of",
-      "sources": [
-        "telegram-bot-api/Client.cpp:10634"
-      ],
-      "texts": [
-        "Bad Request: expected an Array of …"
-      ]
-    },
-    {
-      "area": "bot settings, webhooks and misc",
+      "area": "request parsing",
       "error_code": 400,
       "pattern": "expected an array of botcommand",
       "sources": [
@@ -3340,7 +3519,29 @@
       ]
     },
     {
-      "area": "messages",
+      "area": "request parsing",
+      "error_code": 400,
+      "pattern": "expected an array of inlinekeyboardbutton",
+      "sources": [
+        "telegram-bot-api/Client.cpp:10634"
+      ],
+      "texts": [
+        "Bad Request: expected an Array of InlineKeyboardButton"
+      ]
+    },
+    {
+      "area": "request parsing",
+      "error_code": 400,
+      "pattern": "expected an array of inlinequeryresult",
+      "sources": [
+        "telegram-bot-api/Client.cpp:10634"
+      ],
+      "texts": [
+        "Bad Request: expected an Array of InlineQueryResult"
+      ]
+    },
+    {
+      "area": "request parsing",
       "error_code": 400,
       "pattern": "expected an array of inputchecklisttask",
       "sources": [
@@ -3351,7 +3552,84 @@
       ]
     },
     {
-      "area": "bot settings, webhooks and misc",
+      "area": "request parsing",
+      "error_code": 400,
+      "pattern": "expected an array of inputmedia",
+      "sources": [
+        "telegram-bot-api/Client.cpp:10634"
+      ],
+      "texts": [
+        "Bad Request: expected an Array of InputMedia"
+      ]
+    },
+    {
+      "area": "request parsing",
+      "error_code": 400,
+      "pattern": "expected an array of inputpaidmedia",
+      "sources": [
+        "telegram-bot-api/Client.cpp:10634"
+      ],
+      "texts": [
+        "Bad Request: expected an Array of InputPaidMedia"
+      ]
+    },
+    {
+      "area": "request parsing",
+      "error_code": 400,
+      "pattern": "expected an array of inputpolloption",
+      "sources": [
+        "telegram-bot-api/Client.cpp:10634"
+      ],
+      "texts": [
+        "Bad Request: expected an Array of InputPollOption"
+      ]
+    },
+    {
+      "area": "request parsing",
+      "error_code": 400,
+      "pattern": "expected an array of inputrichblock",
+      "sources": [
+        "telegram-bot-api/Client.cpp:10634"
+      ],
+      "texts": [
+        "Bad Request: expected an Array of InputRichBlock"
+      ]
+    },
+    {
+      "area": "request parsing",
+      "error_code": 400,
+      "pattern": "expected an array of inputrichblocklistitem",
+      "sources": [
+        "telegram-bot-api/Client.cpp:10634"
+      ],
+      "texts": [
+        "Bad Request: expected an Array of InputRichBlockListItem"
+      ]
+    },
+    {
+      "area": "request parsing",
+      "error_code": 400,
+      "pattern": "expected an array of inputrichmessagemedia",
+      "sources": [
+        "telegram-bot-api/Client.cpp:10634"
+      ],
+      "texts": [
+        "Bad Request: expected an Array of InputRichMessageMedia"
+      ]
+    },
+    {
+      "area": "request parsing",
+      "error_code": 400,
+      "pattern": "expected an array of inputsticker",
+      "sources": [
+        "telegram-bot-api/Client.cpp:10634"
+      ],
+      "texts": [
+        "Bad Request: expected an Array of InputSticker"
+      ]
+    },
+    {
+      "area": "request parsing",
       "error_code": 400,
       "pattern": "expected an array of inputstoryarea",
       "sources": [
@@ -3362,7 +3640,7 @@
       ]
     },
     {
-      "area": "inline, callbacks and web apps",
+      "area": "request parsing",
       "error_code": 400,
       "pattern": "expected an array of keyboardbutton",
       "sources": [
@@ -3373,7 +3651,7 @@
       ]
     },
     {
-      "area": "bot settings, webhooks and misc",
+      "area": "request parsing",
       "error_code": 400,
       "pattern": "expected an array of labeledprice",
       "sources": [
@@ -3395,7 +3673,7 @@
       ]
     },
     {
-      "area": "bot settings, webhooks and misc",
+      "area": "request parsing",
       "error_code": 400,
       "pattern": "expected an array of pageblocktablecell",
       "sources": [
@@ -3406,7 +3684,7 @@
       ]
     },
     {
-      "area": "bot settings, webhooks and misc",
+      "area": "request parsing",
       "error_code": 400,
       "pattern": "expected an array of passportelementerror",
       "sources": [
@@ -3417,7 +3695,7 @@
       ]
     },
     {
-      "area": "messages",
+      "area": "request parsing",
       "error_code": 400,
       "pattern": "expected an array of reactiontype",
       "sources": [
@@ -3428,7 +3706,7 @@
       ]
     },
     {
-      "area": "inline, callbacks and web apps",
+      "area": "request parsing",
       "error_code": 400,
       "pattern": "expected an array of richmessagebutton",
       "sources": [
@@ -3439,7 +3717,7 @@
       ]
     },
     {
-      "area": "payments and stars",
+      "area": "request parsing",
       "error_code": 400,
       "pattern": "expected an array of shippingoption",
       "sources": [
@@ -3464,7 +3742,7 @@
       ]
     },
     {
-      "area": "bot settings, webhooks and misc",
+      "area": "request parsing",
       "error_code": 400,
       "pattern": "expected an array of suggested tip amount",
       "sources": [

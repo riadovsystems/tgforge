@@ -6283,7 +6283,13 @@ differ only in case share one entry (the pattern is lower-case).
 literal parts; when its one built part is a parameter of its function, it is read once per string literal the calls
 of that function in the same file pass for it (`PSLICE() << message_type << " not found"` in `check_message` →
 "message to edit not found", "message to delete not found", "message to pin not found", …), the placeholder form kept
-only when a call passes something else. The renames: an `if (error_message == "CODE" …) { [error_code = N;]
+only when a call passes something else. With more built parts, the first that is a parameter is substituted and the
+others stay `…` (review round 1: `get_array` / `get_array_generic`'s `"Can't parse " << class_name << ": " <<
+r_item.error().message()` → "Can't parse BotCommand: …", "Can't parse KeyboardButton: …", "Can't parse InputSticker:
+…", …, matched by "can't parse botcommand"; a call with template arguments, `get_array_generic<T>(…)`, counts). Not
+expanded: a parameter the callers leave to its default, declared in `Client.h`, which is not fetched
+(`get_message_ids(query, 100)`: "Can't parse … JSON object" stays out as "core too short"; the field name is not
+guessed). The renames: an `if (error_message == "CODE" …) { [error_code = N;]
 error_message = "text"; }` branch gives its texts with its code, Client.cpp's (in `fail_query_with_error`, also its
 `PSTRING() << "TAG" << error_message.substr(4)` → `TAG_INVALID`, `CUSTOM_TITLE_INVALID`, …) and td's
 (MessageQueryManager's send errors: "Message is too long", 403 "Bot can't initiate conversation with a user", …).
@@ -6299,9 +6305,10 @@ sent as written.
 **The pattern.** A literal text is its own pattern, lower-cased, without the prefix. A built text is matched by its
 first literal part when it has at least 3 words (stripped of edge punctuation: "wrong remote file identifier
 specified", "can't parse entities", "inline keyboard button"), else by its longest literal part with 3 words. Left out
-with a shorter core ("core too short", 12 sites): `"Can't parse " << field << " JSON object"`, `"Bad Request: " <<
+with a shorter core ("core too short", 10 sites): `"Can't parse " << field << " JSON object"`, `"Bad Request: " <<
 error_message`, `'type "' << type << '" is unsupported'`, … — a two-word core ("can't parse", "not found") would
-match every text of a family under one hint; the literal texts of those families have entries of their own. A literal
+match every text of a family under one hint; the literal texts of those families have entries of their own (the `get_message_ids` family
+excepted, above). A literal
 text under 2 words or 10 characters ("Not Found", "Unsupported") is left out as too generic, an MTProto code never.
 
 **What a bot cannot get, left out** (each rule tested on recorded excerpts or on small sources in the test):
@@ -6344,22 +6351,23 @@ the entries whose texts the lookup gives it (the longest matching pattern of the
 settles such pairs. The extractor does not read the overrides; `tests/test_errors_catalogue.py` checks the matching on
 the committed file.
 
-**The real counts at 10.5** (`5df614c` / td `f10611e`): 1011 entries (994 with code 400, 12 with 403, 1 with 404, 4
-with 409; 60 MTProto codes), against DEC-156's estimate of 800–1000. By area: messages 165, media and files 150,
-chats and members 180, forum topics 23, payments and Stars 42, stickers 41, inline/callbacks/web apps 71,
-business/gifts/stories 55, request parsing of Client.cpp 209 (its functions returning `td::Result` / `td::Status`;
+**The real counts at 10.5** (`5df614c` / td `f10611e`): 1036 entries (1019 with code 400, 12 with 403, 1 with 404, 4
+with 409; 60 MTProto codes), against DEC-156's estimate of 800–1000. By area: messages 163, media and files 150,
+chats and members 180, forum topics 23, payments and Stars 41, stickers 41, inline/callbacks/web apps 69,
+business/gifts/stories 55, request parsing of Client.cpp 246 (its functions returning `td::Result` / `td::Status`,
+templates included;
 DEC-156 counted only the "Can't parse" / "is empty" / "must be" families, about 110, and the parameter expansion adds
-the texts per field), bot settings/webhooks/misc 75. Left out: 1362 sites in user-only files, 1010 not reached, 164
-in branches and functions that stop bots, 205 by code, 30 renamed by Client.cpp, 14 about secret chats, 13 with no
+the texts per field and per class), bot settings/webhooks/misc 68. Left out: 1362 sites in user-only files, 1010 not reached, 164
+in branches and functions that stop bots, 205 by code, 30 renamed by Client.cpp, 14 about secret chats, 11 with no
 usable core. The area of a text: Client.cpp's request parsers → request parsing; a td file by the start of its name
 (`FILE_AREAS`: `Sticker…` → stickers, `ForumTopic…` → forum topics, …); the mixed files (MessagesManager,
 MessageQueryManager, MessageContent, ChatManager, DialogManager, UserManager, Requests, …) and the rest by the words of
 the text and its function (`WORD_AREAS`, first match wins); an entry takes the area most of its sources give.
 
 **The hint batches, re-split by DEC-156's rule** (under about 30 merged with a neighbour, over about 60 split, no new
-DEC): messages 3 (about 55 each), media 3 (about 50), chats and members 4 with forum topics (23) merged into 3b (203,
-about 51 each), payments 1 (42), stickers 1 (41, 6a and 6b merged), inline/callbacks/web apps 2 (about 36), business
-1 (55, 8a and 8b merged), the rest 2 (75: 9a, 9b), request parsing 4 (209: 10a–10d, about 52). The batches within an
+DEC): messages 3 (about 54 each), media 3 (about 50), chats and members 4 with forum topics (23) merged into 3b (203,
+about 51 each), payments 1 (41), stickers 1 (41, 6a and 6b merged), inline/callbacks/web apps 2 (about 35), business
+1 (55, 8a and 8b merged), the rest 2 (68: 9a, 9b), request parsing 5 (246: 10a–10e, about 49). The batches within an
 area go by subject, as BACKLOG names them; the counts per batch are the area's divided, not a classification.
 
 **Rejected.** A real C++ parser (libclang: a native dependency for one codegen step, and td's sources need its build

@@ -611,19 +611,22 @@ def _expand(
 ) -> list[tuple[str, ...]]:
     """A text built from a parameter of its function (``PSLICE() << message_type << " not found"``) once per string
     literal the calls of that function in the same file pass for it ("message to edit", "message to delete", …);
-    the text with the placeholder stays when a call passes something else, or none is found."""
-    if function is None or len(expressions) != 1 or not re.fullmatch(r"\w+", expressions[0]):
-        return [parts]
+    the first such parameter is substituted, the other built parts stay placeholders (``"Can't parse " << class_name
+    << ": " << error`` → "Can't parse BotCommand: …"); the text with the placeholder stays when a call passes something
+    else, or none is found."""
+    if function is None or parts.count(PLACEHOLDER) != len(expressions):
+        return [parts]  # each placeholder one expression: otherwise the substitution has no place
     if function.name.rsplit("::", 1)[-1] in _ERROR_FUNCTIONS:
         return [parts]  # fail_query_with_error's own parameters: its callers are sites of their own
     parameters = _parameters(function.header)
-    if expressions[0] not in parameters:
+    which = next((i for i, e in enumerate(expressions) if re.fullmatch(r"\w+", e) and e in parameters), None)
+    if which is None:
         return [parts]
-    index = parameters.index(expressions[0])
+    index = parameters.index(expressions[which])
     name = function.name.rsplit("::", 1)[-1]
     values: list[str] = []
     generic = False
-    for call in re.finditer(rf"(?<![\w:~])(?:\w+::)?{re.escape(name)}\s*\(", source.masked):
+    for call in re.finditer(rf"(?<![\w:~])(?:\w+::)?{re.escape(name)}\s*(?:<[^;{{}}()]*>)?\s*\(", source.masked):
         spans = _split_args(source.masked, call.end() - 1)
         if spans and re.match(r"\)\s*(?:const\s*)?\{", source.masked[spans[-1][1] :]):
             continue  # a definition, not a call
@@ -636,9 +639,20 @@ def _expand(
             generic = True
     if not values:
         return [parts]
-    variants = [tuple(value if part == PLACEHOLDER else part for part in parts) for value in dict.fromkeys(values)]
-    joined = ["".join(v) for v in variants]
-    return [(text,) for text in joined] + ([parts] if generic else [])
+    slot = [i for i, part in enumerate(parts) if part == PLACEHOLDER][which]
+    variants = [_join_literals((*parts[:slot], value, *parts[slot + 1 :])) for value in dict.fromkeys(values)]
+    return variants + ([parts] if generic else [])
+
+
+def _join_literals(parts: tuple[str, ...]) -> tuple[str, ...]:
+    """Adjacent literal parts joined into one."""
+    joined: list[str] = []
+    for part in parts:
+        if joined and part != PLACEHOLDER and joined[-1] != PLACEHOLDER:
+            joined[-1] += part
+        else:
+            joined.append(part)
+    return tuple(joined)
 
 
 def _scope(blocks: Sequence[_Block]) -> int:
@@ -1018,7 +1032,7 @@ WORD_AREAS: tuple[tuple[str, str], ...] = (
 )
 """Words of a text (and of its function's name) → area, the first match wins; no match → the last area."""
 
-_PARSER_HEADER = re.compile(r"^(?:static\s+)?(?:td::)?(?:Result\s*<|Status\s)")
+_PARSER_HEADER = re.compile(r"^(?:template\s*<[^{}]*?>\s*)?(?:static\s+)?(?:td::)?(?:Result\s*<|Status\s)")
 
 
 def _parsers(source: _Source) -> frozenset[str]:

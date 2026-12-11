@@ -233,6 +233,40 @@ void Client::check_message(td::Slice chat_id_str, int64 message_id, bool allow_e
     return on_file_download(file_id, td::Status::Error(400, "Bad Request: file is too big"));
   }
   if (file->local_->is_downloading_completed_) {
+// [lines 10603-10622]
+template <class T>
+td::Result<td::vector<T>> Client::get_array(td::JsonValue &&values, td::Slice class_name,
+                                            td::Result<T> (*func)(td::JsonValue &&value)) {
+  td::vector<T> items;
+  if (values.type() != td::JsonValue::Type::Array) {
+    if (values.type() == td::JsonValue::Type::Null) {
+      return std::move(items);
+    }
+    return td::Status::Error(400, PSLICE() << "Expected an Array of " << class_name);
+  }
+
+  for (auto &value : values.get_array()) {
+    auto r_item = func(std::move(value));
+    if (r_item.is_error()) {
+      return td::Status::Error(400, PSLICE() << "Can't parse " << class_name << ": " << r_item.error().message());
+    }
+    items.push_back(r_item.move_as_ok());
+  }
+
+  return std::move(items);
+// [lines 11975-11986]
+  if (commands.empty()) {
+    return td::vector<object_ptr<td_api::botCommand>>();
+  }
+  LOG(INFO) << "Parsing JSON object: " << commands;
+  auto r_value = json_decode(commands);
+  if (r_value.is_error()) {
+    LOG(INFO) << "Can't parse JSON object: " << r_value.error();
+    return td::Status::Error(400, "Can't parse commands JSON object");
+  }
+
+  return get_array(r_value.move_as_ok(), "BotCommand", get_bot_command);
+}
 // [lines 13478-13485]
     return td::Status::Error(400, "Can't parse input media JSON object");
   }
