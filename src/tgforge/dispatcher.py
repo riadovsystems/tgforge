@@ -126,6 +126,7 @@ pending.
 from __future__ import annotations
 
 import asyncio
+import collections
 import concurrent.futures
 import contextlib
 import contextvars
@@ -252,6 +253,10 @@ _ALBUM_DELAY: Final = 1.0
 
 _ALBUM_SIZE: Final = 10
 """The most parts an album has (Telegram's limit): the tenth part flushes it at once (DEC-089)."""
+
+_SEEN_UPDATES: Final = 10_000
+"""How many update ids of the last updates ``process_update`` took are remembered, so an update Telegram sends
+again (a 200 lost on the way) is not dispatched twice (DEC-168); about 1 MB at most."""
 
 _ALBUM_KINDS: Final = frozenset(
     kind for kind, payload in UPDATE_KIND_TYPES.items() if payload is Message and not kind.startswith("edited_")
@@ -615,6 +620,34 @@ class _Albums:
         return albums
 
 
+class _SeenUpdates:
+    """The update ids of the last :data:`_SEEN_UPDATES` updates ``process_update`` took (DEC-168): a bounded
+    window, the oldest id forgotten first; thread-safe (``Bot.process_update`` may be called from many threads)."""
+
+    __slots__ = ("_ids", "_lock", "_order", "_size")
+
+    def __init__(self, size: int = _SEEN_UPDATES) -> None:
+        self._size = size
+        self._ids: set[int] = set()
+        self._order: collections.deque[int] = collections.deque()
+        self._lock = threading.Lock()
+
+    def __contains__(self, update_id: int) -> bool:
+        with self._lock:
+            return update_id in self._ids
+
+    def take(self, update_id: int) -> bool:
+        """Remember ``update_id``; ``False`` when it is in the window already (the update was taken before)."""
+        with self._lock:
+            if update_id in self._ids:
+                return False
+            self._ids.add(update_id)
+            self._order.append(update_id)
+            if len(self._order) > self._size:
+                self._ids.discard(self._order.popleft())
+            return True
+
+
 def _log_dropped(albums: list[_AlbumParts]) -> None:
     """A shutdown interrupted a second time drops the albums not handed to a worker yet: a ``WARNING`` naming them."""
     if albums:
@@ -679,6 +712,7 @@ class _Dispatcher:
         self._webhook = False  # run_webhook is running (DEC-065)
         self._webhook_address: tuple[str, int] | None = None  # where run_webhook listens, once bound (tests read it)
         self._albums = _Albums()  # album parts held until their flush (DEC-089)
+        self._seen_updates = _SeenUpdates()  # the update ids process_update took, for updates sent again (DEC-168)
         # where the timer hands a flushed album: the workers' submit while run_polling / run_webhook runs, else None
         self._album_sink: Callable[[Callable[[], Any]], Any] | None = None
 
@@ -1133,6 +1167,15 @@ class _Dispatcher:
                 f"not {type(data).__name__}"
             )
         return self._decode_update(raw, data, "process_update", "dispatched")
+
+    def _sent_again(self, update: Update | None) -> bool:
+        """``process_update`` took an update with this ``update_id`` before (DEC-168): Telegram sent it again (its 200
+        was lost, or an album part came back after its album was dispatched); a ``DEBUG`` record, nothing dispatched.
+        An update without a readable ``update_id`` is never taken for one sent again."""
+        if update is None or self._seen_updates.take(update.update_id):
+            return False
+        _logger.debug("update %d was received before, skipped (sent again)", update.update_id)
+        return True
 
     def _confirm_failed(self, error: Exception, offset: int) -> None:
         """The last ``getUpdates`` of a shutdown failed: a warning, nothing raised (DEC-063)."""
@@ -1661,7 +1704,8 @@ class SyncDispatcher(_Dispatcher):
         error handler as an :class:`~tgforge.errors.UndecodableUpdate`; when its ``update_id`` can be read, the
         kind-less ``Update(update_id=…)`` goes through middleware first. Exceptions of handlers do not leave here
         (DEC-044), so the view can always answer 200 and Telegram does not send the update again. Any other type of
-        ``data`` is a ``TypeError``.
+        ``data`` is a ``TypeError``. An update Telegram sends again all the same (its 200 lost on the way) is skipped
+        with a ``DEBUG`` record: the ``update_id`` of the last 10 000 updates taken are remembered (DEC-168).
 
         An album part (``collect_albums=True``, DEC-089) is held and this returns at once; the call that brings the
         tenth part dispatches the album here, otherwise it is dispatched 1 s after its last part in a thread of its own
@@ -1678,6 +1722,8 @@ class SyncDispatcher(_Dispatcher):
             return Response(status=200)
         """
         update, undecodable = self._webhook_update(data)
+        if self._sent_again(update):
+            return
         if update is not None:
             self._receive(update)
         if undecodable is not None:
@@ -2316,7 +2362,8 @@ class AsyncDispatcher(_Dispatcher):
         ``str``), the decoded JSON (a ``dict``) or an :class:`~tgforge.types.Update`; the update goes through
         middleware, the first matching handler and the error handler in the calling task (no workers), and this returns
         when the handler is done. An undecodable body reaches the error handler as an
-        :class:`~tgforge.errors.UndecodableUpdate`; handler exceptions do not leave here. An album part is held as on
+        :class:`~tgforge.errors.UndecodableUpdate`; handler exceptions do not leave here. An update sent again (an
+        ``update_id`` taken before) is skipped as on ``Bot`` (DEC-168). An album part is held as on
         ``Bot`` (DEC-089), its album dispatched by the tenth part's call or, 1 s after the last part, in a task of its
         own. That timer needs a long-lived event loop: with a loop per request (``asyncio.run`` per call) it dies with
         the loop, and an overdue album is dispatched by the next call instead, whatever update it brings. Check the
@@ -2328,6 +2375,8 @@ class AsyncDispatcher(_Dispatcher):
             return Response(status_code=200)
         """
         update, undecodable = self._webhook_update(data)
+        if self._sent_again(update):
+            return
         if update is not None:
             await self._receive(update)
         if undecodable is not None:

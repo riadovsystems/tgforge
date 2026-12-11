@@ -1595,6 +1595,7 @@ both covers them without making `aiohttp` or another server a dependency of ever
 
 → `process_update`, the decoding of bodies and `tgforge.webhook.check_secret_token` are in DEC-064; `run_webhook` is
 in DEC-065.
+Amended by DEC-168: `process_update` (and so `run_webhook`) skips an update whose `update_id` it took before.
 
 ## DEC-049. `answer_widget`: `answerWidgetQuery` on a `WidgetQuery` or `SharedWidgetQuery` — `active`
 
@@ -3322,6 +3323,7 @@ way to handle messages, and "every part passes" keeps filters honest for mixed a
 part (a mixed album would reach a photo-only handler); no collection by default (every bot repeats the timer logic).
 
 → Implemented by DEC-109.
+Amended by DEC-168: a part sent again after its album was dispatched is skipped by its `update_id`, not collected anew.
 
 ## DEC-090. `message.start_payload`: a read-only property generated on `Message` — `active`
 
@@ -6825,3 +6827,35 @@ accented letters) at the cost of a few lines, with no new dependency and no Unic
 **Rejected.** A grapheme library dependency (`grapheme`, `regex`'s `\X`): a runtime dependency for one rare cut in an
 internal module; full UAX #29 by hand (Hangul jamo, Indic conjuncts, extended pictographic tables): far more code and
 data to maintain for scripts whose long unbroken runs are rare, while a cut there still keeps every part valid.
+
+## DEC-168. Webhook: an update sent again is skipped by its `update_id` (a window of the last 10 000) — `active`
+
+Stage 11 item "Audit: a re-sent webhook update is not dispatched again" (the external audit of 2026-12-11). Amends
+DEC-048 and DEC-089. Telegram sends a webhook update again when it did not get the 200 (a connection cut after the
+handler was handed the update, a proxy timeout). Before it, `process_update` dispatched such an update a second time
+(a second reply); an album part sent again was kept once only while its album was held (`_Albums.add`), so one sent
+after the album's second started a new album of one part.
+
+**Rule.** `process_update` of both bots (and so `run_webhook`, whose workers call it) remembers the `update_id` of every
+update it takes, the kind-less `Update(update_id=…)` of an undecodable body included, in `_SeenUpdates`: a set and a
+deque of the last `_SEEN_UPDATES = 10_000` ids, the oldest forgotten first, under a `threading.Lock` (a framework may
+call `Bot.process_update` from many threads; the lock is held for a few set operations, no `await`, so `AsyncBot` uses
+it too). An update whose id is in the window is skipped before anything runs (middleware, handlers, the album
+collection, the error handler) with a `DEBUG` record "update N was received before, skipped (sent again)". It is
+remembered when taken, not when its handler ends, so a copy arriving while the first still runs is skipped too. A body
+without a readable `update_id` is never skipped. Polling does not use the window: the `getUpdates` offset already
+confirms what was taken.
+
+**Size.** Ids, not bodies: about 100 bytes each in the set and the deque, so about 1 MB at most. Telegram resends to a
+webhook within minutes while it keeps the update (24 h at most); 10 000 updates cover minutes of a busy bot (tens of
+updates a second) and hours of an ordinary one. A window of ids, not "the highest id so far": with several webhook
+connections updates arrive out of order, and a lower id is not a repeat.
+
+**`MockBot` / `AsyncMockBot`.** `feed_update` goes through `process_update`, so a body fed twice is skipped like in
+production; the ids the mocks make up for `feed_message` / `feed_callback_query` skip ids already in the window, so a
+test mixing hand-written updates with made-up ones does not have one of them skipped.
+
+**Rejected.** Comparing with the highest id taken (out-of-order delivery would be dropped); keeping it in the state
+storage (a lookup per update for a rare event, and several processes behind a load balancer would still need a shared
+store, which the bot author can add as a middleware); an option to turn it off (an update is never meant to be handled
+twice; `update_id` is unique per bot).

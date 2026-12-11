@@ -22,6 +22,9 @@ update job; fixes, conveniences and deprecations by hand.
   a second time after the handler (an extra request and a `WARNING`): it is tracked from the start of its dispatch.
 - `split=True` no longer cuts a long word inside an emoji sequence (a ZWJ family, a flag, a skin tone, an emoji with
   U+FE0F, a subdivision flag) or between a letter and its combining accent: the cut moves back to the cluster's start.
+- `process_update` and `run_webhook` skip an update Telegram sends again (its 200 lost) with a `DEBUG` record: they
+  remember the `update_id` of the last 10 000 updates, so the handler does not run twice and an album part sent again
+  does not start a second album.
 
 ## 10.5.0 — 2026-12-10
 

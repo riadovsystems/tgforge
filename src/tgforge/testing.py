@@ -56,6 +56,7 @@ from tgforge.bot import (
     AsyncBot,
     Bot,
 )
+from tgforge.dispatcher import _SeenUpdates  # pyright: ignore[reportPrivateUsage]  # bot-only (DEC-168)
 from tgforge.state._storage import AsyncStorage, Storage
 from tgforge.transport import UndecodableResult
 
@@ -352,6 +353,7 @@ class _MockCore:
 
     calls: list[Call]
     """Every request made, in order; a plain list (``bot.calls.clear()`` forgets them)."""
+    _seen_updates: _SeenUpdates  # set by the bot's dispatcher (DEC-168)
 
     def _setup_mock(self) -> None:
         self.calls = []
@@ -501,8 +503,11 @@ class _MockCore:
             return self._last_message_id
 
     def _next_update_id(self) -> int:
+        """The next id of a made-up update, past the ids already fed by hand (taken ones are skipped, DEC-168)."""
         with self._mock_lock:
             self._last_update_id += 1
+            while self._last_update_id in self._seen_updates:
+                self._last_update_id += 1
             return self._last_update_id
 
     def _message_update(
@@ -684,7 +689,9 @@ class MockBot(_MockCore, Bot):
         Unlike ``process_update``, an exception no error handler takes is raised out of here, so a failing handler
         fails the test; a body that cannot be decoded raises its :class:`~tgforge.errors.UndecodableUpdate` the same
         way. An album part is held (``collect_albums=True``): its album is dispatched by the ``feed_*`` call that
-        brings its tenth part, or by :meth:`flush_albums`; nothing runs in the background.
+        brings its tenth part, or by :meth:`flush_albums`; nothing runs in the background. An update whose
+        ``update_id`` was fed before is skipped, as Telegram's resend is by ``process_update`` (DEC-168); the updates
+        :meth:`feed_message` and :meth:`feed_callback_query` make take ids not fed yet.
         """
         with _feeding():
             self.process_update(data)

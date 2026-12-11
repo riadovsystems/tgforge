@@ -325,6 +325,17 @@ def test_a_part_sent_twice_is_kept_once(flavor: Flavor, clock: Clock) -> None:
     assert seen == [("album", 1, [1, 2])]
 
 
+def test_a_part_sent_again_after_its_album_was_dispatched_is_skipped(flavor: Flavor, clock: Clock) -> None:
+    """Telegram sends a part again (its 200 was lost) after the album's second: not a second album (DEC-168)."""
+    bot = make(flavor)
+    seen: list[Seen] = []
+    bot.on_message()(recorder(flavor, seen, "album"))
+    snapshots = scenario(
+        bot, clock, seen, send(part(1, 1)), send(part(2, 2)), wait(1.0), send(part(2, 2)), wait(1.0), wait(1.0)
+    )
+    assert snapshots[2] == snapshots[-1] == [("album", 1, [1, 2])]
+
+
 # --- process_update: what is collected -----------------------------------------------------------------------------
 
 

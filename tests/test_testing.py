@@ -143,9 +143,9 @@ def test_commands_with_the_bot_username_match(bot: MockBot | AsyncMockBot) -> No
         def start(message: Message) -> None:
             seen.append(message.text or "")
 
-    def update(text: str) -> dict[str, Any]:
+    def update(text: str, update_id: int) -> dict[str, Any]:
         return {
-            "update_id": 1,
+            "update_id": update_id,  # distinct: an update_id seen before is skipped (DEC-168)
             "message": {
                 "message_id": 1,
                 "date": 1,
@@ -156,8 +156,8 @@ def test_commands_with_the_bot_username_match(bot: MockBot | AsyncMockBot) -> No
             },
         }
 
-    run(bot, lambda b: b.process_update(update("/start@OtherBot")))
-    run(bot, lambda b: b.process_update(update("/start@MockBot")))
+    run(bot, lambda b: b.process_update(update("/start@OtherBot", 1)))
+    run(bot, lambda b: b.process_update(update("/start@MockBot", 2)))
     assert seen == ["/start@MockBot"]
     assert [call.method for call in bot.calls] == ["get_me"]  # one cached get_me()
 
