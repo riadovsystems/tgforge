@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from codegen.generator import GenerationError, positional_parts
 from codegen.overrides import (
     ErrorDef,
     FillSource,
@@ -18,6 +19,7 @@ from codegen.overrides import (
     load,
     targets,
 )
+from codegen.spec import decode as decode_spec
 
 ROOT = Path(__file__).resolve().parents[1]
 OVERRIDES = ROOT / "spec" / "overrides.yaml"
@@ -256,4 +258,56 @@ def _example(name: str, *lines: str) -> str:
 def test_example_validation_errors(content: str, message: str) -> None:
     with pytest.raises(OverridesError) as caught:
         decode(content)
+    assert message in str(caught.value)
+
+
+def test_committed_file_positional() -> None:
+    positional = load(OVERRIDES).positional
+    assert positional["sendLocation"] == ("chat_id", "latitude", "longitude")
+    assert positional["sendMessageDraft"] == ("chat_id", "draft_id", "text")
+
+
+def test_positional_decodes() -> None:
+    content = "positional:\n  sendPoll: [chat_id, question, options]\n  getMe: []\n"
+    assert decode(content).positional == {"sendPoll": ("chat_id", "question", "options"), "getMe": ()}
+
+
+@pytest.mark.parametrize(
+    ("content", "message"),
+    [
+        ("positional:\n  send_poll: [chat_id]\n", "positional.send_poll: a Bot API method name as in the docs"),
+        ("positional:\n  sendPoll: [chatId]\n", "positional.sendPoll: 'chatId' is not a parameter name"),
+        ("positional:\n  sendPoll: [chat_id, question, chat_id]\n", "positional.sendPoll: chat_id listed twice"),
+        ("positional:\n  sendPoll: chat_id\n", "Expected `array`, got `str` - at `$.positional[...]`"),
+        ("positional:\n  sendPoll: [a]\n  sendPoll: [b]\n", "duplicate key 'sendPoll' on line 3"),
+    ],
+)
+def test_positional_validation_errors(content: str, message: str) -> None:
+    with pytest.raises(OverridesError) as caught:
+        decode(content)
+    assert message in str(caught.value)
+
+
+_SPEC = decode_spec(ROOT.joinpath("spec", "bot_api.json").read_bytes())
+
+
+@pytest.mark.parametrize(
+    ("content", "message"),
+    [
+        ("positional:\n  sendPigeon: [chat_id]\n", "positional.sendPigeon: unknown Bot API method sendPigeon"),
+        (
+            "positional:\n  sendPoll: [chat_id, question, answers, colour]\n",
+            "positional.sendPoll: sendPoll has no parameter answers, colour",
+        ),
+        (
+            "positional:\n  sendPhoto: [chat_id, photo]\n",
+            "positional.sendPhoto: the rule already gives ['chat_id', 'photo']; remove the override",
+        ),
+        ("positional:\n  getMe: []\n", "positional.getMe: the rule already gives []"),
+    ],
+)
+def test_positional_spec_errors(content: str, message: str) -> None:
+    """The checks that need the spec run in the generator, on every regeneration."""
+    with pytest.raises(GenerationError) as caught:
+        positional_parts(_SPEC, decode(content))
     assert message in str(caught.value)

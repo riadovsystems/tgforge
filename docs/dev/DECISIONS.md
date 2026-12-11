@@ -6626,6 +6626,8 @@ Bot API 10.5 already); required flags as the source of the order (the drift abov
 every method (194 entries kept by hand for what a name rule gets right in most cases); only `chat_id` moved first (the
 edit, member and answer methods would keep the old inconsistency).
 
+→ The review of all 194 methods, the counts and two refinements (a shortcut's positional part): DEC-172.
+
 ## DEC-162. Sync and async from one source: sans-IO helpers, the async runtime hand-written, the sync one generated — `active`
 
 Maintainer decision (2026-12-11), from the external audit ("~1000+ lines exist in two near-identical sync / async
@@ -6983,3 +6985,74 @@ editing the message to strip Python's text (it is added at print time, not in th
 
 Verified by `tests/test_error_hints.py` (`traceback.format_exception` names `send_message` once and `str(error)`
 names it) on the whole CI matrix.
+
+## DEC-172. Argument order, the review: 132 methods by the rule, 62 by override; a shortcut keeps what it does not fill — `active`
+
+Stage 11 item "Argument order, 1 — the rule in the generator". Amends DEC-161 (its counts and two refinements found in
+the review); the rule's name lists are unchanged.
+
+**Where it lives.** `codegen/generator.py` computes the table: `rule_positional(method)` (the address part, then the
+content part, from names only), `positional_parts(spec, overrides)` (the rule or the override, for every method) and
+`positional_parameters` (each positional parameter with its default: `None` only when it and every positional one after
+it are optional). The `positional:` section of `spec/overrides.yaml` is decoded and checked in `codegen/overrides.py`
+for what needs no spec (a method name as in the docs, parameter names as in the docs, no name twice); the checks that
+need the spec (the method and every name exist, the list differs from the rule's) are in `positional_parts`, as for the
+`examples:` section (DEC-129), and `render` runs them, so `python -m codegen` fails on a bad override although nothing
+is rendered from the table yet (the next item renders it; `_generated/` is unchanged here). An override may reorder
+(`setStickerSetThumbnail: [name, user_id, format, thumbnail]`, the content last so it keeps its default) and may be
+empty.
+
+**The printer.** `python -m codegen.positional` (a module of its own, not a flag of the generator: it only reads)
+prints one line per method (spec order) with `rule` / `override` and the call's positional names (`name` required,
+`name?` optional without a default, `name=None` with one), then the shortcuts. `-o FILE` writes UTF-8 with LF (a
+PowerShell redirect would write UTF-16). The output is pinned in `tests/fixtures/positional.txt` by
+`tests/test_positional.py`; a change to the table is rewritten with `-o` and reviewed as a diff.
+
+**Counts** (Bot API 10.5, 194 methods): 132 by the rule, 19 of them with no positional part (`get_me()`,
+`get_updates()`, `set_my_settings()`, …); 62 by override.
+
+**The overrides**, by reason (each list in `spec/overrides.yaml`):
+- Content of several values, or one the method name does not name: `setWebhook` (`url`), `sendLivePhoto` (`live_photo,
+  photo`), `sendWidget` (`html`), `sendSharedWidget` (`widget_id`), `sendPaidMedia` (`star_count, media`, the docs'
+  order), `sendMediaGroup` (`media`), `sendLocation` (`latitude, longitude`), `sendVenue` (`latitude, longitude, title,
+  address`), `sendContact` (`phone_number, first_name`), `sendPoll` (`question, options`), `sendGame`
+  (`game_short_name`), `sendInvoice` and `createInvoiceLink` (`title, description, payload, currency, prices`; the rule
+  made `create_invoice_link`'s optional `business_connection_id` positional), `editMessageLiveLocation` (`latitude,
+  longitude` after `chat_id?, message_id?`, which then have no default, like `edit_message_media`).
+- Drafts: `sendMessageDraft` (`chat_id, draft_id, text`), `sendRichMessageDraft` (`chat_id, draft_id, rich_message`).
+- A business account's own message, where the connection is part of the address although `chat_id` is given:
+  `sendChecklist`, `editMessageChecklist`, `readBusinessMessage` (`business_connection_id` first, as in the docs).
+- Other ids that address what the method acts on: `getFile` (`file_id`), `restrictChatMember` (`+ permissions`),
+  `banChatSenderChat` / `unbanChatSenderChat` (`sender_chat_id`), `setChatStickerSet` (`sticker_set_name`),
+  `createForumTopic` / `editGeneralForumTopic` (`name`), `setBusinessAccountName` (`first_name`), `getUniqueGift`
+  (`name`), the owned-gift methods `convertGiftToStars` / `upgradeGift` / `deleteBusinessAccountGift` (`owned_gift_id`)
+  and `transferGift` (`owned_gift_id, new_owner_chat_id`), the stories (`postStory`: `content`; `editStory`: `story_id,
+  content`; `deleteStory`: `story_id`; `repostStory`: `from_chat_id, from_story_id`), `editSharedWidgetData`
+  (`widget_id, public_data`), `refundStarPayment` / `editUserStarSubscription` (`telegram_payment_charge_id`).
+- `sendGift: [user_id, gift_id]`: the rule gave `send_gift(user_id=None, chat_id=None)` with the gift by keyword;
+  `chat_id` is the alternative recipient (a channel), keyword-only like `inline_message_id`.
+- `setGameScore: [user_id, score]`: the rule gave `(user_id, chat_id?, message_id?, score)`, so an inline game's score
+  needed two `None`s; the message is given by keyword (`chat_id` + `message_id`, or `inline_message_id`).
+- Answers whose answer is the content: `answerInlineQuery` (`results`), `answerWebAppQuery`, `answerGuestQuery`,
+  `answerChatJoinRequestQuery`, `savePreparedInlineMessage` (`result`), `sendChatJoinRequestWebApp` (`web_app_url`).
+  Not overridden: `answerCallbackQuery` (no content part, DEC-161), `answerShippingQuery` / `answerPreCheckoutQuery`
+  (`ok=` reads better by keyword than a bare `True`), `answerWidgetQuery` (`data` optional).
+- Stickers, a sticker addressed by its file id (`sticker`) and a set by its `name`: `getStickerSet`,
+  `getCustomEmojiStickers`, `uploadStickerFile`, `createNewStickerSet`, `addStickerToSet`, `setStickerPositionInSet`,
+  `deleteStickerFromSet`, `replaceStickerInSet`, `setStickerEmojiList`, `setStickerKeywords`,
+  `setStickerMaskPosition`, `setStickerSetTitle`, `setStickerSetThumbnail`, `setCustomEmojiStickerSetThumbnail`,
+  `deleteStickerSet`.
+
+Rejected: widening the rule to cover these (a `sticker` / `name` address in the sticker methods, `*_id` of the acted-on
+object): each extra name would also move parameters of methods it was not meant for on a later Bot API version, which
+the update check would then have to catch; the overrides keep the rule to DEC-161's lists and the exceptions visible.
+
+**Refinements of DEC-161.**
+- *A shortcut's positional part* is the method's positional list (rule or override) without the parameters the object
+  fills and those the shortcut omits, not only the content part: `bot.forward(message, chat_id)` and
+  `bot.copy(message, chat_id)` keep the target chat positional (the content part of `forwardMessage` is empty, so the
+  literal reading of DEC-161 would have made it `chat_id=`); `answer_inline(inline_query, results)` follows its
+  override. The other shortcuts are as DEC-161 states (`reply_to(message, text)`, `edit_text(message, text=None)`,
+  `answer_callback(callback_query)`, `react(message, reaction=None)`).
+- *The trailing-words match* skips the leading verb alone (a method named `close` with a parameter `close` would not
+  match) and never picks a parameter already in the address part.

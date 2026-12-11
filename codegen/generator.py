@@ -36,11 +36,15 @@ from codegen.overrides import load as overrides_load
 from codegen.spec import ArrayOf, Field, Method, OneOf, Primitive, Spec, TypeDef, TypeName, TypeRef, decode
 
 __all__ = [
+    "ADDRESS_NAMES",
+    "ADDRESS_SUFFIX",
     "ASYNC_HANDLERS_CLASS",
     "ASYNC_METHODS_CLASS",
     "ATTACH_PHRASINGS",
     "BASE_ERRORS",
     "BOT_MEMBERS",
+    "BUSINESS_ADDRESS",
+    "BUSINESS_OWNERS",
     "DECORATOR_PREFIX",
     "DOCS_URL",
     "ERROR_PARAMETERS",
@@ -63,6 +67,9 @@ __all__ = [
     "RENAMES",
     "RESPONSE_PARAMETERS",
     "ROUTER_HANDLERS_CLASS",
+    "TEXT_CONTENT",
+    "TEXT_SUFFIXES",
+    "TOPIC_ADDRESS",
     "UNION_STRATEGIES",
     "UPDATE_TYPE",
     "UPLOAD_CLASS",
@@ -74,6 +81,7 @@ __all__ = [
     "GenerationError",
     "ParamPlan",
     "PathPlan",
+    "Positional",
     "ResolvedPath",
     "ShortcutPlan",
     "StructPlan",
@@ -99,13 +107,17 @@ __all__ = [
     "module_exports",
     "named_errors",
     "parameter_annotation",
+    "positional_parameters",
+    "positional_parts",
     "property_plans",
     "python_name",
     "python_names",
     "received_types",
     "render",
+    "rule_positional",
     "shortcut_object_name",
     "shortcut_plans",
+    "shortcut_positional",
     "snake_case",
     "string_literal",
     "tag_fields",
@@ -1056,6 +1068,112 @@ def _render_method(
         example = written_example(name, written, sync=sync)
     doc = _with_example(doc, example)
     return stubs + code[0] + docstring(doc, indent=8) + "".join(code[1:])
+
+
+# --- argument order (DEC-161) -------------------------------------------------------------------------------------
+
+ADDRESS_NAMES = frozenset(
+    {"chat_id", "from_chat_id", "user_id", "receiver_user_id", "message_id", "message_ids", "ephemeral_message_id"}
+)
+"""Parameters of a method's address part, wherever they appear (DEC-161); also any name ending in
+:data:`ADDRESS_SUFFIX`."""
+ADDRESS_SUFFIX = "_query_id"
+"""``callback_query_id``, ``inline_query_id``, ``shipping_query_id``, …: the query a method answers is its address."""
+TOPIC_ADDRESS = ("ForumTopic", "message_thread_id")
+"""In a method whose name contains the first, the second is in the address part (``close_forum_topic(chat_id,
+message_thread_id)``); elsewhere the topic is an option, keyword-only."""
+BUSINESS_ADDRESS = "business_connection_id"
+"""In the address part only of a method with none of :data:`BUSINESS_OWNERS` (the business-account methods)."""
+BUSINESS_OWNERS = ("chat_id", "user_id")
+TEXT_CONTENT = "text"
+"""The content part of a method ending in one of :data:`TEXT_SUFFIXES` whose trailing words name no parameter."""
+TEXT_SUFFIXES = ("Message", "Text")
+
+
+class Positional(NamedTuple):
+    """One positional parameter of a method (DEC-161)."""
+
+    python_name: str
+    parameter: Field
+    default: bool
+    """Whether it has the default ``None``: it is optional, and so is every positional parameter after it."""
+
+
+def _address_part(method: Method) -> list[str]:
+    names = {item.name for item in method.parameters}
+    topic_word, topic = TOPIC_ADDRESS
+    business = not any(owner in names for owner in BUSINESS_OWNERS)
+    return [
+        item.name
+        for item in method.parameters
+        if item.name in ADDRESS_NAMES
+        or item.name.endswith(ADDRESS_SUFFIX)
+        or (item.name == topic and topic_word in method.name)
+        or (item.name == BUSINESS_ADDRESS and business)
+    ]
+
+
+def _content_part(method: Method, address: list[str]) -> str | None:
+    """The parameter named by the method name's trailing words, longest match first; else ``text`` for a method
+    ending in ``Message`` or ``Text``; else ``None``. The leading verb alone is never a match."""
+    names = [item.name for item in method.parameters if item.name not in address]
+    words = snake_case(method.name).split("_")
+    for start in range(1, len(words)):
+        if (candidate := "_".join(words[start:])) in names:
+            return candidate
+    if method.name.endswith(TEXT_SUFFIXES) and TEXT_CONTENT in names:
+        return TEXT_CONTENT
+    return None
+
+
+def rule_positional(method: Method) -> tuple[str, ...]:
+    """The positional parameters (docs names) DEC-161's rule gives ``method``: its address part in spec order, then
+    its content part. Telegram's ``required`` flags are never read."""
+    address = _address_part(method)
+    content = _content_part(method, address)
+    return (*address, *([] if content is None else [content]))
+
+
+def positional_parts(spec: Spec, overrides: Overrides) -> dict[str, tuple[str, ...]]:
+    """Every method's positional parameters (docs names), by the rule or by the ``positional`` section of
+    ``overrides.yaml`` (DEC-161), in spec order. An override naming an unknown method or parameter, or equal to the
+    rule's result (it would not be an exception), fails generation; ``codegen.overrides`` has checked the rest."""
+    methods = {method.name: method for method in spec.methods}
+    for name, names in overrides.positional.items():
+        where = f"positional.{name}"
+        method = methods.get(name)
+        if method is None:
+            raise GenerationError(f"{where}: unknown Bot API method {name}")
+        known = {item.name for item in method.parameters}
+        if unknown := [item for item in names if item not in known]:
+            raise GenerationError(f"{where}: {name} has no parameter {', '.join(unknown)}")
+        if tuple(names) == rule_positional(method):
+            raise GenerationError(f"{where}: the rule already gives {list(names)}; remove the override")
+    return {
+        method.name: tuple(overrides.positional.get(method.name, rule_positional(method))) for method in spec.methods
+    }
+
+
+def positional_parameters(method: Method, names: Iterable[str]) -> list[Positional]:
+    """The parameters ``names`` (docs names) of ``method`` in that order, each with its default (DEC-161): an
+    optional one has the default ``None`` only when every one after it is optional too."""
+    by_name = {item.name: item for item in method.parameters}
+    pairs = {wire: py for py, wire in python_names(method.parameters, method.name)}
+    result: list[Positional] = []
+    trailing = True
+    for wire in reversed(list(names)):
+        item = by_name[wire]
+        trailing = trailing and not item.required
+        result.append(Positional(pairs[wire], item, trailing))
+    return result[::-1]
+
+
+def shortcut_positional(plan: ShortcutPlan, names: Iterable[str]) -> tuple[str, ...]:
+    """The positional parameters (docs names) of a shortcut after its object (DEC-161): the method's positional ones
+    (``names``) that the object does not fill and the shortcut does not omit."""
+    filled = {param.parameter.name for param in plan.params}
+    omitted = {item.name for item in plan.method.parameters if python_name(item.name) in plan.omitted}
+    return tuple(name for name in names if name not in filled and name not in omitted)
 
 
 # --- usage examples (DEC-119, DEC-128) ----------------------------------------------------------------------------
@@ -3505,6 +3623,7 @@ def render(spec: Spec, overrides: Overrides | None = None) -> dict[str, bytes]:
     ``overrides`` is ``spec/overrides.yaml`` (DEC-020); ``None`` means an empty one.
     """
     overrides = Overrides() if overrides is None else overrides
+    positional_parts(spec, overrides)  # checks the positional overrides (DEC-161)
     modules = {
         "enums.py": _render_enums(spec),
         "methods.py": _render_methods(spec, shortcut_plans(spec, overrides), example_overrides(spec, overrides)),

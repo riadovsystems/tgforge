@@ -1337,7 +1337,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     and `str(error)` names it.
     Done (DEC-171): Python 3.12+ (not 3.11) added its own hint; tgforge's stays in the message and Python's is
     suppressed by setting `name` / `obj` of the error to `None`.
-  - [ ] Argument order, 1 — the rule in the generator (tgforge, DEC-161): `codegen/generator.py` computes every method's
+  - [x] Argument order, 1 — the rule in the generator (tgforge, DEC-161): `codegen/generator.py` computes every method's
     positional part by DEC-161 (the address part by parameter names, the content part from the method name, the rest
     keyword-only; Telegram's `required` flag never read for it) and the exceptions come from a new `positional:` section
     of `spec/overrides.yaml` (schema and checks in `codegen/overrides.py`: the method and every name exist, no name
@@ -1353,6 +1353,9 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `business_connection_id` only without `chat_id` / `user_id`, the trailing-words match longest first),
     `tests/test_overrides.py` (unknown name, a repeat, a redundant override → errors naming them), `python -m codegen`
     without diff.
+    Done (DEC-172): 132 methods by the rule (19 with no positional part), 62 by override; `python -m
+    codegen.positional -o tests/fixtures/positional.txt` prints the table; a shortcut keeps the method's positional
+    names its object does not fill (`forward(message, chat_id)`).
   - [ ] Argument order, 2 — rendered, every call site (tgforge, DEC-161): the generator renders the positional part in
     `Methods` / `AsyncMethods` and their `split=` overloads (an optional positional parameter typed `X | None`, with the
     default `None` only when every positional parameter after it has one; a required keyword-only parameter without a

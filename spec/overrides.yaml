@@ -412,6 +412,82 @@ properties:
       The payload of a /start <payload> text (/start@name <payload> too), as sent and stripped; None for any other
       message, a /start without a payload included. A link with a payload is made by bot.deep_link().
 
+# Exceptions to the argument order (DEC-161): Bot API method (docs name) -> the full ordered list of its positional
+# parameters (docs names), where the rule's result reads badly. The rule: the address part (chat_id, from_chat_id,
+# user_id, receiver_user_id, message_id, message_ids, ephemeral_message_id, *_query_id; message_thread_id in a
+# ForumTopic method; business_connection_id without chat_id / user_id) in spec order, then the content part (the
+# parameter named by the method name's trailing words, or text for ...Message / ...Text); the rest keyword-only.
+# An override equal to the rule's result fails. `python -m codegen.positional` prints the whole table.
+positional:
+  # Content of several values, or a content the method name does not name.
+  setWebhook: [url]
+  sendLivePhoto: [chat_id, live_photo, photo]
+  sendWidget: [chat_id, html]
+  sendSharedWidget: [chat_id, widget_id]
+  sendPaidMedia: [chat_id, star_count, media]
+  sendMediaGroup: [chat_id, media]
+  sendLocation: [chat_id, latitude, longitude]
+  sendVenue: [chat_id, latitude, longitude, title, address]
+  sendContact: [chat_id, phone_number, first_name]
+  sendPoll: [chat_id, question, options]
+  sendGame: [chat_id, game_short_name]
+  sendInvoice: [chat_id, title, description, payload, currency, prices]
+  createInvoiceLink: [title, description, payload, currency, prices]
+  editMessageLiveLocation: [chat_id, message_id, latitude, longitude]
+  # Drafts: the draft is addressed by its id.
+  sendMessageDraft: [chat_id, draft_id, text]
+  sendRichMessageDraft: [chat_id, draft_id, rich_message]
+  # A business account's checklist: the connection is part of the address although chat_id is given.
+  sendChecklist: [business_connection_id, chat_id, checklist]
+  editMessageChecklist: [business_connection_id, chat_id, message_id, checklist]
+  readBusinessMessage: [business_connection_id, chat_id, message_id]
+  # Other ids that address what the method acts on.
+  getFile: [file_id]
+  restrictChatMember: [chat_id, user_id, permissions]
+  banChatSenderChat: [chat_id, sender_chat_id]
+  unbanChatSenderChat: [chat_id, sender_chat_id]
+  setChatStickerSet: [chat_id, sticker_set_name]
+  createForumTopic: [chat_id, name]
+  editGeneralForumTopic: [chat_id, name]
+  sendGift: [user_id, gift_id]
+  setBusinessAccountName: [business_connection_id, first_name]
+  getUniqueGift: [name]
+  convertGiftToStars: [business_connection_id, owned_gift_id]
+  upgradeGift: [business_connection_id, owned_gift_id]
+  transferGift: [business_connection_id, owned_gift_id, new_owner_chat_id]
+  deleteBusinessAccountGift: [business_connection_id, owned_gift_id]
+  postStory: [business_connection_id, content]
+  repostStory: [business_connection_id, from_chat_id, from_story_id]
+  editStory: [business_connection_id, story_id, content]
+  deleteStory: [business_connection_id, story_id]
+  editSharedWidgetData: [widget_id, public_data]
+  refundStarPayment: [user_id, telegram_payment_charge_id]
+  editUserStarSubscription: [user_id, telegram_payment_charge_id]
+  setGameScore: [user_id, score]
+  # Answers to a query: the answer is the content.
+  sendChatJoinRequestWebApp: [chat_join_request_query_id, web_app_url]
+  answerChatJoinRequestQuery: [chat_join_request_query_id, result]
+  answerGuestQuery: [guest_query_id, result]
+  answerWebAppQuery: [web_app_query_id, result]
+  answerInlineQuery: [inline_query_id, results]
+  savePreparedInlineMessage: [user_id, result]
+  # Stickers and sticker sets: a sticker is addressed by its file id, a set by its name.
+  getStickerSet: [name]
+  getCustomEmojiStickers: [custom_emoji_ids]
+  uploadStickerFile: [user_id, sticker, sticker_format]
+  createNewStickerSet: [user_id, name, title, stickers]
+  addStickerToSet: [user_id, name, sticker]
+  setStickerPositionInSet: [sticker, position]
+  deleteStickerFromSet: [sticker]
+  replaceStickerInSet: [user_id, name, old_sticker, sticker]
+  setStickerEmojiList: [sticker, emoji_list]
+  setStickerKeywords: [sticker, keywords]
+  setStickerMaskPosition: [sticker, mask_position]
+  setStickerSetTitle: [name, title]
+  setStickerSetThumbnail: [name, user_id, format, thumbnail]
+  setCustomEmojiStickerSetThumbnail: [name, custom_emoji_id]
+  deleteStickerSet: [name]
+
 # Hand-written usage examples (DEC-119, DEC-129): method or shortcut name (snake_case) -> code that replaces the
 # generated Example:: of its docstring. Write the sync code; the async mixin gets `await` before every bot.<name>(...)
 # call. The code must call bot.<name>(...); it may make other calls too (send first, then edit). It runs in the tests

@@ -15,6 +15,10 @@ added by the items that need them, each as a field with a default, so an older f
 - ``examples`` — hand-written usage examples replacing the generated ``Example::`` of a method or shortcut (DEC-119,
   DEC-129): name → sync code calling ``bot.<name>(...)``; the generator awaits the bot calls for the async mixin. The
   check that the name is a method or a shortcut needs the spec: ``codegen.generator.example_overrides``.
+- ``positional`` — the exceptions to the argument-order rule (DEC-161): method (docs name) → the full ordered list of
+  its positional parameters (docs names), where the rule's result reads badly. Here: the names are well formed and
+  none is given twice; the checks that need the spec (the method and every name exist, the list differs from the
+  rule's) are in ``codegen.generator.positional_parts``.
 
 A key given twice in one mapping fails too (PyYAML would silently keep the last one).
 """
@@ -166,6 +170,9 @@ class Overrides(_Base, frozen=True, kw_only=True):
     properties: tuple[Property, ...] = ()
     examples: dict[str, str] = msgspec.field(default_factory=dict)
     """Method or shortcut name (``send_message``, ``reply_to``) → its hand-written example, sync (DEC-129)."""
+    positional: dict[str, tuple[str, ...]] = msgspec.field(default_factory=dict)
+    """Bot API method (docs name, ``sendLocation``) → its positional parameters in order (docs names), replacing the
+    rule's result (DEC-161)."""
 
 
 class PathFill(NamedTuple):
@@ -392,6 +399,19 @@ def _check_examples(examples: dict[str, str]) -> None:
             raise OverridesError(f"{where}: the example must call bot.{name}(...)")
 
 
+def _check_positional(positional: dict[str, tuple[str, ...]]) -> None:
+    for method, names in positional.items():
+        where = f"positional.{method}"
+        if not _METHOD_NAME.fullmatch(method):
+            raise OverridesError(f"{where}: a Bot API method name as in the docs (sendLocation)")
+        for name in names:
+            if not _WIRE_NAME.fullmatch(name):
+                raise OverridesError(f"{where}: {name!r} is not a parameter name as in the docs")
+        repeated = sorted({name for name in names if names.count(name) > 1})
+        if repeated:
+            raise OverridesError(f"{where}: {', '.join(repeated)} listed twice")
+
+
 def _check_duplicate_keys(node: yaml.Node) -> None:
     if isinstance(node, yaml.MappingNode):
         seen: set[object] = set()
@@ -420,6 +440,7 @@ def decode(data: bytes | str) -> Overrides:
     _check_shortcuts(overrides.shortcuts, {error.name for error in overrides.errors})
     _check_properties(overrides.properties)
     _check_examples(overrides.examples)
+    _check_positional(overrides.positional)
     return overrides
 
 
