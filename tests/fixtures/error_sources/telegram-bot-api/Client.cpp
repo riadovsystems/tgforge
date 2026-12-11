@@ -191,6 +191,40 @@ bool Client::is_special_error_code(int32 error_code) {
             }
             can_be_forum = true;
           }
+// [lines 9624-9643]
+void Client::check_message(td::Slice chat_id_str, int64 message_id, bool allow_empty, AccessRights access_rights,
+                           td::Slice message_type, PromisedQueryPtr query, OnMessageChecked on_success) {
+  check_chat(chat_id_str, access_rights, std::move(query),
+             [this, message_id, allow_empty, message_type, on_success = std::move(on_success)](
+                 int64 chat_id, PromisedQueryPtr query) mutable {
+               if ((message_id <= 0 && !allow_empty) || !have_message_access(chat_id)) {
+                 return fail_query_with_error(std::move(query), 400, "MESSAGE_NOT_FOUND",
+                                              PSLICE() << message_type << " not found");
+               }
+
+               if (message_id <= 0) {
+                 CHECK(allow_empty);
+                 return on_success(chat_id, 0, std::move(query));
+               }
+
+               send_request(
+                   make_object<td_api::getMessage>(chat_id, message_id),
+                   td::make_unique<TdOnCheckMessageCallback>(this, chat_id, message_id, allow_empty, message_type,
+                                                             std::move(query), std::move(on_success)));
+             });
+// [lines 9728-9739]
+        auto on_reply_chat_resolved = [this, reply_to_message_id = reply_parameters.reply_to_message_id,
+                                       allow_sending_without_reply = reply_parameters.allow_sending_without_reply,
+                                       on_success = std::move(on_reply_message_resolved)](
+                                          int64 reply_in_chat_id, PromisedQueryPtr query) mutable {
+          if (!have_message_access(reply_in_chat_id)) {
+            return fail_query_with_error(std::move(query), 400, "MESSAGE_NOT_FOUND", "message to be replied not found");
+          }
+
+          send_request(make_object<td_api::getMessage>(reply_in_chat_id, reply_to_message_id),
+                       td::make_unique<TdOnCheckMessageCallback>(this, reply_in_chat_id, reply_to_message_id,
+                                                                 allow_sending_without_reply, "message to be replied",
+                                                                 std::move(query), std::move(on_success)));
 // [lines 9918-9924]
     if (file->local_->is_downloading_active_) {
       send_request(make_object<td_api::cancelDownloadFile>(file_id, false),
@@ -218,7 +252,27 @@ bool Client::is_special_error_code(int32 error_code) {
     return td::Status::Error(400, PSLICE() << "Can't parse " << field_name << " JSON object");
   }
   auto value = r_value.move_as_ok();
-// [lines 18310-18355]
+// [lines 15727-15736]
+td::Status Client::process_delete_message_query(PromisedQueryPtr &query) {
+  auto chat_id = query->arg("chat_id");
+  auto message_id = get_message_id(query.get());
+  check_message(chat_id, message_id, false, AccessRights::Write, "message to delete", std::move(query),
+                [this](int64 chat_id, int64 message_id, PromisedQueryPtr query) {
+                  send_request(make_object<td_api::deleteMessages>(chat_id, td::vector<int64>{message_id}, true),
+                               td::make_unique<TdOnOkQueryCallback>(std::move(query)));
+                });
+  return td::Status::OK();
+}
+// [lines 18301-18355]
+void Client::abort_long_poll(bool from_set_webhook) {
+  if (long_poll_query_) {
+    td::CSlice message;
+    if (from_set_webhook) {
+      message = "Conflict: terminated by setWebhook request";
+    } else {
+      message = "Conflict: terminated by other getUpdates request; make sure that only one bot instance is running";
+    }
+    fail_query_conflict(message, std::move(long_poll_query_));
   }
 }
 

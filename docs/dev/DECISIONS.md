@@ -6199,6 +6199,8 @@ external Impressum on riadov.systems (a visitor should not need another site, an
 
 ## DEC-156. The error catalogue's sources: Client.cpp and td's `td/telegram` sources, one pin, fetched by hand — `active`
 
+→ What is read from the sources, what is left out and the real counts: DEC-157.
+
 Stage 11 (the maintainer, 2026-12-10/11): every error text the Bot API server can send gets a named class and a
 hand-written hint. This entry fixes where the texts come from; the extraction rules, the naming and the hints are
 the next items' entries. Extends DEC-020 / DEC-127, whose patterns were checked by hand against the same sources.
@@ -6255,3 +6257,115 @@ neighbour and a batch over about 60 is split, both without a new DEC.
 clone with submodules (needs git and a few hundred MB for 367 files); every td file, `.h` included (no error texts sent
 to a bot); scraping github.com's HTML for the submodule commit (the REST API answer is stable JSON); a token (not
 needed for five calls a day, and one more secret in CI); a branch name in the pin (moves without a diff).
+
+## DEC-157. The error catalogue's extraction: the sending forms, the code as sent, reachability from a request — `active`
+
+Stage 11 item "Error catalogue: extraction". `codegen/errors_catalogue.py` reads the sources pinned by DEC-156 from
+`build/error_sources/` and writes the committed `spec/bot_api_errors.json`; like `codegen.parser` it runs by hand
+(`python -m codegen.errors_catalogue`, about 7 s) and later in the daily job, never in `python -m codegen` (the
+sources are not committed). The scanner is a small C++ reader of its own, not a parser: comments, literals and
+preprocessor lines blanked, braces counted into blocks classified by the text before them (namespace, class,
+function, lambda, `if`, other control); a lambda belongs to the function it is written in.
+
+**The file.** `{sources: {repository, commit, submodules}, errors: [...]}` (the pin's commits), each error
+`{area, error_code, pattern, [mtproto: true], sources, texts}`: the HTTP code a bot gets, the lower-case pattern
+(DEC-020 matching, the identity of the entry with the code), the places (`path:line` at the pin, the paths of the
+pin file), the texts as sent with `…` for a part built at run time, `mtproto` when the text is an UPPER_CASE MTProto
+code. Sorted by code and pattern, sources by path and line, two-space JSON, LF: two runs give equal bytes. Texts that
+differ only in case share one entry (the pattern is lower-case).
+
+**What is read.** The literal message of `Status::Error(code, …)`, `promise.set_error(code, …)`, `make_error(code,
+…)` (SynchronousRequests: `parseTextEntities`, where "Can't parse entities: …" comes from), `send_error_raw(id, code,
+…)` (also in Requests.cpp's macros) and, in Client.cpp, `fail_query(code, …)` (its own final code and text),
+`fail_query_with_error(query, code, …)` (its fourth argument, the default message, when given) and
+`fail_query_conflict(…)`. A message given as a variable is read where the function sets it from literals
+(`message = "Conflict: terminated by other getUpdates request; …"`). A message built with `PSLICE() << …` keeps its
+literal parts; when its one built part is a parameter of its function, it is read once per string literal the calls
+of that function in the same file pass for it (`PSLICE() << message_type << " not found"` in `check_message` →
+"message to edit not found", "message to delete not found", "message to pin not found", …), the placeholder form kept
+only when a call passes something else. The renames: an `if (error_message == "CODE" …) { [error_code = N;]
+error_message = "text"; }` branch gives its texts with its code, Client.cpp's (in `fail_query_with_error`, also its
+`PSTRING() << "TAG" << error_message.substr(4)` → `TAG_INVALID`, `CUSTOM_TITLE_INVALID`, …) and td's
+(MessageQueryManager's send errors: "Message is too long", 403 "Bot can't initiate conversation with a user", …).
+The raw MTProto codes: every UPPER_CASE string with an underscore compared with `==` / `!=` (a `begins_with` prefix is
+not a code), as 400.
+
+**The code and the text as sent** (Client.cpp's `fail_query_with_error`, DEC-127): td's 400 and 403 stay, its 404 is
+sent as 400, an UPPER_CASE text of a 403 as 400; Client.cpp's renames apply (and a code they rename never reaches a
+bot raw); the prefix (`Bad Request: `, `Forbidden: `, `Not Found: `, `Conflict: `) is added unless the text has it,
+with the first letter lower-cased unless the second is `_` or upper case. Client.cpp's own `fail_query` texts are
+sent as written.
+
+**The pattern.** A literal text is its own pattern, lower-cased, without the prefix. A built text is matched by its
+first literal part when it has at least 3 words (stripped of edge punctuation: "wrong remote file identifier
+specified", "can't parse entities", "inline keyboard button"), else by its longest literal part with 3 words. Left out
+with a shorter core ("core too short", 12 sites): `"Can't parse " << field << " JSON object"`, `"Bad Request: " <<
+error_message`, `'type "' << type << '" is unsupported'`, … — a two-word core ("can't parse", "not found") would
+match every text of a family under one hint; the literal texts of those families have entries of their own. A literal
+text under 2 words or 10 characters ("Not Found", "Unsupported") is left out as too generic, an MTProto code never.
+
+**What a bot cannot get, left out** (each rule tested on recorded excerpts or on small sources in the test):
+
+- *Codes.* td's codes other than 400 / 403 / 404: 0 and negative (local states of the file loaders and parsers, and
+  inner messages Client.cpp wraps into a 400 text, "media not found" inside "Can't parse InputMedia: …"), 200 (local
+  results), 401 (authorization), 406 (requests td drops itself), 429 (`retry_after`, `TooManyRequests`), 5xx (server
+  failures: `ServerError`, one class and one retry hint for all); Client.cpp's own 500.
+- *Files* (`USER_ONLY_FILES`, 136 names, each a pinned file): authorization and the account, secret chats and
+  calls, notifications, the TDLib client itself (`Td.cpp`: its parameters, which the server sets), its options and
+  local databases, and the features of user accounts only (Passport storage, chat folders, quick replies, internal
+  links, attachment menu, saved messages, wallpapers and themes, sponsored messages, statistics, recommendations, TON
+  wallets, …). The categories of DEC-156's measure, as file names.
+- *Branches.* A text inside `if (!td_->auth_manager_->is_bot()) { … }` ("user-only branch"), and every text of a
+  function after a statement of its own body that stops bots: `if (td_->auth_manager_->is_bot()) { return … }`,
+  `CHECK_IS_USER()`, `CHECK(!…is_bot())` ("function rejects bots", the guard's text included); in a macro, the same
+  conditions on its own lines (`CHECK_IS_USER_OR_BUSINESS`: Client.cpp sends those requests with a business
+  connection). A local `is_bot` counts only in a function that sets it from `td_->auth_manager_->is_bot()`; elsewhere
+  it may be another user's flag.
+- *Reachability* ("not reached from a request", the rule that removes most of the mixed files' user paths). The roots:
+  every function of Client.cpp, and `Requests::on_request` / `SynchronousRequests::do_request` of each `td_api`
+  request Client.cpp makes (`make_object<td_api::X>`), except its own start-up requests (`setTdlibParameters`,
+  `checkAuthenticationBotToken`, `getOption`) and its authorization functions (`Client::log_out`,
+  `Client::on_update_authorization_state`, whose texts are no answer to a method). From a function: every function
+  named with its class (`Class::name`, `&Class::name` given to `send_closure`), every function of a name it calls
+  when at most `MAX_NAME_DEFINITIONS` (10) functions have that name, and the methods written in the body of a class of
+  the sources (the query and request classes) where it names the class (`create_handler<SendMessageQuery>`). The
+  names defined everywhere (`send`, `on_result`, `on_error`, `do_run`, `parse`, `store`) are not followed by name:
+  followed, they connect every file to every other; their classes are reached by name instead. The result is stable
+  around the limit (1023 entries at 3, 1030 at 10, 1037 at 100, 1068 with no limit, before the secret-chat rule) and
+  over-approximates:
+  a call by name may reach a function of the same name a bot never runs, so some user paths stay (the hints of those
+  are short), but nothing a request reaches is dropped.
+- *Secret chats.* A text about secret chats, wherever it is: a bot has none, and the Bot API cannot name one.
+
+**The named errors (DEC-020 / DEC-127).** `match_named` gives each of the 38 named errors of `spec/overrides.yaml`
+the entries whose texts the lookup gives it (the longest matching pattern of the code). Every one has entries except
+`ButtonDataInvalid` and `ChatAdminRequired`: raw MTProto codes no source compares against, kept as they are (DEC-127).
+`MessageIdInvalid` (`message_id_invalid`) matches the entry of `REPLY_MESSAGE_ID_INVALID`, a substring; the naming item
+settles such pairs. The extractor does not read the overrides; `tests/test_errors_catalogue.py` checks the matching on
+the committed file.
+
+**The real counts at 10.5** (`5df614c` / td `f10611e`): 1011 entries (994 with code 400, 12 with 403, 1 with 404, 4
+with 409; 60 MTProto codes), against DEC-156's estimate of 800–1000. By area: messages 165, media and files 150,
+chats and members 180, forum topics 23, payments and Stars 42, stickers 41, inline/callbacks/web apps 71,
+business/gifts/stories 55, request parsing of Client.cpp 209 (its functions returning `td::Result` / `td::Status`;
+DEC-156 counted only the "Can't parse" / "is empty" / "must be" families, about 110, and the parameter expansion adds
+the texts per field), bot settings/webhooks/misc 75. Left out: 1362 sites in user-only files, 1010 not reached, 164
+in branches and functions that stop bots, 205 by code, 30 renamed by Client.cpp, 14 about secret chats, 13 with no
+usable core. The area of a text: Client.cpp's request parsers → request parsing; a td file by the start of its name
+(`FILE_AREAS`: `Sticker…` → stickers, `ForumTopic…` → forum topics, …); the mixed files (MessagesManager,
+MessageQueryManager, MessageContent, ChatManager, DialogManager, UserManager, Requests, …) and the rest by the words of
+the text and its function (`WORD_AREAS`, first match wins); an entry takes the area most of its sources give.
+
+**The hint batches, re-split by DEC-156's rule** (under about 30 merged with a neighbour, over about 60 split, no new
+DEC): messages 3 (about 55 each), media 3 (about 50), chats and members 4 with forum topics (23) merged into 3b (203,
+about 51 each), payments 1 (42), stickers 1 (41, 6a and 6b merged), inline/callbacks/web apps 2 (about 36), business
+1 (55, 8a and 8b merged), the rest 2 (75: 9a, 9b), request parsing 4 (209: 10a–10d, about 52). The batches within an
+area go by subject, as BACKLOG names them; the counts per batch are the area's divided, not a classification.
+
+**Rejected.** A real C++ parser (libclang: a native dependency for one codegen step, and td's sources need its build
+for headers); every text of the bot's files without reachability (1389 entries, about 380 of them in functions no
+request reaches); following every class named, the managers' too (`MessagesManager` named anywhere reached all of
+it: about 1360 entries); reachability as the only
+rule (the guarded functions and `!is_bot` branches are in reached functions); reading the overrides in the extractor
+(the catalogue is derived from the sources only; the naming item joins them); a field per batch in the JSON (the
+batches are a plan of the backlog, the area is a fact of the source).
