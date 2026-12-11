@@ -1,4 +1,4 @@
-<!-- source: guide.md sha256:dc5ba3bde1a6a8bd786a49e91fc527ebbb9fbe9f13c658ee8dbda03dd12a4aaf -->
+<!-- source: guide.md sha256:c256f9eff6404905c61a97496707fcec7c4771e016e492254ffcc227575d0034 -->
 
 # Pisanie botów Telegrama z tgforge { #writing-telegram-bots-with-tgforge }
 
@@ -189,6 +189,12 @@ def register_errors(bot: Bot) -> None:
 
 <!-- generated: errors -->
 <!-- /generated -->
+
+Rozróżniaj niepowodzenia wywołania po klasie: `TelegramError` — Telegram odmówił, nic nie zostało zrobione;
+`NetworkError` / `TimedOut` (`TransportError`) — odpowiedź nie nadeszła, wywołanie mogło zostać wykonane; `BadResponse`
+(`TransportError`) — odpowiedziało coś innego niż Bot API; `UndecodableResult` — wywołanie zostało wykonane, ale jego
+wyniku nie da się zdekodować (dodatek Bot API nowszy niż to wydanie): nigdy go nie powtarzaj, `error.raw` zawiera wynik
+jako zwykły JSON, tak jak zwraca go `bot.call(...)`.
 
 ## Skróty { #shortcuts }
 

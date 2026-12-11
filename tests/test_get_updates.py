@@ -18,7 +18,7 @@ from conftest import TOKEN, Flavor
 
 from tgforge._generated.types import CallbackQuery, Message, Update
 from tgforge._generated.updates import update_kind_payload
-from tgforge.errors import UndecodableUpdate
+from tgforge.errors import UndecodableResult, UndecodableUpdate
 
 RESPONSES = Path(__file__).parent / "fixtures" / "responses"
 
@@ -116,8 +116,10 @@ def test_decodable_batch_collects_nothing(flavor: Flavor, caplog: pytest.LogCapt
 
 
 def test_result_that_is_not_an_array_still_raises(flavor: Flavor) -> None:
-    with pytest.raises(msgspec.ValidationError):
+    with pytest.raises(UndecodableResult) as info:  # DEC-165
         flavor.run_one(answer_with({"update_id": 1}), lambda bot: bot.get_updates())
+    assert info.value.raw == {"update_id": 1}
+    assert isinstance(info.value.__cause__, msgspec.ValidationError)
 
 
 def test_the_batch_is_still_a_list_of_updates(flavor: Flavor) -> None:

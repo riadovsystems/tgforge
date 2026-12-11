@@ -1,4 +1,4 @@
-<!-- source: guide.md sha256:dc5ba3bde1a6a8bd786a49e91fc527ebbb9fbe9f13c658ee8dbda03dd12a4aaf -->
+<!-- source: guide.md sha256:c256f9eff6404905c61a97496707fcec7c4771e016e492254ffcc227575d0034 -->
 
 # Як писати Telegram-ботів із tgforge { #writing-telegram-bots-with-tgforge }
 
@@ -192,6 +192,12 @@ def register_errors(bot: Bot) -> None:
 
 <!-- generated: errors -->
 <!-- /generated -->
+
+Розрізняйте невдачі виклику за класом: `TelegramError` — Telegram відмовив, нічого не зроблено; `NetworkError` /
+`TimedOut` (`TransportError`) — відповідь не надійшла, виклик міг бути виконаний; `BadResponse` (`TransportError`) —
+відповів не Bot API, а щось інше; `UndecodableResult` — виклик виконано, але його результат не декодується (доповнення
+Bot API, новіше за цей реліз): ніколи не повторюйте його, `error.raw` містить результат як звичайний JSON, так само як
+його повертає `bot.call(...)`.
 
 ## Методи-скорочення { #shortcuts }
 

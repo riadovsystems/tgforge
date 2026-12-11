@@ -257,6 +257,12 @@ def register_errors(bot: Bot) -> None:
 
 <!-- /generated -->
 
+Tell the failures of a call apart by class: `TelegramError`, Telegram refused and nothing was done; `NetworkError` /
+`TimedOut` (`TransportError`), no answer arrived and the call may have been done; `BadResponse` (`TransportError`),
+something other than the Bot API answered; `UndecodableResult`, the call was done but its result does not decode (a
+Bot API addition newer than this release): never repeat it, `error.raw` holds the result as plain JSON, as
+`bot.call(...)` returns it.
+
 ## Shortcuts
 
 Methods of the bot that take a received object; the other parameters are those of the method they call.

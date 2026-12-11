@@ -6729,3 +6729,39 @@ texts are information, not legal advice from an agent: the maintainer reviews th
 **Rejected.** Expanding `about.md` into the notice (the publisher's page and the legal notice mixed; no stable URL for
 "privacy"); a cookie banner (no cookies, nothing to consent to); an external policy on riadov.systems (DEC-155: a
 visitor should not need another site).
+
+## DEC-165. A result that cannot be decoded raises `UndecodableResult`: done on Telegram's side, the answer unreadable — `active`
+
+Stage 11 item "Audit: a result that cannot be decoded". Before it, an `ok` answer whose `result` did not decode into
+the method's return type (a type variant newer than this release, e.g. an unknown `forward_origin` type of a sent
+message, DEC-016) raised a raw `msgspec.ValidationError` from the call. `getUpdates` already handled this per update
+(DEC-029, DEC-044); every other method did not, and the caller could not tell "Telegram refused" from "done, but the
+answer is unreadable", which decides whether repeating the call sends a message twice.
+
+**The class.** `UndecodableResult(Exception)`, defined in `tgforge.transport` next to the other non-`TelegramError`
+failures and re-exported from `tgforge.errors`; deliberately neither a `TelegramError` nor a `TransportError`, so an
+`except TransportError` meant for "maybe not done, retry later" never catches a call that was done. Attributes:
+`method`, `raw` (the result decoded as plain JSON with the same decoder `bot.call(...)` uses, so it equals what
+`bot.call` would have returned) and `reason` (the `msgspec` message, token redacted); the `msgspec` error is
+`__cause__`; the message names the method and the reason, never the result (user data); it pickles like the other
+errors. Its `hint` says the call succeeded on Telegram's side and must not be repeated, and that upgrading tgforge or
+`bot.call(...)` gets the result. The four outcomes by class: `TelegramError`, refused, nothing done; `NetworkError` /
+`TimedOut`, unknown; `BadResponse`, no Bot API answer; `UndecodableResult`, done.
+
+**Where.** `_BotCore._parse` wraps the final decoding (the typed result, and the outer list of a `getUpdates` result,
+whose single updates keep DEC-029) and raises it; a malformed envelope is still `BadResponse`. `_call` of both bots
+treats it as the success it is before raising: a tracked `answerCallbackQuery` is marked answered (no second, empty
+auto-answer, DEC-087), and the rate limiter's booking, made before sending, stays. It is never retried (only
+`TooManyRequests` is, DEC-085). A `split=True` call raises it from the failing part with the earlier parts sent
+(DEC-088), as with any error. `MockBot` / `AsyncMockBot` keep turning a set answer that does not decode into their
+`TypeError` naming the method (DEC-115), now from `UndecodableResult`.
+
+**Rejected.** Returning the raw JSON in place of the typed object (a return type that lies to the type checker);
+returning a partly decoded object or dropping the unknown field (silent data loss, and msgspec cannot do it per field);
+a `TransportError` or `BadResponse` subclass (code that retries those would repeat a done call); letting
+`msgspec.ValidationError` through (no hint, no method, and callers must import `msgspec` to catch it).
+
+Verified by tests on both bots over `httpx.MockTransport` (`tests/test_bot_errors.py`, `tests/test_auto_answer.py`):
+a `sendMessage` answer with an unknown `forward_origin` type raises `UndecodableResult` with the raw result and the
+`msgspec` cause, after one request, not an instance of `TelegramError` or `TransportError`; an `answerCallbackQuery`
+answered with an undecodable result counts as answered; the error pickles.

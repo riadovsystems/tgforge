@@ -57,6 +57,7 @@ from tgforge.bot import (
     Bot,
 )
 from tgforge.state._storage import AsyncStorage, Storage
+from tgforge.transport import UndecodableResult
 
 __all__ = ["AsyncMockBot", "Call", "MockBot"]
 
@@ -563,9 +564,9 @@ class _MockCore:
         return {"update_id": self._next_update_id(), "callback_query": query}
 
 
-def _wrong_answer(method: str, return_type: Any, exc: msgspec.ValidationError) -> TypeError:
+def _wrong_answer(method: str, return_type: Any, exc: UndecodableResult) -> TypeError:
     name = _snake_case(method)
-    return TypeError(f"the answer set for {name} is not what it returns ({_type_name(return_type)}): {exc}")
+    return TypeError(f"the answer set for {name} is not what it returns ({_type_name(return_type)}): {exc.reason}")
 
 
 class MockBot(_MockCore, Bot):
@@ -719,7 +720,7 @@ class MockBot(_MockCore, Bot):
         token = _answer_body.set(body)
         try:
             return super()._call(method, params, return_type)
-        except msgspec.ValidationError as exc:  # only a set answer can fail to decode
+        except UndecodableResult as exc:  # only a set answer can fail to decode (DEC-165)
             raise _wrong_answer(method, return_type, exc) from None
         finally:
             _answer_body.reset(token)
@@ -835,7 +836,7 @@ class AsyncMockBot(_MockCore, AsyncBot):
         token = _answer_body.set(body)
         try:
             return await super()._call(method, params, return_type)
-        except msgspec.ValidationError as exc:  # only a set answer can fail to decode
+        except UndecodableResult as exc:  # only a set answer can fail to decode (DEC-165)
             raise _wrong_answer(method, return_type, exc) from None
         finally:
             _answer_body.reset(token)

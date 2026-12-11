@@ -1270,7 +1270,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     was not blocked), `read()` called from a thread other than the loop's, called once across a retried request, and
     the existing upload tests unchanged; pyright strict green. Done (DEC-160): one `to_thread` call per request for
     all its files, none when every file is `bytes`.
-  - [ ] Audit: a result that cannot be decoded (tgforge): a new DEC entry. When the Bot API answers `ok` but the
+  - [x] Audit: a result that cannot be decoded (tgforge): a new DEC entry. When the Bot API answers `ok` but the
     result does not decode into the method's return type (a type variant newer than this release, as `getUpdates`
     already handles per update, DEC-016 / DEC-044), the bot raises a tgforge error instead of a raw
     `msgspec.ValidationError`: for example `UndecodableResult` in `tgforge.errors`, neither a `TelegramError` nor a
@@ -1285,6 +1285,8 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     over `httpx.MockTransport`: a `sendMessage` answer with an unknown `forward_origin` type → `UndecodableResult`
     with the raw result, not retried (one request), `isinstance` false for `TelegramError` / `TransportError`; an
     `answerCallbackQuery` answered that way still counts as answered; `tests/test_i18n.py` green.
+    Done (DEC-165): defined in `tgforge.transport`, re-exported from `tgforge.errors`; the outer list of a `getUpdates`
+    result too.
   - [ ] Audit: callback query answered once (tgforge): with `auto_answer_callbacks=True` a `callback_query` update is
     tracked from the start of its dispatch, before the middleware and filters, and auto-answered only when a handler
     matched and nothing answered it during the update; today tracking starts at the handler match

@@ -173,6 +173,17 @@ def test_a_failed_answer_of_the_handler_does_not_count(flavor: Flavor) -> None:
     assert len(errors) == 1  # the handler's error; the auto-answer's own failure is only logged
 
 
+def test_an_answer_with_an_undecodable_result_counts(flavor: Flavor) -> None:
+    """Telegram accepted the answer, only its result is unreadable: the query counts as answered (DEC-165)."""
+    api = FakeApi(httpx.Response(200, json={"ok": True, "result": "yes"}))
+    bot = make(flavor, api)
+    on_callback(bot, flavor, ANSWERS["answer_callback"])
+    errors = record_errors(bot)
+    process(flavor, bot, "callback_query.json")
+    assert api.calls == [("answerCallbackQuery", {"callback_query_id": QUERY, "text": "Added to cart"})]
+    assert [type(error).__name__ for error, _ in errors] == ["UndecodableResult"]
+
+
 def test_a_raising_handler_is_answered_after_the_error_handler(flavor: Flavor, api: FakeApi) -> None:
     def fail(bot: Any, query: Any) -> None:
         raise ValueError("no such order")

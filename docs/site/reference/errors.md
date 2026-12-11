@@ -56,6 +56,20 @@ Not a [`TelegramError`](#TelegramError): those are error answers of the Bot API 
 
 What to do: Check the network, the proxy and base_url; repeating the request later may succeed.
 
+### `UndecodableResult` { #UndecodableResult }
+
+Error (tgforge.errors).
+
+```python
+class UndecodableResult
+```
+
+Telegram answered `ok`, but the `result` does not decode into the method's return type.
+
+Usually a Bot API addition newer than this release (a new [`MessageOrigin`](types.md#MessageOrigin) type, say). The call \*\*was done\*\* on Telegram's side (the message sent, the query answered): repeating it would do it again. Neither a [`TelegramError`](#TelegramError) (Telegram refused, nothing done) nor a [`TransportError`](#TransportError) (no answer, or not a Bot API one). `raw` holds the result as plain JSON, as `bot.call(...)` returns it; the `msgspec` error is `__cause__`. The message names the method and the decoding error, never the result (user data).
+
+What to do: The call succeeded on Telegram's side, do not repeat it; error.raw holds the result as plain JSON. This release may be older than the Bot API: upgrade tgforge, or make this call with bot.call(...), which returns the result as plain JSON.
+
 ### `UndecodableUpdate` { #UndecodableUpdate }
 
 Error (tgforge.errors).

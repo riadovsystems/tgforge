@@ -206,6 +206,12 @@ def on_error(error: Exception, update: Update | None) -> None:
 | `WebhookActive` | `Conflict` (409) | “can't use getupdates method while webhook is active” | A webhook is set for this bot: call delete_webhook before long polling, or keep receiving updates through the webhook. |
 | `TerminatedByOtherGetUpdates` | `Conflict` (409) | “terminated by other getupdates request” | Another process is polling with the same token: run exactly one instance of the bot, or revoke the token in @BotFather if you do not know where the other one runs. |
 
+Различайте неудачи вызова по классу: `TelegramError` — Telegram отказал, ничего не сделано; `NetworkError` / `TimedOut`
+(`TransportError`) — ответ не пришёл, вызов мог быть выполнен; `BadResponse` (`TransportError`) — ответил не Bot API, а
+что-то другое; `UndecodableResult` — вызов выполнен, но его результат не декодируется (дополнение Bot API новее этого
+релиза): никогда не повторяйте его, `error.raw` содержит результат как обычный JSON, так же как его возвращает
+`bot.call(...)`.
+
 ## Контекст { #context }
 
 Обработчик, middleware или обработчик ошибок, объявивший ещё один позиционный параметр, получает контекст обновления

@@ -15,6 +15,9 @@ update job; fixes, conveniences and deprecations by hand.
   connections are taken; an exposed port still belongs behind a reverse proxy.
 - `AsyncBot` reads an `InputFile` from a path or a stream in a worker thread (`asyncio.to_thread`), so a large file or a
   slow `read()` no longer blocks the event loop; each file is still read once per request, `bytes` as they are.
+- An `ok` answer whose result this release cannot decode (a Bot API addition newer than it) raises
+  `tgforge.errors.UndecodableResult` instead of a raw `msgspec.ValidationError`: the call was done and is not repeated,
+  `error.raw` holds the result as plain JSON; neither a `TelegramError` nor a `TransportError`.
 
 ## 10.5.0 — 2026-12-10
 

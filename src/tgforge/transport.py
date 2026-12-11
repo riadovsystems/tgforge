@@ -8,6 +8,9 @@ chained as ``__cause__``. The bot token never appears in these messages (:func:`
 request that never left them (connect error, connect or pool timeout, DEC-045) before raising :class:`NetworkError` /
 :class:`TimedOut`; nothing else is retried automatically.
 
+:class:`UndecodableResult` is neither: Telegram answered ``ok``, so the call was done, but its ``result`` does not
+decode into the method's return type (a Bot API addition newer than this release, DEC-165).
+
 The token is also kept out of the log records of ``httpx`` / ``httpcore`` (they log the request URL, ``/bot<token>/…``)
 and out of the ``request`` of chained ``httpx`` errors: every bot registers its token with :func:`protect_token`, a
 filter on those loggers (DEC-032).
@@ -25,7 +28,7 @@ from urllib.parse import quote
 
 import httpx
 
-__all__ = ["BadResponse", "NetworkError", "TimedOut", "TransportError"]
+__all__ = ["BadResponse", "NetworkError", "TimedOut", "TransportError", "UndecodableResult"]
 
 REDACTED: Final = "<token>"
 """What replaces the bot token in exception messages."""
@@ -111,6 +114,40 @@ class BadResponse(TransportError):
             status_code=status_code,
             body=excerpt,
         )
+
+
+class UndecodableResult(Exception):  # noqa: N818 (the name says what the result is, like UndecodableUpdate)
+    """Telegram answered ``ok``, but the ``result`` does not decode into the method's return type (DEC-165).
+
+    Usually a Bot API addition newer than this release (a new ``MessageOrigin`` type, say). The call **was done** on
+    Telegram's side (the message sent, the query answered): repeating it would do it again. Neither a
+    ``TelegramError`` (Telegram refused, nothing done) nor a :class:`TransportError` (no answer, or not a Bot API
+    one). :attr:`raw` holds the result as plain JSON, as ``bot.call(...)`` returns it; the ``msgspec`` error is
+    ``__cause__``. The message names the method and the decoding error, never the result (user data).
+    """
+
+    hint: ClassVar[str] = (
+        "The call succeeded on Telegram's side, do not repeat it; error.raw holds the result as plain JSON. "
+        "This release may be older than the Bot API: upgrade tgforge, or make this call with bot.call(...), "
+        "which returns the result as plain JSON."
+    )
+    """What to do about this error; the exception message ends with it."""
+
+    method: str
+    """The Bot API method of the request (``sendMessage``)."""
+    raw: Any
+    """The result as plain decoded JSON (``dict``, ``list``, ``str``, ``int``, ``bool``…), as ``bot.call`` gives it."""
+    reason: str
+    """Why decoding failed: the ``msgspec`` error message, token redacted."""
+
+    def __init__(self, method: str, raw: Any, reason: str) -> None:
+        self.method = method
+        self.raw = raw
+        self.reason = reason
+        super().__init__(f"{method}: the result could not be decoded: {reason}. {self.hint}")
+
+    def __reduce__(self) -> tuple[type[UndecodableResult], tuple[str, Any, str]]:
+        return type(self), (self.method, self.raw, self.reason)
 
 
 def _token_forms(token: str) -> set[str]:

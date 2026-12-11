@@ -1,4 +1,4 @@
-<!-- source: handling-updates.md sha256:a131114f314bbb6a858add50a992a362aa3bd87aa0ff9edecbd2a6d46c0b5260 -->
+<!-- source: handling-updates.md sha256:e85b521eabcb6a2a547474f16baafe16dfe6397d1a244684eb305b7d32a5012b -->
 
 # Обробка оновлень { #handling-updates }
 
@@ -125,6 +125,12 @@ def on_error(error: Exception, update: Update | None) -> None:
 
 <!-- generated: errors -->
 <!-- /generated -->
+
+Розрізняйте невдачі виклику за класом: `TelegramError` — Telegram відмовив, нічого не зроблено; `NetworkError` /
+`TimedOut` (`TransportError`) — відповідь не надійшла, виклик міг бути виконаний; `BadResponse` (`TransportError`) —
+відповів не Bot API, а щось інше; `UndecodableResult` — виклик виконано, але його результат не декодується (доповнення
+Bot API, новіше за цей реліз): ніколи не повторюйте його, `error.raw` містить результат як звичайний JSON, так само як
+його повертає `bot.call(...)`.
 
 ## Контекст { #context }
 

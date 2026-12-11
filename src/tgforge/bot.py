@@ -50,7 +50,9 @@ author are handled one after another there; slow work goes to ``bot.run_in_backg
 is a plain ``dict`` for objects the whole bot shares, never stored.
 
 An error answer raises the ``TelegramError`` subclass from ``error_for`` (DEC-020); a network failure, a timeout or an
-answer that is not an envelope raises a :class:`tgforge.transport.TransportError` (DEC-023). Only a request that never
+answer that is not an envelope raises a :class:`tgforge.transport.TransportError` (DEC-023); an ``ok`` answer whose
+result does not decode into the return type raises :class:`~tgforge.errors.UndecodableResult` (the call was done, the
+answer is unreadable; never retried, DEC-165). Only a request that never
 left the bot is retried (``connect_retries=``, DEC-045): ``httpx.ConnectError`` (connection refused or reset while
 connecting, DNS failure), ``httpx.ConnectTimeout`` and ``httpx.PoolTimeout``. Nothing else is: not a read or write
 timeout, not a connection lost during the request, not a protocol error, not ``BadResponse``. Of the error answers
@@ -175,6 +177,7 @@ from tgforge.transport import (
     NetworkError,
     TimedOut,
     TransportError,
+    UndecodableResult,
     protect_token,
     redact_exception,
     redact_token,
@@ -1056,7 +1059,11 @@ class _BotCore:
         return requests
 
     def _parse(self, method: str, response: httpx.Response, return_type: Any) -> Any:
-        """``result`` of a Bot API answer; ``TelegramError`` for an error answer, ``BadResponse`` for anything else."""
+        """``result`` of a Bot API answer; ``TelegramError`` for an error answer, ``BadResponse`` for anything else.
+
+        An ``ok`` answer whose ``result`` does not decode into ``return_type`` raises :class:`UndecodableResult` with
+        the result as plain JSON and the ``msgspec`` error chained (DEC-165).
+        """
         try:
             envelope = _ENVELOPE_DECODER.decode(response.content)
         except msgspec.DecodeError as exc:  # also ValidationError: JSON, but not an envelope
@@ -1068,9 +1075,13 @@ class _BotCore:
             raise error_for(error_code, description, envelope.parameters)
         if not envelope.result:
             raise self._bad_response(method, response, "ok without a result")
-        if return_type == _UPDATES:
-            return self._decode_updates(envelope.result)
-        return _result_decoder(return_type).decode(envelope.result)
+        try:
+            if return_type == _UPDATES:
+                return self._decode_updates(envelope.result)
+            return _result_decoder(return_type).decode(envelope.result)
+        except msgspec.DecodeError as exc:  # a ValidationError: the envelope itself was valid JSON
+            reason = redact_token(str(exc), self._token)
+            raise UndecodableResult(method, _result_decoder(Any).decode(envelope.result), reason) from exc
 
     def _decode_updates(self, result: msgspec.Raw) -> list[Update]:
         """The updates of a ``getUpdates`` result, decoded one by one so that one bad update cannot fail the batch.
@@ -1473,6 +1484,9 @@ class Bot(_BotCore, SyncDispatcher, Methods, Handlers):
                 delay = self._flood_delay(method, exc, retry)
                 if delay is None:
                     raise
+            except UndecodableResult:
+                self._note_answer(method, params)  # done on Telegram's side: it counts as answered (DEC-165)
+                raise
             else:
                 self._note_answer(method, params)
                 return result
@@ -1855,6 +1869,9 @@ class AsyncBot(_BotCore, AsyncDispatcher, AsyncMethods, AsyncHandlers):
                 delay = self._flood_delay(method, exc, retry)
                 if delay is None:
                     raise
+            except UndecodableResult:
+                self._note_answer(method, params)  # done on Telegram's side: it counts as answered (DEC-165)
+                raise
             else:
                 self._note_answer(method, params)
                 return result

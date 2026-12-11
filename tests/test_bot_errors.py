@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import json
 import pickle
 import traceback
 from pathlib import Path
 
 import httpx
+import msgspec
 import pytest
 from conftest import TOKEN, Flavor, Handler
 
@@ -22,6 +24,7 @@ from tgforge._generated.errors import (
     Unauthorized,
 )
 from tgforge._generated.types import ResponseParameters
+from tgforge.errors import UndecodableResult
 from tgforge.transport import BadResponse, NetworkError, TimedOut, TransportError, redact_exception, redact_token
 
 RESPONSES = Path(__file__).parent / "fixtures" / "responses"
@@ -263,3 +266,64 @@ def test_redact_exception_reaches_groups_and_os_errors() -> None:
     assert nested.args == ("deep <token>",)
     assert (os_error.strerror, os_error.filename, os_error.filename2) == ("nf <token>", "/x/<token>", "/y/<token>")
     assert TOKEN not in str(os_error)
+
+
+# --- a result that cannot be decoded (DEC-165) ------------------------------------------------------------------------
+
+FUTURE_MESSAGE = {
+    "message_id": 7,
+    "date": 1700000000,
+    "chat": {"id": 42, "type": "private", "first_name": "Ann"},
+    "forward_origin": {"type": "from_the_future", "date": 1700000000},
+    "text": "hi",
+}
+
+
+def test_an_undecodable_result_raises_undecodable_result(flavor: Flavor) -> None:
+    """``ok`` with a ``forward_origin`` type newer than this release: done on Telegram's side, so not retried."""
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(200, json={"ok": True, "result": FUTURE_MESSAGE})
+
+    with pytest.raises(UndecodableResult) as info:
+        flavor.run_one(handler, lambda bot: bot.send_message(chat_id=42, text="hi"))
+    error = info.value
+    assert len(requests) == 1
+    assert error.method == "sendMessage"
+    assert error.raw == FUTURE_MESSAGE
+    assert isinstance(error.__cause__, msgspec.ValidationError)
+    assert error.reason in str(error)
+    assert "do not repeat it" in str(error)
+    assert json.dumps(FUTURE_MESSAGE) not in str(error)  # the message never carries the result
+    assert not isinstance(error, (TelegramError, TransportError))
+    assert_no_token(error)
+
+
+def test_bot_call_returns_what_undecodable_result_carries(flavor: Flavor) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"ok": True, "result": FUTURE_MESSAGE})
+
+    result = flavor.run_one(handler, lambda bot: bot.call("sendMessage", chat_id=42, text="hi"))
+    assert result == FUTURE_MESSAGE
+
+
+def test_an_undecodable_split_part_leaves_the_earlier_parts_sent(flavor: Flavor) -> None:
+    sent: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent.append(json.loads(request.content)["text"])
+        if len(sent) == 1:
+            return httpx.Response(200, json={"ok": True, "result": {**FUTURE_MESSAGE, "forward_origin": None}})
+        return httpx.Response(200, json={"ok": True, "result": FUTURE_MESSAGE})
+
+    with pytest.raises(UndecodableResult):
+        flavor.run_one(handler, lambda bot: bot.send_message(chat_id=42, text="a" * 5000, split=True))
+    assert len(sent) == 2
+
+
+def test_undecodable_result_pickles() -> None:
+    error = UndecodableResult("sendMessage", FUTURE_MESSAGE, "Invalid value 'from_the_future'")
+    copy = pickle.loads(pickle.dumps(error))  # noqa: S301 (our own bytes)
+    assert (copy.method, copy.raw, copy.reason, str(copy)) == (error.method, error.raw, error.reason, str(error))

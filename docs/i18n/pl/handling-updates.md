@@ -1,4 +1,4 @@
-<!-- source: handling-updates.md sha256:a131114f314bbb6a858add50a992a362aa3bd87aa0ff9edecbd2a6d46c0b5260 -->
+<!-- source: handling-updates.md sha256:e85b521eabcb6a2a547474f16baafe16dfe6397d1a244684eb305b7d32a5012b -->
 
 # Obsługa aktualizacji { #handling-updates }
 
@@ -126,6 +126,12 @@ zrobić:
 
 <!-- generated: errors -->
 <!-- /generated -->
+
+Rozróżniaj niepowodzenia wywołania po klasie: `TelegramError` — Telegram odmówił, nic nie zostało zrobione;
+`NetworkError` / `TimedOut` (`TransportError`) — odpowiedź nie nadeszła, wywołanie mogło zostać wykonane; `BadResponse`
+(`TransportError`) — odpowiedziało coś innego niż Bot API; `UndecodableResult` — wywołanie zostało wykonane, ale jego
+wyniku nie da się zdekodować (dodatek Bot API nowszy niż to wydanie): nigdy go nie powtarzaj, `error.raw` zawiera wynik
+jako zwykły JSON, tak jak zwraca go `bot.call(...)`.
 
 ## Kontekst { #context }
 
