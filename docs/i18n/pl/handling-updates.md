@@ -1,4 +1,4 @@
-<!-- source: handling-updates.md sha256:c53fb710991841ed8d3079234a2a6a877242a745422e9038653ddb3412b28714 -->
+<!-- source: handling-updates.md sha256:45193703cce026f0dd5765b06a257acd3f7ab63359db5a7777bf2289ca98965f -->
 
 # Obsługa aktualizacji { #handling-updates }
 
@@ -264,6 +264,26 @@ i odpowiedziach `429` / `5xx` z rosnącym opóźnieniem, a zatrzymuje się z bł
 lub drugiej instancji (`Conflict`). Aktualizacje obsługuje jednocześnie `workers=2` wątków (`workers=1`, aby jedna po
 drugiej); zatrzymanie czeka na trwające handlery i potwierdza obsłużone aktualizacje, więc żadna nie zostanie
 dostarczona dwa razy.
+
+`bot.health()` mówi, czy odpytywanie żyje (`running`, `last_poll_at`, `age`, `healthy`: domyślnie czy `getUpdates`
+dostał odpowiedź w ciągu ostatnich `2 * (timeout + 30)` sekund). `run_polling(health_port=8080)` udostępnia go też pod
+`GET /health` (200 `ok <age>`, w przeciwnym razie 503 `stale <age>`; nic więcej, żadnego tokenu) na `127.0.0.1`, co
+wystarcza dla `healthcheck` Dockera, który działa wewnątrz kontenera. Obrazy slim nie mają `curl`; sprawdzaj
+Pythonem:
+
+```yaml
+services:
+  bot:
+    build: .
+    restart: always
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+```
+
+Nigdy nie publikuj portu health; `health_host="0.0.0.0"` tylko dla sprawdzania z innego kontenera w jego sieci.
 
 ## AsyncBot { #asyncbot }
 

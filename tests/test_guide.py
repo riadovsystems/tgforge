@@ -26,7 +26,9 @@ import pytest
 from codegen.docs import BLOCKS, OPEN
 
 import tgforge.__main__ as cli
+from tgforge._health_server import HealthServer
 from tgforge.errors import MessageNotModified
+from tgforge.health import HealthStatus
 from tgforge.testing import MockBot
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -184,6 +186,37 @@ def test_guide_covers_the_item() -> None:
         "bot.set_file(file_id, data)",
     ):
         assert words in guide, words
+
+
+HEALTHCHECK = re.compile(r'^      test: \["CMD", "python", "-c", "(.*)"\]$', re.M)
+
+
+def healthcheck(document: str) -> str:
+    """The Python probe of the Docker ``healthcheck`` of a document (exactly one)."""
+    [probe] = HEALTHCHECK.findall(document)
+    return probe
+
+
+def test_health_check_section() -> None:
+    guide = text()
+    for words in ("bot.health()", "run_polling(health_port=8080)", "127.0.0.1", 'health_host="0.0.0.0"', "`ports:`"):
+        assert words in guide, words
+    assert "127.0.0.1:8080/health" in healthcheck(guide)
+
+
+@pytest.mark.parametrize(("healthy", "exit_code"), [(True, 0), (False, 1)])
+def test_healthcheck_probe_fails_when_stale(healthy: bool, exit_code: int) -> None:
+    """The guide's probe, run as Docker runs it, exits 0 on the 200 and non-zero on the 503 (a real loopback server,
+    as the endpoint's own tests; the probe runs in a child process, outside the ``no_network`` guard)."""
+    status = HealthStatus(running=True, last_poll_at=None, age=1.0 if healthy else 500.0, healthy=healthy)
+    server = HealthServer("127.0.0.1", 0, lambda: status)
+    server.start()
+    try:
+        probe = healthcheck(text()).replace("127.0.0.1:8080", f"127.0.0.1:{server.address[1]}")
+        result = subprocess.run([sys.executable, "-c", probe], capture_output=True, timeout=60, check=False)  # noqa: S603
+    finally:
+        server.close()
+    assert result.returncode == exit_code, result.stderr
 
 
 def test_root_agents_md_points_to_the_guide() -> None:

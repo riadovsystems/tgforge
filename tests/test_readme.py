@@ -210,6 +210,16 @@ class ReadmeAsyncBot(AsyncBot):
         fakes.append(fake)
 
 
+def test_readme_has_the_guides_healthcheck() -> None:
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    guide = (ROOT / "src" / "tgforge" / "AGENTS.md").read_text(encoding="utf-8")
+    block = re.compile(r"^```yaml\n.*?^```$", re.M | re.S)
+    assert block.findall(readme) == block.findall(guide)
+    assert len(block.findall(readme)) == 1
+    for words in ("bot.health()", "run_polling(health_port=8080)", 'health_host="0.0.0.0"', "Never publish"):
+        assert words in readme, words
+
+
 def test_readme_has_the_dispatcher_examples() -> None:
     code = "\n".join(blocks())
     for name in ("@bot.on_message(", "Router()", "@bot.middleware", "@bot.on_error", "run_polling(", "run_webhook("):

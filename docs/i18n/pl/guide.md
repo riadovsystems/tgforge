@@ -1,4 +1,4 @@
-<!-- source: guide.md sha256:380cc8f94b616e3d9cfce4ab88c7927340e31d90dafacbf1ee5e1876ab3b8e24 -->
+<!-- source: guide.md sha256:b2f8adc117e02680b451ed0e3d8701bab5ee6d6673d24a126e0c74ae751352af -->
 
 # Pisanie botów Telegrama z tgforge { #writing-telegram-bots-with-tgforge }
 
@@ -298,6 +298,41 @@ async def main() -> None:
 if __name__ == "__main__":
     asyncio.run(main())
 ```
+
+## Sprawdzanie stanu { #health-check }
+
+`bot.health()` mówi, czy long polling żyje; na obu botach to zwykła metoda (bez `await`), którą można wywołać z
+dowolnego wątku. Zwraca zamrożony `tgforge.health.HealthStatus`: `running` (`run_polling` jest w swojej pętli),
+`last_poll_at` (czas UTC ostatniej odpowiedzi na `getUpdates`, `None` przed pierwszą), `age` (sekundy od niej) i
+`healthy` (`running` i `age` w granicach okna). Liczy się każda odpowiedź na `getUpdates`, także pusta; nieudane lub
+ponawiane żądanie nie. Domyślne okno to `2 * (timeout + 30)` sekund, 80 przy domyślnym long poll, więc awaria sieci z
+jedną czy dwiema przerwami między ponowieniami nie daje fałszywych alarmów; inne okno: `bot.health(window=…)`. Webhooki
+nie mają stanu.
+
+`run_polling(health_port=8080)` udostępnia go też przez HTTP, dopóki trwa odpytywanie (domyślnie wyłączone):
+`GET /health` odpowiada 200 `ok <age>`, gdy wszystko w porządku, w przeciwnym razie 503 `stale <age>` (`stale never`
+przed pierwszą odpowiedzią); każda inna ścieżka to 404, każda inna metoda 405 i nic więcej nie jest udostępniane (ani
+token, ani aktualizacje). Jego okno ustawia `health_window=`. Nasłuchuje na `127.0.0.1`, co wystarcza dla
+`healthcheck` Dockera: działa on wewnątrz kontenera. Obrazy slim nie mają `curl`, więc sprawdzaj Pythonem, którego
+`urlopen` zgłasza błąd przy 503:
+
+```yaml
+services:
+  bot:
+    build: .
+    restart: always
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+```
+
+Docker pokazuje wtedy kontener jako unhealthy, ale sam go nie restartuje; `restart: always` restartuje proces, który
+się zakończył, jak wtedy, gdy `run_polling` zgłasza `Unauthorized` lub `Conflict`. Nigdy nie publikuj portu health
+(żadnego wpisu w `ports:`, żadnego otwarcia w firewallu): nikt spoza kontenera go nie potrzebuje. Podawaj
+`health_host="0.0.0.0"` tylko dla sprawdzania z innego kontenera w tej samej sieci Dockera: wtedy nasłuchuje na
+wszystkich interfejsach kontenera, a odpowiedź powie każdemu, kto do niego dotrze, czy bot odpytuje Telegram.
 
 ## Testowanie { #testing }
 

@@ -346,6 +346,26 @@ bot.run_polling()
 обрабатываются одновременно в `workers=2` потоках (`workers=1` — по одному); остановка дожидается обработчиков, которые
 как раз выполняются, и подтверждает обработанные обновления, так что ни одно не будет доставлено дважды.
 
+`bot.health()` показывает, живо ли опрашивание (`running`, `last_poll_at`, `age`, `healthy`: по умолчанию — был ли
+ответ на `getUpdates` за последние `2 * (timeout + 30)` секунд). `run_polling(health_port=8080)` ещё и отдаёт его по
+адресу `GET /health` (200 `ok <age>`, иначе 503 `stale <age>`; больше ничего, никакого токена) на `127.0.0.1` — этого
+достаточно для `healthcheck` Docker, который выполняется внутри контейнера. В slim-образах нет `curl`; проверяйте
+Python:
+
+```yaml
+services:
+  bot:
+    build: .
+    restart: always
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+```
+
+Никогда не публикуйте порт health; `health_host="0.0.0.0"` — только для проверки из другого контейнера в его сети.
+
 ## AsyncBot { #asyncbot }
 
 То же самое с обработчиками, middleware и обработчиком ошибок на `async def` и с `await`; `workers` — это задачи.

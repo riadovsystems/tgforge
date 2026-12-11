@@ -334,6 +334,25 @@ for the update kinds that have handlers (`allowed_updates=` to choose yourself),
 (`Conflict`). Updates are handled by `workers=2` threads at a time (`workers=1` for one after another); stopping waits
 for the handlers in flight and confirms the handled updates, so none is delivered twice.
 
+`bot.health()` tells whether polling is alive (`running`, `last_poll_at`, `age`, `healthy`: an answered `getUpdates`
+within the last `2 * (timeout + 30)` seconds by default). `run_polling(health_port=8080)` also serves it at
+`GET /health` (200 `ok <age>`, else 503 `stale <age>`; nothing else, no token) on `127.0.0.1`, enough for Docker's
+`healthcheck`, which runs inside the container. Slim images have no `curl`; probe with Python:
+
+```yaml
+services:
+  bot:
+    build: .
+    restart: always
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+```
+
+Never publish the health port; `health_host="0.0.0.0"` only for a probe from another container on its network.
+
 ## AsyncBot
 
 The same with `async def` handlers, middleware and error handler, and `await`; `workers` are tasks.

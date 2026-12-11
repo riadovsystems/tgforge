@@ -1,4 +1,4 @@
-<!-- source: guide.md sha256:380cc8f94b616e3d9cfce4ab88c7927340e31d90dafacbf1ee5e1876ab3b8e24 -->
+<!-- source: guide.md sha256:b2f8adc117e02680b451ed0e3d8701bab5ee6d6673d24a126e0c74ae751352af -->
 
 # Як писати Telegram-ботів із tgforge { #writing-telegram-bots-with-tgforge }
 
@@ -301,6 +301,39 @@ async def main() -> None:
 if __name__ == "__main__":
     asyncio.run(main())
 ```
+
+## Перевірка стану { #health-check }
+
+`bot.health()` показує, чи живе long polling; на обох ботах це звичайний метод (без `await`), який можна викликати з
+будь-якого потоку. Він повертає заморожений `tgforge.health.HealthStatus`: `running` (`run_polling` у своєму циклі),
+`last_poll_at` (час UTC останньої відповіді на `getUpdates`, `None` до першої), `age` (секунди відтоді) і `healthy`
+(`running` і `age` в межах вікна). Рахується кожна відповідь на `getUpdates`, і порожня теж; невдалий чи повторений
+запит — ні. Вікно за замовчуванням — `2 * (timeout + 30)` секунд, 80 зі стандартним long poll, тож збій мережі з
+однією-двома паузами між повторами не дає хибних тривог; інше вікно — `bot.health(window=…)`. У вебхуків стану немає.
+
+`run_polling(health_port=8080)` ще й віддає його по HTTP, поки триває опитування (за замовчуванням вимкнено):
+`GET /health` відповідає 200 `ok <age>`, коли все добре, інакше 503 `stale <age>` (`stale never` до першої відповіді);
+будь-який інший шлях — 404, будь-який інший метод — 405, і більше нічого не віддається (ні токена, ні оновлень). Його
+вікно задає `health_window=`. Він слухає на `127.0.0.1`, і цього досить для `healthcheck` Docker: той виконується
+всередині контейнера. У slim-образах немає `curl`, тож перевіряйте Python, чий `urlopen` падає на 503:
+
+```yaml
+services:
+  bot:
+    build: .
+    restart: always
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+```
+
+Тоді Docker показує контейнер як unhealthy, але сам його не перезапускає; `restart: always` перезапускає процес, що
+завершився, як буває, коли `run_polling` піднімає `Unauthorized` чи `Conflict`. Ніколи не публікуйте порт health (ні
+запису в `ports:`, ні відкритого порту у файрволі): нікому поза контейнером він не потрібен. Передавайте
+`health_host="0.0.0.0"` лише для перевірки з іншого контейнера в тій самій мережі Docker: так він слухає на всіх
+інтерфейсах контейнера, і відповідь скаже будь-кому, хто до нього дістанеться, чи бот опитує Telegram.
 
 ## Тестування { #testing }
 

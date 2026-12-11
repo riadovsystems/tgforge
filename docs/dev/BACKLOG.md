@@ -1148,7 +1148,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     Verified by tests on both bots on `127.0.0.1` port `0` (the `no_network` guard allowing loopback only, or the
     handler driven without a socket, as the DEC decides): 200 / 503 / 404 / 405 bodies and codes, the age moving
     with a fake clock, the server gone after `stop_polling()` and after a 409, no token in any response.
-  - [ ] Health docs (tgforge): the guide `src/tgforge/AGENTS.md` (health status, the endpoint, a Docker `healthcheck`
+  - [x] Health docs (tgforge): the guide `src/tgforge/AGENTS.md` (health status, the endpoint, a Docker `healthcheck`
     with `python -c "import urllib.request; …"` since slim images have no `curl`, the security note: never publish the
     port, bind all interfaces only inside a container network), the README "Handling updates" section (a short
     paragraph and the same healthcheck), both translations in `docs/i18n/uk/` and `docs/i18n/ru/` with their

@@ -1,4 +1,4 @@
-<!-- source: handling-updates.md sha256:c53fb710991841ed8d3079234a2a6a877242a745422e9038653ddb3412b28714 -->
+<!-- source: handling-updates.md sha256:45193703cce026f0dd5765b06a257acd3f7ab63359db5a7777bf2289ca98965f -->
 
 # Обробка оновлень { #handling-updates }
 
@@ -262,6 +262,26 @@ Ctrl+C. Він запитує в Telegram лише ті типи оновлен�
 токені (`Unauthorized`) чи другому запущеному екземплярі (`Conflict`) зупиняється з помилкою. Оновлення обробляють
 одночасно `workers=2` потоки (`workers=1` — по одному); зупинка чекає на обробники, що саме виконуються, і підтверджує
 оброблені оновлення, тож жодне не буде доставлено двічі.
+
+`bot.health()` показує, чи живе опитування (`running`, `last_poll_at`, `age`, `healthy`: за замовчуванням — чи була
+відповідь на `getUpdates` за останні `2 * (timeout + 30)` секунд). `run_polling(health_port=8080)` ще й віддає його за
+адресою `GET /health` (200 `ok <age>`, інакше 503 `stale <age>`; більше нічого, жодного токена) на `127.0.0.1` — цього
+досить для `healthcheck` Docker, який виконується всередині контейнера. У slim-образах немає `curl`; перевіряйте
+Python:
+
+```yaml
+services:
+  bot:
+    build: .
+    restart: always
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+```
+
+Ніколи не публікуйте порт health; `health_host="0.0.0.0"` — лише для перевірки з іншого контейнера в його мережі.
 
 ## AsyncBot { #asyncbot }
 

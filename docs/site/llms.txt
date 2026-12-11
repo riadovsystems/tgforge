@@ -23,6 +23,7 @@ tgforge is a Python library for the Telegram Bot API: all 194 methods and 426 ty
 - [Long texts, mass sends, albums, throttling](https://tgforge.riadov.app/guide/#long-texts-mass-sends-albums-throttling)
 - [Bot options](https://tgforge.riadov.app/guide/#bot-options)
 - [AsyncBot and long work](https://tgforge.riadov.app/guide/#asyncbot-and-long-work)
+- [Health check](https://tgforge.riadov.app/guide/#health-check)
 - [Testing](https://tgforge.riadov.app/guide/#testing)
 - [What not to do](https://tgforge.riadov.app/guide/#what-not-to-do)
 - [Where to look things up](https://tgforge.riadov.app/guide/#where-to-look-things-up)
