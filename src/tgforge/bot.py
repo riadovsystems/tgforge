@@ -857,7 +857,8 @@ class _BotCore:
             raise AttributeError(message)
 
     def _expect_answer(self, query_id: str) -> None:
-        """Track ``query_id`` while its handler runs: a successful ``answerCallbackQuery`` for it marks it answered."""
+        """Track ``query_id`` while its update is dispatched: a successful ``answerCallbackQuery`` for it marks it
+        answered (DEC-166)."""
         with self._pending_answers_lock:
             self._pending_answers[query_id] = False
 
@@ -1347,11 +1348,12 @@ class Bot(_BotCore, SyncDispatcher, Methods, Handlers):
     always raise (DEC-086).
 
     ``auto_answer_callbacks=True`` (the default) stops the button's loading spinner for you: when a handler matched a
-    callback query and finished (returned or raised, the error handler included) without answering it (by
-    :meth:`answer_callback`, :meth:`answer_callback_query` or :meth:`call`), the bot sends an empty
-    ``answerCallbackQuery``. A handler that answers keeps its own ``text=`` / ``show_alert=``; a callback query that
-    no handler matched gets no answer. A failed automatic answer is a ``WARNING`` on the ``tgforge.dispatcher`` logger,
-    never raised or sent to ``on_error``. ``auto_answer_callbacks=False`` switches it off (DEC-087)::
+    callback query and finished (returned or raised, the error handler included) and nothing answered it during the
+    update (a middleware, a filter, the handler or the error handler, by :meth:`answer_callback`,
+    :meth:`answer_callback_query` or :meth:`call`), the bot sends an empty ``answerCallbackQuery``. A handler that
+    answers keeps its own ``text=`` / ``show_alert=``; a callback query that no handler matched gets no answer. A failed
+    automatic answer is a ``WARNING`` on the ``tgforge.dispatcher`` logger, never raised or sent to ``on_error``.
+    ``auto_answer_callbacks=False`` switches it off (DEC-087)::
 
         @bot.on_callback_query(data="track")
         def track(callback_query):

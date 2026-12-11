@@ -1287,13 +1287,15 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `answerCallbackQuery` answered that way still counts as answered; `tests/test_i18n.py` green.
     Done (DEC-165): defined in `tgforge.transport`, re-exported from `tgforge.errors`; the outer list of a `getUpdates`
     result too.
-  - [ ] Audit: callback query answered once (tgforge): with `auto_answer_callbacks=True` a `callback_query` update is
+  - [x] Audit: callback query answered once (tgforge): with `auto_answer_callbacks=True` a `callback_query` update is
     tracked from the start of its dispatch, before the middleware and filters, and auto-answered only when a handler
     matched and nothing answered it during the update; today tracking starts at the handler match
     (`_expect_answer_of`), so an answer from a middleware or a filter is not seen and the bot answers again (a second
     request and a `WARNING`). DEC-087 / DEC-103 amended. Both bots. A line under `## Unreleased`. Verified by tests on
     both bots on `MockBot` / `AsyncMockBot`: a middleware answering before `call_next()` → one `answerCallbackQuery`;
     a handler answering → one; nobody answering → the auto-answer; an update no handler matches → none.
+    Done (DEC-166): `_track_answer` at the start of `_dispatch`, `slot.answer_matched` set by `_handle`; a `func=`
+    filter answering tested too.
   - [ ] Audit: long texts never cut inside an emoji (tgforge): when `split_text` / `split_html` / `split_entities` cut
     between two characters (no break in the window), the cut moves back to a boundary that is not inside a grapheme
     cluster: never before a combining mark, a variation selector (U+FE0E / U+FE0F), a skin-tone modifier

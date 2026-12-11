@@ -18,6 +18,8 @@ update job; fixes, conveniences and deprecations by hand.
 - An `ok` answer whose result this release cannot decode (a Bot API addition newer than it) raises
   `tgforge.errors.UndecodableResult` instead of a raw `msgspec.ValidationError`: the call was done and is not repeated,
   `error.raw` holds the result as plain JSON; neither a `TelegramError` nor a `TransportError`.
+- With `auto_answer_callbacks=True` a callback query answered by a middleware or a `func=` filter is no longer answered
+  a second time after the handler (an extra request and a `WARNING`): it is tracked from the start of its dispatch.
 
 ## 10.5.0 — 2026-12-10
 

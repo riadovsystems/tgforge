@@ -97,9 +97,10 @@ handler as an :class:`UndecodableUpdate`.
 accepted request body to the workers as ``process_update(body)``, answering 200 once a worker has taken it.
 ``stop_webhook()`` (a plain method) stops it like ``stop_polling()``; the webhook itself is not deleted.
 
-With ``auto_answer_callbacks=True`` (DEC-087, DEC-103), once a ``callback_query`` update whose handler matched is done
-(the chain returned or raised, the write-back and the error handler included), an empty ``answerCallbackQuery`` is sent
-unless the query was answered successfully during the update, however it was called (tracked by ``_BotCore._call``).
+With ``auto_answer_callbacks=True`` (DEC-087, DEC-103, DEC-166), once a ``callback_query`` update whose handler matched
+is done (the chain returned or raised, the write-back and the error handler included), an empty ``answerCallbackQuery``
+is sent unless the query was answered successfully during the update (tracked by ``_BotCore._call`` from the start of
+the dispatch, so an answer by a middleware, a filter, the handler or the error handler counts, however it was called).
 No matching handler: nothing is sent. A failed auto-answer is a ``WARNING`` on this module's logger.
 
 With ``collect_albums=True`` (DEC-089, DEC-109) an update whose payload is a ``message``, ``channel_post``,
@@ -459,7 +460,16 @@ class _ContextSlot:
     The session is made on its own when a ``state=`` filter needs it before any ``context`` (DEC-077); a ``Context``
     built later gets that same session, so the record is read once per update."""
 
-    __slots__ = ("_bot", "_context", "_session_class", "_update", "album", "answer_query", "session")
+    __slots__ = (
+        "_bot",
+        "_context",
+        "_session_class",
+        "_update",
+        "album",
+        "answer_matched",
+        "answer_query",
+        "session",
+    )
 
     def __init__(
         self,
@@ -477,8 +487,10 @@ class _ContextSlot:
         # a SyncSession on Bot, an AsyncSession on AsyncBot: made by get_session(), for a state= check (DEC-077)
         # or with the Context
         self.session: Any = None
-        # the id of the callback query whose matched handler runs, to auto-answer after the update (DEC-087)
+        # the id of the callback query tracked from the start of the dispatch, to auto-answer after the update when
+        # a handler matched it and nothing answered it meanwhile (DEC-087, DEC-103, DEC-166)
         self.answer_query: str | None = None
+        self.answer_matched = False
 
     def get_session(self) -> Any:
         """The update's session, made on first use (no storage access yet)."""
@@ -877,16 +889,19 @@ class _Dispatcher:
         record.exc_text = redact_token(_TRACEBACK_FORMATTER.formatException(exc_info), token)
         _logger.handle(record)
 
-    def _expect_answer_of(self, kind: str, payload: Any, slot: _ContextSlot) -> None:
-        """A handler matched ``payload``: with ``auto_answer_callbacks=True`` a callback query is tracked (DEC-087)."""
-        if kind == "callback_query" and self._auto_answer_callbacks:
-            slot.answer_query = payload.id
-            self._expect_answer(payload.id)
+    def _track_answer(self, update: Update, slot: _ContextSlot) -> None:
+        """With ``auto_answer_callbacks=True`` a ``callback_query`` update is tracked from the start of its dispatch,
+        before the middleware and the filters, so an answer from any of them counts (DEC-087, DEC-166)."""
+        query = update.callback_query
+        if query is not None and self._auto_answer_callbacks:
+            slot.answer_query = query.id
+            self._expect_answer(query.id)
 
     def _unanswered(self, slot: _ContextSlot) -> str | None:
-        """The id of the update's callback query to auto-answer: tracked and not answered during the update."""
+        """The id of the update's callback query to auto-answer: tracked, matched by a handler and not answered during
+        the update; tracking stops here in every case."""
         query_id, slot.answer_query = slot.answer_query, None
-        if query_id is None or self._take_answer(query_id):
+        if query_id is None or self._take_answer(query_id) or not slot.answer_matched:
             return None
         return query_id
 
@@ -1762,6 +1777,7 @@ class SyncDispatcher(_Dispatcher):
         escaping the chain goes to the error handler, or is logged (DEC-044); ``False`` then.
         """
         slot = _ContextSlot(self, update, SyncSession, album)
+        self._track_answer(update, slot)
         try:
             handled = self._run_chain(update, slot)
             if slot.session is not None:
@@ -1922,7 +1938,7 @@ class SyncDispatcher(_Dispatcher):
                 return False
         finally:
             _admin_answers.reset(answers)
-        self._expect_answer_of(kind, payload, slot)
+        slot.answer_matched = True  # a handler was chosen: its callback query is auto-answered if left (DEC-087)
         throttled = self._throttled(handler, kind, payload, update)
         if throttled is not None:
             notify = self._throttled_handler
@@ -2428,6 +2444,7 @@ class AsyncDispatcher(_Dispatcher):
         escaping the chain goes to the error handler, or is logged (DEC-044); ``False`` then.
         """
         slot = _ContextSlot(self, update, AsyncSession, album)
+        self._track_answer(update, slot)
         try:
             handled = await self._run_chain(update, slot)
             if slot.session is not None:
@@ -2593,7 +2610,7 @@ class AsyncDispatcher(_Dispatcher):
                 return False
         finally:
             _admin_answers.reset(answers)
-        self._expect_answer_of(kind, payload, slot)
+        slot.answer_matched = True  # a handler was chosen: its callback query is auto-answered if left (DEC-087)
         throttled = self._throttled(handler, kind, payload, update)
         if throttled is not None:
             notify = self._throttled_handler

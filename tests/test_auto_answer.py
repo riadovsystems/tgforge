@@ -17,6 +17,7 @@ import pytest
 from conftest import TOKEN, Flavor, record_errors
 
 from tgforge.bot import AsyncBot, Bot
+from tgforge.testing import AsyncMockBot, MockBot
 
 UPDATES = Path(__file__).parent / "fixtures" / "updates"
 QUERY = "1652148720394872133"  # callback_query.json
@@ -101,6 +102,15 @@ def process(flavor: Flavor, bot: Bot | AsyncBot, *names: str) -> None:
     with bot:
         for name in names:
             bot.process_update(_body(name))
+
+
+Mock = Callable[[], "MockBot | AsyncMockBot"]
+
+
+@pytest.fixture(params=[MockBot, AsyncMockBot], ids=["MockBot", "AsyncMockBot"])
+def mock(request: pytest.FixtureRequest) -> Mock:
+    """A factory of the ``MockBot`` / ``AsyncMockBot`` of the test, auto-answer on (its default)."""
+    return request.param
 
 
 def empty_answer(query_id: str) -> tuple[str, dict[str, Any]]:
@@ -381,3 +391,137 @@ def test_two_concurrent_queries_with_two_workers(flavor: Flavor) -> None:
         empty_answer(INLINE_QUERY),
     ]
     assert bot._pending_answers == {}  # cleared per update
+
+
+# --- answered once: tracked from the start of the dispatch (DEC-166) ----------------------------------------------
+
+
+def _answers(bot: MockBot | AsyncMockBot) -> list[dict[str, Any]]:
+    return [call.params for call in bot.calls if call.method == "answer_callback_query"]
+
+
+def _press(bot: MockBot | AsyncMockBot, data: str = "go") -> None:
+    if isinstance(bot, AsyncMockBot):
+
+        async def main() -> None:
+            async with bot:
+                await bot.feed_callback_query(data)
+
+        asyncio.run(main())
+        return
+    with bot:
+        bot.feed_callback_query(data)
+
+
+def test_mock_a_middleware_answering_before_call_next_gets_one_answer(mock: Mock) -> None:
+    bot = mock()
+    handled: list[str] = []
+    if isinstance(bot, AsyncMockBot):
+
+        async def async_answering(update: Any, call_next: Any) -> None:
+            await bot.answer_callback(update.callback_query, text="Busy")
+            await call_next()
+
+        async def async_handler(callback_query: Any) -> None:
+            handled.append(callback_query.data)
+
+        bot.middleware(async_answering)
+        bot.on_callback_query(data="go")(async_handler)
+    else:
+
+        def answering(update: Any, call_next: Any) -> None:
+            bot.answer_callback(update.callback_query, text="Busy")
+            call_next()
+
+        def handler(callback_query: Any) -> None:
+            handled.append(callback_query.data)
+
+        bot.middleware(answering)
+        bot.on_callback_query(data="go")(handler)
+    _press(bot)
+    assert handled == ["go"]
+    assert [params.get("text") for params in _answers(bot)] == ["Busy"]
+
+
+def test_mock_a_filter_that_answers_gets_one_answer(mock: Mock) -> None:
+    bot = mock()
+    if isinstance(bot, AsyncMockBot):
+
+        async def async_answering_filter(callback_query: Any) -> bool:
+            await bot.answer_callback(callback_query, text="Checked")
+            return True
+
+        async def async_handler(callback_query: Any) -> None:
+            return None
+
+        bot.on_callback_query(func=async_answering_filter)(async_handler)
+    else:
+
+        def answering_filter(callback_query: Any) -> bool:
+            bot.answer_callback(callback_query, text="Checked")
+            return True
+
+        def handler(callback_query: Any) -> None:
+            return None
+
+        bot.on_callback_query(func=answering_filter)(handler)
+    _press(bot)
+    assert [params.get("text") for params in _answers(bot)] == ["Checked"]
+
+
+def test_mock_a_handler_that_answers_gets_one_answer(mock: Mock) -> None:
+    bot = mock()
+    if isinstance(bot, AsyncMockBot):
+
+        async def async_handler(callback_query: Any) -> None:
+            await bot.answer_callback(callback_query, text="Done")
+
+        bot.on_callback_query()(async_handler)
+    else:
+
+        def handler(callback_query: Any) -> None:
+            bot.answer_callback(callback_query, text="Done")
+
+        bot.on_callback_query()(handler)
+    _press(bot)
+    assert [params.get("text") for params in _answers(bot)] == ["Done"]
+
+
+def test_mock_nobody_answering_gets_the_auto_answer(mock: Mock) -> None:
+    bot = mock()
+    if isinstance(bot, AsyncMockBot):
+
+        async def async_handler(callback_query: Any) -> None:
+            return None
+
+        bot.on_callback_query()(async_handler)
+    else:
+
+        def handler(callback_query: Any) -> None:
+            return None
+
+        bot.on_callback_query()(handler)
+    _press(bot)
+    answers = _answers(bot)
+    assert len(answers) == 1
+    assert set(answers[0]) == {"callback_query_id"}  # the empty auto-answer
+    assert bot._pending_answers == {}
+
+
+def test_mock_an_update_no_handler_matches_gets_none_and_is_not_left_tracked(mock: Mock) -> None:
+    bot = mock()
+    if isinstance(bot, AsyncMockBot):
+
+        async def async_handler(callback_query: Any) -> None:
+            return None
+
+        bot.on_callback_query(data="other")(async_handler)
+    else:
+
+        def handler(callback_query: Any) -> None:
+            return None
+
+        bot.on_callback_query(data="other")(handler)
+    _press(bot)
+    assert _answers(bot) == []
+    assert bot._pending_answers == {}

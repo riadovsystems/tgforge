@@ -3266,6 +3266,8 @@ a wiring question the bot author should see, not something to hide.
 
 **Rejected.** Answering before the handler (the handler could not show its own text); answering when no handler
 matched (the maintainer chose not to).
+Amended by DEC-166: "answered during the update" means by anything in it, a middleware or a filter included, not only
+the handler and the error handler.
 
 ## DEC-088. Splitting long texts: a per-call `split=True` on `send_message` and the captioned `send<Media>` methods — `active`
 
@@ -3701,6 +3703,8 @@ api.telegram.org; dispatch tests that are not about auto-answering create their 
 they start; a shared dict keyed by query id covers them); marking a query answered when the request is sent rather
 than when it succeeds (a failed handler answer would leave the spinner); answering inside `_handle` right after the
 handler (the error handler could no longer answer itself); routing a failed auto-answer to `on_error` (DEC-087).
+Amended by DEC-166: tracking starts when the dispatch of a `callback_query` update starts, not when `_handle` has
+found the handler; "matched" is a separate flag on the slot.
 
 ## DEC-104. HTML helpers: escape `&`, `<`, `>` in text and also `"` in attributes; requests encode `str` subclasses — `active`
 
@@ -6770,3 +6774,28 @@ Verified by tests on both bots over `httpx.MockTransport` (`tests/test_bot_error
 a `sendMessage` answer with an unknown `forward_origin` type raises `UndecodableResult` with the raw result and the
 `msgspec` cause, after one request, not an instance of `TelegramError` or `TransportError`; an `answerCallbackQuery`
 answered with an undecodable result counts as answered; the error pickles.
+
+## DEC-166. Auto-answer: the callback query tracked from the start of its dispatch, answered only once — `active`
+
+Stage 11 item "Audit: callback query answered once". Amends DEC-087 and DEC-103. Before it, a `callback_query` update
+was registered in `_BotCore._pending_answers` only when `_handle` had chosen its handler, after the middleware had run
+up to `call_next()` and after the filters: an `answerCallbackQuery` made by a middleware (a "please wait" toast before
+`call_next()`) or by a `func=` filter was not seen, and the bot answered again after the handler, a second request
+that Telegram refuses ("query is too old" / already answered) and a `WARNING`.
+
+**Rule.** With `auto_answer_callbacks=True`, `_dispatch` of both bots registers the query id (`_track_answer`) right
+after making the update's `_ContextSlot`, before the middleware chain; `_handle` only sets `slot.answer_matched = True`
+where it used to register the id (after the filters passed, before the throttle check, so a throttled query is still
+answered, as before). At the end of the dispatch (`_unanswered`, in `finally`) the id is always popped, and the empty
+answer is sent only when a handler matched and no successful `answerCallbackQuery` for that id was made during the
+update by anything: a middleware, a filter, the handler, the throttled handler or the error handler, however called.
+Unchanged: no matching handler (or a middleware that skips `call_next()`), nothing is sent; only a successful answer
+counts (an `UndecodableResult` one counts, DEC-165); the answer goes after the error handler and the state lock.
+
+**Rejected.** Registering at the start only when some handler of the kind exists (no gain: the entry is popped at the
+end in every case, and a middleware may answer either way); letting a middleware's answer count only when it calls
+`call_next()` (an answer is an answer: a second one is refused by Telegram whatever came after it).
+
+Verified by tests on both bots on `MockBot` / `AsyncMockBot` (`tests/test_auto_answer.py`): a middleware answering
+before `call_next()` → one `answerCallbackQuery`; a `func=` filter answering → one; a handler answering → one; nobody
+answering → the empty auto-answer; an update no handler matches → none, and nothing left tracked.
