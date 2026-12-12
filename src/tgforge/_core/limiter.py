@@ -20,6 +20,7 @@ __all__ = [
     "Limit",
     "RateLimiter",
     "limiter_chat",
+    "monotonic",
 ]
 
 
@@ -47,6 +48,9 @@ BOT_WINDOW: Final = 1.0
 
 PRUNE_AT: Final = 1024
 """How many chats the limiter keeps before dropping the ones that are idle again."""
+
+monotonic: Callable[[], float] = time.monotonic
+"""The clock both bots book by, looked up at call time (``limiter.monotonic``): tests replace it with a fake one."""
 
 
 def limiter_chat(chat_id: object) -> int | str | None:

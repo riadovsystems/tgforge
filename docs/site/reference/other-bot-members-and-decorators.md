@@ -43,6 +43,8 @@ except Exception as error:
 
 A broadcast to many chats takes minutes (1 000 chats: at least 34 s). From a handler, run it with `bot.run_in_background(bot.broadcast, user_ids, copy=post)` so the handler returns at once.
 
+On [`AsyncBot`](other-classes-and-functions.md#AsyncBot) it is awaited (`report = await bot.broadcast(user_ids, copy=post)`) and `send` is an `async def` (`await bot.send_photo(chat_id, photo)` inside); [`run_in_background`](#run_in_background) runs it as a task of its own.
+
 ### `call` { #call }
 
 Bot member; awaited on AsyncBot.
@@ -60,6 +62,8 @@ result = bot.call("sendMessage", chat_id=chat_id, text="Hi")
 result["message_id"]
 ```
 
+On [`AsyncBot`](other-classes-and-functions.md#AsyncBot) it is awaited: `result = await bot.call("sendMessage", chat_id=chat_id, text="Hi")`.
+
 ### `close_client` { #close_client }
 
 Bot member; awaited on AsyncBot.
@@ -70,7 +74,7 @@ bot.close_client() -> None
 
 Close the HTTP client if the bot created it; a client passed as `client=` is left open.
 
-Waits first until the work of [`run_in_background`](#run_in_background) is done. Not named `close`: `close` and [`log_out`](bot-api-methods.md#log_out) are Bot API methods (`bot.close()` closes the bot instance on the Bot API server).
+Waits first until the work of [`run_in_background`](#run_in_background) is done: its threads on [`Bot`](other-classes-and-functions.md#Bot), its tasks on [`AsyncBot`](other-classes-and-functions.md#AsyncBot), where it is awaited. Not named `close`: `close` and [`log_out`](bot-api-methods.md#log_out) are Bot API methods (`bot.close()` closes the bot instance on the Bot API server).
 
 ### `data` { #data }
 
@@ -109,7 +113,7 @@ def start(message):
         ...
 ```
 
-`group=True` makes a link that adds the bot to a group (`?startgroup=`); the group then gets `/start@<username> <payload>`. Without `payload` the link opens the bot (or, with `group=True`, picks a group) with no payload. `payload` is 1-64 characters of `A-Z`, `a-z`, `0-9`, `_` and `-` (`ValueError` otherwise). The username comes from one `get_me()`, made on the first call that needs it and cached for the bot's lifetime (the same one `commands=` uses).
+`group=True` makes a link that adds the bot to a group (`?startgroup=`); the group then gets `/start@<username> <payload>`. Without `payload` the link opens the bot (or, with `group=True`, picks a group) with no payload. `payload` is 1-64 characters of `A-Z`, `a-z`, `0-9`, `_` and `-` (`ValueError` otherwise). The username comes from one `get_me()`, made on the first call that needs it and cached for the bot's lifetime (the same one `commands=` uses). Awaited on [`AsyncBot`](other-classes-and-functions.md#AsyncBot) (`link = await bot.deep_link("ref_42")`), as its first call may make that `get_me()`.
 
 ### `download` { #download }
 
@@ -134,6 +138,8 @@ bot.download(message.document, save_to="report.pdf")
 `file` is a `file_id`, a [`File`](types.md#File) from [`get_file`](bot-api-methods.md#get_file) (its `file_path` is used, no second [`get_file`](bot-api-methods.md#get_file)) or any received object with a `file_id` ([`PhotoSize`](types.md#PhotoSize), [`Document`](types.md#Document), [`Voice`](types.md#Voice), [`Sticker`](types.md#Sticker), …); for the others one [`get_file`](bot-api-methods.md#get_file) is made first. `save_to` is a path or a binary file object opened for writing (`open(path, "wb")`, `io.BytesIO()`). A path is written to a `.part` file beside it and moved over it only when the whole file arrived, so a failed download leaves nothing at the path; a file object gets the chunks as they arrive, so after a failure it may hold part of the file.
 
 The download URL contains the token, so it is never returned, logged or put in an exception. A request that never left the bot is retried like any call (`connect_retries=`), and a [`TooManyRequests`](errors.md#TooManyRequests) answer to the download is waited out and the download started again, as for any call (`flood_retries=`, `max_retry_after=`; `retry_after` from the answer or its `Retry-After` header); nothing else is retried. Failures raise [`TransportError`](errors.md#TransportError) (`method="download"`) or the [`TelegramError`](errors.md#TelegramError) of the answer ([`NotFound`](errors.md#NotFound) for a 404). Telegram serves files of up to 20 MB this way. With a local Bot API server started with `--local`, [`get_file`](bot-api-methods.md#get_file) gives a path on that server's disk: that is a `ValueError` here, read the file from the disk.
+
+On [`AsyncBot`](other-classes-and-functions.md#AsyncBot) it is awaited (`data = await bot.download(message.photo[-1])`); file writes run in a worker thread (`asyncio.to_thread`), except into an `io.BytesIO`, so the event loop is not blocked, and a cancelled download removes its `.part` file like a failed one.
 
 ### `health` { #health }
 

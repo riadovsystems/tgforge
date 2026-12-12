@@ -2,6 +2,9 @@
 """The runtime both bots run, written once (DEC-162): ``tgforge._async`` is hand-written async code, ``tgforge._sync``
 is generated from it by ``codegen/unasync.py`` (``python -m codegen``) and never edited by hand.
 
+- ``bot``: the request core, the base of the bot classes: the request with its retries and flood waits, the rate
+  limiter's wait, uploads, downloads, broadcasts, ``deep_link`` and ``close_client`` (DEC-045, DEC-085, DEC-091,
+  DEC-092).
 - ``state``: the per-key locks, the ``bot.state(...)`` handle and the session of an update (DEC-070 … DEC-078).
 
 ``tgforge.state`` is imported first: it re-exports the handles defined here, so it is loaded before them whichever of

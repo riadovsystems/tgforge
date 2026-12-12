@@ -5,7 +5,8 @@ Every generated method builds its wire-named parameters and calls ``_call``, whi
 one nested in a struct, sent as ``attach://<name>``, DEC-027),
 POSTs them to ``<base_url>/bot<token>/<method>``, reads the ``{"ok": …, "result": …}`` envelope and decodes
 ``result`` into the method's return type with :func:`tgforge._generated.types.dec_hook` (DEC-016, DEC-022).
-Both bots share that code in ``BotCore`` (:mod:`tgforge._core.bot`); only the HTTP call differs (DEC-024, DEC-162).
+Both bots share that code in ``BotCore`` (:mod:`tgforge._core.bot`); what sends, reads or waits is written once in
+:mod:`tgforge._async.bot` and generated for ``Bot`` into :mod:`tgforge._sync.bot` (DEC-024, DEC-162).
 
 Shortcuts such as ``bot.reply_to(message, "text")`` or ``bot.answer_callback(callback_query, text="Done")`` are
 generated into the same mixins from ``spec/overrides.yaml``: each reads its target (chat, message, query id) from the
@@ -110,42 +111,15 @@ of the plain Bot API calls; ``rate_limit=`` is off unless asked for.
 
 from __future__ import annotations
 
-import asyncio
-import contextlib
-import io
-import os
-import secrets
-import threading
-import time
-from collections.abc import Awaitable, Callable, Iterable
-from types import TracebackType
-from typing import IO, Any, Final, TypeVar, overload
+from typing import Final
 
 import httpx
 
-from tgforge._core.answers import DOWNLOAD
-from tgforge._core.bot import BotCore
-from tgforge._core.broadcast import (
-    BroadcastScope,
-    attach_report,
-    broadcasting,
-    check_broadcast,
-    record_failure,
-    record_undecodable,
-)
-from tgforge._core.checks import sync_result
-from tgforge._core.deep_links import check_deep_link_payload, deep_link
+from tgforge._async.bot import AsyncBotBase
 from tgforge._core.defaults import bot_defaults
-from tgforge._core.downloads import DOWNLOAD_CHUNK, check_save_to, download_source, fetched_path
-from tgforge._core.downloads import HasFileId as _HasFileId  # the name the rendered signatures show
-from tgforge._core.requests import method_name
-from tgforge._core.retry import RetryAfter
-from tgforge._generated.errors import TelegramError, TooManyRequests
 from tgforge._generated.handlers import AsyncHandlers, Handlers
-from tgforge._generated.methods import AsyncMethods, Methods, drop_none
-from tgforge._generated.types import File, LinkPreviewOptions, Message
-from tgforge.dispatcher import AsyncDispatcher, SyncDispatcher
-from tgforge.filters import qualified_name
+from tgforge._generated.types import LinkPreviewOptions
+from tgforge._sync.bot import BotBase
 from tgforge.state._handle import AsyncStateHandle, StateHandle, async_storage, sync_storage
 from tgforge.state._memory import MemoryStorage
 from tgforge.state._storage import (
@@ -156,8 +130,6 @@ from tgforge.state._storage import (
     check_bot_limits,
     take_bot_limits,
 )
-from tgforge.transport import TransportError, UndecodableResult
-from tgforge.utils.broadcast import BroadcastReport
 
 __all__ = [
     "DEFAULT_BASE_URL",
@@ -169,9 +141,6 @@ __all__ = [
     "AsyncBot",
     "Bot",
 ]
-
-_ChatIdT = TypeVar("_ChatIdT", bound=int | str)
-"""The chat ids of a broadcast: ``send`` takes what ``chat_ids`` holds (``int`` ids, ``@channel`` names or both)."""
 
 DEFAULT_BASE_URL: Final = "https://api.telegram.org"
 """The public Bot API server. Pass ``base_url=`` to use a local Bot API server instead."""
@@ -201,63 +170,7 @@ _OFF_SWITCHES: Final[dict[str, object]] = {
 requirement 7); the docs list them from here (DEC-120)."""
 
 
-# The pauses before retries, looked up at call time: tests replace them so that nothing really waits.
-_sleep = time.sleep
-_async_sleep = asyncio.sleep
-# The rate limiter's clock, looked up at call time: tests replace it with a fake one.
-_monotonic = time.monotonic
-
-
-class _PartFile:
-    """A download to a path: written to ``<path>.<random>.part`` beside it and moved over ``<path>`` only when complete,
-    so a failed download never leaves a half-written file at ``<path>`` (DEC-111). Blocking calls; ``AsyncBot`` runs
-    them in a worker thread.
-
-    :meth:`discard` may run while a worker thread is still inside :meth:`open` or :meth:`commit` (the awaiting task was
-    cancelled): a flag set under a lock makes a late ``open`` remove the file it just created and a late ``commit``
-    leave the path alone, so no ``.part`` file outlives a cancelled download.
-    """
-
-    def __init__(self, path: str | os.PathLike[str]) -> None:
-        self._path = os.fspath(path)
-        self._part = f"{self._path}.{secrets.token_hex(4)}.part"
-        self._file: IO[bytes] | None = None
-        self._discarded = False
-        self._lock = threading.Lock()
-
-    def open(self) -> None:
-        file = open(self._part, "xb")  # noqa: SIM115 (closed in commit or discard)
-        with self._lock:
-            if not self._discarded:
-                self._file = file
-                return
-            file.close()
-            with contextlib.suppress(OSError):
-                os.remove(self._part)
-
-    def write(self, chunk: bytes) -> None:
-        assert self._file is not None  # noqa: S101
-        self._file.write(chunk)
-
-    def commit(self) -> None:
-        with self._lock:
-            if self._discarded:
-                return
-            assert self._file is not None  # noqa: S101
-            self._file.close()
-            os.replace(self._part, self._path)
-
-    def discard(self) -> None:
-        with self._lock:
-            self._discarded = True
-            if self._file is not None:
-                with contextlib.suppress(OSError):
-                    self._file.close()
-            with contextlib.suppress(OSError):  # gone, never created, or still being opened (open removes it)
-                os.remove(self._part)
-
-
-class Bot(BotCore, SyncDispatcher, Methods, Handlers):
+class Bot(BotBase, Handlers):
     """A Telegram bot: every Bot API method as a plain method (``bot.send_message(chat_id, "Hi")``).
 
     ``token`` is the token from @BotFather (``ValueError`` without an integer bot id before its ``:``, DEC-098).
@@ -423,275 +336,6 @@ class Bot(BotCore, SyncDispatcher, Methods, Handlers):
         self._max_record_size = take_bot_limits(own_storage, limits)
         self._client = client if client is not None else httpx.Client(timeout=DEFAULT_TIMEOUT, transport=transport)
 
-    def __enter__(self) -> Bot:
-        return self
-
-    def __exit__(
-        self,
-        exc_type: type[BaseException] | None,
-        exc: BaseException | None,
-        traceback: TracebackType | None,
-    ) -> None:
-        self.close_client()
-
-    def close_client(self) -> None:
-        """Close the HTTP client if the bot created it; a client passed as ``client=`` is left open.
-
-        Waits first until the work of :meth:`run_in_background` is done (DEC-094). Not named ``close``: ``close`` and
-        ``log_out`` are Bot API methods (``bot.close()`` closes the bot instance on the Bot API server).
-        """
-        self._wait_background()
-        if self._owns_client:
-            self._client.close()
-
-    def _call(self, method: str, params: dict[str, Any], return_type: Any) -> Any:
-        # Built once: every retry sends the same request, files already read (DEC-025, DEC-045, DEC-061).
-        fields, attachments = self._request(method, params, self._client.timeout)
-        if attachments is not None:
-            fields = fields._replace(files=attachments.parts(attachments.read()))
-        request = self._client.build_request("POST", **fields._asdict())
-        if delay := self._rate_delay(method, params, _monotonic):
-            _sleep(delay)
-        attempt = 0
-        while True:
-            attempt += 1
-            response = self._send(method, request)
-            try:
-                outcome = self._decide(method, response, return_type, attempt)
-            except UndecodableResult:
-                self._note_answer(method, params)  # done on Telegram's side: it counts as answered (DEC-165)
-                raise
-            if isinstance(outcome, RetryAfter):  # a TooManyRequests waited out (DEC-085)
-                _sleep(outcome.seconds)
-                continue
-            self._note_answer(method, params)
-            return outcome.value
-
-    def _call_split(self, method: str, params: dict[str, Any]) -> list[Message]:
-        # Planned (and checked) before anything is sent; each part is a call of its own: defaults, the limiter and
-        # the retries apply per request. A failing part raises, the earlier ones stay sent (DEC-088).
-        return [self._call(name, request, Message) for name, request in self._split_requests(method, params)]
-
-    def _send(self, method: str, request: httpx.Request, *, stream: bool = False) -> httpx.Response:
-        """The answer to ``request``, sent again while it fails before leaving the bot (DEC-045, DEC-061).
-
-        ``stream=True`` returns once the headers arrived; the caller reads the body and closes the answer.
-        """
-        attempt = 0
-        while True:
-            attempt += 1
-            try:
-                return self._client.send(request, stream=stream)
-            except httpx.RequestError as exc:
-                delay = self._retry_delay(method, exc, attempt)
-                if delay is None:
-                    raise self._network_error(method, exc, attempt) from exc
-            except Exception as exc:  # e.g. raise_for_status() in a response hook of the user's client
-                self._redact(exc)
-                raise
-            _sleep(delay)
-
-    def call(self, method: str, /, **params: Any) -> Any:
-        """Call any Bot API method by its name from the docs, e.g. one added to Telegram after this release.
-
-        ``method`` is the docs name (``"sendMessage"``, not ``send_message``); ``params`` are passed by their docs
-        names, and those left at ``None`` are dropped. Encoding, uploads (``InputFile`` at the top level or nested
-        in structs, DEC-025, DEC-027) and errors are the same as for the generated methods. The result is the plain
-        decoded JSON of ``result`` (``dict``, ``list``, ``str``, ``int``, ``bool``…), not a typed object::
-
-            result = bot.call("sendMessage", chat_id=chat_id, text="Hi")
-            result["message_id"]
-        """
-        return self._call(method_name(method), drop_none(params), Any)
-
-    def broadcast(
-        self,
-        chat_ids: Iterable[_ChatIdT],
-        send: Callable[[_ChatIdT], object] | None = None,
-        /,
-        *,
-        copy: Message | None = None,
-    ) -> BroadcastReport:
-        """Send to many chats, one after another, and report who got it (DEC-092)::
-
-            report = bot.broadcast(user_ids, copy=post)  # post: a Message, copied with its media and buttons
-
-            def send(chat_id):
-                bot.send_photo(chat_id, photo, caption="New in stock")
-
-            report = bot.broadcast(user_ids, send)
-            forget(report.blocked)
-
-        Pass exactly one of ``send``, a plain ``def`` called with each chat id that makes any send, and ``copy=``, a
-        :class:`~tgforge.types.Message` sent to each chat with ``copy_message`` (media, caption and buttons kept).
-        The messages are paced by the bot's rate limiter (1 per second per chat, 20 per minute per group, 30 per
-        second in all, DEC-085) whether or not ``rate_limit=`` is on. A ``TooManyRequests`` waits its full
-        ``retry_after`` (no ``max_retry_after`` cap: a broadcast is a background job) and the chat is tried again, up
-        to ``flood_retries`` times; then it goes to ``failed``. These are the only flood retries: the calls the
-        broadcast makes, ``send``'s included, skip the bot's usual ones. A retry calls ``send`` again from the start,
-        so a ``send`` of several messages may repeat the ones before the refused one.
-
-        A chat whose user blocked the bot or is gone, or where the bot cannot write (``BotBlocked``,
-        ``UserDeactivated``, ``BotKicked``, ``ChatNotFound``, ``CantInitiateConversation``), goes to ``blocked``; any
-        other ``TelegramError`` or ``TransportError`` to ``failed`` with the error; either way the broadcast goes on.
-        With ``copy=``, ``ChatNotFound`` goes to ``failed``: it may mean the bot lost the source chat, not the
-        recipient's. An ``UndecodableResult`` (the send was done, only its answer is unreadable, DEC-165) counts the
-        chat as ``sent``, with a warning. Returns a :class:`~tgforge.utils.broadcast.BroadcastReport`.
-
-        Any other exception (a bug in ``send``, Ctrl+C, a cancellation) stops it and is raised with the report so far
-        as its ``broadcast_report`` attribute, so a retry can skip chats that already got the message::
-
-            try:
-                report = bot.broadcast(user_ids, copy=post)
-            except Exception as error:
-                done = set(error.broadcast_report.sent)
-
-        A broadcast to many chats takes minutes (1 000 chats: at least 34 s). From a handler, run it with
-        ``bot.run_in_background(bot.broadcast, user_ids, copy=post)`` so the handler returns at once.
-        """
-        check_broadcast(send, copy)
-        if send is not None:
-            self._check_kind(send, role="broadcast function")
-        report = BroadcastReport()
-        scope = BroadcastScope(self)
-        token = broadcasting.set(scope)
-        try:
-            for chat_id in chat_ids:
-                retry = 0
-                while True:
-                    try:
-                        if copy is not None:
-                            self.copy_message(chat_id, copy.chat.id, copy.message_id)
-                        elif send is not None:
-                            sync_result(send(chat_id), f"broadcast function {qualified_name(send)}")
-                    except TooManyRequests as exc:
-                        retry += 1
-                        delay = self._broadcast_delay(exc, retry)
-                        if delay is None:
-                            report.failed.append((chat_id, exc))
-                            break
-                        _sleep(delay)
-                    except UndecodableResult as exc:
-                        record_undecodable(report, chat_id, exc)
-                        break
-                    except (TelegramError, TransportError) as exc:
-                        record_failure(report, chat_id, exc, copying=copy is not None)
-                        break
-                    else:
-                        report.sent.append(chat_id)
-                        break
-        except BaseException as exc:
-            attach_report(exc, report)
-            raise
-        finally:
-            scope.active = False
-            broadcasting.reset(token)
-        return report
-
-    def deep_link(self, payload: str | None = None, *, group: bool = False) -> str:
-        """The ``t.me`` link that opens this bot with ``/start <payload>`` (DEC-090, DEC-110)::
-
-            link = bot.deep_link("ref_42")  # https://t.me/<username>?start=ref_42
-
-            @bot.on_message(commands="start")
-            def start(message):
-                if message.start_payload == "ref_42":
-                    ...
-
-        ``group=True`` makes a link that adds the bot to a group (``?startgroup=``); the group then gets
-        ``/start@<username> <payload>``. Without ``payload`` the link opens the bot (or, with ``group=True``, picks a
-        group) with no payload. ``payload`` is 1-64 characters of ``A-Z``, ``a-z``, ``0-9``, ``_`` and ``-``
-        (``ValueError`` otherwise). The username comes from one ``get_me()``, made on the first call that needs it and
-        cached for the bot's lifetime (the same one ``commands=`` uses, DEC-054).
-        """
-        check_deep_link_payload(payload)
-        return deep_link(self._bot_me().username, payload, group)
-
-    @overload
-    def download(self, file: str | File | _HasFileId, /, *, save_to: None = None) -> bytes: ...
-    @overload
-    def download(self, file: str | File | _HasFileId, /, *, save_to: str | os.PathLike[str] | IO[bytes]) -> None: ...
-    def download(
-        self, file: str | File | _HasFileId, /, *, save_to: str | os.PathLike[str] | IO[bytes] | None = None
-    ) -> bytes | None:
-        """Download a file the bot received (DEC-091): its bytes, or, with ``save_to=``, nothing, the file streamed
-        there in chunks::
-
-            data = bot.download(message.photo[-1])
-            bot.download(message.document, save_to="report.pdf")
-
-        ``file`` is a ``file_id``, a :class:`~tgforge.types.File` from :meth:`get_file` (its ``file_path`` is used,
-        no second ``get_file``) or any received object with a ``file_id`` (``PhotoSize``, ``Document``, ``Voice``,
-        ``Sticker``, …); for the others one ``get_file`` is made first. ``save_to`` is a path or a binary file
-        object opened for writing (``open(path, "wb")``, ``io.BytesIO()``). A path is written to a ``.part`` file
-        beside it and moved over it only when the whole file arrived, so a failed download leaves nothing at the
-        path; a file object gets the chunks as they arrive, so after a failure it may hold part of the file.
-
-        The download URL contains the token, so it is never returned, logged or put in an exception (DEC-032). A
-        request that never left the bot is retried like any call (``connect_retries=``), and a ``TooManyRequests``
-        answer to the download is waited out and the download started again, as for any call (``flood_retries=``,
-        ``max_retry_after=``; ``retry_after`` from the answer or its ``Retry-After`` header); nothing else is retried.
-        Failures raise :class:`~tgforge.transport.TransportError` (``method="download"``) or the
-        ``TelegramError`` of the answer (``NotFound`` for a 404). Telegram serves files of up to 20 MB this way. With
-        a local Bot API server started with ``--local``, ``get_file`` gives a path on that server's disk: that is a
-        ``ValueError`` here, read the file from the disk.
-        """
-        check_save_to(save_to)
-        file_id, file_path = download_source(file)
-        if file_path is None:
-            file_path = fetched_path(self.get_file(file_id))
-        request = self._client.build_request("GET", self._file_url(file_path))
-        response = self._download_response(request)
-        try:
-            if save_to is None:
-                return response.read()
-            if isinstance(save_to, (str, os.PathLike)):
-                part = _PartFile(save_to)
-                try:
-                    part.open()
-                    for chunk in response.iter_bytes(DOWNLOAD_CHUNK):
-                        part.write(chunk)
-                    part.commit()
-                except BaseException:
-                    part.discard()
-                    raise
-            else:
-                for chunk in response.iter_bytes(DOWNLOAD_CHUNK):
-                    save_to.write(chunk)
-            return None
-        except httpx.RequestError as exc:  # the body failed to arrive: a read timeout, a dropped connection
-            raise self._network_error(DOWNLOAD, exc, 1) from exc
-        except Exception as exc:
-            self._redact(exc)
-            raise
-        finally:
-            response.close()
-
-    def _download_response(self, request: httpx.Request) -> httpx.Response:
-        """The streamed 2xx answer to the file GET ``request``; an error answer raises, a ``TooManyRequests`` only
-        once the flood retry gives up (DEC-136): the same GET is sent again after ``retry_after``, so the download
-        starts from scratch (nothing was written yet, the status comes before the body)."""
-        retry = 0
-        while True:
-            response = self._send(DOWNLOAD, request, stream=True)
-            if response.is_success:
-                return response
-            try:
-                response.read()
-                error = self._download_error(response)
-            except httpx.RequestError as exc:  # the error body failed to arrive
-                raise self._network_error(DOWNLOAD, exc, 1) from exc
-            except Exception as exc:
-                self._redact(exc)
-                raise
-            finally:
-                response.close()
-            retry += 1
-            delay = self._flood_delay(DOWNLOAD, error, retry) if isinstance(error, TooManyRequests) else None
-            if delay is None:
-                raise error
-            _sleep(delay)
-
     def state(self, obj: object = None, /, *, user_id: int | None = None, chat_id: int | None = None) -> StateHandle:
         """The state and data of one user in one chat (DEC-068, DEC-070): a handle whose methods read and write the
         bot's storage directly, usable anywhere (handlers, admin tools, schedulers, other threads).
@@ -713,7 +357,7 @@ class Bot(BotCore, SyncDispatcher, Methods, Handlers):
         return StateHandle(self._storage, self._state_key(obj, user_id, chat_id), self._max_record_size)
 
 
-class AsyncBot(BotCore, AsyncDispatcher, AsyncMethods, AsyncHandlers):
+class AsyncBot(AsyncBotBase, AsyncHandlers):
     """A Telegram bot for ``asyncio``: every Bot API method as an ``async`` method.
 
     The same names, parameters, answers and errors as :class:`Bot`, awaited
@@ -816,229 +460,6 @@ class AsyncBot(BotCore, AsyncDispatcher, AsyncMethods, AsyncHandlers):
         # Filled into the options the storage was not given; the limit is checked by the record encoder (DEC-179).
         self._max_record_size = take_bot_limits(own_storage, limits)
         self._client = client if client is not None else httpx.AsyncClient(timeout=DEFAULT_TIMEOUT, transport=transport)
-
-    async def __aenter__(self) -> AsyncBot:
-        return self
-
-    async def __aexit__(
-        self,
-        exc_type: type[BaseException] | None,
-        exc: BaseException | None,
-        traceback: TracebackType | None,
-    ) -> None:
-        await self.close_client()
-
-    async def close_client(self) -> None:
-        """Close the HTTP client if the bot created it; a client passed as ``client=`` is left open.
-
-        The same as :meth:`Bot.close_client`, awaited: waits first for the tasks of :meth:`run_in_background`
-        (DEC-094). Not named ``close``: ``close`` and ``log_out`` are Bot API methods.
-        """
-        await self._wait_background()
-        if self._owns_client:
-            await self._client.aclose()
-
-    async def _call(self, method: str, params: dict[str, Any], return_type: Any) -> Any:
-        # Built once: every retry sends the same request, files already read (DEC-025, DEC-045, DEC-061); a path or a
-        # stream is read in a worker thread, so a slow disk or read() never blocks the event loop (DEC-160).
-        fields, attachments = self._request(method, params, self._client.timeout)
-        if attachments is not None:
-            contents = attachments.read() if attachments.in_memory() else await asyncio.to_thread(attachments.read)
-            fields = fields._replace(files=attachments.parts(contents))
-        request = self._client.build_request("POST", **fields._asdict())
-        if delay := self._rate_delay(method, params, _monotonic):
-            await _async_sleep(delay)
-        attempt = 0
-        while True:
-            attempt += 1
-            response = await self._send(method, request)
-            try:
-                outcome = self._decide(method, response, return_type, attempt)
-            except UndecodableResult:
-                self._note_answer(method, params)  # done on Telegram's side: it counts as answered (DEC-165)
-                raise
-            if isinstance(outcome, RetryAfter):  # a TooManyRequests waited out (DEC-085)
-                await _async_sleep(outcome.seconds)
-                continue
-            self._note_answer(method, params)
-            return outcome.value
-
-    async def _call_split(self, method: str, params: dict[str, Any]) -> list[Message]:
-        # As Bot._call_split: planned first, then one awaited call per part, in order.
-        return [await self._call(name, request, Message) for name, request in self._split_requests(method, params)]
-
-    async def _send(self, method: str, request: httpx.Request, *, stream: bool = False) -> httpx.Response:
-        """The answer to ``request``, sent again while it fails before leaving the bot (DEC-045, DEC-061).
-
-        ``stream=True`` returns once the headers arrived; the caller reads the body and closes the answer.
-        """
-        attempt = 0
-        while True:
-            attempt += 1
-            try:
-                return await self._client.send(request, stream=stream)
-            except httpx.RequestError as exc:
-                delay = self._retry_delay(method, exc, attempt)
-                if delay is None:
-                    raise self._network_error(method, exc, attempt) from exc
-            except Exception as exc:  # e.g. raise_for_status() in a response hook of the user's client
-                self._redact(exc)
-                raise
-            await _async_sleep(delay)
-
-    async def call(self, method: str, /, **params: Any) -> Any:
-        """Call any Bot API method by its name from the docs, e.g. one added to Telegram after this release.
-
-        The same as :meth:`Bot.call`, awaited: ``method`` by its docs name, ``params`` by their docs names (``None``
-        dropped), the result as plain decoded JSON::
-
-            result = await bot.call("sendMessage", chat_id=chat_id, text="Hi")
-        """
-        return await self._call(method_name(method), drop_none(params), Any)
-
-    async def broadcast(
-        self,
-        chat_ids: Iterable[_ChatIdT],
-        send: Callable[[_ChatIdT], Awaitable[object]] | None = None,
-        /,
-        *,
-        copy: Message | None = None,
-    ) -> BroadcastReport:
-        """Send to many chats, one after another, and report who got it: :meth:`Bot.broadcast`, awaited, with an
-        ``async def`` ``send``::
-
-            report = await bot.broadcast(user_ids, copy=post)
-
-            async def send(chat_id):
-                await bot.send_photo(chat_id, photo, caption="New in stock")
-
-            report = await bot.broadcast(user_ids, send)
-
-        From a handler, ``bot.run_in_background(bot.broadcast, user_ids, copy=post)`` runs it as a task of its own.
-        An exception that stops it, cancellation included, carries the report so far as ``broadcast_report``, so a
-        retry can skip chats that already got the message.
-        """
-        check_broadcast(send, copy)
-        if send is not None:
-            self._check_kind(send, role="broadcast function")
-        report = BroadcastReport()
-        scope = BroadcastScope(self)
-        token = broadcasting.set(scope)
-        try:
-            for chat_id in chat_ids:
-                retry = 0
-                while True:
-                    try:
-                        if copy is not None:
-                            await self.copy_message(chat_id, copy.chat.id, copy.message_id)
-                        elif send is not None:
-                            await send(chat_id)
-                    except TooManyRequests as exc:
-                        retry += 1
-                        delay = self._broadcast_delay(exc, retry)
-                        if delay is None:
-                            report.failed.append((chat_id, exc))
-                            break
-                        await _async_sleep(delay)
-                    except UndecodableResult as exc:
-                        record_undecodable(report, chat_id, exc)
-                        break
-                    except (TelegramError, TransportError) as exc:
-                        record_failure(report, chat_id, exc, copying=copy is not None)
-                        break
-                    else:
-                        report.sent.append(chat_id)
-                        break
-        except BaseException as exc:
-            attach_report(exc, report)
-            raise
-        finally:
-            scope.active = False
-            broadcasting.reset(token)
-        return report
-
-    async def deep_link(self, payload: str | None = None, *, group: bool = False) -> str:
-        """The ``t.me`` link that opens this bot with ``/start <payload>``: :meth:`Bot.deep_link`, awaited (the first
-        call may make the one ``get_me()``)::
-
-            link = await bot.deep_link("ref_42")
-        """
-        check_deep_link_payload(payload)
-        return deep_link((await self._bot_me()).username, payload, group)
-
-    @overload
-    async def download(self, file: str | File | _HasFileId, /, *, save_to: None = None) -> bytes: ...
-    @overload
-    async def download(
-        self, file: str | File | _HasFileId, /, *, save_to: str | os.PathLike[str] | IO[bytes]
-    ) -> None: ...
-    async def download(
-        self, file: str | File | _HasFileId, /, *, save_to: str | os.PathLike[str] | IO[bytes] | None = None
-    ) -> bytes | None:
-        """Download a file the bot received: :meth:`Bot.download`, awaited::
-
-            data = await bot.download(message.photo[-1])
-            await bot.download(message.document, save_to="report.pdf")
-
-        File writes run in a worker thread (``asyncio.to_thread``), except into an ``io.BytesIO``, so the event loop
-        is not blocked. A cancelled download removes its ``.part`` file like a failed one.
-        """
-        check_save_to(save_to)
-        file_id, file_path = download_source(file)
-        if file_path is None:
-            file_path = fetched_path(await self.get_file(file_id))
-        request = self._client.build_request("GET", self._file_url(file_path))
-        response = await self._download_response(request)
-        try:
-            if save_to is None:
-                return await response.aread()
-            if isinstance(save_to, (str, os.PathLike)):
-                part = _PartFile(save_to)
-                try:
-                    await asyncio.to_thread(part.open)
-                    async for chunk in response.aiter_bytes(DOWNLOAD_CHUNK):
-                        await asyncio.to_thread(part.write, chunk)
-                    await asyncio.to_thread(part.commit)
-                except BaseException:
-                    part.discard()  # in the loop: a cancelled task must not await again before cleaning up
-                    raise
-            elif isinstance(save_to, io.BytesIO):
-                async for chunk in response.aiter_bytes(DOWNLOAD_CHUNK):
-                    save_to.write(chunk)
-            else:
-                async for chunk in response.aiter_bytes(DOWNLOAD_CHUNK):
-                    await asyncio.to_thread(save_to.write, chunk)
-            return None
-        except httpx.RequestError as exc:  # the body failed to arrive: a read timeout, a dropped connection
-            raise self._network_error(DOWNLOAD, exc, 1) from exc
-        except Exception as exc:
-            self._redact(exc)
-            raise
-        finally:
-            await response.aclose()
-
-    async def _download_response(self, request: httpx.Request) -> httpx.Response:
-        """As :meth:`Bot._download_response`, awaited: the flood retry of the file GET (DEC-136)."""
-        retry = 0
-        while True:
-            response = await self._send(DOWNLOAD, request, stream=True)
-            if response.is_success:
-                return response
-            try:
-                await response.aread()
-                error = self._download_error(response)
-            except httpx.RequestError as exc:  # the error body failed to arrive
-                raise self._network_error(DOWNLOAD, exc, 1) from exc
-            except Exception as exc:
-                self._redact(exc)
-                raise
-            finally:
-                await response.aclose()
-            retry += 1
-            delay = self._flood_delay(DOWNLOAD, error, retry) if isinstance(error, TooManyRequests) else None
-            if delay is None:
-                raise error
-            await _async_sleep(delay)
 
     def state(
         self, obj: object = None, /, *, user_id: int | None = None, chat_id: int | None = None

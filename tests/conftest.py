@@ -23,7 +23,8 @@ from typing import Any
 import httpx
 import pytest
 
-import tgforge.bot
+import tgforge._io.aio
+import tgforge._io.sync
 import tgforge.dispatcher
 from tgforge.bot import AsyncBot, Bot
 
@@ -230,8 +231,8 @@ def retry_sleeps(monkeypatch: pytest.MonkeyPatch) -> list[float]:
     async def async_polling_wait(stop: Any, delay: float) -> None:
         delays.append(delay)
 
-    monkeypatch.setattr(tgforge.bot, "_sleep", sleep)
-    monkeypatch.setattr(tgforge.bot, "_async_sleep", async_sleep)
+    monkeypatch.setattr(tgforge._io.sync, "sleep", sleep)
+    monkeypatch.setattr(tgforge._io.aio, "sleep", async_sleep)
     monkeypatch.setattr(tgforge.dispatcher, "_polling_wait", polling_wait)
     monkeypatch.setattr(tgforge.dispatcher, "_async_polling_wait", async_polling_wait)
     return delays

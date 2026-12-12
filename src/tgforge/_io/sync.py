@@ -6,9 +6,16 @@
 from __future__ import annotations
 
 import threading
+import time
 from collections.abc import Callable
+from typing import ParamSpec, TypeVar
 
-__all__ = ["Lock", "Mutex", "wait_in_property"]
+from tgforge._core.checks import sync_result
+
+__all__ = ["Lock", "Mutex", "function_result", "run_blocking", "sleep", "wait_in_property"]
+
+_P = ParamSpec("_P")
+_T = TypeVar("_T")
 
 
 class Lock:
@@ -45,3 +52,21 @@ class Mutex:
 def wait_in_property(wait: Callable[[], object]) -> None:
     """``wait()`` where a property needs it: ``Bot`` waits right there."""
     wait()
+
+
+def sleep(seconds: float) -> None:
+    """Pause the thread for ``seconds`` (``time.sleep``; other threads run meanwhile). The runtime looks it up at call
+    time, so tests replace it."""
+    time.sleep(seconds)
+
+
+def run_blocking(function: Callable[_P, _T], *args: _P.args, **kwargs: _P.kwargs) -> _T:
+    """``function(*args, **kwargs)``, a blocking call (a disk read or write), right here in the caller's thread."""
+    return function(*args, **kwargs)
+
+
+def function_result(value: _T, what: str) -> _T:
+    """The result of a call of the user's function named by ``what``: a plain ``def``'s; an awaitable (a lambda
+    returning a coroutine) is a ``TypeError``, as ``Bot`` never awaits."""
+    result: _T = sync_result(value, what)
+    return result

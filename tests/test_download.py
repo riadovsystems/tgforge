@@ -243,7 +243,7 @@ def test_cancel_during_a_slow_open_leaves_no_part_file(tmp_path: Path, monkeypat
     import builtins
     import threading
 
-    import tgforge.bot
+    import tgforge._io.files
     from tgforge import AsyncBot
 
     entered, release, done = threading.Event(), threading.Event(), threading.Event()
@@ -253,16 +253,16 @@ def test_cancel_during_a_slow_open_leaves_no_part_file(tmp_path: Path, monkeypat
         release.wait(5)
         return builtins.open(*args, **kwargs)
 
-    part_open = tgforge.bot._PartFile.open
+    part_open = tgforge._io.files.PartFile.open
 
     def tracked_open(self: Any) -> None:
         try:
             part_open(self)
         finally:
-            done.set()  # after _PartFile.open's own cleanup
+            done.set()  # after PartFile.open's own cleanup
 
-    monkeypatch.setattr(tgforge.bot, "open", slow_open, raising=False)
-    monkeypatch.setattr(tgforge.bot._PartFile, "open", tracked_open)
+    monkeypatch.setattr(tgforge._io.files, "open", slow_open, raising=False)
+    monkeypatch.setattr(tgforge._io.files.PartFile, "open", tracked_open)
     target = tmp_path / "photo.jpg"
 
     async def main() -> None:

@@ -1,8 +1,8 @@
 """``bot.broadcast()`` on both bots (DEC-092, DEC-113): a ``send`` function or ``copy=``, the report's lists, the
 broadcast's own 429 handling (the full ``retry_after``, ``flood_retries`` times, one retry layer) and its pacing.
 
-Scripted answers per chat over ``httpx.MockTransport``. A fake clock replaces ``tgforge.bot._monotonic`` and the pauses
-move it on, as a real sleep would, and keep the delays: nothing really waits.
+Scripted answers per chat over ``httpx.MockTransport``. A fake clock replaces ``tgforge._core.limiter.monotonic`` and
+the pauses move it on, as a real sleep would, and keep the delays: nothing really waits.
 """
 
 from __future__ import annotations
@@ -17,7 +17,9 @@ import httpx
 import pytest
 from conftest import RESPONSES, TOKEN, Flavor
 
-import tgforge.bot as bot_module
+import tgforge._core.limiter as limiter_module
+import tgforge._io.aio
+import tgforge._io.sync
 from tgforge._generated.errors import ChatNotFound, TooManyRequests
 from tgforge.bot import AsyncBot, Bot
 from tgforge.transport import TimedOut
@@ -40,7 +42,7 @@ class Clock:
 @pytest.fixture
 def clock(monkeypatch: pytest.MonkeyPatch) -> Clock:
     fake = Clock()
-    monkeypatch.setattr(bot_module, "_monotonic", fake)
+    monkeypatch.setattr(limiter_module, "monotonic", fake)
     return fake
 
 
@@ -56,8 +58,8 @@ def waits(monkeypatch: pytest.MonkeyPatch, clock: Clock) -> list[float]:
     async def async_sleep(delay: float) -> None:
         sleep(delay)
 
-    monkeypatch.setattr(bot_module, "_sleep", sleep)
-    monkeypatch.setattr(bot_module, "_async_sleep", async_sleep)
+    monkeypatch.setattr(tgforge._io.sync, "sleep", sleep)
+    monkeypatch.setattr(tgforge._io.aio, "sleep", async_sleep)
     return delays
 
 

@@ -10,9 +10,11 @@ import httpx
 import pytest
 from conftest import TOKEN, FakeUpload, Flavor
 
+from tgforge._async.bot import AsyncBotBase
 from tgforge._generated.errors import ChatNotFound
 from tgforge._generated.methods import AsyncMethods, Methods
 from tgforge._generated.types import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Message
+from tgforge._sync.bot import BotBase
 from tgforge.bot import AsyncBot, Bot
 from tgforge.input_file import InputFile
 
@@ -130,7 +132,7 @@ def test_call_does_not_shadow_a_bot_api_method() -> None:
     wire_names = {method["name"] for method in spec["methods"]}
     assert "call" not in wire_names
     assert "call" not in vars(AsyncMethods) and "call" not in vars(Methods)
-    assert "call" in vars(AsyncBot) and "call" in vars(Bot)
+    assert "call" in vars(AsyncBotBase) and "call" in vars(BotBase)  # the request core (DEC-180)
     assert inspect.iscoroutinefunction(AsyncBot.call) and not inspect.iscoroutinefunction(Bot.call)
     method_param = inspect.signature(AsyncBot.call).parameters["method"]
     assert method_param.kind is inspect.Parameter.POSITIONAL_ONLY

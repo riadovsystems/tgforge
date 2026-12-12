@@ -1550,12 +1550,18 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     fine, different ones the `ValueError`; a custom storage with `max_state_size` gets `StateTooLarge`), the redis
     fake client's key and `PX` from a bot's write (`tgforge:<bot id>:…`, the bot's `state_ttl`), DEC-031's
     identical-API test, `tests/test_i18n.py`, `python -m codegen` without diff and the strict site build.
-  - [ ] Sync/async, 4 — the request core (tgforge, DEC-162): the calling side of `_BotCore` (the request with retries
+  - [x] Sync/async, 4 — the request core (tgforge, DEC-162): the calling side of `_BotCore` (the request with retries
     and flood waits, the rate limiter's wait, uploads, downloads, broadcasts, `close_client`) hand-written once under
     `_async/` and generated for `Bot`; the `_io` pair grows by what it needs; `Bot` and `AsyncBot` assembled from the
     two and the generated mixins, their public names unchanged (DEC-031's identical-API test). Verified by the
     transport, retry, flood, rate-limit, upload, download, broadcast and token-redaction tests on both bots unchanged,
     pyright strict, `python -m codegen` without diff.
+    Done (DEC-180): `_async/bot.py` (`AsyncBotBase`, 354 lines) generated into `_sync/bot.py` (`BotBase`); `bot.py`
+    1053 → 474 lines (constructors, class docstrings, `state`); hand-written bot runtime 1053 → 889 lines with
+    `_async/bot.py` and `_io/files.py` (`PartFile`); `_io` pair + `sleep`, `run_blocking`, `function_result`; the
+    limiter's clock `tgforge._core.limiter.monotonic`; the rewriter unwraps `Awaitable[X]` and drops unused imports.
+    Tests: only the patch points (`_io.sync.sleep` / `_io.aio.sleep`, `limiter.monotonic`, `_io.files`) and the MRO
+    check (`BotBase` / `AsyncBotBase` before `BotCore`) changed; new rewriter rule tests.
   - [ ] Sync/async, 5 — the dispatch chain (tgforge, DEC-162): running an update (middleware, filters that may wait,
     handlers, `on_error`, the auto-answer, the context slot and the state locks, albums and their flush, throttling, the
     re-sent update window) hand-written once under `_async/`, the sync one generated. Verified by the dispatch,

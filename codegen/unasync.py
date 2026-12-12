@@ -8,12 +8,14 @@ removed. The rewrite works on the tokens of the standard library's ``tokenize``,
 - ``async`` before ``def`` / ``with`` / ``for`` is dropped, and so is every ``await`` (with the spaces after them);
 - every name of :data:`RENAMES` is renamed, a dotted key (``tgforge._io.aio``) where its parts follow one another, also
   as the start of a longer dotted name (``tgforge._async.state`` → ``tgforge._sync.state``);
+- a subscripted ``Awaitable[X]`` becomes ``X`` (an ``async def`` callback's type → a plain ``def``'s);
 - strings and comments are never changed, so a docstring is written for both flavours;
 - an ``asyncio`` name left, or the last part of a dotted key (``aio``, ``_async``) left on its own, is an
   :class:`UnasyncError` naming the file and the line: a missing table entry or ``_io`` primitive is loud.
 
-Each output starts with the line :func:`header`; its imports are then sorted again (``ruff check --select I --fix``: a
-renamed name or module may sort elsewhere) and it is formatted by ``ruff format``, both with the repository's settings
+Each output starts with the line :func:`header`; its imports are then sorted again and those left unused removed
+(``ruff check --select I,F401 --fix``: a renamed name or module may sort elsewhere, an unwrapped ``Awaitable`` is no
+longer used) and it is formatted by ``ruff format``, both with the repository's settings
 (ruff pinned to one version in ``pyproject.toml``, so the bytes are the same everywhere). Only the standard library and
 ruff are used; the package is not imported, so a broken ``_sync/`` never stops its own regeneration.
 """
@@ -47,6 +49,13 @@ RENAMES: Final[dict[str, str]] = {
     "AsyncSession": "SyncSession",
     "AsyncKeyLocks": "SyncKeyLocks",
     "async_direct_storage": "sync_direct_storage",
+    "AsyncBotBase": "BotBase",
+    "AsyncMethods": "Methods",
+    # httpx's async names
+    "AsyncClient": "Client",
+    "aclose": "close",
+    "aread": "read",
+    "aiter_bytes": "iter_bytes",
     # the protocols of the language and the standard library
     "__aenter__": "__enter__",
     "__aexit__": "__exit__",
@@ -66,6 +75,10 @@ FORBIDDEN: Final = frozenset({"asyncio", *(key.rpartition(".")[2] for key in REN
 
 _DROPPED_BEFORE: Final = frozenset({"def", "with", "for"})
 """What ``async`` may precede: the keyword is dropped there."""
+
+UNWRAPPED: Final = "Awaitable"
+"""A subscripted ``Awaitable[X]`` becomes ``X``: what an ``async def`` callback returns, a plain ``def`` returns as is
+(``Callable[[int], Awaitable[object]]`` → ``Callable[[int], object]``)."""
 
 
 class UnasyncError(Exception):
@@ -151,6 +164,19 @@ def _check_fstring(literal: str, path: str, line: int) -> None:
             )
 
 
+def _closing(tokens: list[tokenize.TokenInfo], start: int) -> int:
+    """The index of the ``]`` closing the ``[`` at ``tokens[start]``."""
+    depth = 0
+    for index in range(start, len(tokens)):
+        if tokens[index].type == tokenize.OP and tokens[index].string in "([{":
+            depth += 1
+        elif tokens[index].type == tokenize.OP and tokens[index].string in ")]}":
+            depth -= 1
+            if not depth:
+                return index
+    return len(tokens) - 1
+
+
 def rewrite(source: str, path: str) -> str:
     """``source`` (the text of the async file at ``path``) as sync code, unformatted, with :func:`header` first."""
     lines = io.StringIO(source).readlines()  # split where tokenize splits: at "\n" only, not "\x0c" or "\u2028"
@@ -169,7 +195,7 @@ def rewrite(source: str, path: str) -> str:
     dotted = sorted(
         ((key.split("."), value) for key, value in RENAMES.items() if "." in key), key=lambda item: -len(item[0])
     )
-    edits: list[tuple[int, int, str]] = []  # (start, end, replacement) in the order of the source
+    edits: list[tuple[int, int, str]] = []  # (start, end, replacement), applied in the order of the source
     index = 0
     while index < len(tokens):
         token = tokens[index]
@@ -184,6 +210,13 @@ def rewrite(source: str, path: str) -> str:
             index += 1
             continue
         name, line = token.string, token.start[0]
+        after_dot = index > 0 and tokens[index - 1].string == "."
+        if name == UNWRAPPED and not after_dot and index + 1 < len(tokens) and tokens[index + 1].string == "[":
+            close = _closing(tokens, index + 1)
+            edits.append((offset(token.start), offset(tokens[index + 1].end), ""))
+            edits.append((offset(tokens[close].start), offset(tokens[close].end), ""))
+            index += 2
+            continue
         if name in ("async", "await"):
             following = tokens[index + 1]
             if name == "async" and following.string not in _DROPPED_BEFORE:
@@ -208,7 +241,7 @@ def rewrite(source: str, path: str) -> str:
             index += 1
     pieces: list[str] = []
     done = 0
-    for start, end, replacement in edits:
+    for start, end, replacement in sorted(edits):
         pieces.extend((source[done:start], replacement))
         done = end
     pieces.append(source[done:])
@@ -233,8 +266,8 @@ def _ruff(arguments: list[str], text: str, path: Path) -> str:
 
 def ruff_format(text: str, path: Path) -> bytes:
     """``text`` as the repository's ruff writes it, for a file at ``path``: the imports sorted again (a renamed module
-    or name may sort elsewhere), then ``ruff format``."""
-    text = _ruff(["check", "--select", "I", "--fix", "--quiet"], text, path)
+    or name may sort elsewhere) and those left unused removed (``Awaitable`` once unwrapped), then ``ruff format``."""
+    text = _ruff(["check", "--select", "I,F401", "--fix", "--quiet"], text, path)
     return _ruff(["format"], text, path).encode("utf-8")
 
 

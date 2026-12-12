@@ -7,7 +7,7 @@ import inspect
 from pathlib import Path
 
 import pytest
-from codegen.unasync import OUT, ROOT, SOURCE, UnasyncError, generate, header, rewrite
+from codegen.unasync import OUT, ROOT, SOURCE, UnasyncError, generate, header, rewrite, ruff_format
 
 import tgforge._io.aio
 import tgforge._io.sync
@@ -44,6 +44,15 @@ def body(source: str) -> str:
         ("x = tgforge . _async\n", "x = tgforge._sync\n"),
         ("x = self.AsyncBot\n", "x = self.Bot\n"),
         ("AsyncBotX = AsyncBot_\n", "AsyncBotX = AsyncBot_\n"),
+        ("await self._client.aclose()\n", "self._client.close()\n"),
+        ("c: httpx.AsyncClient\n", "c: httpx.Client\n"),
+        ("async for b in r.aiter_bytes(8):\n    await r.aread()\n", "for b in r.iter_bytes(8):\n    r.read()\n"),
+        # an Awaitable[X] (an async def callback's result) becomes X, its brackets matched
+        ("f: Callable[[int], Awaitable[object]]\n", "f: Callable[[int], object]\n"),
+        ("f: Callable[[], Awaitable[dict[str, AsyncBot]]]\n", "f: Callable[[], dict[str, Bot]]\n"),
+        ("f: Awaitable[\n    int\n]\n", "f: \n    int\n\n"),
+        ("x = Awaitable\n", "x = Awaitable\n"),  # not subscripted: left
+        ("f: abc.Awaitable[int]\n", "f: abc.Awaitable[int]\n"),  # dotted: left
     ],
 )
 def test_the_rules(source: str, expected: str) -> None:
@@ -81,6 +90,17 @@ def test_an_async_name_left_fails_naming_file_and_line(source: str, line: int) -
 def test_async_before_anything_else_fails() -> None:
     with pytest.raises(UnasyncError, match=r"^src/tgforge/_async/m\.py:1: `async` before 'x'"):
         rewrite("async x\n", "src/tgforge/_async/m.py")
+
+
+def test_imports_left_unused_by_the_rewrite_are_removed(tmp_path: Path) -> None:
+    source = (
+        "from collections.abc import Awaitable, Callable\n\n\n"
+        "async def run(f: Callable[[], Awaitable[int]]) -> int:\n    return await f()\n"
+    )
+    text = ruff_format(rewrite(source, "src/tgforge/_async/x.py"), tmp_path / "x.py").decode()
+    assert "from collections.abc import Callable\n" in text
+    assert "Awaitable" not in text
+    assert "def run(f: Callable[[], int]) -> int:\n    return f()\n" in text
 
 
 def test_the_header_names_the_source_and_says_it_is_derived() -> None:

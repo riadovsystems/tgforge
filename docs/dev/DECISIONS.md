@@ -6692,6 +6692,8 @@ no test changed in what it asserts.
 
 Amended by DEC-178: the rewriter's rules, its table and the first `_io` primitives, from the state layer.
 
+Amended by DEC-180: the request core from one source, the rewriter's `Awaitable[X]` rule and unused-import removal.
+
 ## DEC-163. Docs size: a short README, the reference on site pages, `llms.txt` a table of contents of per-topic files — `active`
 
 Maintainer decision (2026-12-11), from the external audit ("the README at 940 lines has become a reference; no install
@@ -7388,3 +7390,44 @@ public setter on the storages (one more public name for what only the bot needs)
 in each storage's `set()` (four copies, and a custom storage would have to do it too); a default of the value itself in
 the signature (the storage could not tell "not given" from "given the default", which State limits, 2 needs);
 measuring the size of the data before encoding (the encoded bytes are what the storage keeps).
+
+## DEC-180. The request core from one source: `AsyncBotBase` / `BotBase`, the waits in `_io`, `Awaitable[X]` → `X` — `active`
+
+Sync/async, 4 (DEC-162). What the request core settled.
+
+**The module.** `tgforge._async.bot` holds `AsyncBotBase(BotCore, AsyncDispatcher, AsyncMethods)` once, generated
+into `tgforge._sync.bot` as `BotBase(BotCore, SyncDispatcher, Methods)`: the context manager, `close_client`,
+`_call` (the request built once, uploads read, the rate limiter's wait, the flood waits), `_call_split`, `_send` (the
+connect retries), `call`, `broadcast`, `deep_link`, `download` and its flood retry. `tgforge.bot` keeps per flavour
+what differs in signature or text: the class docstrings, the constructors (the `httpx` client and transport classes,
+the storage adapters, the DEC-179 check-then-apply around `super().__init__`) and `state` (the handle class), and
+assembles `Bot(BotBase, Handlers)` / `AsyncBot(AsyncBotBase, AsyncHandlers)`; the MRO is the old one with the base in
+front (`BotCore`, the dispatcher, the methods, the handlers). The base inherits the dispatcher so the request code
+type-checks without stubs of `_bot_me` / `_wait_background` / `_check_kind`. `__enter__` / `__aenter__` return
+`Self`. The docstrings are `Bot`'s, which the docs show, each ending with what differs on `AsyncBot` (awaited, an
+`async def` `send`, file writes in a worker thread); `AsyncBot`'s shorter "as `Bot.download`, awaited" texts are gone.
+The public signatures are unchanged on both bots (DEC-031's test, the rendered reference).
+
+**The primitives** (`_io` pair) grow by three: `sleep(seconds)` (`asyncio.sleep` / `time.sleep`), `run_blocking
+(function, *args, **kwargs)` (`asyncio.to_thread` / a direct call: the upload read of DEC-160 and the `.part` file
+writes) and `function_result(value, what)` (the result of the user's `send`: awaited / `sync_result`'s check that a
+plain function did not return an awaitable). The runtime calls them as `primitives.<name>` (`import tgforge._io.aio
+as primitives`), looked up at call time, so a test replaces `tgforge._io.sync.sleep` / `tgforge._io.aio.sleep` for
+every retry, flood and pacing pause (they replace `tgforge.bot._sleep` / `_async_sleep`). The limiter's clock is one
+module attribute for both, `tgforge._core.limiter.monotonic` (it replaces `tgforge.bot._monotonic`); it does not
+differ between the flavours, so it is not in the pair. On `Bot` the generated code keeps a branch `AsyncBot` needs
+(`in_memory()` before reading uploads, an `io.BytesIO` written directly): each does on `Bot` what it did before.
+`PartFile` (the `.part` file of DEC-111, blocking calls both flavours make) moved to `tgforge._io.files`, which is
+not a pair: written once.
+
+**The rewriter** grows by two rules. A subscripted bare `Awaitable[X]` becomes `X` (its brackets matched; not after a
+dot, not unsubscripted), so `send: Callable[[_ChatIdT], Awaitable[object]]` is `Callable[[_ChatIdT], object]` on
+`Bot`, as before. The import step is `ruff check --select I,F401 --fix`, so an import the rewrite left unused (the
+unwrapped `Awaitable`) is removed instead of failing the CI `ruff check`. The table gains `AsyncBotBase` → `BotBase`,
+`AsyncMethods` → `Methods`, and httpx's async names `AsyncClient` → `Client`, `aclose` → `close`, `aread` → `read`,
+`aiter_bytes` → `iter_bytes`.
+
+**Rejected.** Keeping `broadcast` / `download` per flavour as thin wrappers for their docstrings and annotations (two
+copies of every signature again); a type alias of the `_io` pair for the callback's result (the rendered `Bot`
+signature would show the alias, not `object`); keeping the patch points in `tgforge.bot` (the generated module would
+import `tgforge.bot`, which imports it); the clock in the `_io` pair (the same function twice, patched twice).

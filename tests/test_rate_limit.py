@@ -1,7 +1,7 @@
 """The opt-in rate limiter (``rate_limit=True``, DEC-085, DEC-101) on ``Bot`` and ``AsyncBot``.
 
-A fake clock replaces ``tgforge.bot._monotonic`` and the pauses are patched: the sequential tests advance the clock by
-each pause, the concurrent ones keep it still and check the moments the limiter booked. Nothing really waits.
+A fake clock replaces ``tgforge._core.limiter.monotonic`` and the pauses are patched: the sequential tests advance the
+clock by each pause, the concurrent ones keep it still and check the moments the limiter booked. Nothing really waits.
 """
 
 from __future__ import annotations
@@ -24,7 +24,8 @@ from codegen.spec import decode
 from conftest import RESPONSES, TOKEN, Flavor
 
 import tgforge._core.limiter as limiter_module
-import tgforge.bot as bot_module
+import tgforge._io.aio
+import tgforge._io.sync
 from tgforge._core.limiter import RateLimiter
 from tgforge._generated.methods import RATE_LIMITED_METHODS
 from tgforge.bot import AsyncBot, Bot
@@ -46,7 +47,7 @@ class Clock:
 @pytest.fixture
 def clock(monkeypatch: pytest.MonkeyPatch) -> Clock:
     fake = Clock()
-    monkeypatch.setattr(bot_module, "_monotonic", fake)
+    monkeypatch.setattr(limiter_module, "monotonic", fake)
     return fake
 
 
@@ -62,8 +63,8 @@ def waits(monkeypatch: pytest.MonkeyPatch, clock: Clock) -> list[float]:
     async def async_sleep(delay: float) -> None:
         sleep(delay)
 
-    monkeypatch.setattr(bot_module, "_sleep", sleep)
-    monkeypatch.setattr(bot_module, "_async_sleep", async_sleep)
+    monkeypatch.setattr(tgforge._io.sync, "sleep", sleep)
+    monkeypatch.setattr(tgforge._io.aio, "sleep", async_sleep)
     return delays
 
 
@@ -220,7 +221,7 @@ CHATS = [1, 2, 3, -100, -200, "@channel"] * 12 + list(range(10, 90))
 
 
 def test_threads_never_exceed_the_limits(monkeypatch: pytest.MonkeyPatch, clock: Clock) -> None:
-    monkeypatch.setattr(bot_module, "_sleep", _booked.set)
+    monkeypatch.setattr(tgforge._io.sync, "sleep", _booked.set)
     recorder = Booked(clock)
     start = threading.Barrier(len(CHATS))
     errors: list[BaseException] = []
@@ -249,7 +250,7 @@ def test_tasks_never_exceed_the_limits(monkeypatch: pytest.MonkeyPatch, clock: C
         _booked.set(delay)
         await asyncio.sleep(0)  # let the other tasks book meanwhile
 
-    monkeypatch.setattr(bot_module, "_async_sleep", sleep)
+    monkeypatch.setattr(tgforge._io.aio, "sleep", sleep)
     recorder = Booked(clock)
 
     async def main() -> None:

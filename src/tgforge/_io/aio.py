@@ -7,8 +7,12 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Awaitable, Callable
+from typing import ParamSpec, TypeVar
 
-__all__ = ["Lock", "Mutex", "wait_in_property"]
+__all__ = ["Lock", "Mutex", "function_result", "run_blocking", "sleep", "wait_in_property"]
+
+_P = ParamSpec("_P")
+_T = TypeVar("_T")
 
 
 class Lock:
@@ -43,3 +47,20 @@ class Mutex:
 def wait_in_property(wait: Callable[[], Awaitable[object]]) -> None:
     """``wait()`` where a property needs it: a property cannot await, so on ``AsyncBot`` the caller awaited ``wait``
     before handing the object out (DEC-078), and nothing is done here."""
+
+
+async def sleep(seconds: float) -> None:
+    """Pause the task for ``seconds`` (``asyncio.sleep``; other tasks run meanwhile). The runtime looks it up at call
+    time, so tests replace it."""
+    await asyncio.sleep(seconds)
+
+
+async def run_blocking(function: Callable[_P, _T], *args: _P.args, **kwargs: _P.kwargs) -> _T:
+    """``function(*args, **kwargs)``, a blocking call (a disk read or write), in a worker thread
+    (``asyncio.to_thread``), so the event loop is not blocked."""
+    return await asyncio.to_thread(function, *args, **kwargs)
+
+
+async def function_result(value: Awaitable[_T], what: str) -> _T:
+    """The result of a call of the user's function named by ``what``: an ``async def``'s, awaited."""
+    return await value
