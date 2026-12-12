@@ -7225,6 +7225,8 @@ reference), with the translations.
 
 ## DEC-177. `llms.txt` a table of contents of per-topic files: what goes where, how the site serves them — `active`
 
+→ The errors tables of the guide and of `handling-updates.md` list the hand-named errors only: DEC-188.
+
 Stage 11 item "Docs size, 2 — `llms.txt` a table of contents of per-topic files". Implements DEC-163; amends DEC-118 /
 DEC-134 (the shape of `llms.txt` and `llms-full.txt`), DEC-175 (their lists until this item) and DEC-006 (a new field).
 
@@ -7691,6 +7693,7 @@ pair's different bodies).
 
 → Every entry without a hint is listed in `spec/error_hints_pending.txt`, any other fails generation: DEC-186.
 → An error whose text wraps another's ("Can't parse entities: …") and the classes nested under it: DEC-187.
+→ The docs table lists the hand-named errors only, the classes from the catalogue in the errors reference: DEC-188.
 
 Stage 11 item "Error catalogue: named classes". Extends DEC-020 / DEC-127 (the hierarchy, the lookup and the 46
 hand-named classes unchanged) and DEC-157 (the catalogue it reads).
@@ -7868,3 +7871,32 @@ hint changed on the site with it, `send_<media>` of `MessageIsTooLong`, which wa
 `CantParseEntities` with no class (the maintainer wants a hint for every error); a separate `WRAPPERS` table in
 `errors.py` and a two-step lookup (the one ordered table and the substring test kept, with `…` as the one addition);
 nested rows without the unwrapped one (the texts sent bare too, as the custom emoji one, would lose their class).
+
+## DEC-188. The errors table of the docs: the hand-named errors only, a line pointing to the errors reference — `active`
+
+Stage 11 item "Errors table: hand-named errors only". Amends DEC-185 / DEC-187 ("The docs table"); keeps DEC-177's
+cap.
+
+**The case.** The `errors` block (`codegen/docs.py`) filled the `## Errors` tables of the guide
+(`src/tgforge/AGENTS.md`) and of `docs/pages/handling-updates.md` with a row per named class: 126 rows, about 35.8 KB,
+after batch 1b. With 856 catalogue entries still to be hinted, the guide's `## Errors` section would pass DEC-177's
+48 KB a `##` section during batch 1c and fail `python -m codegen`; and a table of a thousand rows is no guide.
+
+**The table.** The rows are the named errors by hand only: the items of `errors:` in `spec/overrides.yaml` without
+`entry` (DEC-185; 38 at 10.5), read by the block, in `errors.py`'s order as before. After the table, one generated
+line: "The other N named errors, from Telegram's error catalogue, are in the errors reference, each with what to do",
+N the classes from the catalogue (88 after batch 1b; no line while there are none), the link the site URL of
+`reference/errors.md` (`https://tgforge.riadov.app/reference/errors/`): the site makes it relative (DEC-137), a
+translation embeds the same block and gets it from the site root (DEC-142), and the raw `llms/` files keep the
+absolute URL, which works for an agent; `llms.txt` names the `llms/reference-errors*.md` file of each class, and that
+group splits in order like any other (DEC-177). The generated errors reference is unchanged: every named class, nested
+ones included, has its entry there with its hint. The guide and the page lose their size problem for good: the section
+no longer grows with the hints (`tests/test_error_hints.py` gives every pending entry a class and a long hint and checks
+it stays under the cap), and `handling-updates.md`, back under 48 KB, is one `llms/` file again.
+
+**No CHANGELOG line.** The released guide (10.5.0) listed the same hand-named errors; the catalogue classes and their
+rows came after it, and the batch lines of `## Unreleased` name the new classes.
+
+**Rejected.** Raising the cap or splitting a `##` section (DEC-177 makes a section over it an error on purpose); a
+table per area in the guide (the same growth, spread over sections); the most common catalogue errors in the table too
+(a choice to maintain by hand, and the reference already holds every class with its hint).

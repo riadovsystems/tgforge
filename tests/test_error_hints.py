@@ -365,8 +365,48 @@ def test_the_docs_table_shows_a_hint_as_written() -> None:
         'close &lt;b&gt; &amp; "\\\\", not \\*x\\* or [x]\\(y) \\| \\`z\\`'
     )
     table = (ROOT / "docs" / "pages" / "handling-updates.md").read_text(encoding="utf-8")
-    assert "use only b, strong, i, em, u, ins, s, strike, del, span" in table
-    assert 'escape other "&lt;" as &amp;lt;.' in table
+    assert "send_&lt;media&gt; with a caption" in table  # MessageIsTooLong, a hand-named error
+    # The hints of the catalogue are in the errors reference (DEC-188), made safe by its own rendering.
+    reference = (ROOT / "docs" / "site" / "reference" / "errors.md").read_text(encoding="utf-8")
+    assert "use only b, strong, i, em, u, ins, s, strike, del, span" in reference
+    assert 'escape other "&lt;" as &amp;lt;.' in reference
+
+
+def test_the_docs_errors_section_stays_under_the_cap_with_every_entry_hinted(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The errors table lists the hand-named errors only, one line pointing to the reference for the others, so the
+    `## Errors` section stays under DEC-177's cap however many entries get a hint (DEC-188): every pending entry is
+    given a class and a long hint here, as the hint batches will."""
+    from codegen.docs import DOCUMENTS, fill
+    from codegen.llms import CAP, _cut, _size  # pyright: ignore[reportPrivateUsage]
+
+    import tgforge._generated.errors as generated
+
+    pending = [
+        line.split(" ", 1)
+        for line in (ROOT / "spec" / "error_hints_pending.txt").read_text(encoding="utf-8").splitlines()
+        if line and not line.startswith("#")
+    ]
+    assert pending
+    rows = list(generated.NAMED_ERRORS)
+    for number, (code, pattern) in enumerate(pending):
+        name = f"SimulatedError{number}"
+        cls = type(name, (generated.ERROR_CLASSES[int(code)],), {"hint": "Simulated hint, as long as a real one. " * 4})
+        monkeypatch.setattr(generated, name, cls, raising=False)
+        rows.append((int(code), pattern, cls))
+    monkeypatch.setattr(generated, "NAMED_ERRORS", tuple(rows))
+
+    hand = sorted(error.name for error in OVERRIDES.errors if not error.entry)
+    others = len(CATALOGUE_HINTS) + len(pending)
+    for document in ("src/tgforge/AGENTS.md", "docs/pages/handling-updates.md"):
+        assert document in DOCUMENTS
+        text = fill((ROOT / document).read_text(encoding="utf-8"), document)
+        assert "SimulatedError" not in text
+        assert not any(f"| `{name}` |" in text for name in CATALOGUE_HINTS)
+        assert sorted(re.findall(r"^\| `(\w+)` \| `\w+` \(\d+\) \|", text, flags=re.MULTILINE)) == hand
+        assert f"The other {others} named errors" in text
+        assert "(https://tgforge.riadov.app/reference/errors/)" in text
+        section = next(piece for piece in _cut(text) if "<!-- generated: errors -->" in piece)
+        assert _size(section) <= CAP
 
 
 def test_hints_are_unique_and_specific() -> None:

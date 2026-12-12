@@ -1659,7 +1659,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     subject): none over about 60 hints. The entries of a batch are the catalogue entries of its area (the `area` field)
     on its subjects.
   - [x] Error hints, batch 1b — messages: editing, deleting, forwarding and copying, as batch 1a. Verified the same way.
-  - [ ] Errors table: hand-named errors only (tgforge) — the `## Errors` table of the guide (`src/tgforge/AGENTS.md`)
+  - [x] Errors table: hand-named errors only (tgforge) — the `## Errors` table of the guide (`src/tgforge/AGENTS.md`)
     and of `docs/pages/handling-updates.md` (the `errors` block of `codegen/docs.py`) is about 35.8 KB with 126 rows
     after batch 1b, and DEC-177's cap of 48 KB a `##` section would fail `python -m codegen` during batch 1c: the
     tables list only the 38 hand-named errors (no `entry`), and one line after them points to the generated errors

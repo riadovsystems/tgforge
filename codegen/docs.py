@@ -10,7 +10,8 @@ The name says what goes in (:data:`BLOCKS`). An unknown name, a marker left open
 one or a marker inside a block fails the command, naming the file and line. The step runs in a fresh process after the
 generator (``python -m codegen`` does that), so it reads the regenerated package: the options of ``Bot(...)`` from the
 signature and the ``Args:`` section of its docstring, the filters from ``KIND_FILTERS`` and the decorators'
-docstrings, the named error classes from ``tgforge.errors`` (one row each), the shortcuts from ``spec/overrides.yaml``.
+docstrings, the named errors by hand from ``tgforge.errors`` (one row each; one line points to the errors reference for
+the classes from the catalogue), the shortcuts from ``spec/overrides.yaml``.
 
 A new derived list is one entry in :data:`BLOCKS`; a new document with blocks is one entry in :data:`DOCUMENTS`.
 """
@@ -238,21 +239,45 @@ def _render_filter_kinds() -> str:
     return _table(("Decorators", "Filters"), rows)
 
 
+def _hand_named() -> frozenset[str]:
+    """The names of the named errors by hand: the items of ``errors:`` in ``spec/overrides.yaml`` without ``entry``
+    (DEC-185)."""
+    try:
+        errors = load_overrides(ROOT / "spec" / "overrides.yaml").errors
+    except (OSError, OverridesError) as error:
+        raise DocsError(str(error)) from error
+    return frozenset(error.name for error in errors if not error.entry)
+
+
 def _render_errors() -> str:
-    """One row per named error class of ``errors.py``, in the module's order, its patterns joined by "or"."""
+    """One row per named error by hand, in ``errors.py``'s order, its patterns joined by "or"; then a line pointing to
+    the errors reference for the classes from the catalogue, which would outgrow DEC-177's cap here (DEC-188)."""
+    from tgforge.__main__ import _site_link
     from tgforge._generated import errors
 
+    hand = _hand_named()
     patterns: dict[type, list[str]] = {}
     codes: dict[type, int] = {}
     for code, pattern, cls in errors.NAMED_ERRORS:
         patterns.setdefault(cls, []).append(pattern)
         codes[cls] = code
     rows = []
+    others = 0
     for cls in (value for value in vars(errors).values() if isinstance(value, type) and value in patterns):
+        if cls.__name__ not in hand:
+            others += 1
+            continue
         says = " or ".join(f"“{_plain(pattern)}”" for pattern in patterns[cls])
         base = f"`{cls.__mro__[1].__name__}` ({codes[cls]})"
         rows.append((f"`{cls.__name__}`", base, says, _plain(getattr(cls, "hint", ""))))
-    return _table(("Error", "Base", "Telegram says", "What to do"), rows)
+    table = _table(("Error", "Base", "Telegram says", "What to do"), rows)
+    if not others:
+        return table
+    pointer = (
+        f"The other {others} named errors, from Telegram's error catalogue, are in the "
+        f"[errors reference]({_site_link('reference/errors.md')}), each with what to do."
+    )
+    return f"{table}\n\n{_wrap(pointer, '')}"
 
 
 def _render_shortcuts() -> str:

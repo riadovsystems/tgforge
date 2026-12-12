@@ -30,7 +30,6 @@ The pages of the site: the README and the topic pages.
 - [README](https://tgforge.riadov.app/llms/readme.md): the front page: what tgforge is, install, a complete bot in ten lines, what is in it and the links
 - [Calling the API](https://tgforge.riadov.app/llms/calling-the-api.md): calling Bot API methods on `Bot` / `AsyncBot`: parameters, files, results, `bot.call` for a method tgforge does not know yet
 - [Handling updates](https://tgforge.riadov.app/llms/handling-updates.md): handlers and their filters, routers, middleware, errors, the context, state and storages, long polling, `AsyncBot` and the webhook
-- [Handling updates (2)](https://tgforge.riadov.app/llms/handling-updates-2.md): handlers and their filters, routers, middleware, errors, the context, state and storages, long polling, `AsyncBot` and the webhook
 - [Conveniences](https://tgforge.riadov.app/llms/conveniences.md): the bot options, switching conveniences off, HTML, long texts, keyboards and pagination, callback queries, downloads, background work, albums, deep links, broadcasts, throttling
 - [Testing](https://tgforge.riadov.app/llms/testing.md): testing a bot with `MockBot` / `AsyncMockBot` and pytest
 - [For AI agents](https://tgforge.riadov.app/llms/for-ai-agents.md): what an AI agent has offline: the guide, `python -m tgforge doc`, these files, the examples
