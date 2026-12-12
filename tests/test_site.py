@@ -1802,7 +1802,7 @@ def _copy_for_the_command(destination: Path) -> Path:
         PAGES_DIR,
     ):
         shutil.copytree(ROOT / directory, destination / directory, ignore=ignore)
-    for name in ("README.md", "llms.txt", "llms-full.txt", "mkdocs.yml"):
+    for name in ("README.md", "llms.txt", "llms-full.txt", "mkdocs.yml", "pyproject.toml"):
         shutil.copyfile(ROOT / name, destination / name)
     return destination
 

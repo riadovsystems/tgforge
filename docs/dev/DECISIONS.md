@@ -6686,6 +6686,8 @@ module as its proof, then the runtime module by module from the leaves up (state
 and workers, the servers), then the split's last pieces and the docs. Each item leaves the suite green on both bots with
 no test changed in what it asserts.
 
+Amended by DEC-178: the rewriter's rules, its table and the first `_io` primitives, from the state layer.
+
 ## DEC-163. Docs size: a short README, the reference on site pages, `llms.txt` a table of contents of per-topic files — `active`
 
 Maintainer decision (2026-12-11), from the external audit ("the README at 940 lines has become a reference; no install
@@ -7243,3 +7245,56 @@ served as they are at `/llms/<topic>.md`, outside the sitemap and the search. Th
 each guide or page file (the hand-written text would no longer appear in `llms-full.txt` as written); the reference's
 `###` entries under a `# Reference` heading (each file stands alone, so its title is its `#`); a part number on the
 first part of a split group (its link would change as the group grows).
+
+## DEC-178. The rewriter and its first module: the state layer from one source, three `_io` primitives — `active`
+
+Sync/async, 3 (DEC-162). What the first module, the state layer, settled.
+
+**The rewriter** (`codegen/unasync.py`, `python -m codegen.unasync`, the step after `codegen.generator` and before the
+docs steps). Every `.py` file under `src/tgforge/_async/` becomes the file of the same name under `src/tgforge/_sync/`;
+a `.py` file there that the step did not write is removed. On the tokens of `tokenize`, edited by offset into the
+source text, so everything else stays byte for byte: `async` is dropped before `def` / `with` / `for` (comprehensions
+included) and anywhere else is an error; every `await` is dropped; with each, the spaces after it up to the next token
+(a line break inside brackets stays). A name of `RENAMES` is renamed wherever it is a name token, an attribute included
+(`self.AsyncBot`), never inside a longer name; a dotted key (`tgforge._io.aio`, `tgforge._async`) where its parts
+follow one another, also as the start of a longer dotted name. Strings, f-strings and comments are never changed: a
+docstring is copied as written, so the runtime's docstrings are written for both bots (`bot.state(...)`, "on `AsyncBot`
+…"). An `asyncio` name left, or the last part of a dotted key on its own (`aio`, `_async`: `from tgforge._io import
+aio` would bring the async primitives into the sync code), fails the step naming the file and the line. The output
+starts with ``# Generated from src/tgforge/_async/<file> by `python -m codegen` (codegen.unasync). Do not edit by
+hand.``, then its imports are sorted again (`ruff check --select I --fix`: a renamed name sorts elsewhere,
+`async_direct_storage` → `sync_direct_storage`, and the CI `ruff check` would fail) and it is formatted by `ruff
+format`, both with the repository's `pyproject.toml` (`--config`, so a copy of the repository in a test gives the
+same bytes); ruff is pinned `==0.17.6` in the dev group. The step imports no part of the package, so a broken
+`_sync/` does not stop its regeneration. `__all__` of an `_async/` module is empty (a string is not renamed); the
+public names are exported by the hand-written modules that import them (`tgforge.state._handle`).
+
+**The table** starts with DEC-162's entries plus the state layer's: `AsyncStorage` → `Storage`, `AsyncStateHandle` →
+`StateHandle`, `AsyncSession` → `SyncSession`, `AsyncKeyLocks` → `SyncKeyLocks`, `async_direct_storage` →
+`sync_direct_storage`, and `AsyncIterable` → `Iterable`. A pair of plain functions with a renamed name is how two
+flavours differ in what is not I/O (`async_direct_storage` gives the sync storage an `AsyncBot` session may read in a
+property, or `None`; `sync_direct_storage` gives `Bot`'s own storage), written next to each other in the sans-IO
+module (`tgforge.state._session`).
+
+**The primitives** (`tgforge._io.aio` / `tgforge._io.sync`, the same names and signatures, checked by
+`tests/test_unasync.py`): `Lock` (held across waits: over `asyncio.Lock` / `threading.Lock`, `acquire()` returning
+`True`); `Mutex` (a short-held guard of state shared between threads, entered with `with`: nothing on `AsyncBot`, whose
+code runs in the event loop's one thread, a `threading.Lock` on `Bot`; the per-key lock table and the session's guard
+use it, so the async source carries the sync code's thread safety at no cost); `wait_in_property(wait)` (a property
+cannot await: on `AsyncBot` the caller awaited `wait` before handing the object out, DEC-078, so it does nothing; on
+`Bot` it calls `wait()`). The last one keeps DEC-076 / DEC-078 as they were: a `Bot` session takes its key's lock in
+the first `context.state` read, an `AsyncBot` session has `lock()` / `load()` awaited by the dispatcher first; the
+generated `SyncSession` has `lock()` / `load()` too, `load()` doing nothing (its storage is always read in place).
+
+**The state layer.** `tgforge._async.state` holds `AsyncKeyLocks`, `AsyncStateHandle` and `AsyncSession` once;
+`tgforge.state._session` keeps the sans-IO part (the base `Session`, `check_state`, `check_data`, `is_empty`,
+`DirectStorage`, the two `*_direct_storage`); `tgforge.state._handle` exports both handles and adapts `storage=`;
+`tgforge.state._lock` is gone (its classes are in `_async.state` / `_sync.state`). `tgforge.state` re-exports handles
+defined in `_async` / `_sync`, which import modules of `tgforge.state`: `tgforge._async/__init__.py` imports
+`tgforge.state` first, so either side may be imported first. Behaviour is unchanged; the state tests on both bots are
+unchanged but for the import of the lock classes. The handles' docstrings became one text for both bots.
+
+**Rejected.** A flag in `_io` telling the flavour (code that branches on it is two copies again); taking the lock
+eagerly on `Bot` too, so one `_get` fits both (it would change DEC-078's behaviour on `Bot`); renaming inside strings
+(a docstring naming a class would change silently, and `__all__` would need it while nothing else does); `ruff format`
+alone (the import order after a rename fails `ruff check`).

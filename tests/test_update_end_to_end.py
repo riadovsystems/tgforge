@@ -59,7 +59,7 @@ def _copy_repository(destination: Path) -> Path:
     ignore = shutil.ignore_patterns("__pycache__", "*.egg-info")
     for directory in ("codegen", "spec", "src", "examples", "docs/i18n", "docs/pages", SITE_DIR):
         shutil.copytree(ROOT / directory, destination / directory, ignore=ignore)
-    for name in (*DOCUMENTS, *OUTPUTS, "CHANGELOG.md", "tests/fixtures/bot_api.html"):
+    for name in (*DOCUMENTS, *OUTPUTS, "CHANGELOG.md", "pyproject.toml", "tests/fixtures/bot_api.html"):
         (destination / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / name, destination / name)
     return destination

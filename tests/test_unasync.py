@@ -1,0 +1,143 @@
+"""The sync runtime generated from the async one (DEC-162, DEC-178): the rewriter's rules, the ``_io`` pair and the
+committed ``src/tgforge/_sync/`` matching a fresh generation."""
+
+from __future__ import annotations
+
+import inspect
+from pathlib import Path
+
+import pytest
+from codegen.unasync import OUT, ROOT, SOURCE, UnasyncError, generate, header, rewrite
+
+import tgforge._io.aio
+import tgforge._io.sync
+
+
+def body(source: str) -> str:
+    """The rewrite of ``source`` without its header line."""
+    text = rewrite(source, "src/tgforge/_async/x.py")
+    assert text.startswith(header("src/tgforge/_async/x.py"))
+    return text[len(header("src/tgforge/_async/x.py")) :]
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("async def f():\n    pass\n", "def f():\n    pass\n"),
+        ("async def f():\n    async with a as b:\n        pass\n", "def f():\n    with a as b:\n        pass\n"),
+        ("async def f():\n    async for x in y:\n        pass\n", "def f():\n    for x in y:\n        pass\n"),
+        ("x = await f(await g())\n", "x = f(g())\n"),
+        ("x = [await f(y) async for y in z]\n", "x = [f(y) for y in z]\n"),
+        ("x = {k: await v for k, v in z}\n", "x = {k: v for k, v in z}\n"),
+        ("x = (\n    await\n    f()\n)\n", "x = (\n    \n    f()\n)\n"),  # only the spaces after it go
+        ("class A(AsyncBot, AsyncDispatcher):\n    pass\n", "class A(Bot, SyncDispatcher):\n    pass\n"),
+        ("async def __aenter__(self): ...\n", "def __enter__(self): ...\n"),
+        ("async def __aexit__(self, *a): ...\n", "def __exit__(self, *a): ...\n"),
+        ("def __aiter__(self): ...\n", "def __iter__(self): ...\n"),
+        ("async def __anext__(self): ...\n", "def __next__(self): ...\n"),
+        ("raise StopAsyncIteration\n", "raise StopIteration\n"),
+        ("x: AsyncIterator[int]\n", "x: Iterator[int]\n"),
+        ("s: AsyncStorage = AsyncMockBot()\n", "s: Storage = MockBot()\n"),
+        ("from tgforge._io.aio import Lock\n", "from tgforge._io.sync import Lock\n"),
+        ("from tgforge._async.state import AsyncSession\n", "from tgforge._sync.state import SyncSession\n"),
+        ("import tgforge._async.state\n", "import tgforge._sync.state\n"),
+        ("x = tgforge . _async\n", "x = tgforge._sync\n"),
+        ("x = self.AsyncBot\n", "x = self.Bot\n"),
+        ("AsyncBotX = AsyncBot_\n", "AsyncBotX = AsyncBot_\n"),
+    ],
+)
+def test_the_rules(source: str, expected: str) -> None:
+    assert body(source) == expected
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        'x = "await AsyncBot asyncio tgforge._async"\n',
+        "x = 1  # await AsyncBot, asyncio, async def\n",
+        'def f():\n    """async def __aenter__: await the AsyncStorage of asyncio."""\n',
+        "x = f'{y} AsyncBot await'\n",
+    ],
+)
+def test_strings_and_comments_are_untouched(source: str) -> None:
+    assert body(source) == source
+
+
+@pytest.mark.parametrize(
+    ("source", "line"),
+    [
+        ("import asyncio\n", 1),
+        ("x = 1\n\n\ny = asyncio.sleep(0)\n", 4),
+        ("from asyncio import Lock\n", 1),
+        ("from tgforge._io import aio\n", 1),
+        ("x = 1\nfrom tgforge import _async\n", 2),
+    ],
+)
+def test_an_async_name_left_fails_naming_file_and_line(source: str, line: int) -> None:
+    with pytest.raises(UnasyncError, match=rf"^src/tgforge/_async/m\.py:{line}: '(asyncio|aio|_async)' left"):
+        rewrite(source, "src/tgforge/_async/m.py")
+
+
+def test_async_before_anything_else_fails() -> None:
+    with pytest.raises(UnasyncError, match=r"^src/tgforge/_async/m\.py:1: `async` before 'x'"):
+        rewrite("async x\n", "src/tgforge/_async/m.py")
+
+
+def test_the_header_names_the_source_and_says_it_is_derived() -> None:
+    line = header("src/tgforge/_async/state.py")
+    assert line == (
+        "# Generated from src/tgforge/_async/state.py by `python -m codegen` (codegen.unasync). Do not edit by hand.\n"
+    )
+    assert len(line.rstrip("\n")) <= 120
+
+
+def generated(out: Path) -> dict[str, bytes]:
+    return {path.relative_to(out).as_posix(): path.read_bytes() for path in sorted(out.rglob("*.py"))}
+
+
+def test_the_committed_sync_runtime_is_regenerated_byte_for_byte(tmp_path: Path) -> None:
+    """A fresh generation equals ``src/tgforge/_sync/``; generating again gives the same bytes; a hand edit and a
+    stale file in the output are undone."""
+    out = tmp_path / "_sync"
+    generate(ROOT / SOURCE, out)
+    first = generated(out)
+    assert first == generated(ROOT / OUT)
+    assert set(first) == {path.relative_to(ROOT / SOURCE).as_posix() for path in (ROOT / SOURCE).rglob("*.py")}
+    (out / "state.py").write_bytes(first["state.py"].replace(b"class SyncKeyLocks", b"class Edited", 1))
+    (out / "stale.py").write_bytes(b"x = 1\n")
+    generate(ROOT / SOURCE, out)
+    assert generated(out) == first
+    for data in first.values():
+        assert data.startswith(b"# Generated from src/tgforge/_async/")
+        assert b"\r" not in data
+
+
+def _members(module: object) -> dict[str, object]:
+    return {name: getattr(module, name) for name in module.__all__}  # type: ignore[attr-defined]
+
+
+def _signature(obj: object) -> list[tuple[str, inspect._ParameterKind]]:  # pyright: ignore[reportPrivateUsage]
+    return [(p.name, p.kind) for p in inspect.signature(obj).parameters.values()]  # type: ignore[arg-type]
+
+
+def _methods(cls: type) -> dict[str, object]:
+    return {name: value for name, value in vars(cls).items() if callable(value) and name != "__init__"}
+
+
+def test_the_io_pair_exports_the_same_names_with_matching_signatures() -> None:
+    aio, sync = _members(tgforge._io.aio), _members(tgforge._io.sync)
+    assert sorted(aio) == sorted(sync)
+    for name, a in aio.items():
+        s = sync[name]
+        assert isinstance(a, type) == isinstance(s, type), name
+        if isinstance(a, type):
+            assert isinstance(s, type)
+            assert _signature(a) == _signature(s), name
+            assert sorted(_methods(a)) == sorted(_methods(s)), name
+            for method, function in _methods(a).items():
+                other = _methods(s)[method]
+                assert _signature(function) == _signature(other), f"{name}.{method}"
+                assert not inspect.iscoroutinefunction(other), f"{name}.{method}"
+        else:
+            assert _signature(a) == _signature(s), name
+            assert not inspect.iscoroutinefunction(s), name

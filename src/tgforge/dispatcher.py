@@ -32,7 +32,7 @@ the ``context.state`` of the handler that runs is that record. An update without
 and reads nothing.
 
 Updates of one state key that use state are not interleaved (DEC-072, DEC-078): the update holds an in-process lock of
-its key (``tgforge.state._lock``, made on demand and dropped when free) from its session's first read to the end of its
+its key (``tgforge._async.state``, made on demand and dropped when free) from its session's first read to the end of its
 dispatch, write-back and error handler included. On ``Bot`` the first read takes it; on ``AsyncBot`` it is awaited
 before a ``context`` or a ``state=`` check gets the session, since a property cannot wait. Updates of other keys, and
 those that use no state, are not held up. ``bot.state(...)`` never takes it: its writes go straight to the storage, and
@@ -141,6 +141,7 @@ from collections.abc import Awaitable, Callable, Coroutine, Sequence
 from concurrent.futures import Future
 from typing import TYPE_CHECKING, Any, ClassVar, Final, ParamSpec, TypeVar, cast
 
+from tgforge._async.state import AsyncKeyLocks, AsyncSession
 from tgforge._core import albums as albums_core
 from tgforge._core import context as context_core
 from tgforge._core.albums import AlbumParts, album_update, log_dropped
@@ -155,12 +156,11 @@ from tgforge._core.webhook import MAX_LINE, Endpoint, webhook_options
 from tgforge._generated.types import BotFullInfo, Message, Update
 from tgforge._generated.updates import update_kind_payload
 from tgforge._health_server import AsyncHealthServer, HealthServer
+from tgforge._sync.state import SyncKeyLocks, SyncSession
 from tgforge._webhook_server import HEAD_TIMEOUT, Connections, WebhookServer, serve_connection
 from tgforge.context import Context
 from tgforge.filters import Check, qualified_name
-from tgforge.state._lock import AsyncKeyLocks, SyncKeyLocks
 from tgforge.state._record import state_key
-from tgforge.state._session import AsyncSession, SyncSession
 
 if TYPE_CHECKING:
     import ssl

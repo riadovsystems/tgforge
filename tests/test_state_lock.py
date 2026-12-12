@@ -19,10 +19,11 @@ from conftest import BOT_ID, TOKEN, Flavor
 from test_polling import Script, batch, message, poll
 from test_workers import WAIT, Active, Meeting
 
+from tgforge._async.state import AsyncKeyLocks
+from tgforge._sync.state import SyncKeyLocks
 from tgforge.bot import AsyncBot, Bot
 from tgforge.context import Context
 from tgforge.state import MemoryStorage
-from tgforge.state._lock import AsyncKeyLocks, SyncKeyLocks
 
 TARAS = 384719265
 OLENA = 502231877

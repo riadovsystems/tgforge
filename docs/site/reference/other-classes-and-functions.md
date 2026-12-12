@@ -236,9 +236,13 @@ class AsyncStateHandle
 AsyncStateHandle(storage: AsyncStorage, key: str, /)
 ```
 
-The state and data of one key, returned by `AsyncBot.state(...)`: [`StateHandle`](#StateHandle) with awaited methods.
+The state and data of one key (a user in a chat), returned by `bot.state(...)`.
 
-The storage is called the way [`AsyncBot`](#AsyncBot) calls it: an [`AsyncStorage`](#AsyncStorage) directly, a sync storage in a worker thread unless it declares `nonblocking = True` ([`MemoryStorage`](#MemoryStorage)).
+Every method reads (and writes) the storage there and then; nothing is cached on the handle, so a second handle of the same key sees the values at once. A state is a `str` (a `StrEnum` member is stored as its value) or `None`; `""` is not a state, setting it clears the state. The data is a `dict` of what JSON can carry; anything else is a `TypeError` at write, and the stored values stay as they were.
+
+The handle takes no lock: a write through it races with the session of an update of the same key like a write from another process, and the session's record wins when the session saves afterwards.
+
+On [`AsyncBot`](#AsyncBot) the methods are awaited, and the storage is called the way [`AsyncBot`](#AsyncBot) always calls it: an [`AsyncStorage`](#AsyncStorage) directly, a sync storage in a worker thread unless it declares `nonblocking = True` ([`MemoryStorage`](#MemoryStorage)).
 
 ### `StateHandle` { #StateHandle }
 
@@ -249,11 +253,13 @@ class StateHandle
 StateHandle(storage: Storage, key: str, /)
 ```
 
-The state and data of one key (a user in a chat), returned by `Bot.state(...)`.
+The state and data of one key (a user in a chat), returned by `bot.state(...)`.
 
 Every method reads (and writes) the storage there and then; nothing is cached on the handle, so a second handle of the same key sees the values at once. A state is a `str` (a `StrEnum` member is stored as its value) or `None`; `""` is not a state, setting it clears the state. The data is a `dict` of what JSON can carry; anything else is a `TypeError` at write, and the stored values stay as they were.
 
 The handle takes no lock: a write through it races with the session of an update of the same key like a write from another process, and the session's record wins when the session saves afterwards.
+
+On [`AsyncBot`](#AsyncBot) the methods are awaited, and the storage is called the way [`AsyncBot`](#AsyncBot) always calls it: an [`AsyncStorage`](#AsyncStorage) directly, a sync storage in a worker thread unless it declares `nonblocking = True` ([`MemoryStorage`](#MemoryStorage)).
 
 ### `check_secret_token` { #check_secret_token }
 

@@ -130,7 +130,7 @@ SqliteStorage(
 
 ## `AsyncStateHandle`
 
-Class (tgforge.state). The state and data of one key, returned by `AsyncBot.state(...)`: `StateHandle` with awaited methods.
+Class (tgforge.state). The state and data of one key (a user in a chat), returned by `bot.state(...)`.
 
 ```python
 class AsyncStateHandle
@@ -139,7 +139,7 @@ AsyncStateHandle(storage: AsyncStorage, key: str, /)
 
 ## `StateHandle`
 
-Class (tgforge.state). The state and data of one key (a user in a chat), returned by `Bot.state(...)`.
+Class (tgforge.state). The state and data of one key (a user in a chat), returned by `bot.state(...)`.
 
 ```python
 class StateHandle

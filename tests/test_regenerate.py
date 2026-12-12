@@ -43,6 +43,7 @@ def _block(text: str, name: str) -> re.Match[str]:
 def _derived(root: Path) -> dict[str, bytes]:
     """Every file ``python -m codegen`` writes, by path relative to ``root``."""
     files = sorted((root / "src" / "tgforge" / "_generated").glob("*.py"))
+    files += sorted((root / "src" / "tgforge" / "_sync").rglob("*.py"))
     files += [root / name for name in (*DOCUMENTS, *OUTPUTS)]
     files += sorted((root / LLMS_DIR).glob("*"))
     files += sorted(path for path in (root / SITE_DIR).rglob("*") if path.is_file())
@@ -88,7 +89,7 @@ def _copy_repository(destination: Path) -> Path:
     site_inputs = [name for name in ("docs/i18n", "docs/pages") if (ROOT / name).is_dir()]
     for directory in ("codegen", "spec", "src", "examples", *site_inputs):
         shutil.copytree(ROOT / directory, destination / directory, ignore=ignore)
-    for name in DOCUMENTS:
+    for name in (*DOCUMENTS, "pyproject.toml"):  # pyproject.toml: the ruff settings of codegen.unasync (DEC-162)
         (destination / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / name, destination / name)
     return destination
@@ -109,6 +110,8 @@ def test_command_regenerates_every_derived_file_twice_identically(tmp_path: Path
     page.write_bytes(page.read_bytes().replace(_block(PAGE, "shortcuts")[0].encode(), STALE_BLOCK.encode()))
     (root / "src" / "tgforge" / "_generated" / "enums.py").write_text("# edited by hand\n", encoding="utf-8")
     (root / "src" / "tgforge" / "_generated" / "errors.py").unlink()
+    (root / "src" / "tgforge" / "_sync" / "state.py").write_text("# edited by hand\n", encoding="utf-8")
+    (root / "src" / "tgforge" / "_sync" / "stale.py").write_text("x = 1\n", encoding="utf-8")
     (root / "llms.txt").write_bytes(b"stale\n")
     (root / LLMS_DIR).mkdir()
     (root / LLMS_DIR / "renamed-since.md").write_bytes(b"# A topic renamed since\n")
@@ -134,7 +137,14 @@ def test_command_stops_at_a_failing_step(monkeypatch: pytest.MonkeyPatch, capsys
 
 
 def test_steps_generate_first_then_docs_then_llms_then_site() -> None:
-    assert [step[0] for step in command.STEPS] == ["codegen.generator", "codegen.docs", "codegen.llms", "codegen.site"]
+    # the sync runtime before the docs steps, which import the package (DEC-162)
+    assert [step[0] for step in command.STEPS] == [
+        "codegen.generator",
+        "codegen.unasync",
+        "codegen.docs",
+        "codegen.llms",
+        "codegen.site",
+    ]
 
 
 def test_docs_step_fails_on_an_unknown_block(

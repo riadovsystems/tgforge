@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 STEPS: tuple[tuple[str, ...], ...] = (
     ("codegen.generator", "--spec", "spec/bot_api.json", "--out", "src/tgforge/_generated"),
+    ("codegen.unasync", "--source", "src/tgforge/_async", "--out", "src/tgforge/_sync"),
     ("codegen.docs",),
     ("codegen.llms",),
     ("codegen.site",),

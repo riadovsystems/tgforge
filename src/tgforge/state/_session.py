@@ -1,5 +1,5 @@
 """The session behind ``context.state`` / ``context.data``: one record per update, saved once after it (DEC-070,
-DEC-076).
+DEC-076); its part that does no I/O, and the checks the handles share.
 
 The dispatcher makes a session together with the update's ``Context`` and saves it after the middleware chain and the
 handler returned; nothing is saved when they raise. A session that was never read is never saved, and a record that
@@ -10,19 +10,72 @@ dispatch, write-back included: on ``Bot`` taken by that read, on ``AsyncBot`` aw
 session is handed to a function (a property cannot await). The dispatcher calls :meth:`Session.release` at the end;
 from then on the session is finished and ``context.state`` / ``context.data`` raise ``RuntimeError`` (DEC-078): nothing
 would be saved, and a read would take a lock nobody releases.
+
+The sessions of the two bots (``SyncSession``, ``AsyncSession``), the handles and the per-key locks are written once in
+``tgforge._async.state`` and generated into ``tgforge._sync.state`` (DEC-162).
 """
 
 from __future__ import annotations
 
-import threading
-from typing import Any
+from typing import TYPE_CHECKING, Any, Protocol
 
-from tgforge.state._handle import DirectStorage, check_state, is_empty
-from tgforge.state._lock import AsyncKeyLocks, SyncKeyLocks
 from tgforge.state._record import Record, dump_record, load_record
-from tgforge.state._storage import AsyncStorage, Storage
+
+if TYPE_CHECKING:
+    from tgforge.state._storage import AsyncStorage, Storage
 
 __all__: list[str] = []
+
+
+def check_state(state: object) -> None:
+    if state is not None and not isinstance(state, str):
+        raise TypeError(f"a state must be a str (a StrEnum member works) or None, not {type(state).__name__}")
+
+
+def check_data(data: object) -> None:
+    if not isinstance(data, dict):
+        raise TypeError(f"state data must be a dict, not {type(data).__name__}")
+
+
+def is_empty(record: Record) -> bool:
+    """Whether ``record`` holds nothing: it is deleted instead of written, so it reads back the same."""
+    return not record.state and not record.data and record.step is None and not record.extra
+
+
+class DirectStorage:
+    """A non-blocking sync storage called in the event loop's thread (DEC-071)."""
+
+    __slots__ = ("storage",)
+
+    def __init__(self, storage: Storage) -> None:
+        self.storage = storage
+        """The sync storage it calls (a session reads it directly, DEC-076)."""
+
+    async def get(self, key: str, /) -> bytes | None:
+        return self.storage.get(key)
+
+    async def set(self, key: str, value: bytes, /) -> None:
+        self.storage.set(key, value)
+
+    async def delete(self, key: str, /) -> None:
+        self.storage.delete(key)
+
+
+def async_direct_storage(storage: AsyncStorage) -> Storage | None:
+    """The sync storage an ``AsyncBot`` session may read in a property, without awaiting: the one under a
+    :class:`DirectStorage`; ``None`` for any other, read by an awaited ``load()`` (DEC-076)."""
+    return storage.storage if isinstance(storage, DirectStorage) else None
+
+
+def sync_direct_storage(storage: Storage) -> Storage | None:
+    """The sync storage a ``Bot`` session reads in a property: its own, always (``Bot`` calls it directly)."""
+    return storage
+
+
+class KeyLocks(Protocol):
+    """What the base session uses of a bot's per-key locks: releasing a key, which never waits."""
+
+    def release(self, key: str) -> None: ...
 
 
 class Session:
@@ -30,7 +83,7 @@ class Session:
 
     __slots__ = ("_before", "_done", "_locked", "_locks", "_record", "key", "kind")
 
-    def __init__(self, locks: SyncKeyLocks | AsyncKeyLocks, kind: str | None, key: str | None) -> None:
+    def __init__(self, locks: KeyLocks, kind: str | None, key: str | None) -> None:
         self.kind = kind
         self.key = key
         self._record: Record | None = None
@@ -98,115 +151,3 @@ class Session:
             return None
         self._before = after
         return key, (None if is_empty(record) else after)
-
-
-class SyncSession(Session):
-    """The session of a ``Bot`` update: read from the storage the first time ``context.state`` / ``context.data`` is
-    used."""
-
-    __slots__ = ("_guard", "_storage", "_sync_locks")
-
-    def __init__(self, storage: Storage, locks: SyncKeyLocks, kind: str | None, key: str | None) -> None:
-        super().__init__(locks, kind, key)
-        self._storage = storage
-        self._sync_locks = locks
-        # a kept context may be read from another thread while the dispatch releases: taking the key's lock and
-        # finishing the session must not interleave, or the lock would be taken after the release and never let go
-        self._guard = threading.Lock()
-
-    def release(self) -> None:
-        with self._guard:
-            super().release()
-
-    def _get(self, name: str) -> Record:
-        self._check_live(name)
-        record = self._record
-        if record is None:
-            with self._guard:
-                self._check_live(name)
-                record = self._record
-                if record is None:
-                    key = self._require_key(name)
-                    if not self._locked:  # a failed read keeps the lock: trying again must not wait for itself
-                        self._locked = True  # before the wait: an interrupt after it is released by release()
-                        try:
-                            self._sync_locks.acquire(key)
-                        except BaseException:
-                            self._locked = False  # acquire() left nothing held
-                            raise
-                    record = self._loaded(self._storage.get(key))
-        return record
-
-    def save(self) -> None:
-        write = self._write()
-        if write is None:
-            return
-        key, value = write
-        if value is None:
-            self._storage.delete(key)
-        else:
-            self._storage.set(key, value)
-
-
-class AsyncSession(Session):
-    """The session of an ``AsyncBot`` update (DEC-076).
-
-    Over a non-blocking sync storage (``MemoryStorage``, ``nonblocking = True``) it is read lazily, like on ``Bot``, the
-    first time ``context.state`` / ``context.data`` is used. Over an ``AsyncStorage`` or a blocking sync storage (run in
-    a worker thread) reading ``context.state`` cannot await, so :meth:`load` is awaited before a ``context`` is handed
-    to a function.
-
-    :meth:`lock` is awaited before a ``context`` or the session is handed to a function, whatever the storage: a lazy
-    read in a property could not wait for the lock either (DEC-078).
-    """
-
-    __slots__ = ("_async_locks", "_direct", "_read", "_storage")
-
-    def __init__(self, storage: AsyncStorage, locks: AsyncKeyLocks, kind: str | None, key: str | None) -> None:
-        super().__init__(locks, kind, key)
-        self._async_locks = locks
-        self._storage = storage
-        self._direct = storage.storage if isinstance(storage, DirectStorage) else None
-        self._read = False  # load() was tried: a failed read is not repeated for the error handler
-
-    async def lock(self) -> None:
-        """Hold the lock of this update's key (DEC-072), once; nothing for an update without a key."""
-        self._check_live("state")
-        if self._locked or self.key is None:
-            return
-        self._locked = True  # before the wait: a cancellation after it is released by release()
-        try:
-            await self._async_locks.acquire(self.key)
-        except BaseException:
-            self._locked = False  # acquire() left nothing held
-            raise
-
-    async def load(self) -> None:
-        """Read the record before ``context`` is handed over, unless the storage can be read lazily."""
-        if self._read or self.key is None or self._direct is not None:
-            return
-        self._read = True
-        self._loaded(await self._storage.get(self.key))
-
-    def _get(self, name: str) -> Record:
-        self._check_live(name)
-        record = self._record
-        if record is None:
-            key = self._require_key(name)
-            if self._direct is None:
-                raise RuntimeError(
-                    f"ctx.{name} is not available: the state of this update could not be read from the storage "
-                    "(or ctx is used outside the handling of its update)"
-                )
-            record = self._loaded(self._direct.get(key))
-        return record
-
-    async def save(self) -> None:
-        write = self._write()
-        if write is None:
-            return
-        key, value = write
-        if value is None:
-            await self._storage.delete(key)
-        else:
-            await self._storage.set(key, value)

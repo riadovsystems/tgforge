@@ -1480,7 +1480,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     loggers keep the names `tgforge.bot` / `tgforge.webhook`; the waits (`_sleep`, `_async_sleep`), `_PartFile`, both
     flavours' `_call` / `_send` / download / broadcast loops and the servers' sockets and deadlines stay for
     Sync/async, 4 and 7. New `tests/test_core_retry.py`, `tests/test_core_limiter.py`.
-  - [ ] Sync/async, 3 — the rewriter and its first module (tgforge, DEC-162): `codegen/unasync.py` (stdlib `tokenize`;
+  - [x] Sync/async, 3 — the rewriter and its first module (tgforge, DEC-162): `codegen/unasync.py` (stdlib `tokenize`;
     drops `async` / `await`, renames by one table, fails on any `asyncio` name left, writes the generated-file header,
     then `ruff format`), ruff pinned to one version in `pyproject.toml` and `uv.lock`; one entry in `STEPS` of
     `codegen/__main__.py` before the docs steps; the primitive pair `src/tgforge/_io/aio.py` / `src/tgforge/_io/sync.py`
@@ -1492,6 +1492,12 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     untouched, an `asyncio` name left → a failure naming file and line, the same bytes twice), a test that `_io/aio.py`
     and `_io/sync.py` export the same names with matching signatures, the state tests on both bots unchanged, pyright
     strict on `_sync/`, `python -m codegen` without diff (a hand edit to a `_sync/` file undone by it).
+    Done (DEC-178): `codegen/unasync.py` (the step after `codegen.generator`; imports re-sorted, then `ruff format`;
+    ruff `==0.17.6`); `_io/aio.py` / `_io/sync.py` with `Lock`, `Mutex`, `wait_in_property`; `_async/state.py` holds
+    `AsyncKeyLocks`, `AsyncStateHandle`, `AsyncSession` once, `_sync/state.py` generated; `state/_lock.py` gone,
+    `state/_session.py` the sans-IO base; hand-written state code (`_handle`, `_lock`, `_session`) 541 → 447 lines with
+    `_async/state.py`. New `tests/test_unasync.py`; the codegen end-to-end tests copy `pyproject.toml` and edit a
+    `_sync/` file.
   - [ ] State limits, 1 — expiry on by default and a record size limit, in the storages (tgforge, the maintainer's
     decisions of 2026-12-11, moved here from the stack's plan 0017 "NEW-17"; on the state code as Sync/async, 3 left
     it: a change to a handle or a session is made in its `_async/` source and regenerated). A new DEC entry (the next
