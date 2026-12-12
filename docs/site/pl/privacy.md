@@ -55,8 +55,7 @@ podejmowane w sposób zautomatyzowany (art. 22 RODO).
 ## Okres przechowywania { #retention }
 
 Logi dostępu są rotowane codziennie i usuwane po około 30 dniach (w ciągu 31 dni). Log fail2ban jest rotowany i
-usuwany tak samo; wpis jego bazy blokad jest przechowywany nie dłużej, niż wymaga blokada, i usuwany po jej
-zakończeniu (okres czyszczenia bazy to jeden dzień).
+usuwany tak samo; wpis w jego bazie blokad jest usuwany automatycznie, w ciągu 30 dni od blokady.
 
 ## Odbiorcy i podmioty przetwarzające { #recipients-and-processors }
 

@@ -1,4 +1,4 @@
-<!-- source: privacy.md sha256:abc8cda77275292805c14d50079aaf386278b4b1bc8f856fe87a09b2cebcb138 -->
+<!-- source: privacy.md sha256:99c195af9a627ae9288db6b27bbf4da7cbdc8f75e9c836c5cfc3d2afcbdc338b -->
 
 # Polityka prywatności { #privacy-policy }
 
@@ -57,8 +57,7 @@ podejmowane w sposób zautomatyzowany (art. 22 RODO).
 ## Okres przechowywania { #retention }
 
 Logi dostępu są rotowane codziennie i usuwane po około 30 dniach (w ciągu 31 dni). Log fail2ban jest rotowany i
-usuwany tak samo; wpis jego bazy blokad jest przechowywany nie dłużej, niż wymaga blokada, i usuwany po jej
-zakończeniu (okres czyszczenia bazy to jeden dzień).
+usuwany tak samo; wpis w jego bazie blokad jest usuwany automatycznie, w ciągu 30 dni od blokady.
 
 ## Odbiorcy i podmioty przetwarzające { #recipients-and-processors }
 

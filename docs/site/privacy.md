@@ -53,8 +53,7 @@ significant effects is made about you by automated means (Art. 22 GDPR).
 ## Retention
 
 The access logs are rotated daily and deleted after about 30 days (within 31 days). fail2ban's log is rotated and
-deleted the same way; a record of its ban database is kept no longer than the ban needs and is purged after the ban
-has ended (the database's purge age is one day).
+deleted the same way; a record in its ban database is purged automatically, within 30 days of the ban.
 
 ## Recipients and processors
 
