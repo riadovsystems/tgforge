@@ -103,7 +103,7 @@ accepted request body to the workers as ``process_update(body)``, answering 200 
 
 With ``auto_answer_callbacks=True`` (DEC-087, DEC-103, DEC-166), once a ``callback_query`` update whose handler matched
 is done (the chain returned or raised, the write-back and the error handler included), an empty ``answerCallbackQuery``
-is sent unless the query was answered successfully during the update (tracked by ``_BotCore._call`` from the start of
+is sent unless the query was answered successfully during the update (tracked by the bots' ``_call`` from the start of
 the dispatch, so an answer by a middleware, a filter, the handler or the error handler counts, however it was called).
 No matching handler: nothing is sent. A failed auto-answer is a ``WARNING`` on this module's logger.
 
@@ -147,21 +147,15 @@ from tgforge._core.albums import AlbumParts, album_update, log_dropped
 from tgforge._core.checks import sync_passes, sync_result
 from tgforge._core.context import payload_state_key_parts
 from tgforge._core.dispatcher import DispatcherCore
+from tgforge._core.health import HEALTH_HOST
 from tgforge._core.log import log_unmatched, logger, which
 from tgforge._core.receiving import POLLING_TIMEOUT, WEBHOOK_HOST, WEBHOOK_PORT, WORKERS, Offset
 from tgforge._core.registry import admin_answers, is_admin, usernames_of
+from tgforge._core.webhook import MAX_LINE, Endpoint, webhook_options
 from tgforge._generated.types import BotFullInfo, Message, Update
 from tgforge._generated.updates import update_kind_payload
-from tgforge._health_server import HEALTH_HOST, AsyncHealthServer, HealthServer
-from tgforge._webhook_server import (
-    HEAD_TIMEOUT,
-    MAX_LINE,
-    Connections,
-    Endpoint,
-    WebhookServer,
-    serve_connection,
-    webhook_options,
-)
+from tgforge._health_server import AsyncHealthServer, HealthServer
+from tgforge._webhook_server import HEAD_TIMEOUT, Connections, WebhookServer, serve_connection
 from tgforge.context import Context
 from tgforge.filters import Check, qualified_name
 from tgforge.state._lock import AsyncKeyLocks, SyncKeyLocks

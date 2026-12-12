@@ -31,19 +31,11 @@ import httpx
 import pytest
 from conftest import TOKEN, Flavor
 
+import tgforge._core.webhook
 import tgforge._webhook_server
+from tgforge._core.webhook import MAX_BODY_SIZE, MAX_LINE, Endpoint, Slots, client_key
 from tgforge._generated.types import Message
-from tgforge._webhook_server import (
-    _MAX_BODY_SIZE,
-    MAX_LINE,
-    Connections,
-    Endpoint,
-    Slots,
-    WebhookServer,
-    _RequestHandler,
-    client_key,
-    serve_connection,
-)
+from tgforge._webhook_server import Connections, WebhookServer, _RequestHandler, serve_connection
 from tgforge.bot import AsyncBot, Bot
 from tgforge.dispatcher import _AsyncWorkers, _WorkerPool
 from tgforge.errors import BadRequest
@@ -205,7 +197,7 @@ def test_no_free_worker_at_shutdown_is_503(exchange: Exchange) -> None:
         (request(length="12abc"), 400),
         (request(length="-1"), 400),
         (request(extra=(f"Content-Length: {len(BODY)}",)), 400),  # two lengths
-        (request(length=str(_MAX_BODY_SIZE + 1), body=b""), 413),
+        (request(length=str(MAX_BODY_SIZE + 1), body=b""), 413),
         (b"POST " + b"/x" * MAX_LINE + b" HTTP/1.1\r\n\r\n", 414),
         (b"NONSENSE\r\n\r\n", 400),
         (request(extra=("Transfer-Encoding : chunked",)), 400),
@@ -257,7 +249,7 @@ def test_rejected(exchange: Exchange, raw: bytes, status: int) -> None:
 def test_secret_checked_before_the_body_is_read(exchange: Exchange) -> None:
     # A wrong secret with a huge Content-Length is refused at once, the body is never waited for.
     accepted = Accepted()
-    assert status_of(exchange(request(secret=WRONG, length=str(_MAX_BODY_SIZE), body=b""), accepted)) == 403
+    assert status_of(exchange(request(secret=WRONG, length=str(MAX_BODY_SIZE), body=b""), accepted)) == 403
 
 
 def test_client_gone_before_the_body_ends(exchange: Exchange) -> None:
@@ -498,7 +490,7 @@ def test_smoke(flavor: Flavor, caplog: pytest.LogCaptureFixture) -> None:
         connection = http.client.HTTPConnection(*address, timeout=WAIT)
         connection.putrequest("POST", path)
         connection.putheader(SECRET_TOKEN_HEADER, secret)
-        connection.putheader("Content-Length", str(_MAX_BODY_SIZE + 1))
+        connection.putheader("Content-Length", str(MAX_BODY_SIZE + 1))
         connection.endheaders()
         statuses.append(connection.getresponse().status)
         connection.close()
@@ -760,7 +752,7 @@ def _served(server: WebhookServer, accepted: Accepted) -> int:
 
 
 def test_sync_connection_cap(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(tgforge._webhook_server, "_MAX_CONNECTIONS", 1)  # read when the server (its semaphore) is made
+    monkeypatch.setattr(tgforge._core.webhook, "MAX_CONNECTIONS", 1)  # read when the server (its semaphore) is made
     accepted = Accepted()
     server = WebhookServer(("127.0.0.1", 0), Endpoint(PATH, SECRET, TOKEN), accepted, None)
     try:
@@ -784,7 +776,7 @@ def test_sync_connection_cap(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_sync_thread_start_failure_gives_the_slot_back(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(tgforge._webhook_server, "_MAX_CONNECTIONS", 1)
+    monkeypatch.setattr(tgforge._core.webhook, "MAX_CONNECTIONS", 1)
     start = threading.Thread.start
     failures: list[str] = []
 
@@ -813,7 +805,7 @@ def test_sync_thread_start_failure_gives_the_slot_back(monkeypatch: pytest.Monke
 
 
 def test_async_connection_cap(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(tgforge._webhook_server, "_MAX_CONNECTIONS", 1)
+    monkeypatch.setattr(tgforge._core.webhook, "MAX_CONNECTIONS", 1)
     accepted = Accepted()
 
     async def accept(body: bytes) -> bool:
@@ -944,7 +936,7 @@ def _answer(client: socket.socket) -> int:
 
 
 def test_cap_per_client_address(monkeypatch: pytest.MonkeyPatch, served: Any) -> None:
-    monkeypatch.setattr(tgforge._webhook_server, "_MAX_PER_ADDRESS", 1)  # read when the server (its slots) is made
+    monkeypatch.setattr(tgforge._core.webhook, "MAX_PER_ADDRESS", 1)  # read when the server (its slots) is made
     with served() as server:
         first = server.connect()
         try:
@@ -1005,7 +997,7 @@ def test_slow_body_after_a_quick_head_still_served(monkeypatch: pytest.MonkeyPat
 
 
 def test_full_server_warns_once(monkeypatch: pytest.MonkeyPatch, served: Any, caplog: pytest.LogCaptureFixture) -> None:
-    monkeypatch.setattr(tgforge._webhook_server, "_MAX_CONNECTIONS", 1)
+    monkeypatch.setattr(tgforge._core.webhook, "MAX_CONNECTIONS", 1)
     caplog.set_level(logging.DEBUG, logger="tgforge.webhook")
     with served() as server:
         first = server.connect()
@@ -1028,8 +1020,8 @@ def test_full_server_warns_once(monkeypatch: pytest.MonkeyPatch, served: Any, ca
 def test_full_server_warns_again_after_the_interval(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    monkeypatch.setattr(tgforge._webhook_server, "_MAX_CONNECTIONS", 1)
-    monkeypatch.setattr(tgforge._webhook_server, "_FULL_WARNING_INTERVAL", 0.05)
+    monkeypatch.setattr(tgforge._core.webhook, "MAX_CONNECTIONS", 1)
+    monkeypatch.setattr(tgforge._core.webhook, "FULL_WARNING_INTERVAL", 0.05)
     slots = Slots()
     assert slots.take(("127.0.0.1", 1))
     with caplog.at_level(logging.WARNING, logger="tgforge.webhook"):
@@ -1041,8 +1033,8 @@ def test_full_server_warns_again_after_the_interval(
 
 
 def test_slots_count_per_address(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(tgforge._webhook_server, "_MAX_PER_ADDRESS", 2)
-    monkeypatch.setattr(tgforge._webhook_server, "_MAX_CONNECTIONS", 3)
+    monkeypatch.setattr(tgforge._core.webhook, "MAX_PER_ADDRESS", 2)
+    monkeypatch.setattr(tgforge._core.webhook, "MAX_CONNECTIONS", 3)
     slots = Slots()
     assert slots.take(("10.0.0.1", 1))
     assert slots.take(("10.0.0.1", 2))
@@ -1076,5 +1068,5 @@ def test_cap_per_address_leaves_headroom_over_telegram() -> None:
     # Over Telegram's largest max_connections (100): a slot comes back only after the linger, and behind a proxy
     # Telegram shares one address with whatever else the proxy forwards; under the total, so one client never takes all.
     telegram_max_connections = 100
-    per_address, total = tgforge._webhook_server._MAX_PER_ADDRESS, tgforge._webhook_server._MAX_CONNECTIONS
+    per_address, total = tgforge._core.webhook.MAX_PER_ADDRESS, tgforge._core.webhook.MAX_CONNECTIONS
     assert telegram_max_connections + 50 <= per_address < total

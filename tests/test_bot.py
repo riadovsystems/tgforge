@@ -14,6 +14,7 @@ import msgspec
 import pytest
 from conftest import TOKEN, Flavor
 
+from tgforge._core.bot import BotCore
 from tgforge._generated.methods import AsyncMethods, Methods
 from tgforge._generated.types import (
     BotFullInfo,
@@ -23,7 +24,7 @@ from tgforge._generated.types import (
     Message,
 )
 from tgforge._generated.updates import UPDATE_KIND_TYPES
-from tgforge.bot import DEFAULT_BASE_URL, DEFAULT_TIMEOUT, AsyncBot, Bot, _BotCore
+from tgforge.bot import DEFAULT_BASE_URL, DEFAULT_TIMEOUT, AsyncBot, Bot
 
 PLAIN_MEMBERS = frozenset(
     {
@@ -220,7 +221,7 @@ def test_no_hand_written_attribute_shadows_a_method(bot_class: type[Bot] | type[
 
 
 def test_both_bots_share_the_core() -> None:
-    assert Bot.__mro__[1] is _BotCore and AsyncBot.__mro__[1] is _BotCore
+    assert Bot.__mro__[1] is BotCore and AsyncBot.__mro__[1] is BotCore
     assert issubclass(Bot, Methods) and issubclass(AsyncBot, AsyncMethods)
     assert not inspect.iscoroutinefunction(Bot._call) and inspect.iscoroutinefunction(AsyncBot._call)
 

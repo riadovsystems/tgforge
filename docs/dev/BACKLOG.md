@@ -1463,7 +1463,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `receiving` and `dispatcher` (`DispatcherCore`, the former `_Dispatcher`); the logger keeps the name
     `tgforge.dispatcher`; `UndecodableUpdate`, the context slot, the polling waits, the workers and both flavours'
     run / dispatch / timer code stay in `dispatcher.py` for Sync/async, 5 … 7.
-  - [ ] Sync/async, 2 — sans-IO of the bot core and the servers (tgforge, DEC-162): from `bot.py` into `_core/`:
+  - [x] Sync/async, 2 — sans-IO of the bot core and the servers (tgforge, DEC-162): from `bot.py` into `_core/`:
     building a request and its attachments, the layout and defaults, the timeouts, decoding the envelope and the result,
     the retry decision as a pure function (the answer and the attempt in; result, retry after N s, or raise out), the
     rate limiter's bookkeeping (when the next request may go, given the time) apart from its wait, the download and
@@ -1471,6 +1471,15 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `Slots`, `client_key`. Behaviour unchanged. Verified by the full suite as above, new table tests of the retry
     decision and the limiter's bookkeeping with given times (no clock, no sleep), pyright strict, the line counts of
     `bot.py` before and after.
+    Done: `bot.py` 2080 → 1021 lines, `_webhook_server.py` 575 → 354, `_health_server.py` 299 → 233; `_core/`:
+    `bot` (`BotCore`, the former `_BotCore`), `requests`, `defaults`, `splitting`, `answers`, `retry` (`decide`:
+    `Result` / `RetryAfter` / raised; `connect_delay`, `flood_delay`, `broadcast_delay` over a `RetryPolicy`),
+    `limiter` (`RateLimiter.book(chat_id, now)`; `reserve` reads the clock the bot passes, under the lock, so
+    `tgforge.bot._monotonic` stays the patch point), `broadcast`, `downloads`, `deep_links`, `webhook` (head parsing,
+    the answer, `Endpoint`, `Slots`, `client_key`, `webhook_options`) and `health` (the answer, the options); the
+    loggers keep the names `tgforge.bot` / `tgforge.webhook`; the waits (`_sleep`, `_async_sleep`), `_PartFile`, both
+    flavours' `_call` / `_send` / download / broadcast loops and the servers' sockets and deadlines stay for
+    Sync/async, 4 and 7. New `tests/test_core_retry.py`, `tests/test_core_limiter.py`.
   - [ ] Sync/async, 3 — the rewriter and its first module (tgforge, DEC-162): `codegen/unasync.py` (stdlib `tokenize`;
     drops `async` / `await`, renames by one table, fails on any `asyncio` name left, writes the generated-file header,
     then `ruff format`), ruff pinned to one version in `pyproject.toml` and `uv.lock`; one entry in `STEPS` of

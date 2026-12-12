@@ -1,10 +1,11 @@
 """The runtime logic both bots share and that does no I/O (DEC-162, step 1: sans-IO).
 
 No socket, no HTTP call, no sleep or wait, no thread or task (a lock held for a moment around shared bookkeeping
-excepted): what is left of the dispatcher and the bot is the part that waits or runs user code, per flavour
-(``tgforge.dispatcher``, ``tgforge.bot``). Private; names here may change at any release.
+excepted): what is left of the dispatcher, the bot and the servers is the part that waits or runs user code, per flavour
+(``tgforge.dispatcher``, ``tgforge.bot``, ``tgforge._webhook_server``, ``tgforge._health_server``). Private; names
+here may change at any release.
 
-- ``log``: the ``tgforge.dispatcher`` logger and how its records name an update.
+- ``log``: the ``tgforge.dispatcher`` and ``tgforge.bot`` loggers, and how the dispatcher's records name an update.
 - ``context``: building an update's ``Context``, its author, chat and state key (DEC-067, DEC-068).
 - ``registry``: a registered handler or middleware, the arity checks, the ``admin_only=`` answers (DEC-052, DEC-057).
 - ``checks``: filter evaluation on ``Bot`` and the check of what a ``Bot`` call returned (DEC-052, DEC-053).
@@ -13,4 +14,15 @@ excepted): what is left of the dispatcher and the bot is the part that waits or 
 - ``receiving``: the defaults of ``run_polling`` / ``run_webhook``, the polling offset and backoff (DEC-062, DEC-063).
 - ``dispatcher``: ``DispatcherCore``, the base of both dispatchers: the handler registry and the registration checks,
   the receiving options, album collection, the batch and webhook work, the skipped-update and error logging.
+- ``requests``: building a request, its body, files and timeouts (DEC-025, DEC-027, DEC-160).
+- ``defaults``: the bot's defaults and how they fill a call (DEC-084); ``splitting``: the requests of ``split=True``
+  (DEC-088, DEC-106).
+- ``answers``: decoding the envelope, the result and a ``getUpdates`` batch, a download's error (DEC-029, DEC-165).
+- ``retry``: the retry decisions as pure functions: result, retry after N s, or raise (DEC-045, DEC-085, DEC-092).
+- ``limiter``: the rate limiter's bookkeeping, given the time (DEC-085, DEC-101).
+- ``broadcast``: a broadcast's scope, checks and report (DEC-092, DEC-113); ``downloads``: the checks of
+  ``download()`` and the file URL (DEC-091); ``deep_links``: the payload check and the link (DEC-110).
+- ``bot``: ``BotCore``, the base of both bots: the options, the callback tracking, the state key and the above.
+- ``webhook`` / ``health``: the head parsing, the answers, the endpoint check, ``Slots`` and ``client_key`` of the
+  webhook server and the health endpoint (DEC-065, DEC-152, DEC-159).
 """

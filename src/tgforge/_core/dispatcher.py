@@ -20,6 +20,7 @@ from tgforge._checks import is_instance, is_int
 from tgforge._core import albums as albums_core
 from tgforge._core.albums import ALBUM_KINDS, Albums, album_update
 from tgforge._core.context import payload_state_key_parts
+from tgforge._core.health import check_health_options
 from tgforge._core.log import TRACEBACK_FORMATTER, logger, which
 from tgforge._core.receiving import (
     HEALTH_WINDOW_FACTOR,
@@ -35,7 +36,6 @@ from tgforge._core.updates import SeenUpdates, undecodable
 from tgforge._generated.errors import TooManyRequests
 from tgforge._generated.types import BotFullInfo, Message, Update
 from tgforge._generated.updates import UPDATE_KIND_TYPES, UpdateKind, update_kind_payload
-from tgforge._health_server import check_health_options
 from tgforge.context import Context
 from tgforge.filters import Owner, build_checks, is_async, qualified_name
 from tgforge.health import HealthStatus, PollHealth
@@ -73,13 +73,13 @@ class DispatcherCore:
 
     _is_async: ClassVar[bool]
 
-    # Set by _BotCore, which comes first in the bots' MRO (DEC-024); declared for the type checker (DEC-124).
+    # Set by BotCore, which comes first in the bots' MRO (DEC-024); declared for the type checker (DEC-124).
     _bot_id: int
     _token: str
     _auto_answer_callbacks: bool
     _collect_albums: bool
 
-    if TYPE_CHECKING:  # defined by _BotCore (DEC-024), or per flavour below
+    if TYPE_CHECKING:  # defined by BotCore (DEC-024), or per flavour below
 
         def _expect_answer(self, query_id: str) -> None: ...
 

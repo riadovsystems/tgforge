@@ -23,6 +23,7 @@ import httpx
 import pytest
 from conftest import TOKEN, Flavor
 
+import tgforge._core.health
 import tgforge._health_server
 import tgforge.health
 from tgforge.bot import AsyncBot, Bot
@@ -354,9 +355,9 @@ def test_the_answer_without_a_socket() -> None:
         calls.append(1)
         return tgforge.health.HealthStatus(running=False, last_poll_at=None, age=12.345, healthy=False)
 
-    assert tgforge._health_server.answer(b"GET /x HTTP/1.1\r\n\r\n", status).startswith(b"HTTP/1.1 404 Not Found\r\n")
+    assert tgforge._core.health.answer(b"GET /x HTTP/1.1\r\n\r\n", status).startswith(b"HTTP/1.1 404 Not Found\r\n")
     assert not calls
-    raw = tgforge._health_server.answer(GET, status)
+    raw = tgforge._core.health.answer(GET, status)
     assert raw.startswith(b"HTTP/1.1 503 Service Unavailable\r\n")
     assert raw.endswith(b"\r\n\r\nstale 12.3\n")  # not running: stale whatever the age
     assert calls == [1]

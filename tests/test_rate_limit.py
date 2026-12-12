@@ -23,9 +23,11 @@ from codegen.generator import GenerationError, rate_limited_methods
 from codegen.spec import decode
 from conftest import RESPONSES, TOKEN, Flavor
 
+import tgforge._core.limiter as limiter_module
 import tgforge.bot as bot_module
+from tgforge._core.limiter import RateLimiter
 from tgforge._generated.methods import RATE_LIMITED_METHODS
-from tgforge.bot import AsyncBot, Bot, _RateLimiter
+from tgforge.bot import AsyncBot, Bot
 from tgforge.types import Message
 
 SPEC = decode((Path(__file__).parents[1] / "spec" / "bot_api.json").read_bytes())
@@ -265,7 +267,7 @@ def test_tasks_never_exceed_the_limits(monkeypatch: pytest.MonkeyPatch, clock: C
 
 def test_idle_chats_are_forgotten() -> None:
     clock = Clock()
-    limiter = _RateLimiter(clock)
+    limiter = RateLimiter(clock)
     for chat in range(5000):
         limiter.reserve(chat)
         clock.now += 0.1
@@ -273,12 +275,12 @@ def test_idle_chats_are_forgotten() -> None:
 
 
 def test_no_chat_means_only_the_bot_wide_limit() -> None:
-    limiter = _RateLimiter(Clock())
+    limiter = RateLimiter(Clock())
     assert [limiter.reserve(None) for _ in range(31)] == [0.0] * 30 + [1.0]
 
 
 def test_a_group_backlog_does_not_delay_other_chats() -> None:
-    limiter = _RateLimiter(Clock())
+    limiter = RateLimiter(Clock())
     backlog = [limiter.reserve(-100) for _ in range(10)]
     assert backlog[-1] > 20.0
     assert limiter.reserve(5) == 0.0
@@ -287,7 +289,7 @@ def test_a_group_backlog_does_not_delay_other_chats() -> None:
 
 def test_out_of_order_bookings_never_exceed_the_bot_limit() -> None:
     clock = Clock()
-    limiter = _RateLimiter(clock)
+    limiter = RateLimiter(clock)
     moments: list[float] = []
     for step in range(400):  # backlogs in groups booked into the future, private chats filling the gaps
         chat = [-1, -2, -3, -4][step % 4] if step % 3 == 0 else step
@@ -296,7 +298,7 @@ def test_out_of_order_bookings_never_exceed_the_bot_limit() -> None:
     assert most_in_window(moments, 1.0) <= 30
 
 
-def reference_bot_moment(limiter: _RateLimiter, now: float, start: float) -> float:
+def reference_bot_moment(limiter: RateLimiter, now: float, start: float) -> float:
     """The bot-wide booking by brute force: every candidate moment (``start``, ``x + 1``) checked window by window."""
     booked = limiter._booked
     del booked[: bisect.bisect_right(booked, now - 1.0)]
@@ -320,7 +322,7 @@ RANDOM_CHATS: list[Any] = [-1, -2, -3, 1, 2, 3, "-1", "@group", None, *range(10,
 def random_moments(seed: int, steps: Any, monkeypatch: pytest.MonkeyPatch, reference: bool) -> list[Any]:
     rng = random.Random(seed)  # noqa: S311 (reproducible test data)
     clock = Clock()
-    limiter = _RateLimiter(clock)
+    limiter = RateLimiter(clock)
     if reference:
         monkeypatch.setattr(limiter, "_bot_moment", lambda now, start: reference_bot_moment(limiter, now, start))
     booked = []
@@ -334,7 +336,7 @@ def random_moments(seed: int, steps: Any, monkeypatch: pytest.MonkeyPatch, refer
 @pytest.mark.parametrize("seed", range(5))
 def test_bot_wide_booking_matches_brute_force(monkeypatch: pytest.MonkeyPatch, seed: int) -> None:
     # Moments in 1/1024 s and a group interval of 4 s keep the float arithmetic exact, so both must agree exactly.
-    monkeypatch.setattr(bot_module, "_GROUP_LIMIT", bot_module._Limit(4.0, 3))
+    monkeypatch.setattr(limiter_module, "GROUP_LIMIT", limiter_module.Limit(4.0, 3))
 
     def steps(rng: random.Random) -> float:
         return rng.randint(0, 10) / 1024
@@ -359,7 +361,7 @@ def test_random_senders_never_exceed_the_limits(monkeypatch: pytest.MonkeyPatch,
 
 
 def test_booking_stays_fast_under_a_backlog() -> None:
-    limiter = _RateLimiter(Clock())
+    limiter = RateLimiter(Clock())
     began = time.perf_counter()
     delays = [limiter.reserve(chat) for chat in range(1, 10_001)]  # a mass send, all booked at once
     elapsed = time.perf_counter() - began

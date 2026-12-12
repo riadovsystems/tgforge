@@ -1,7 +1,8 @@
-"""The ``tgforge.dispatcher`` logger and how its records name an update (DEC-044, DEC-060).
+"""The ``tgforge.dispatcher`` and ``tgforge.bot`` loggers, and how the dispatcher's records name an update (DEC-044,
+DEC-060).
 
-The logger keeps the name of the public module: the records of the dispatch logic moved here are the ones users filter
-on, and their logger name does not change with the module that writes them (DEC-162).
+The loggers keep the names of the public modules: the records of the logic moved here are the ones users filter on, and
+their logger name does not change with the module that writes them (DEC-162).
 """
 
 from __future__ import annotations
@@ -12,10 +13,14 @@ from typing import TYPE_CHECKING, Final
 if TYPE_CHECKING:
     from tgforge._generated.types import Update
 
-__all__ = ["TRACEBACK_FORMATTER", "log_unmatched", "logger", "which"]
+__all__ = ["TRACEBACK_FORMATTER", "bot_logger", "log_unmatched", "logger", "which"]
 
 
 logger: Final = logging.getLogger("tgforge.dispatcher")
+
+bot_logger: Final = logging.getLogger("tgforge.bot")
+"""The logger of the request core's records: retries, flood waits, undecodable updates and results (DEC-029, DEC-045,
+DEC-085, DEC-165)."""
 
 TRACEBACK_FORMATTER: Final = logging.Formatter()
 """Formats tracebacks for ``exc_text`` exactly as a default ``logging.Formatter`` would (DEC-060)."""
