@@ -259,6 +259,37 @@ HINT_BATCHES = {
         "UnmatchedEndTagAtByteOffset",
         "UnsupportedStartTag",
     ],
+    "1b": [  # messages: editing, deleting, forwarding and copying (message lookups, unpinning, local messages)
+        "CantAddLocalMessageWithSpecifiedContent",
+        "CantAddLocalMessageWithoutContent",
+        "CantCopyMessage",
+        "CantCopyMessageContent",
+        "CantEditMessageWithoutNewContent",
+        "CantFindMessageToCopy",
+        "CantForwardMessagesToSpecificMessageThread",
+        "CantForwardScheduledMessages",
+        "CantUnpinAllMessages",
+        "CantUseForwardedMessage",
+        "DataInvalid",
+        "InputMessageContentTypeMustBeInputMessageTextOr",
+        "InvalidMessageIdentifier",
+        "InvalidMessageSpecified",
+        "MessageCantBeUsedInMethod",
+        "MessageIdentifiersMustBeInStrictlyIncreasingOrder",
+        "MessageIdsEmpty",
+        "MessageIsTooOldToBeReSentAutomatically",
+        "MessageNotFound",
+        "MessageToCopyNotFound",
+        "MessageToDeleteReactionsNotFound",
+        "MessageToForwardNotFound",
+        "MessageToReactNotFound",
+        "MessageToUnpinNotFound",
+        "MessageWasNotForwarded",
+        "MsgIdInvalid",
+        "ThereAreNoMessagesToForward",
+        "ThereIsNoCaptionInMessageToEdit",
+        "TooManyMessagesToForward",
+    ],
 }
 CATALOGUE_HINTS = {error.name: error for error in OVERRIDES.errors if error.entry}
 ENTRIES = {(entry.error_code, entry.pattern): entry for entry in CATALOGUE}
@@ -281,6 +312,7 @@ STOCK_PHRASES = (
 def test_every_catalogue_hint_is_in_a_batch() -> None:
     assert sorted(CATALOGUE_HINTS) == sorted(name for _, name in BATCH_ROWS)
     assert len(HINT_BATCHES["1a"]) == len(set(HINT_BATCHES["1a"])) == 59
+    assert len(HINT_BATCHES["1b"]) == len(set(HINT_BATCHES["1b"])) == 29
 
 
 @pytest.mark.parametrize(("batch", "name"), BATCH_ROWS, ids=[f"{batch}-{name}" for batch, name in BATCH_ROWS])

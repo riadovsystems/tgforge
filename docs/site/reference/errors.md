@@ -182,6 +182,76 @@ Hint: An inline button's url is not a valid link: use an absolute http://, https
 
 What to do: An inline button's url is not a valid link: use an absolute http://, https:// or tg:// URL without spaces.
 
+### `CantAddLocalMessageWithSpecifiedContent` { #CantAddLocalMessageWithSpecifiedContent }
+
+Error (tgforge.errors).
+
+```python
+class CantAddLocalMessageWithSpecifiedContent(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't add a local message with the specified content”: Telegram sends “Bad Request: can't add a local message with the specified content” (the error catalogue).
+
+Hint: This kind of content cannot be stored as a local message (one kept by the Bot API server's tdlib, never delivered): use text or common media for it, or deliver the message with the matching send\_\* method.
+
+What to do: This kind of content cannot be stored as a local message (one kept by the Bot API server's tdlib, never delivered): use text or common media for it, or deliver the message with the matching send\_\* method.
+
+### `CantAddLocalMessageWithoutContent` { #CantAddLocalMessageWithoutContent }
+
+Error (tgforge.errors).
+
+```python
+class CantAddLocalMessageWithoutContent(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't add local message without content”: Telegram sends “Bad Request: can't add local message without content” (the error catalogue).
+
+Hint: tdlib was asked to add a local message (one stored by the Bot API server's tdlib only, never delivered) with no content: give it its content, as text or media; the regular send\_\* methods never create local messages.
+
+What to do: tdlib was asked to add a local message (one stored by the Bot API server's tdlib only, never delivered) with no content: give it its content, as text or media; the regular send\_\* methods never create local messages.
+
+### `CantCopyMessage` { #CantCopyMessage }
+
+Error (tgforge.errors).
+
+```python
+class CantCopyMessage(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't copy message”: Telegram sends “Bad Request: can't copy message” (the error catalogue).
+
+Hint: Telegram does not allow this message to be copied: service messages, paid media, giveaways, giveaway winners, invoices and widget messages never are; check the kind of the Message before calling copy_message, or send its content anew with the matching send\_\* method.
+
+What to do: Telegram does not allow this message to be copied: service messages, paid media, giveaways, giveaway winners, invoices and widget messages never are; check the kind of the Message before calling copy_message, or send its content anew with the matching send\_\* method.
+
+### `CantCopyMessageContent` { #CantCopyMessageContent }
+
+Error (tgforge.errors).
+
+```python
+class CantCopyMessageContent(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't copy message content”: Telegram sends “Bad Request: can't copy message content” (the error catalogue).
+
+Hint: The message was found but its content cannot be duplicated, as a quiz poll whose correct_option_ids are not known to the bot (it did not send the quiz): rebuild such a quiz with send_poll instead of copying it.
+
+What to do: The message was found but its content cannot be duplicated, as a quiz poll whose correct_option_ids are not known to the bot (it did not send the quiz): rebuild such a quiz with send_poll instead of copying it.
+
+### `CantEditMessageWithoutNewContent` { #CantEditMessageWithoutNewContent }
+
+Error (tgforge.errors).
+
+```python
+class CantEditMessageWithoutNewContent(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't edit message without new content”: Telegram sends “Bad Request: can't edit message without new content” (the error catalogue).
+
+Hint: An edit of an inline or business message carried no new content: edit_message_text needs the new text; to change only the keyboard, call edit_message_reply_markup instead.
+
+What to do: An edit of an inline or business message carried no new content: edit_message_text needs the new text; to change only the keyboard, call edit_message_reply_markup instead.
+
 ### `CantFindEndOf` { #CantFindEndOf }
 
 Error (tgforge.errors).
@@ -238,6 +308,20 @@ Hint: An HTML tag opened in the text has no closing tag: close every &lt;b>, &lt
 
 What to do: An HTML tag opened in the text has no closing tag: close every &lt;b>, &lt;i>, &lt;a>, ... in the reverse order of opening, or escape "&lt;" as &amp;lt; where it is plain text.
 
+### `CantFindMessageToCopy` { #CantFindMessageToCopy }
+
+Error (tgforge.errors).
+
+```python
+class CantFindMessageToCopy(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't find message to copy”: Telegram sends “Bad Request: can't find message to copy” (the error catalogue).
+
+Hint: The message to copy was no longer there when the copy was made, most likely deleted at that moment: treat it like a deleted message and skip it, as no retry can bring it back.
+
+What to do: The message to copy was no longer there when the copy was made, most likely deleted at that moment: treat it like a deleted message and skip it, as no retry can bring it back.
+
 ### `CantForceVideoProcessing` { #CantForceVideoProcessing }
 
 Error (tgforge.errors).
@@ -251,6 +335,34 @@ class CantForceVideoProcessing(BadRequest)
 Hint: Waiting for a video to be processed before posting is a scheduling option of user accounts: a bot sends the video right away, without any scheduling state.
 
 What to do: Waiting for a video to be processed before posting is a scheduling option of user accounts: a bot sends the video right away, without any scheduling state.
+
+### `CantForwardMessagesToSpecificMessageThread` { #CantForwardMessagesToSpecificMessageThread }
+
+Error (tgforge.errors).
+
+```python
+class CantForwardMessagesToSpecificMessageThread(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't forward messages to a specific message thread”: Telegram sends “Bad Request: can't forward messages to a specific message thread” (the error catalogue).
+
+Hint: message_thread_id was given for a chat where forwarding into a thread is not possible: pass it only for a topic of a forum supergroup or of a bot's private chat with topics, and leave it out for any other chat.
+
+What to do: message_thread_id was given for a chat where forwarding into a thread is not possible: pass it only for a topic of a forum supergroup or of a bot's private chat with topics, and leave it out for any other chat.
+
+### `CantForwardScheduledMessages` { #CantForwardScheduledMessages }
+
+Error (tgforge.errors).
+
+```python
+class CantForwardScheduledMessages(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't forward scheduled messages”: Telegram sends “Bad Request: can't forward scheduled messages” (the error catalogue).
+
+Hint: A message of message_ids is a scheduled one, not posted yet: only sent messages can be forwarded, so forward it after it is posted, with the id of the posted message.
+
+What to do: A message of message_ids is a scheduled one, not posted yet: only sent messages can be forwarded, so forward it after it is posted, with the id of the posted message.
 
 ### `CantInitiateConversation` { #CantInitiateConversation }
 
@@ -378,6 +490,34 @@ Hint: Bots cannot message other bots: skip chat ids of bots (User.is_bot) when s
 
 What to do: Bots cannot message other bots: skip chat ids of bots (User.is_bot) when sending.
 
+### `CantUnpinAllMessages` { #CantUnpinAllMessages }
+
+Error (tgforge.errors).
+
+```python
+class CantUnpinAllMessages(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't unpin all messages”: Telegram sends “Bad Request: can't unpin all messages” (the error catalogue).
+
+Hint: Telegram refused to unpin every message of this chat or topic at once: unpin them one by one with unpin_chat_message and a message_id, after checking that the bot may pin messages there.
+
+What to do: Telegram refused to unpin every message of this chat or topic at once: unpin them one by one with unpin_chat_message and a message_id, after checking that the bot may pin messages there.
+
+### `CantUseForwardedMessage` { #CantUseForwardedMessage }
+
+Error (tgforge.errors).
+
+```python
+class CantUseForwardedMessage(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't use forwarded message”: Telegram sends “Bad Request: can't use forwarded message” (the error catalogue).
+
+Hint: A forwarded message was given where Telegram accepts only a copy: use copy_message instead of forward_message for this target, or send the content anew with the matching send\_\* method.
+
+What to do: A forwarded message was given where Telegram accepts only a copy: use copy_message instead of forward_message for this target, or send the content anew with the matching send\_\* method.
+
 ### `CantUseMessageEffectsInChat` { #CantUseMessageEffectsInChat }
 
 Error (tgforge.errors).
@@ -475,6 +615,20 @@ class Conflict(TelegramError)
 Hint: Run one bot instance, and use either long polling or a webhook, not both.
 
 What to do: Run one bot instance, and use either long polling or a webhook, not both.
+
+### `DataInvalid` { #DataInvalid }
+
+Error (tgforge.errors).
+
+```python
+class DataInvalid(BadRequest)
+```
+
+`error_code` 400 with a description containing “data_invalid”: Telegram sends “Bad Request: DATA_INVALID” (the error catalogue).
+
+Hint: Telegram's servers rejected data the request refers to (DATA_INVALID), as a message that is no longer valid there: take message ids from a recent update of the same chat rather than stored ones.
+
+What to do: Telegram's servers rejected data the request refers to (DATA_INVALID), as a message that is no longer valid there: take message ids from a recent update of the same chat rather than stored ones.
 
 ### `EmptyAttributeNameInTag` { #EmptyAttributeNameInTag }
 
@@ -616,6 +770,20 @@ Hint: An input_message_content is missing where one is required: give every inli
 
 What to do: An input_message_content is missing where one is required: give every inline query result or prepared message that needs it an InputTextMessageContent or another InputMessageContent.
 
+### `InputMessageContentTypeMustBeInputMessageTextOr` { #InputMessageContentTypeMustBeInputMessageTextOr }
+
+Error (tgforge.errors).
+
+```python
+class InputMessageContentTypeMustBeInputMessageTextOr(BadRequest)
+```
+
+`error_code` 400 with a description containing “input message content type must be inputmessagetext or inputmessagerichmessage”: Telegram sends “Bad Request: input message content type must be InputMessageText or inputMessageRichMessage” or “Bad Request: input message content type must be inputMessageText or inputMessageRichMessage” (the error catalogue).
+
+Hint: Editing the text of an inline or business message accepts only new text (or a rich message): replace media with edit_message_media and change a caption with edit_message_caption.
+
+What to do: Editing the text of an inline or business message accepts only new text (or a rich message): replace media with edit_message_media and change a caption with edit_message_caption.
+
 ### `InvalidCustomEmojiIdentifierSpecified` { #InvalidCustomEmojiIdentifierSpecified }
 
 Error (tgforge.errors).
@@ -658,6 +826,20 @@ Hint: The self-destruct timer of the media is outside what Telegram accepts (vie
 
 What to do: The self-destruct timer of the media is outside what Telegram accepts (view once, or a few seconds up to a minute, in private chats): send the media without a timer.
 
+### `InvalidMessageIdentifier` { #InvalidMessageIdentifier }
+
+Error (tgforge.errors).
+
+```python
+class InvalidMessageIdentifier(BadRequest)
+```
+
+`error_code` 400 with a description containing “invalid message identifier”: Telegram sends “Bad Request: invalid message identifier” (the error catalogue).
+
+Hint: message_id is not an identifier any sent message can have (zero, negative, or out of range): pass the int Message.message_id of a message of that chat, never an update_id or a value computed by hand.
+
+What to do: message_id is not an identifier any sent message can have (zero, negative, or out of range): pass the int Message.message_id of a message of that chat, never an update_id or a value computed by hand.
+
 ### `InvalidMessageRepeatPeriodSpecified` { #InvalidMessageRepeatPeriodSpecified }
 
 Error (tgforge.errors).
@@ -671,6 +853,20 @@ class InvalidMessageRepeatPeriodSpecified(BadRequest)
 Hint: The repeat period of a scheduled message is not one Telegram offers; bots cannot schedule at all, so send each repetition from a periodic job of your own.
 
 What to do: The repeat period of a scheduled message is not one Telegram offers; bots cannot schedule at all, so send each repetition from a periodic job of your own.
+
+### `InvalidMessageSpecified` { #InvalidMessageSpecified }
+
+Error (tgforge.errors).
+
+```python
+class InvalidMessageSpecified(BadRequest)
+```
+
+`error_code` 400 with a description containing “invalid message specified”: Telegram sends “Bad Request: invalid message specified” (the error catalogue).
+
+Hint: The message named cannot be used here: it is not yet a delivered message of that chat (still being sent, scheduled, or failed); pass the message_id Telegram returned when the message was sent.
+
+What to do: The message named cannot be used here: it is not yet a delivered message of that chat (still being sent, scheduled, or failed); pass the message_id Telegram returned when the message was sent.
 
 ### `InvalidPriceForPaidMessageSpecified` { #InvalidPriceForPaidMessageSpecified }
 
@@ -798,6 +994,20 @@ Hint: The message has protected content or is a service message, so it cannot be
 
 What to do: The message has protected content or is a service message, so it cannot be forwarded or copied: send its content as a new message instead.
 
+### `MessageCantBeUsedInMethod` { #MessageCantBeUsedInMethod }
+
+Error (tgforge.errors).
+
+```python
+class MessageCantBeUsedInMethod(BadRequest)
+```
+
+`error_code` 400 with a description containing “message can't be used in the method”: Telegram sends “Bad Request: message can't be used in the method” (the error catalogue).
+
+Hint: The message exists but is not of a kind this method works on (a service message where content is needed, for one): call the method only for the messages its Bot API description names.
+
+What to do: The message exists but is not of a kind this method works on (a service message where content is needed, for one): call the method only for the messages its Bot API description names.
+
 ### `MessageEntityPreCodeLanguageMustBeEncodedInUtf8` { #MessageEntityPreCodeLanguageMustBeEncodedInUtf8 }
 
 Error (tgforge.errors).
@@ -840,6 +1050,34 @@ Hint: The message_id is not a message of this chat: take message ids from update
 
 What to do: The message_id is not a message of this chat: take message ids from updates of that same chat.
 
+### `MessageIdentifiersMustBeInStrictlyIncreasingOrder` { #MessageIdentifiersMustBeInStrictlyIncreasingOrder }
+
+Error (tgforge.errors).
+
+```python
+class MessageIdentifiersMustBeInStrictlyIncreasingOrder(BadRequest)
+```
+
+`error_code` 400 with a description containing “message identifiers must be in a strictly increasing order”: Telegram sends “Bad Request: message identifiers must be in a strictly increasing order” (the error catalogue).
+
+Hint: message_ids of forward_messages / copy_messages must be sorted ascending without repeats: pass sorted(set(ids)), which also keeps the messages in the order they were sent.
+
+What to do: message_ids of forward_messages / copy_messages must be sorted ascending without repeats: pass sorted(set(ids)), which also keeps the messages in the order they were sent.
+
+### `MessageIdsEmpty` { #MessageIdsEmpty }
+
+Error (tgforge.errors).
+
+```python
+class MessageIdsEmpty(BadRequest)
+```
+
+`error_code` 400 with a description containing “message_ids_empty”: Telegram sends “Bad Request: MESSAGE_IDS_EMPTY” (the error catalogue).
+
+Hint: Telegram's servers got no message to act on (MESSAGE_IDS_EMPTY): every id of message_ids was skipped as deleted, missing from from_chat_id or not forwardable; check the ids against that chat before sending them.
+
+What to do: Telegram's servers got no message to act on (MESSAGE_IDS_EMPTY): every id of message_ids was skipped as deleted, missing from from_chat_id or not forwardable; check the ids against that chat before sending them.
+
 ### `MessageIsTooLong` { #MessageIsTooLong }
 
 Error (tgforge.errors).
@@ -853,6 +1091,34 @@ class MessageIsTooLong(BadRequest)
 Hint: Message text is limited to 4096 characters (captions to 1024) after entity parsing: send it with split=True (send_message, send\_&lt;media> with a caption, reply_to, answer_to), which sends several messages.
 
 What to do: Message text is limited to 4096 characters (captions to 1024) after entity parsing: send it with split=True (send_message, send\_&lt;media> with a caption, reply_to, answer_to), which sends several messages.
+
+### `MessageIsTooOldToBeReSentAutomatically` { #MessageIsTooOldToBeReSentAutomatically }
+
+Error (tgforge.errors).
+
+```python
+class MessageIsTooOldToBeReSentAutomatically(BadRequest)
+```
+
+`error_code` 400 with a description containing “message is too old to be re-sent automatically”: Telegram sends “Bad Request: message is too old to be re-sent automatically” (the error catalogue).
+
+Hint: tdlib refused to re-send a failed message because it failed too long ago: send the content anew with the matching send\_\* method rather than relying on an automatic resend.
+
+What to do: tdlib refused to re-send a failed message because it failed too long ago: send the content anew with the matching send\_\* method rather than relying on an automatic resend.
+
+### `MessageNotFound` { #MessageNotFound }
+
+Error (tgforge.errors).
+
+```python
+class MessageNotFound(BadRequest)
+```
+
+`error_code` 400 with a description containing “message not found”: Telegram sends “Bad Request: message not found” (the error catalogue).
+
+Hint: set_game_score / get_game_high_scores got a chat_id and message_id naming no message the bot can see: pass the ids of the game message the bot sent, or inline_message_id for a game sent in inline mode.
+
+What to do: set_game_score / get_game_high_scores got a chat_id and message_id naming no message the bot can see: pass the ids of the game message the bot sent, or inline_message_id for a game sent in inline mode.
 
 ### `MessageNotModified` { #MessageNotModified }
 
@@ -896,6 +1162,20 @@ Hint: message_thread_id names no topic of this chat (deleted, or from another ch
 
 What to do: message_thread_id names no topic of this chat (deleted, or from another chat): take it from a message in the topic, or leave it out to send to the General topic.
 
+### `MessageToCopyNotFound` { #MessageToCopyNotFound }
+
+Error (tgforge.errors).
+
+```python
+class MessageToCopyNotFound(BadRequest)
+```
+
+`error_code` 400 with a description containing “message to copy not found”: Telegram sends “Bad Request: message to copy not found” (the error catalogue).
+
+Hint: copy_message / copy_messages found no message_id in from_chat_id: ids are counted per chat, so pass the chat the message was sent in as from_chat_id; the message may also have been deleted since the bot saw it.
+
+What to do: copy_message / copy_messages found no message_id in from_chat_id: ids are counted per chat, so pass the chat the message was sent in as from_chat_id; the message may also have been deleted since the bot saw it.
+
 ### `MessageToDeleteNotFound` { #MessageToDeleteNotFound }
 
 Error (tgforge.errors).
@@ -909,6 +1189,20 @@ class MessageToDeleteNotFound(BadRequest)
 Hint: The message is already deleted or the chat_id / message_id pair is wrong; usually safe to ignore when cleaning up.
 
 What to do: The message is already deleted or the chat_id / message_id pair is wrong; usually safe to ignore when cleaning up.
+
+### `MessageToDeleteReactionsNotFound` { #MessageToDeleteReactionsNotFound }
+
+Error (tgforge.errors).
+
+```python
+class MessageToDeleteReactionsNotFound(BadRequest)
+```
+
+`error_code` 400 with a description containing “message to delete reactions not found”: Telegram sends “Bad Request: message to delete reactions not found” (the error catalogue).
+
+Hint: delete_message_reaction / delete_all_message_reactions found no message_id in chat_id: the message was deleted or belongs to another chat; nothing is left to remove, so this can usually be ignored.
+
+What to do: delete_message_reaction / delete_all_message_reactions found no message_id in chat_id: the message was deleted or belongs to another chat; nothing is left to remove, so this can usually be ignored.
 
 ### `MessageToEditNotFound` { #MessageToEditNotFound }
 
@@ -924,6 +1218,48 @@ Hint: The message was deleted or the chat_id / message_id pair is wrong: send a 
 
 What to do: The message was deleted or the chat_id / message_id pair is wrong: send a new message instead of editing.
 
+### `MessageToForwardNotFound` { #MessageToForwardNotFound }
+
+Error (tgforge.errors).
+
+```python
+class MessageToForwardNotFound(BadRequest)
+```
+
+`error_code` 400 with a description containing “message to forward not found”: Telegram sends “Bad Request: message to forward not found” (the error catalogue).
+
+Hint: forward_message / forward_messages found no message_id in from_chat_id: take the id and from_chat_id from the same Message (message.chat.id, message.message_id); in a private chat the user may have deleted it.
+
+What to do: forward_message / forward_messages found no message_id in from_chat_id: take the id and from_chat_id from the same Message (message.chat.id, message.message_id); in a private chat the user may have deleted it.
+
+### `MessageToReactNotFound` { #MessageToReactNotFound }
+
+Error (tgforge.errors).
+
+```python
+class MessageToReactNotFound(BadRequest)
+```
+
+`error_code` 400 with a description containing “message to react not found”: Telegram sends “Bad Request: message to react not found” (the error catalogue).
+
+Hint: set_message_reaction found no message_id in chat_id: react only to messages of that chat the bot has seen in an update; a deleted message or one of another chat gives this error.
+
+What to do: set_message_reaction found no message_id in chat_id: react only to messages of that chat the bot has seen in an update; a deleted message or one of another chat gives this error.
+
+### `MessageToUnpinNotFound` { #MessageToUnpinNotFound }
+
+Error (tgforge.errors).
+
+```python
+class MessageToUnpinNotFound(BadRequest)
+```
+
+`error_code` 400 with a description containing “message to unpin not found”: Telegram sends “Bad Request: message to unpin not found” (the error catalogue).
+
+Hint: unpin_chat_message got a message_id that is no message of chat_id (deleted, or of another chat): leave message_id out to unpin the most recent pinned message, or take it from Chat.pinned_message.
+
+What to do: unpin_chat_message got a message_id that is no message of chat_id (deleted, or of another chat): leave message_id out to unpin the most recent pinned message, or take it from Chat.pinned_message.
+
 ### `MessageTooLong` { #MessageTooLong }
 
 Error (tgforge.errors).
@@ -937,6 +1273,20 @@ class MessageTooLong(BadRequest)
 Hint: Telegram's servers found the text too long (MESSAGE_TOO_LONG) in a request not checked before sending, such as an album's caption: shorten it, or send the rest as a separate message.
 
 What to do: Telegram's servers found the text too long (MESSAGE_TOO_LONG) in a request not checked before sending, such as an album's caption: shorten it, or send the rest as a separate message.
+
+### `MessageWasNotForwarded` { #MessageWasNotForwarded }
+
+Error (tgforge.errors).
+
+```python
+class MessageWasNotForwarded(BadRequest)
+```
+
+`error_code` 400 with a description containing “message was not forwarded”: Telegram sends “Bad Request: message was not forwarded” (the error catalogue).
+
+Hint: Telegram's servers accepted the forward but sent back no new message for it, as when the source message was deleted or became unavailable at that moment: check that it still exists in from_chat_id before forwarding again.
+
+What to do: Telegram's servers accepted the forward but sent back no new message for it, as when the source message was deleted or became unavailable at that moment: check that it still exists in from_chat_id before forwarding again.
 
 ### `MessageWasNotSent` { #MessageWasNotSent }
 
@@ -979,6 +1329,20 @@ class MethodForSupergroupsOnly(BadRequest)
 Hint: This method works in supergroups only, not in basic groups: upgrade the group to a supergroup and use its new chat id.
 
 What to do: This method works in supergroups only, not in basic groups: upgrade the group to a supergroup and use its new chat id.
+
+### `MsgIdInvalid` { #MsgIdInvalid }
+
+Error (tgforge.errors).
+
+```python
+class MsgIdInvalid(BadRequest)
+```
+
+`error_code` 400 with a description containing “msg_id_invalid”: Telegram sends “Bad Request: MSG_ID_INVALID” (the error catalogue).
+
+Hint: Telegram's servers rejected a message identifier of the request (MSG_ID_INVALID): the id names no message of that chat as the server sees it; never reuse a message_id across chats or after the message was deleted.
+
+What to do: Telegram's servers rejected a message identifier of the request (MSG_ID_INVALID): the id names no message of that chat as the server sees it; never reuse a message_id across chats or after the message was deleted.
 
 ### `NoTextToEdit` { #NoTextToEdit }
 
@@ -1343,6 +1707,48 @@ class TextMustBeNonEmpty(BadRequest)
 Hint: Nothing visible is left of the text once Telegram strips the whitespace and invisible characters around it: put at least one visible character into it, or leave the optional text out.
 
 What to do: Nothing visible is left of the text once Telegram strips the whitespace and invisible characters around it: put at least one visible character into it, or leave the optional text out.
+
+### `ThereAreNoMessagesToForward` { #ThereAreNoMessagesToForward }
+
+Error (tgforge.errors).
+
+```python
+class ThereAreNoMessagesToForward(BadRequest)
+```
+
+`error_code` 400 with a description containing “there are no messages to forward”: Telegram sends “Bad Request: there are no messages to forward” (the error catalogue).
+
+Hint: forward_messages / copy_messages got an empty message_ids: pass 1 to 100 identifiers, and skip the call when there is nothing to forward.
+
+What to do: forward_messages / copy_messages got an empty message_ids: pass 1 to 100 identifiers, and skip the call when there is nothing to forward.
+
+### `ThereIsNoCaptionInMessageToEdit` { #ThereIsNoCaptionInMessageToEdit }
+
+Error (tgforge.errors).
+
+```python
+class ThereIsNoCaptionInMessageToEdit(BadRequest)
+```
+
+`error_code` 400 with a description containing “there is no caption in the message to edit”: Telegram sends “Bad Request: there is no caption in the message to edit” (the error catalogue).
+
+Hint: edit_message_caption on a message that cannot carry a caption (a text message, a sticker, a poll, ...): edit a text message with edit_message_text, and give captions only to photos, videos, audio, documents and animations.
+
+What to do: edit_message_caption on a message that cannot carry a caption (a text message, a sticker, a poll, ...): edit a text message with edit_message_text, and give captions only to photos, videos, audio, documents and animations.
+
+### `TooManyMessagesToForward` { #TooManyMessagesToForward }
+
+Error (tgforge.errors).
+
+```python
+class TooManyMessagesToForward(BadRequest)
+```
+
+`error_code` 400 with a description containing “too many messages to forward”: Telegram sends “Bad Request: too many messages to forward” (the error catalogue).
+
+Hint: message_ids of forward_messages / copy_messages holds more than 100 identifiers: send them in chunks of at most 100, e.g. ids\[i:i + 100\] for i in range(0, len(ids), 100).
+
+What to do: message_ids of forward_messages / copy_messages holds more than 100 identifiers: send them in chunks of at most 100, e.g. ids\[i:i + 100\] for i in range(0, len(ids), 100).
 
 ### `TooManyRequests` { #TooManyRequests }
 

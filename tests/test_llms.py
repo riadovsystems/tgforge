@@ -209,11 +209,14 @@ def test_the_guide_and_the_pages_are_copied_as_written(topics: list[llms.Topic])
     assert [topic.name for topic in guide][:2] == ["guide-the-mental-model.md", "guide-a-complete-bot.md"]
     assert guide[0].text.startswith("# Writing Telegram bots")  # the title and introduction with the first section
     assert "\n\n".join(topic.text for topic in guide) == llms.without_markers(committed(GUIDE)).rstrip("\n")
-    pages = [topic for topic in topics if topic.part == "Pages"]
-    assert [topic.name for topic in pages] == ["readme.md", *TOPIC_PAGES]
-    assert pages[0].text == llms.without_markers(committed(README)).rstrip("\n")
-    for topic, name in zip(pages[1:], TOPIC_PAGES, strict=True):
-        assert topic.text == llms.without_markers(page(name)).rstrip("\n"), name
+    # a page over the cap is cut at its sections into "<page>.md", "<page>-2.md", … (handling-updates.md)
+    pages: dict[str, list[str]] = {}
+    for topic in (topic for topic in topics if topic.part == "Pages"):
+        pages.setdefault(re.sub(r"-\d+\.md$", ".md", topic.name), []).append(topic.text)
+    assert list(pages) == ["readme.md", *TOPIC_PAGES]
+    assert "\n\n".join(pages["readme.md"]) == llms.without_markers(committed(README)).rstrip("\n")
+    for name in TOPIC_PAGES:
+        assert "\n\n".join(pages[name]) == llms.without_markers(page(name)).rstrip("\n"), name
     assert all("<!-- generated" not in topic.text for topic in topics)
 
 

@@ -22,11 +22,19 @@ __all__ = [
     "BotsCantSendScheduledMessages",
     "ButtonDataInvalid",
     "ButtonUrlInvalid",
+    "CantAddLocalMessageWithSpecifiedContent",
+    "CantAddLocalMessageWithoutContent",
+    "CantCopyMessage",
+    "CantCopyMessageContent",
+    "CantEditMessageWithoutNewContent",
     "CantFindEndOf",
     "CantFindEndOfEntityStartingAtByteOffset",
     "CantFindEndOfUrlAtByteOffset",
     "CantFindEndTagCorrespondingToStartTag",
+    "CantFindMessageToCopy",
     "CantForceVideoProcessing",
+    "CantForwardMessagesToSpecificMessageThread",
+    "CantForwardScheduledMessages",
     "CantInitiateConversation",
     "CantParseEntities",
     "CantScheduleMessagesInChannelDirectMessagesChats",
@@ -36,6 +44,8 @@ __all__ = [
     "CantSendScheduledLiveLocationMessages",
     "CantSendScheduledSelfDestructingMessages",
     "CantSendToBots",
+    "CantUnpinAllMessages",
+    "CantUseForwardedMessage",
     "CantUseMessageEffectsInChat",
     "CantUseMessageEffectsInMethod",
     "CaptionIsTooLong",
@@ -43,6 +53,7 @@ __all__ = [
     "ChatMigrated",
     "ChatNotFound",
     "Conflict",
+    "DataInvalid",
     "ERROR_CLASSES",
     "EmptyAttributeNameInTag",
     "EntityBeginningAtUtf16Offset",
@@ -54,10 +65,13 @@ __all__ = [
     "FileIsTooBig",
     "Forbidden",
     "InputMessageContentMustBeNonEmpty",
+    "InputMessageContentTypeMustBeInputMessageTextOr",
     "InvalidCustomEmojiIdentifierSpecified",
     "InvalidMediaTimestampSpecified",
     "InvalidMessageContentSelfDestructTimeSpecified",
+    "InvalidMessageIdentifier",
     "InvalidMessageRepeatPeriodSpecified",
+    "InvalidMessageSpecified",
     "InvalidPriceForPaidMessageSpecified",
     "InvalidPriceForPaidMessagesSpecified",
     "InvalidSendDateSpecified",
@@ -67,19 +81,31 @@ __all__ = [
     "MessageCantBeDeleted",
     "MessageCantBeEdited",
     "MessageCantBeForwarded",
+    "MessageCantBeUsedInMethod",
     "MessageEntityPreCodeLanguageMustBeEncodedInUtf8",
     "MessageEntityTextUrlUrlMustBeEncodedInUtf8",
     "MessageIdInvalid",
+    "MessageIdentifiersMustBeInStrictlyIncreasingOrder",
+    "MessageIdsEmpty",
     "MessageIsTooLong",
+    "MessageIsTooOldToBeReSentAutomatically",
+    "MessageNotFound",
     "MessageNotModified",
     "MessageTextIsEmpty",
     "MessageThreadNotFound",
+    "MessageToCopyNotFound",
     "MessageToDeleteNotFound",
+    "MessageToDeleteReactionsNotFound",
     "MessageToEditNotFound",
+    "MessageToForwardNotFound",
+    "MessageToReactNotFound",
+    "MessageToUnpinNotFound",
     "MessageTooLong",
+    "MessageWasNotForwarded",
     "MessageWasNotSent",
     "MessagesCanBeScheduledTillOnlineOnlyInPrivateChats",
     "MethodForSupergroupsOnly",
+    "MsgIdInvalid",
     "NAMED_ERRORS",
     "NoTextToEdit",
     "NoWriteAccess",
@@ -107,6 +133,9 @@ __all__ = [
     "TextContainsInvalidUnicodeCharactersAfterDecoding",
     "TextMustBeEncodedInUtf8",
     "TextMustBeNonEmpty",
+    "ThereAreNoMessagesToForward",
+    "ThereIsNoCaptionInMessageToEdit",
+    "TooManyMessagesToForward",
     "TooManyRequests",
     "UnallowedMessageContentSpecified",
     "Unauthorized",
@@ -711,6 +740,78 @@ class BotsCantSendScheduledMessages(BadRequest):
     )
 
 
+class CantAddLocalMessageWithSpecifiedContent(BadRequest):
+    """``error_code`` 400 with a description containing “can't add a local message with the specified content”: Telegram
+    sends “Bad Request: can't add a local message with the specified content” (the error catalogue, DEC-185).
+
+    Hint: This kind of content cannot be stored as a local message (one kept by the Bot API server's tdlib, never
+    delivered): use text or common media for it, or deliver the message with the matching send_* method.
+    """
+
+    hint: ClassVar[str] = (
+        "This kind of content cannot be stored as a local message (one kept by the Bot API server's tdlib, never "
+        "delivered): use text or common media for it, or deliver the message with the matching send_* method."
+    )
+
+
+class CantAddLocalMessageWithoutContent(BadRequest):
+    """``error_code`` 400 with a description containing “can't add local message without content”: Telegram sends “Bad
+    Request: can't add local message without content” (the error catalogue, DEC-185).
+
+    Hint: tdlib was asked to add a local message (one stored by the Bot API server's tdlib only, never delivered) with
+    no content: give it its content, as text or media; the regular send_* methods never create local messages.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib was asked to add a local message (one stored by the Bot API server's tdlib only, never delivered) with "
+        "no content: give it its content, as text or media; the regular send_* methods never create local messages."
+    )
+
+
+class CantCopyMessage(BadRequest):
+    """``error_code`` 400 with a description containing “can't copy message”: Telegram sends “Bad Request: can't copy
+    message” (the error catalogue, DEC-185).
+
+    Hint: Telegram does not allow this message to be copied: service messages, paid media, giveaways, giveaway winners,
+    invoices and widget messages never are; check the kind of the Message before calling copy_message, or send its
+    content anew with the matching send_* method.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram does not allow this message to be copied: service messages, paid media, giveaways, giveaway winners, "
+        "invoices and widget messages never are; check the kind of the Message before calling copy_message, or send "
+        "its content anew with the matching send_* method."
+    )
+
+
+class CantCopyMessageContent(BadRequest):
+    """``error_code`` 400 with a description containing “can't copy message content”: Telegram sends “Bad Request: can't
+    copy message content” (the error catalogue, DEC-185).
+
+    Hint: The message was found but its content cannot be duplicated, as a quiz poll whose correct_option_ids are not
+    known to the bot (it did not send the quiz): rebuild such a quiz with send_poll instead of copying it.
+    """
+
+    hint: ClassVar[str] = (
+        "The message was found but its content cannot be duplicated, as a quiz poll whose correct_option_ids are not "
+        "known to the bot (it did not send the quiz): rebuild such a quiz with send_poll instead of copying it."
+    )
+
+
+class CantEditMessageWithoutNewContent(BadRequest):
+    """``error_code`` 400 with a description containing “can't edit message without new content”: Telegram sends “Bad
+    Request: can't edit message without new content” (the error catalogue, DEC-185).
+
+    Hint: An edit of an inline or business message carried no new content: edit_message_text needs the new text; to
+    change only the keyboard, call edit_message_reply_markup instead.
+    """
+
+    hint: ClassVar[str] = (
+        "An edit of an inline or business message carried no new content: edit_message_text needs the new text; to "
+        "change only the keyboard, call edit_message_reply_markup instead."
+    )
+
+
 class CantFindEndOf(CantParseEntities):
     """``error_code`` 400 with a description containing “can't parse entities: can't find end of”, the text of
     ``CantParseEntities`` around “Bad Request: can't find end of … entity at byte offset …”, or that text alone (the
@@ -771,6 +872,20 @@ class CantFindEndTagCorrespondingToStartTag(CantParseEntities):
     )
 
 
+class CantFindMessageToCopy(BadRequest):
+    """``error_code`` 400 with a description containing “can't find message to copy”: Telegram sends “Bad Request: can't
+    find message to copy” (the error catalogue, DEC-185).
+
+    Hint: The message to copy was no longer there when the copy was made, most likely deleted at that moment: treat it
+    like a deleted message and skip it, as no retry can bring it back.
+    """
+
+    hint: ClassVar[str] = (
+        "The message to copy was no longer there when the copy was made, most likely deleted at that moment: treat it "
+        "like a deleted message and skip it, as no retry can bring it back."
+    )
+
+
 class CantForceVideoProcessing(BadRequest):
     """``error_code`` 400 with a description containing “can't force video processing”: Telegram sends “Bad Request:
     can't force video processing” (the error catalogue, DEC-185).
@@ -782,6 +897,34 @@ class CantForceVideoProcessing(BadRequest):
     hint: ClassVar[str] = (
         "Waiting for a video to be processed before posting is a scheduling option of user accounts: a bot sends the "
         "video right away, without any scheduling state."
+    )
+
+
+class CantForwardMessagesToSpecificMessageThread(BadRequest):
+    """``error_code`` 400 with a description containing “can't forward messages to a specific message thread”: Telegram
+    sends “Bad Request: can't forward messages to a specific message thread” (the error catalogue, DEC-185).
+
+    Hint: message_thread_id was given for a chat where forwarding into a thread is not possible: pass it only for a
+    topic of a forum supergroup or of a bot's private chat with topics, and leave it out for any other chat.
+    """
+
+    hint: ClassVar[str] = (
+        "message_thread_id was given for a chat where forwarding into a thread is not possible: pass it only for a "
+        "topic of a forum supergroup or of a bot's private chat with topics, and leave it out for any other chat."
+    )
+
+
+class CantForwardScheduledMessages(BadRequest):
+    """``error_code`` 400 with a description containing “can't forward scheduled messages”: Telegram sends “Bad Request:
+    can't forward scheduled messages” (the error catalogue, DEC-185).
+
+    Hint: A message of message_ids is a scheduled one, not posted yet: only sent messages can be forwarded, so forward
+    it after it is posted, with the id of the posted message.
+    """
+
+    hint: ClassVar[str] = (
+        "A message of message_ids is a scheduled one, not posted yet: only sent messages can be forwarded, so forward "
+        "it after it is posted, with the id of the posted message."
     )
 
 
@@ -868,6 +1011,34 @@ class CantSendScheduledSelfDestructingMessages(BadRequest):
     )
 
 
+class CantUnpinAllMessages(BadRequest):
+    """``error_code`` 400 with a description containing “can't unpin all messages”: Telegram sends “Bad Request: can't
+    unpin all messages” (the error catalogue, DEC-185).
+
+    Hint: Telegram refused to unpin every message of this chat or topic at once: unpin them one by one with
+    unpin_chat_message and a message_id, after checking that the bot may pin messages there.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram refused to unpin every message of this chat or topic at once: unpin them one by one with "
+        "unpin_chat_message and a message_id, after checking that the bot may pin messages there."
+    )
+
+
+class CantUseForwardedMessage(BadRequest):
+    """``error_code`` 400 with a description containing “can't use forwarded message”: Telegram sends “Bad Request:
+    can't use forwarded message” (the error catalogue, DEC-185).
+
+    Hint: A forwarded message was given where Telegram accepts only a copy: use copy_message instead of forward_message
+    for this target, or send the content anew with the matching send_* method.
+    """
+
+    hint: ClassVar[str] = (
+        "A forwarded message was given where Telegram accepts only a copy: use copy_message instead of forward_message "
+        "for this target, or send the content anew with the matching send_* method."
+    )
+
+
 class CantUseMessageEffectsInChat(BadRequest):
     """``error_code`` 400 with a description containing “can't use message effects in the chat”: Telegram sends “Bad
     Request: can't use message effects in the chat” (the error catalogue, DEC-185).
@@ -891,6 +1062,20 @@ class CantUseMessageEffectsInMethod(BadRequest):
     hint: ClassVar[str] = (
         "This method cannot attach a message effect (forwards and copies keep none of their own): send the content "
         "with a send_* method that takes message_effect_id, or drop the effect."
+    )
+
+
+class DataInvalid(BadRequest):
+    """``error_code`` 400 with a description containing “data_invalid”: Telegram sends “Bad Request: DATA_INVALID” (the
+    error catalogue, DEC-185).
+
+    Hint: Telegram's servers rejected data the request refers to (DATA_INVALID), as a message that is no longer valid
+    there: take message ids from a recent update of the same chat rather than stored ones.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram's servers rejected data the request refers to (DATA_INVALID), as a message that is no longer valid "
+        "there: take message ids from a recent update of the same chat rather than stored ones."
     )
 
 
@@ -985,6 +1170,22 @@ class InputMessageContentMustBeNonEmpty(BadRequest):
     )
 
 
+class InputMessageContentTypeMustBeInputMessageTextOr(BadRequest):
+    """``error_code`` 400 with a description containing “input message content type must be inputmessagetext or
+    inputmessagerichmessage”: Telegram sends “Bad Request: input message content type must be InputMessageText or
+    inputMessageRichMessage” or “Bad Request: input message content type must be inputMessageText or
+    inputMessageRichMessage” (the error catalogue, DEC-185).
+
+    Hint: Editing the text of an inline or business message accepts only new text (or a rich message): replace media
+    with edit_message_media and change a caption with edit_message_caption.
+    """
+
+    hint: ClassVar[str] = (
+        "Editing the text of an inline or business message accepts only new text (or a rich message): replace media "
+        "with edit_message_media and change a caption with edit_message_caption."
+    )
+
+
 class InvalidCustomEmojiIdentifierSpecified(CantParseEntities):
     """``error_code`` 400 with a description containing “can't parse entities: invalid custom emoji identifier
     specified”, the text of ``CantParseEntities`` around “Bad Request: invalid custom emoji identifier specified”, or
@@ -1029,6 +1230,20 @@ class InvalidMessageContentSelfDestructTimeSpecified(BadRequest):
     )
 
 
+class InvalidMessageIdentifier(BadRequest):
+    """``error_code`` 400 with a description containing “invalid message identifier”: Telegram sends “Bad Request:
+    invalid message identifier” (the error catalogue, DEC-185).
+
+    Hint: message_id is not an identifier any sent message can have (zero, negative, or out of range): pass the int
+    Message.message_id of a message of that chat, never an update_id or a value computed by hand.
+    """
+
+    hint: ClassVar[str] = (
+        "message_id is not an identifier any sent message can have (zero, negative, or out of range): pass the int "
+        "Message.message_id of a message of that chat, never an update_id or a value computed by hand."
+    )
+
+
 class InvalidMessageRepeatPeriodSpecified(BadRequest):
     """``error_code`` 400 with a description containing “invalid message repeat period specified”: Telegram sends “Bad
     Request: invalid message repeat period specified” (the error catalogue, DEC-185).
@@ -1040,6 +1255,20 @@ class InvalidMessageRepeatPeriodSpecified(BadRequest):
     hint: ClassVar[str] = (
         "The repeat period of a scheduled message is not one Telegram offers; bots cannot schedule at all, so send "
         "each repetition from a periodic job of your own."
+    )
+
+
+class InvalidMessageSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “invalid message specified”: Telegram sends “Bad Request:
+    invalid message specified” (the error catalogue, DEC-185).
+
+    Hint: The message named cannot be used here: it is not yet a delivered message of that chat (still being sent,
+    scheduled, or failed); pass the message_id Telegram returned when the message was sent.
+    """
+
+    hint: ClassVar[str] = (
+        "The message named cannot be used here: it is not yet a delivered message of that chat (still being sent, "
+        "scheduled, or failed); pass the message_id Telegram returned when the message was sent."
     )
 
 
@@ -1129,6 +1358,148 @@ class LinkPreviewUrlMustBeEncodedInUtf8(BadRequest):
     )
 
 
+class MessageCantBeUsedInMethod(BadRequest):
+    """``error_code`` 400 with a description containing “message can't be used in the method”: Telegram sends “Bad
+    Request: message can't be used in the method” (the error catalogue, DEC-185).
+
+    Hint: The message exists but is not of a kind this method works on (a service message where content is needed, for
+    one): call the method only for the messages its Bot API description names.
+    """
+
+    hint: ClassVar[str] = (
+        "The message exists but is not of a kind this method works on (a service message where content is needed, for "
+        "one): call the method only for the messages its Bot API description names."
+    )
+
+
+class MessageIdentifiersMustBeInStrictlyIncreasingOrder(BadRequest):
+    """``error_code`` 400 with a description containing “message identifiers must be in a strictly increasing order”:
+    Telegram sends “Bad Request: message identifiers must be in a strictly increasing order” (the error catalogue,
+    DEC-185).
+
+    Hint: message_ids of forward_messages / copy_messages must be sorted ascending without repeats: pass
+    sorted(set(ids)), which also keeps the messages in the order they were sent.
+    """
+
+    hint: ClassVar[str] = (
+        "message_ids of forward_messages / copy_messages must be sorted ascending without repeats: pass "
+        "sorted(set(ids)), which also keeps the messages in the order they were sent."
+    )
+
+
+class MessageIsTooOldToBeReSentAutomatically(BadRequest):
+    """``error_code`` 400 with a description containing “message is too old to be re-sent automatically”: Telegram sends
+    “Bad Request: message is too old to be re-sent automatically” (the error catalogue, DEC-185).
+
+    Hint: tdlib refused to re-send a failed message because it failed too long ago: send the content anew with the
+    matching send_* method rather than relying on an automatic resend.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib refused to re-send a failed message because it failed too long ago: send the content anew with the "
+        "matching send_* method rather than relying on an automatic resend."
+    )
+
+
+class MessageNotFound(BadRequest):
+    """``error_code`` 400 with a description containing “message not found”: Telegram sends “Bad Request: message not
+    found” (the error catalogue, DEC-185).
+
+    Hint: set_game_score / get_game_high_scores got a chat_id and message_id naming no message the bot can see: pass the
+    ids of the game message the bot sent, or inline_message_id for a game sent in inline mode.
+    """
+
+    hint: ClassVar[str] = (
+        "set_game_score / get_game_high_scores got a chat_id and message_id naming no message the bot can see: pass "
+        "the ids of the game message the bot sent, or inline_message_id for a game sent in inline mode."
+    )
+
+
+class MessageToCopyNotFound(BadRequest):
+    """``error_code`` 400 with a description containing “message to copy not found”: Telegram sends “Bad Request:
+    message to copy not found” (the error catalogue, DEC-185).
+
+    Hint: copy_message / copy_messages found no message_id in from_chat_id: ids are counted per chat, so pass the chat
+    the message was sent in as from_chat_id; the message may also have been deleted since the bot saw it.
+    """
+
+    hint: ClassVar[str] = (
+        "copy_message / copy_messages found no message_id in from_chat_id: ids are counted per chat, so pass the chat "
+        "the message was sent in as from_chat_id; the message may also have been deleted since the bot saw it."
+    )
+
+
+class MessageToDeleteReactionsNotFound(BadRequest):
+    """``error_code`` 400 with a description containing “message to delete reactions not found”: Telegram sends “Bad
+    Request: message to delete reactions not found” (the error catalogue, DEC-185).
+
+    Hint: delete_message_reaction / delete_all_message_reactions found no message_id in chat_id: the message was deleted
+    or belongs to another chat; nothing is left to remove, so this can usually be ignored.
+    """
+
+    hint: ClassVar[str] = (
+        "delete_message_reaction / delete_all_message_reactions found no message_id in chat_id: the message was "
+        "deleted or belongs to another chat; nothing is left to remove, so this can usually be ignored."
+    )
+
+
+class MessageToForwardNotFound(BadRequest):
+    """``error_code`` 400 with a description containing “message to forward not found”: Telegram sends “Bad Request:
+    message to forward not found” (the error catalogue, DEC-185).
+
+    Hint: forward_message / forward_messages found no message_id in from_chat_id: take the id and from_chat_id from the
+    same Message (message.chat.id, message.message_id); in a private chat the user may have deleted it.
+    """
+
+    hint: ClassVar[str] = (
+        "forward_message / forward_messages found no message_id in from_chat_id: take the id and from_chat_id from the "
+        "same Message (message.chat.id, message.message_id); in a private chat the user may have deleted it."
+    )
+
+
+class MessageToReactNotFound(BadRequest):
+    """``error_code`` 400 with a description containing “message to react not found”: Telegram sends “Bad Request:
+    message to react not found” (the error catalogue, DEC-185).
+
+    Hint: set_message_reaction found no message_id in chat_id: react only to messages of that chat the bot has seen in
+    an update; a deleted message or one of another chat gives this error.
+    """
+
+    hint: ClassVar[str] = (
+        "set_message_reaction found no message_id in chat_id: react only to messages of that chat the bot has seen in "
+        "an update; a deleted message or one of another chat gives this error."
+    )
+
+
+class MessageToUnpinNotFound(BadRequest):
+    """``error_code`` 400 with a description containing “message to unpin not found”: Telegram sends “Bad Request:
+    message to unpin not found” (the error catalogue, DEC-185).
+
+    Hint: unpin_chat_message got a message_id that is no message of chat_id (deleted, or of another chat): leave
+    message_id out to unpin the most recent pinned message, or take it from Chat.pinned_message.
+    """
+
+    hint: ClassVar[str] = (
+        "unpin_chat_message got a message_id that is no message of chat_id (deleted, or of another chat): leave "
+        "message_id out to unpin the most recent pinned message, or take it from Chat.pinned_message."
+    )
+
+
+class MessageWasNotForwarded(BadRequest):
+    """``error_code`` 400 with a description containing “message was not forwarded”: Telegram sends “Bad Request:
+    message was not forwarded” (the error catalogue, DEC-185).
+
+    Hint: Telegram's servers accepted the forward but sent back no new message for it, as when the source message was
+    deleted or became unavailable at that moment: check that it still exists in from_chat_id before forwarding again.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram's servers accepted the forward but sent back no new message for it, as when the source message was "
+        "deleted or became unavailable at that moment: check that it still exists in from_chat_id before forwarding "
+        "again."
+    )
+
+
 class MessageWasNotSent(BadRequest):
     """``error_code`` 400 with a description containing “message was not sent”: Telegram sends “Bad Request: message was
     not sent” (the error catalogue, DEC-185).
@@ -1140,6 +1511,20 @@ class MessageWasNotSent(BadRequest):
     hint: ClassVar[str] = (
         "Telegram answered the send without the new message, so it did not go out: retry once; if it repeats, the "
         "content is filtered in that chat (its rules, slow mode, the bot's rights)."
+    )
+
+
+class MessageIdsEmpty(BadRequest):
+    """``error_code`` 400 with a description containing “message_ids_empty”: Telegram sends “Bad Request:
+    MESSAGE_IDS_EMPTY” (the error catalogue, DEC-185).
+
+    Hint: Telegram's servers got no message to act on (MESSAGE_IDS_EMPTY): every id of message_ids was skipped as
+    deleted, missing from from_chat_id or not forwardable; check the ids against that chat before sending them.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram's servers got no message to act on (MESSAGE_IDS_EMPTY): every id of message_ids was skipped as "
+        "deleted, missing from from_chat_id or not forwardable; check the ids against that chat before sending them."
     )
 
 
@@ -1197,6 +1582,20 @@ class MessagesCanBeScheduledTillOnlineOnlyInPrivateChats(BadRequest):
     hint: ClassVar[str] = (
         '"Send when online" waits for one user, so it exists in private chats only: send to groups and channels '
         "immediately."
+    )
+
+
+class MsgIdInvalid(BadRequest):
+    """``error_code`` 400 with a description containing “msg_id_invalid”: Telegram sends “Bad Request: MSG_ID_INVALID”
+    (the error catalogue, DEC-185).
+
+    Hint: Telegram's servers rejected a message identifier of the request (MSG_ID_INVALID): the id names no message of
+    that chat as the server sees it; never reuse a message_id across chats or after the message was deleted.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram's servers rejected a message identifier of the request (MSG_ID_INVALID): the id names no message of "
+        "that chat as the server sees it; never reuse a message_id across chats or after the message was deleted."
     )
 
 
@@ -1429,6 +1828,49 @@ class EntityMustContainTgEmojiOrTgTimeUrl(CantParseEntities):
     )
 
 
+class ThereAreNoMessagesToForward(BadRequest):
+    """``error_code`` 400 with a description containing “there are no messages to forward”: Telegram sends “Bad Request:
+    there are no messages to forward” (the error catalogue, DEC-185).
+
+    Hint: forward_messages / copy_messages got an empty message_ids: pass 1 to 100 identifiers, and skip the call when
+    there is nothing to forward.
+    """
+
+    hint: ClassVar[str] = (
+        "forward_messages / copy_messages got an empty message_ids: pass 1 to 100 identifiers, and skip the call when "
+        "there is nothing to forward."
+    )
+
+
+class ThereIsNoCaptionInMessageToEdit(BadRequest):
+    """``error_code`` 400 with a description containing “there is no caption in the message to edit”: Telegram sends
+    “Bad Request: there is no caption in the message to edit” (the error catalogue, DEC-185).
+
+    Hint: edit_message_caption on a message that cannot carry a caption (a text message, a sticker, a poll, ...): edit a
+    text message with edit_message_text, and give captions only to photos, videos, audio, documents and animations.
+    """
+
+    hint: ClassVar[str] = (
+        "edit_message_caption on a message that cannot carry a caption (a text message, a sticker, a poll, ...): edit "
+        "a text message with edit_message_text, and give captions only to photos, videos, audio, documents and "
+        "animations."
+    )
+
+
+class TooManyMessagesToForward(BadRequest):
+    """``error_code`` 400 with a description containing “too many messages to forward”: Telegram sends “Bad Request: too
+    many messages to forward” (the error catalogue, DEC-185).
+
+    Hint: message_ids of forward_messages / copy_messages holds more than 100 identifiers: send them in chunks of at
+    most 100, e.g. ids[i:i + 100] for i in range(0, len(ids), 100).
+    """
+
+    hint: ClassVar[str] = (
+        "message_ids of forward_messages / copy_messages holds more than 100 identifiers: send them in chunks of at "
+        "most 100, e.g. ids[i:i + 100] for i in range(0, len(ids), 100)."
+    )
+
+
 class UnallowedMessageContentSpecified(BadRequest):
     """``error_code`` 400 with a description containing “unallowed message content specified”: Telegram sends “Bad
     Request: unallowed message content specified” (the error catalogue, DEC-185).
@@ -1599,11 +2041,21 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
         "units",
         TextContainsInvalidUnicodeCharactersAfterDecoding,
     ),
+    (
+        400,
+        "input message content type must be inputmessagetext or inputmessagerichmessage",
+        InputMessageContentTypeMustBeInputMessageTextOr,
+    ),
     (400, "entity begins in a middle of a utf-16 symbol at byte offset", EntityBeginsInMiddleOfUtf16SymbolAtByteOffset),
     (
         400,
         "messages can be scheduled till online only in private chats",
         MessagesCanBeScheduledTillOnlineOnlyInPrivateChats,
+    ),
+    (
+        400,
+        "message identifiers must be in a strictly increasing order",
+        MessageIdentifiersMustBeInStrictlyIncreasingOrder,
     ),
     (400, "can't schedule messages in channel direct messages chats", CantScheduleMessagesInChannelDirectMessagesChats),
     (400, "entity begins after the end of the text at utf-16 offset", EntityBeginsAfterEndOfTextAtUtf16Offset),
@@ -1612,21 +2064,26 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, 'tag "span" must have class "tg-spoiler" at byte offset', TagSpanMustHaveClassTgSpoilerAtByteOffset),
     (400, "is reserved and must be escaped with the preceding '\\", IsReservedAndMustBeEscapedWithPreceding),
     (400, "the entity must contain a tg://emoji or tg://time url", EntityMustContainTgEmojiOrTgTimeUrl),
+    (400, "can't add a local message with the specified content", CantAddLocalMessageWithSpecifiedContent),
     (400, "can't find end of the entity starting at byte offset", CantFindEndOfEntityStartingAtByteOffset),
     (400, "invalid message content self-destruct time specified", InvalidMessageContentSelfDestructTimeSpecified),
+    (400, "can't forward messages to a specific message thread", CantForwardMessagesToSpecificMessageThread),
     (400, "messageentitytexturl.url must be encoded in utf-8", MessageEntityTextUrlUrlMustBeEncodedInUtf8),
     (400, "can't send scheduled self-destructing messages", CantSendScheduledSelfDestructingMessages),
+    (400, "message is too old to be re-sent automatically", MessageIsTooOldToBeReSentAutomatically),
     (400, "can't find end tag corresponding to start tag", CantFindEndTagCorrespondingToStartTag),
     (400, "invalid tg://emoji or tg://time url specified", InvalidTgEmojiOrTgTimeUrlSpecified),
     (400, "group chat was upgraded to a supergroup chat", ChatMigrated),
     (400, "repeated scheduled messages aren't supported", RepeatedScheduledMessagesArentSupported),
     (400, "can't send scheduled live location messages", CantSendScheduledLiveLocationMessages),
     (400, "unexpected end of name token at byte offset", UnexpectedEndOfNameTokenAtByteOffset),
+    (400, "there is no caption in the message to edit", ThereIsNoCaptionInMessageToEdit),
     (400, "invalid custom emoji identifier specified", InvalidCustomEmojiIdentifierSpecified),
     (400, "invalid price for paid messages specified", InvalidPriceForPaidMessagesSpecified),
     (400, "link preview url must be encoded in utf-8", LinkPreviewUrlMustBeEncodedInUtf8),
     (400, "invalid price for paid message specified", InvalidPriceForPaidMessageSpecified),
     (400, "wrong file identifier/http url specified", WrongFileIdentifier),
+    (400, "can't add local message without content", CantAddLocalMessageWithoutContent),
     (400, "can't use message effects in the method", CantUseMessageEffectsInMethod),
     (400, "input message content must be non-empty", InputMessageContentMustBeNonEmpty),
     (400, "invalid message repeat period specified", InvalidMessageRepeatPeriodSpecified),
@@ -1634,9 +2091,12 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "receive an entity with incorrect length", ReceiveEntityWithIncorrectLength),
     (400, "receive an entity with incorrect offset", ReceiveEntityWithIncorrectOffset),
     (400, "there is no text in the message to edit", NoTextToEdit),
+    (400, "can't edit message without new content", CantEditMessageWithoutNewContent),
     (400, "can't find end of a url at byte offset", CantFindEndOfUrlAtByteOffset),
     (400, "can't use message effects in the chat", CantUseMessageEffectsInChat),
+    (400, "message to delete reactions not found", MessageToDeleteReactionsNotFound),
     (400, "user is an administrator of the chat", UserIsAdministrator),
+    (400, "message can't be used in the method", MessageCantBeUsedInMethod),
     (400, "unallowed message content specified", UnallowedMessageContentSpecified),
     (400, "bots can't send scheduled messages", BotsCantSendScheduledMessages),
     (400, "can't send message without content", CantSendMessageWithoutContent),
@@ -1645,7 +2105,9 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "invalid media timestamp specified", InvalidMediaTimestampSpecified),
     (400, "unclosed start tag at byte offset", UnclosedStartTagAtByteOffset),
     (400, "unexpected end tag at byte offset", UnexpectedEndTagAtByteOffset),
+    (400, "can't forward scheduled messages", CantForwardScheduledMessages),
     (400, "have no write access to the chat", NoWriteAccess),
+    (400, "there are no messages to forward", ThereAreNoMessagesToForward),
     (400, "unmatched end tag at byte offset", UnmatchedEndTagAtByteOffset),
     (400, "empty attribute name in the tag", EmptyAttributeNameInTag),
     (400, "message to be replied not found", ReplyMessageNotFound),
@@ -1655,13 +2117,25 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "text must be encoded in utf-8", TextMustBeEncodedInUtf8),
     (400, "can't force video processing", CantForceVideoProcessing),
     (400, "can't schedule paid messages", CantSchedulePaidMessages),
+    (400, "message to forward not found", MessageToForwardNotFound),
     (400, "parse mode must be non-empty", ParseModeMustBeNonEmpty),
+    (400, "too many messages to forward", TooManyMessagesToForward),
+    (400, "can't use forwarded message", CantUseForwardedMessage),
     (400, "invalid send date specified", InvalidSendDateSpecified),
     (400, "message caption is too long", CaptionIsTooLong),
     (400, "message to delete not found", MessageToDeleteNotFound),
+    (400, "can't copy message content", CantCopyMessageContent),
+    (400, "can't find message to copy", CantFindMessageToCopy),
     (400, "inline keyboard button url", ButtonUrlInvalid),
+    (400, "invalid message identifier", InvalidMessageIdentifier),
+    (400, "message to react not found", MessageToReactNotFound),
+    (400, "message to unpin not found", MessageToUnpinNotFound),
+    (400, "invalid message specified", InvalidMessageSpecified),
+    (400, "message to copy not found", MessageToCopyNotFound),
     (400, "message to edit not found", MessageToEditNotFound),
+    (400, "message was not forwarded", MessageWasNotForwarded),
     (400, "not enough rights to send", NotEnoughRightsToSend),
+    (400, "can't unpin all messages", CantUnpinAllMessages),
     (400, "message can't be deleted", MessageCantBeDeleted),
     (400, "message thread not found", MessageThreadNotFound),
     (400, "reply markup is too long", ReplyMarkupIsTooLong),
@@ -1679,10 +2153,13 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "message is too long", MessageIsTooLong),
     (400, "button_url_invalid", ButtonUrlInvalid),
     (400, "can't be forwarded", MessageCantBeForwarded),
+    (400, "can't copy message", CantCopyMessage),
     (400, "message_id_invalid", MessageIdInvalid),
     (400, "quote_text_invalid", QuoteTextInvalid),
     (400, "unclosed start tag", UnclosedStartTag),
     (400, "can't find end of", CantFindEndOf),
+    (400, "message not found", MessageNotFound),
+    (400, "message_ids_empty", MessageIdsEmpty),
     (400, "not enough rights", NotEnoughRights),
     (400, "schedule_too_much", ScheduleTooMuch),
     (400, "message_too_long", MessageTooLong),
@@ -1690,7 +2167,9 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "file is too big", FileIsTooBig),
     (400, "peer_id_invalid", PeerIdInvalid),
     (400, "chat not found", ChatNotFound),
+    (400, "msg_id_invalid", MsgIdInvalid),
     (400, "user not found", UserNotFound),
+    (400, "data_invalid", DataInvalid),
     (403, "bot can't initiate conversation with a user", CantInitiateConversation),
     (403, "bot was blocked by the user", BotBlocked),
     (403, "bot can't send messages to", CantSendToBots),

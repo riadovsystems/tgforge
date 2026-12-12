@@ -1658,7 +1658,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     diff. Batch sizes from the real counts of `spec/bot_api_errors.json` (DEC-157, the entries of an area split by
     subject): none over about 60 hints. The entries of a batch are the catalogue entries of its area (the `area` field)
     on its subjects.
-  - [ ] Error hints, batch 1b — messages: editing, deleting, forwarding and copying, as batch 1a. Verified the same way.
+  - [x] Error hints, batch 1b — messages: editing, deleting, forwarding and copying, as batch 1a. Verified the same way.
   - [ ] Error hints, batch 1c — messages: polls, checklists, reactions, drafts, rich messages, suggested posts, as
     batch 1a. Verified the same way.
   - [ ] Error hints, batch 2a — media and files (150 in all, about 50 a batch): uploads (`InputFile`, files by URL,

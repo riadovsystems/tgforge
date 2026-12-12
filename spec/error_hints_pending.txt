@@ -44,10 +44,8 @@
 400 can't access the user
 400 can't access the verified entity
 400 can't add a local message to the chat
-400 can't add a local message with the specified content
 400 can't add another owner to the chat
 400 can't add chats as chat members
-400 can't add local message without content
 400 can't ban chats in basic groups
 400 can't ban members in private chats
 400 can't be mixed with other media types
@@ -61,8 +59,6 @@
 400 can't change private chat permissions
 400 can't change private chat photo
 400 can't change private chat title
-400 can't copy message
-400 can't copy message content
 400 can't delete chat history without removing the chat
 400 can't delete history of
 400 can't delete the chat
@@ -70,16 +66,12 @@
 400 can't edit chat administrators
 400 can't edit chat owner
 400 can't edit live location in scheduled message
-400 can't edit message without new content
 400 can't enable self-destruction for media
-400 can't find message to copy
 400 can't find real file path
 400 can't find the photo
 400 can't force quiz mode and regular poll simultaneously
 400 can't forward messages as business
-400 can't forward messages to a specific message thread
 400 can't forward negative number of messages
-400 can't forward scheduled messages
 400 can't get stat about the file
 400 can't invite members to a private chat
 400 can't leave channel direct messages chats; leave the parent chat instead
@@ -181,7 +173,6 @@
 400 can't send web file
 400 can't send widgets as business
 400 can't set supergroup sticker set
-400 can't unpin all messages
 400 can't unrestrict self
 400 can't update pinned message
 400 can't upload audio file: empty file
@@ -193,7 +184,6 @@
 400 can't use empty start_parameter
 400 can't use encrypted file
 400 can't use file of type
-400 can't use forwarded message
 400 can't use inputchatphotoprevious
 400 can't use inputfileid
 400 can't use inputfileremote
@@ -272,7 +262,6 @@
 400 custom_title_change_forbidden
 400 custom_title_emoji_not_allowed
 400 custom_title_invalid
-400 data_invalid
 400 dice emoji must be encoded in utf-8
 400 dimensions of the photo are too big
 400 document must be non-empty
@@ -386,7 +375,6 @@
 400 inlinequeryresultsbutton must be an object
 400 inlinequeryresultsbutton must have exactly one optional field
 400 input message content is not specified
-400 input message content type must be inputmessagetext or inputmessagerichmessage
 400 input sticker must be non-empty
 400 input story content must be non-empty
 400 inputfile is not specified
@@ -430,9 +418,7 @@
 400 invalid media price specified
 400 invalid message content specified
 400 invalid message content type
-400 invalid message identifier
 400 invalid message identifier specified
-400 invalid message specified
 400 invalid message thread identifier specified
 400 invalid number of colors specified
 400 invalid number of paid media specified
@@ -534,42 +520,30 @@
 400 message auto-delete time can't be negative
 400 message auto-delete time in the chat can't be changed
 400 message can't be pinned
-400 message can't be used in the method
 400 message content type can't be used in an album
 400 message has no file
 400 message has wrong type
 400 message identifier is not specified
 400 message identifier must be a number
 400 message identifiers are not specified
-400 message identifiers must be in a strictly increasing order
 400 message is not a poll
 400 message is not an animated emoji message
-400 message is too old to be re-sent automatically
 400 message media can't be edited
-400 message not found
 400 message poll not found
 400 message send failed
 400 message sender is not accessible
 400 message sender must be non-empty
-400 message to copy not found
-400 message to delete reactions not found
-400 message to forward not found
 400 message to get game high scores not found
 400 message to pin not found
-400 message to react not found
 400 message to set game score not found
-400 message to unpin not found
-400 message was not forwarded
 400 message with poll to stop not found
 400 message with widget to edit not found
-400 message_ids_empty
 400 messages can self-destruct only in private chats
 400 messages can't be explicitly sent to a saved messages topic
 400 messages can't be pinned only for self in the chat
 400 messages must not be sent to self
 400 method is available only in groups and supergroups
 400 method is available only in supergroup and channel chats
-400 msg_id_invalid
 400 msg_wait_failed
 400 msg_wait_timeout
 400 mtproto_cluster_invalid
@@ -741,12 +715,10 @@
 400 the payload must be encoded in utf-8
 400 the supergroup is too small
 400 there are no administrators in the private chat
-400 there are no messages to forward
 400 there are no messages to send
 400 there can be at most 4 suggested tip amounts
 400 there is no animation in the request
 400 there is no audio in the request
-400 there is no caption in the message to edit
 400 there is no checklist in the message to edit
 400 there is no document in the request
 400 there is no live location in the message to edit
@@ -775,7 +747,6 @@
 400 too many items specified
 400 too many message identifiers specified
 400 too many messages identifiers specified
-400 too many messages to forward
 400 too many messages to send as an album
 400 too many user identifiers specified
 400 topic has no drafts

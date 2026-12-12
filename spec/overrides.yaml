@@ -599,6 +599,182 @@ errors:
     hint: >-
       The custom emoji id is not a number Telegram knows: take custom_emoji_id from a received message entity or a
       sticker of a custom emoji set, as a string of digits.
+  # --- Catalogue entries (DEC-185), batch 1b: messages, editing, deleting, forwarding and copying -----------------
+  - entry: "message to copy not found"
+    error_code: 400
+    name: MessageToCopyNotFound
+    hint: >-
+      copy_message / copy_messages found no message_id in from_chat_id: ids are counted per chat, so pass the chat the
+      message was sent in as from_chat_id; the message may also have been deleted since the bot saw it.
+  - entry: "can't find message to copy"
+    error_code: 400
+    name: CantFindMessageToCopy
+    hint: >-
+      The message to copy was no longer there when the copy was made, most likely deleted at that moment: treat it
+      like a deleted message and skip it, as no retry can bring it back.
+  - entry: "can't copy message"
+    error_code: 400
+    name: CantCopyMessage
+    hint: >-
+      Telegram does not allow this message to be copied: service messages, paid media, giveaways, giveaway winners,
+      invoices and widget messages never are; check the kind of the Message before calling copy_message, or send its
+      content anew with the matching send_* method.
+  - entry: "can't copy message content"
+    error_code: 400
+    name: CantCopyMessageContent
+    hint: >-
+      The message was found but its content cannot be duplicated, as a quiz poll whose correct_option_ids are not
+      known to the bot (it did not send the quiz): rebuild such a quiz with send_poll instead of copying it.
+  - entry: "can't use forwarded message"
+    error_code: 400
+    name: CantUseForwardedMessage
+    hint: >-
+      A forwarded message was given where Telegram accepts only a copy: use copy_message instead of forward_message
+      for this target, or send the content anew with the matching send_* method.
+  - entry: "message to forward not found"
+    error_code: 400
+    name: MessageToForwardNotFound
+    hint: >-
+      forward_message / forward_messages found no message_id in from_chat_id: take the id and from_chat_id from the
+      same Message (message.chat.id, message.message_id); in a private chat the user may have deleted it.
+  - entry: "message was not forwarded"
+    error_code: 400
+    name: MessageWasNotForwarded
+    hint: >-
+      Telegram's servers accepted the forward but sent back no new message for it, as when the source message was
+      deleted or became unavailable at that moment: check that it still exists in from_chat_id before forwarding again.
+  - entry: "can't forward scheduled messages"
+    error_code: 400
+    name: CantForwardScheduledMessages
+    hint: >-
+      A message of message_ids is a scheduled one, not posted yet: only sent messages can be forwarded, so forward it
+      after it is posted, with the id of the posted message.
+  - entry: "can't forward messages to a specific message thread"
+    error_code: 400
+    name: CantForwardMessagesToSpecificMessageThread
+    hint: >-
+      message_thread_id was given for a chat where forwarding into a thread is not possible: pass it only for a topic of
+      a forum supergroup or of a bot's private chat with topics, and leave it out for any other chat.
+  - entry: "there are no messages to forward"
+    error_code: 400
+    name: ThereAreNoMessagesToForward
+    hint: >-
+      forward_messages / copy_messages got an empty message_ids: pass 1 to 100 identifiers, and skip the call when
+      there is nothing to forward.
+  - entry: "too many messages to forward"
+    error_code: 400
+    name: TooManyMessagesToForward
+    hint: >-
+      message_ids of forward_messages / copy_messages holds more than 100 identifiers: send them in chunks of at most
+      100, e.g. ids[i:i + 100] for i in range(0, len(ids), 100).
+  - entry: "message identifiers must be in a strictly increasing order"
+    error_code: 400
+    name: MessageIdentifiersMustBeInStrictlyIncreasingOrder
+    hint: >-
+      message_ids of forward_messages / copy_messages must be sorted ascending without repeats: pass sorted(set(ids)),
+      which also keeps the messages in the order they were sent.
+  - entry: "message_ids_empty"
+    error_code: 400
+    name: MessageIdsEmpty
+    hint: >-
+      Telegram's servers got no message to act on (MESSAGE_IDS_EMPTY): every id of message_ids was skipped as deleted,
+      missing from from_chat_id or not forwardable; check the ids against that chat before sending them.
+  - entry: "msg_id_invalid"
+    error_code: 400
+    name: MsgIdInvalid
+    hint: >-
+      Telegram's servers rejected a message identifier of the request (MSG_ID_INVALID): the id names no message of that
+      chat as the server sees it; never reuse a message_id across chats or after the message was deleted.
+  - entry: "data_invalid"
+    error_code: 400
+    name: DataInvalid
+    hint: >-
+      Telegram's servers rejected data the request refers to (DATA_INVALID), as a message that is no longer valid
+      there: take message ids from a recent update of the same chat rather than stored ones.
+  - entry: "invalid message identifier"
+    error_code: 400
+    name: InvalidMessageIdentifier
+    hint: >-
+      message_id is not an identifier any sent message can have (zero, negative, or out of range): pass the int
+      Message.message_id of a message of that chat, never an update_id or a value computed by hand.
+  - entry: "invalid message specified"
+    error_code: 400
+    name: InvalidMessageSpecified
+    hint: >-
+      The message named cannot be used here: it is not yet a delivered message of that chat (still being sent,
+      scheduled, or failed); pass the message_id Telegram returned when the message was sent.
+  - entry: "message can't be used in the method"
+    error_code: 400
+    name: MessageCantBeUsedInMethod
+    hint: >-
+      The message exists but is not of a kind this method works on (a service message where content is needed, for
+      one): call the method only for the messages its Bot API description names.
+  - entry: "message not found"
+    error_code: 400
+    name: MessageNotFound
+    hint: >-
+      set_game_score / get_game_high_scores got a chat_id and message_id naming no message the bot can see: pass the
+      ids of the game message the bot sent, or inline_message_id for a game sent in inline mode.
+  - entry: "message is too old to be re-sent automatically"
+    error_code: 400
+    name: MessageIsTooOldToBeReSentAutomatically
+    hint: >-
+      tdlib refused to re-send a failed message because it failed too long ago: send the content anew with the
+      matching send_* method rather than relying on an automatic resend.
+  - entry: "can't edit message without new content"
+    error_code: 400
+    name: CantEditMessageWithoutNewContent
+    hint: >-
+      An edit of an inline or business message carried no new content: edit_message_text needs the new text; to change
+      only the keyboard, call edit_message_reply_markup instead.
+  - entry: "input message content type must be inputmessagetext or inputmessagerichmessage"
+    error_code: 400
+    name: InputMessageContentTypeMustBeInputMessageTextOr
+    hint: >-
+      Editing the text of an inline or business message accepts only new text (or a rich message): replace media with
+      edit_message_media and change a caption with edit_message_caption.
+  - entry: "there is no caption in the message to edit"
+    error_code: 400
+    name: ThereIsNoCaptionInMessageToEdit
+    hint: >-
+      edit_message_caption on a message that cannot carry a caption (a text message, a sticker, a poll, ...): edit a
+      text message with edit_message_text, and give captions only to photos, videos, audio, documents and animations.
+  - entry: "message to unpin not found"
+    error_code: 400
+    name: MessageToUnpinNotFound
+    hint: >-
+      unpin_chat_message got a message_id that is no message of chat_id (deleted, or of another chat): leave
+      message_id out to unpin the most recent pinned message, or take it from Chat.pinned_message.
+  - entry: "can't unpin all messages"
+    error_code: 400
+    name: CantUnpinAllMessages
+    hint: >-
+      Telegram refused to unpin every message of this chat or topic at once: unpin them one by one with
+      unpin_chat_message and a message_id, after checking that the bot may pin messages there.
+  - entry: "message to react not found"
+    error_code: 400
+    name: MessageToReactNotFound
+    hint: >-
+      set_message_reaction found no message_id in chat_id: react only to messages of that chat the bot has seen in an
+      update; a deleted message or one of another chat gives this error.
+  - entry: "message to delete reactions not found"
+    error_code: 400
+    name: MessageToDeleteReactionsNotFound
+    hint: >-
+      delete_message_reaction / delete_all_message_reactions found no message_id in chat_id: the message was deleted
+      or belongs to another chat; nothing is left to remove, so this can usually be ignored.
+  - entry: "can't add local message without content"
+    error_code: 400
+    name: CantAddLocalMessageWithoutContent
+    hint: >-
+      tdlib was asked to add a local message (one stored by the Bot API server's tdlib only, never delivered) with no
+      content: give it its content, as text or media; the regular send_* methods never create local messages.
+  - entry: "can't add a local message with the specified content"
+    error_code: 400
+    name: CantAddLocalMessageWithSpecifiedContent
+    hint: >-
+      This kind of content cannot be stored as a local message (one kept by the Bot API server's tdlib, never
+      delivered): use text or common media for it, or deliver the message with the matching send_* method.
   # --- 409 Conflict ----------------------------------------------------------------------------------------------
   - name: TerminatedByOtherGetUpdates
     error_code: 409

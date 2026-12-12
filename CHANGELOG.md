@@ -6,6 +6,10 @@ update job; fixes, conveniences and deprecations by hand.
 
 ## Unreleased
 
+- 29 more named errors, each with a hint saying what to do: the errors of copying, forwarding, editing and unpinning
+  messages and of finding the message a method names, e.g. `MessageToCopyNotFound`, `MessageToForwardNotFound`,
+  `CantCopyMessage`, `TooManyMessagesToForward`, `ThereIsNoCaptionInMessageToEdit`, `MsgIdInvalid`; each is a
+  `BadRequest`.
 - 59 more named errors, each with a hint saying what to do: the errors of sending and formatting messages (entities
   and their UTF-16 offsets, parse modes, link previews, send options such as message effects and paid messages, reply
   parameters and reply markup), e.g. `EntityBeginningAtUtf16Offset`, `QuoteTextInvalid`, `CantUseMessageEffectsInChat`,
