@@ -1148,7 +1148,11 @@ def test_the_privacy_policy() -> None:
         assert anchors(text) == PRIVACY_ANCHORS, language
         for fact in (
             "nginx",
-            "30",
+            "fail2ban",
+            "31",
+            "**",  # the right to object, presented separately (Art. 21(4))
+            "21(1)" if language != "pl" else "art. 21 ust. 1",
+            "77",
             "6(1)(f)" if language != "pl" else "art. 6 ust. 1 lit. f",
             "Cloudflare, Inc.",
             "Contabo GmbH",
@@ -1165,7 +1169,8 @@ def test_the_privacy_policy() -> None:
         nav = nav_pages(config["nav"])
         assert nav[nav.index("about.md") + 1] == "privacy.md", name
     english = " ".join(pages["privacy.md"].split())
-    for statement in ("sets no cookies", "no analytics", "no requests to third parties", "Art. 13", "30 days"):
+    statements = ("sets no cookies", "no analytics", "no requests to third parties", "Art. 13", "about 30 days")
+    for statement in (*statements, "**Right to object.**"):
         assert statement in english, statement
 
 

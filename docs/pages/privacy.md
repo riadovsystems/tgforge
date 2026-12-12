@@ -26,7 +26,8 @@ When your browser requests a page or a file of this site, the web server (nginx)
 - the referring page, if your browser sends one;
 - your browser's user agent.
 
-Nothing else is collected. The site has no accounts, forms, comments or advertising. It sets no cookies and uses no
+Apart from these log lines and the security records made from them (see below), nothing is collected. The
+site has no accounts, forms, comments or advertising. It sets no cookies and uses no
 analytics or tracking. The fonts, scripts, styles and images all come from this site, so your browser makes no requests
 to third parties. The GitHub link in the footer and the links on this page are ordinary links, followed only when you
 click them.
@@ -43,13 +44,17 @@ language next time. Picking English removes it. Clearing this site's data in you
 ## Purpose and legal basis
 
 The access logs are kept to operate the site and keep it secure: to find and fix errors, and to detect and stop abuse
-such as attacks and automated scanning. The legal basis is Art. 6(1)(f) GDPR, the controller's legitimate interest in a
-site that works and is secure. The logs are not used for marketing or profiling, and no decision is made about you by
-automated means in the sense of Art. 22 GDPR.
+such as attacks and automated scanning. For that, fail2ban on the server reads the same access log and blocks an IP
+address that sends scanning requests from the server's web ports for 7 days, recording the address in its own log and
+in its ban database. The legal basis of both is Art. 6(1)(f) GDPR, the controller's legitimate interest in a site that
+works and is secure. The logs are not used for marketing or profiling, and no decision with legal or similarly
+significant effects is made about you by automated means (Art. 22 GDPR).
 
 ## Retention
 
-The access logs are rotated daily and deleted after 30 days at the latest.
+The access logs are rotated daily and deleted after about 30 days (within 31 days). fail2ban's log is rotated and
+deleted the same way; a record of its ban database is kept no longer than the ban needs and is purged after the ban
+has ended (the database's purge age is one day).
 
 ## Recipients and processors
 
@@ -70,13 +75,18 @@ does not apply, by the EU Standard Contractual Clauses.
 ## Your rights
 
 You have the right to access your data (Art. 15 GDPR), to have it rectified (Art. 16) or erased (Art. 17), to
-restrict its processing (Art. 18) and to object to it on grounds relating to your situation (Art. 21). The right to
+restrict its processing (Art. 18). The right to
 data portability (Art. 20) covers data processed on consent or a contract, so not these logs. To find your lines in
 the logs, the controller needs the IP address you used and the approximate time of your visit.
 
+**Right to object.** You may object at any time, on grounds relating to your particular situation, to the processing
+of the logs under Art. 6(1)(f) GDPR; the controller then stops it unless it demonstrates compelling legitimate grounds
+that override your interests, rights and freedoms, or the processing is needed for legal claims (Art. 21(1)).
+
 You also have the right to lodge a complaint with a supervisory authority, in Poland the President of the Personal Data
 Protection Office (Prezes Urzędu Ochrony Danych Osobowych), ul. Stawki 2, 00-193 Warszawa,
-[uodo.gov.pl](https://uodo.gov.pl/), or the authority of the EU country where you live or work.
+[uodo.gov.pl](https://uodo.gov.pl/), or the supervisory authority of the EU or EEA member state where you live, work or
+where the alleged infringement took place (Art. 77).
 
 ## Contact
 

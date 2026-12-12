@@ -1,4 +1,4 @@
-<!-- source: privacy.md sha256:82b0a0546f789d9f5774c02d16fa6ede820332e5cb626ddbf3b859e1e2835d67 -->
+<!-- source: privacy.md sha256:abc8cda77275292805c14d50079aaf386278b4b1bc8f856fe87a09b2cebcb138 -->
 
 # Polityka prywatności { #privacy-policy }
 
@@ -27,10 +27,11 @@ Gdy Twoja przeglądarka pobiera stronę lub plik tej witryny, serwer WWW (nginx)
 - stronę odsyłającą, jeśli przeglądarka ją wysyła;
 - user agent Twojej przeglądarki.
 
-Nic więcej nie jest zbierane. Strona nie ma kont, formularzy, komentarzy ani reklam. Nie ustawia plików cookie i nie
-używa analityki ani śledzenia. Czcionki, skrypty, style i obrazy pochodzą wyłącznie z tej strony, więc Twoja
-przeglądarka nie wysyła żądań do stron trzecich. Link do GitHuba w stopce i linki na tej stronie to zwykłe linki,
-przeglądarka otwiera je dopiero po kliknięciu.
+Poza tymi wierszami logu i zapisami bezpieczeństwa tworzonymi na ich podstawie (patrz niżej) nic nie jest zbierane.
+Strona nie ma kont, formularzy, komentarzy ani reklam. Nie ustawia plików cookie i nie używa analityki ani śledzenia.
+Czcionki, skrypty, style i obrazy pochodzą wyłącznie z tej strony, więc Twoja przeglądarka nie wysyła żądań do stron
+trzecich. Link do GitHuba w stopce i linki na tej stronie to zwykłe linki, przeglądarka otwiera je dopiero po
+kliknięciu.
 
 Przeglądarka może otrzymać strony tylko wtedy, gdy wyśle żądanie ze swoim adresem IP; poza tym nie podajesz żadnych
 danych.
@@ -46,14 +47,18 @@ strony w przeglądarce usuwa oba.
 ## Cel i podstawa prawna { #purpose-and-legal-basis }
 
 Logi dostępu są prowadzone, aby strona działała i była bezpieczna: aby znajdować i naprawiać błędy oraz wykrywać i
-zatrzymywać nadużycia, takie jak ataki i automatyczne skanowanie. Podstawą prawną jest art. 6 ust. 1 lit. f RODO,
-prawnie uzasadniony interes administratora w tym, by strona działała i była bezpieczna. Logi nie są używane do
-marketingu ani profilowania, a żadne decyzje wobec Ciebie nie są podejmowane w sposób zautomatyzowany w rozumieniu
-art. 22 RODO.
+zatrzymywać nadużycia, takie jak ataki i automatyczne skanowanie. W tym celu fail2ban na serwerze czyta ten sam log
+dostępu i na 7 dni blokuje na portach WWW serwera adres IP, z którego przychodzą żądania skanujące, zapisując adres
+w swoim logu i w swojej bazie blokad. Podstawą prawną obu jest art. 6 ust. 1 lit. f RODO, prawnie uzasadniony interes
+administratora w tym, by strona działała i była bezpieczna. Logi nie są używane do marketingu ani profilowania, a
+żadne decyzje wywołujące wobec Ciebie skutki prawne lub w podobny sposób istotnie na Ciebie wpływające nie są
+podejmowane w sposób zautomatyzowany (art. 22 RODO).
 
 ## Okres przechowywania { #retention }
 
-Logi dostępu są rotowane codziennie i usuwane najpóźniej po 30 dniach.
+Logi dostępu są rotowane codziennie i usuwane po około 30 dniach (w ciągu 31 dni). Log fail2ban jest rotowany i
+usuwany tak samo; wpis jego bazy blokad jest przechowywany nie dłużej, niż wymaga blokada, i usuwany po jej
+zakończeniu (okres czyszczenia bazy to jeden dzień).
 
 ## Odbiorcy i podmioty przetwarzające { #recipients-and-processors }
 
@@ -74,15 +79,19 @@ stopień ochrony), a tam, gdzie ona nie ma zastosowania, standardowymi klauzulam
 
 ## Twoje prawa { #your-rights }
 
-Masz prawo dostępu do swoich danych (art. 15 RODO), do ich sprostowania (art. 16) lub usunięcia (art. 17), do
-ograniczenia przetwarzania (art. 18) oraz do wniesienia sprzeciwu wobec przetwarzania z przyczyn związanych z Twoją
-szczególną sytuacją (art. 21). Prawo do przenoszenia danych (art. 20) dotyczy danych przetwarzanych na podstawie zgody
-lub umowy, więc nie tych logów. Aby znaleźć Twoje wiersze w logach, administrator potrzebuje adresu IP, z którego
-korzystałeś, i przybliżonego czasu wizyty.
+Masz prawo dostępu do swoich danych (art. 15 RODO), do ich sprostowania (art. 16) lub usunięcia (art. 17) oraz do
+ograniczenia przetwarzania (art. 18). Prawo do przenoszenia danych (art. 20) dotyczy danych przetwarzanych na
+podstawie zgody lub umowy, więc nie tych logów. Aby znaleźć Twoje wiersze w logach, administrator potrzebuje adresu
+IP, z którego korzystałeś, i przybliżonego czasu wizyty.
+
+**Prawo sprzeciwu.** Możesz w każdej chwili, z przyczyn związanych z Twoją szczególną sytuacją, wnieść sprzeciw wobec
+przetwarzania logów na podstawie art. 6 ust. 1 lit. f RODO; administrator przestaje je wtedy przetwarzać, chyba że
+wykaże ważne prawnie uzasadnione podstawy, nadrzędne wobec Twoich interesów, praw i wolności, lub podstawy do
+ustalenia, dochodzenia lub obrony roszczeń (art. 21 ust. 1).
 
 Masz też prawo wnieść skargę do organu nadzorczego, w Polsce do Prezesa Urzędu Ochrony Danych Osobowych,
-ul. Stawki 2, 00-193 Warszawa, [uodo.gov.pl](https://uodo.gov.pl/), lub do organu kraju UE, w którym mieszkasz lub
-pracujesz.
+ul. Stawki 2, 00-193 Warszawa, [uodo.gov.pl](https://uodo.gov.pl/), lub do organu nadzorczego państwa członkowskiego
+UE lub EOG, w którym mieszkasz, pracujesz lub w którym doszło do domniemanego naruszenia (art. 77).
 
 ## Kontakt { #contact }
 
