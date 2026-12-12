@@ -2,6 +2,10 @@
 
 Прямые вызовы Bot API. `Bot` — синхронный клиент; у `AsyncBot` те же методы и параметры, только с `await`.
 
+Примеры используют `TOKEN` — токен вашего бота от @BotFather (его читают из окружения, как в [полном
+боте](index.md#a-complete-bot): `TOKEN = os.environ["BOT_TOKEN"]`), и `CHAT_ID` — id чата, в который
+бот может писать (пользователь, который его запустил, или группа, где он есть).
+
 ```python
 from tgforge import Bot, InputFile
 from tgforge.errors import BotBlocked

@@ -1,14 +1,14 @@
 # tgforge
 
-> This is llms.txt of tgforge (llmstxt.org), an index of links. All the documentation in one file is [llms-full.txt](https://tgforge.riadov.app/llms-full.txt): the guide for agents writing bots, the README and the reference. "Full" means all docs, not the raw Bot API spec: the full description of every parameter is `python -m tgforge doc <name>`, offline, for the installed version.
+> This is llms.txt of tgforge (llmstxt.org), an index of links. All the documentation in one file is [llms-full.txt](https://tgforge.riadov.app/llms-full.txt): the guide for agents writing bots, the README, the topic pages and the reference. "Full" means all docs, not the raw Bot API spec: the full description of every parameter is `python -m tgforge doc <name>`, offline, for the installed version.
 
 tgforge is a Python library for the Telegram Bot API: all 194 methods and 426 types of Bot API 10.5, generated from the official docs and fully typed, on a sync `Bot` and an async `AsyncBot` with the same names as the docs in snake_case (`sendMessage` → `bot.send_message`). Handlers take their filters as decorator arguments (`@bot.on_message(commands=...)`); routers, middleware, per-user state in memory, SQLite or Redis, long polling and webhooks are built in, and so are conveniences that are on by default (flood retry, safe edits, auto-answered callbacks, long texts split, HTML and keyboard helpers, albums, deep links, downloads, broadcasts, throttling). `MockBot` tests a bot without the network. `python -m tgforge agents` prints the guide for agents writing bots and `python -m tgforge doc <name>` the reference of a name, both for the installed version.
 
 ## Docs
 
 - [Guide for agents writing bots](https://tgforge.riadov.app/guide/): how to write a bot with tgforge, the conventions and what not to do; shipped in the package, `python -m tgforge agents -o AGENTS.md` writes it into a project.
-- [llms-full.txt](https://tgforge.riadov.app/llms-full.txt): all the documentation in one file: the guide, the README and the reference of every method, shortcut, type, error and convenience.
-- [README](https://tgforge.riadov.app/): the overview with an example per feature, a page per topic.
+- [llms-full.txt](https://tgforge.riadov.app/llms-full.txt): all the documentation in one file: the guide, the README, the topic pages and the reference of every method, shortcut, type, error and convenience.
+- [README](https://tgforge.riadov.app/): the front page: install, a complete bot and the links.
 - [Examples](https://tgforge.riadov.app/examples/): complete bots, each tested with `MockBot`.
 
 ## Guide
@@ -28,9 +28,14 @@ tgforge is a Python library for the Telegram Bot API: all 194 methods and 426 ty
 - [What not to do](https://tgforge.riadov.app/guide/#what-not-to-do)
 - [Where to look things up](https://tgforge.riadov.app/guide/#where-to-look-things-up)
 
-## README
+## Pages
 
 - [Why](https://tgforge.riadov.app/#why)
+- [Install](https://tgforge.riadov.app/#install)
+- [A complete bot](https://tgforge.riadov.app/#a-complete-bot)
+- [What's in it](https://tgforge.riadov.app/#whats-in-it)
+- [Links](https://tgforge.riadov.app/#links)
+- [License](https://tgforge.riadov.app/#license)
 - [Calling the API](https://tgforge.riadov.app/calling-the-api/)
 - [Handling updates](https://tgforge.riadov.app/handling-updates/)
   - [Routers](https://tgforge.riadov.app/handling-updates/#routers)
@@ -60,7 +65,6 @@ tgforge is a Python library for the Telegram Bot API: all 194 methods and 426 ty
 - [For AI agents](https://tgforge.riadov.app/for-ai-agents/)
 - [Package layout](https://tgforge.riadov.app/package-layout/)
 - [Versioning](https://tgforge.riadov.app/versioning/)
-- [License](https://tgforge.riadov.app/#license)
 
 ## Examples
 

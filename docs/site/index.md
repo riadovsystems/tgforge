@@ -33,6 +33,66 @@ menu in the site's header).
   [`MockBot`](testing.md) for tests without the network and
   [`examples/`](https://github.com/riadovsystems/tgforge/tree/main/examples) tested in CI.
 
+## Install
+
+```bash
+pip install tgforge
+```
+
+Python 3.11 or newer. The only dependencies are `httpx` and `msgspec`; `pip install "tgforge[redis]"` adds `redis`
+for the Redis storage of per-user state.
+
+## A complete bot
+
+`bot.py`:
+
+```python
+import os
+
+from tgforge import Bot
+from tgforge.types import Message
+
+TOKEN = os.environ["BOT_TOKEN"]  # the token @BotFather gave you
+bot = Bot(TOKEN)
+
+
+@bot.on_message(commands="start")
+def start(message: Message) -> None:
+    bot.reply_to(message, "Hi! I am a tgforge bot.")
+
+
+bot.run_polling()
+```
+
+Run it with your bot's token in `BOT_TOKEN` (`$env:BOT_TOKEN = "123456:ABC…"` in PowerShell), then send `/start` to
+the bot in Telegram; Ctrl+C stops it:
+
+```bash
+BOT_TOKEN="123456:ABC…" python bot.py
+```
+
+## What's in it
+
+- [Calling the API](calling-the-api.md): every Bot API method on `Bot` and `AsyncBot`, typed
+  results and errors, file uploads.
+- [Handling updates](handling-updates.md): handlers with filters, routers, middleware,
+  errors, the context, per-user state, long polling and webhooks.
+- [Conveniences](conveniences.md): bot-wide defaults, retries, HTML and keyboard helpers,
+  long texts, albums, downloads, deep links, broadcasts, throttling, each with an off switch.
+- [Testing](testing.md): `MockBot` and `AsyncMockBot`, a bot tested without the network.
+- [For AI agents](for-ai-agents.md), [package layout](package-layout.md)
+  and [versioning](versioning.md).
+
+## Links
+
+- [The docs site](index.md): every page above, also in Ukrainian, Russian and Polish.
+- [The guide for agents writing bots](guide.md), also printed by `python -m tgforge agents`.
+- [The reference](reference/bot-api-methods.md) of every method, type, error and helper,
+  also offline: `python -m tgforge doc <name>`.
+- [`llms.txt`](llms.txt), the index of the docs for language models.
+- [Examples](examples/index.md): complete bots, each tested in CI.
+- [The changelog](https://github.com/riadovsystems/tgforge/blob/main/CHANGELOG.md).
+
 ## License
 
 [MIT](https://github.com/riadovsystems/tgforge/blob/main/LICENSE)

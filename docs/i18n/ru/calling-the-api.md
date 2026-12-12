@@ -1,8 +1,12 @@
-<!-- source: calling-the-api.md sha256:5b9bccee9c63b7a33e5a65a779a28e198ceee6b57a978ffecc1adab6b269e376 -->
+<!-- source: calling-the-api.md sha256:0c74a5447e16d31f76d91facbdf8c0a805d41abdafe7ff777b3fd971df7d0764 -->
 
 # Вызов API { #calling-the-api }
 
 Прямые вызовы Bot API. `Bot` — синхронный клиент; у `AsyncBot` те же методы и параметры, только с `await`.
+
+Примеры используют `TOKEN` — токен вашего бота от @BotFather (его читают из окружения, как в [полном
+боте](https://tgforge.riadov.app/#a-complete-bot): `TOKEN = os.environ["BOT_TOKEN"]`), и `CHAT_ID` — id чата, в который
+бот может писать (пользователь, который его запустил, или группа, где он есть).
 
 ```python
 from tgforge import Bot, InputFile

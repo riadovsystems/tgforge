@@ -1,4 +1,4 @@
-<!-- source: index.md sha256:5baf0e6a37d99d1a758e0c206c160ac7da6720f8cf394bf38d8f9cf69e5a9818 -->
+<!-- source: index.md sha256:56e87f3aa76c15155263ba445031ff5f89195fd06e2516c6bede3408ab1a405d -->
 
 # tgforge { #tgforge }
 
@@ -37,6 +37,66 @@
   [`llms.txt`](https://tgforge.riadov.app/llms.txt), офлайн-довідник `python -m tgforge doc <name>`,
   [`MockBot`](https://tgforge.riadov.app/testing/) для тестів без мережі та
   [`examples/`](https://github.com/riadovsystems/tgforge/tree/main/examples), які перевіряються в CI.
+
+## Встановлення { #install }
+
+```bash
+pip install tgforge
+```
+
+Python 3.11 або новіший. Єдині залежності — `httpx` і `msgspec`; `pip install "tgforge[redis]"` додає `redis` для
+сховища стану користувачів у Redis.
+
+## Повний бот { #a-complete-bot }
+
+`bot.py`:
+
+```python
+import os
+
+from tgforge import Bot
+from tgforge.types import Message
+
+TOKEN = os.environ["BOT_TOKEN"]  # the token @BotFather gave you
+bot = Bot(TOKEN)
+
+
+@bot.on_message(commands="start")
+def start(message: Message) -> None:
+    bot.reply_to(message, "Hi! I am a tgforge bot.")
+
+
+bot.run_polling()
+```
+
+Запустіть його з токеном вашого бота в `BOT_TOKEN` (`$env:BOT_TOKEN = "123456:ABC…"` у PowerShell), потім надішліть
+боту `/start` у Telegram; Ctrl+C зупиняє його:
+
+```bash
+BOT_TOKEN="123456:ABC…" python bot.py
+```
+
+## Що всередині { #whats-in-it }
+
+- [Виклик API](https://tgforge.riadov.app/calling-the-api/): кожен метод Bot API в `Bot` і `AsyncBot`, типізовані результати й
+  помилки, надсилання файлів.
+- [Обробка оновлень](https://tgforge.riadov.app/handling-updates/): обробники з фільтрами, роутери, middleware, помилки, контекст,
+  стан користувача, long polling і вебхуки.
+- [Зручності](https://tgforge.riadov.app/conveniences/): типові значення для всього бота, повтори, допоміжні функції для HTML і
+  клавіатур, довгі тексти, альбоми, отримання файлів, deep links, розсилки, обмеження частоти — кожну можна вимкнути.
+- [Тестування](https://tgforge.riadov.app/testing/): `MockBot` і `AsyncMockBot`, бот, протестований без мережі.
+- [Для ШІ-агентів](https://tgforge.riadov.app/for-ai-agents/), [структура пакета](https://tgforge.riadov.app/package-layout/)
+  і [версіонування](https://tgforge.riadov.app/versioning/).
+
+## Посилання { #links }
+
+- [Сайт документації](https://tgforge.riadov.app/): усі сторінки вище, також українською, російською та польською.
+- [Посібник для агентів, які пишуть ботів](https://tgforge.riadov.app/guide/), його також друкує `python -m tgforge agents`.
+- [Довідник](https://tgforge.riadov.app/reference/bot-api-methods/) кожного методу, типу, помилки й допоміжної функції, також
+  офлайн: `python -m tgforge doc <name>`.
+- [`llms.txt`](https://tgforge.riadov.app/llms.txt) — покажчик документації для мовних моделей.
+- [Приклади](https://tgforge.riadov.app/examples/): повні боти, кожен протестований у CI.
+- [Журнал змін](https://github.com/riadovsystems/tgforge/blob/main/CHANGELOG.md).
 
 ## Ліцензія { #license }
 

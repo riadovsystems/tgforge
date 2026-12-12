@@ -10,7 +10,8 @@ it an update as Telegram would send it (a leading `/command` is a command): it g
 handlers and the conveniences, and the call returns when the handler is done. A handler that raises makes `feed_*`
 raise, so the test fails, unless an `on_error` handler takes the error. Album parts are held as on a real bot, where
 the album goes to the handler a second after its last part; `bot.flush_albums()` stands for that second and
-dispatches every album held. Write the handlers in a function that takes the bot, and give it a `MockBot` in tests:
+dispatches every album held. Write the handlers in a function that takes the bot, and give it a `MockBot` in tests
+(`USER_ID` is any user id; a `MockBot` needs no token and no chat):
 
 ```python
 from tgforge import Bot

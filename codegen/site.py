@@ -5,17 +5,13 @@ the guide, the site's own pages, the docstrings and ``examples/``; a file there 
 so a renamed page leaves nothing behind. The pages are committed and covered by the CI freshness check (DEC-120); the
 ``docs`` job of ``ci.yml`` builds them with Zensical's strict build (DEC-137, DEC-139) and publishes nothing.
 
-The README is split at its ``##`` headings: the index holds its title, tagline, the note under it, "Why" and
-"License"; every other section is a page of its own named after its heading (``## Testing`` → ``testing.md``), the
-section's heading its title (each heading one level up). The guide (``src/tgforge/AGENTS.md``) is ``guide.md`` as it
-is. The ``<!-- generated -->`` marker lines are dropped, the blocks kept. A README link to one of its headings
-(``#long-texts``) points to the page that now holds it (``conveniences.md#long-texts``, or ``testing.md`` for a page's
-own title), and a GitHub link to a file that is a page of the site (the guide) points to that page.
-
-The site's own pages are the hand-written Markdown files of ``docs/pages/`` (:data:`PAGES_DIR`, :func:`site_pages`),
-each a page of the same name at the site root (``docs/pages/about.md`` → ``about.md``, DEC-155): pages only the site
-has, not the README's or the guide's (the publisher and the privacy note). Their links are rewritten as the guide's
-(their own headings only).
+The README, a front page (DEC-163), is the index as it is; the guide (``src/tgforge/AGENTS.md``) is ``guide.md`` as it
+is. The site's own pages are the hand-written Markdown files of ``docs/pages/`` (:data:`PAGES_DIR`, :func:`site_pages`),
+each a page of the same name at the site root (``docs/pages/testing.md`` → ``testing.md``, DEC-155, DEC-163): the topic
+pages (:data:`codegen.docs.TOPIC_PAGES`, the sections the README held before) and the pages about the site. The
+``<!-- generated -->`` marker lines are dropped, the blocks kept. A page links its own headings only (``#long-texts``);
+another page by its ``SITE_URL`` link, which becomes the relative link on the site; a GitHub link to a file that is a
+page of the site (the guide) points to that page.
 
 The reference is one page per section of the ``# Reference`` of ``llms-full.txt`` (``reference/types.md``), with the
 same entries (:func:`codegen.llms.reference_sections`, the names of ``python -m tgforge doc``): each a ``###`` heading
@@ -34,7 +30,7 @@ the sources. The README's and the guide's GitHub links to them point to the site
 
 The site is also translated (DEC-142, DEC-153): each translated language :data:`LANGUAGES` has its pages under
 ``docs/site/<lang>/``, built by its own ``mkdocs.<lang>.yml`` into ``build/site/<lang>/``. Only the hand-written pages
-(the README pages, the guide and the site's own pages) are translated: a translation is ``docs/i18n/<lang>/<page>``,
+(the README, the guide and the site's own pages) are translated: a translation is ``docs/i18n/<lang>/<page>``,
 written by hand, starting with the fingerprint line of its English source (:func:`source_pages`,
 :func:`fingerprint_line`) and keeping the English ``<!-- generated -->`` markers with an empty body, which
 :func:`translated_pages` fills with the English block. Every hand-written page has a translation in every language: a
@@ -64,6 +60,7 @@ import unicodedata
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from codegen.docs import PAGES_DIR, TOPIC_PAGES
 from codegen.llms import (
     BLOB,
     EXAMPLES,
@@ -101,11 +98,11 @@ __all__ = [
     "example_pages",
     "fingerprint_line",
     "guide_headings",
+    "page_headings",
     "llms_files",
     "main",
     "map_links",
     "page_name",
-    "readme_headings",
     "reference_page",
     "reference_pages",
     "render",
@@ -115,6 +112,7 @@ __all__ = [
     "source_pages",
     "translated_pages",
     "translation_body",
+    "topic_pages",
     "translations",
     "write",
 ]
@@ -124,14 +122,10 @@ ROOT = Path(__file__).resolve().parents[1]
 SITE_DIR = "docs/site"
 """The engine's ``docs_dir``, relative to the repository root: every file in it is written by this step."""
 
-INDEX_SECTIONS = ("Why", "License")
-"""The README sections that stay on the index, after its top (title, tagline, note)."""
-
 GUIDE_PAGE = "guide.md"
 
-PAGES_DIR = "docs/pages"
-"""The site's own hand-written pages, relative to the repository root: ``docs/pages/<page>.md`` is the page
-``<page>.md`` (DEC-155), English, translated like the README pages and the guide."""
+INDEX_PAGE = "index.md"
+"""The page of the README (DEC-163)."""
 
 REFERENCE_DIR = "reference"
 """The directory of the reference pages, one per section of the reference (DEC-139)."""
@@ -163,7 +157,6 @@ FILE_PAGES = {
 _FENCE = re.compile(r"^\s*(```|~~~)")
 _BLOCK = re.compile(r"^( *<!-- generated: ([a-z0-9-]+) -->)\n(.*?)^( *<!-- /generated -->)$", re.M | re.S)
 _SOURCE_LINE = re.compile(r"<!-- source: (\S+) sha256:([0-9a-f]{64}) -->")
-_SECTION = re.compile(r"^## (.+)$")
 _QUOTE = re.compile(r"^(?: {0,3}> ?)+")
 _ATX = re.compile(r"^#{1,6}((?:\\.|[^\\])*?)#*\s*$")
 _SETEXT = re.compile(r"^[=-]+ *$")
@@ -193,16 +186,6 @@ def _outside_fences(text: str) -> list[tuple[bool, str]]:
         else:
             lines.append((not fenced, line))
     return lines
-
-
-def _sections(text: str) -> list[tuple[str | None, str]]:
-    """``text`` split at its ``##`` headings outside code blocks: (title or ``None`` for the top, the lines)."""
-    sections: list[tuple[str | None, list[str]]] = [(None, [])]
-    for outside, line in _outside_fences(text):
-        if outside and (match := _SECTION.match(line)):
-            sections.append((match[1].strip(), []))
-        sections[-1][1].append(line)
-    return [(title, "\n".join(lines).strip("\n")) for title, lines in sections]
 
 
 def _code_split(text: str) -> list[tuple[bool, str]]:
@@ -292,14 +275,8 @@ def anchors(text: str) -> list[str]:
 
 
 def page_name(title: str) -> str:
-    """The page of a README section: its heading's id and ``.md`` (``Calling the API`` → ``calling-the-api.md``)."""
+    """The page of a title: its heading's id and ``.md`` (``Bot API methods`` → ``bot-api-methods.md``)."""
     return f"{slugify(title)}.md"
-
-
-def _promoted(section: str) -> str:
-    """A README section as a page: every heading outside code blocks one level up (``## Testing`` → ``# Testing``)."""
-    lines = [line[1:] if outside and _ATX.match(line) else line for outside, line in _outside_fences(section)]
-    return "\n".join(lines)
 
 
 def map_links(text: str, change: Callable[[str], str]) -> str:
@@ -352,17 +329,14 @@ def _relative(page: str, url: str, files: set[str]) -> str:
     return relative + (f"#{anchor}" if anchor else "")
 
 
-def _rewrite_links(page: str, text: str, owners: dict[str, tuple[str, bool]], files: set[str]) -> str:
-    """``text`` of ``page`` with README anchor links pointing to their page and GitHub file links to site files."""
+def _rewrite_links(page: str, text: str, own: set[str], files: set[str]) -> str:
+    """``text`` of ``page`` with GitHub file links to site files and ``SITE_URL`` links relative; an anchor link must
+    be one of the page's own anchors (``own``)."""
 
     def target(url: str) -> str:
         if url.startswith("#"):
-            anchor = url[1:]
-            if anchor not in owners:
-                raise SiteError(f"{README}: a link to #{anchor}, which no heading has")
-            owner, is_title = owners[anchor]
-            if owner != page:
-                url = owner if is_title else f"{owner}#{anchor}"
+            if url[1:] not in own:
+                raise SiteError(f"{README}: a link to {url}, which no heading has")
         elif FILE_PAGES.get(url) in files:
             url = FILE_PAGES[url]
         elif url == SITE_URL or url.startswith(f"{SITE_URL}/"):
@@ -372,62 +346,28 @@ def _rewrite_links(page: str, text: str, owners: dict[str, tuple[str, bool]], fi
     return map_links(text, target)
 
 
-def _readme_page(title: str | None) -> str:
-    """The page that shows the README section ``title`` (``None``: the top)."""
-    return "index.md" if title is None or title in INDEX_SECTIONS else page_name(title)
-
-
-def _readme_pages(readme: str, markers: bool = False) -> dict[str, str]:
-    """Page path → text for the pages from the README, before their links are rewritten (``markers``: with the
-    ``<!-- generated -->`` marker lines kept)."""
-    sections = _sections(readme if markers else without_markers(readme))
-    named = dict(sections)
-    if "Why" not in named:
-        raise SiteError(f"{README}: no '## Why' section for the site's index")
-    top = [named[None]] + [named[title] for title in INDEX_SECTIONS if title in named]
-    pages = {"index.md": "\n\n".join(top) + "\n"}
-    for title, section in sections:
-        if title is None or title in INDEX_SECTIONS:
-            continue
-        name = page_name(title)
-        if name in pages or name == GUIDE_PAGE:
-            raise SiteError(f"{README}: the section '## {title}' would be the page {name}, which is taken")
-        pages[name] = _promoted(section) + "\n"
-    return pages
-
-
-def readme_headings(readme: str) -> list[tuple[int, str, str]]:
-    """Every heading of the README, in order: its level in the README, its title and its URL on the site (DEC-139).
-
-    A section's heading is its page (``https://tgforge.riadov.app/testing/``); any other heading is its page and
-    anchor (``…/conveniences/#long-texts``, ``…/#why`` for a section the index keeps). ``llms.txt`` links these.
-    """
-    pages = _readme_pages(readme)
-    shown = {name: iter(zip(_headings(text), anchors(text), strict=True)) for name, text in pages.items()}
+def page_headings(page: str, text: str) -> list[tuple[int, str, str]]:
+    """Every heading of a hand-written ``page`` (``text`` with or without its markers), in order: its level, its
+    title and its URL on the site (DEC-139). The title of a page other than the index is the page
+    (``https://tgforge.riadov.app/testing/``); any other heading is its page and anchor (``…/conveniences/#long-texts``,
+    ``…/#install``). ``llms.txt`` links these."""
+    text = without_markers(text)
     found: list[tuple[int, str, str]] = []
-    for title, section in _sections(without_markers(readme)):
-        page = _readme_page(title)
-        promoted = page != "index.md"
-        for position in range(len(_headings(section))):
-            (level, heading), anchor = next(shown[page])
-            url = _site_link(page) if promoted and position == 0 else _site_link(page, anchor)
-            found.append((level + promoted, heading, url))
+    for position, ((level, title), anchor) in enumerate(zip(_headings(text), anchors(text), strict=True)):
+        whole = position == 0 and level == 1 and page not in (INDEX_PAGE, GUIDE_PAGE)
+        found.append((level, title, _site_link(page) if whole else _site_link(page, anchor)))
     return found
 
 
 def guide_headings(guide: str) -> list[tuple[int, str, str]]:
     """Every heading of the guide, in order: its level, its title and its URL on the site (``…/guide/#anchor``)."""
-    text = without_markers(guide)
-    return [
-        (level, title, _site_link(GUIDE_PAGE, anchor))
-        for (level, title), anchor in zip(_headings(text), anchors(text), strict=True)
-    ]
+    return page_headings(GUIDE_PAGE, guide)
 
 
 def _hand_written(readme: str, guide: str, pages: dict[str, str] | None = None) -> dict[str, str]:
-    """Page path → text for the hand-written pages (the README pages, the guide, then the site's own ``pages``,
+    """Page path → text for the hand-written pages (the README, the guide, then the site's own ``pages``,
     :func:`site_pages`) with their ``<!-- generated -->`` marker lines and blocks, before their links are rewritten."""
-    found = {**_readme_pages(readme, markers=True), GUIDE_PAGE: guide.rstrip("\n") + "\n"}
+    found = {INDEX_PAGE: readme.rstrip("\n") + "\n", GUIDE_PAGE: guide.rstrip("\n") + "\n"}
     for name, text in (pages or {}).items():
         if name in found:
             raise SiteError(f"{PAGES_DIR}/{name}: the page {name} is taken")
@@ -451,29 +391,27 @@ def site_pages(root: Path) -> dict[str, str]:
     return found
 
 
-def _link_rewriter(
-    english: dict[str, str], extra: frozenset[str], own: frozenset[str] = frozenset()
-) -> Callable[[str, str], str]:
+def topic_pages(pages: dict[str, str]) -> list[tuple[str, str]]:
+    """(page, text) of every topic page (:data:`codegen.docs.TOPIC_PAGES`) of the site's own ``pages``, in order; a
+    missing one is an error."""
+    missing = [name for name in TOPIC_PAGES if name not in pages]
+    if missing:
+        raise SiteError(f"{PAGES_DIR}/{missing[0]}: missing, a topic page of the site (DEC-163)")
+    return [(name, pages[name]) for name in TOPIC_PAGES]
+
+
+def _link_rewriter(english: dict[str, str], extra: frozenset[str]) -> Callable[[str, str], str]:
     """The link rewriting of the hand-written pages (``english``: their texts without markers), for a page name and
-    a text of that page in any language: a README anchor link to the page that holds the heading, a GitHub file link
-    to its site file, a ``SITE_URL`` link to the relative link (``extra``: the site's other files). The guide and the
-    site's own pages (``own``) have their own anchors only."""
-    alone = {GUIDE_PAGE: GUIDE, **{name: f"{PAGES_DIR}/{name}" for name in own}}
-    owners: dict[str, tuple[str, bool]] = {}
-    for name, text in english.items():
-        if name not in alone:
-            for position, anchor in enumerate(anchors(text)):
-                owners.setdefault(anchor, (name, position == 0 and name != "index.md"))
+    a text of that page in any language: a GitHub file link to its site file, a ``SITE_URL`` link to the relative
+    link (``extra``: the site's other files); an anchor link must be one of the English page's own anchors."""
     files = {*english, *extra}
 
     def rewrite(page: str, text: str) -> str:
-        if page not in alone:
-            return _rewrite_links(page, text, owners, files)
-        page_owners = {anchor: (page, False) for anchor in anchors(english[page])}
+        where = {INDEX_PAGE: README, GUIDE_PAGE: GUIDE}.get(page, f"{PAGES_DIR}/{page}")
         try:
-            return _rewrite_links(page, text, page_owners, files)
+            return _rewrite_links(page, text, set(anchors(english[page])), files)
         except SiteError as error:
-            raise SiteError(str(error).replace(README, alone[page])) from None
+            raise SiteError(str(error).replace(README, where, 1)) from None
 
     return rewrite
 
@@ -484,7 +422,7 @@ def render_pages(
     """Page path → text for the pages from the README, the guide and the site's own ``pages`` (:func:`site_pages`;
     ``extra``: the site's other files)."""
     english = {name: without_markers(text) for name, text in _hand_written(readme, guide, pages).items()}
-    rewrite = _link_rewriter(english, extra, frozenset(pages or {}))
+    rewrite = _link_rewriter(english, extra)
     return {name: rewrite(name, text) for name, text in english.items()}
 
 
@@ -495,9 +433,8 @@ def _without_blocks(text: str) -> str:
 
 def source_pages(readme: str, guide: str, pages: dict[str, str] | None = None) -> dict[str, str]:
     """Page path → the English source of each hand-written page, the text a translation follows and fingerprints
-    (DEC-142): the page as cut from the README (or the whole guide, or a site's own page of ``pages``) before link
-    rewriting, its ``<!-- generated -->`` marker lines kept and their bodies left out, so a regenerated block never
-    makes a translation stale."""
+    (DEC-142): the README, the guide or a site's own page of ``pages``, before link rewriting, with the marker lines
+    of its generated blocks kept and their bodies left out, so a regenerated block never makes a translation stale."""
     return {name: _without_blocks(text) for name, text in _hand_written(readme, guide, pages).items()}
 
 
@@ -562,7 +499,7 @@ def translated_pages(
     """
     hand_written = _hand_written(readme, guide, pages)
     english = {name: without_markers(text) for name, text in hand_written.items()}
-    rewrite = _link_rewriter(english, extra, frozenset(pages or {}))
+    rewrite = _link_rewriter(english, extra)
     stray = [
         path for path in sources if path.partition("/")[0] not in LANGUAGES or path.partition("/")[2] not in english
     ]

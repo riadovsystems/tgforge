@@ -5,6 +5,10 @@ Handlery rejestruje się dekoratorami `on_<kind>`, po jednym na każdy typ aktua
 dalej. Filtry to argumenty dekoratora przekazywane po nazwie. Handlery jednego typu są sprawdzane w kolejności
 rejestracji; aktualizację obsługuje pierwszy, którego wszystkie filtry przechodzą.
 
+Przykłady używają `TOKEN`, tokenu twojego bota od @BotFather (`TOKEN = os.environ["BOT_TOKEN"]`, jak w [kompletnym
+bocie](index.md#a-complete-bot)), `CHAT_ID` i `USER_ID`, id czatu i użytkownika, których bot zna,
+oraz `SECRET`, sekretnego tokenu webhooka, losowego ciągu, który wybierasz sam.
+
 ```python
 from tgforge import Bot
 from tgforge.types import Message
@@ -345,10 +349,11 @@ bot.run_polling()
 
 `run_polling()` działa do wywołania `bot.stop_polling()` (z handlera lub innego wątku) albo do Ctrl+C. Prosi Telegram
 tylko o typy aktualizacji, które mają handlery (`allowed_updates=`, aby wybrać samemu), ponawia żądania po błędach sieci
-i odpowiedziach `429` / `5xx` z rosnącym opóźnieniem, a zatrzymuje się z błędem przy złym tokenie (`Unauthorized`)
-lub drugiej instancji (`Conflict`). Aktualizacje obsługuje jednocześnie `workers=2` wątków (`workers=1`, aby jedna po
+i odpowiedziach `429` / `5xx` z rosnącym opóźnieniem, a zatrzymuje się z błędem przy złym tokenie (`Unauthorized`) lub
+drugiej instancji (`Conflict`). Aktualizacje obsługuje jednocześnie `workers=2` wątków (`workers=1`, aby jedna po
 drugiej); zatrzymanie czeka na trwające handlery i potwierdza obsłużone aktualizacje, więc żadna nie zostanie
-dostarczona dwa razy.
+dostarczona dwa razy. W Windows Ctrl+C w trakcie zapytania long poll zadziała, gdy zapytanie wróci — w granicach
+`timeout` odpytywania (domyślnie 10 s); w Linuksie i macOS od razu.
 
 `bot.health()` mówi, czy odpytywanie żyje (`running`, `last_poll_at`, `age`, `healthy`: domyślnie czy `getUpdates`
 dostał odpowiedź w ciągu ostatnich `2 * (timeout + 30)` sekund). `run_polling(health_port=8080)` udostępnia go też pod

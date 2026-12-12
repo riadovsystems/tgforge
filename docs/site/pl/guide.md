@@ -82,12 +82,13 @@ if __name__ == "__main__":
     bot.run_polling()
 ```
 
-`run_polling()` działa do Ctrl+C albo `bot.stop_polling()`; `run_webhook(url)` obsługuje webhook za reverse proxy,
-a `bot.process_update(body)` przekazuje handlerom jedną aktualizację z twojego własnego frameworka webowego. Duży bot
-dzieli swoje handlery na moduły za pomocą `tgforge.router.Router` (te same dekoratory) i `bot.include(router)`;
-handlery routera sięgają do bota przez `context.bot`. Port `run_webhook` wystawiony na zewnątrz trzymaj za proxy:
-własne limity serwera (150 połączeń z jednego adresu klienta, 5 s na nagłówki żądania) sprawiają, że zalew wolnych
-połączeń jest tańszy, ale nie nieszkodliwy.
+`run_polling()` działa do Ctrl+C albo `bot.stop_polling()` (w Windows Ctrl+C w trakcie zapytania long poll zadziała, gdy
+zapytanie wróci — w granicach `timeout` odpytywania, domyślnie 10 s; w Linuksie i macOS od razu); `run_webhook(url)`
+obsługuje webhook za reverse proxy, a `bot.process_update(body)` przekazuje handlerom jedną aktualizację z twojego
+własnego frameworka webowego. Duży bot dzieli swoje handlery na moduły za pomocą `tgforge.router.Router` (te same
+dekoratory) i `bot.include(router)`; handlery routera sięgają do bota przez `context.bot`. Port `run_webhook` wystawiony
+na zewnątrz trzymaj za proxy: własne limity serwera (150 połączeń z jednego adresu klienta, 5 s na nagłówki żądania)
+sprawiają, że zalew wolnych połączeń jest tańszy, ale nie nieszkodliwy.
 
 ## Handlery i filtry { #handlers-and-filters }
 
@@ -551,8 +552,8 @@ def test_downloaded_file() -> None:
   (`send_message`, także `sendMessage`), skrótu (`reply_to`), atrybutu bota (`run_polling`), dekoratora (`on_message`),
   typu (`Message`), wyliczenia (`ChatType`), błędu (`ChatNotFound`) albo funkcji pomocniczej (`html.bold`), offline, dla
   zainstalowanej wersji.
-- [`llms-full.txt`](/llms-full.txt): ten przewodnik, README i cała dokumentacja
-  referencyjna w jednym pliku.
+- [`llms-full.txt`](/llms-full.txt): ten przewodnik, README, strony tematów
+  witryny i cała dokumentacja referencyjna w jednym pliku.
 - [`examples/`](https://github.com/riadovsystems/tgforge/tree/main/examples): kompletne boty (komendy i klawiatury,
   dialogi ze stanem, `AsyncBot`, routery, albumy i pobieranie plików, webhooki, rozsyłki, tryb inline), każdy
   przetestowany z `MockBot`. Budują `bot` na poziomie modułu, żeby były krótkie (ich testy podmieniają `tgforge.Bot`);

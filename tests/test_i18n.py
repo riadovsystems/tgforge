@@ -1,6 +1,6 @@
 """The translations of the docs site (DEC-142): ``docs/i18n/<lang>/<page>``, written by hand, checked offline.
 
-Each hand-written page (the README pages and the guide) has a translation per language of
+Each hand-written page (the README, the guide and the site's own pages, DEC-163) has a translation per language of
 :data:`codegen.site.LANGUAGES`; a missing one fails ``python -m codegen``. Its first line is the fingerprint of its
 English source (:func:`codegen.site.source_pages`: the page before link rewriting, the bodies of
 ``<!-- generated -->`` blocks left out), so a changed English sentence makes it stale and a regenerated block does
@@ -21,7 +21,7 @@ from pathlib import Path
 
 import pytest
 from codegen import site
-from codegen.llms import BLOB, GUIDE, README
+from codegen.llms import BLOB, GUIDE, README, SITE_URL
 from codegen.site import (
     I18N_DIR,
     LANGUAGES,
@@ -49,13 +49,19 @@ README_TEXT = f"""\
 
 ## Why
 
-Because. See [Testing](#testing) and [a call](#a-call).
+Because. See [Testing]({SITE_URL}/testing/) and [a call]({SITE_URL}/calling-the-api/#a-call).
 
-## Calling the API
+## License
 
-The calls, [the guide]({BLOB}/{GUIDE}), [the types](https://tgforge.riadov.app/reference/types/#Message).
+MIT.
+"""
+PAGES_TEXT = {
+    "calling-the-api.md": f"""\
+# Calling the API
 
-### A call
+The calls, [the guide]({BLOB}/{GUIDE}), [the types]({SITE_URL}/reference/types/#Message).
+
+## A call
 
 ```python
 bot.send_message(CHAT_ID, "hi")
@@ -66,15 +72,10 @@ bot.send_message(CHAT_ID, "hi")
 - `BotBlocked`: the user blocked the bot.
 
 <!-- /generated -->
-
-## Testing
-
-Use `MockBot`.
-
-## License
-
-MIT.
-"""
+""",
+    "testing.md": "# Testing\n\nUse `MockBot`.\n",
+}
+"""The site's own pages of the fixture (DEC-163)."""
 GUIDE_TEXT = """\
 # Writing bots
 
@@ -94,7 +95,7 @@ TRANSLATION = """\
 # Виклики API { #calling-the-api }
 
 Виклики, [посібник](https://github.com/riadovsystems/tgforge/blob/main/src/tgforge/AGENTS.md),
-[типи](https://tgforge.riadov.app/reference/types/#Message), [тестування](#testing).
+[типи](https://tgforge.riadov.app/reference/types/#Message), [тестування](https://tgforge.riadov.app/testing/).
 
 ## Один виклик { #a-call }
 
@@ -107,20 +108,18 @@ bot.send_message(CHAT_ID, "hi")
 """
 
 
-def translation(page: str, body: str, readme: str = README_TEXT, guide: str = GUIDE_TEXT) -> str:
+def translation(page: str, body: str, pages: dict[str, str] = PAGES_TEXT) -> str:
     """A translation file of ``page``: the current fingerprint line of its English source, then ``body``."""
-    return f"{fingerprint_line(page, source_pages(readme, guide)[page])}\n\n{body}"
+    return f"{fingerprint_line(page, source_pages(README_TEXT, GUIDE_TEXT, pages)[page])}\n\n{body}"
 
 
-def every_translation(
-    chosen: dict[str, str] | None = None, readme: str = README_TEXT, guide: str = GUIDE_TEXT
-) -> dict[str, str]:
+def every_translation(chosen: dict[str, str] | None = None) -> dict[str, str]:
     """A translation file of every hand-written page in every language: the English source as it is (what
     ``--source`` writes, a well-formed translation), or the file given in ``chosen`` (``uk/testing.md`` → text)."""
     files = {
-        f"{language}/{page}": translation(page, source, readme, guide)
+        f"{language}/{page}": translation(page, source)
         for language in LANGUAGES
-        for page, source in source_pages(readme, guide).items()
+        for page, source in source_pages(README_TEXT, GUIDE_TEXT, PAGES_TEXT).items()
     }
     return {**files, **(chosen or {})}
 
@@ -145,7 +144,7 @@ def code_blocks(text: str) -> list[str]:
 
 
 def translation_problems(
-    readme: str, guide: str, sources: dict[str, str], pages: dict[str, str] | None = None
+    readme: str, guide: str, sources: dict[str, str], pages: dict[str, str] = PAGES_TEXT
 ) -> list[str]:
     """What is wrong with the translations ``sources`` (``uk/testing.md`` → the file) against the English pages
     (``pages``: the site's own, DEC-155)."""
@@ -192,14 +191,11 @@ def test_the_committed_translations_follow_the_rules() -> None:
 
 
 def test_the_source_pages_leave_out_generated_bodies() -> None:
-    sources = source_pages(README_TEXT, GUIDE_TEXT)
-    assert list(sources) == ["index.md", "calling-the-api.md", "testing.md", "guide.md"]
+    sources = source_pages(README_TEXT, GUIDE_TEXT, PAGES_TEXT)
+    assert list(sources) == ["index.md", "guide.md", "calling-the-api.md", "testing.md"]
     assert sources["calling-the-api.md"].endswith("<!-- generated: errors -->\n<!-- /generated -->\n")
     assert f"]({BLOB}/{GUIDE})" in sources["calling-the-api.md"]  # before link rewriting
-    assert sources["index.md"] == (
-        "# tgforge\n\n**The tagline.**\n\n## Why\n\nBecause. See [Testing](#testing) and [a call](#a-call).\n\n"
-        "## License\n\nMIT.\n"
-    )
+    assert sources["index.md"] == README_TEXT  # the README as it is (DEC-163)
     assert sources["guide.md"].startswith("# Writing bots\n\n<!-- generated: shortcuts -->\n<!-- /generated -->\n")
     line = fingerprint_line("guide.md", sources["guide.md"])
     assert re.fullmatch(r"<!-- source: guide\.md sha256:[0-9a-f]{64} -->", line)
@@ -208,14 +204,19 @@ def test_the_source_pages_leave_out_generated_bodies() -> None:
 def test_a_changed_english_sentence_makes_a_translation_stale() -> None:
     sources = {"uk/calling-the-api.md": translation("calling-the-api.md", TRANSLATION)}
     assert translation_problems(README_TEXT, GUIDE_TEXT, sources) == []
-    changed = README_TEXT.replace("The calls,", "All the calls,")
-    expected = fingerprint_line("calling-the-api.md", source_pages(changed, GUIDE_TEXT)["calling-the-api.md"])
-    assert translation_problems(changed, GUIDE_TEXT, sources) == [
+    calls = PAGES_TEXT["calling-the-api.md"]
+    changed = {**PAGES_TEXT, "calling-the-api.md": calls.replace("The calls,", "All the calls,")}
+    expected = fingerprint_line(
+        "calling-the-api.md", source_pages(README_TEXT, GUIDE_TEXT, changed)["calling-the-api.md"]
+    )
+    assert translation_problems(README_TEXT, GUIDE_TEXT, sources, changed) == [
         "uk/calling-the-api.md: stale, the English calling-the-api.md changed: translate the change, then make its "
         f"first line to {expected}"
     ]
-    other_page = README_TEXT.replace("Use `MockBot`.", "Use `MockBot` in tests.")
-    assert translation_problems(other_page, GUIDE_TEXT, sources) == []  # only its own page counts
+    other_page = {**PAGES_TEXT, "testing.md": "# Testing\n\nUse `MockBot` in tests.\n"}
+    assert translation_problems(README_TEXT, GUIDE_TEXT, sources, other_page) == []  # only its own page counts
+    readme = README_TEXT.replace("Because.", "Because it is.")
+    assert translation_problems(readme, GUIDE_TEXT, sources) == []
 
 
 def test_a_changed_generated_block_keeps_a_translation_current() -> None:
@@ -229,10 +230,11 @@ def test_a_changed_generated_block_keeps_a_translation_current() -> None:
         ),
     }
     assert translation_problems(README_TEXT, GUIDE_TEXT, sources) == []
-    readme = README_TEXT.replace("the user blocked the bot.", "the user blocked the bot (403).")
+    calls = PAGES_TEXT["calling-the-api.md"]
+    pages = {**PAGES_TEXT, "calling-the-api.md": calls.replace("blocked the bot.", "blocked the bot (403).")}
     guide = GUIDE_TEXT.replace("A list.", "A longer list.")
-    assert translation_problems(readme, guide, sources) == []
-    placed = translated_pages(readme, guide, every_translation(sources), extra=EXTRA)
+    assert translation_problems(README_TEXT, guide, sources, pages) == []
+    placed = translated_pages(README_TEXT, guide, every_translation(sources), extra=EXTRA, pages=pages)
     assert "the user blocked the bot (403)." in placed["uk/calling-the-api.md"]
     assert "A longer list." in placed["ru/guide.md"]
 
@@ -265,7 +267,7 @@ def test_anchor_and_code_rules(change: tuple[str, str], problem: str) -> None:
 
 def test_a_translation_is_placed_with_its_links_rewritten_and_its_block_filled() -> None:
     sources = every_translation({"uk/calling-the-api.md": translation("calling-the-api.md", TRANSLATION)})
-    placed = translated_pages(README_TEXT, GUIDE_TEXT, sources, extra=EXTRA)
+    placed = translated_pages(README_TEXT, GUIDE_TEXT, sources, extra=EXTRA, pages=PAGES_TEXT)
     assert placed["uk/calling-the-api.md"] == (
         "# Виклики API { #calling-the-api }\n\n"
         "Виклики, [посібник](guide.md),\n[типи](/reference/types/#Message), [тестування](testing.md).\n\n"
@@ -273,9 +275,9 @@ def test_a_translation_is_placed_with_its_links_rewritten_and_its_block_filled()
         "- `BotBlocked`: the user blocked the bot.\n"
     )
     assert set(placed) == {
-        f"{language}/{name}" for language in LANGUAGES for name in source_pages(README_TEXT, GUIDE_TEXT)
+        f"{language}/{name}" for language in LANGUAGES for name in source_pages(README_TEXT, GUIDE_TEXT, PAGES_TEXT)
     }
-    english = render_pages(README_TEXT, GUIDE_TEXT, extra=EXTRA)
+    english = render_pages(README_TEXT, GUIDE_TEXT, extra=EXTRA, pages=PAGES_TEXT)
     assert "[the types](/reference/types/#Message)" in placed["ru/calling-the-api.md"]  # English-only: site path
     assert "[the types](reference/types.md#Message)" in english["calling-the-api.md"]
     assert "[a call](calling-the-api.md#a-call)" in placed["ru/index.md"]  # a translated page: relative
@@ -287,14 +289,14 @@ def test_a_missing_translation_fails() -> None:
     sources = every_translation()
     del sources["uk/testing.md"], sources["ru/guide.md"]
     with pytest.raises(SiteError) as error:
-        translated_pages(README_TEXT, GUIDE_TEXT, sources, extra=EXTRA)
+        translated_pages(README_TEXT, GUIDE_TEXT, sources, extra=EXTRA, pages=PAGES_TEXT)
     assert str(error.value) == (
         f"{I18N_DIR}/uk/testing.md, {I18N_DIR}/ru/guide.md: missing; every hand-written page is translated into "
         "every language, by hand (DEC-142): start one with python -m codegen.site --source testing.md -o "
         f"{I18N_DIR}/uk/testing.md"
     )
     with pytest.raises(SiteError, match="missing"):
-        translated_pages(README_TEXT, GUIDE_TEXT, {}, extra=EXTRA)
+        translated_pages(README_TEXT, GUIDE_TEXT, {}, extra=EXTRA, pages=PAGES_TEXT)
 
 
 @pytest.mark.parametrize(
@@ -309,7 +311,7 @@ def test_a_missing_translation_fails() -> None:
 )
 def test_a_malformed_translation_fails(path: str, text: str, message: str) -> None:
     with pytest.raises(SiteError, match=re.escape(message)) as error:
-        translated_pages(README_TEXT, GUIDE_TEXT, every_translation({path: text}), extra=EXTRA)
+        translated_pages(README_TEXT, GUIDE_TEXT, every_translation({path: text}), extra=EXTRA, pages=PAGES_TEXT)
     assert str(error.value).startswith(f"{I18N_DIR}/{path}")
 
 
@@ -325,14 +327,14 @@ def test_a_malformed_translation_fails(path: str, text: str, message: str) -> No
 def test_the_generated_blocks_must_be_the_english_ones_with_an_empty_body(body: str) -> None:
     sources = every_translation({"uk/calling-the-api.md": translation("calling-the-api.md", body)})
     with pytest.raises(SiteError, match="the generated blocks must be the English ones with an empty body: errors"):
-        translated_pages(README_TEXT, GUIDE_TEXT, sources, extra=EXTRA)
+        translated_pages(README_TEXT, GUIDE_TEXT, sources, extra=EXTRA, pages=PAGES_TEXT)
 
 
 def test_a_translated_link_to_no_heading_fails() -> None:
-    body = TRANSLATION.replace("(#testing)", "(#nowhere)")
+    body = TRANSLATION.replace("[тестування]", "[тут](#nowhere) [тестування]")
     sources = every_translation({"uk/calling-the-api.md": translation("calling-the-api.md", body)})
     with pytest.raises(SiteError, match=r"docs/i18n/uk/calling-the-api\.md: .*#nowhere"):
-        translated_pages(README_TEXT, GUIDE_TEXT, sources, extra=EXTRA)
+        translated_pages(README_TEXT, GUIDE_TEXT, sources, extra=EXTRA, pages=PAGES_TEXT)
 
 
 def _site_of(root: Path) -> dict[str, str]:
@@ -372,31 +374,28 @@ def test_main_places_the_translations(
     assert _site_of(root) == files
 
 
-def test_a_changed_readme_sentence_end_to_end(tmp_path: Path) -> None:
-    """End to end on a copy of the repository (DEC-142): a changed README sentence makes every translation of its
-    page stale until each is updated; then ``python -m codegen`` restores a deleted translated page, writes the
-    change, and the link checker is green over every language."""
+def test_a_changed_page_sentence_end_to_end(tmp_path: Path) -> None:
+    """End to end on a copy of the repository (DEC-142): a changed sentence of a topic page (once the README's,
+    DEC-163) makes every translation of its page stale until each is updated; then ``python -m codegen`` restores a
+    deleted translated page, writes the change, and the link checker is green over every language."""
     root = _copy_for_the_command(tmp_path / "repo")
     readme = (root / README).read_bytes().decode("utf-8")
     guide = (root / GUIDE).read_bytes().decode("utf-8")
-    sentence = next(
-        line
-        for line in source_pages(readme, guide)["testing.md"].split("\n")
-        if line[:1].isalpha() and readme.count(line) == 1
-    )
-    changed = readme.replace(sentence, f"{sentence} Changed.")
-    (root / README).write_bytes(changed.encode())
+    page = root / PAGES_DIR / "testing.md"
+    text = page.read_bytes().decode("utf-8")
+    sentence = next(line for line in text.split("\n") if line[:1].isalpha() and text.count(line) == 1)
+    page.write_bytes(text.replace(sentence, f"{sentence} Changed.").encode())
     sources = translations(root)
     stale = sorted(f"{language}/testing.md" for language in LANGUAGES)
     assert [
-        problem.partition(":")[0] for problem in translation_problems(changed, guide, sources, site_pages(root))
+        problem.partition(":")[0] for problem in translation_problems(readme, guide, sources, site_pages(root))
     ] == stale
-    new_line = fingerprint_line("testing.md", source_pages(changed, guide)["testing.md"])
+    new_line = fingerprint_line("testing.md", source_pages(readme, guide, site_pages(root))["testing.md"])
     for language in LANGUAGES:  # the translator's update: the change translated, the first line renewed
         path = root / I18N_DIR / language / "testing.md"
         _, body = translation_body(f"{language}/testing.md", path.read_bytes().decode("utf-8"))
         path.write_bytes(f"{new_line}\n\n{body}".encode())
-        remaining = translation_problems(changed, guide, translations(root), site_pages(root))
+        remaining = translation_problems(readme, guide, translations(root), site_pages(root))
         stale.remove(f"{language}/testing.md")
         assert [problem.partition(":")[0] for problem in remaining] == stale
     deleted = root / SITE_DIR / "uk" / "testing.md"
@@ -416,7 +415,7 @@ def test_a_changed_readme_sentence_end_to_end(tmp_path: Path) -> None:
 def test_source_cli_prints_the_start_of_a_translation(capsysbinary: pytest.CaptureFixture[bytes]) -> None:
     readme = (ROOT / README).read_bytes().decode("utf-8")
     guide = (ROOT / GUIDE).read_bytes().decode("utf-8")
-    source = source_pages(readme, guide)["testing.md"]
+    source = source_pages(readme, guide, site_pages(ROOT))["testing.md"]
     assert site.main(["--source", "testing.md"]) == 0
     assert capsysbinary.readouterr().out.decode("utf-8") == f"{fingerprint_line('testing.md', source)}\n\n{source}"
     assert site.main(["--source", "reference/types.md"]) == 1
@@ -428,7 +427,7 @@ def test_source_cli_writes_utf8_without_bom(tmp_path: Path, capsysbinary: pytest
     (a PowerShell redirect would add a BOM or write UTF-16)."""
     readme = (ROOT / README).read_bytes().decode("utf-8")
     guide = (ROOT / GUIDE).read_bytes().decode("utf-8")
-    source = source_pages(readme, guide)["index.md"]  # holds non-ASCII text (the warning sign)
+    source = source_pages(readme, guide, site_pages(ROOT))["index.md"]  # holds non-ASCII text (the warning sign)
     assert not source.isascii()
     output = tmp_path / "index.md"
     assert site.main(["--source", "index.md", "-o", str(output)]) == 0
@@ -457,7 +456,7 @@ def test_a_translation_not_in_utf8_without_bom_fails(
     :func:`translations` and from ``python -m codegen.site``, nothing written."""
     readme = (ROOT / README).read_bytes().decode("utf-8")
     guide = (ROOT / GUIDE).read_bytes().decode("utf-8")
-    source = source_pages(readme, guide)["testing.md"]
+    source = source_pages(readme, guide, site_pages(ROOT))["testing.md"]
     (tmp_path / I18N_DIR / "uk").mkdir(parents=True)
     (tmp_path / I18N_DIR / "uk" / "testing.md").write_bytes(
         encode(f"{fingerprint_line('testing.md', source)}\n\n# T\n")

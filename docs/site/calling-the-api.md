@@ -2,6 +2,10 @@
 
 Direct Bot API calls. `Bot` is the sync client; `AsyncBot` has the same methods and parameters, awaited.
 
+The examples use `TOKEN`, your bot's token from @BotFather (read from the environment, as in [the complete
+bot](index.md#a-complete-bot): `TOKEN = os.environ["BOT_TOKEN"]`), and `CHAT_ID`, the id of a chat
+the bot may write to (a user who started it, or a group it is in).
+
 ```python
 from tgforge import Bot, InputFile
 from tgforge.errors import BotBlocked

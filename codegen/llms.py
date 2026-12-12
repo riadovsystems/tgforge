@@ -1,9 +1,10 @@
 """``llms.txt`` and ``llms-full.txt`` (DEC-118): ``python -m codegen.llms``, a step of ``python -m codegen``.
 
 ``llms.txt`` is the llmstxt.org index: the title, a header line, a one-paragraph summary and lists of links (the guide
-and its sections, the README sections, ``llms-full.txt``, ``examples/``). ``llms-full.txt`` is all the documentation in
-one file: the guide (DEC-117), the README, then the reference: every Bot API method in spec order and every shortcut in
-``overrides.yaml`` order with its signature and one-line description, the other bot members, every type with its
+and its sections, the README and the topic pages with their sections, ``llms-full.txt``, ``examples/``).
+``llms-full.txt`` is all the documentation in one file: the guide (DEC-117), the README, the topic pages of the site
+(:data:`codegen.docs.TOPIC_PAGES`, DEC-163), then the reference: every Bot API method in spec order and every shortcut
+in ``overrides.yaml`` order with its signature and one-line description, the other bot members, every type with its
 fields (its constructor), the enums and other type aliases, every error with its hint, the conveniences with their
 options, and the other public classes and functions. "Full" means all docs, not the raw spec: the full per-parameter
 descriptions are ``python -m tgforge doc <name>`` (DEC-130), and the reference shows the same signature lines.
@@ -78,13 +79,15 @@ _NOT_THE_SPEC = (
 )
 INDEX_HEADER = (
     "> This is llms.txt of tgforge (llmstxt.org), an index of links. All the documentation in one file is "
-    f"[llms-full.txt]({FULL_URL}): the guide for agents writing bots, the README and the reference. " + _NOT_THE_SPEC
+    f"[llms-full.txt]({FULL_URL}): the guide for agents writing bots, the README, the topic pages and the "
+    "reference. " + _NOT_THE_SPEC
 )
 """The header line of ``llms.txt`` (DEC-118), right under the title."""
 FULL_HEADER = (
     "> This is llms-full.txt of tgforge: all the documentation in one file, the guide for agents writing bots, the "
-    "README, then the reference (every method and shortcut with its signature and one-line description, every type "
-    "with its fields, every error with its hint, the conveniences with their options). " + _NOT_THE_SPEC
+    "README, the topic pages, then the reference (every method and shortcut with its signature and one-line "
+    "description, every type with its fields, every error with its hint, the conveniences with their options). "
+    + _NOT_THE_SPEC
 )
 """The header line of ``llms-full.txt`` (DEC-118), right under the title."""
 
@@ -139,6 +142,16 @@ def headings(text: str) -> list[tuple[int, str]]:
 def _section_links(found: list[tuple[int, str, str]]) -> list[str]:
     """A link per ``##`` / ``###`` heading (level, title, URL) of a document, ``###`` indented under its ``##``."""
     return [f"{'  ' * (level - 2)}- [{title}]({url})" for level, title, url in found if level in (2, 3)]
+
+
+def _page_links(page: str, text: str) -> list[str]:
+    """A link per heading of the README or a topic page down to ``###`` (``##`` for the README), each level under its
+    parent (DEC-163): a topic page's title first, its ``##`` sections indented under it."""
+    from codegen.site import INDEX_PAGE, page_headings
+
+    shift = 1 if page == INDEX_PAGE else 0
+    found = [(level + 1 - shift, title, url) for level, title, url in page_headings(page, text) if level > shift]
+    return _section_links(found)
 
 
 @dataclass(frozen=True)
@@ -206,10 +219,18 @@ def _summary(spec: Spec) -> str:
 
 def render_index(root: Path = ROOT) -> str:
     """The text of ``llms.txt``."""
-    from codegen.site import GUIDE_PAGE, example_page, guide_headings, readme_headings
+    from codegen.site import (
+        GUIDE_PAGE,
+        INDEX_PAGE,
+        example_page,
+        guide_headings,
+        site_pages,
+        topic_pages,
+    )
 
     spec = _load_spec(root)
     guide, readme = _read(root, GUIDE), _read(root, README)
+    pages = [(INDEX_PAGE, readme), *topic_pages(site_pages(root))]
     lines = [
         "# tgforge",
         "",
@@ -222,18 +243,18 @@ def render_index(root: Path = ROOT) -> str:
         f"- [Guide for agents writing bots]({_site_link(GUIDE_PAGE)}): how to write a bot with tgforge, the "
         "conventions and what not to do; shipped in the package, `python -m tgforge agents -o AGENTS.md` writes it "
         "into a project.",
-        f"- [llms-full.txt]({FULL_URL}): all the documentation in one file: the guide, the README and the reference "
-        "of every method, shortcut, type, error and convenience.",
-        f"- [README]({_site_link('index.md')}): the overview with an example per feature, a page per topic.",
+        f"- [llms-full.txt]({FULL_URL}): all the documentation in one file: the guide, the README, the topic pages "
+        "and the reference of every method, shortcut, type, error and convenience.",
+        f"- [README]({_site_link(INDEX_PAGE)}): the front page: install, a complete bot and the links.",
         f"- [Examples]({_site_link(f'{EXAMPLES}/index.md')}): complete bots, each tested with `MockBot`.",
         "",
         "## Guide",
         "",
         *_section_links(guide_headings(guide)),
         "",
-        "## README",
+        "## Pages",
         "",
-        *_section_links(readme_headings(readme)),
+        *(link for page, text in pages for link in _page_links(page, text)),
         "",
         "## Examples",
         "",
@@ -366,7 +387,10 @@ def _reference(root: Path) -> str:
 
 def render_full(root: Path = ROOT) -> str:
     """The text of ``llms-full.txt``."""
+    from codegen.site import site_pages, topic_pages
+
     reference = _reference(root)
+    pages = [without_markers(text).rstrip("\n") for _, text in topic_pages(site_pages(root))]
     parts = [
         "# tgforge: all the documentation in one file",
         "",
@@ -376,6 +400,7 @@ def render_full(root: Path = ROOT) -> str:
         "",
         without_markers(_read(root, README)).rstrip("\n"),
         "",
+        *(line for text in pages for line in (text, "")),
         reference.rstrip("\n"),
         "",
     ]
@@ -391,6 +416,8 @@ def main(argv: list[str] | None = None) -> int:
     """CLI: ``python -m codegen.llms`` writes :data:`OUTPUTS` into the repository root (:data:`ROOT`)."""
     cli = argparse.ArgumentParser(prog="codegen.llms", description="Write llms.txt and llms-full.txt (DEC-118).")
     cli.parse_args(argv)
+    from codegen.site import SiteError
+
     try:
         files = render(ROOT)
         for name, text in files.items():
@@ -398,7 +425,7 @@ def main(argv: list[str] | None = None) -> int:
             data = text.encode("utf-8")
             if not path.is_file() or path.read_bytes() != data:
                 path.write_bytes(data)
-    except (OSError, LlmsError) as error:
+    except (OSError, LlmsError, SiteError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
     return 0

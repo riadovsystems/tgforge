@@ -9,8 +9,8 @@ An agent writing a bot (or a person new to tgforge) has everything offline, for 
   method (`send_message`, also `sendMessage`), shortcut, bot member, decorator, type, enum, error or helper; a typo
   gets the closest names.
 - [`llms.txt`](llms.txt) is the index of the docs (llmstxt.org);
-  [`llms-full.txt`](llms-full.txt) is the guide, this
-  README and the reference of every method, shortcut, type, error and convenience in one file.
+  [`llms-full.txt`](llms-full.txt) is the guide, the
+  README, these topic pages and the reference of every method, shortcut, type, error and convenience in one file.
 - [`examples/`](https://github.com/riadovsystems/tgforge/tree/main/examples) holds complete bots (commands and
   keyboards, dialogs with state, `AsyncBot`, routers, albums and downloads, webhooks, broadcasts, inline mode), each
   driven by a test with `MockBot` and type-checked by pyright strict in CI.

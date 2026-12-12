@@ -78,8 +78,10 @@ if __name__ == "__main__":
     bot.run_polling()
 ```
 
-`run_polling()` runs until Ctrl+C or `bot.stop_polling()`; `run_webhook(url)` serves a webhook behind a reverse proxy,
-and `bot.process_update(body)` hands one update from your own web framework to the handlers. A big bot splits its
+`run_polling()` runs until Ctrl+C or `bot.stop_polling()` (on Windows, Ctrl+C during the long-poll request takes
+effect when it returns, within the polling `timeout`, 10 s by default; on Linux and macOS at once); `run_webhook(url)`
+serves a webhook behind a reverse proxy, and `bot.process_update(body)` hands one update from your own web framework to
+the handlers. A big bot splits its
 handlers into modules with `tgforge.router.Router` (same decorators) and `bot.include(router)`; a router's handlers
 reach the bot as `context.bot`. Keep an exposed port of `run_webhook` behind the proxy: its own limits (150
 connections per client address, 5 s for the request head) make a flood of slow connections cheaper, not harmless.
@@ -560,7 +562,7 @@ def test_downloaded_file() -> None:
   type (`Message`), enum (`ChatType`), error (`ChatNotFound`) or helper (`html.bold`), offline, for the installed
   version.
 - [`llms-full.txt`](https://tgforge.riadov.app/llms-full.txt): this guide, the
-  README and the whole reference in one file.
+  README, the topic pages of the site and the whole reference in one file.
 - [`examples/`](https://github.com/riadovsystems/tgforge/tree/main/examples): complete bots (commands and keyboards,
   dialogs with state, `AsyncBot`, routers, albums and downloads, webhooks, broadcasts, inline mode), each tested with
   `MockBot`. They build `bot` at module level to stay short (their tests patch `tgforge.Bot`); in a project, put the

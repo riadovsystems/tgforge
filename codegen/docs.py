@@ -29,12 +29,28 @@ from codegen.generator import LINE_LENGTH, python_name
 from codegen.overrides import OverridesError, targets
 from codegen.overrides import load as load_overrides
 
-__all__ = ["BLOCKS", "DOCUMENTS", "DocsError", "bot_options", "fill", "main"]
+__all__ = ["BLOCKS", "DOCUMENTS", "PAGES_DIR", "TOPIC_PAGES", "DocsError", "bot_options", "fill", "main"]
 
 ROOT = Path(__file__).resolve().parents[1]
 
-DOCUMENTS: tuple[str, ...] = ("README.md", "src/tgforge/AGENTS.md")
-"""The hand-written Markdown files with generated blocks, relative to the repository root."""
+PAGES_DIR = "docs/pages"
+"""The site's own hand-written pages, relative to the repository root (DEC-155, DEC-163)."""
+
+TOPIC_PAGES: tuple[str, ...] = (
+    "calling-the-api.md",
+    "handling-updates.md",
+    "conveniences.md",
+    "testing.md",
+    "for-ai-agents.md",
+    "package-layout.md",
+    "versioning.md",
+)
+"""The topic pages of :data:`PAGES_DIR`, in reading order (DEC-163): the sections the README held before it became a
+front page, each at its old site URL (``/testing/``). ``llms.txt`` and ``llms-full.txt`` follow this order."""
+
+DOCUMENTS: tuple[str, ...] = ("README.md", "src/tgforge/AGENTS.md", *(f"{PAGES_DIR}/{name}" for name in TOPIC_PAGES))
+"""The hand-written Markdown files that may hold generated blocks, relative to the repository root (the mention test
+of every option and filter reads them all)."""
 
 OPEN = re.compile(r"<!-- generated: ([a-z0-9-]+) -->")
 CLOSE = "<!-- /generated -->"

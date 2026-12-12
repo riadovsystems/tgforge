@@ -11,7 +11,8 @@ filtry, handlery i udogodnienia, a wywołanie wraca, gdy handler skończy. Handl
 `feed_*` zgłasza wyjątek i test się nie udaje, chyba że błąd przejmie handler `on_error`. Części albumu są
 gromadzone jak w prawdziwym bocie, gdzie album trafia do handlera sekundę po swojej ostatniej części;
 `bot.flush_albums()` zastępuje tę sekundę i przekazuje dalej każdy zgromadzony album. Handlery pisz w funkcji, która
-przyjmuje bota, a w testach dawaj jej `MockBot`:
+przyjmuje bota, a w testach dawaj jej `MockBot`
+(`USER_ID` to dowolne id użytkownika; `MockBot` nie potrzebuje ani tokenu, ani czatu):
 
 ```python
 from tgforge import Bot

@@ -6722,6 +6722,8 @@ dropping `llms-full.txt` (some agents fetch exactly that name); the reference on
 (needs the package installed, not for an agent reading the site); a long README with a table of contents (PyPI and
 GitHub show the whole page, the audit's finding stands).
 
+→ Amended by DEC-175: what the move of the README's sections settles (the pages, anchors, links, `llms` lists, tests).
+
 ## DEC-164. A privacy policy page of its own: `docs/pages/privacy.md`, linked from the footer — `active`
 
 Maintainer decision (2026-12-11). Amends DEC-155 (the footer line and the privacy note of `about.md`).
@@ -6930,6 +6932,8 @@ process group per test, and Windows only); the run above is the manual check.
 console control handler of tgforge's own (global process state a library should not take over); waiting in ticks only on
 Windows (one code path; a tick costs nothing).
 
+→ Amended by DEC-176: the long-poll request's delay on Windows is accepted and documented.
+
 ## DEC-170. `run_polling` / `run_webhook`: the "already running" check and the flag are one step — `active`
 
 Stage 11 item "Audit: `run_polling` / `run_webhook` running check is atomic" (the external audit of 2026-12-11). Amends
@@ -7133,3 +7137,51 @@ were left as they are. No shim (DEC-161).
 Rejected: the keyword-only rest in plain docs order (required keyword-only parameters scattered among the optional ones
 in a long signature); examples entirely by keyword (they would not show the order DEC-161 introduces); failing the
 `codegen` output instead of a check of its own (codegen did not fail, and the body would not say why).
+
+## DEC-175. The README a front page: its sections are `docs/pages/`, each page links its own anchors only — `active`
+
+Stage 11 item "Docs size, 1 — the README a front page". Amends DEC-163 (what the move settles), DEC-139 / DEC-142 (where
+the site's hand-written pages come from), DEC-140 (the `llms.txt` lists) and DEC-066 (what `tests/test_readme.py` runs).
+
+**The README** is the site's index as it is (no split): the title, the documentation line, the status note, "Why" (kept:
+six lines, and `/#why` stays a working anchor), **Install**, **A complete bot** (`bot.py`, `TOKEN =
+os.environ["BOT_TOKEN"]`, one `/start` handler, `bot.run_polling()`, how to run it with the token in the environment),
+"What's in it" (a line per topic page), "Links" (the site, the guide, the reference, `llms.txt`, the examples, the
+changelog) and "License"; under 100 lines. Every link is absolute (PyPI), site links as `SITE_URL` links.
+
+**The topic pages.** Calling the API, Handling updates, Conveniences, Testing, For AI agents, Package layout and
+Versioning are `docs/pages/<page>.md` with the names they had as README sections, each heading one level up as the site
+showed it (`# Testing`, `## Routers`), byte for byte the page the site built, so the anchors, every page URL of 10.5.0
+(checked in every language, `tests/test_site.py`) and the fingerprints of the unchanged pages (package layout,
+versioning) stay. Their reading order is `codegen.docs.TOPIC_PAGES` (`llms.txt`, `llms-full.txt`, the order the pages'
+code runs in); `codegen.docs.DOCUMENTS` lists them after the README and the guide, so their generated blocks
+(`filters`, `filter-kinds`, `shortcuts`, `errors` on Handling updates; `bot-options`, `switches` on Conveniences) are
+filled there and the mention test of every option and filter reads them. A page with examples says once, at its top,
+where `TOKEN`, `CHAT_ID` (and `USER_ID`, `SECRET`, `bot`) come from, linking the README's complete bot.
+
+**Links.** With the README no longer split, the cross-page anchor rewriting (a README `#long-texts` sent to the page
+holding it) is gone: every hand-written page (the README, the guide, `docs/pages/`) links its own headings by `#anchor`
+only, and any other page by its `SITE_URL` link, made relative on the site as before (DEC-140); `llms-full.txt` copies
+the pages as written, so their links work there too. A page of `docs/pages/` named `index.md` or `guide.md` is an error.
+
+**`llms.txt` / `llms-full.txt`** (until "Docs size, 2" replaces them): the `README` list is `Pages`, the README's `##` /
+`###` headings and then each topic page, its title a link to the page and its `##` sections under it (the URLs of the
+old list); `llms-full.txt` is the guide, the README, the topic pages in order, then the reference.
+
+**Tests.** `tests/test_readme.py` runs the README's bot with `BOT_TOKEN` set against a fake Bot API (it answers
+`/start`, polling ends) and every `python` block of the topic pages in order in one namespace, as it ran the README's;
+`tests/test_docstring_calls.py` binds the calls of the README and the pages.
+
+**Rejected.** Keeping the README split at `##` (its new sections would each become a page); topic pages in their own
+directory (`docs/pages/topics/`, a second place for the same kind of page, and DEC-155 places a file at the root by its
+name); defining `TOKEN` in every page's first code block (the README's bot does it once; the pages' blocks stay the
+snippets that run in one namespace).
+
+## DEC-176. Ctrl+C during the long-poll request on Windows: accepted, documented — `active`
+
+Maintainer decision (2026-12-11). Amends DEC-169, which left it. On Windows a Ctrl+C while `Bot.run_polling` waits for a
+`getUpdates` long poll takes effect when the request returns, within the polling `timeout` (10 s by default); on Linux
+and macOS at once, and polling's own waits react within 0.5 s (DEC-169). It is not worked around (a request from
+another thread would be a design change of DEC-063); it is said in one sentence where stopping the bot is described:
+the "Long polling" section of Handling updates, the guide's complete bot, `Bot.run_polling`'s docstring (the
+reference), with the translations.

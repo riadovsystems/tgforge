@@ -98,11 +98,11 @@ FIXTURE_README = f"""\
 
 **The tagline.**
 
-> ⚠️ A note, see [Testing](#testing).
+> ⚠️ A note, see [Testing]({SITE_URL}/testing/).
 
 ## Why
 
-- **One.** A [guide](#for-ai-agents) and [the docs](https://core.telegram.org/bots/api).
+- **One.** A [guide]({SITE_URL}/for-ai-agents/), [the docs](https://core.telegram.org/bots/api) and [why](#why).
 
 ```python
 ## not a heading
@@ -113,30 +113,6 @@ FIXTURE_README = f"""\
 A generated block.
 
 <!-- /generated -->
-
-## Calling the API
-
-See [long texts](#long-texts), [why](#why) and [below](#a-call).
-
-### A call
-
-```python
-bot.send_message(CHAT_ID, "[not](#a-link)")
-```
-
-## Conveniences
-
-### Long texts
-
-Split. Back to [a call](#a-call), [here](#long-texts).
-
-## For AI agents
-
-The [`AGENTS.md`]({BLOB}/{GUIDE}) and [`llms.txt`]({BLOB}/llms.txt).
-
-## Testing
-
-Neither.
 
 ## License
 
@@ -155,6 +131,33 @@ A list.
 
 See [above](#writing-bots).
 """
+FIXTURE_OWN = {
+    "calling-the-api.md": f"""\
+# Calling the API
+
+See [long texts]({SITE_URL}/conveniences/#long-texts), [why]({SITE_URL}/#why) and [below](#a-call).
+
+## A call
+
+```python
+bot.send_message(CHAT_ID, "[not](#a-link)")
+```
+""",
+    "conveniences.md": f"""\
+# Conveniences
+
+## Long texts
+
+Split. Back to [a call]({SITE_URL}/calling-the-api/#a-call), [here](#long-texts).
+""",
+    "for-ai-agents.md": f"""\
+# For AI agents
+
+The [`AGENTS.md`]({BLOB}/{GUIDE}) and [`llms.txt`]({BLOB}/llms.txt).
+""",
+    "testing.md": "# Testing\n\nNeither.\n",
+}
+"""The site's own pages of the fixture, ``docs/pages/`` (DEC-155, DEC-163)."""
 FIXTURE_PAGES = {
     "index.md": f"""\
 # tgforge
@@ -165,7 +168,7 @@ FIXTURE_PAGES = {
 
 ## Why
 
-- **One.** A [guide](for-ai-agents.md) and [the docs](https://core.telegram.org/bots/api).
+- **One.** A [guide](for-ai-agents.md), [the docs](https://core.telegram.org/bots/api) and [why](#why).
 
 ```python
 ## not a heading
@@ -205,6 +208,11 @@ The [`AGENTS.md`](guide.md) and [`llms.txt`]({BLOB}/llms.txt).
 }
 
 
+def fixture_own(testing: str = "Neither.") -> dict[str, str]:
+    """:data:`FIXTURE_OWN` with the text of ``testing.md`` replaced."""
+    return {**FIXTURE_OWN, "testing.md": f"# Testing\n\n{testing}\n"}
+
+
 def site_files(root: Path) -> dict[str, str]:
     """Every file under ``docs/site/`` of ``root``: path relative to it → text."""
     directory = root / SITE_DIR
@@ -240,11 +248,11 @@ def test_rendering_is_deterministic() -> None:
 
 
 def test_pages_from_a_fixture_readme_and_guide() -> None:
-    assert render_pages(FIXTURE_README, FIXTURE_GUIDE) == FIXTURE_PAGES
+    assert render_pages(FIXTURE_README, FIXTURE_GUIDE, pages=FIXTURE_OWN) == FIXTURE_PAGES
 
 
 def test_a_github_file_link_becomes_a_site_link_once_the_site_has_the_file() -> None:
-    pages = render_pages(FIXTURE_README, FIXTURE_GUIDE, extra=frozenset({"llms.txt"}))
+    pages = render_pages(FIXTURE_README, FIXTURE_GUIDE, extra=frozenset({"llms.txt"}), pages=FIXTURE_OWN)
     assert pages["for-ai-agents.md"] == "# For AI agents\n\nThe [`AGENTS.md`](guide.md) and [`llms.txt`](llms.txt).\n"
 
 
@@ -255,7 +263,7 @@ def test_a_site_link_becomes_a_relative_link() -> None:
         f"[why]({SITE_URL}/#why), [long]({SITE_URL}/conveniences/#long-texts), [it]({SITE_URL}/testing/), "
         f"[guide]({SITE_URL}/guide/#testing), [llms]({SITE_URL}/llms.txt), [home]({SITE_URL}/)"
     )
-    pages = render_pages(FIXTURE_README.replace("Neither.", links), FIXTURE_GUIDE, extra=frozenset({"llms.txt"}))
+    pages = render_pages(FIXTURE_README, FIXTURE_GUIDE, extra=frozenset({"llms.txt"}), pages=fixture_own(links))
     assert pages["testing.md"] == (
         "# Testing\n\n[why](index.md#why), [long](conveniences.md#long-texts), [it](testing.md), "
         "[guide](guide.md#testing), [llms](llms.txt), [home](index.md)\n"
@@ -269,7 +277,9 @@ def test_a_site_link_becomes_a_relative_link() -> None:
         with pytest.raises(SiteError, match="which is no page of the site"):
             site._relative("index.md", url, files)
     with pytest.raises(SiteError, match="AGENTS.md: a link to https://tgforge.riadov.app/gone/"):
-        render_pages(FIXTURE_README, FIXTURE_GUIDE + f"\n[x]({SITE_URL}/gone/)\n")
+        render_pages(FIXTURE_README, FIXTURE_GUIDE + f"\n[x]({SITE_URL}/gone/)\n", pages=FIXTURE_OWN)
+    with pytest.raises(SiteError, match="docs/pages/testing.md: a link to https://tgforge.riadov.app/gone/"):
+        render_pages(FIXTURE_README, FIXTURE_GUIDE, pages=fixture_own(f"[x]({SITE_URL}/gone/)"))
 
 
 def served_file(path: str, files: dict[str, str] | set[str]) -> str | None:
@@ -352,41 +362,77 @@ def hand_written_pages() -> dict[str, str]:
     return {name: text for name, text in render(ROOT).items() if not name.startswith(other) and name not in LLMS_FILES}
 
 
-def readme_pages() -> dict[str, str]:
-    """The pages from the README and the guide (the hand-written pages but the site's own, DEC-155)."""
-    own = site_pages(ROOT)
-    return {name: text for name, text in hand_written_pages().items() if name not in own}
+TOPIC_PAGES = (
+    "calling-the-api.md",
+    "handling-updates.md",
+    "conveniences.md",
+    "testing.md",
+    "for-ai-agents.md",
+    "package-layout.md",
+    "versioning.md",
+)
+"""The topic pages, the README's sections before it became a front page (DEC-163), in reading order."""
 
 
-def test_the_readme_split_into_pages() -> None:
-    pages = readme_pages()
-    assert list(pages) == [
-        "index.md",
-        "calling-the-api.md",
-        "handling-updates.md",
-        "conveniences.md",
-        "testing.md",
-        "for-ai-agents.md",
-        "package-layout.md",
-        "versioning.md",
-        "guide.md",
-    ]
+def test_the_hand_written_pages() -> None:
+    """The README is the index as it is, the guide ``guide.md``, and each file of ``docs/pages/`` a page of its name
+    (DEC-163): the topic pages under the names they had as the README's sections, and the page about the site."""
+    pages = hand_written_pages()
+    assert set(pages) == {"index.md", "guide.md", "about.md", *TOPIC_PAGES}
+    assert site.TOPIC_PAGES == TOPIC_PAGES
+    assert set(site_pages(ROOT)) == {"about.md", *TOPIC_PAGES}
     index = pages["index.md"]
     assert index.startswith("# tgforge\n\n**Telegram Bot API for Python")
     assert "> ⚠️ Early development" in index
-    assert [line for line in index.splitlines() if line.startswith("## ")] == ["## Why", "## License"]
+    sections = [line for line in index.splitlines() if line.startswith("## ")]
+    assert sections == ["## Why", "## Install", "## A complete bot", "## What's in it", "## Links", "## License"]
     assert index.endswith("/LICENSE)\n")
     assert pages["guide.md"].startswith("# Writing Telegram bots with tgforge\n")
     for name, text in pages.items():
         assert "<!-- generated" not in text and "<!-- /generated" not in text, name
         assert text.endswith("\n") and not text.endswith("\n\n"), name
-        if name not in {"index.md", "guide.md"}:
+        if name in TOPIC_PAGES:
             assert page_name(text.split("\n", 1)[0].removeprefix("# ")) == name
 
 
+PAGES_OF_10_5_0 = [
+    "index.md",
+    "calling-the-api.md",
+    "handling-updates.md",
+    "conveniences.md",
+    "testing.md",
+    "for-ai-agents.md",
+    "guide.md",
+    "package-layout.md",
+    "versioning.md",
+]
+"""The hand-written pages of the site as released in 10.5.0 (English, Ukrainian and Russian then)."""
+
+
+def test_every_page_url_of_10_5_0_is_still_built() -> None:
+    """Moving the README's sections to ``docs/pages/`` keeps every URL (DEC-163): each hand-written page of 10.5.0 is
+    built under the same name in every language, with the same title anchor."""
+    pages = render(ROOT)
+    for language in ("", *(f"{language}/" for language in LANGUAGES)):
+        for name in PAGES_OF_10_5_0:
+            assert f"{language}{name}" in pages, (language, name)
+            if name not in ("index.md", "guide.md"):
+                assert anchors(pages[f"{language}{name}"])[0] == name.removesuffix(".md"), (language, name)
+
+
+def test_a_page_whose_name_is_taken_or_a_missing_topic_page_fails() -> None:
+    for name in ("index.md", "guide.md"):
+        with pytest.raises(SiteError, match=f"docs/pages/{name}: the page {name} is taken"):
+            render_pages(FIXTURE_README, FIXTURE_GUIDE, pages={**FIXTURE_OWN, name: "# Taken\n"})
+    assert [name for name, _ in site.topic_pages(site_pages(ROOT))] == list(TOPIC_PAGES)
+    with pytest.raises(SiteError, match="docs/pages/handling-updates.md: missing, a topic page of the site"):
+        site.topic_pages(FIXTURE_OWN)
+
+
 def test_every_heading_and_python_block_appears_once() -> None:
-    pages = readme_pages()
-    sources = _source("README.md") + "\n" + _source(GUIDE)
+    pages = hand_written_pages()
+    names = ["README.md", GUIDE, *(f"{PAGES_DIR}/{name}" for name in sorted(site_pages(ROOT)))]
+    sources = "\n".join(_source(name) for name in names)
     assert Counter(title for text in pages.values() for _, title in headings(text)) == Counter(
         title for _, title in headings(sources)
     )
@@ -414,20 +460,11 @@ def test_readme_links_point_to_the_site() -> None:
 
 def test_an_unknown_readme_anchor_fails() -> None:
     with pytest.raises(SiteError, match="README.md: a link to #nowhere, which no heading has"):
-        render_pages(FIXTURE_README + "\n[x](#nowhere)\n", FIXTURE_GUIDE)
+        render_pages(FIXTURE_README + "\n[x](#nowhere)\n", FIXTURE_GUIDE, pages=FIXTURE_OWN)
     with pytest.raises(SiteError, match="AGENTS.md: a link to #testing-1"):
-        render_pages(FIXTURE_README, FIXTURE_GUIDE + "\n[x](#testing-1)\n")
-
-
-@pytest.mark.parametrize("title", ["Guide", "Index", "Testing"])
-def test_a_section_whose_page_is_taken_fails(title: str) -> None:
-    with pytest.raises(SiteError, match=f"'## {title}' would be the page {title.lower()}.md"):
-        render_pages(FIXTURE_README + f"\n## {title}\n", FIXTURE_GUIDE)
-
-
-def test_a_readme_without_why_fails() -> None:
-    with pytest.raises(SiteError, match="no '## Why' section"):
-        render_pages("# tgforge\n\n## Calling the API\n", FIXTURE_GUIDE)
+        render_pages(FIXTURE_README, FIXTURE_GUIDE + "\n[x](#testing-1)\n", pages=FIXTURE_OWN)
+    with pytest.raises(SiteError, match="docs/pages/testing.md: a link to #long-texts, which no heading has"):
+        render_pages(FIXTURE_README, FIXTURE_GUIDE, pages=fixture_own("[x](#long-texts)"))  # another page's anchor
 
 
 @pytest.mark.parametrize(
@@ -473,6 +510,9 @@ def _fixture_repository(root: Path, readme: str) -> None:
     (root / "examples" / "echo.py").write_bytes(FIXTURE_EXAMPLE.encode())
     for name in LLMS_FILES:
         (root / name).write_bytes(f"# {name}\n".encode())
+    (root / PAGES_DIR).mkdir(parents=True)
+    for name, text in FIXTURE_OWN.items():
+        (root / PAGES_DIR / name).write_bytes(text.encode())
     for path, text in fixture_translations(readme).items():
         (root / I18N_DIR / path).parent.mkdir(parents=True, exist_ok=True)
         (root / I18N_DIR / path).write_bytes(text.encode())
@@ -480,11 +520,8 @@ def _fixture_repository(root: Path, readme: str) -> None:
 
 def fixture_translations(readme: str = FIXTURE_README) -> dict[str, str]:
     """A translation file of every hand-written page of ``readme`` and the fixture guide in every language: the
-    English source with its fingerprint line, what ``--source`` writes (none for a README the site cannot split)."""
-    try:
-        sources = source_pages(readme, FIXTURE_GUIDE)
-    except SiteError:
-        return {}
+    English source with its fingerprint line, what ``--source`` writes."""
+    sources = source_pages(readme, FIXTURE_GUIDE, FIXTURE_OWN)
     return {
         f"{language}/{page}": f"{fingerprint_line(page, source)}\n\n{source}"
         for language in LANGUAGES
@@ -499,7 +536,7 @@ def test_main_writes_the_pages(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
     _fixture_repository(tmp_path, FIXTURE_README)
     monkeypatch.setattr(site, "ROOT", tmp_path)
     assert site.main([]) == 0
-    pages = render_pages(FIXTURE_README, FIXTURE_GUIDE, extra=frozenset(LLMS_FILES))
+    pages = render_pages(FIXTURE_README, FIXTURE_GUIDE, extra=frozenset(LLMS_FILES), pages=FIXTURE_OWN)
     agents = FIXTURE_PAGES["for-ai-agents.md"].replace(f"{BLOB}/llms.txt", "llms.txt")
     assert pages == {**FIXTURE_PAGES, "for-ai-agents.md": agents}
     others = {
@@ -508,7 +545,9 @@ def test_main_writes_the_pages(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
         "llms.txt": "# llms.txt\n",
         "llms-full.txt": "# llms-full.txt\n",
     }
-    translated = translated_pages(FIXTURE_README, FIXTURE_GUIDE, fixture_translations(), extra=frozenset(others))
+    translated = translated_pages(
+        FIXTURE_README, FIXTURE_GUIDE, fixture_translations(), extra=frozenset(others), pages=FIXTURE_OWN
+    )
     assert site_files(tmp_path) == {**pages, **others, **translated}
     assert set(translated) == {f"{language}/{name}" for language in LANGUAGES for name in pages}
     assert set(example_pages(tmp_path)) == {"examples/index.md", "examples/echo.md"}
@@ -517,10 +556,10 @@ def test_main_writes_the_pages(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
 def test_main_fails_on_a_bad_readme(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    _fixture_repository(tmp_path, "# tgforge\n")
+    _fixture_repository(tmp_path, "# tgforge\n\n[x](#nowhere)\n")
     monkeypatch.setattr(site, "ROOT", tmp_path)
     assert site.main([]) == 1
-    assert "no '## Why' section" in capsys.readouterr().err
+    assert "README.md: a link to #nowhere, which no heading has" in capsys.readouterr().err
     assert not (tmp_path / SITE_DIR).exists()
 
 
@@ -635,9 +674,9 @@ def test_map_links_changes_only_link_targets() -> None:
 
 
 def test_links_in_code_spans_are_not_rewritten() -> None:
-    readme = FIXTURE_README.replace("Neither.", "Neither `[x](#why)` nor ``[y](#a-call)``, but [z](#why).")
-    assert render_pages(readme, FIXTURE_GUIDE)["testing.md"] == (
-        "# Testing\n\nNeither `[x](#why)` nor ``[y](#a-call)``, but [z](index.md#why).\n"
+    own = fixture_own(f"Neither `[x](#why)` nor ``[y]({SITE_URL}/#why)``, but [z]({SITE_URL}/#why).")
+    assert render_pages(FIXTURE_README, FIXTURE_GUIDE, pages=own)["testing.md"] == (
+        f"# Testing\n\nNeither `[x](#why)` nor ``[y]({SITE_URL}/#why)``, but [z](index.md#why).\n"
     )
 
 
@@ -969,8 +1008,9 @@ def test_nav_lists_every_page_once() -> None:
 
 
 def test_every_language_has_every_hand_written_page() -> None:
-    """Each language has the README pages and the guide, and only those (DEC-142), each from its translation in
-    ``docs/i18n/`` (a missing one fails the step, ``tests/test_i18n.py``): no page of a language is English."""
+    """Each language has the hand-written pages (the README, the guide, docs/pages/), and only those (DEC-142), each
+    from its translation in ``docs/i18n/`` (a missing one fails the step, ``tests/test_i18n.py``): no page of a language
+    is English."""
     pages = render(ROOT)
     hand_written = set(hand_written_pages())  # with the guide and the site's own pages
     assert LANGUAGES == ("uk", "ru", "pl")
@@ -1017,7 +1057,7 @@ def test_the_page_about_the_site() -> None:
     """The publisher and the privacy note (DEC-155): ``docs/pages/about.md``, a page of every language, after
     "Versioning" in every ``nav`` (the reference stays last in English), linked from the footer line of every language;
     the legal details the same in every language."""
-    assert list(site_pages(ROOT)) == ["about.md"]
+    assert "about.md" in site_pages(ROOT)
     pages = render(ROOT)
     for language, name in CONFIGS.items():
         prefix = "" if language == "en" else f"{language}/"
@@ -1037,14 +1077,17 @@ def test_the_page_about_the_site() -> None:
 
 
 def test_the_sites_own_pages(tmp_path: Path) -> None:
-    """A page of ``docs/pages/`` is a hand-written page of the site root (DEC-155): its links are its own anchors
-    only, translated like the others, its name must be free, its file UTF-8 without a BOM."""
-    own = {"about.md": "# About\n\n## Privacy\n\n[p](#privacy) [t](https://tgforge.riadov.app/testing/)\n"}
+    """A page of ``docs/pages/`` is a hand-written page of the site root (DEC-155, DEC-163): its links are its own
+    anchors only, translated like the others, its name must be free, its file UTF-8 without a BOM."""
+    own = {
+        **FIXTURE_OWN,
+        "about.md": "# About\n\n## Privacy\n\n[p](#privacy) [t](https://tgforge.riadov.app/testing/)\n",
+    }
     pages = render_pages(FIXTURE_README, FIXTURE_GUIDE, pages=own)
     assert pages["about.md"] == "# About\n\n## Privacy\n\n[p](#privacy) [t](testing.md)\n"
     assert set(source_pages(FIXTURE_README, FIXTURE_GUIDE, own)) == {*FIXTURE_PAGES, "about.md"}
     with pytest.raises(SiteError, match=r"^docs/pages/about\.md: a link to #why, which no heading has"):
-        render_pages(FIXTURE_README, FIXTURE_GUIDE, pages={"about.md": "# About\n\n[w](#why)\n"})
+        render_pages(FIXTURE_README, FIXTURE_GUIDE, pages={**FIXTURE_OWN, "about.md": "# About\n\n[w](#why)\n"})
     with pytest.raises(SiteError, match=r"^docs/pages/guide\.md: the page guide\.md is taken"):
         render_pages(FIXTURE_README, FIXTURE_GUIDE, pages={"guide.md": "# Guide\n"})
     sources = {

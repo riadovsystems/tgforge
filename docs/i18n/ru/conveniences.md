@@ -1,10 +1,14 @@
-<!-- source: conveniences.md sha256:a22cca8b771c03731d9a469f18e687534ce5d9d033e3964232f07ed73e942844 -->
+<!-- source: conveniences.md sha256:313a96254192e1cc12f63428dc8eab1e20b1f6c877ff8619e69ed4cfe4442095 -->
 
 # Удобства { #conveniences }
 
 Слой поверх Bot API, который никогда его не переименовывает: сгенерированные методы сохраняют свои имена и параметры,
 а каждое автоматическое удобство можно отключить. В `AsyncBot` всё работает так же, только вызовы пишутся с
 `await`.
+
+Примеры используют `TOKEN` — токен вашего бота от @BotFather (`TOKEN = os.environ["BOT_TOKEN"]`, как в [полном
+боте](https://tgforge.riadov.app/#a-complete-bot)), `CHAT_ID` — id чата, в который бот может писать, и `bot` —
+`Bot(TOKEN)` с обработчиками, как на странице [Обработка обновлений](https://tgforge.riadov.app/handling-updates/).
 
 ## Параметры бота: значения по умолчанию, повторы, rate limit { #bot-options-defaults-retries-rate-limit }
 

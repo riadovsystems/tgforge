@@ -1,4 +1,4 @@
-<!-- source: guide.md sha256:31fc7ed9a00c0a99a21f99dadb5d9bc904949045ff34121224315ab451a83fea -->
+<!-- source: guide.md sha256:83c3c88b87b4d9e42059881397efd4509bc665c906e406a81baa2919239fe470 -->
 
 # Pisanie botów Telegrama z tgforge { #writing-telegram-bots-with-tgforge }
 
@@ -84,12 +84,13 @@ if __name__ == "__main__":
     bot.run_polling()
 ```
 
-`run_polling()` działa do Ctrl+C albo `bot.stop_polling()`; `run_webhook(url)` obsługuje webhook za reverse proxy,
-a `bot.process_update(body)` przekazuje handlerom jedną aktualizację z twojego własnego frameworka webowego. Duży bot
-dzieli swoje handlery na moduły za pomocą `tgforge.router.Router` (te same dekoratory) i `bot.include(router)`;
-handlery routera sięgają do bota przez `context.bot`. Port `run_webhook` wystawiony na zewnątrz trzymaj za proxy:
-własne limity serwera (150 połączeń z jednego adresu klienta, 5 s na nagłówki żądania) sprawiają, że zalew wolnych
-połączeń jest tańszy, ale nie nieszkodliwy.
+`run_polling()` działa do Ctrl+C albo `bot.stop_polling()` (w Windows Ctrl+C w trakcie zapytania long poll zadziała, gdy
+zapytanie wróci — w granicach `timeout` odpytywania, domyślnie 10 s; w Linuksie i macOS od razu); `run_webhook(url)`
+obsługuje webhook za reverse proxy, a `bot.process_update(body)` przekazuje handlerom jedną aktualizację z twojego
+własnego frameworka webowego. Duży bot dzieli swoje handlery na moduły za pomocą `tgforge.router.Router` (te same
+dekoratory) i `bot.include(router)`; handlery routera sięgają do bota przez `context.bot`. Port `run_webhook` wystawiony
+na zewnątrz trzymaj za proxy: własne limity serwera (150 połączeń z jednego adresu klienta, 5 s na nagłówki żądania)
+sprawiają, że zalew wolnych połączeń jest tańszy, ale nie nieszkodliwy.
 
 ## Handlery i filtry { #handlers-and-filters }
 
@@ -450,8 +451,8 @@ def test_downloaded_file() -> None:
   (`send_message`, także `sendMessage`), skrótu (`reply_to`), atrybutu bota (`run_polling`), dekoratora (`on_message`),
   typu (`Message`), wyliczenia (`ChatType`), błędu (`ChatNotFound`) albo funkcji pomocniczej (`html.bold`), offline, dla
   zainstalowanej wersji.
-- [`llms-full.txt`](https://tgforge.riadov.app/llms-full.txt): ten przewodnik, README i cała dokumentacja
-  referencyjna w jednym pliku.
+- [`llms-full.txt`](https://tgforge.riadov.app/llms-full.txt): ten przewodnik, README, strony tematów
+  witryny i cała dokumentacja referencyjna w jednym pliku.
 - [`examples/`](https://github.com/riadovsystems/tgforge/tree/main/examples): kompletne boty (komendy i klawiatury,
   dialogi ze stanem, `AsyncBot`, routery, albumy i pobieranie plików, webhooki, rozsyłki, tryb inline), każdy
   przetestowany z `MockBot`. Budują `bot` na poziomie modułu, żeby były krótkie (ich testy podmieniają `tgforge.Bot`);

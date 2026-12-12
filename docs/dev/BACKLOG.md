@@ -1399,7 +1399,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     examples page regenerated. Verified by `tests/test_examples.py` (adapted to call `register` on `MockBot` /
     `AsyncMockBot`, plus a check that each example defines `register` and creates no bot at import), pyright strict
     and `python -m codegen` without diff.
-  - [ ] Docs size, 1 — the README a front page (tgforge, DEC-163; replaces the audit item "README quick start"): the
+  - [x] Docs size, 1 — the README a front page (tgforge, DEC-163; replaces the audit item "README quick start"): the
     README keeps the title and a short intro, the status note, **Install** (`pip install tgforge`, Python 3.11+, the
     `redis` extra), **A complete bot** (one runnable file of about 10 lines: `import os`, `TOKEN =
     os.environ["BOT_TOKEN"]`, `bot = Bot(TOKEN)`, one handler, `bot.run_polling()`, and how to run it), a short "What's
@@ -1414,6 +1414,9 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     set; the code of every page runs as the README's did), the mention test, `tests/test_site.py` (every page URL of
     10.5.0 still built, in every language), `tests/test_i18n.py`, `tests/test_llms.py`, `python -m codegen` without diff
     and the strict site build; the README under 200 lines.
+    Done (DEC-175, DEC-176): the README 98 lines; the seven topic pages in `docs/pages/` byte for byte as the site built
+    them, then a line each on `TOKEN` / `CHAT_ID`; every hand-written page links its own anchors only; the Windows
+    Ctrl+C delay of the long poll documented in the pages, the guide and `Bot.run_polling` (maintainer, 2026-12-11).
   - [ ] Docs size, 2 — `llms.txt` a table of contents of per-topic files (tgforge, DEC-163; replaces the audit item "a
     middle llms file"): the parser records each method's and type's `###` section of the Bot API docs (a new spec field
     with a default, DEC-006; the committed fixture re-parsed, no other change to the spec); `codegen/llms.py` writes

@@ -3,6 +3,10 @@
 Warstwa nad Bot API, która nigdy nie zmienia w nim nazw: wygenerowane metody zachowują swoje nazwy i parametry, a każde
 automatyczne udogodnienie można wyłączyć. Każde działa tak samo w `AsyncBot`, z `await` tam, gdzie jest wywołanie.
 
+Przykłady używają `TOKEN`, tokenu twojego bota od @BotFather (`TOKEN = os.environ["BOT_TOKEN"]`, jak w [kompletnym
+bocie](index.md#a-complete-bot)), `CHAT_ID`, id czatu, do którego bot może pisać, oraz `bot`,
+`Bot(TOKEN)` z handlerami jak na stronie [Obsługa aktualizacji](handling-updates.md).
+
 ## Opcje bota: wartości domyślne, ponowienia, rate limit { #bot-options-defaults-retries-rate-limit }
 
 Wartości domyślne podane raz w `Bot(...)` / `AsyncBot(...)` wypełniają parametr wszędzie tam, gdzie wywołanie go

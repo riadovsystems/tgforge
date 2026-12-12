@@ -1,9 +1,10 @@
 """``llms.txt`` and ``llms-full.txt`` at the repository root (DEC-118, DEC-134).
 
 Both are written by ``python -m codegen`` (its ``codegen.llms`` step) from the spec, ``overrides.yaml``, the README,
-the guide, ``examples/`` and the package; the committed files must be exactly what it renders (the command itself is
-run twice in ``tests/test_regenerate.py``). ``llms.txt`` is the llmstxt.org index; ``llms-full.txt`` has the guide,
-every README section and a reference of every method, shortcut, type and named error.
+the topic pages of the site (DEC-163), the guide, ``examples/`` and the package; the committed files must be exactly
+what it renders (the command itself is run twice in ``tests/test_regenerate.py``). ``llms.txt`` is the llmstxt.org
+index; ``llms-full.txt`` has the guide, the README, every topic page and a reference of every method, shortcut, type
+and named error.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ import msgspec
 import pytest
 import yaml
 from codegen import llms
+from codegen.docs import PAGES_DIR, TOPIC_PAGES
 from codegen.generator import python_name
 from codegen.llms import FULL_HEADER, FULL_URL, GUIDE, INDEX_HEADER, OUTPUTS, README, SITE_URL, headings
 from codegen.spec import decode
@@ -30,6 +32,11 @@ NOT_THE_SPEC = "not the raw Bot API spec: the full description of every paramete
 
 def committed(name: str) -> str:
     return (ROOT / name).read_bytes().decode("utf-8")
+
+
+def page(name: str) -> str:
+    """A topic page of the site (DEC-163)."""
+    return committed(f"{PAGES_DIR}/{name}")
 
 
 @pytest.fixture(scope="module")
@@ -67,7 +74,8 @@ def test_rendering_is_deterministic(rendered: dict[str, str]) -> None:
 def test_main_writes_both_files(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, rendered: dict[str, str]) -> None:
     for directory in ("spec", "examples", "src/tgforge"):
         (tmp_path / directory).mkdir(parents=True)
-    for name in ("spec/bot_api.json", "spec/overrides.yaml", README, GUIDE):
+    (tmp_path / PAGES_DIR).mkdir(parents=True)
+    for name in ("spec/bot_api.json", "spec/overrides.yaml", README, GUIDE, *(f"{PAGES_DIR}/{p}" for p in TOPIC_PAGES)):
         (tmp_path / name).write_bytes((ROOT / name).read_bytes())
     for path in (ROOT / "examples").rglob("*.py"):
         target = tmp_path / path.relative_to(ROOT)
@@ -115,7 +123,7 @@ def test_index_follows_llmstxt_format() -> None:
     assert text.startswith("# tgforge\n\n> ")
     assert [title for level, title in headings(text) if level == 1] == ["tgforge"]
     sections = [title for level, title in headings(text) if level == 2]
-    assert sections == ["Docs", "Guide", "README", "Examples"]
+    assert sections == ["Docs", "Guide", "Pages", "Examples"]
     body = text.split("\n## ", 1)[1]
     for line in body.splitlines():
         assert not line or line.startswith(("## ", "- [", "  - [")) or line in sections, line
@@ -132,11 +140,13 @@ def test_index_links() -> None:
     assert links and all(link.startswith(f"{SITE_URL}/") for link in links)
     titles = re.findall(r"^ *- \[(.+?)\]\(", text.split("\n## Guide\n")[1], re.M)
     readme = [title for level, title in headings(committed(README)) if level in (2, 3)]
+    pages = [title for name in TOPIC_PAGES for level, title in headings(page(name)) if level in (1, 2)]
     guide = [title for level, title in headings(committed(GUIDE)) if level in (2, 3)]
-    assert titles == guide + readme + [example.shown for example in llms.examples(ROOT)]
+    assert titles == guide + readme + pages + [example.shown for example in llms.examples(ROOT)]
     assert f"[Testing]({SITE_URL}/testing/)" in text
     assert f"  - [Long texts]({SITE_URL}/conveniences/#long-texts)" in text
     assert f"[Why]({SITE_URL}/#why)" in text
+    assert f"[A complete bot]({SITE_URL}/#a-complete-bot)" in text
     assert f"[Testing]({SITE_URL}/guide/#testing)" in text
     assert f"[echo.py]({SITE_URL}/examples/echo/): " in text
     assert f"[routers/]({SITE_URL}/examples/routers/): " in text
@@ -150,16 +160,17 @@ def test_index_summary_counts_come_from_the_spec() -> None:
 # --- llms-full.txt ----------------------------------------------------------------------------------------------------
 
 
-def test_full_has_the_guide_and_every_readme_section() -> None:
+def test_full_has_the_guide_the_readme_and_every_topic_page() -> None:
     full = committed("llms-full.txt")
-    for name in (GUIDE, README):
+    for name in (GUIDE, README, *(f"{PAGES_DIR}/{name}" for name in TOPIC_PAGES)):
         text = llms.without_markers(committed(name)).rstrip("\n")
         assert text in full, name
         for level, title in headings(committed(name)):
             assert f"{'#' * level} {title}\n" in full, title
     assert "<!-- generated" not in full
     assert "<!-- /generated" not in full
-    order = [full.index(title) for title in ("# Writing Telegram bots", "\n# tgforge\n", "\n# Reference\n")]
+    titles = ("# Writing Telegram bots", "\n# tgforge\n", "\n# Calling the API\n", "\n# Versioning\n")
+    order = [full.index(title) for title in (*titles, "\n# Reference\n")]
     assert order == sorted(order)
 
 
@@ -209,10 +220,11 @@ def test_reference_text_is_not_markdown_escaped(reference: str) -> None:
 
 
 def test_no_dec_reference_outside_the_hand_written_docs() -> None:
-    """The reference and the index never show a DEC number; the README / guide text is copied as written."""
+    """The reference and the index never show a DEC number; the README / guide / pages text is copied as written."""
     assert "DEC-" not in committed("llms.txt")
     full = committed("llms-full.txt")
-    copied = sum(llms.without_markers(committed(name)).count("DEC-") for name in (GUIDE, README))
+    names = (GUIDE, README, *(f"{PAGES_DIR}/{name}" for name in TOPIC_PAGES))
+    copied = sum(llms.without_markers(committed(name)).count("DEC-") for name in names)
     assert full.count("DEC-") == copied
     assert "DEC-" not in full[full.index("\n# Reference\n") :]
 

@@ -3,6 +3,10 @@
 Bezpośrednie wywołania Bot API. `Bot` to klient synchroniczny; `AsyncBot` ma te same metody i parametry, tylko
 z `await`.
 
+Przykłady używają `TOKEN`, tokenu twojego bota od @BotFather (czytanego ze środowiska, jak w [kompletnym
+bocie](index.md#a-complete-bot): `TOKEN = os.environ["BOT_TOKEN"]`), oraz `CHAT_ID`, id czatu, do
+którego bot może pisać (użytkownika, który go uruchomił, albo grupy, w której jest).
+
 ```python
 from tgforge import Bot, InputFile
 from tgforge.errors import BotBlocked

@@ -38,6 +38,67 @@
   [`MockBot`](testing.md) для тестов без сети и
   [`examples/`](https://github.com/riadovsystems/tgforge/tree/main/examples), которые тестируются в CI.
 
+## Установка { #install }
+
+```bash
+pip install tgforge
+```
+
+Python 3.11 или новее. Единственные зависимости — `httpx` и `msgspec`; `pip install "tgforge[redis]"` добавляет
+`redis` для хранилища состояния пользователей в Redis.
+
+## Полный бот { #a-complete-bot }
+
+`bot.py`:
+
+```python
+import os
+
+from tgforge import Bot
+from tgforge.types import Message
+
+TOKEN = os.environ["BOT_TOKEN"]  # the token @BotFather gave you
+bot = Bot(TOKEN)
+
+
+@bot.on_message(commands="start")
+def start(message: Message) -> None:
+    bot.reply_to(message, "Hi! I am a tgforge bot.")
+
+
+bot.run_polling()
+```
+
+Запустите его с токеном вашего бота в `BOT_TOKEN` (`$env:BOT_TOKEN = "123456:ABC…"` в PowerShell), затем отправьте
+боту `/start` в Telegram; Ctrl+C останавливает его:
+
+```bash
+BOT_TOKEN="123456:ABC…" python bot.py
+```
+
+## Что внутри { #whats-in-it }
+
+- [Вызов API](calling-the-api.md): каждый метод Bot API в `Bot` и `AsyncBot`, типизированные результаты и
+  ошибки, отправка файлов.
+- [Обработка обновлений](handling-updates.md): обработчики с фильтрами, роутеры, middleware, ошибки,
+  контекст, состояние пользователя, long polling и вебхуки.
+- [Удобства](conveniences.md): значения по умолчанию для всего бота, повторы, вспомогательные функции для
+  HTML и клавиатур, длинные тексты, альбомы, получение файлов, deep links, рассылки, ограничение частоты — каждое
+  можно отключить.
+- [Тестирование](testing.md): `MockBot` и `AsyncMockBot`, бот, протестированный без сети.
+- [Для ИИ-агентов](for-ai-agents.md), [структура пакета](package-layout.md)
+  и [версионирование](versioning.md).
+
+## Ссылки { #links }
+
+- [Сайт документации](index.md): все страницы выше, также на украинском, русском и польском.
+- [Руководство для агентов, которые пишут ботов](guide.md), его также печатает `python -m tgforge agents`.
+- [Справочник](/reference/bot-api-methods/) по каждому методу, типу, ошибке и вспомогательной функции,
+  также офлайн: `python -m tgforge doc <name>`.
+- [`llms.txt`](/llms.txt) — указатель документации для языковых моделей.
+- [Примеры](/examples/): полные боты, каждый протестирован в CI.
+- [Журнал изменений](https://github.com/riadovsystems/tgforge/blob/main/CHANGELOG.md).
+
 ## Лицензия { #license }
 
 [MIT](https://github.com/riadovsystems/tgforge/blob/main/LICENSE)

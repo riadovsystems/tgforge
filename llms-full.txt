@@ -1,6 +1,6 @@
 # tgforge: all the documentation in one file
 
-> This is llms-full.txt of tgforge: all the documentation in one file, the guide for agents writing bots, the README, then the reference (every method and shortcut with its signature and one-line description, every type with its fields, every error with its hint, the conveniences with their options). "Full" means all docs, not the raw Bot API spec: the full description of every parameter is `python -m tgforge doc <name>`, offline, for the installed version.
+> This is llms-full.txt of tgforge: all the documentation in one file, the guide for agents writing bots, the README, the topic pages, then the reference (every method and shortcut with its signature and one-line description, every type with its fields, every error with its hint, the conveniences with their options). "Full" means all docs, not the raw Bot API spec: the full description of every parameter is `python -m tgforge doc <name>`, offline, for the installed version.
 
 # Writing Telegram bots with tgforge
 
@@ -82,8 +82,10 @@ if __name__ == "__main__":
     bot.run_polling()
 ```
 
-`run_polling()` runs until Ctrl+C or `bot.stop_polling()`; `run_webhook(url)` serves a webhook behind a reverse proxy,
-and `bot.process_update(body)` hands one update from your own web framework to the handlers. A big bot splits its
+`run_polling()` runs until Ctrl+C or `bot.stop_polling()` (on Windows, Ctrl+C during the long-poll request takes
+effect when it returns, within the polling `timeout`, 10 s by default; on Linux and macOS at once); `run_webhook(url)`
+serves a webhook behind a reverse proxy, and `bot.process_update(body)` hands one update from your own web framework to
+the handlers. A big bot splits its
 handlers into modules with `tgforge.router.Router` (same decorators) and `bot.include(router)`; a router's handlers
 reach the bot as `context.bot`. Keep an exposed port of `run_webhook` behind the proxy: its own limits (150
 connections per client address, 5 s for the request head) make a flood of slow connections cheaper, not harmless.
@@ -540,7 +542,7 @@ def test_downloaded_file() -> None:
   type (`Message`), enum (`ChatType`), error (`ChatNotFound`) or helper (`html.bold`), offline, for the installed
   version.
 - [`llms-full.txt`](https://tgforge.riadov.app/llms-full.txt): this guide, the
-  README and the whole reference in one file.
+  README, the topic pages of the site and the whole reference in one file.
 - [`examples/`](https://github.com/riadovsystems/tgforge/tree/main/examples): complete bots (commands and keyboards,
   dialogs with state, `AsyncBot`, routers, albums and downloads, webhooks, broadcasts, inline mode), each tested with
   `MockBot`. They build `bot` at module level to stay short (their tests patch `tgforge.Bot`); in a project, put the
@@ -581,9 +583,77 @@ menu in the site's header).
   [`MockBot`](https://tgforge.riadov.app/testing/) for tests without the network and
   [`examples/`](https://github.com/riadovsystems/tgforge/tree/main/examples) tested in CI.
 
-## Calling the API
+## Install
+
+```bash
+pip install tgforge
+```
+
+Python 3.11 or newer. The only dependencies are `httpx` and `msgspec`; `pip install "tgforge[redis]"` adds `redis`
+for the Redis storage of per-user state.
+
+## A complete bot
+
+`bot.py`:
+
+```python
+import os
+
+from tgforge import Bot
+from tgforge.types import Message
+
+TOKEN = os.environ["BOT_TOKEN"]  # the token @BotFather gave you
+bot = Bot(TOKEN)
+
+
+@bot.on_message(commands="start")
+def start(message: Message) -> None:
+    bot.reply_to(message, "Hi! I am a tgforge bot.")
+
+
+bot.run_polling()
+```
+
+Run it with your bot's token in `BOT_TOKEN` (`$env:BOT_TOKEN = "123456:ABC…"` in PowerShell), then send `/start` to
+the bot in Telegram; Ctrl+C stops it:
+
+```bash
+BOT_TOKEN="123456:ABC…" python bot.py
+```
+
+## What's in it
+
+- [Calling the API](https://tgforge.riadov.app/calling-the-api/): every Bot API method on `Bot` and `AsyncBot`, typed
+  results and errors, file uploads.
+- [Handling updates](https://tgforge.riadov.app/handling-updates/): handlers with filters, routers, middleware,
+  errors, the context, per-user state, long polling and webhooks.
+- [Conveniences](https://tgforge.riadov.app/conveniences/): bot-wide defaults, retries, HTML and keyboard helpers,
+  long texts, albums, downloads, deep links, broadcasts, throttling, each with an off switch.
+- [Testing](https://tgforge.riadov.app/testing/): `MockBot` and `AsyncMockBot`, a bot tested without the network.
+- [For AI agents](https://tgforge.riadov.app/for-ai-agents/), [package layout](https://tgforge.riadov.app/package-layout/)
+  and [versioning](https://tgforge.riadov.app/versioning/).
+
+## Links
+
+- [The docs site](https://tgforge.riadov.app/): every page above, also in Ukrainian, Russian and Polish.
+- [The guide for agents writing bots](https://tgforge.riadov.app/guide/), also printed by `python -m tgforge agents`.
+- [The reference](https://tgforge.riadov.app/reference/bot-api-methods/) of every method, type, error and helper,
+  also offline: `python -m tgforge doc <name>`.
+- [`llms.txt`](https://tgforge.riadov.app/llms.txt), the index of the docs for language models.
+- [Examples](https://tgforge.riadov.app/examples/): complete bots, each tested in CI.
+- [The changelog](https://github.com/riadovsystems/tgforge/blob/main/CHANGELOG.md).
+
+## License
+
+[MIT](https://github.com/riadovsystems/tgforge/blob/main/LICENSE)
+
+# Calling the API
 
 Direct Bot API calls. `Bot` is the sync client; `AsyncBot` has the same methods and parameters, awaited.
+
+The examples use `TOKEN`, your bot's token from @BotFather (read from the environment, as in [the complete
+bot](https://tgforge.riadov.app/#a-complete-bot): `TOKEN = os.environ["BOT_TOKEN"]`), and `CHAT_ID`, the id of a chat
+the bot may write to (a user who started it, or a group it is in).
 
 ```python
 from tgforge import Bot, InputFile
@@ -614,12 +684,16 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-## Handling updates
+# Handling updates
 
 Handlers are registered with `on_<kind>` decorators, one per update kind (`on_message`, `on_callback_query`,
 `on_inline_query`, `on_chat_member`, …). A handler takes the payload of the update: the `Message`, the
 `CallbackQuery`, and so on. Filters are keyword arguments of the decorator. Handlers of a kind are tried in
 registration order; the first one whose filters all pass handles the update.
+
+The examples use `TOKEN`, your bot's token from @BotFather (`TOKEN = os.environ["BOT_TOKEN"]`, as in [the complete
+bot](https://tgforge.riadov.app/#a-complete-bot)), `CHAT_ID` and `USER_ID`, the ids of a chat and a user the bot knows,
+and `SECRET`, the secret token of the webhook, a random string of your own.
 
 ```python
 from tgforge import Bot
@@ -710,7 +784,7 @@ there: the shortcut's positional part is what the method's positional part leave
 | `unpin` | `unpin_chat_message` | `Message` or `InaccessibleMessage` | Unpin a message in its chat. |
 | `react` | `set_message_reaction` | `Message` or `InaccessibleMessage` | Set (or, with no reaction, remove) the bot's reaction on a message. |
 
-### Routers
+## Routers
 
 A `Router` has the same decorators and filters; `bot.include(router)` adds its handlers at that point of the order.
 Routers do not care whether they go into a `Bot` or an `AsyncBot`, so a module of handlers can be reused.
@@ -732,7 +806,7 @@ def order_button(callback_query: CallbackQuery) -> None:
 bot.include(orders)
 ```
 
-### Middleware
+## Middleware
 
 A middleware wraps the handling of every update, also of those no handler matches. It gets the `Update` and
 `call_next`; not calling `call_next()` skips the update. The first registered middleware is the outermost.
@@ -753,7 +827,7 @@ def timing(update: Update, call_next) -> None:
     log.info("update %s took %.3f s", update.update_id, time.monotonic() - started)
 ```
 
-### Errors
+## Errors
 
 An exception from a handler, a filter or a middleware goes to the error handler with the update, and dispatching goes
 on. Without one it is logged with its traceback (the token never appears in logs). An update this version cannot
@@ -825,7 +899,7 @@ something other than the Bot API answered; `UndecodableResult`, the call was don
 Bot API addition newer than this release): never repeat it, `error.raw` holds the result as plain JSON, as
 `bot.call(...)` returns it.
 
-### Context
+## Context
 
 A handler, a middleware or the error handler that declares one more positional parameter gets the context of the
 update (named `context` here; any name works, it is passed by position): `context.bot`, `context.update` (the whole
@@ -845,7 +919,7 @@ def audit(update: Update, call_next, context: Context[Bot]) -> None:
     call_next()
 ```
 
-### State
+## State
 
 State belongs to a user in a chat: the same user keeps one dialog in private and another in a group.
 `context.state` is that user's state in that chat (a `str`, or `None` when none is set) and `context.data` a `dict` of
@@ -909,7 +983,7 @@ work belongs in `bot.run_in_background(...)`, which holds no lock, and a handler
 an update of that user is being handled and changes `context.state` / `context.data`, its save wins. Between processes
 sharing one storage the last write wins too.
 
-### Storages
+## Storages
 
 State lives in the bot's storage, `storage=` of `Bot(...)` / `AsyncBot(...)`. The default `MemoryStorage()` keeps it in
 the process, lost on restart. `SqliteStorage` keeps it in an SQLite database file (standard library, no server), so a
@@ -945,17 +1019,19 @@ an integer id there is a `ValueError` when the bot is created.
 A storage of your own is three methods over bytes, `get(key)`, `set(key, value)` and `delete(key)` (`async def` for
 `AsyncBot`): tgforge owns the record format and the key (`tgforge.state.Storage` / `AsyncStorage`).
 
-### Long polling
+## Long polling
 
 ```python
 bot.run_polling()
 ```
 
-`run_polling()` runs until `bot.stop_polling()` (from a handler or another thread) or Ctrl+C. It asks Telegram only
-for the update kinds that have handlers (`allowed_updates=` to choose yourself), retries network failures and
-`429` / `5xx` answers with backoff, and stops with the error on a wrong token (`Unauthorized`) or a second instance
-(`Conflict`). Updates are handled by `workers=2` threads at a time (`workers=1` for one after another); stopping waits
-for the handlers in flight and confirms the handled updates, so none is delivered twice.
+`run_polling()` runs until `bot.stop_polling()` (from a handler or another thread) or Ctrl+C. It asks Telegram only for
+the update kinds that have handlers (`allowed_updates=` to choose yourself), retries network failures and `429` / `5xx`
+answers with backoff, and stops with the error on a wrong token (`Unauthorized`) or a second instance (`Conflict`).
+Updates are handled by `workers=2` threads at a time (`workers=1` for one after another); stopping waits for the
+handlers in flight and confirms the handled updates, so none is delivered twice. On Windows, Ctrl+C during the long-poll
+request takes effect when the request returns, within the polling `timeout` (10 s by default); on Linux and macOS at
+once.
 
 `bot.health()` tells whether polling is alive (`running`, `last_poll_at`, `age`, `healthy`: an answered `getUpdates`
 within the last `2 * (timeout + 30)` seconds by default). `run_polling(health_port=8080)` also serves it at
@@ -976,7 +1052,7 @@ services:
 
 Never publish the health port; `health_host="0.0.0.0"` only for a probe from another container on its network.
 
-### AsyncBot
+## AsyncBot
 
 The same with `async def` handlers, middleware and error handler, and `await`; `workers` are tasks.
 
@@ -1004,7 +1080,7 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-### Webhook
+## Webhook
 
 `run_webhook(url)` serves the webhook with the standard library, meant to run behind a reverse proxy (nginx, Caddy)
 that terminates HTTPS: it listens on `127.0.0.1:8080` by default, calls `setWebhook` with a random secret token and
@@ -1036,12 +1112,16 @@ def telegram_view(headers: dict[str, str], body: bytes) -> int:
 
 Set the webhook once with `bot.set_webhook(url, secret_token=SECRET)`.
 
-## Conveniences
+# Conveniences
 
 A layer on top of the Bot API that never renames it: the generated methods keep their names and parameters, and every
 automatic convenience has an off switch. Each works the same on `AsyncBot`, awaited where the call is.
 
-### Bot options: defaults, retries, rate limit
+The examples use `TOKEN`, your bot's token from @BotFather (`TOKEN = os.environ["BOT_TOKEN"]`, as in [the complete
+bot](https://tgforge.riadov.app/#a-complete-bot)), `CHAT_ID`, the id of a chat the bot may write to, and `bot`, a
+`Bot(TOKEN)` with handlers as on [Handling updates](https://tgforge.riadov.app/handling-updates/).
+
+## Bot options: defaults, retries, rate limit
 
 Defaults given once to `Bot(...)` / `AsyncBot(...)` fill the parameter wherever a call leaves it out: `parse_mode`,
 `link_preview` (`False` turns link previews off; `link_preview_options=` for full control), `protect_content` and
@@ -1090,7 +1170,7 @@ Every option of `Bot(...)`; `AsyncBot(...)` takes the same ones (`client=` an `h
 | `protect_content` | `None` | Default `protect_content` of every call. |
 | `disable_notification` | `None` | Default `disable_notification` of every call. |
 
-### Switching conveniences off
+## Switching conveniences off
 
 These automatic conveniences are on by default:
 
@@ -1107,7 +1187,7 @@ With all of them off and no defaults, the bot sends exactly the requests the pla
 plain_bot = Bot(TOKEN, safe_edits=False, auto_answer_callbacks=False, collect_albums=False, flood_retries=0)
 ```
 
-### HTML
+## HTML
 
 `tgforge.utils.html` writes markup for `parse_mode="HTML"`: `bold`, `italic`, `underline`, `strikethrough`,
 `spoiler`, `code`, `pre`, `link`, `mention`, `blockquote`, `custom_emoji`, `escape` and `join`. Plain `str` arguments
@@ -1122,7 +1202,7 @@ receipt = html.join([html.bold("Order #17"), " for ", customer, "\n", html.link(
 bot.send_message(CHAT_ID, receipt, parse_mode="HTML")
 ```
 
-### Long texts
+## Long texts
 
 `split=True` on `send_message`, on the `send_<media>` methods with a caption, and on `reply_to` / `answer_to` sends a
 text over 4096 characters (a caption over 1024) as several messages and returns the list of them. It cuts at a
@@ -1141,7 +1221,7 @@ def terms(message: Message) -> None:
     log.info("terms sent in %d messages", len(parts))
 ```
 
-### Keyboards and pagination
+## Keyboards and pagination
 
 `tgforge.utils.keyboards` builds the generated keyboard types: `button(text, data=…)` (or `url=`, …: exactly one
 action; `data` over Telegram's 64 bytes is a `ValueError` naming the button), `inline_keyboard(buttons, columns=…)`
@@ -1174,7 +1254,7 @@ def ask_delivery(message: Message) -> None:
     bot.reply_to(message, "When should we deliver?", reply_markup=days)
 ```
 
-### Callback queries: auto-answer and safe edits
+## Callback queries: auto-answer and safe edits
 
 Telegram shows a spinner on a pressed button until the bot answers the callback query. With
 `auto_answer_callbacks=True` (the default), when a handler matched the query and did not answer it, the bot sends an
@@ -1195,7 +1275,7 @@ def turn_page(callback_query: CallbackQuery) -> None:
     # no answer_callback(...) here: the bot answers after the handler
 ```
 
-### Downloads
+## Downloads
 
 `bot.download(file)` returns the bytes of a received file: a `file_id`, a `File` or any object with a `file_id`
 (`PhotoSize`, `Document`, …). `save_to=` (a path or a binary file object) streams it there instead; a path is written
@@ -1218,7 +1298,7 @@ def save_photos(chat_id: int, photos: list[PhotoSize]) -> None:
     bot.send_message(chat_id, f"Saved {len(photos)} photos")
 ```
 
-### Background work
+## Background work
 
 `bot.run_in_background(function, *args)` starts slow work (a download, a report, an external API) outside the update
 and returns at once: a `concurrent.futures.Future` on `Bot` (a plain `def`, in a thread of its own), an `asyncio.Task`
@@ -1227,7 +1307,7 @@ released: on `AsyncBot` a handler that declares `context` holds that lock to its
 The work gets no `context`; pass it what it needs. Its exception goes to the error handler with `update=None`.
 Stopping polling or the webhook, and `close_client()`, wait for it.
 
-### Albums
+## Albums
 
 With `collect_albums=True` (the default), the photos and videos a user sends together arrive as one update: the parts
 are held until 1 s after the last one (or the tenth), then `on_message` runs once, with the first part as `message`
@@ -1246,7 +1326,7 @@ def photos(message: Message, context: Context[Bot]) -> None:
     bot.run_in_background(save_photos, message.chat.id, biggest)
 ```
 
-### Deep links
+## Deep links
 
 `bot.deep_link(payload)` is a `https://t.me/<bot username>?start=<payload>` link (`group=True`: add the bot to a
 group); the payload is 1-64 characters of `A-Z`, `a-z`, `0-9`, `_` and `-`. Whoever opens it sends `/start <payload>`,
@@ -1266,7 +1346,7 @@ def referrer(message: Message) -> int | None:
     return int(payload.removeprefix("ref_"))
 ```
 
-### Broadcasts
+## Broadcasts
 
 `bot.broadcast(chat_ids, send)` calls `send(chat_id)` for each chat, one after another; `bot.broadcast(chat_ids,
 copy=message)` copies a prepared message (media and buttons kept) instead. It is paced by the rate limiter whatever
@@ -1288,7 +1368,7 @@ report = bot.broadcast(subscribers, send_news)
 log.info("news: %d sent, %d blocked, %d failed", len(report.sent), len(report.blocked), len(report.failed))
 ```
 
-### Throttling
+## Throttling
 
 `throttle=N` lets a handler run at most once per `N` seconds for each user in each chat. An update inside that window
 is dropped (no other handler is tried); the first one of each window goes to `@bot.on_throttled`, so the user hears
@@ -1306,7 +1386,7 @@ def slow_down(message: Message) -> None:
     bot.answer_to(message, "One report per 30 seconds, please")
 ```
 
-### On AsyncBot
+## On AsyncBot
 
 The same names, awaited where the call is (`download`, `deep_link`, `broadcast`, the sends); `run_in_background` takes
 an `async def` and is not awaited, and `send` of a broadcast is an `async def`.
@@ -1328,7 +1408,7 @@ async def evening_news() -> None:
 asyncio.run(evening_news())
 ```
 
-## Testing
+# Testing
 
 `tgforge.testing.MockBot` is a `Bot` that never leaves the process: every call is recorded in `bot.calls` as
 `Call(method, params)` and answered with a plausible result (`True`, a `Message` in the chat it was sent to, the bot
@@ -1340,7 +1420,8 @@ it an update as Telegram would send it (a leading `/command` is a command): it g
 handlers and the conveniences, and the call returns when the handler is done. A handler that raises makes `feed_*`
 raise, so the test fails, unless an `on_error` handler takes the error. Album parts are held as on a real bot, where
 the album goes to the handler a second after its last part; `bot.flush_albums()` stands for that second and
-dispatches every album held. Write the handlers in a function that takes the bot, and give it a `MockBot` in tests:
+dispatches every album held. Write the handlers in a function that takes the bot, and give it a `MockBot` in tests
+(`USER_ID` is any user id; a `MockBot` needs no token and no chat):
 
 ```python
 from tgforge import Bot
@@ -1440,7 +1521,7 @@ async def test_cancel_button() -> None:
     assert [call.method for call in bot.calls] == ["edit_message_text", "answer_callback_query"]  # auto-answered
 ```
 
-## For AI agents
+# For AI agents
 
 An agent writing a bot (or a person new to tgforge) has everything offline, for the installed version:
 
@@ -1451,15 +1532,15 @@ An agent writing a bot (or a person new to tgforge) has everything offline, for 
   method (`send_message`, also `sendMessage`), shortcut, bot member, decorator, type, enum, error or helper; a typo
   gets the closest names.
 - [`llms.txt`](https://tgforge.riadov.app/llms.txt) is the index of the docs (llmstxt.org);
-  [`llms-full.txt`](https://tgforge.riadov.app/llms-full.txt) is the guide, this
-  README and the reference of every method, shortcut, type, error and convenience in one file.
+  [`llms-full.txt`](https://tgforge.riadov.app/llms-full.txt) is the guide, the
+  README, these topic pages and the reference of every method, shortcut, type, error and convenience in one file.
 - [`examples/`](https://github.com/riadovsystems/tgforge/tree/main/examples) holds complete bots (commands and
   keyboards, dialogs with state, `AsyncBot`, routers, albums and downloads, webhooks, broadcasts, inline mode), each
   driven by a test with `MockBot` and type-checked by pyright strict in CI.
 - An error answer says what to do (`ChatNotFound`: "The chat_id is wrong, or the bot is not in that chat; …"), and a
   misspelt member names the right one (`bot.sendMessage` → "did you mean bot.send_message?").
 
-## Package layout
+# Package layout
 
 The top level holds only `Bot`, `AsyncBot`, `InputFile` and the version; everything else is in `tgforge.types`,
 `tgforge.errors`, `tgforge.enums`, `tgforge.updates`, `tgforge.router`, `tgforge.webhook`, `tgforge.context`
@@ -1468,13 +1549,9 @@ The top level holds only `Bot`, `AsyncBot`, `InputFile` and the version; everyth
 `tgforge.testing` (`MockBot`, `AsyncMockBot`). A method that tgforge does not know yet is one call away: `bot.call("newMethod", chat_id=CHAT_ID)` returns the plain
 decoded JSON.
 
-## Versioning
+# Versioning
 
 `tgforge X.Y.Z` follows **Telegram Bot API X.Y**; `Z` counts tgforge releases for that Bot API version. `tgforge.BOT_API_VERSION` tells which one you have. Details: [DEC-002](https://github.com/riadovsystems/tgforge/blob/main/docs/dev/DECISIONS.md).
-
-## License
-
-[MIT](https://github.com/riadovsystems/tgforge/blob/main/LICENSE)
 
 # Reference
 

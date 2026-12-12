@@ -3,6 +3,10 @@
 A layer on top of the Bot API that never renames it: the generated methods keep their names and parameters, and every
 automatic convenience has an off switch. Each works the same on `AsyncBot`, awaited where the call is.
 
+The examples use `TOKEN`, your bot's token from @BotFather (`TOKEN = os.environ["BOT_TOKEN"]`, as in [the complete
+bot](index.md#a-complete-bot)), `CHAT_ID`, the id of a chat the bot may write to, and `bot`, a
+`Bot(TOKEN)` with handlers as on [Handling updates](handling-updates.md).
+
 ## Bot options: defaults, retries, rate limit
 
 Defaults given once to `Bot(...)` / `AsyncBot(...)` fill the parameter wherever a call leaves it out: `parse_mode`,

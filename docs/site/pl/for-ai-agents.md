@@ -9,7 +9,7 @@ Agent piszący bota (albo człowiek, który dopiero poznaje tgforge) ma wszystko
   metody (`send_message`, także `sendMessage`), skrótu, atrybutu bota, dekoratora, typu, wyliczenia, błędu lub
   funkcji pomocniczej; przy literówce podaje najbliższe nazwy.
 - [`llms.txt`](/llms.txt) to indeks dokumentacji (llmstxt.org);
-  [`llms-full.txt`](/llms-full.txt) to przewodnik, ten README i dokumentacja referencyjna
+  [`llms-full.txt`](/llms-full.txt) to przewodnik, README, te strony tematów i dokumentacja referencyjna
   każdej metody, skrótu, typu, błędu i udogodnienia w jednym pliku.
 - [`examples/`](https://github.com/riadovsystems/tgforge/tree/main/examples) zawiera kompletne boty (komendy
   i klawiatury, dialogi ze stanem, `AsyncBot`, routery, albumy i pobieranie plików, webhooki, rozsyłki, tryb inline),

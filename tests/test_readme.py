@@ -1,15 +1,17 @@
-"""The README examples run against the real API (stage 5, 6 and 7 closures, DEC-066).
+"""The README's bot and the topic pages' examples run against the real API (DEC-066, DEC-163).
 
-Every ``python`` block of ``README.md`` is executed in order in one namespace, like a doctest session, with ``TOKEN``,
-``CHAT_ID``, ``USER_ID`` and ``SECRET`` defined and ``tgforge.Bot`` / ``tgforge.AsyncBot`` replaced by subclasses over
-a fake Bot API (``httpx.MockTransport``, recorded answers). ``getUpdates`` answers one batch that reaches the README's
-handlers; a sync bot then gets the second step of the README's dialog once the first step was answered (workers give
-no ordering otherwise), and the bot is stopped, so ``run_polling()`` returns; ``run_webhook`` only records its
-arguments (no port is bound). ``redis`` is replaced by an in-memory stand-in (redis-py is not a dev dependency). The
-handlers of the "Conveniences" section, registered after polling stopped, get their updates through
-``bot.process_update``; an album is flushed by the bot's own timer (1 s). The ``test_*`` functions of the "Testing"
-section are called at the end, against ``MockBot`` / ``AsyncMockBot``. A wrong name, parameter or filter in the README
-fails here, and so does any error a handler logs.
+The README's one ``python`` block, the complete bot, runs with ``BOT_TOKEN`` set, against a fake Bot API that sends it
+``/start`` and then stops it. Every ``python`` block of the topic pages (``docs/pages/``, in the order of
+:data:`codegen.docs.TOPIC_PAGES`, the README's sections before DEC-163) is executed in order in one namespace, like a
+doctest session, with ``TOKEN``, ``CHAT_ID``, ``USER_ID`` and ``SECRET`` defined and ``tgforge.Bot`` /
+``tgforge.AsyncBot`` replaced by subclasses over a fake Bot API (``httpx.MockTransport``, recorded answers).
+``getUpdates`` answers one batch that reaches the pages' handlers; a sync bot then gets the second step of the pages'
+dialog once the first step was answered (workers give no ordering otherwise), and the bot is stopped, so
+``run_polling()`` returns; ``run_webhook`` only records its arguments (no port is bound). ``redis`` is replaced by an
+in-memory stand-in (redis-py is not a dev dependency). The handlers of the "Conveniences" page, registered after polling
+stopped, get their updates through ``bot.process_update``; an album is flushed by the bot's own timer (1 s). The
+``test_*`` functions of the "Testing" page are called at the end, against ``MockBot`` / ``AsyncMockBot``. A wrong name,
+parameter or filter in the docs fails here, and so does any error a handler logs.
 """
 
 from __future__ import annotations
@@ -30,6 +32,7 @@ from typing import Any
 import httpx
 import msgspec
 import pytest
+from codegen.docs import PAGES_DIR, TOPIC_PAGES
 from conftest import RESPONSES, TOKEN
 
 import tgforge
@@ -42,7 +45,7 @@ SECRET = "readme_secret"  # noqa: S105 (a fake secret)
 CHAT_ID = 384719265
 USER_ID = 384719265  # the author of the recorded private messages
 ASK_ADDRESS = "Where should we deliver it?"
-BLOCKED_ID = 610245873  # the subscriber of the README's broadcast who blocked the bot
+BLOCKED_ID = 610245873  # the subscriber of the pages' broadcast who blocked the bot
 FILE_BYTES = b"\xff\xd8\xff-not-really-a-jpeg"
 WAIT = 10.0  # seconds before waiting for the album gives up: a failure instead of a hang
 
@@ -56,8 +59,25 @@ ANSWERS = {
 }
 
 
+PYTHON = re.compile(r"^```python\n(.*?)^```$", re.M | re.S)
+
+
+def pages() -> dict[str, str]:
+    """The topic pages that were the README's sections (DEC-163): file name → text, in reading order."""
+    return {name: (ROOT / PAGES_DIR / name).read_text(encoding="utf-8") for name in TOPIC_PAGES}
+
+
+def docs_text() -> str:
+    return "\n".join(pages().values())
+
+
+def page_blocks() -> list[tuple[str, str]]:
+    """(page, code) of every ``python`` block of the topic pages, in order."""
+    return [(name, block) for name, text in pages().items() for block in PYTHON.findall(text)]
+
+
 def blocks() -> list[str]:
-    return re.findall(r"^```python\n(.*?)^```$", (ROOT / "README.md").read_text(encoding="utf-8"), re.M | re.S)
+    return [block for _, block in page_blocks()]
 
 
 def update(name: str, update_id: int, **message: Any) -> dict[str, Any]:
@@ -141,7 +161,7 @@ webhooks: list[tuple[str, dict[str, Any]]] = []
 
 
 class StandInRedis:
-    """``redis.Redis`` for the README: the commands the storage uses, in memory; nothing to connect to."""
+    """``redis.Redis`` for the pages: the commands the storage uses, in memory; nothing to connect to."""
 
     def __init__(self, **options: Any) -> None:
         self.options = options
@@ -162,7 +182,7 @@ class StandInRedis:
 
 
 class AsyncStandInRedis:
-    """``redis.asyncio.Redis`` for the README, over a :class:`StandInRedis`."""
+    """``redis.asyncio.Redis`` for the pages, over a :class:`StandInRedis`."""
 
     def __init__(self, **options: Any) -> None:
         self.sync = StandInRedis(**options)
@@ -181,7 +201,7 @@ class AsyncStandInRedis:
 
 
 def stand_in_redis(monkeypatch: pytest.MonkeyPatch) -> None:
-    """``import redis`` / ``import redis.asyncio`` give the stand-ins while the README runs."""
+    """``import redis`` / ``import redis.asyncio`` give the stand-ins while the pages run."""
     package = types.ModuleType("redis")
     package_asyncio = types.ModuleType("redis.asyncio")
     package.Redis = StandInRedis  # type: ignore[attr-defined]
@@ -210,8 +230,69 @@ class ReadmeAsyncBot(AsyncBot):
         fakes.append(fake)
 
 
-def test_readme_has_the_guides_healthcheck() -> None:
+def test_readme_is_a_front_page() -> None:
+    """The README is the front page (DEC-163): install, one complete bot, the links; under 200 lines, every other
+    section on a page of the site."""
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert len(readme.splitlines()) < 200
+    sections = re.findall(r"^## (.+)$", readme, re.M)
+    assert sections == ["Why", "Install", "A complete bot", "What's in it", "Links", "License"]
+    for words in ("pip install tgforge", "Python 3.11", 'pip install "tgforge[redis]"', "BOT_TOKEN"):
+        assert words in readme, words
+    [bot] = PYTHON.findall(readme)
+    assert 'TOKEN = os.environ["BOT_TOKEN"]' in bot and "bot = Bot(TOKEN)" in bot
+    assert bot.rstrip().endswith("bot.run_polling()")
+    for name in TOPIC_PAGES:
+        assert f"https://tgforge.riadov.app/{name.removesuffix('.md')}/" in readme, name
+
+
+def test_readme_bot_runs(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The README's complete bot, as a file run with ``BOT_TOKEN`` set: it answers ``/start`` and polling ends."""
+    calls: list[tuple[str, dict[str, Any]]] = []
+    bots: list[Bot] = []
+
+    def telegram(request: httpx.Request) -> httpx.Response:
+        method = request.url.path.rsplit("/", 1)[-1]
+        if method == "getUpdates":
+            polls = sum(name == "getUpdates" for name, _ in calls)
+            calls.append((method, {}))
+            if polls == 0:
+                return httpx.Response(200, json={"ok": True, "result": [BATCH[0]]})
+            bots[0].stop_polling()
+            return httpx.Response(200, json={"ok": True, "result": []})
+        calls.append((method, json.loads(request.content)))
+        return httpx.Response(200, content=(RESPONSES / ANSWERS[method]).read_bytes())
+
+    class FrontPageBot(Bot):
+        def __init__(self, token: str, **options: Any) -> None:
+            assert token == TOKEN
+            super().__init__(token, transport=httpx.MockTransport(telegram), **options)
+            bots.append(self)
+
+    monkeypatch.setenv("BOT_TOKEN", TOKEN)
+    monkeypatch.setattr(tgforge, "Bot", FrontPageBot)
+    [bot] = PYTHON.findall((ROOT / "README.md").read_text(encoding="utf-8"))
+    exec(compile(bot, "README.md bot.py", "exec"), {"__name__": "__main__"})  # noqa: S102 (our own README)
+    bots[0].close_client()
+    sent = [body for method, body in calls if method == "sendMessage"]
+    assert [body["text"] for body in sent] == ["Hi! I am a tgforge bot."]
+    assert sent[0]["chat_id"] == CHAT_ID
+
+
+def test_every_page_says_where_its_names_come_from() -> None:
+    """Each topic page with examples says once where ``TOKEN`` and ``CHAT_ID`` come from (DEC-163)."""
+    for name, text in pages().items():
+        code = "\n".join(PYTHON.findall(text))
+        prose = PYTHON.sub("", text)
+        for value in ("TOKEN", "CHAT_ID"):
+            if re.search(rf"\b{value}\b", code):
+                assert prose.count(f"`{value}`, ") + prose.count(f"`{value}` and") >= 1, (name, value)
+        if "TOKEN" in code:
+            assert 'os.environ["BOT_TOKEN"]' in prose, name
+
+
+def test_pages_have_the_guides_healthcheck() -> None:
+    readme = (ROOT / PAGES_DIR / "handling-updates.md").read_text(encoding="utf-8")
     guide = (ROOT / "src" / "tgforge" / "AGENTS.md").read_text(encoding="utf-8")
     block = re.compile(r"^```yaml\n.*?^```$", re.M | re.S)
     assert block.findall(readme) == block.findall(guide)
@@ -236,7 +317,7 @@ def test_readme_has_the_state_examples() -> None:
         assert name in code, name
     for name in ("bot.state(", "bot.data[", "SqliteStorage(", "ttl=", "RedisStorage(", "AsyncRedisStorage("):
         assert name in code, name
-    text = (ROOT / "README.md").read_text(encoding="utf-8")
+    text = docs_text()
     for words in ('pip install "tgforge[redis]"', "Expiry is off by default", "takes no lock", "last write wins"):
         assert words in text, words
     assert "declaring `context` alone counts as using state" in text  # the AsyncBot lock rule (DEC-078, DEC-097)
@@ -269,7 +350,7 @@ def test_readme_has_the_convenience_examples() -> None:
         assert name in code, name
     for name in ("bot.run_in_background(", ".deep_link(", "start_payload", ".broadcast(", "throttle=", "on_throttled"):
         assert name in code, name
-    text = (ROOT / "README.md").read_text(encoding="utf-8")
+    text = docs_text()
     for words in (
         "needs a long-lived process",  # albums (DEC-109)
         "`broadcast_report`",  # the report of a stopped broadcast (DEC-113)
@@ -299,9 +380,9 @@ def test_readme_examples_run(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, ca
         "SECRET": SECRET,
         "__name__": "readme",
     }
-    for index, block in enumerate(blocks()):
-        exec(compile(block, f"README.md block {index + 1}", "exec"), namespace)  # noqa: S102 (our own README)
-    # in the order the README creates the bots
+    for index, (name, block) in enumerate(page_blocks()):
+        exec(compile(block, f"{PAGES_DIR}/{name} block {index + 1}", "exec"), namespace)  # noqa: S102 (our own docs)
+    # in the order the pages create the bots
     sync_calls, async_calls, sync_bot, shop_bot, redis_bot, async_redis_bot, async_bot, store_bot, plain_bot, news = (
         fakes
     )
@@ -399,7 +480,7 @@ def test_readme_has_the_testing_examples() -> None:
 
 
 def run_tests(namespace: dict[str, Any]) -> None:
-    """Runs the ``test_*`` functions of the README's "Testing" section (``async def`` ones in their own loop)."""
+    """Runs the ``test_*`` functions of the "Testing" page (``async def`` ones in their own loop)."""
     tests = {name: value for name, value in namespace.items() if name.startswith("test_") and callable(value)}
     assert sorted(tests) == [
         "test_blocked_user",
@@ -419,7 +500,7 @@ def message_update(update_id: int, text: str) -> dict[str, Any]:
 
 
 def run_conveniences(namespace: dict[str, Any], fake: FakeTelegram) -> None:
-    """Drives the handlers of the README's "Conveniences" section through ``bot.process_update`` and checks what the
+    """Drives the handlers of the "Conveniences" page through ``bot.process_update`` and checks what the
     module-level examples sent."""
     bot = namespace["bot"]
     sent = fake.sent()

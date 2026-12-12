@@ -1527,8 +1527,10 @@ class SyncDispatcher(_Dispatcher):
         progress is waited for (at most ``timeout`` seconds; what it brings is left for the next run), the handlers in
         flight and the albums still held run to completion, and a last ``getUpdates(timeout=0)`` confirms the handled
         updates so they are not delivered again; then this returns. ``KeyboardInterrupt`` (Ctrl+C) does the same without
-        handing out the rest of the batch and is raised afterwards; a second one stops the waiting. A
-        ``KeyboardInterrupt`` or ``SystemExit`` raised by a handler stops polling the same way and is raised here.
+        handing out the rest of the batch and is raised afterwards; a second one stops the waiting. On Windows a Ctrl+C
+        during the long-poll request is seen when that request returns, within ``timeout`` (10 s by default); on Linux
+        and macOS at once (DEC-169). A ``KeyboardInterrupt`` or ``SystemExit`` raised by a handler stops polling the
+        same way and is raised here.
         Running it twice at a time on one bot is a ``RuntimeError``.
 
         ``health_port`` (off by default) serves :meth:`health` over HTTP while polling runs (DEC-152): ``GET /health``

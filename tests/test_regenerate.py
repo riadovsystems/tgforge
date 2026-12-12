@@ -27,7 +27,10 @@ from tgforge import AsyncBot, Bot
 from tgforge._generated.handlers import KIND_FILTERS
 
 ROOT = Path(__file__).resolve().parents[1]
-README = (ROOT / "README.md").read_bytes().decode("utf-8")
+HANDLING = "docs/pages/handling-updates.md"
+"""A topic page with the ``shortcuts`` block (DEC-163)."""
+PAGE = (ROOT / HANDLING).read_bytes().decode("utf-8")
+CONVENIENCES = (ROOT / "docs" / "pages" / "conveniences.md").read_bytes().decode("utf-8")
 STALE_BLOCK = "<!-- generated: shortcuts -->\n\nnothing here yet\n\n<!-- /generated -->"
 
 
@@ -60,13 +63,19 @@ def test_every_block_is_used() -> None:
 
 
 def test_stale_block_is_rewritten() -> None:
-    stale = README.replace(_block(README, "shortcuts")[0], STALE_BLOCK)
-    assert stale != README
-    assert fill(stale) == README
+    stale = PAGE.replace(_block(PAGE, "shortcuts")[0], STALE_BLOCK)
+    assert stale != PAGE
+    assert fill(stale) == PAGE
 
 
 def test_fill_is_idempotent() -> None:
-    assert fill(fill(README)) == fill(README)
+    assert fill(fill(PAGE)) == fill(PAGE)
+
+
+def test_the_documents_are_the_readme_the_guide_and_the_topic_pages() -> None:
+    assert DOCUMENTS[:2] == ("README.md", "src/tgforge/AGENTS.md")
+    assert set(DOCUMENTS[2:]) == {f"docs/pages/{name}" for name in docs.TOPIC_PAGES}
+    assert HANDLING in DOCUMENTS
 
 
 # --- The command ------------------------------------------------------------------------------------------------------
@@ -95,8 +104,8 @@ def test_command_regenerates_every_derived_file_twice_identically(tmp_path: Path
     committed = _derived(ROOT)
     # Make the copy stale: a docs block, a generated module edited and one deleted, llms-full.txt missing, a site
     # page renamed since (docs/site/ is not copied: the command writes all of it and removes the rest, DEC-139).
-    readme = root / "README.md"
-    readme.write_bytes(readme.read_bytes().replace(_block(README, "shortcuts")[0].encode(), STALE_BLOCK.encode()))
+    page = root / HANDLING
+    page.write_bytes(page.read_bytes().replace(_block(PAGE, "shortcuts")[0].encode(), STALE_BLOCK.encode()))
     (root / "src" / "tgforge" / "_generated" / "enums.py").write_text("# edited by hand\n", encoding="utf-8")
     (root / "src" / "tgforge" / "_generated" / "errors.py").unlink()
     (root / "llms.txt").write_bytes(b"stale\n")
@@ -236,7 +245,7 @@ def test_every_option_and_filter_is_mentioned_in_the_docs() -> None:
 
 def test_mention_check_fails_for_a_removed_option() -> None:
     assert {"rate_limit", "prefix"} <= _documented_names()
-    fixture = README.replace("rate_limit", "rate_lim").replace("`prefix", "`pre")
+    fixture = (PAGE + CONVENIENCES).replace("rate_limit", "rate_lim").replace("`prefix", "`pre")
     assert missing_mentions(fixture) == {"rate_limit", "prefix"}
 
 

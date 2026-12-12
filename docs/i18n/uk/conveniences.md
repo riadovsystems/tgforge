@@ -1,9 +1,13 @@
-<!-- source: conveniences.md sha256:a22cca8b771c03731d9a469f18e687534ce5d9d033e3964232f07ed73e942844 -->
+<!-- source: conveniences.md sha256:313a96254192e1cc12f63428dc8eab1e20b1f6c877ff8619e69ed4cfe4442095 -->
 
 # Зручності { #conveniences }
 
 Шар поверх Bot API, який ніколи його не перейменовує: згенеровані методи зберігають свої імена й параметри, а кожну
 автоматичну зручність можна вимкнути. Кожна працює так само в `AsyncBot`, з `await` там, де є виклик.
+
+Приклади використовують `TOKEN` — токен вашого бота від @BotFather (`TOKEN = os.environ["BOT_TOKEN"]`, як у [повному
+боті](https://tgforge.riadov.app/#a-complete-bot)), `CHAT_ID` — id чату, у який бот може писати, і `bot` — `Bot(TOKEN)`
+з обробниками, як на сторінці [Обробка оновлень](https://tgforge.riadov.app/handling-updates/).
 
 ## Параметри бота: типові значення, повтори, rate limit { #bot-options-defaults-retries-rate-limit }
 

@@ -20,9 +20,10 @@ the package and printed by `python -m tgforge agents` (DEC-117).
   entry in `STEPS` of `codegen/__main__.py`; a new generated list one entry in `BLOCKS` of `codegen/docs.py`.
 - The docs site (DEC-137 … DEC-139, DEC-142): every file under `docs/site/` is derived (written by `codegen/site.py`,
   the last step of `python -m codegen`, which removes any file there it did not write), never edited by hand; change the
-  README, the guide, a page of `docs/pages/`, a docstring, an example or `codegen/site.py`. `docs/pages/<page>.md` are
-  the site's own hand-written English pages (`about.md`: the publisher and the privacy note, kept true to the site,
-  DEC-155), each placed at the site root and translated like the README pages. `mkdocs.yml` (theme, `nav`, `site_url`),
+  README (the front page, the site's index), the guide, a page of `docs/pages/`, a docstring, an example or
+  `codegen/site.py`. `docs/pages/<page>.md` are the site's own hand-written English pages (the topic pages of
+  `TOPIC_PAGES` in `codegen/docs.py`, once the README's sections, DEC-163; `about.md`: the publisher and the privacy
+  note, kept true to the site, DEC-155), each placed at the site root and translated like the README. `mkdocs.yml` (theme, `nav`, `site_url`),
   the language configs `mkdocs.uk.yml` / `mkdocs.ru.yml` / `mkdocs.pl.yml` (inheriting it, for `docs/site/<lang>/`), the
   theme override `docs/overrides/` and the translations `docs/i18n/<lang>/<page>` (each starting with the fingerprint
   line of its English source, written by `uv run --group dev python -m codegen.site --source <page> -o <path>`, not a
@@ -34,9 +35,9 @@ the package and printed by `python -m tgforge agents` (DEC-117).
   `docs/i18n/pl/<page>`, and their fingerprint lines in the same commit: translate the change by hand (never
   machine-translated by code or CI), then take the new first line from `uv run --group dev python -m codegen.site
   --source <page> -o <scratch file>`; `tests/test_i18n.py` fails on a stale fingerprint and names the new line. A new
-  hand-written page (a new `##` section of the README) gets every translation, started with `--source <page> -o
-  docs/i18n/<lang>/<page>`, and its `nav` entry in every language config (so does a new file of `docs/pages/`); `python
-  -m codegen` fails while one is missing. Only a regenerated `<!-- generated -->` block never needs a translation
+  hand-written page (a new file of `docs/pages/`) gets every translation, started with `--source <page> -o
+  docs/i18n/<lang>/<page>`, and its `nav` entry in every language config; `python -m codegen` fails while one is
+  missing. Only a regenerated `<!-- generated -->` block never needs a translation
   update.
 - The site is deployed by the maintainer only, by hand on his VPS with `scripts/deploy_site.py` (`docs/dev/DEPLOY.md`,
   DEC-138). Agents may change and test the script offline, never run it against the VPS, and never deploy, except the

@@ -8,6 +8,10 @@ update job; fixes, conveniences and deprecations by hand.
 
 - The site is also in Polish, at `/pl/` (the language menu in the header remembers your choice), with a new About page
   (the publisher and the privacy note) and a favicon and logo in the colours of the Ukrainian flag.
+- The README is a short front page (install, a complete bot in a dozen lines, what is in the library, the links);
+  its reference sections are pages of the site at the same URLs, each saying where `TOKEN` and `CHAT_ID` come from. The
+  docs now say that on Windows Ctrl+C during a long-poll request stops the bot when that request returns (up to the
+  polling `timeout`, 10 s by default).
 
 - **Breaking:** the argument order of every Bot API method and shortcut is now the target, then the content, the rest
   keyword-only (`bot.send_message(chat_id, "Hi")`, `bot.edit_message_text("new", chat_id, message_id)`,

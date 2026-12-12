@@ -1,4 +1,4 @@
-<!-- source: for-ai-agents.md sha256:6556c3171888f1b6745a9e7b63e928faf5fca3e2a13f5b61c68345900f11e3de -->
+<!-- source: for-ai-agents.md sha256:191fe0f61a8e66b5a36d3b1e97fc579ef9ee67dcde9e8794fe9f1df34a30c57f -->
 
 # Для ШІ-агентів { #for-ai-agents }
 
@@ -11,7 +11,7 @@
   методу (`send_message`, а також `sendMessage`), методу-скорочення, атрибута бота, декоратора, типу, переліку, помилки чи
   допоміжної функції; у разі одруку пропонує найближчі імена.
 - [`llms.txt`](https://tgforge.riadov.app/llms.txt) — покажчик документації (llmstxt.org);
-  [`llms-full.txt`](https://tgforge.riadov.app/llms-full.txt) — посібник, цей README і довідник усіх методів,
+  [`llms-full.txt`](https://tgforge.riadov.app/llms-full.txt) — посібник, README, ці сторінки тем і довідник усіх методів,
   методів-скорочень, типів, помилок і зручностей в одному файлі.
 - [`examples/`](https://github.com/riadovsystems/tgforge/tree/main/examples) містить готових ботів (команди й
   клавіатури, діалоги зі станом, `AsyncBot`, роутери, альбоми й отримання файлів, вебхуки, розсилки,

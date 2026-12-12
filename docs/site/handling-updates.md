@@ -5,6 +5,10 @@ Handlers are registered with `on_<kind>` decorators, one per update kind (`on_me
 `CallbackQuery`, and so on. Filters are keyword arguments of the decorator. Handlers of a kind are tried in
 registration order; the first one whose filters all pass handles the update.
 
+The examples use `TOKEN`, your bot's token from @BotFather (`TOKEN = os.environ["BOT_TOKEN"]`, as in [the complete
+bot](index.md#a-complete-bot)), `CHAT_ID` and `USER_ID`, the ids of a chat and a user the bot knows,
+and `SECRET`, the secret token of the webhook, a random string of your own.
+
 ```python
 from tgforge import Bot
 from tgforge.types import Message
@@ -335,11 +339,13 @@ A storage of your own is three methods over bytes, `get(key)`, `set(key, value)`
 bot.run_polling()
 ```
 
-`run_polling()` runs until `bot.stop_polling()` (from a handler or another thread) or Ctrl+C. It asks Telegram only
-for the update kinds that have handlers (`allowed_updates=` to choose yourself), retries network failures and
-`429` / `5xx` answers with backoff, and stops with the error on a wrong token (`Unauthorized`) or a second instance
-(`Conflict`). Updates are handled by `workers=2` threads at a time (`workers=1` for one after another); stopping waits
-for the handlers in flight and confirms the handled updates, so none is delivered twice.
+`run_polling()` runs until `bot.stop_polling()` (from a handler or another thread) or Ctrl+C. It asks Telegram only for
+the update kinds that have handlers (`allowed_updates=` to choose yourself), retries network failures and `429` / `5xx`
+answers with backoff, and stops with the error on a wrong token (`Unauthorized`) or a second instance (`Conflict`).
+Updates are handled by `workers=2` threads at a time (`workers=1` for one after another); stopping waits for the
+handlers in flight and confirms the handled updates, so none is delivered twice. On Windows, Ctrl+C during the long-poll
+request takes effect when the request returns, within the polling `timeout` (10 s by default); on Linux and macOS at
+once.
 
 `bot.health()` tells whether polling is alive (`running`, `last_poll_at`, `age`, `healthy`: an answered `getUpdates`
 within the last `2 * (timeout + 30)` seconds by default). `run_polling(health_port=8080)` also serves it at

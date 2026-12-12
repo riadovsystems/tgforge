@@ -1,4 +1,4 @@
-<!-- source: for-ai-agents.md sha256:6556c3171888f1b6745a9e7b63e928faf5fca3e2a13f5b61c68345900f11e3de -->
+<!-- source: for-ai-agents.md sha256:191fe0f61a8e66b5a36d3b1e97fc579ef9ee67dcde9e8794fe9f1df34a30c57f -->
 
 # Dla agentów AI { #for-ai-agents }
 
@@ -11,7 +11,7 @@ Agent piszący bota (albo człowiek, który dopiero poznaje tgforge) ma wszystko
   metody (`send_message`, także `sendMessage`), skrótu, atrybutu bota, dekoratora, typu, wyliczenia, błędu lub
   funkcji pomocniczej; przy literówce podaje najbliższe nazwy.
 - [`llms.txt`](https://tgforge.riadov.app/llms.txt) to indeks dokumentacji (llmstxt.org);
-  [`llms-full.txt`](https://tgforge.riadov.app/llms-full.txt) to przewodnik, ten README i dokumentacja referencyjna
+  [`llms-full.txt`](https://tgforge.riadov.app/llms-full.txt) to przewodnik, README, te strony tematów i dokumentacja referencyjna
   każdej metody, skrótu, typu, błędu i udogodnienia w jednym pliku.
 - [`examples/`](https://github.com/riadovsystems/tgforge/tree/main/examples) zawiera kompletne boty (komendy
   i klawiatury, dialogi ze stanem, `AsyncBot`, routery, albumy i pobieranie plików, webhooki, rozsyłki, tryb inline),

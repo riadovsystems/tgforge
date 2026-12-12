@@ -125,5 +125,5 @@ def test_testing_module_is_public_but_not_imported_by_the_package() -> None:
     code = "import sys, tgforge; assert 'tgforge.testing' not in sys.modules; assert not hasattr(tgforge, 'testing')"
     subprocess.run([sys.executable, "-c", code], check=True)  # noqa: S603 - fixed arguments
     assert tgforge.__doc__ is not None and "``tgforge.testing``" in tgforge.__doc__
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "`tgforge.testing` (`MockBot`, `AsyncMockBot`)" in readme
+    layout = (ROOT / "docs" / "pages" / "package-layout.md").read_text(encoding="utf-8")
+    assert "`tgforge.testing` (`MockBot`, `AsyncMockBot`)" in layout
