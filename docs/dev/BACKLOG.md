@@ -1650,7 +1650,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     through `spec/error_hints_pending.txt` (the 944 entries waiting for a hint; it only shrinks: each hint batch
     removes its lines, "Error catalogue complete" deletes it). `update.yml` and `scripts/update_pr.py` unchanged;
     tests on the recorded sources served by `tests/fake_github.py`.
-  - [ ] Error hints, batch 1a — messages (163 entries in all, about 54 a batch): sending and formatting (text,
+  - [x] Error hints, batch 1a — messages (163 entries in all, about 54 a batch): sending and formatting (text,
     entities and parse modes, reply parameters, send options, link previews, protected content): a hand-written hint for every catalogue entry of the area (what
     it means and how to fix it, from the source context; no generic text), so each gets its class; a line under
     `## Unreleased`. Verified by `tests/test_error_hints.py` (every new class raised by `error_for` on its source text,

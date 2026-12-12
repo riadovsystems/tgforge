@@ -140,6 +140,20 @@ Hint: Add the bot to the chat first (as an administrator to post in a channel), 
 
 What to do: Add the bot to the chat first (as an administrator to post in a channel), then retry.
 
+### `BotsCantSendScheduledMessages` { #BotsCantSendScheduledMessages }
+
+Error (tgforge.errors).
+
+```python
+class BotsCantSendScheduledMessages(BadRequest)
+```
+
+`error_code` 400 with a description containing “bots can't send scheduled messages”: Telegram sends “Bad Request: bots can't send scheduled messages” (the error catalogue).
+
+Hint: Bots cannot schedule messages: keep the schedule on your side (a job queue, cron or asyncio timer) and send the message when it is due.
+
+What to do: Bots cannot schedule messages: keep the schedule on your side (a job queue, cron or asyncio timer) and send the message when it is due.
+
 ### `ButtonDataInvalid` { #ButtonDataInvalid }
 
 Error (tgforge.errors).
@@ -167,6 +181,76 @@ class ButtonUrlInvalid(BadRequest)
 Hint: An inline button's url is not a valid link: use an absolute http://, https:// or tg:// URL without spaces.
 
 What to do: An inline button's url is not a valid link: use an absolute http://, https:// or tg:// URL without spaces.
+
+### `CantFindEndOf` { #CantFindEndOf }
+
+Error (tgforge.errors).
+
+```python
+class CantFindEndOf(CantParseEntities)
+```
+
+`error_code` 400 with a description containing “can't parse entities: can't find end of”, the text of [`CantParseEntities`](#CantParseEntities) around “Bad Request: can't find end of … entity at byte offset …”, or that text alone (the error catalogue).
+
+Hint: A bold, italic, code or other entity opened in the text is never closed: add its closing mark (in MarkdownV2 the same character again), or escape the opening one if it was meant literally.
+
+What to do: A bold, italic, code or other entity opened in the text is never closed: add its closing mark (in MarkdownV2 the same character again), or escape the opening one if it was meant literally.
+
+### `CantFindEndOfEntityStartingAtByteOffset` { #CantFindEndOfEntityStartingAtByteOffset }
+
+Error (tgforge.errors).
+
+```python
+class CantFindEndOfEntityStartingAtByteOffset(CantParseEntities)
+```
+
+`error_code` 400 with a description containing “can't parse entities: can't find end of the entity starting at byte offset”, the text of [`CantParseEntities`](#CantParseEntities) around “Bad Request: can't find end of the entity starting at byte offset …”, or that text alone (the error catalogue).
+
+Hint: A legacy Markdown entity (\*, \_, ` or \[) is never closed: close it, or switch to parse_mode="MarkdownV2" or "HTML", where escaping is well defined.
+
+What to do: A legacy Markdown entity (\*, \_, ` or \[) is never closed: close it, or switch to parse_mode="MarkdownV2" or "HTML", where escaping is well defined.
+
+### `CantFindEndOfUrlAtByteOffset` { #CantFindEndOfUrlAtByteOffset }
+
+Error (tgforge.errors).
+
+```python
+class CantFindEndOfUrlAtByteOffset(CantParseEntities)
+```
+
+`error_code` 400 with a description containing “can't parse entities: can't find end of a url at byte offset”, the text of [`CantParseEntities`](#CantParseEntities) around “Bad Request: can't find end of a URL at byte offset …”, or that text alone (the error catalogue).
+
+Hint: A MarkdownV2 link, \[text\] and then (url), is missing its closing parenthesis: close it, and escape ")" and "\\" inside the URL with a backslash.
+
+What to do: A MarkdownV2 link, \[text\] and then (url), is missing its closing parenthesis: close it, and escape ")" and "\\" inside the URL with a backslash.
+
+### `CantFindEndTagCorrespondingToStartTag` { #CantFindEndTagCorrespondingToStartTag }
+
+Error (tgforge.errors).
+
+```python
+class CantFindEndTagCorrespondingToStartTag(CantParseEntities)
+```
+
+`error_code` 400 with a description containing “can't parse entities: can't find end tag corresponding to start tag”, the text of [`CantParseEntities`](#CantParseEntities) around “Bad Request: can't find end tag corresponding to start tag "…"”, or that text alone (the error catalogue).
+
+Hint: An HTML tag opened in the text has no closing tag: close every &lt;b>, &lt;i>, &lt;a>, ... in the reverse order of opening, or escape "&lt;" as &amp;lt; where it is plain text.
+
+What to do: An HTML tag opened in the text has no closing tag: close every &lt;b>, &lt;i>, &lt;a>, ... in the reverse order of opening, or escape "&lt;" as &amp;lt; where it is plain text.
+
+### `CantForceVideoProcessing` { #CantForceVideoProcessing }
+
+Error (tgforge.errors).
+
+```python
+class CantForceVideoProcessing(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't force video processing”: Telegram sends “Bad Request: can't force video processing” (the error catalogue).
+
+Hint: Waiting for a video to be processed before posting is a scheduling option of user accounts: a bot sends the video right away, without any scheduling state.
+
+What to do: Waiting for a video to be processed before posting is a scheduling option of user accounts: a bot sends the video right away, without any scheduling state.
 
 ### `CantInitiateConversation` { #CantInitiateConversation }
 
@@ -196,6 +280,90 @@ Hint: The text is not valid for parse_mode: escape &lt;, > and & in HTML (specia
 
 What to do: The text is not valid for parse_mode: escape &lt;, > and & in HTML (special characters in MarkdownV2) and close every tag; the description names the byte offset.
 
+### `CantScheduleMessagesInChannelDirectMessagesChats` { #CantScheduleMessagesInChannelDirectMessagesChats }
+
+Error (tgforge.errors).
+
+```python
+class CantScheduleMessagesInChannelDirectMessagesChats(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't schedule messages in channel direct messages chats”: Telegram sends “Bad Request: can't schedule messages in channel direct messages chats” (the error catalogue).
+
+Hint: Messages to a channel's direct messages chat cannot be scheduled: send them at once, with direct_messages_topic_id naming the topic.
+
+What to do: Messages to a channel's direct messages chat cannot be scheduled: send them at once, with direct_messages_topic_id naming the topic.
+
+### `CantSchedulePaidMessages` { #CantSchedulePaidMessages }
+
+Error (tgforge.errors).
+
+```python
+class CantSchedulePaidMessages(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't schedule paid messages”: Telegram sends “Bad Request: can't schedule paid messages” (the error catalogue).
+
+Hint: A message that costs Stars to send cannot be scheduled: send it when it is due, paying its price then.
+
+What to do: A message that costs Stars to send cannot be scheduled: send it when it is due, paying its price then.
+
+### `CantScheduledTillOnlineMessagesInChatWithSelf` { #CantScheduledTillOnlineMessagesInChatWithSelf }
+
+Error (tgforge.errors).
+
+```python
+class CantScheduledTillOnlineMessagesInChatWithSelf(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't scheduled till online messages in chat with self”: Telegram sends “Bad Request: can't scheduled till online messages in chat with self” (the error catalogue).
+
+Hint: "Send when online" has no meaning in a chat with oneself, and bots cannot schedule anyway: drop the scheduling and send the message directly.
+
+What to do: "Send when online" has no meaning in a chat with oneself, and bots cannot schedule anyway: drop the scheduling and send the message directly.
+
+### `CantSendMessageWithoutContent` { #CantSendMessageWithoutContent }
+
+Error (tgforge.errors).
+
+```python
+class CantSendMessageWithoutContent(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't send message without content”: Telegram sends “Bad Request: can't send message without content” (the error catalogue).
+
+Hint: The send request carried no content at all: fill the method's content parameter (the text of send_message, the file of send_photo, ...) with a real value, not None.
+
+What to do: The send request carried no content at all: fill the method's content parameter (the text of send_message, the file of send_photo, ...) with a real value, not None.
+
+### `CantSendScheduledLiveLocationMessages` { #CantSendScheduledLiveLocationMessages }
+
+Error (tgforge.errors).
+
+```python
+class CantSendScheduledLiveLocationMessages(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't send scheduled live location messages”: Telegram sends “Bad Request: can't send scheduled live location messages” (the error catalogue).
+
+Hint: A live location cannot be scheduled: send it when sharing should start, with live_period, then move it with edit_message_live_location.
+
+What to do: A live location cannot be scheduled: send it when sharing should start, with live_period, then move it with edit_message_live_location.
+
+### `CantSendScheduledSelfDestructingMessages` { #CantSendScheduledSelfDestructingMessages }
+
+Error (tgforge.errors).
+
+```python
+class CantSendScheduledSelfDestructingMessages(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't send scheduled self-destructing messages”: Telegram sends “Bad Request: can't send scheduled self-destructing messages” (the error catalogue).
+
+Hint: A self-destructing (view-once or timed) message cannot be scheduled: send it at the moment it is meant to be viewed.
+
+What to do: A self-destructing (view-once or timed) message cannot be scheduled: send it at the moment it is meant to be viewed.
+
 ### `CantSendToBots` { #CantSendToBots }
 
 Error (tgforge.errors).
@@ -209,6 +377,34 @@ class CantSendToBots(Forbidden)
 Hint: Bots cannot message other bots: skip chat ids of bots (User.is_bot) when sending.
 
 What to do: Bots cannot message other bots: skip chat ids of bots (User.is_bot) when sending.
+
+### `CantUseMessageEffectsInChat` { #CantUseMessageEffectsInChat }
+
+Error (tgforge.errors).
+
+```python
+class CantUseMessageEffectsInChat(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't use message effects in the chat”: Telegram sends “Bad Request: can't use message effects in the chat” (the error catalogue).
+
+Hint: message_effect_id works in private chats only: leave it out when sending to groups, supergroups and channels.
+
+What to do: message_effect_id works in private chats only: leave it out when sending to groups, supergroups and channels.
+
+### `CantUseMessageEffectsInMethod` { #CantUseMessageEffectsInMethod }
+
+Error (tgforge.errors).
+
+```python
+class CantUseMessageEffectsInMethod(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't use message effects in the method”: Telegram sends “Bad Request: can't use message effects in the method” (the error catalogue).
+
+Hint: This method cannot attach a message effect (forwards and copies keep none of their own): send the content with a send\_\* method that takes message_effect_id, or drop the effect.
+
+What to do: This method cannot attach a message effect (forwards and copies keep none of their own): send the content with a send\_\* method that takes message_effect_id, or drop the effect.
 
 ### `CaptionIsTooLong` { #CaptionIsTooLong }
 
@@ -280,6 +476,90 @@ Hint: Run one bot instance, and use either long polling or a webhook, not both.
 
 What to do: Run one bot instance, and use either long polling or a webhook, not both.
 
+### `EmptyAttributeNameInTag` { #EmptyAttributeNameInTag }
+
+Error (tgforge.errors).
+
+```python
+class EmptyAttributeNameInTag(CantParseEntities)
+```
+
+`error_code` 400 with a description containing “can't parse entities: empty attribute name in the tag”, the text of [`CantParseEntities`](#CantParseEntities) around “Bad Request: empty attribute name in the tag "…" at byte offset …”, or that text alone (the error catalogue).
+
+Hint: An HTML tag has an attribute without a name (such as a stray "=" or quote): write attributes as name="value", e.g. &lt;a href="<https://example.com>">.
+
+What to do: An HTML tag has an attribute without a name (such as a stray "=" or quote): write attributes as name="value", e.g. &lt;a href="<https://example.com>">.
+
+### `EntityBeginningAtUtf16Offset` { #EntityBeginningAtUtf16Offset }
+
+Error (tgforge.errors).
+
+```python
+class EntityBeginningAtUtf16Offset(BadRequest)
+```
+
+`error_code` 400 with a description containing “entity beginning at utf-16 offset”: Telegram sends “Bad Request: entity beginning at UTF-16 offset … ends after the end of the text at UTF-16 offset …” or “Bad Request: entity beginning at UTF-16 offset … ends in a middle of a UTF-16 symbol at byte offset …” (the error catalogue).
+
+Hint: An entity of entities= ends past the end of the text or inside a character: offset and length count UTF-16 code units (a character outside the BMP, as most emoji, counts 2), so measure with len(text.encode("utf-16-le")) // 2, not len(text).
+
+What to do: An entity of entities= ends past the end of the text or inside a character: offset and length count UTF-16 code units (a character outside the BMP, as most emoji, counts 2), so measure with len(text.encode("utf-16-le")) // 2, not len(text).
+
+### `EntityBeginsAfterEndOfTextAtUtf16Offset` { #EntityBeginsAfterEndOfTextAtUtf16Offset }
+
+Error (tgforge.errors).
+
+```python
+class EntityBeginsAfterEndOfTextAtUtf16Offset(BadRequest)
+```
+
+`error_code` 400 with a description containing “entity begins after the end of the text at utf-16 offset”: Telegram sends “Bad Request: entity begins after the end of the text at UTF-16 offset …” (the error catalogue).
+
+Hint: An entity's offset lies beyond the end of the text: entities= must describe the text sent with them, so rebuild them whenever the text is trimmed, translated or otherwise changed.
+
+What to do: An entity's offset lies beyond the end of the text: entities= must describe the text sent with them, so rebuild them whenever the text is trimmed, translated or otherwise changed.
+
+### `EntityBeginsInMiddleOfUtf16SymbolAtByteOffset` { #EntityBeginsInMiddleOfUtf16SymbolAtByteOffset }
+
+Error (tgforge.errors).
+
+```python
+class EntityBeginsInMiddleOfUtf16SymbolAtByteOffset(BadRequest)
+```
+
+`error_code` 400 with a description containing “entity begins in a middle of a utf-16 symbol at byte offset”: Telegram sends “Bad Request: entity begins in a middle of a UTF-16 symbol at byte offset …” (the error catalogue).
+
+Hint: An entity starts between the two halves of a surrogate pair (an emoji or another character outside the BMP): convert a Python str index to UTF-16 code units before using it as offset.
+
+What to do: An entity starts between the two halves of a surrogate pair (an emoji or another character outside the BMP): convert a Python str index to UTF-16 code units before using it as offset.
+
+### `EntityBoundsInvalid` { #EntityBoundsInvalid }
+
+Error (tgforge.errors).
+
+```python
+class EntityBoundsInvalid(BadRequest)
+```
+
+`error_code` 400 with a description containing “entity_bounds_invalid”: Telegram sends “Bad Request: ENTITY_BOUNDS_INVALID” (the error catalogue).
+
+Hint: Telegram's servers rejected the bounds of the entities (ENTITY_BOUNDS_INVALID): an entity is empty or does not fit the text as sent; recompute offset and length in UTF-16 units after the final edit of the text.
+
+What to do: Telegram's servers rejected the bounds of the entities (ENTITY_BOUNDS_INVALID): an entity is empty or does not fit the text as sent; recompute offset and length in UTF-16 units after the final edit of the text.
+
+### `EntityMustContainTgEmojiOrTgTimeUrl` { #EntityMustContainTgEmojiOrTgTimeUrl }
+
+Error (tgforge.errors).
+
+```python
+class EntityMustContainTgEmojiOrTgTimeUrl(CantParseEntities)
+```
+
+`error_code` 400 with a description containing “can't parse entities: the entity must contain a tg://emoji or tg://time url”, the text of [`CantParseEntities`](#CantParseEntities) around “Bad Request: the entity must contain a tg://emoji or tg://time URL”, or that text alone (the error catalogue).
+
+Hint: An entity written as "!", \[text\] and then (url) must link to tg://emoji?id=... (a custom emoji) or tg://time?unix=... (a date): write any other link without the leading "!".
+
+What to do: An entity written as "!", \[text\] and then (url) must link to tg://emoji?id=... (a custom emoji) or tg://time?unix=... (a date): write any other link without the leading "!".
+
 ### `FailedToGetUrlContent` { #FailedToGetUrlContent }
 
 Error (tgforge.errors).
@@ -322,6 +602,160 @@ Hint: The bot was blocked, removed or never allowed here: stop sending to this c
 
 What to do: The bot was blocked, removed or never allowed here: stop sending to this chat until that changes.
 
+### `InputMessageContentMustBeNonEmpty` { #InputMessageContentMustBeNonEmpty }
+
+Error (tgforge.errors).
+
+```python
+class InputMessageContentMustBeNonEmpty(BadRequest)
+```
+
+`error_code` 400 with a description containing “input message content must be non-empty”: Telegram sends “Bad Request: input message content must be non-empty” (the error catalogue).
+
+Hint: An input_message_content is missing where one is required: give every inline query result or prepared message that needs it an InputTextMessageContent or another InputMessageContent.
+
+What to do: An input_message_content is missing where one is required: give every inline query result or prepared message that needs it an InputTextMessageContent or another InputMessageContent.
+
+### `InvalidCustomEmojiIdentifierSpecified` { #InvalidCustomEmojiIdentifierSpecified }
+
+Error (tgforge.errors).
+
+```python
+class InvalidCustomEmojiIdentifierSpecified(CantParseEntities)
+```
+
+`error_code` 400 with a description containing “can't parse entities: invalid custom emoji identifier specified”, the text of [`CantParseEntities`](#CantParseEntities) around “Bad Request: invalid custom emoji identifier specified”, or that text alone (the error catalogue).
+
+Hint: The custom emoji id is not a number Telegram knows: take custom_emoji_id from a received message entity or a sticker of a custom emoji set, as a string of digits.
+
+What to do: The custom emoji id is not a number Telegram knows: take custom_emoji_id from a received message entity or a sticker of a custom emoji set, as a string of digits.
+
+### `InvalidMediaTimestampSpecified` { #InvalidMediaTimestampSpecified }
+
+Error (tgforge.errors).
+
+```python
+class InvalidMediaTimestampSpecified(BadRequest)
+```
+
+`error_code` 400 with a description containing “invalid media timestamp specified”: Telegram sends “Bad Request: invalid media timestamp specified” (the error catalogue).
+
+Hint: A media timestamp entity (a link to a moment of the replied video or audio) has a negative time: send back the entities of a received message unchanged, and build new ones only of the MessageEntity types the Bot API documents.
+
+What to do: A media timestamp entity (a link to a moment of the replied video or audio) has a negative time: send back the entities of a received message unchanged, and build new ones only of the MessageEntity types the Bot API documents.
+
+### `InvalidMessageContentSelfDestructTimeSpecified` { #InvalidMessageContentSelfDestructTimeSpecified }
+
+Error (tgforge.errors).
+
+```python
+class InvalidMessageContentSelfDestructTimeSpecified(BadRequest)
+```
+
+`error_code` 400 with a description containing “invalid message content self-destruct time specified”: Telegram sends “Bad Request: invalid message content self-destruct time specified” (the error catalogue).
+
+Hint: The self-destruct timer of the media is outside what Telegram accepts (view once, or a few seconds up to a minute, in private chats): send the media without a timer.
+
+What to do: The self-destruct timer of the media is outside what Telegram accepts (view once, or a few seconds up to a minute, in private chats): send the media without a timer.
+
+### `InvalidMessageRepeatPeriodSpecified` { #InvalidMessageRepeatPeriodSpecified }
+
+Error (tgforge.errors).
+
+```python
+class InvalidMessageRepeatPeriodSpecified(BadRequest)
+```
+
+`error_code` 400 with a description containing “invalid message repeat period specified”: Telegram sends “Bad Request: invalid message repeat period specified” (the error catalogue).
+
+Hint: The repeat period of a scheduled message is not one Telegram offers; bots cannot schedule at all, so send each repetition from a periodic job of your own.
+
+What to do: The repeat period of a scheduled message is not one Telegram offers; bots cannot schedule at all, so send each repetition from a periodic job of your own.
+
+### `InvalidPriceForPaidMessageSpecified` { #InvalidPriceForPaidMessageSpecified }
+
+Error (tgforge.errors).
+
+```python
+class InvalidPriceForPaidMessageSpecified(BadRequest)
+```
+
+`error_code` 400 with a description containing “invalid price for paid message specified”: Telegram sends “Bad Request: invalid price for paid message specified” (the error catalogue).
+
+Hint: The number of Stars paid to send a message is negative or above Telegram's limit: bots pay for broadcasts only through allow_paid_broadcast, never with a price of their own.
+
+What to do: The number of Stars paid to send a message is negative or above Telegram's limit: bots pay for broadcasts only through allow_paid_broadcast, never with a price of their own.
+
+### `InvalidPriceForPaidMessagesSpecified` { #InvalidPriceForPaidMessagesSpecified }
+
+Error (tgforge.errors).
+
+```python
+class InvalidPriceForPaidMessagesSpecified(BadRequest)
+```
+
+`error_code` 400 with a description containing “invalid price for paid messages specified”: Telegram sends “Bad Request: invalid price for paid messages specified” (the error catalogue).
+
+Hint: The Stars paid for several messages sent at once (an album, many forwards) do not make a valid total for that count: send fewer messages per call.
+
+What to do: The Stars paid for several messages sent at once (an album, many forwards) do not make a valid total for that count: send fewer messages per call.
+
+### `InvalidSendDateSpecified` { #InvalidSendDateSpecified }
+
+Error (tgforge.errors).
+
+```python
+class InvalidSendDateSpecified(BadRequest)
+```
+
+`error_code` 400 with a description containing “invalid send date specified”: Telegram sends “Bad Request: invalid send date specified” (the error catalogue).
+
+Hint: The date of a delayed send is not a valid Unix time: pass whole seconds since the epoch; ordinary messages of a bot cannot be delayed, only a suggested post's send_date can be set.
+
+What to do: The date of a delayed send is not a valid Unix time: pass whole seconds since the epoch; ordinary messages of a bot cannot be delayed, only a suggested post's send_date can be set.
+
+### `InvalidTgEmojiOrTgTimeUrlSpecified` { #InvalidTgEmojiOrTgTimeUrlSpecified }
+
+Error (tgforge.errors).
+
+```python
+class InvalidTgEmojiOrTgTimeUrlSpecified(CantParseEntities)
+```
+
+`error_code` 400 with a description containing “can't parse entities: invalid tg://emoji or tg://time url specified”, the text of [`CantParseEntities`](#CantParseEntities) around “Bad Request: invalid tg://emoji or tg://time URL specified”, or that text alone (the error catalogue).
+
+Hint: A tg://emoji or tg://time link is malformed: write !\[👍\](tg://emoji?id=&lt;custom_emoji_id>) or !\[text\](tg://time?unix=&lt;unix time>&format=&lt;format>), with valid numbers.
+
+What to do: A tg://emoji or tg://time link is malformed: write !\[👍\](tg://emoji?id=&lt;custom_emoji_id>) or !\[text\](tg://time?unix=&lt;unix time>&format=&lt;format>), with valid numbers.
+
+### `IsReservedAndMustBeEscapedWithPreceding` { #IsReservedAndMustBeEscapedWithPreceding }
+
+Error (tgforge.errors).
+
+```python
+class IsReservedAndMustBeEscapedWithPreceding(CantParseEntities)
+```
+
+`error_code` 400 with a description containing “can't parse entities: …is reserved and must be escaped with the preceding '\\”, the text of [`CantParseEntities`](#CantParseEntities) around “Bad Request: character '…' is reserved and must be escaped with the preceding '\\'”, or that text alone (the error catalogue).
+
+Hint: In MarkdownV2 the characters \_\*\[\]()~`>#+-=|\{\}.! must be escaped with "\\" when they are plain text: escape them (a helper over the text), or use parse_mode="HTML".
+
+What to do: In MarkdownV2 the characters \_\*\[\]()~`>#+-=|\{\}.! must be escaped with "\\" when they are plain text: escape them (a helper over the text), or use parse_mode="HTML".
+
+### `LinkPreviewUrlMustBeEncodedInUtf8` { #LinkPreviewUrlMustBeEncodedInUtf8 }
+
+Error (tgforge.errors).
+
+```python
+class LinkPreviewUrlMustBeEncodedInUtf8(BadRequest)
+```
+
+`error_code` 400 with a description containing “link preview url must be encoded in utf-8”: Telegram sends “Bad Request: link preview URL must be encoded in UTF-8” (the error catalogue).
+
+Hint: link_preview_options.url is not valid UTF-8: pass it as a properly decoded str, or leave url out to preview the first link found in the text.
+
+What to do: link_preview_options.url is not valid UTF-8: pass it as a properly decoded str, or leave url out to preview the first link found in the text.
+
 ### `MessageCantBeDeleted` { #MessageCantBeDeleted }
 
 Error (tgforge.errors).
@@ -363,6 +797,34 @@ class MessageCantBeForwarded(BadRequest)
 Hint: The message has protected content or is a service message, so it cannot be forwarded or copied: send its content as a new message instead.
 
 What to do: The message has protected content or is a service message, so it cannot be forwarded or copied: send its content as a new message instead.
+
+### `MessageEntityPreCodeLanguageMustBeEncodedInUtf8` { #MessageEntityPreCodeLanguageMustBeEncodedInUtf8 }
+
+Error (tgforge.errors).
+
+```python
+class MessageEntityPreCodeLanguageMustBeEncodedInUtf8(BadRequest)
+```
+
+`error_code` 400 with a description containing “messageentityprecode.language must be encoded in utf-8”: Telegram sends “Bad Request: messageEntityPreCode.language must be encoded in UTF-8” (the error catalogue).
+
+Hint: The language of a "pre" entity is not valid UTF-8 (a lone surrogate, or bytes decoded with errors="surrogateescape"): pass a clean str such as "python".
+
+What to do: The language of a "pre" entity is not valid UTF-8 (a lone surrogate, or bytes decoded with errors="surrogateescape"): pass a clean str such as "python".
+
+### `MessageEntityTextUrlUrlMustBeEncodedInUtf8` { #MessageEntityTextUrlUrlMustBeEncodedInUtf8 }
+
+Error (tgforge.errors).
+
+```python
+class MessageEntityTextUrlUrlMustBeEncodedInUtf8(BadRequest)
+```
+
+`error_code` 400 with a description containing “messageentitytexturl.url must be encoded in utf-8”: Telegram sends “Bad Request: messageEntityTextUrl.url must be encoded in UTF-8” (the error catalogue).
+
+Hint: The url of a "text_link" entity is not valid UTF-8: decode it properly before sending, and percent-encode the characters a URL should not carry raw.
+
+What to do: The url of a "text_link" entity is not valid UTF-8: decode it properly before sending, and percent-encode the characters a URL should not carry raw.
 
 ### `MessageIdInvalid` { #MessageIdInvalid }
 
@@ -462,6 +924,48 @@ Hint: The message was deleted or the chat_id / message_id pair is wrong: send a 
 
 What to do: The message was deleted or the chat_id / message_id pair is wrong: send a new message instead of editing.
 
+### `MessageTooLong` { #MessageTooLong }
+
+Error (tgforge.errors).
+
+```python
+class MessageTooLong(BadRequest)
+```
+
+`error_code` 400 with a description containing “message_too_long”: Telegram sends “Bad Request: MESSAGE_TOO_LONG” (the error catalogue).
+
+Hint: Telegram's servers found the text too long (MESSAGE_TOO_LONG) in a request not checked before sending, such as an album's caption: shorten it, or send the rest as a separate message.
+
+What to do: Telegram's servers found the text too long (MESSAGE_TOO_LONG) in a request not checked before sending, such as an album's caption: shorten it, or send the rest as a separate message.
+
+### `MessageWasNotSent` { #MessageWasNotSent }
+
+Error (tgforge.errors).
+
+```python
+class MessageWasNotSent(BadRequest)
+```
+
+`error_code` 400 with a description containing “message was not sent”: Telegram sends “Bad Request: message was not sent” (the error catalogue).
+
+Hint: Telegram answered the send without the new message, so it did not go out: retry once; if it repeats, the content is filtered in that chat (its rules, slow mode, the bot's rights).
+
+What to do: Telegram answered the send without the new message, so it did not go out: retry once; if it repeats, the content is filtered in that chat (its rules, slow mode, the bot's rights).
+
+### `MessagesCanBeScheduledTillOnlineOnlyInPrivateChats` { #MessagesCanBeScheduledTillOnlineOnlyInPrivateChats }
+
+Error (tgforge.errors).
+
+```python
+class MessagesCanBeScheduledTillOnlineOnlyInPrivateChats(BadRequest)
+```
+
+`error_code` 400 with a description containing “messages can be scheduled till online only in private chats”: Telegram sends “Bad Request: messages can be scheduled till online only in private chats” (the error catalogue).
+
+Hint: "Send when online" waits for one user, so it exists in private chats only: send to groups and channels immediately.
+
+What to do: "Send when online" waits for one user, so it exists in private chats only: send to groups and channels immediately.
+
 ### `MethodForSupergroupsOnly` { #MethodForSupergroupsOnly }
 
 Error (tgforge.errors).
@@ -546,6 +1050,20 @@ Hint: Check the method name and the token; a local Bot API server needs the righ
 
 What to do: Check the method name and the token; a local Bot API server needs the right base_url.
 
+### `ParseModeMustBeNonEmpty` { #ParseModeMustBeNonEmpty }
+
+Error (tgforge.errors).
+
+```python
+class ParseModeMustBeNonEmpty(BadRequest)
+```
+
+`error_code` 400 with a description containing “parse mode must be non-empty”: Telegram sends “Bad Request: parse mode must be non-empty” (the error catalogue).
+
+Hint: The text reached Telegram's parser without a parse mode: pass parse_mode="HTML", "MarkdownV2" or "Markdown", or leave it out and give the formatting as entities instead.
+
+What to do: The text reached Telegram's parser without a parse mode: pass parse_mode="HTML", "MarkdownV2" or "Markdown", or leave it out and give the formatting as entities instead.
+
 ### `PeerIdInvalid` { #PeerIdInvalid }
 
 Error (tgforge.errors).
@@ -574,6 +1092,90 @@ Hint: The callback or inline query was answered too late or more than once: answ
 
 What to do: The callback or inline query was answered too late or more than once: answer it right away, before any slow work, and only once.
 
+### `QuoteTextInvalid` { #QuoteTextInvalid }
+
+Error (tgforge.errors).
+
+```python
+class QuoteTextInvalid(BadRequest)
+```
+
+`error_code` 400 with a description containing “quote_text_invalid”: Telegram sends “Bad Request: QUOTE_TEXT_INVALID” (the error catalogue).
+
+Hint: reply_parameters.quote is not part of the message replied to: copy it exactly from that message's text (as shown, after entity parsing), with quote_position as its UTF-16 offset.
+
+What to do: reply_parameters.quote is not part of the message replied to: copy it exactly from that message's text (as shown, after entity parsing), with quote_position as its UTF-16 offset.
+
+### `ReceiveEntityWithIncorrectLength` { #ReceiveEntityWithIncorrectLength }
+
+Error (tgforge.errors).
+
+```python
+class ReceiveEntityWithIncorrectLength(BadRequest)
+```
+
+`error_code` 400 with a description containing “receive an entity with incorrect length”: Telegram sends “Bad Request: receive an entity with incorrect length …” (the error catalogue).
+
+Hint: An entity of entities= has a length of 0 or less: give every entity a positive length in UTF-16 code units, or leave it out.
+
+What to do: An entity of entities= has a length of 0 or less: give every entity a positive length in UTF-16 code units, or leave it out.
+
+### `ReceiveEntityWithIncorrectOffset` { #ReceiveEntityWithIncorrectOffset }
+
+Error (tgforge.errors).
+
+```python
+class ReceiveEntityWithIncorrectOffset(BadRequest)
+```
+
+`error_code` 400 with a description containing “receive an entity with incorrect offset”: Telegram sends “Bad Request: receive an entity with incorrect offset …” (the error catalogue).
+
+Hint: An entity of entities= has a negative offset: offsets count UTF-16 code units from the start of the text, the first character being 0.
+
+What to do: An entity of entities= has a negative offset: offsets count UTF-16 code units from the start of the text, the first character being 0.
+
+### `RepeatedScheduledMessagesArentSupported` { #RepeatedScheduledMessagesArentSupported }
+
+Error (tgforge.errors).
+
+```python
+class RepeatedScheduledMessagesArentSupported(BadRequest)
+```
+
+`error_code` 400 with a description containing “repeated scheduled messages aren't supported”: Telegram sends “Bad Request: repeated scheduled messages aren't supported” (the error catalogue).
+
+Hint: Repeating scheduled messages are not supported for this chat or sender: send every occurrence yourself from a periodic job.
+
+What to do: Repeating scheduled messages are not supported for this chat or sender: send every occurrence yourself from a periodic job.
+
+### `ReplyMarkupInvalid` { #ReplyMarkupInvalid }
+
+Error (tgforge.errors).
+
+```python
+class ReplyMarkupInvalid(BadRequest)
+```
+
+`error_code` 400 with a description containing “reply_markup_invalid”: Telegram sends “Bad Request: REPLY_MARKUP_INVALID” (the error catalogue).
+
+Hint: Telegram's servers rejected reply_markup (REPLY_MARKUP_INVALID): an empty keyboard or row, or a button this chat or method cannot have (request_contact in a group, a reply keyboard on an inline message); check every button.
+
+What to do: Telegram's servers rejected reply_markup (REPLY_MARKUP_INVALID): an empty keyboard or row, or a button this chat or method cannot have (request_contact in a group, a reply keyboard on an inline message); check every button.
+
+### `ReplyMarkupIsTooLong` { #ReplyMarkupIsTooLong }
+
+Error (tgforge.errors).
+
+```python
+class ReplyMarkupIsTooLong(BadRequest)
+```
+
+`error_code` 400 with a description containing “reply markup is too long”: Telegram sends “Bad Request: reply markup is too long” (the error catalogue).
+
+Hint: The keyboard exceeds the size Telegram accepts for reply_markup: use fewer buttons and shorter texts and callback_data, or show it in pages with pagination().
+
+What to do: The keyboard exceeds the size Telegram accepts for reply_markup: use fewer buttons and shorter texts and callback_data, or show it in pages with pagination().
+
 ### `ReplyMessageNotFound` { #ReplyMessageNotFound }
 
 Error (tgforge.errors).
@@ -588,6 +1190,62 @@ Hint: The message to reply to was deleted or is in another chat: check reply_par
 
 What to do: The message to reply to was deleted or is in another chat: check reply_parameters, or set allow_sending_without_reply=True to send anyway.
 
+### `ReplyToMonoforumPeerInvalid` { #ReplyToMonoforumPeerInvalid }
+
+Error (tgforge.errors).
+
+```python
+class ReplyToMonoforumPeerInvalid(BadRequest)
+```
+
+`error_code` 400 with a description containing “reply_to_monoforum_peer_invalid”: Telegram sends “Bad Request: REPLY_TO_MONOFORUM_PEER_INVALID” (the error catalogue).
+
+Hint: The replied message belongs to another topic of the channel's direct messages chat: reply only to messages of the same direct_messages_topic_id, or leave reply_parameters out.
+
+What to do: The replied message belongs to another topic of the channel's direct messages chat: reply only to messages of the same direct_messages_topic_id, or leave reply_parameters out.
+
+### `ScheduleTooMuch` { #ScheduleTooMuch }
+
+Error (tgforge.errors).
+
+```python
+class ScheduleTooMuch(BadRequest)
+```
+
+`error_code` 400 with a description containing “schedule_too_much”: Telegram sends “Bad Request: SCHEDULE_TOO_MUCH” (the error catalogue).
+
+Hint: The chat already holds as many scheduled messages as Telegram allows (SCHEDULE_TOO_MUCH): let some go out or delete them before scheduling more.
+
+What to do: The chat already holds as many scheduled messages as Telegram allows (SCHEDULE_TOO_MUCH): let some go out or delete them before scheduling more.
+
+### `SendAsPeerInvalid` { #SendAsPeerInvalid }
+
+Error (tgforge.errors).
+
+```python
+class SendAsPeerInvalid(BadRequest)
+```
+
+`error_code` 400 with a description containing “send_as_peer_invalid”: Telegram sends “Bad Request: SEND_AS_PEER_INVALID” (the error catalogue).
+
+Hint: The identity the message is sent as (SEND_AS_PEER_INVALID) may not post in this chat: a bot posts as itself, or as the channel in a channel, so drop any other sender.
+
+What to do: The identity the message is sent as (SEND_AS_PEER_INVALID) may not post in this chat: a bot posts as itself, or as the channel in a channel, so drop any other sender.
+
+### `SendDateIsTooFarInFuture` { #SendDateIsTooFarInFuture }
+
+Error (tgforge.errors).
+
+```python
+class SendDateIsTooFarInFuture(BadRequest)
+```
+
+`error_code` 400 with a description containing “send date is too far in the future”: Telegram sends “Bad Request: send date is too far in the future” (the error catalogue).
+
+Hint: The send date lies further ahead than Telegram keeps scheduled messages: choose a nearer date, or hold the message in your own queue until closer to the time.
+
+What to do: The send date lies further ahead than Telegram keeps scheduled messages: choose a nearer date, or hold the message in your own queue until closer to the time.
+
 ### `ServerError` { #ServerError }
 
 Error (tgforge.errors).
@@ -601,6 +1259,20 @@ class ServerError(TelegramError)
 Hint: Retry later with a backoff; the request itself may be fine.
 
 What to do: Retry later with a backoff; the request itself may be fine.
+
+### `TagSpanMustHaveClassTgSpoilerAtByteOffset` { #TagSpanMustHaveClassTgSpoilerAtByteOffset }
+
+Error (tgforge.errors).
+
+```python
+class TagSpanMustHaveClassTgSpoilerAtByteOffset(CantParseEntities)
+```
+
+`error_code` 400 with a description containing “can't parse entities: tag "span" must have class "tg-spoiler" at byte offset”, the text of [`CantParseEntities`](#CantParseEntities) around “Bad Request: tag "span" must have class "tg-spoiler" at byte offset …”, or that text alone (the error catalogue).
+
+Hint: HTML &lt;span> is accepted only as a spoiler: write &lt;span class="tg-spoiler">...&lt;/span> or &lt;tg-spoiler>...&lt;/tg-spoiler>, and escape any other "&lt;".
+
+What to do: HTML &lt;span> is accepted only as a spoiler: write &lt;span class="tg-spoiler">...&lt;/span> or &lt;tg-spoiler>...&lt;/tg-spoiler>, and escape any other "&lt;".
 
 ### `TelegramError` { #TelegramError }
 
@@ -630,6 +1302,48 @@ Hint: Another process is polling with the same token: run exactly one instance o
 
 What to do: Another process is polling with the same token: run exactly one instance of the bot, or revoke the token in @BotFather if you do not know where the other one runs.
 
+### `TextContainsInvalidUnicodeCharactersAfterDecoding` { #TextContainsInvalidUnicodeCharactersAfterDecoding }
+
+Error (tgforge.errors).
+
+```python
+class TextContainsInvalidUnicodeCharactersAfterDecoding(CantParseEntities)
+```
+
+`error_code` 400 with a description containing “can't parse entities: text contains invalid unicode characters after decoding html entities, check for unmatched surrogate code units”, the text of [`CantParseEntities`](#CantParseEntities) around “Bad Request: text contains invalid Unicode characters after decoding HTML entities, check for unmatched surrogate code units”, or that text alone (the error catalogue).
+
+Hint: An HTML entity such as &amp;#xD83D; decodes to half a surrogate pair: write the character itself, or one numeric entity for its full code point (&amp;#x1F600;).
+
+What to do: An HTML entity such as &amp;#xD83D; decodes to half a surrogate pair: write the character itself, or one numeric entity for its full code point (&amp;#x1F600;).
+
+### `TextMustBeEncodedInUtf8` { #TextMustBeEncodedInUtf8 }
+
+Error (tgforge.errors).
+
+```python
+class TextMustBeEncodedInUtf8(BadRequest)
+```
+
+`error_code` 400 with a description containing “text must be encoded in utf-8”: Telegram sends “Bad Request: text must be encoded in UTF-8” (the error catalogue).
+
+Hint: The text given with parse_mode is not valid UTF-8, typically a lone surrogate left by cutting an emoji in half: never slice a str by UTF-16 offsets without converting them first.
+
+What to do: The text given with parse_mode is not valid UTF-8, typically a lone surrogate left by cutting an emoji in half: never slice a str by UTF-16 offsets without converting them first.
+
+### `TextMustBeNonEmpty` { #TextMustBeNonEmpty }
+
+Error (tgforge.errors).
+
+```python
+class TextMustBeNonEmpty(BadRequest)
+```
+
+`error_code` 400 with a description containing “text must be non-empty”: Telegram sends “Bad Request: text must be non-empty” (the error catalogue).
+
+Hint: Nothing visible is left of the text once Telegram strips the whitespace and invisible characters around it: put at least one visible character into it, or leave the optional text out.
+
+What to do: Nothing visible is left of the text once Telegram strips the whitespace and invisible characters around it: put at least one visible character into it, or leave the optional text out.
+
 ### `TooManyRequests` { #TooManyRequests }
 
 Error (tgforge.errors).
@@ -644,6 +1358,20 @@ Hint: Wait retry_after seconds before repeating the request and send less often 
 
 What to do: Wait retry_after seconds before repeating the request and send less often to this chat.
 
+### `UnallowedMessageContentSpecified` { #UnallowedMessageContentSpecified }
+
+Error (tgforge.errors).
+
+```python
+class UnallowedMessageContentSpecified(BadRequest)
+```
+
+`error_code` 400 with a description containing “unallowed message content specified”: Telegram sends “Bad Request: unallowed message content specified” (the error catalogue).
+
+Hint: This kind of content is not allowed where it is going (an inline or business message, an album, paid media, an edit that changes the kind of message): send it with the method made for that content.
+
+What to do: This kind of content is not allowed where it is going (an inline or business message, an album, paid media, an edit that changes the kind of message): send it with the method made for that content.
+
 ### `Unauthorized` { #Unauthorized }
 
 Error (tgforge.errors).
@@ -657,6 +1385,104 @@ class Unauthorized(TelegramError)
 Hint: The token is wrong or was revoked: copy the current token from @BotFather.
 
 What to do: The token is wrong or was revoked: copy the current token from @BotFather.
+
+### `UnclosedEndTagAtByteOffset` { #UnclosedEndTagAtByteOffset }
+
+Error (tgforge.errors).
+
+```python
+class UnclosedEndTagAtByteOffset(CantParseEntities)
+```
+
+`error_code` 400 with a description containing “can't parse entities: unclosed end tag at byte offset”, the text of [`CantParseEntities`](#CantParseEntities) around “Bad Request: unclosed end tag at byte offset …”, or that text alone (the error catalogue).
+
+Hint: A closing HTML tag is cut off before its ">": finish it (&lt;/b>), or escape "&lt;" as &amp;lt; where it is plain text.
+
+What to do: A closing HTML tag is cut off before its ">": finish it (&lt;/b>), or escape "&lt;" as &amp;lt; where it is plain text.
+
+### `UnclosedStartTag` { #UnclosedStartTag }
+
+Error (tgforge.errors).
+
+```python
+class UnclosedStartTag(CantParseEntities)
+```
+
+`error_code` 400 with a description containing “can't parse entities: unclosed start tag”, the text of [`CantParseEntities`](#CantParseEntities) around “Bad Request: unclosed start tag "…" at byte offset …”, or that text alone (the error catalogue).
+
+Hint: An HTML start tag with attributes is cut off before its ">" (a missing quote or bracket): finish it, e.g. &lt;a href="<https://example.com>">.
+
+What to do: An HTML start tag with attributes is cut off before its ">" (a missing quote or bracket): finish it, e.g. &lt;a href="<https://example.com>">.
+
+### `UnclosedStartTagAtByteOffset` { #UnclosedStartTagAtByteOffset }
+
+Error (tgforge.errors).
+
+```python
+class UnclosedStartTagAtByteOffset(CantParseEntities)
+```
+
+`error_code` 400 with a description containing “can't parse entities: unclosed start tag at byte offset”, the text of [`CantParseEntities`](#CantParseEntities) around “Bad Request: unclosed start tag at byte offset …”, or that text alone (the error catalogue).
+
+Hint: An opening HTML tag is cut off before its ">": finish it, or escape "&lt;" as &amp;lt; (and ">" as &amp;gt;) where the text means them literally.
+
+What to do: An opening HTML tag is cut off before its ">": finish it, or escape "&lt;" as &amp;lt; (and ">" as &amp;gt;) where the text means them literally.
+
+### `UnexpectedEndOfNameTokenAtByteOffset` { #UnexpectedEndOfNameTokenAtByteOffset }
+
+Error (tgforge.errors).
+
+```python
+class UnexpectedEndOfNameTokenAtByteOffset(CantParseEntities)
+```
+
+`error_code` 400 with a description containing “can't parse entities: unexpected end of name token at byte offset”, the text of [`CantParseEntities`](#CantParseEntities) around “Bad Request: unexpected end of name token at byte offset …”, or that text alone (the error catalogue).
+
+Hint: An HTML attribute name or value is cut off at the end of the text: complete the tag and quote its attribute values.
+
+What to do: An HTML attribute name or value is cut off at the end of the text: complete the tag and quote its attribute values.
+
+### `UnexpectedEndTagAtByteOffset` { #UnexpectedEndTagAtByteOffset }
+
+Error (tgforge.errors).
+
+```python
+class UnexpectedEndTagAtByteOffset(CantParseEntities)
+```
+
+`error_code` 400 with a description containing “can't parse entities: unexpected end tag at byte offset”, the text of [`CantParseEntities`](#CantParseEntities) around “Bad Request: unexpected end tag at byte offset …”, or that text alone (the error catalogue).
+
+Hint: A closing HTML tag has no matching opening tag: remove it, or add the opening tag before it.
+
+What to do: A closing HTML tag has no matching opening tag: remove it, or add the opening tag before it.
+
+### `UnmatchedEndTagAtByteOffset` { #UnmatchedEndTagAtByteOffset }
+
+Error (tgforge.errors).
+
+```python
+class UnmatchedEndTagAtByteOffset(CantParseEntities)
+```
+
+`error_code` 400 with a description containing “can't parse entities: unmatched end tag at byte offset”, the text of [`CantParseEntities`](#CantParseEntities) around “Bad Request: unmatched end tag at byte offset …, expected "&lt;/…>", found "&lt;/…>"”, or that text alone (the error catalogue).
+
+Hint: HTML tags are closed in the wrong order: close the most recently opened tag first (&lt;b>&lt;i>x&lt;/i>&lt;/b>, not &lt;b>&lt;i>x&lt;/b>&lt;/i>).
+
+What to do: HTML tags are closed in the wrong order: close the most recently opened tag first (&lt;b>&lt;i>x&lt;/i>&lt;/b>, not &lt;b>&lt;i>x&lt;/b>&lt;/i>).
+
+### `UnsupportedStartTag` { #UnsupportedStartTag }
+
+Error (tgforge.errors).
+
+```python
+class UnsupportedStartTag(CantParseEntities)
+```
+
+`error_code` 400 with a description containing “can't parse entities: unsupported start tag”, the text of [`CantParseEntities`](#CantParseEntities) around “Bad Request: unsupported start tag "…" at byte offset …”, or that text alone (the error catalogue).
+
+Hint: The HTML tag is not one Telegram supports: use only b, strong, i, em, u, ins, s, strike, del, span class="tg-spoiler", tg-spoiler, a, tg-emoji, tg-time, code, pre and blockquote, and escape other "&lt;" as &amp;lt;.
+
+What to do: The HTML tag is not one Telegram supports: use only b, strong, i, em, u, ins, s, strike, del, span class="tg-spoiler", tg-spoiler, a, tg-emoji, tg-time, code, pre and blockquote, and escape other "&lt;" as &amp;lt;.
 
 ### `UserDeactivated` { #UserDeactivated }
 
@@ -736,7 +1562,7 @@ Function (tgforge.errors).
 error_class(error_code: int, description: str) -> type[TelegramError]
 ```
 
-The class for an error answer: the first row of `NAMED_ERRORS` with this `error_code` whose pattern the description contains (case-insensitive), else the class for the code ([`ServerError`](#ServerError) for 500–599), else [`TelegramError`](#TelegramError).
+The class for an error answer: the first row of `NAMED_ERRORS` with this `error_code` whose pattern the description contains (case-insensitive; a `…` in a pattern stands for any text), else the class for the code ([`ServerError`](#ServerError) for 500–599), else [`TelegramError`](#TelegramError).
 
 ### `error_for` { #error_for }
 

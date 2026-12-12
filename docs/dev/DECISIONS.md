@@ -7690,6 +7690,7 @@ pair's different bodies).
 ## DEC-185. Named errors from the catalogue: names by fixed rules over every entry, a hint each, the hand names kept — `active`
 
 → Every entry without a hint is listed in `spec/error_hints_pending.txt`, any other fails generation: DEC-186.
+→ An error whose text wraps another's ("Can't parse entities: …") and the classes nested under it: DEC-187.
 
 Stage 11 item "Error catalogue: named classes". Extends DEC-020 / DEC-127 (the hierarchy, the lookup and the 46
 hand-named classes unchanged) and DEC-157 (the catalogue it reads).
@@ -7822,3 +7823,48 @@ CI on the branch would be green and the maintainer could not reproduce it); a "f
 (the extractor's output would depend on its history, not on the sources); the pending list in `overrides.yaml` (944
 lines among the hand-written overrides, read by every override check); a token for the API (DEC-156: six calls on a
 moving day, one otherwise).
+
+## DEC-187. Nested errors: a class whose text wraps another error's text, and the entries nested under it — `active`
+
+Stage 11 item "Error hints, batch 1a". Extends DEC-185 (the classes from the catalogue) and DEC-020 (the lookup order).
+
+**The case.** td's HTML and Markdown parsers (`parse_html`, `parse_markdown_v2` in MessageEntity.cpp) fail with their
+own 400 texts ("Unclosed start tag at byte offset …"), but `parseTextEntities` (SynchronousRequests.cpp:203) sends them
+as "Can't parse entities: <text>", and that is what a bot gets. The catalogue lists the inner texts as entries of their
+own (the extractor does not follow the wrapping). Matched as they are, a pattern longer than "can't parse entities" took
+the full description from the hand-named `CantParseEntities`: `except CantParseEntities` would stop catching it, which
+DEC-185 forbids, and the generator's check (on the catalogue's bare texts) did not see it.
+
+**Wrappers.** A named class (by hand or from a hint) whose catalogue entry's texts all end with `"<pattern>: …"`, its
+pattern one of its rows, is a wrapper; the generator finds them in the catalogue (`ErrorPlan.wrappers`). At 10.5 one,
+`CantParseEntities`; the 37 other entries of that form ("can't parse InputMedia: …", …) become wrappers when they get a
+hint. In `NAMED_ERRORS` a wrapper's row and the rows nested under it come first among the rows of their code (longer
+first among them), before the longest-first rest: a text a wrapper wraps is never taken by a class not nested under it,
+whatever its length. The generator checks it: every catalogue text of the code, wrapped in each wrapper's text, raises
+the wrapper, a class nested under it, or another wrapper (a wrapper's own text inside another one: the longer pattern).
+
+**Nested entries.** A hint for an entry gives `parent: <wrapper>` (`ErrorDef.parent`, with `entry` only): its class
+subclasses the wrapper (`UnclosedStartTag(CantParseEntities)`), so `except CantParseEntities` still catches it and the
+message ends with its own hint. Its rows: `"<wrapper pattern>: <entry pattern>"`, with `…` after `": "` when the entry's
+texts do not start with its pattern (`"can't parse entities: …is reserved and must be escaped with the preceding '\"`),
+in the wrapper's group; and its pattern alone, among the rest (InvalidCustomEmojiIdentifierSpecified is also sent
+unwrapped, from entities and Client.cpp). A parent that is not a wrapper of the entry's code fails generation. A `…` in
+a pattern stands for any text, its parts in order (`error_class` and the generator's lookup, `pattern_matches`); no
+pattern had one before. Batch 1a nests 18 entries, every parser text of the messages area.
+
+**What the generator cannot tell.** Whether an entry reaches a bot only wrapped is a fact of the call paths, which the
+committed catalogue does not hold (the extractor would have to record it, from the sources, which `python -m codegen`
+does not read). A hinted entry not declared nested still cannot take a wrapped text (the order above), so the failure
+mode left is a hint that is never shown, not a class that shrinks; declaring `parent:` is part of writing the hint, from
+the source context of the entry, as for this batch.
+
+**The docs table.** The parser hints quote HTML and Markdown ("<b>", "*", "&lt;"), which the errors block of the docs
+(`codegen/docs.py`) wrote as Markdown: a tag would have been HTML on the site. Its patterns and hints are now plain
+text made safe (`_plain`: `\`, `` ` ``, `*` and `](` escaped, `&`, `<`, `>` as entities, `|` as before); one older
+hint changed on the site with it, `send_<media>` of `MessageIsTooLong`, which was swallowed as a tag. Hints avoid
+`[text](url)` all the same: the raw `llms/` files keep the docstrings unescaped, where it would read as a link.
+
+**Rejected.** Hinting the parser texts as plain classes (narrows `CantParseEntities`); leaving them covered by
+`CantParseEntities` with no class (the maintainer wants a hint for every error); a separate `WRAPPERS` table in
+`errors.py` and a two-step lookup (the one ordered table and the substring test kept, with `…` as the one addition);
+nested rows without the unwrapped one (the texts sent bare too, as the custom emoji one, would lose their class).

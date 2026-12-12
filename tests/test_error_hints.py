@@ -10,6 +10,7 @@ from collections.abc import Callable
 from typing import Any
 
 import pytest
+from codegen.docs import _plain  # pyright: ignore[reportPrivateUsage]
 from codegen.errors_catalogue import match_named, read_catalogue
 from codegen.overrides import load as load_overrides
 from conftest import ROOT, TOKEN
@@ -139,7 +140,7 @@ CATALOGUE = read_catalogue((ROOT / "spec" / "bot_api_errors.json").read_bytes())
 HAND_ROWS = [
     (error.name, error.error_code, p)
     for error in OVERRIDES.errors
-    if error.name
+    if not error.entry
     for p in (error.description, *error.also_descriptions)
 ]
 COVERED = {entry: name for name, found in match_named(CATALOGUE, HAND_ROWS).items() for entry in found}
@@ -153,7 +154,7 @@ def test_the_46_hand_named_errors_are_unchanged() -> None:
         cls = getattr(e, name)
         assert cls.__name__ == name
         assert cls.__bases__[0].__name__ == base
-    hand = {error.name: error for error in OVERRIDES.errors if error.name}
+    hand = {error.name: error for error in OVERRIDES.errors if not error.entry}
     assert set(hand) == set(HAND_NAMED) - {
         "TelegramError",
         "BadRequest",
@@ -192,6 +193,158 @@ def test_error_for_on_every_source_text(entry: Any, text: str) -> None:
     if named_from_catalogue:  # an entry with a class of its own raises it for every text
         assert type(error) is named_from_catalogue[0]
     assert str(error).endswith(type(error).hint)
+
+
+# The hinted catalogue entries, batch by batch (DEC-185): the class names are public API, kept forever.
+HINT_BATCHES = {
+    "1a": [  # messages: sending and formatting (entities, parse modes, link previews, send options, reply parameters)
+        "BotsCantSendScheduledMessages",
+        "CantForceVideoProcessing",
+        "CantScheduleMessagesInChannelDirectMessagesChats",
+        "CantSchedulePaidMessages",
+        "CantScheduledTillOnlineMessagesInChatWithSelf",
+        "CantSendMessageWithoutContent",
+        "CantSendScheduledLiveLocationMessages",
+        "CantSendScheduledSelfDestructingMessages",
+        "CantUseMessageEffectsInChat",
+        "CantUseMessageEffectsInMethod",
+        "EntityBeginningAtUtf16Offset",
+        "EntityBeginsAfterEndOfTextAtUtf16Offset",
+        "EntityBeginsInMiddleOfUtf16SymbolAtByteOffset",
+        "EntityBoundsInvalid",
+        "InputMessageContentMustBeNonEmpty",
+        "InvalidMediaTimestampSpecified",
+        "InvalidMessageContentSelfDestructTimeSpecified",
+        "InvalidMessageRepeatPeriodSpecified",
+        "InvalidPriceForPaidMessageSpecified",
+        "InvalidPriceForPaidMessagesSpecified",
+        "InvalidSendDateSpecified",
+        "LinkPreviewUrlMustBeEncodedInUtf8",
+        "MessageEntityPreCodeLanguageMustBeEncodedInUtf8",
+        "MessageEntityTextUrlUrlMustBeEncodedInUtf8",
+        "MessageTooLong",
+        "MessageWasNotSent",
+        "MessagesCanBeScheduledTillOnlineOnlyInPrivateChats",
+        "ParseModeMustBeNonEmpty",
+        "QuoteTextInvalid",
+        "ReceiveEntityWithIncorrectLength",
+        "ReceiveEntityWithIncorrectOffset",
+        "RepeatedScheduledMessagesArentSupported",
+        "ReplyMarkupInvalid",
+        "ReplyMarkupIsTooLong",
+        "ReplyToMonoforumPeerInvalid",
+        "ScheduleTooMuch",
+        "SendAsPeerInvalid",
+        "SendDateIsTooFarInFuture",
+        "TextMustBeEncodedInUtf8",
+        "TextMustBeNonEmpty",
+        "UnallowedMessageContentSpecified",
+        # the parse-mode errors, nested under CantParseEntities (DEC-187)
+        "CantFindEndOf",
+        "CantFindEndOfEntityStartingAtByteOffset",
+        "CantFindEndOfUrlAtByteOffset",
+        "CantFindEndTagCorrespondingToStartTag",
+        "EmptyAttributeNameInTag",
+        "EntityMustContainTgEmojiOrTgTimeUrl",
+        "InvalidCustomEmojiIdentifierSpecified",
+        "InvalidTgEmojiOrTgTimeUrlSpecified",
+        "IsReservedAndMustBeEscapedWithPreceding",
+        "TagSpanMustHaveClassTgSpoilerAtByteOffset",
+        "TextContainsInvalidUnicodeCharactersAfterDecoding",
+        "UnclosedEndTagAtByteOffset",
+        "UnclosedStartTag",
+        "UnclosedStartTagAtByteOffset",
+        "UnexpectedEndOfNameTokenAtByteOffset",
+        "UnexpectedEndTagAtByteOffset",
+        "UnmatchedEndTagAtByteOffset",
+        "UnsupportedStartTag",
+    ],
+}
+CATALOGUE_HINTS = {error.name: error for error in OVERRIDES.errors if error.entry}
+ENTRIES = {(entry.error_code, entry.pattern): entry for entry in CATALOGUE}
+BATCH_ROWS = [(batch, name) for batch, names in HINT_BATCHES.items() for name in names]
+# Generic advice that tells the developer nothing about this error: a hint never consists of it.
+STOCK_PHRASES = (
+    "check the parameters",
+    "check your request",
+    "see the documentation",
+    "read the docs",
+    "try again later",
+    "something went wrong",
+    "an error occurred",
+    "invalid request",
+    "bad request",
+    "unknown error",
+)
+
+
+def test_every_catalogue_hint_is_in_a_batch() -> None:
+    assert sorted(CATALOGUE_HINTS) == sorted(name for _, name in BATCH_ROWS)
+    assert len(HINT_BATCHES["1a"]) == len(set(HINT_BATCHES["1a"])) == 59
+
+
+@pytest.mark.parametrize(("batch", "name"), BATCH_ROWS, ids=[f"{batch}-{name}" for batch, name in BATCH_ROWS])
+def test_a_hinted_entry_raises_its_class_on_every_source_text(batch: str, name: str) -> None:
+    hint = CATALOGUE_HINTS[name]
+    entry = ENTRIES[(hint.error_code, hint.entry)]
+    if batch.startswith("1"):
+        assert entry.area == "messages"
+    cls = getattr(e, name)
+    assert cls.hint == hint.hint
+    assert cls.__bases__ == (getattr(e, hint.parent) if hint.parent else e.ERROR_CLASSES[hint.error_code],)
+    assert (hint.error_code, hint.entry, cls) in e.NAMED_ERRORS
+    for text in entry.texts:
+        error = e.error_for(entry.error_code, text)
+        assert type(error) is cls
+        assert str(error) == f"{text} (error_code {entry.error_code}). {hint.hint}"
+
+
+NESTED = [name for _, name in BATCH_ROWS if CATALOGUE_HINTS[name].parent]
+
+
+@pytest.mark.parametrize("name", NESTED)
+def test_a_parse_mode_error_is_raised_inside_cant_parse_entities(name: str) -> None:
+    """td's parser texts reach a bot as "Can't parse entities: <text>" (SynchronousRequests.cpp:203, DEC-187)."""
+    hint = CATALOGUE_HINTS[name]
+    assert hint.parent == "CantParseEntities"
+    cls = getattr(e, name)
+    for text in ENTRIES[(hint.error_code, hint.entry)].texts:
+        inner = text.removeprefix("Bad Request: ")
+        description = f"Bad Request: can't parse entities: {inner[0].upper()}{inner[1:]}"
+        error = e.error_for(400, description)
+        assert type(error) is cls
+        assert isinstance(error, e.CantParseEntities)
+        assert str(error) == f"{description} (error_code 400). {hint.hint}"
+
+
+def test_an_unknown_parse_mode_error_stays_cant_parse_entities() -> None:
+    assert len(NESTED) == 18
+    for description in (
+        "Bad Request: can't parse entities: something unknown",
+        "Bad Request: can't parse entities: Wrong Markdown version specified",
+        "Bad Request: can't parse entities: Invalid price for paid messages specified",  # a class not nested under it
+    ):
+        assert type(e.error_for(400, description)) is e.CantParseEntities
+
+
+def test_the_docs_table_shows_a_hint_as_written() -> None:
+    """A hint quoting HTML or Markdown ("<b>", "*", "[x](y)") is no markup in the errors table of the docs (DEC-187)."""
+    assert _plain('close <b> & "\\", not *x* or [x](y) | `z`') == (
+        'close &lt;b&gt; &amp; "\\\\", not \\*x\\* or [x]\\(y) \\| \\`z\\`'
+    )
+    table = (ROOT / "docs" / "pages" / "handling-updates.md").read_text(encoding="utf-8")
+    assert "use only b, strong, i, em, u, ins, s, strike, del, span" in table
+    assert 'escape other "&lt;" as &amp;lt;.' in table
+
+
+def test_hints_are_unique_and_specific() -> None:
+    hints = [error.hint for error in OVERRIDES.errors]
+    assert len(hints) == len(set(hints))
+    for hint in hints:
+        lower = hint.lower()
+        assert not any(lower.strip(" .") == phrase or lower.startswith(phrase) for phrase in STOCK_PHRASES), hint
+        assert hint.endswith((".", ")")), hint
+        assert len(hint.split()) >= 10, hint
 
 
 @pytest.mark.parametrize("mock_class", [MockBot, AsyncMockBot])

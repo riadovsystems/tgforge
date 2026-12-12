@@ -383,6 +383,7 @@ def test_named_errors_match_their_entries() -> None:
     rows = [
         (error.name, error.error_code, pattern)
         for error in overrides.errors
+        if not error.entry  # the named errors by hand (DEC-185)
         for pattern in (error.description, *error.also_descriptions)
     ]
     matched = ec.match_named(committed_entries(), rows)

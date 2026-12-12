@@ -70,6 +70,18 @@ def _markdown(text: str) -> str:
     return text.replace("``", "`").replace("|", "\\|")
 
 
+_PLAIN_ESCAPES = (("\\", "\\\\"), ("`", "\\`"), ("*", "\\*"), ("](", "]\\("))
+_PLAIN_ENTITIES = (("&", "&amp;"), ("<", "&lt;"), (">", "&gt;"))
+
+
+def _plain(text: str) -> str:
+    """Plain text (an error's pattern or hint, which may quote HTML or Markdown: "<b>", "[text](url)") as Markdown
+    that shows it as written: Markdown's marks escaped, HTML's as entities, pipes escaped for tables (DEC-187)."""
+    for char, escaped in (*_PLAIN_ESCAPES, *_PLAIN_ENTITIES):
+        text = text.replace(char, escaped)
+    return text.replace("|", "\\|")
+
+
 def _first_sentence(text: str) -> str:
     """Up to the first ``". "`` outside a code span (a whole one-sentence text unchanged)."""
     inside = False
@@ -237,9 +249,9 @@ def _render_errors() -> str:
         codes[cls] = code
     rows = []
     for cls in (value for value in vars(errors).values() if isinstance(value, type) and value in patterns):
-        says = " or ".join(f"“{_markdown(pattern)}”" for pattern in patterns[cls])
+        says = " or ".join(f"“{_plain(pattern)}”" for pattern in patterns[cls])
         base = f"`{cls.__mro__[1].__name__}` ({codes[cls]})"
-        rows.append((f"`{cls.__name__}`", base, says, _markdown(getattr(cls, "hint", ""))))
+        rows.append((f"`{cls.__name__}`", base, says, _plain(getattr(cls, "hint", ""))))
     return _table(("Error", "Base", "Telegram says", "What to do"), rows)
 
 

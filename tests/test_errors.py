@@ -12,7 +12,16 @@ import msgspec
 import pytest
 from codegen.error_names import MAX_NAME_LENGTH, NamingError, entry_names
 from codegen.errors_catalogue import Entry, read_catalogue, read_pending
-from codegen.generator import BASE_ERRORS, GenerationError, error_parent, error_plan, main, named_errors, render
+from codegen.generator import (
+    BASE_ERRORS,
+    GenerationError,
+    error_parent,
+    error_plan,
+    main,
+    named_errors,
+    pattern_matches,
+    render,
+)
 from codegen.overrides import ErrorDef, Overrides
 from codegen.overrides import load as load_overrides
 from codegen.spec import Field, Spec, decode
@@ -25,7 +34,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SPEC_PATH = ROOT / "spec" / "bot_api.json"
 SPEC = decode(SPEC_PATH.read_bytes())
 OVERRIDES = load_overrides(ROOT / "spec" / "overrides.yaml")
-HAND = [error for error in OVERRIDES.errors if error.name]
+HAND = [error for error in OVERRIDES.errors if not error.entry]  # the named errors by hand (DEC-185)
 CATALOGUE = read_catalogue((ROOT / "spec" / "bot_api_errors.json").read_bytes())
 TAKEN = set(generated.__all__) - set(e.__all__)  # the public names of the other generated modules
 RESPONSE_PARAMETERS = next(typedef for typedef in SPEC.types if typedef.name == "ResponseParameters")
@@ -82,8 +91,17 @@ def test_named_errors_follow_overrides(error: ErrorDef) -> None:
 def test_lookup_table_order() -> None:
     table = [(code, pattern, cls.__name__) for code, pattern, cls in e.NAMED_ERRORS]
     assert table == named_errors(OVERRIDES, SPEC, CATALOGUE, TAKEN)
-    assert table == sorted(table, key=lambda row: (row[0], -len(row[1]), row[1]))
-    assert len(table) == sum(1 + len(error.also_descriptions) if error.name else 1 for error in OVERRIDES.errors)
+    # per code, the wrapper's rows first (it and the classes nested under it, DEC-187), then longer patterns first
+    first = {"CantParseEntities", *(error.name for error in OVERRIDES.errors if error.parent)}
+    nested_first = [row for row in table if row[2] in first and row[1].startswith("can't parse entities")]
+    assert table[: len(nested_first)] == nested_first
+    assert nested_first[-1] == (400, "can't parse entities", "CantParseEntities")
+    rest = table[len(nested_first) :]
+    assert rest == sorted(rest, key=lambda row: (row[0], -len(row[1]), row[1]))
+    assert nested_first == sorted(nested_first, key=lambda row: -len(row[1]))
+    # a nested class has two rows: inside the wrapper's text and alone (DEC-187)
+    rows = sum(1 + len(error.also_descriptions) + bool(error.parent) for error in OVERRIDES.errors)
+    assert len(table) == rows
 
 
 def test_also_descriptions_add_rows_for_the_same_class() -> None:
@@ -120,7 +138,8 @@ def test_also_descriptions_add_rows_for_the_same_class() -> None:
         (400, "Bad Request: message to be replied not found", "ReplyMessageNotFound"),
         (400, "Bad Request: message text is empty", "MessageTextIsEmpty"),
         (400, "Bad Request: message is too long", "MessageIsTooLong"),
-        (400, 'Bad Request: can\'t parse entities: Unsupported start tag "b1" at byte offset 0', "CantParseEntities"),
+        (400, 'Bad Request: can\'t parse entities: Unsupported start tag "b1" at byte offset 0', "UnsupportedStartTag"),
+        (400, "Bad Request: can't parse entities: Wrong Markdown version specified", "CantParseEntities"),
         (
             400,
             "Bad Request: query is too old and response timeout expired or query ID is invalid",
@@ -464,7 +483,9 @@ def test_every_entry_of_the_committed_catalogue_has_a_name() -> None:
     names = list(plan.names.values())
     assert len(names) == len(set(names)) == len(CATALOGUE) - len(plan.covered)
     assert all(name.isidentifier() and name[0].isupper() for name in names)
-    assert not set(names) & (TAKEN | set(e.__all__))
+    hinted = {error.name for error in plan.catalogue}  # the entries with a hint are classes of errors.py
+    assert hinted <= set(names)
+    assert not set(names) & (TAKEN | (set(e.__all__) - hinted))
     by_pattern = {entry.pattern: name for entry, name in plan.names.items()}
     assert by_pattern["boosts_required"] == "BoostsRequired"
     assert by_pattern["inline keyboard button"] == "InlineKeyboardButtonError"  # a Bot API type
@@ -476,14 +497,16 @@ def test_every_entry_of_the_committed_catalogue_has_a_name() -> None:
 
 def test_a_hint_never_renames_another_entry() -> None:
     plan = error_plan(OVERRIDES, SPEC, CATALOGUE, TAKEN)
-    open_entries = list(plan.names)[:3]
+    open_entries = list(plan.without_hint)[:3]
     hints = tuple(
         ErrorDef(entry=entry.pattern, error_code=entry.error_code, name=plan.names[entry], hint="Fix it.")
         for entry in open_entries
     )
     hinted = error_plan(Overrides(errors=(*OVERRIDES.errors, *hints)), SPEC, CATALOGUE, TAKEN)
     assert hinted.names == plan.names
-    assert [error.name for error in hinted.catalogue] == [plan.names[entry] for entry in open_entries]
+    assert [error.name for error in hinted.catalogue if error.entry in open_entries] == [
+        plan.names[entry] for entry in open_entries
+    ]
     assert len(hinted.without_hint) == len(plan.without_hint) - 3
 
 
@@ -585,6 +608,94 @@ def test_a_hint_may_not_take_a_text_from_another_named_error() -> None:
     with pytest.raises(GenerationError, match="would raise FooBarBazQux, not MessageFoo"):
         render(_small_spec(), Overrides(errors=(_hint("message foo"), _hint("foo bar baz qux"))), catalogue)
     render(_small_spec(), Overrides(errors=(hand, _hint("message foo"))), catalogue)  # no conflict
+
+
+# --- nested errors: a class whose text wraps another error's text (DEC-187) ---------------------------------------
+
+WRAPPER_CATALOGUE = (
+    _entry(400, "can't parse entities", "Bad Request: can't parse entities: …"),  # the wrapper's own entry
+    _entry(400, "unclosed start tag at byte offset", "Bad Request: unclosed start tag at byte offset …"),
+    _entry(400, "is reserved and must be escaped", "Bad Request: character '…' is reserved and must be escaped"),
+    _entry(400, "invalid price for paid messages specified"),  # never wrapped, longer than the wrapper's pattern
+)
+PARSE = _error("CantParseEntities", 400, "can't parse entities")
+
+
+def _nested(pattern: str, name: str, hint: str, parent: str = "CantParseEntities") -> ErrorDef:
+    return ErrorDef(entry=pattern, error_code=400, name=name, parent=parent, hint=hint)
+
+
+def test_a_nested_error_subclasses_its_wrapper_and_matches_inside_its_text() -> None:
+    module = _module(
+        PARSE,
+        _nested("unclosed start tag at byte offset", "UnclosedStartTagAtByteOffset", "Close the tag."),
+        _nested("is reserved and must be escaped", "IsReservedAndMustBeEscaped", "Escape it."),
+        _hint("invalid price for paid messages specified", hint="Pay less."),
+        catalogue=WRAPPER_CATALOGUE,
+    )
+    cls = module.UnclosedStartTagAtByteOffset
+    assert cls.__bases__ == (module.CantParseEntities,)
+    error = module.error_for(400, "Bad Request: can't parse entities: Unclosed start tag at byte offset 3")
+    assert type(error) is cls
+    assert isinstance(error, module.CantParseEntities)
+    assert str(error).endswith("Close the tag.")
+    # a pattern whose texts do not start with it: "…" stands for the text before it
+    escaped = module.error_for(400, "Bad Request: can't parse entities: Character '.' is reserved and must be escaped")
+    assert type(escaped) is module.IsReservedAndMustBeEscaped
+    assert (400, "can't parse entities: …is reserved and must be escaped", escaped.__class__) in module.NAMED_ERRORS
+    # an unknown inner text, and a longer pattern of a class not nested under it, leave the wrapper's class
+    for inner in ("something unknown", "Invalid price for paid messages specified"):
+        assert type(module.error_for(400, f"Bad Request: can't parse entities: {inner}")) is module.CantParseEntities
+    assert type(module.error_for(400, "Bad Request: invalid price for paid messages specified")) is (
+        module.InvalidPriceForPaidMessagesSpecified
+    )
+    # the nested class takes its text alone as well
+    assert type(module.error_for(400, "Bad Request: Unclosed start tag at byte offset 3")) is cls
+    # the wrapper and the classes nested under it come first among the rows of their code
+    rows = [(pattern, cls.__name__) for code, pattern, cls in module.NAMED_ERRORS if code == 400]
+    assert rows[:3] == [
+        ("can't parse entities: unclosed start tag at byte offset", "UnclosedStartTagAtByteOffset"),
+        ("can't parse entities: …is reserved and must be escaped", "IsReservedAndMustBeEscaped"),
+        ("can't parse entities", "CantParseEntities"),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("errors", "message"),
+    [
+        (
+            (PARSE, _nested("unclosed start tag at byte offset", "UnclosedStartTagAtByteOffset", "X.", "ChatNotFound")),
+            r"parent ChatNotFound is not a named error of error_code 400 whose text wraps another",
+        ),
+        (
+            (_nested("unclosed start tag at byte offset", "UnclosedStartTagAtByteOffset", "X."),),
+            "parent CantParseEntities is not a named error",
+        ),
+    ],
+)
+def test_a_parent_must_be_a_wrapper(errors: tuple[ErrorDef, ...], message: str) -> None:
+    with pytest.raises(GenerationError, match=message):
+        render(_small_spec(), Overrides(errors=(CHAT_NOT_FOUND, *errors)), WRAPPER_CATALOGUE)
+
+
+def test_a_wrapper_is_found_from_the_catalogue() -> None:
+    plan = error_plan(OVERRIDES, SPEC, CATALOGUE, TAKEN)
+    assert [(w.name, w.pattern) for w in plan.wrappers] == [("CantParseEntities", "can't parse entities")]
+    assert plan.wrappers[0].wrap("Unclosed start tag") == ["Bad Request: can't parse entities: Unclosed start tag"]
+
+
+def test_a_text_a_wrapper_wraps_never_raises_another_class() -> None:
+    # without the wrapper's rows first, "foo bar baz qux" (longer) would take the wrapped text from FooWrapper
+    catalogue = (_entry(400, "foo wrap", "Bad Request: foo wrap: …"), _entry(400, "foo bar baz qux"))
+    module = _module(_error("FooWrapper", 400, "foo wrap"), _hint("foo bar baz qux"), catalogue=catalogue)
+    assert type(module.error_for(400, "Bad Request: foo wrap: foo bar baz qux")) is module.FooWrapper
+
+
+def test_pattern_matches() -> None:
+    assert pattern_matches("abc", "xxabcxx")
+    assert pattern_matches("a: …is b", "a: character 'x' is b")
+    assert not pattern_matches("a: …is b", "is b a: x")
+    assert not pattern_matches("abc", "ab c")
 
 
 def test_long_patterns_stay_ruff_clean(tmp_path: Path) -> None:

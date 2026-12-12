@@ -227,6 +227,378 @@ errors:
     description: "bot can't send messages to"
     hint: >-
       Bots cannot message other bots: skip chat ids of bots (User.is_bot) when sending.
+  # --- Catalogue entries (DEC-185), batch 1a: messages, sending and formatting ------------------------------------
+  - entry: "entity beginning at utf-16 offset"
+    error_code: 400
+    name: EntityBeginningAtUtf16Offset
+    hint: >-
+      An entity of entities= ends past the end of the text or inside a character: offset and length count UTF-16 code
+      units (a character outside the BMP, as most emoji, counts 2), so measure with len(text.encode("utf-16-le")) // 2,
+      not len(text).
+  - entry: "entity begins after the end of the text at utf-16 offset"
+    error_code: 400
+    name: EntityBeginsAfterEndOfTextAtUtf16Offset
+    hint: >-
+      An entity's offset lies beyond the end of the text: entities= must describe the text sent with them, so rebuild
+      them whenever the text is trimmed, translated or otherwise changed.
+  - entry: "entity begins in a middle of a utf-16 symbol at byte offset"
+    error_code: 400
+    name: EntityBeginsInMiddleOfUtf16SymbolAtByteOffset
+    hint: >-
+      An entity starts between the two halves of a surrogate pair (an emoji or another character outside the BMP):
+      convert a Python str index to UTF-16 code units before using it as offset.
+  - entry: "entity_bounds_invalid"
+    error_code: 400
+    name: EntityBoundsInvalid
+    hint: >-
+      Telegram's servers rejected the bounds of the entities (ENTITY_BOUNDS_INVALID): an entity is empty or does not fit
+      the text as sent; recompute offset and length in UTF-16 units after the final edit of the text.
+  - entry: "invalid media timestamp specified"
+    error_code: 400
+    name: InvalidMediaTimestampSpecified
+    hint: >-
+      A media timestamp entity (a link to a moment of the replied video or audio) has a negative time: send back the
+      entities of a received message unchanged, and build new ones only of the MessageEntity types the Bot API
+      documents.
+  - entry: "messageentityprecode.language must be encoded in utf-8"
+    error_code: 400
+    name: MessageEntityPreCodeLanguageMustBeEncodedInUtf8
+    hint: >-
+      The language of a "pre" entity is not valid UTF-8 (a lone surrogate, or bytes decoded with
+      errors="surrogateescape"): pass a clean str such as "python".
+  - entry: "messageentitytexturl.url must be encoded in utf-8"
+    error_code: 400
+    name: MessageEntityTextUrlUrlMustBeEncodedInUtf8
+    hint: >-
+      The url of a "text_link" entity is not valid UTF-8: decode it properly before sending, and percent-encode the
+      characters a URL should not carry raw.
+  - entry: "receive an entity with incorrect length"
+    error_code: 400
+    name: ReceiveEntityWithIncorrectLength
+    hint: >-
+      An entity of entities= has a length of 0 or less: give every entity a positive length in UTF-16 code units, or
+      leave it out.
+  - entry: "receive an entity with incorrect offset"
+    error_code: 400
+    name: ReceiveEntityWithIncorrectOffset
+    hint: >-
+      An entity of entities= has a negative offset: offsets count UTF-16 code units from the start of the text, the
+      first character being 0.
+  - entry: "text must be non-empty"
+    error_code: 400
+    name: TextMustBeNonEmpty
+    hint: >-
+      Nothing visible is left of the text once Telegram strips the whitespace and invisible characters around it: put at
+      least one visible character into it, or leave the optional text out.
+  - entry: "text must be encoded in utf-8"
+    error_code: 400
+    name: TextMustBeEncodedInUtf8
+    hint: >-
+      The text given with parse_mode is not valid UTF-8, typically a lone surrogate left by cutting an emoji in half:
+      never slice a str by UTF-16 offsets without converting them first.
+  - entry: "parse mode must be non-empty"
+    error_code: 400
+    name: ParseModeMustBeNonEmpty
+    hint: >-
+      The text reached Telegram's parser without a parse mode: pass parse_mode="HTML", "MarkdownV2" or "Markdown", or
+      leave it out and give the formatting as entities instead.
+  - entry: "link preview url must be encoded in utf-8"
+    error_code: 400
+    name: LinkPreviewUrlMustBeEncodedInUtf8
+    hint: >-
+      link_preview_options.url is not valid UTF-8: pass it as a properly decoded str, or leave url out to preview the
+      first link found in the text.
+  - entry: "bots can't send scheduled messages"
+    error_code: 400
+    name: BotsCantSendScheduledMessages
+    hint: >-
+      Bots cannot schedule messages: keep the schedule on your side (a job queue, cron or asyncio timer) and send the
+      message when it is due.
+  - entry: "can't force video processing"
+    error_code: 400
+    name: CantForceVideoProcessing
+    hint: >-
+      Waiting for a video to be processed before posting is a scheduling option of user accounts: a bot sends the video
+      right away, without any scheduling state.
+  - entry: "can't schedule messages in channel direct messages chats"
+    error_code: 400
+    name: CantScheduleMessagesInChannelDirectMessagesChats
+    hint: >-
+      Messages to a channel's direct messages chat cannot be scheduled: send them at once, with direct_messages_topic_id
+      naming the topic.
+  - entry: "can't schedule paid messages"
+    error_code: 400
+    name: CantSchedulePaidMessages
+    hint: >-
+      A message that costs Stars to send cannot be scheduled: send it when it is due, paying its price then.
+  - entry: "can't scheduled till online messages in chat with self"
+    error_code: 400
+    name: CantScheduledTillOnlineMessagesInChatWithSelf
+    hint: >-
+      "Send when online" has no meaning in a chat with oneself, and bots cannot schedule anyway: drop the scheduling and
+      send the message directly.
+  - entry: "can't send scheduled live location messages"
+    error_code: 400
+    name: CantSendScheduledLiveLocationMessages
+    hint: >-
+      A live location cannot be scheduled: send it when sharing should start, with live_period, then move it with
+      edit_message_live_location.
+  - entry: "can't send scheduled self-destructing messages"
+    error_code: 400
+    name: CantSendScheduledSelfDestructingMessages
+    hint: >-
+      A self-destructing (view-once or timed) message cannot be scheduled: send it at the moment it is meant to be
+      viewed.
+  - entry: "can't use message effects in the chat"
+    error_code: 400
+    name: CantUseMessageEffectsInChat
+    hint: >-
+      message_effect_id works in private chats only: leave it out when sending to groups, supergroups and channels.
+  - entry: "can't use message effects in the method"
+    error_code: 400
+    name: CantUseMessageEffectsInMethod
+    hint: >-
+      This method cannot attach a message effect (forwards and copies keep none of their own): send the content with a
+      send_* method that takes message_effect_id, or drop the effect.
+  - entry: "invalid message repeat period specified"
+    error_code: 400
+    name: InvalidMessageRepeatPeriodSpecified
+    hint: >-
+      The repeat period of a scheduled message is not one Telegram offers; bots cannot schedule at all, so send each
+      repetition from a periodic job of your own.
+  - entry: "invalid price for paid message specified"
+    error_code: 400
+    name: InvalidPriceForPaidMessageSpecified
+    hint: >-
+      The number of Stars paid to send a message is negative or above Telegram's limit: bots pay for broadcasts only
+      through allow_paid_broadcast, never with a price of their own.
+  - entry: "invalid price for paid messages specified"
+    error_code: 400
+    name: InvalidPriceForPaidMessagesSpecified
+    hint: >-
+      The Stars paid for several messages sent at once (an album, many forwards) do not make a valid total for that
+      count: send fewer messages per call.
+  - entry: "invalid send date specified"
+    error_code: 400
+    name: InvalidSendDateSpecified
+    hint: >-
+      The date of a delayed send is not a valid Unix time: pass whole seconds since the epoch; ordinary messages of a
+      bot cannot be delayed, only a suggested post's send_date can be set.
+  - entry: "messages can be scheduled till online only in private chats"
+    error_code: 400
+    name: MessagesCanBeScheduledTillOnlineOnlyInPrivateChats
+    hint: >-
+      "Send when online" waits for one user, so it exists in private chats only: send to groups and channels
+      immediately.
+  - entry: "repeated scheduled messages aren't supported"
+    error_code: 400
+    name: RepeatedScheduledMessagesArentSupported
+    hint: >-
+      Repeating scheduled messages are not supported for this chat or sender: send every occurrence yourself from a
+      periodic job.
+  - entry: "send date is too far in the future"
+    error_code: 400
+    name: SendDateIsTooFarInFuture
+    hint: >-
+      The send date lies further ahead than Telegram keeps scheduled messages: choose a nearer date, or hold the message
+      in your own queue until closer to the time.
+  - entry: "schedule_too_much"
+    error_code: 400
+    name: ScheduleTooMuch
+    hint: >-
+      The chat already holds as many scheduled messages as Telegram allows (SCHEDULE_TOO_MUCH): let some go out or
+      delete them before scheduling more.
+  - entry: "send_as_peer_invalid"
+    error_code: 400
+    name: SendAsPeerInvalid
+    hint: >-
+      The identity the message is sent as (SEND_AS_PEER_INVALID) may not post in this chat: a bot posts as itself, or as
+      the channel in a channel, so drop any other sender.
+  - entry: "invalid message content self-destruct time specified"
+    error_code: 400
+    name: InvalidMessageContentSelfDestructTimeSpecified
+    hint: >-
+      The self-destruct timer of the media is outside what Telegram accepts (view once, or a few seconds up to a minute,
+      in private chats): send the media without a timer.
+  - entry: "can't send message without content"
+    error_code: 400
+    name: CantSendMessageWithoutContent
+    hint: >-
+      The send request carried no content at all: fill the method's content parameter (the text of send_message, the
+      file of send_photo, ...) with a real value, not None.
+  - entry: "input message content must be non-empty"
+    error_code: 400
+    name: InputMessageContentMustBeNonEmpty
+    hint: >-
+      An input_message_content is missing where one is required: give every inline query result or prepared message that
+      needs it an InputTextMessageContent or another InputMessageContent.
+  - entry: "message_too_long"
+    error_code: 400
+    name: MessageTooLong
+    hint: >-
+      Telegram's servers found the text too long (MESSAGE_TOO_LONG) in a request not checked before sending, such as an
+      album's caption: shorten it, or send the rest as a separate message.
+  - entry: "reply markup is too long"
+    error_code: 400
+    name: ReplyMarkupIsTooLong
+    hint: >-
+      The keyboard exceeds the size Telegram accepts for reply_markup: use fewer buttons and shorter texts and
+      callback_data, or show it in pages with pagination().
+  - entry: "reply_markup_invalid"
+    error_code: 400
+    name: ReplyMarkupInvalid
+    hint: >-
+      Telegram's servers rejected reply_markup (REPLY_MARKUP_INVALID): an empty keyboard or row, or a button this chat
+      or method cannot have (request_contact in a group, a reply keyboard on an inline message); check every button.
+  - entry: "quote_text_invalid"
+    error_code: 400
+    name: QuoteTextInvalid
+    hint: >-
+      reply_parameters.quote is not part of the message replied to: copy it exactly from that message's text (as shown,
+      after entity parsing), with quote_position as its UTF-16 offset.
+  - entry: "reply_to_monoforum_peer_invalid"
+    error_code: 400
+    name: ReplyToMonoforumPeerInvalid
+    hint: >-
+      The replied message belongs to another topic of the channel's direct messages chat: reply only to messages of the
+      same direct_messages_topic_id, or leave reply_parameters out.
+  - entry: "message was not sent"
+    error_code: 400
+    name: MessageWasNotSent
+    hint: >-
+      Telegram answered the send without the new message, so it did not go out: retry once; if it repeats, the content
+      is filtered in that chat (its rules, slow mode, the bot's rights).
+  - entry: "unallowed message content specified"
+    error_code: 400
+    name: UnallowedMessageContentSpecified
+    hint: >-
+      This kind of content is not allowed where it is going (an inline or business message, an album, paid media, an
+      edit that changes the kind of message): send it with the method made for that content.
+  # Texts of td's HTML and Markdown parsers, which a bot gets only inside "Can't parse entities: …" (DEC-187)
+  - entry: "can't find end of"
+    error_code: 400
+    name: CantFindEndOf
+    parent: CantParseEntities
+    hint: >-
+      A bold, italic, code or other entity opened in the text is never closed: add its closing mark (in MarkdownV2 the
+      same character again), or escape the opening one if it was meant literally.
+  - entry: "can't find end of a url at byte offset"
+    error_code: 400
+    name: CantFindEndOfUrlAtByteOffset
+    parent: CantParseEntities
+    hint: >-
+      A MarkdownV2 link, [text] and then (url), is missing its closing parenthesis: close it, and escape ")" and "\"
+      inside the URL with a backslash.
+  - entry: "can't find end of the entity starting at byte offset"
+    error_code: 400
+    name: CantFindEndOfEntityStartingAtByteOffset
+    parent: CantParseEntities
+    hint: >-
+      A legacy Markdown entity (*, _, ` or [) is never closed: close it, or switch to parse_mode="MarkdownV2" or "HTML",
+      where escaping is well defined.
+  - entry: "can't find end tag corresponding to start tag"
+    error_code: 400
+    name: CantFindEndTagCorrespondingToStartTag
+    parent: CantParseEntities
+    hint: >-
+      An HTML tag opened in the text has no closing tag: close every <b>, <i>, <a>, ... in the reverse order of opening,
+      or escape "<" as &lt; where it is plain text.
+  - entry: "empty attribute name in the tag"
+    error_code: 400
+    name: EmptyAttributeNameInTag
+    parent: CantParseEntities
+    hint: >-
+      An HTML tag has an attribute without a name (such as a stray "=" or quote): write attributes as name="value", e.g.
+      <a href="https://example.com">.
+  - entry: "invalid tg://emoji or tg://time url specified"
+    error_code: 400
+    name: InvalidTgEmojiOrTgTimeUrlSpecified
+    parent: CantParseEntities
+    hint: >-
+      A tg://emoji or tg://time link is malformed: write ![👍](tg://emoji?id=<custom_emoji_id>) or
+      ![text](tg://time?unix=<unix time>&format=<format>), with valid numbers.
+  - entry: "is reserved and must be escaped with the preceding '\\"
+    error_code: 400
+    name: IsReservedAndMustBeEscapedWithPreceding
+    parent: CantParseEntities
+    hint: >-
+      In MarkdownV2 the characters _*[]()~`>#+-=|{}.! must be escaped with "\" when they are plain text: escape them (a
+      helper over the text), or use parse_mode="HTML".
+  - entry: "tag \"span\" must have class \"tg-spoiler\" at byte offset"
+    error_code: 400
+    name: TagSpanMustHaveClassTgSpoilerAtByteOffset
+    parent: CantParseEntities
+    hint: >-
+      HTML <span> is accepted only as a spoiler: write <span class="tg-spoiler">...</span> or
+      <tg-spoiler>...</tg-spoiler>, and escape any other "<".
+  - entry: "text contains invalid unicode characters after decoding html entities, check for unmatched surrogate code units"
+    error_code: 400
+    name: TextContainsInvalidUnicodeCharactersAfterDecoding
+    parent: CantParseEntities
+    hint: >-
+      An HTML entity such as &#xD83D; decodes to half a surrogate pair: write the character itself, or one numeric
+      entity for its full code point (&#x1F600;).
+  - entry: "the entity must contain a tg://emoji or tg://time url"
+    error_code: 400
+    name: EntityMustContainTgEmojiOrTgTimeUrl
+    parent: CantParseEntities
+    hint: >-
+      An entity written as "!", [text] and then (url) must link to tg://emoji?id=... (a custom emoji) or
+      tg://time?unix=... (a date): write any other link without the leading "!".
+  - entry: "unclosed end tag at byte offset"
+    error_code: 400
+    name: UnclosedEndTagAtByteOffset
+    parent: CantParseEntities
+    hint: >-
+      A closing HTML tag is cut off before its ">": finish it (</b>), or escape "<" as &lt; where it is plain text.
+  - entry: "unclosed start tag"
+    error_code: 400
+    name: UnclosedStartTag
+    parent: CantParseEntities
+    hint: >-
+      An HTML start tag with attributes is cut off before its ">" (a missing quote or bracket): finish it, e.g. <a
+      href="https://example.com">.
+  - entry: "unclosed start tag at byte offset"
+    error_code: 400
+    name: UnclosedStartTagAtByteOffset
+    parent: CantParseEntities
+    hint: >-
+      An opening HTML tag is cut off before its ">": finish it, or escape "<" as &lt; (and ">" as &gt;) where the text
+      means them literally.
+  - entry: "unexpected end of name token at byte offset"
+    error_code: 400
+    name: UnexpectedEndOfNameTokenAtByteOffset
+    parent: CantParseEntities
+    hint: >-
+      An HTML attribute name or value is cut off at the end of the text: complete the tag and quote its attribute
+      values.
+  - entry: "unexpected end tag at byte offset"
+    error_code: 400
+    name: UnexpectedEndTagAtByteOffset
+    parent: CantParseEntities
+    hint: >-
+      A closing HTML tag has no matching opening tag: remove it, or add the opening tag before it.
+  - entry: "unmatched end tag at byte offset"
+    error_code: 400
+    name: UnmatchedEndTagAtByteOffset
+    parent: CantParseEntities
+    hint: >-
+      HTML tags are closed in the wrong order: close the most recently opened tag first (<b><i>x</i></b>, not
+      <b><i>x</b></i>).
+  - entry: "unsupported start tag"
+    error_code: 400
+    name: UnsupportedStartTag
+    parent: CantParseEntities
+    hint: >-
+      The HTML tag is not one Telegram supports: use only b, strong, i, em, u, ins, s, strike, del, span
+      class="tg-spoiler", tg-spoiler, a, tg-emoji, tg-time, code, pre and blockquote, and escape other "<" as &lt;.
+  - entry: "invalid custom emoji identifier specified"
+    error_code: 400
+    name: InvalidCustomEmojiIdentifierSpecified
+    parent: CantParseEntities
+    hint: >-
+      The custom emoji id is not a number Telegram knows: take custom_emoji_id from a received message entity or a
+      sticker of a custom emoji set, as a string of digits.
   # --- 409 Conflict ----------------------------------------------------------------------------------------------
   - name: TerminatedByOtherGetUpdates
     error_code: 409

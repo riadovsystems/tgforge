@@ -115,6 +115,23 @@ def add_hints(root: Path, *hints: str) -> None:
     path.write_text(text.replace("\nerrors:\n", "\nerrors:\n" + "".join(hints), 1), encoding="utf-8", newline="\n")
 
 
+def drop_catalogue_hints(root: Path) -> None:
+    """Remove the hints for catalogue entries (``- entry: …`` items, DEC-185) from the copy's ``spec/overrides.yaml``:
+    they name entries of the committed catalogue, which the recorded sources' small one does not have."""
+    path = root / "spec" / "overrides.yaml"
+    kept: list[str] = []
+    skipping = False
+    for line in path.read_text(encoding="utf-8").splitlines(keepends=True):
+        if line.startswith("  - "):
+            skipping = line.startswith("  - entry:")
+        elif not line.startswith("    "):
+            skipping = False
+        if not skipping:
+            kept.append(line)
+    path.write_text("".join(kept), encoding="utf-8", newline="\n")
+    assert not any(error.entry for error in load_overrides(path).errors)
+
+
 def write_pending(root: Path) -> None:
     """The copy's ``spec/error_hints_pending.txt``: every entry of its catalogue without a hint."""
     spec = decode((root / "spec" / "bot_api.json").read_bytes())
@@ -126,10 +143,12 @@ def write_pending(root: Path) -> None:
 
 
 def errors_repository(root: Path, *hints: str) -> None:
-    """The copy's pin and catalogue those of the recorded sources at :data:`OLD`, ``hints`` added, the rest pending."""
+    """The copy's pin and catalogue those of the recorded sources at :data:`OLD`, ``hints`` added (instead of the
+    committed hints for catalogue entries), the rest pending."""
     files = recorded_sources()
     pin = make_pin(OLD, files)
     write_pin(pin, root / "spec" / "error_sources.json")
     (root / "spec" / "bot_api_errors.json").write_text(catalogue_text(pin, files), encoding="utf-8", newline="\n")
+    drop_catalogue_hints(root)
     add_hints(root, *hints)
     write_pending(root)

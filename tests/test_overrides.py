@@ -106,6 +106,7 @@ def test_an_entry_names_its_catalogue_entry_instead_of_a_pattern() -> None:
     [
         (_hint(description='"x"'), "errors[0] (animation must be non-empty): give either entry or description"),
         (_hint(also_descriptions='["x"]'), "give either entry or description, not both"),
+        (_error(parent="CantParseEntities"), "errors[0] (ChatNotFound): parent is given with entry only"),
         (_hint(name="animation_empty"), "errors[0] (animation_empty): name must be a CamelCase class name"),
         (_error() + _hint(name="ChatNotFound"), "errors[1] (ChatNotFound): duplicate name"),
         ("  - {error_code: 400, hint: Check it.}\n", "errors[0] (): name must be a CamelCase class name"),

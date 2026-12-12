@@ -28,7 +28,6 @@
 400 bot username must be empty for login_url buttons in rich messages
 400 bot_app_invalid
 400 botcommandscope must be an object
-400 bots can't send scheduled messages
 400 business connection not found
 400 business messages can't be sent as ephemeral replies to callback queries
 400 button in a channel chat, because users will not be able to use the button without knowing bot's username
@@ -73,15 +72,10 @@
 400 can't edit live location in scheduled message
 400 can't edit message without new content
 400 can't enable self-destruction for media
-400 can't find end of
-400 can't find end of a url at byte offset
-400 can't find end of the entity starting at byte offset
-400 can't find end tag corresponding to start tag
 400 can't find message to copy
 400 can't find real file path
 400 can't find the photo
 400 can't force quiz mode and regular poll simultaneously
-400 can't force video processing
 400 can't forward messages as business
 400 can't forward messages to a specific message thread
 400 can't forward negative number of messages
@@ -181,14 +175,8 @@
 400 can't restrict the chat
 400 can't restrict users in basic group chats
 400 can't return to kicked from chat
-400 can't schedule messages in channel direct messages chats
-400 can't schedule paid messages
-400 can't scheduled till online messages in chat with self
 400 can't send emoji stickers in messages
 400 can't send encrypted file
-400 can't send message without content
-400 can't send scheduled live location messages
-400 can't send scheduled self-destructing messages
 400 can't send suggested posts with the method
 400 can't send web file
 400 can't send widgets as business
@@ -209,8 +197,6 @@
 400 can't use inputchatphotoprevious
 400 can't use inputfileid
 400 can't use inputfileremote
-400 can't use message effects in the chat
-400 can't use message effects in the method
 400 can't use specified scope in private chats
 400 can't use the action
 400 can't use the media of the specified type in the album
@@ -295,12 +281,7 @@
 400 emoji list must be non-empty
 400 emoji must be a string
 400 emojis must be encoded in utf-8
-400 empty attribute name in the tag
 400 empty chat_id specified
-400 entity beginning at utf-16 offset
-400 entity begins after the end of the text at utf-16 offset
-400 entity begins in a middle of a utf-16 symbol at byte offset
-400 entity_bounds_invalid
 400 expected a unicode emoji
 400 expected an array of botcommand
 400 expected an array of correct option identifiers
@@ -405,7 +386,6 @@
 400 inlinequeryresultsbutton must be an object
 400 inlinequeryresultsbutton must have exactly one optional field
 400 input message content is not specified
-400 input message content must be non-empty
 400 input message content type must be inputmessagetext or inputmessagerichmessage
 400 input sticker must be non-empty
 400 input story content must be non-empty
@@ -429,7 +409,6 @@
 400 invalid community identifier
 400 invalid correct option identifier specified
 400 invalid country code specified
-400 invalid custom emoji identifier specified
 400 invalid date format used
 400 invalid date specified
 400 invalid date-time format specified
@@ -449,13 +428,10 @@
 400 invalid map properties specified
 400 invalid max_tip_amount of the currency specified
 400 invalid media price specified
-400 invalid media timestamp specified
-400 invalid message content self-destruct time specified
 400 invalid message content specified
 400 invalid message content type
 400 invalid message identifier
 400 invalid message identifier specified
-400 invalid message repeat period specified
 400 invalid message specified
 400 invalid message thread identifier specified
 400 invalid number of colors specified
@@ -464,8 +440,6 @@
 400 invalid poll media content specified
 400 invalid poll option media content specified
 400 invalid post send date specified
-400 invalid price for paid message specified
-400 invalid price for paid messages specified
 400 invalid profile photo identifier specified
 400 invalid profile photo type specified
 400 invalid profile tab specified for the chat
@@ -479,7 +453,6 @@
 400 invalid rich message file identifier specified
 400 invalid rich text specified
 400 invalid section heading size specified
-400 invalid send date specified
 400 invalid share denominator specified
 400 invalid sticker emojis
 400 invalid sticker format specified
@@ -495,7 +468,6 @@
 400 invalid supergroup identifier
 400 invalid table cell colspan specified
 400 invalid table cell rowspan specified
-400 invalid tg://emoji or tg://time url specified
 400 invalid topic identifier specified
 400 invalid user identifier
 400 invalid user identifier specified
@@ -517,7 +489,6 @@
 400 invoice provider token must be encoded in utf-8
 400 invoice terms of service url must be encoded in utf-8
 400 invoice title must be encoded in utf-8
-400 is reserved and must be escaped with the preceding '\
 400 is unsupported for the inline query result
 400 join_guard_timeout
 400 keyboard button text must be encoded in utf-8
@@ -533,7 +504,6 @@
 400 latitude is empty
 400 limit must be non-negative
 400 limit must be positive
-400 link preview url must be encoded in utf-8
 400 link to a user can't be used in login url buttons
 400 link to a user can't be used in the web app button
 400 link to a user can't be used in web app url buttons
@@ -590,14 +560,9 @@
 400 message to set game score not found
 400 message to unpin not found
 400 message was not forwarded
-400 message was not sent
 400 message with poll to stop not found
 400 message with widget to edit not found
 400 message_ids_empty
-400 message_too_long
-400 messageentityprecode.language must be encoded in utf-8
-400 messageentitytexturl.url must be encoded in utf-8
-400 messages can be scheduled till online only in private chats
 400 messages can self-destruct only in private chats
 400 messages can't be explicitly sent to a saved messages topic
 400 messages can't be pinned only for self in the chat
@@ -658,7 +623,6 @@
 400 parameter limit must be positive
 400 parameter offset must be non-negative
 400 parameter show_caption_above_media must be the same for all messages
-400 parse mode must be non-empty
 400 performer must be encoded in utf-8
 400 persistent_timestamp_invalid
 400 phone number can be requested in private chats only
@@ -689,16 +653,9 @@
 400 price part must be non-empty
 400 priority must be between 1 and 32
 400 profile tab must be non-empty
-400 quote_text_invalid
 400 reaction sender not found
-400 receive an entity with incorrect length
-400 receive an entity with incorrect offset
 400 reference name must be encoded in utf-8
 400 remote file identifier must be non-empty
-400 repeated scheduled messages aren't supported
-400 reply markup is too long
-400 reply_markup_invalid
-400 reply_to_monoforum_peer_invalid
 400 result is false
 400 result isn't specified
 400 rich message must be non-empty
@@ -710,12 +667,9 @@
 400 richblocktablecell must be an object
 400 rights_not_modified
 400 save draft failed
-400 schedule_too_much
 400 scheduled message can't be pinned
 400 secret token contains illegal characters
 400 secret token is too long
-400 send date is too far in the future
-400 send_as_peer_invalid
 400 sender chat must be a supergroup or channel
 400 sender_chat_id is empty
 400 sender_chat_id is not a valid integer
@@ -768,16 +722,12 @@
 400 suggested tip amount must be positive
 400 supergroup not found
 400 table cell must be non-empty
-400 tag "span" must have class "tg-spoiler" at byte offset
 400 tag_change_forbidden
 400 tag_emoji_not_allowed
 400 tag_invalid
 400 target chat must be non-empty
 400 text buttons are not allowed in the inline keyboard
-400 text contains invalid unicode characters after decoding html entities, check for unmatched surrogate code units
 400 text is too long
-400 text must be encoded in utf-8
-400 text must be non-empty
 400 the basic group is too small
 400 the bot can't be edited
 400 the bot isn't owned
@@ -785,7 +735,6 @@
 400 the chat can't have join requests
 400 the chat is not a forum
 400 the chat is not a supergroup forum
-400 the entity must contain a tg://emoji or tg://time url
 400 the message must have a sender
 400 the method can be used to set thumbnail only for custom emoji sticker sets
 400 the method can't be used to set thumbnail of custom emoji sticker sets
@@ -843,26 +792,18 @@
 400 unallowed document mime type
 400 unallowed inline message content type
 400 unallowed media specified
-400 unallowed message content specified
 400 unallowed video mime type
-400 unclosed end tag at byte offset
-400 unclosed start tag
-400 unclosed start tag at byte offset
 400 unexpected conversion type
-400 unexpected end of name token at byte offset
-400 unexpected end tag at byte offset
 400 unexpected media type
 400 unknown chat identifier specified
 400 unknown generation_id
 400 unknown profile photo id specified
 400 unknown profile photo identifier specified
 400 unknown user identifier specified
-400 unmatched end tag at byte offset
 400 unsupported callback query mode specified
 400 unsupported parse_mode
 400 unsupported poll type specified
 400 unsupported rich text type
-400 unsupported start tag
 400 unsupported sticker type specified
 400 unsupported target chat specified
 400 unsupported type specified

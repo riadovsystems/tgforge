@@ -90,6 +90,9 @@ class ErrorDef(_Base, frozen=True, kw_only=True):
     """Further patterns for the same class, when Telegram words the same error another way (DEC-127); by hand only."""
     entry: str = ""
     """The pattern of a catalogue entry (``animation must be non-empty``): its class gets this hint (DEC-185)."""
+    parent: str = ""
+    """For an ``entry`` only: the named error whose text wraps this entry's text (``Can't parse entities: …`` around
+    td's "Unclosed start tag …"): the class subclasses it and matches only inside that text (DEC-187)."""
     hint: str
     """What to do about the error, one line: ends up in the class docstring and in the exception message."""
 
@@ -238,6 +241,8 @@ def _check_errors(errors: tuple[ErrorDef, ...]) -> None:
         where = f"errors[{index}] ({error.name or error.entry})"
         if error.entry and (error.description or error.also_descriptions):
             raise OverridesError(f"{where}: give either entry or description, not both")
+        if error.parent and not error.entry:
+            raise OverridesError(f"{where}: parent is given with entry only (DEC-187)")
         if not 100 <= error.error_code <= 599:
             raise OverridesError(f"{where}: error_code must be an HTTP status code, got {error.error_code}")
         if error.entry:

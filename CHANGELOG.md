@@ -6,6 +6,12 @@ update job; fixes, conveniences and deprecations by hand.
 
 ## Unreleased
 
+- 59 more named errors, each with a hint saying what to do: the errors of sending and formatting messages (entities
+  and their UTF-16 offsets, parse modes, link previews, send options such as message effects and paid messages, reply
+  parameters and reply markup), e.g. `EntityBeginningAtUtf16Offset`, `QuoteTextInvalid`, `CantUseMessageEffectsInChat`,
+  `ReplyMarkupIsTooLong`; each is a `BadRequest`. The 18 HTML and Markdown parser errors (`UnclosedStartTag`,
+  `IsReservedAndMustBeEscapedWithPreceding`, …) are subclasses of `CantParseEntities`, so `except CantParseEntities`
+  still catches them.
 - **Changed default:** every built-in state storage (`MemoryStorage`, `SqliteStorage`, `RedisStorage`,
   `AsyncRedisStorage`) now expires a key 30 days after its last write (`tgforge.state.DEFAULT_STATE_TTL`); pass
   `ttl=None` to keep state forever, as before. Keys written by an earlier tgforge without an expiry (SQLite rows with
