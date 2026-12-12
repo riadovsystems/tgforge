@@ -74,6 +74,8 @@ update job; fixes, conveniences and deprecations by hand.
 - A `run_polling` or `run_webhook` started on another thread just as the previous run on the bot ended can be
   stopped again: the ending run no longer clears the new run's stop, which made `stop_polling()` / `stop_webhook()`
   do nothing (`AsyncBot`, and `run_webhook` on both bots).
+- `Bot.run_webhook` raises the error of a port that cannot be bound at once, as `AsyncBot.run_webhook` does, instead
+  of first waiting for the handlers in flight, the albums held and the background work of earlier calls.
 
 ## 10.5.0 — 2026-12-10
 

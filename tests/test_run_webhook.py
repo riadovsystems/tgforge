@@ -89,10 +89,12 @@ def sync_server(accept: Callable[[bytes], bool], server_class: type[sync.Server]
     return server_class(serve, Slots(), "webhook", tgforge._core.webhook.REQUEST_TIMEOUT, MAX_LINE)
 
 
-def sync_handle(server: sync.Server, raw: bytes) -> bytes:
+def sync_handle(server: sync.Server, raw: bytes, ours_class: type[socket.socket] = socket.socket) -> bytes:
     """Feeds ``raw`` to a connection of ``server`` (one end of a socket pair, served in this thread, as a connection's
     thread does); the bytes it answers."""
     ours, theirs = socket.socketpair()
+    if ours_class is not socket.socket:
+        ours = ours_class(fileno=ours.detach())
 
     def send() -> None:
         with contextlib.suppress(OSError):
@@ -318,6 +320,24 @@ def test_sync_connection_cut_off_while_reading_is_not_handed_over() -> None:
     accepted = Accepted()
     assert sync_handle(sync_server(accepted, CutOff), request()) == b""
     assert accepted.bodies == []
+
+
+def test_sync_close_failure_still_gives_the_slot_and_thread_back() -> None:
+    class FailingClose(socket.socket):
+        def close(self) -> None:
+            super().close()
+            raise OSError("close failed")
+
+    accepted = Accepted()
+    server = sync_server(accepted)
+    server.threads.add(threading.current_thread())  # as the listener does before the connection's thread starts
+    assert status_of(sync_handle(server, request(), FailingClose)) == 200
+    assert server.slots._total == 0  # the slot of 127.0.0.1 was given back
+    assert not server.threads
+    started = time.monotonic()
+    server.close(finish=True)  # nothing left to wait for
+    assert time.monotonic() - started < WAIT / 2
+    assert accepted.bodies == [BODY]
 
 
 def test_sync_abort_or_hand_over_never_both() -> None:

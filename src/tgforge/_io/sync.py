@@ -443,7 +443,8 @@ def _end(connection: socket.socket) -> None:
                 break
     with contextlib.suppress(OSError):
         connection.shutdown(socket.SHUT_WR)
-    connection.close()
+    with contextlib.suppress(OSError):
+        connection.close()
 
 
 def _failed(name: str) -> None:
@@ -651,10 +652,12 @@ class Server:
         except Exception:  # noqa: BLE001 (a record, as socketserver's handle_error)
             _failed(self.name)
         finally:
-            _end(stream)
-            with self.lock:
-                self.threads.discard(threading.current_thread())
-            self.slots.give(peer)
+            try:
+                _end(stream)
+            finally:  # whatever the close did: the slot and the thread are given back, close() must not wait for it
+                with self.lock:
+                    self.threads.discard(threading.current_thread())
+                self.slots.give(peer)
 
     def serve_until(self, stop: Signal) -> None:
         """Serve until ``stop`` is set: on ``AsyncBot`` the loop serves, this waits; on ``Bot`` the calling thread
