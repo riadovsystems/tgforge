@@ -22,9 +22,11 @@ import httpx
 import pytest
 from conftest import TOKEN, Flavor, record_errors
 
-import tgforge.dispatcher
+import tgforge._io.aio
+import tgforge._io.sync
+from tgforge._io.aio import pause as _async_polling_wait
+from tgforge._io.sync import pause as _polling_wait
 from tgforge.bot import AsyncBot, Bot
-from tgforge.dispatcher import _async_polling_wait, _polling_wait
 from tgforge.errors import (
     BadRequest,
     BadResponse,
@@ -517,7 +519,7 @@ def test_backoff_pause_waits_in_ticks() -> None:
     event = TickEvent()
     _polling_wait(event, 1.2)
     assert event.waits == pytest.approx([0.5, 0.5, 0.2])
-    assert all(wait <= tgforge.dispatcher._TICK for wait in event.waits)
+    assert all(wait <= tgforge._io.sync._TICK for wait in event.waits)
     event = TickEvent()
     _polling_wait(event, 30)
     assert len(event.waits) == 60
@@ -535,8 +537,8 @@ def test_a_stop_ends_a_ticked_backoff_pause_early() -> None:
 
 def test_stop_polling_ends_a_backoff_pause(flavor: Flavor, monkeypatch: pytest.MonkeyPatch) -> None:
     """With the real pause functions, a stop before an hour-long ``retry_after`` pause ends it at once."""
-    monkeypatch.setattr(tgforge.dispatcher, "_polling_wait", _polling_wait)
-    monkeypatch.setattr(tgforge.dispatcher, "_async_polling_wait", _async_polling_wait)
+    monkeypatch.setattr(tgforge._io.sync, "pause", _polling_wait)
+    monkeypatch.setattr(tgforge._io.aio, "pause", _async_polling_wait)
     script = Script()
 
     def flood_then_stop(request: httpx.Request) -> httpx.Response:

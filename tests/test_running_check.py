@@ -19,7 +19,8 @@ import httpx
 import pytest
 from conftest import TOKEN, Flavor
 
-import tgforge.dispatcher
+import tgforge._io.aio
+import tgforge._io.sync
 from tgforge._health_server import AsyncHealthServer, HealthServer
 from tgforge.bot import AsyncBot, Bot
 
@@ -63,7 +64,7 @@ def slow_health(monkeypatch: pytest.MonkeyPatch) -> None:
         await asyncio.sleep(SLOW)
         return await original(cls, *args)
 
-    monkeypatch.setattr(tgforge.dispatcher, "HealthServer", SlowHealthServer)
+    monkeypatch.setattr(tgforge._io.sync, "HealthServer", SlowHealthServer)
     monkeypatch.setattr(AsyncHealthServer, "start", classmethod(slow_start))
 
 

@@ -10,8 +10,9 @@ The logic below that does no I/O (the registry and its checks, context building,
 the polling offset and backoff, the logging) is in :mod:`tgforge._core`, shared by both flavours (DEC-162); running an
 update (the middleware chain, the filters, the handler, the error handler, the write-back, the auto-answer,
 ``process_update``) is written once in ``tgforge._async.dispatch`` and generated into ``tgforge._sync.dispatch``
-(DEC-181); this module keeps polling, the webhook server, the workers, the album timer, background work and the
-shutdown, per flavour.
+(DEC-181); polling, its workers, the album timer, background work and the shutdown are written once in
+``tgforge._async.receiving`` and generated into ``tgforge._sync.receiving`` (DEC-182); this module keeps the webhook
+server and the public signature of ``run_in_background``, per flavour.
 
 Filters are built by ``tgforge.filters`` (DEC-053): a handler keeps its checks in check order and runs only if all of
 them pass. Kinds of callables (DEC-052): ``Bot`` takes plain ``def`` handlers and ``func=`` filters; ``AsyncBot`` takes
@@ -87,7 +88,7 @@ per failure in a row, at most 30 s); every other error, ``Unauthorized`` and ``C
 ``run_polling``.
 
 Each update of a batch (then each undecodable one's report) is handed to one of ``workers`` workers (DEC-047, DEC-063):
-daemon threads of a ``_WorkerPool`` on ``Bot``, tasks bounded by a semaphore (``_AsyncWorkers``) on ``AsyncBot``.
+the ``Workers`` of the ``tgforge._io`` pair, daemon threads on ``Bot``, tasks bounded by a semaphore on ``AsyncBot``.
 Handing over and fetching both wait for a free worker, so at most ``workers`` updates are handled at a time and nothing
 queues up beyond the batch in hand; ``workers=1`` is strictly sequential. ``stop_polling()`` (a plain method on both
 bots), ``KeyboardInterrupt`` (on ``AsyncBot``: the polling task cancelled, which is what ``asyncio.run`` does on
@@ -133,29 +134,20 @@ pending.
 from __future__ import annotations
 
 import asyncio
-import concurrent.futures
-import contextlib
-import contextvars
 import functools
-import queue
-import threading
-from collections.abc import Awaitable, Callable, Coroutine, Sequence
+from collections.abc import Callable, Coroutine, Sequence
 from concurrent.futures import Future
-from typing import TYPE_CHECKING, Any, ClassVar, Final, ParamSpec, TypeVar
+from typing import TYPE_CHECKING, Any, ClassVar, ParamSpec, TypeVar
 
-from tgforge._async.dispatch import AsyncDispatchChain
-from tgforge._core import albums as albums_core
-from tgforge._core.albums import AlbumParts, log_dropped
-from tgforge._core.checks import sync_result
-from tgforge._core.health import HEALTH_HOST
-from tgforge._core.log import logger, which
-from tgforge._core.receiving import POLLING_TIMEOUT, WEBHOOK_HOST, WEBHOOK_PORT, WORKERS, Offset
+import tgforge._io.aio as aio
+import tgforge._io.sync as sync
+from tgforge._async.receiving import AsyncReceiver
+from tgforge._core.log import which
+from tgforge._core.receiving import WEBHOOK_HOST, WEBHOOK_PORT, WORKERS
 from tgforge._core.webhook import MAX_LINE, Endpoint, webhook_options
 from tgforge._generated.types import Update
-from tgforge._health_server import AsyncHealthServer, HealthServer
-from tgforge._sync.dispatch import DispatchChain
+from tgforge._sync.receiving import Receiver
 from tgforge._webhook_server import HEAD_TIMEOUT, Connections, WebhookServer, serve_connection
-from tgforge.filters import qualified_name
 
 if TYPE_CHECKING:
     import ssl
@@ -193,354 +185,18 @@ class UndecodableUpdate(Exception):  # noqa: N818 (the name says what the update
         return type(self), (self.raw, self.update, self.reason)
 
 
-_TICK: Final = 0.5
-"""Seconds between checks for Ctrl+C while ``Bot.run_polling`` waits for its workers or pauses after a failure (a bare
-lock wait may not see it on Windows); a wait ends as soon as what it waits for happens, not at the next tick."""
-
-
-# The pauses of run_polling are looked up at call time: tests replace them so that nothing really waits.
-
-
-def _polling_wait(stop: threading.Event, delay: float) -> None:
-    """The pause before ``Bot.run_polling`` polls again after a failure; ``stop_polling()`` ends it early.
-
-    Waits in steps of :data:`_TICK` (DEC-169): a bare ``Event.wait(delay)`` does not see Ctrl+C on Windows before
-    Python 3.14, so a 30 s pause or a ``retry_after`` would hold the ``KeyboardInterrupt`` back until it ends."""
-    left = delay
-    while left > 0 and not stop.wait(min(left, _TICK)):
-        left -= _TICK
-
-
-async def _async_polling_wait(stop: asyncio.Event, delay: float) -> None:
-    """The pause before ``AsyncBot.run_polling`` polls again after a failure; ``stop_polling()`` ends it early."""
-    with contextlib.suppress(TimeoutError):
-        await asyncio.wait_for(stop.wait(), delay)
-
-
 _P = ParamSpec("_P")
 _T = TypeVar("_T")
 
-_background: Final = threading.local()
-"""``future``: the :class:`~concurrent.futures.Future` of the ``Bot.run_in_background`` work running in this thread,
-so that waiting for background work from inside it does not wait for itself (DEC-112)."""
 
-
-def _acquire(lock: threading.Semaphore) -> None:
-    """Acquire ``lock`` in steps of :data:`_TICK`, so a Ctrl+C in the main thread is not held up (Windows)."""
-    while not lock.acquire(timeout=_TICK):
-        pass
-
-
-class _WorkerPool:
-    """``Bot``'s workers (DEC-047, DEC-063): ``count`` daemon threads running submitted calls, at most ``count`` at a
-    time; :meth:`submit` waits for a free one.
-
-    A ``BaseException`` that is not an ``Exception`` (``_dispatch`` contains those) escaping a call, such as a
-    ``KeyboardInterrupt`` or ``SystemExit`` raised by a handler, is kept in :attr:`failure` (the first one) and
-    ``on_failure`` is called, so ``run_polling`` can stop and raise it. Daemon threads: a handler stuck forever does not
-    keep the process alive once ``run_polling`` has been interrupted a second time.
-    """
-
-    def __init__(self, count: int, on_failure: Callable[[], object]) -> None:
-        self._slots = threading.Semaphore(count)
-        self._calls: queue.SimpleQueue[Callable[[], object] | None] = queue.SimpleQueue()
-        self._on_failure = on_failure
-        self._closed = False
-        self.failure: BaseException | None = None
-        self._threads = [
-            threading.Thread(target=self._work, name=f"tgforge-worker-{number}", daemon=True)
-            for number in range(1, count + 1)
-        ]
-        for thread in self._threads:
-            thread.start()
-
-    def wait_free(self) -> None:
-        """Return once a worker is free (without taking it)."""
-        _acquire(self._slots)
-        self._slots.release()
-
-    def wait_idle(self) -> None:
-        """Return once no worker runs a call (all of them free at the same time); the workers stay."""
-        for _ in self._threads:
-            _acquire(self._slots)
-        for _ in self._threads:
-            self._slots.release()
-
-    def submit(self, call: Callable[[], object]) -> None:
-        """Hand ``call`` to a worker, waiting for a free one."""
-        _acquire(self._slots)
-        self._calls.put(call)
-
-    def offer(self, call: Callable[[], object], stop: threading.Event) -> bool:
-        """Hand ``call`` to a worker, waiting for a free one unless ``stop`` is set first; ``False`` then (DEC-065)."""
-        while not self._slots.acquire(timeout=_TICK):
-            if stop.is_set():
-                return False
-        self._calls.put(call)
-        return True
-
-    def _work(self) -> None:
-        while (call := self._calls.get()) is not None:
-            try:
-                call()
-            except BaseException as failure:  # noqa: BLE001 (kept and raised by run_polling)
-                if self.failure is None:
-                    self.failure = failure
-                self._on_failure()
-            finally:
-                self._slots.release()
-
-    def join(self) -> None:
-        """Let the workers finish the calls handed to them, then end them; a second call only waits."""
-        if not self._closed:
-            self._closed = True
-            for _ in self._threads:
-                self._calls.put(None)
-        for thread in self._threads:
-            while thread.is_alive():
-                thread.join(_TICK)
-
-
-class _AsyncWorkers:
-    """``AsyncBot``'s workers (DEC-047, DEC-063): a task per submitted call, at most ``count`` at a time;
-    :meth:`submit` waits for a free one. A ``BaseException`` from a call is kept as on :class:`_WorkerPool`;
-    ``asyncio.CancelledError`` is not (only :meth:`join` being cancelled cancels the tasks).
-    """
-
-    def __init__(self, count: int, on_failure: Callable[[], object]) -> None:
-        self._slots = asyncio.Semaphore(count)
-        self._tasks: set[asyncio.Task[None]] = set()
-        self._on_failure = on_failure
-        self.failure: BaseException | None = None
-
-    async def wait_free(self) -> None:
-        """Return once a worker is free (without taking it)."""
-        await self._slots.acquire()
-        self._slots.release()
-
-    async def submit(self, call: Callable[[], Awaitable[object]]) -> None:
-        """Start ``call()`` as a task, waiting for a free worker first."""
-        await self._slots.acquire()
-        self._start(call)
-
-    async def offer(self, call: Callable[[], Awaitable[object]], stop: asyncio.Event) -> bool:
-        """Start ``call()`` as a task, waiting for a free worker unless ``stop`` is set first; ``False`` then
-        (DEC-065)."""
-        if not self._slots.locked():
-            await self._slots.acquire()  # free now: does not wait
-        else:
-            acquire = asyncio.ensure_future(self._slots.acquire())
-            stopped = asyncio.ensure_future(stop.wait())
-            try:
-                await asyncio.wait((acquire, stopped), return_when=asyncio.FIRST_COMPLETED)
-            except BaseException:  # cancelled: a slot taken meanwhile is given back
-                acquire.cancel()
-                if acquire.done() and not acquire.cancelled():
-                    self._slots.release()
-                raise
-            finally:
-                stopped.cancel()
-            if not acquire.done():  # stopped first
-                acquire.cancel()
-                await asyncio.wait((acquire,))
-                if acquire.cancelled():
-                    return False
-        self._start(call)
-        return True
-
-    def _start(self, call: Callable[[], Awaitable[object]]) -> None:
-        """Start ``call()`` in a slot already taken."""
-        task = asyncio.ensure_future(self._work(call))
-        self._tasks.add(task)
-        task.add_done_callback(self._tasks.discard)
-
-    async def _work(self, call: Callable[[], Awaitable[object]]) -> None:
-        try:
-            await call()
-        except asyncio.CancelledError:
-            raise
-        except BaseException as failure:  # noqa: BLE001 (kept and raised by run_polling)
-            if self.failure is None:
-                self.failure = failure
-            self._on_failure()
-        finally:
-            self._slots.release()
-
-    def busy(self) -> bool:
-        """Some task is in flight."""
-        return bool(self._tasks)
-
-    def cancel(self) -> None:
-        """Cancel the tasks in flight."""
-        for task in self._tasks:
-            task.cancel()
-
-    async def join(self) -> None:
-        """Wait for the tasks in flight; cancelled, it cancels them."""
-        if self._tasks:
-            await asyncio.gather(*self._tasks, return_exceptions=True)
-
-
-class SyncDispatcher(DispatchChain):
+class SyncDispatcher(Receiver):
     """Dispatch for :class:`tgforge.bot.Bot`: plain ``def`` handlers and filters."""
 
     _is_async: ClassVar[bool] = False
 
     def __init__(self) -> None:
         super().__init__()
-        self._polling_stop = threading.Event()  # set by stop_polling (DEC-046)
-        self._webhook_stop: threading.Event | None = None  # set by stop_webhook while run_webhook runs (DEC-065)
-        self._background_lock = threading.Lock()  # guards the set below (DEC-112)
-        self._background_futures: set[Future[Any]] = set()  # run_in_background work not done yet
-
-    def run_polling(
-        self,
-        *,
-        timeout: int = POLLING_TIMEOUT,
-        allowed_updates: Sequence[str] | None = None,
-        workers: int = WORKERS,
-        health_port: int | None = None,
-        health_host: str = HEALTH_HOST,
-        health_window: float | None = None,
-    ) -> None:
-        """Receive updates with long polling and dispatch them until :meth:`stop_polling` is called (DEC-046).
-
-        Loops ``getUpdates`` with the long-poll ``timeout`` (seconds Telegram holds the request open while there is
-        nothing new, 10 by default) and the offset after the last update received, so each update is fetched once.
-        Each update goes through middleware, the first matching handler and the error handler (``@bot.on_error``),
-        which also gets the updates that could not be decoded. ``allowed_updates`` is computed from the kinds that have
-        handlers, those of included routers too (with no handler at all, ``[]``: Telegram's default kinds), so opt-in
-        kinds such as ``chat_member`` arrive as soon as they have a handler; pass a list to choose yourself.
-
-        Updates are handled in a pool of ``workers`` threads (2 by default, DEC-047): at most ``workers`` at a time,
-        and fetching waits while all of them are busy. With more than one worker, two updates of one chat may be
-        handled at the same time and finish in any order; ``workers=1`` handles one update after another. Handlers
-        share the bot, so state they change needs a lock of its own. ``context.state`` / ``context.data`` have one
-        (DEC-072): two updates of one user in one chat that use them (or ``state=``) run their state part one after the
-        other, from the first read of ``context.state`` / ``context.data`` to the save; ``bot.state(...)`` takes no
-        lock, and between processes the last write wins.
-
-        A failure that time heals is retried forever: a network failure or timeout (``NetworkError``, ``TimedOut``),
-        an answer that is not a Bot API envelope (``BadResponse``), ``ServerError`` (5xx) and ``TooManyRequests``. The
-        pause is exactly ``retry_after`` when Telegram gives one, otherwise 1 s, doubled after each failure in a row up
-        to 30 s, and back to 1 s after a successful call; each retry is logged as a warning. Any other error is raised
-        from here and ends polling once the handlers in flight are done: ``Unauthorized`` (the token is wrong or
-        revoked), ``Conflict`` (another instance is polling, or a webhook is set) and other error answers.
-
-        Album parts are held and each album is handed to the workers once (``collect_albums=True``, DEC-089).
-
-        Graceful shutdown (DEC-047): after :meth:`stop_polling` the batch in hand is handed out, a ``getUpdates`` in
-        progress is waited for (at most ``timeout`` seconds; what it brings is left for the next run), the handlers in
-        flight and the albums still held run to completion, and a last ``getUpdates(timeout=0)`` confirms the handled
-        updates so they are not delivered again; then this returns. ``KeyboardInterrupt`` (Ctrl+C) does the same without
-        handing out the rest of the batch and is raised afterwards; a second one stops the waiting. On Windows a Ctrl+C
-        during the long-poll request is seen when that request returns, within ``timeout`` (10 s by default); on Linux
-        and macOS at once (DEC-169). A ``KeyboardInterrupt`` or ``SystemExit`` raised by a handler stops polling the
-        same way and is raised here.
-        Running it twice at a time on one bot is a ``RuntimeError``.
-
-        ``health_port`` (off by default) serves :meth:`health` over HTTP while polling runs (DEC-152): ``GET /health``
-        answers 200 ``ok <age>`` when healthy within ``health_window`` (the default window of :meth:`health`),
-        otherwise 503 ``stale <age>`` (``stale never`` before the first answer); any other path is 404, any other
-        method 405. It listens on ``health_host``, ``127.0.0.1`` by default (this machine only, enough for a Docker
-        ``healthcheck``, which runs inside the container); pass ``"0.0.0.0"`` only for a probe from another container
-        of its network, and never publish the port. The server starts before the first ``getUpdates`` (a port in use
-        raises ``OSError`` naming it, before polling starts) and stops when this returns or raises. Nothing else is
-        served: no token, no update, no other route.
-        """
-        kinds = self._polling_options(timeout, allowed_updates, workers)
-        status = self._health_options(health_port, health_host, health_window)
-        self._start_receiving(webhook=False, prepare=self._polling_stop.clear)
-        try:
-            health_server = (
-                None if status is None or health_port is None else HealthServer(health_host, health_port, status)
-            )
-            if health_server is not None:
-                self._health_address = health_server.address
-                health_server.start()
-            try:
-                self._run_polling(timeout, kinds, workers)
-            finally:
-                if health_server is not None:
-                    health_server.close()
-                    self._health_address = None
-        finally:
-            self._polling = False
-
-    def _run_polling(self, timeout: int, kinds: list[str], workers: int) -> None:
-        """:meth:`run_polling` after its options are checked, the run is marked and the health endpoint is up."""
-        try:
-            offset = Offset()
-            pool = _WorkerPool(workers, self._polling_stop.set)
-            self._album_sink = pool.submit
-            interrupt: KeyboardInterrupt | None = None
-            self._poll_health.start(timeout)
-            try:
-                self._poll(pool, offset, timeout, kinds)
-            except KeyboardInterrupt as error:
-                interrupt = error
-            finally:
-                self._poll_health.stop()
-                self._flush_albums(pool)  # the albums of updates already taken are dispatched before the confirmation
-                pool.join()  # an error raised by polling leaves after the handlers in flight, too
-                self._wait_background()  # and after the background work they started (DEC-094)
-            self._confirm(offset, kinds)
-            failure = interrupt or pool.failure
-            if failure is not None:
-                raise failure
-        finally:
-            self._release_albums()
-
-    def _poll(self, pool: _WorkerPool, offset: Offset, timeout: int, kinds: list[str]) -> None:
-        """The polling loop of :meth:`run_polling`, up to a stop; every update taken is handed to ``pool``."""
-        stop = self._polling_stop
-        failures = 0
-        while True:
-            pool.wait_free()
-            if stop.is_set():
-                return
-            try:
-                updates: list[Update] = self._api.get_updates(
-                    offset=offset.next, timeout=timeout, allowed_updates=kinds
-                )
-            except Exception as error:
-                failures += 1
-                delay = self._polling_delay(error, failures)
-                if delay is None:
-                    raise
-                _polling_wait(stop, delay)
-                continue
-            offset.confirmed = offset.next
-            if stop.is_set():  # stopped while the request was out: these updates are left for the next run
-                return
-            self._poll_health.polled()
-            stalled = self._stalled_delay(updates, offset.next, failures + 1)
-            failures = 0 if stalled is None else failures + 1
-            for update_id, work in self._batch_work(updates):
-                pool.submit(work)
-                offset.take(update_id)
-            if stalled is not None:
-                _polling_wait(stop, stalled)
-
-    def _confirm(self, offset: Offset, kinds: list[str]) -> None:
-        """Confirm the updates handed out with a last ``getUpdates(timeout=0)`` unless Telegram has the offset."""
-        unconfirmed = offset.unconfirmed()
-        if unconfirmed is None:
-            return
-        try:
-            self._api.get_updates(offset=unconfirmed, limit=1, timeout=0, allowed_updates=kinds)
-        except Exception as error:
-            self._confirm_failed(error, unconfirmed)
-
-    def stop_polling(self) -> None:
-        """Make a running :meth:`run_polling` return (DEC-046, DEC-047); callable from a handler or another thread.
-
-        No update is taken after the batch in hand; a backoff pause ends at once. ``run_polling`` returns once the
-        handlers in flight are done and the handled updates are confirmed. Does nothing when the bot is not polling.
-        """
-        if self._polling:
-            self._poll_health.stop()
-            self._polling_stop.set()
+        self._webhook_stop: sync.Signal | None = None  # set by stop_webhook while run_webhook runs (DEC-065)
 
     def run_webhook(
         self,
@@ -582,14 +238,14 @@ class SyncDispatcher(DispatchChain):
         """
         path, secret = webhook_options(url, path, host, port, secret_token, ssl_context)
         kinds = self._receiving_options(allowed_updates, workers)
-        stop = threading.Event()
+        stop = sync.Signal()
 
         def prepare() -> None:
             self._webhook_stop = stop
 
         self._start_receiving(webhook=True, prepare=prepare)
         try:
-            pool = _WorkerPool(workers, stop.set)
+            pool = sync.Workers(workers, stop.set)
             self._album_sink = pool.submit
 
             def accept(body: bytes) -> bool:
@@ -609,9 +265,7 @@ class SyncDispatcher(DispatchChain):
                 stop.set()  # no update is taken any more, whatever ended the loop
                 if server is not None:
                     server.close()
-                self._flush_albums(pool)
-                pool.join()
-                self._wait_background()
+                self._drain(pool)
             failure = interrupt or pool.failure
             if failure is not None:
                 raise failure
@@ -630,78 +284,6 @@ class SyncDispatcher(DispatchChain):
         stop = self._webhook_stop
         if stop is not None:
             stop.set()
-
-    def _ensure_album_timer(self) -> None:
-        """Start the timer thread unless it runs; called with the albums' condition held (DEC-109)."""
-        albums = self._albums
-        if not albums.timer_running:
-            threading.Thread(target=self._album_timer, name="tgforge-albums", daemon=True).start()
-            albums.timer_running = True
-
-    def _album_timer(self) -> None:
-        """The timer thread: hands each album over when it is due; ends when no album is held (DEC-109)."""
-        albums = self._albums
-        condition = albums.condition
-        try:
-            while True:
-                with condition:
-                    while not (ready := [] if albums.held else albums.due(albums_core.album_clock())):
-                        deadline = albums.next_deadline()
-                        if deadline is None:  # decided under the condition: a part added next starts a new timer
-                            albums.timer_running = False
-                            return
-                        condition.wait(None if albums.held else max(deadline - albums_core.album_clock(), 0.0))
-                    albums.delivering += 1
-                try:
-                    for parts in ready:
-                        self._deliver_album(parts)
-                finally:
-                    with condition:
-                        albums.delivering -= 1
-                        condition.notify_all()
-        except BaseException:  # never expected; the next part held starts a new timer
-            with condition:
-                albums.timer_running = False
-            raise
-
-    def _deliver_album(self, parts: AlbumParts) -> None:
-        """Hand a due album to the workers of ``run_polling`` / ``run_webhook``, else to a thread of its own."""
-        work = functools.partial(self._dispatch_parts, parts)
-        sink = self._album_sink
-        try:
-            if sink is not None:
-                sink(work)
-            else:
-                threading.Thread(target=work, name="tgforge-album", daemon=True).start()
-        except Exception:
-            logger.exception("could not hand over the album of %s; it is lost", which(parts[0][0]))
-
-    def _flush_albums(self, pool: _WorkerPool) -> None:
-        """Graceful shutdown (DEC-089): the timer stops handing albums over, the calls in hand finish (they may still
-        add parts), then every album held is handed to the workers."""
-        albums = self._albums
-        waiting: list[AlbumParts] = []  # drained, not handed to a worker yet
-        try:
-            with albums.condition:
-                albums.held = True
-                while albums.delivering:
-                    albums.condition.wait(_TICK)
-            pool.wait_idle()
-            waiting = albums.drain()
-            while waiting:
-                pool.submit(functools.partial(self._dispatch_parts, waiting[0]))
-                del waiting[0]
-        except KeyboardInterrupt:  # a second Ctrl+C stops the waiting (DEC-063): what is left is dropped, said so
-            log_dropped(waiting + albums.drain())
-            raise
-
-    def _release_albums(self) -> None:
-        """After ``run_polling`` / ``run_webhook``: albums go to threads of their own again, the timer runs again."""
-        albums = self._albums
-        with albums.condition:
-            albums.held = False
-            self._album_sink = None
-            albums.condition.notify_all()
 
     def run_in_background(self, function: Callable[_P, _T], /, *args: _P.args, **kwargs: _P.kwargs) -> Future[_T]:
         """Run ``function(*args, **kwargs)`` in a daemon thread of its own and return its
@@ -722,255 +304,17 @@ class SyncDispatcher(DispatchChain):
         a plain ``def``; an ``async def`` is a ``TypeError`` (use ``AsyncBot``).
         """
         self._check_kind(function, role="background function")
-        future: Future[_T] = Future()
-        call = functools.partial(self._run_background, future, contextvars.copy_context(), function, args, kwargs)
-        with self._background_lock:
-            self._background_futures.add(future)
-        future.add_done_callback(self._background_done)
-        threading.Thread(target=call, name="tgforge-background", daemon=True).start()
-        return future
-
-    def _run_background(
-        self,
-        future: Future[_T],
-        context: contextvars.Context,
-        function: Callable[..., _T],
-        args: tuple[Any, ...],
-        kwargs: dict[str, Any],
-    ) -> None:
-        """The thread's part of :meth:`run_in_background`: an ``Exception`` reaches the error handler before the
-        future is done, so whoever waits for the future sees the report made."""
-        if not future.set_running_or_notify_cancel():  # cancelled before it started
-            return
-        _background.future = future
-        try:
-            result = sync_result(
-                context.run(function, *args, **kwargs), f"background function {qualified_name(function)}"
-            )
-        except BaseException as error:  # noqa: BLE001 (kept as the future's exception)
-            if isinstance(error, Exception):
-                self._report(error, None, source=f"background function {qualified_name(function)}")
-            future.set_exception(error)
-        else:
-            future.set_result(result)
-        finally:
-            _background.future = None
-
-    def _background_done(self, future: Future[Any]) -> None:
-        with self._background_lock:
-            self._background_futures.discard(future)
-
-    def _wait_background(self) -> None:
-        """Wait until no background work is left (DEC-094), work started while waiting included; called from a piece
-        of background work, it does not wait for that piece. A ``KeyboardInterrupt`` stops the waiting (DEC-063)."""
-        own = getattr(_background, "future", None)
-        while True:
-            with self._background_lock:
-                pending = [future for future in self._background_futures if future is not own and not future.done()]
-            if not pending:
-                return
-            concurrent.futures.wait(pending, timeout=_TICK)  # a tick at most: Ctrl+C is seen on Windows too
+        return self._background_tasks.start(function, args, kwargs, *self._background_report(function))
 
 
-async def _in_own_task(awaitable: Coroutine[Any, Any, None]) -> None:
-    """Await ``awaitable`` in a new task: free of a cancellation already delivered to the caller, cancelled with it if
-    the caller is cancelled again."""
-    await asyncio.ensure_future(awaitable)
-
-
-class AsyncDispatcher(AsyncDispatchChain):
+class AsyncDispatcher(AsyncReceiver):
     """Dispatch for :class:`tgforge.bot.AsyncBot`: ``async def`` handlers, ``func=`` of either kind."""
 
     _is_async: ClassVar[bool] = True
 
     def __init__(self) -> None:
         super().__init__()
-        self._polling_stopping = False  # set by stop_polling, from any thread (DEC-046)
-        self._polling_stop: asyncio.Event | None = None  # wakes a backoff pause; made by run_polling in its loop
-        self._polling_loop: asyncio.AbstractEventLoop | None = None
-        self._webhook_stopping = False  # set by stop_webhook, from any thread (DEC-065)
-        self._webhook_stop: asyncio.Event | None = None  # ends run_webhook's wait; made in its loop
-        self._webhook_loop: asyncio.AbstractEventLoop | None = None
-        self._album_task: asyncio.Task[None] | None = None  # the timer task while albums are held (DEC-109)
-        self._album_wake = asyncio.Event()  # wakes the timer task; made again with each task
-        self._album_delivery: asyncio.Future[None] | None = None  # the timer's hand-over in progress, done at its end
-        self._album_ready: list[AlbumParts] = []  # albums the timer took and has not handed over yet
-        self._album_tasks: set[asyncio.Task[None]] = set()  # albums dispatched outside the workers (process_update)
-        self._background_tasks: set[asyncio.Task[Any]] = set()  # run_in_background work not done yet (DEC-112)
-
-    async def run_polling(
-        self,
-        *,
-        timeout: int = POLLING_TIMEOUT,
-        allowed_updates: Sequence[str] | None = None,
-        workers: int = WORKERS,
-        health_port: int | None = None,
-        health_host: str = HEALTH_HOST,
-        health_window: float | None = None,
-    ) -> None:
-        """Receive updates with long polling and dispatch them until :meth:`stop_polling` is called (DEC-046).
-
-        The same as :meth:`tgforge.bot.Bot.run_polling`, awaited: ``getUpdates`` with the long-poll ``timeout`` (10 s by
-        default) and the offset, ``allowed_updates`` computed from the kinds that have handlers unless given;
-        ``NetworkError``, ``TimedOut``, ``BadResponse``, ``ServerError`` and ``TooManyRequests`` retried after a pause
-        (``retry_after`` exactly, otherwise 1 s doubled up to 30 s, with ``asyncio``); ``Unauthorized``, ``Conflict``
-        and other errors raised once the handlers in flight are done.
-
-        Each update is handled in a task of its own, at most ``workers`` at a time (2 by default, DEC-047); fetching
-        waits while all of them are busy, and ``workers=1`` handles one update after another. With more than one, two
-        updates of one chat may be handled at the same time and finish in any order, except that two updates of one user
-        in one chat that use ``context`` or ``state=`` run one after the other (DEC-072, DEC-078): the second waits from
-        the point its ``context`` or ``state=`` check would be handed over until the first is saved. ``bot.state(...)``
-        takes no lock, and between processes the last write wins.
-
-        Graceful shutdown (DEC-047): :meth:`stop_polling` interrupts a ``getUpdates`` in progress (what it would have
-        brought is left for the next run) or lets the batch in hand be handed out, waits for the handlers in flight and
-        the albums still held (DEC-089) and confirms the handled updates with a last ``getUpdates(timeout=0)``; then
-        this returns. Cancelling the task that runs it (``asyncio.run`` does so on Ctrl+C, then raises
-        ``KeyboardInterrupt``) does the same without handing out the rest of the batch and re-raises the cancellation; a
-        second cancellation cancels the handlers in flight. A ``KeyboardInterrupt`` or ``SystemExit`` raised by a
-        handler stops polling the same way and is raised here. Running it twice at a time on one bot is a
-        ``RuntimeError``.
-
-        ``health_port``, ``health_host`` and ``health_window`` serve :meth:`health` over HTTP as on
-        :meth:`tgforge.bot.Bot.run_polling` (DEC-152), here with ``asyncio.start_server`` in the bot's loop: off by
-        default, ``GET /health`` only (200 ``ok <age>`` / 503 ``stale <age>``), on ``127.0.0.1`` unless
-        ``health_host`` says otherwise; started before the first ``getUpdates``, closed when this returns or raises.
-        """
-        kinds = self._polling_options(timeout, allowed_updates, workers)
-        status = self._health_options(health_port, health_host, health_window)
-        stop, loop = asyncio.Event(), asyncio.get_running_loop()
-
-        def prepare() -> None:
-            self._polling_stop, self._polling_loop = stop, loop
-            self._polling_stopping = False
-
-        self._start_receiving(webhook=False, prepare=prepare)  # no await since the check: atomic among tasks
-        try:
-            health_server = (
-                None
-                if status is None or health_port is None
-                else await AsyncHealthServer.start(health_host, health_port, status)
-            )
-            if health_server is not None:
-                self._health_address = health_server.address
-            try:
-                await self._run_polling(timeout, kinds, workers, stop)
-            finally:
-                if health_server is not None:
-                    await _in_own_task(health_server.close())
-                    self._health_address = None
-        finally:
-            self._polling = False
-            self._polling_stop = self._polling_loop = None
-
-    async def _run_polling(self, timeout: int, kinds: list[str], workers: int, stop: asyncio.Event) -> None:
-        """:meth:`run_polling` after its options are checked, the run is marked and the health endpoint is up."""
-        try:
-            offset = Offset()
-            pool = _AsyncWorkers(workers, self.stop_polling)
-            self._album_sink = pool.submit
-            cancelled: asyncio.CancelledError | None = None
-            self._poll_health.start(timeout)
-            try:
-                await self._poll(pool, offset, timeout, kinds, stop)
-            except asyncio.CancelledError as error:
-                cancelled = error
-            except BaseException:
-                self._poll_health.stop()
-                await _in_own_task(self._drain(pool))  # the error leaves after the handlers in flight
-                raise
-            self._poll_health.stop()
-            # A task of its own: the cancelled polling task may be cancelled again (then the handlers are), and the
-            # last getUpdates must not inherit its pending cancellation.
-            await _in_own_task(self._finish(pool, offset, kinds))
-            failure = cancelled or pool.failure
-            if failure is not None:
-                raise failure
-        finally:
-            self._release_albums()
-
-    async def _poll(
-        self, pool: _AsyncWorkers, offset: Offset, timeout: int, kinds: list[str], stop: asyncio.Event
-    ) -> None:
-        """The polling loop of :meth:`run_polling`, up to a stop; every update taken is handed to ``pool``."""
-        stopped = asyncio.ensure_future(stop.wait())
-        failures = 0
-        try:
-            while True:
-                await pool.wait_free()
-                if self._polling_stopping:
-                    return
-                fetch = asyncio.ensure_future(
-                    self._api.get_updates(offset=offset.next, timeout=timeout, allowed_updates=kinds)
-                )
-                try:
-                    await asyncio.wait((fetch, stopped), return_when=asyncio.FIRST_COMPLETED)
-                finally:
-                    if not fetch.done():  # stop_polling, or this task cancelled: the long poll is abandoned
-                        fetch.cancel()
-                if fetch.cancelled() or not fetch.done():
-                    await asyncio.wait((fetch,))
-                    if not fetch.cancelled():
-                        fetch.exception()  # it finished first after all: its answer is left for the next run
-                    return
-                try:
-                    updates: list[Update] = fetch.result()
-                except Exception as error:
-                    failures += 1
-                    delay = self._polling_delay(error, failures)
-                    if delay is None:
-                        raise
-                    await _async_polling_wait(stop, delay)
-                    continue
-                offset.confirmed = offset.next
-                if self._polling_stopping:  # stopped as the answer came: these updates are left for the next run
-                    return
-                self._poll_health.polled()
-                stalled = self._stalled_delay(updates, offset.next, failures + 1)
-                failures = 0 if stalled is None else failures + 1
-                for update_id, work in self._batch_work(updates):
-                    await pool.submit(work)
-                    offset.take(update_id)
-                if stalled is not None:
-                    await _async_polling_wait(stop, stalled)
-        finally:
-            stopped.cancel()
-
-    async def _finish(self, pool: _AsyncWorkers, offset: Offset, kinds: list[str]) -> None:
-        """Wait for the handlers in flight and the albums held, then confirm the updates handed out with a last
-        ``getUpdates``."""
-        await self._drain(pool)
-        unconfirmed = offset.unconfirmed()
-        if unconfirmed is None:
-            return
-        try:
-            await self._api.get_updates(offset=unconfirmed, limit=1, timeout=0, allowed_updates=kinds)
-        except Exception as error:
-            self._confirm_failed(error, unconfirmed)
-
-    def stop_polling(self) -> None:
-        """Make a running :meth:`run_polling` return (DEC-046, DEC-047); a plain method, callable from a handler,
-        another task or another thread.
-
-        A ``getUpdates`` in progress is interrupted, no update is taken after the batch in hand, a backoff pause ends at
-        once; ``run_polling`` returns once the handlers in flight are done and the handled updates are confirmed. Does
-        nothing when the bot is not polling.
-        """
-        stop, loop = self._polling_stop, self._polling_loop
-        if stop is None or loop is None:
-            return
-        self._polling_stopping = True  # seen by run_polling before its next getUpdates, whatever the thread
-        self._poll_health.stop()
-        try:
-            running = asyncio.get_running_loop()
-        except RuntimeError:
-            running = None
-        if running is loop:
-            stop.set()
-        else:  # asyncio.Event is not thread-safe: wake the pause from its own loop
-            with contextlib.suppress(RuntimeError):  # the loop closed meanwhile: nothing left to stop
-                loop.call_soon_threadsafe(stop.set)
+        self._webhook_stop: aio.Signal | None = None  # set by stop_webhook while run_webhook runs (DEC-065)
 
     async def run_webhook(
         self,
@@ -1003,21 +347,20 @@ class AsyncDispatcher(AsyncDispatchChain):
         """
         path, secret = webhook_options(url, path, host, port, secret_token, ssl_context)
         kinds = self._receiving_options(allowed_updates, workers)
-        stop, loop = asyncio.Event(), asyncio.get_running_loop()
+        stop = aio.Signal()
 
         def prepare() -> None:
-            self._webhook_stop, self._webhook_loop = stop, loop
-            self._webhook_stopping = False
+            self._webhook_stop = stop
 
         self._start_receiving(webhook=True, prepare=prepare)  # no await since the check: atomic among tasks
         try:
-            pool = _AsyncWorkers(workers, self.stop_webhook)
+            pool = aio.Workers(workers, self.stop_webhook)
             self._album_sink = pool.submit
             connections = Connections()
             endpoint = Endpoint(path, secret, self._token)
 
             async def accept(body: bytes) -> bool:
-                if self._webhook_stopping:
+                if stop.is_set():
                     return False
                 return await pool.offer(functools.partial(self.process_update, body), stop)
 
@@ -1041,24 +384,24 @@ class AsyncDispatcher(AsyncDispatchChain):
             except asyncio.CancelledError as error:
                 cancelled = error
             except BaseException:
-                await _in_own_task(self._close_webhook(server, connections, pool))
+                await aio.in_own_task(self._close_webhook(server, connections, pool, stop))
                 raise
             # A task of its own, as for run_polling: free of the cancellation already delivered here.
-            await _in_own_task(self._close_webhook(server, connections, pool))
+            await aio.in_own_task(self._close_webhook(server, connections, pool, stop))
             failure = cancelled or pool.failure
             if failure is not None:
                 raise failure
         finally:
             self._webhook = False
-            self._webhook_stop = self._webhook_loop = None
+            self._webhook_stop = None
             self._webhook_address = None
             self._release_albums()
 
-    async def _close_webhook(self, server: asyncio.Server, connections: Connections, pool: _AsyncWorkers) -> None:
+    async def _close_webhook(
+        self, server: asyncio.Server, connections: Connections, pool: aio.Workers, stop: aio.Signal
+    ) -> None:
         """Stop listening, drop the requests still being read, answer the rest, wait for the handlers in flight."""
-        self._webhook_stopping = True  # no update is taken any more, whatever ended the wait
-        if self._webhook_stop is not None:
-            self._webhook_stop.set()
+        stop.set()  # no update is taken any more, whatever ended the wait
         server.close()
         await connections.close()
         await self._drain(pool)
@@ -1070,110 +413,9 @@ class AsyncDispatcher(AsyncDispatchChain):
         The server stops taking updates and ``run_webhook`` returns once the handlers in flight are done. The webhook
         stays set (DEC-048). Does nothing when the bot is not serving a webhook.
         """
-        stop, loop = self._webhook_stop, self._webhook_loop
-        if stop is None or loop is None:
-            return
-        self._webhook_stopping = True
-        try:
-            running = asyncio.get_running_loop()
-        except RuntimeError:
-            running = None
-        if running is loop:
-            stop.set()
-        else:
-            with contextlib.suppress(RuntimeError):
-                loop.call_soon_threadsafe(stop.set)
-
-    def _ensure_album_timer(self) -> None:
-        """Start the timer task in the running loop unless one runs there (DEC-109)."""
-        task, loop = self._album_task, asyncio.get_running_loop()
-        if task is not None and not task.done() and task.get_loop() is loop:
-            return
-        self._album_wake = asyncio.Event()
-        self._album_task = loop.create_task(self._album_timer())
-
-    async def _album_timer(self) -> None:
-        """The timer task: hands each album over when it is due; ends when no album is held (DEC-109)."""
-        albums = self._albums
-        wake = self._album_wake
-        while True:
-            with albums.condition:
-                ready = [] if albums.held else albums.due(albums_core.album_clock())
-                deadline = albums.next_deadline()
-            if ready:
-                delivery = self._album_delivery = asyncio.get_running_loop().create_future()
-                self._album_ready = ready  # what is left of it is logged if the timer is cancelled (_flush_albums)
-                try:
-                    while ready:
-                        await self._deliver_album(ready[0])
-                        del ready[0]
-                finally:
-                    self._album_delivery = None
-                    delivery.set_result(None)
-                continue
-            if deadline is None:
-                return
-            wake.clear()
-            with contextlib.suppress(TimeoutError):
-                await asyncio.wait_for(
-                    wake.wait(), None if albums.held else max(deadline - albums_core.album_clock(), 0.0)
-                )
-
-    async def _deliver_album(self, parts: AlbumParts) -> None:
-        """Hand a due album to the workers of ``run_polling`` / ``run_webhook``, else to a task of its own."""
-        work = functools.partial(self._dispatch_parts, parts)
-        sink = self._album_sink
-        if sink is not None:
-            await sink(work)
-        else:
-            task = asyncio.ensure_future(work())
-            self._album_tasks.add(task)
-            task.add_done_callback(self._album_tasks.discard)
-
-    async def _flush_albums(self, pool: _AsyncWorkers) -> None:
-        """Graceful shutdown (DEC-089): the timer stops handing albums over, the handlers in flight finish (they may
-        still add parts), every album held is handed to the workers, and those finish too."""
-        with self._albums.condition:
-            self._albums.held = True
-        waiting: list[AlbumParts] = []  # drained, not handed to a worker yet
-        try:
-            delivery = self._album_delivery
-            if delivery is not None:
-                await asyncio.wait((delivery,))
-            await pool.join()
-            waiting = self._albums.drain()
-            while waiting:
-                await pool.submit(functools.partial(self._dispatch_parts, waiting[0]))
-                del waiting[0]
-            await pool.join()
-        except asyncio.CancelledError:  # a second cancellation (DEC-047): the handlers are cancelled, the rest dropped
-            await self._cancel_albums(pool, waiting)
-            raise
-
-    async def _cancel_albums(self, pool: _AsyncWorkers, waiting: list[AlbumParts]) -> None:
-        """A shutdown cancelled a second time: the timer stops even in the middle of a hand-over (blocked in
-        ``submit`` while every worker is busy, it would start a handler as soon as a slot frees), every handler task is
-        cancelled and awaited until none is left, and the albums not dispatched are logged (DEC-109)."""
-        timer = self._album_task
-        delivery = self._album_delivery
-        if delivery is not None and not delivery.done() and timer is not None and not timer.done():
-            timer.cancel()
-            await asyncio.wait((timer,))
-        undelivered, self._album_ready = self._album_ready, []
-        while pool.busy():
-            pool.cancel()
-            await pool.join()
-        log_dropped(undelivered + waiting + self._albums.drain())
-
-    def _release_albums(self) -> None:
-        """After ``run_polling`` / ``run_webhook``: albums go to tasks of their own again, the timer runs again."""
-        with self._albums.condition:
-            self._albums.held = False
-            self._album_sink = None
-        task = self._album_task
-        if task is not None and not task.done():
-            with contextlib.suppress(RuntimeError):  # its loop is closed: nothing to wake
-                task.get_loop().call_soon_threadsafe(self._album_wake.set)
+        stop = self._webhook_stop
+        if stop is not None:
+            stop.set()  # from any thread: woken through its loop
 
     def run_in_background(
         self, function: Callable[_P, Coroutine[Any, Any, _T]], /, *args: _P.args, **kwargs: _P.kwargs
@@ -1191,63 +433,4 @@ class AsyncDispatcher(AsyncDispatchChain):
         loop it is a ``RuntimeError``.
         """
         self._check_kind(function, role="background function")
-        try:
-            loop = asyncio.get_running_loop()
-        except RuntimeError:
-            raise RuntimeError(
-                "run_in_background needs a running event loop: call it from an async def handler or coroutine"
-            ) from None
-        task = loop.create_task(self._run_background(function, args, kwargs))
-        self._background_tasks.add(task)
-        task.add_done_callback(self._background_done)
-        return task
-
-    async def _run_background(
-        self, function: Callable[..., Coroutine[Any, Any, _T]], args: tuple[Any, ...], kwargs: dict[str, Any]
-    ) -> _T:
-        """The task of :meth:`run_in_background`: an ``Exception`` reaches the error handler before the task ends."""
-        try:
-            return await function(*args, **kwargs)
-        except Exception as error:
-            await self._report(error, None, source=f"background function {qualified_name(function)}")
-            raise
-
-    def _background_done(self, task: asyncio.Task[Any]) -> None:
-        self._background_tasks.discard(task)
-        if not task.cancelled():
-            task.exception()  # retrieved: the error handler had it, asyncio does not log it again
-
-    async def _wait_background(self) -> None:
-        """Wait until no background task of this loop is left (DEC-094), tasks started while waiting included, the
-        calling task excepted; cancelled, it cancels them and waits for them before re-raising."""
-        loop = asyncio.get_running_loop()
-        own = asyncio.current_task()
-
-        def pending() -> list[asyncio.Task[Any]]:
-            return [task for task in self._background_tasks if task is not own and task.get_loop() is loop]
-
-        try:
-            while tasks := pending():
-                await asyncio.wait(tasks)
-        except asyncio.CancelledError:
-            await self._cancel_background()
-            raise
-
-    async def _cancel_background(self) -> None:
-        """Cancel the background tasks of this loop (the calling task excepted) and wait until none is left."""
-        loop = asyncio.get_running_loop()
-        own = asyncio.current_task()
-        while tasks := [task for task in self._background_tasks if task is not own and task.get_loop() is loop]:
-            for task in tasks:
-                task.cancel()
-            await asyncio.wait(tasks)
-
-    async def _drain(self, pool: _AsyncWorkers) -> None:
-        """Graceful shutdown: the handlers in flight and the albums held (DEC-089), then the background work; a
-        second cancellation while either is awaited cancels the background tasks too (DEC-047)."""
-        try:
-            await self._flush_albums(pool)
-        except asyncio.CancelledError:
-            await self._cancel_background()
-            raise
-        await self._wait_background()
+        return self._background_tasks.start(function, args, kwargs, *self._background_report(function))

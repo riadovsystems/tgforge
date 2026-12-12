@@ -1574,13 +1574,21 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `wait_before_property`, `filter_result`. `dispatcher.py` 1766 → 1253 lines (hand-written dispatch runtime 1766 →
     1558 with `_async/dispatch.py`). The album timer, its hand-over and the shutdown flush stay per flavour in
     `dispatcher.py` for Sync/async, 6 (they need its worker primitives). No test changed.
-  - [ ] Sync/async, 6 — polling, workers and shutdown (tgforge, DEC-162): `run_polling`, its workers (`_WorkerPool` /
+  - [x] Sync/async, 6 — polling, workers and shutdown (tgforge, DEC-162): `run_polling`, its workers (`_WorkerPool` /
     `_AsyncWorkers` behind one `_io` primitive for a bounded set of workers), the album timer with its hand-over and the
     shutdown flush (left by Sync/async, 5, DEC-181), health updates, `stop_polling`, the waits
     in ticks for Ctrl+C on Windows, `run_in_background` and the shutdown order, hand-written once, the sync one
     generated. Verified by the polling, health, background and shutdown tests on both bots unchanged (the tick unit test
     included), pyright strict, `python -m codegen` without diff, and a manual Ctrl+C run of a polling `Bot` on Windows
     noted in the report.
+    Done (DEC-182): `_async/receiving.py` (`AsyncReceiver`, 357 lines) generated into `_sync/receiving.py`
+    (`Receiver`): `run_polling`, `_poll`, the shutdown (`_flush_albums`, `_cancel_albums`, `_drain`, `_finish`),
+    `stop_polling`, the album timer and its hand-over, the background waits; `_io` pair + `Signal`, `pause`,
+    `unless_stopped`, `interrupted`, `in_own_task`, `start_health_server`, `Workers`, `Wake`, `Task`, `detach`,
+    `Background`; `run_in_background`'s public method and the webhook stay per flavour. `dispatcher.py` 1253 → 436
+    lines. Tests: only the patch points moved (`_io.*.pause`, `_io.*.Workers`, `_io.sync._TICK`,
+    `_io.sync.HealthServer`; the fixture also wraps `AsyncBot`'s `wait_idle`). Manual Ctrl+C on Windows, 3.11.18:
+    0.55 s into a 30 s pause.
   - [ ] Sync/async, 7 — the webhook and health servers (tgforge, DEC-162): the serving code of both servers hand-written
     once over `_io` streams (`_io/aio.py` over `asyncio.start_server`, `_io/sync.py` a threaded socket server giving the
     same reader / writer interface), with the DEC-159 limits, both deadlines, TLS and the linger unchanged; the sync one

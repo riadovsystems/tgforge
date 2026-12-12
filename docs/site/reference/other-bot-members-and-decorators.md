@@ -1109,6 +1109,8 @@ Graceful shutdown: after [`stop_polling`](#stop_polling) the batch in hand is ha
 
 `health_port` (off by default) serves [`health`](#health) over HTTP while polling runs: `GET /health` answers 200 `ok <age>` when healthy within `health_window` (the default window of [`health`](#health)), otherwise 503 `stale <age>` (`stale never` before the first answer); any other path is 404, any other method 405. It listens on `health_host`, `127.0.0.1` by default (this machine only, enough for a Docker `healthcheck`, which runs inside the container); pass `"0.0.0.0"` only for a probe from another container of its network, and never publish the port. The server starts before the first `getUpdates` (a port in use raises `OSError` naming it, before polling starts) and stops when this returns or raises. Nothing else is served: no token, no update, no other route.
 
+On [`AsyncBot`](other-classes-and-functions.md#AsyncBot) it is awaited: each update is handled in a task of its own, at most `workers` at a time, and two updates of one user in one chat that use `context` or `state=` run one after the other from the point their `context` or `state=` check is handed over; the pauses use `asyncio`; [`stop_polling`](#stop_polling) also interrupts a `getUpdates` in progress (what it would have brought is left for the next run). Cancelling the task that runs it (`asyncio.run` does so on Ctrl+C, then raises `KeyboardInterrupt`) is the `KeyboardInterrupt` above and re-raises the cancellation; a second cancellation cancels the handlers in flight. The health endpoint is served by `asyncio.start_server` in the bot's loop.
+
 ### `run_webhook` { #run_webhook }
 
 Bot member; awaited on AsyncBot.
@@ -1163,9 +1165,9 @@ Bot member.
 bot.stop_polling() -> None
 ```
 
-Make a running [`run_polling`](#run_polling) return; callable from a handler or another thread.
+Make a running [`run_polling`](#run_polling) return; a plain method on both bots, callable from a handler, another thread or (on [`AsyncBot`](other-classes-and-functions.md#AsyncBot)) another task.
 
-No update is taken after the batch in hand; a backoff pause ends at once. [`run_polling`](#run_polling) returns once the handlers in flight are done and the handled updates are confirmed. Does nothing when the bot is not polling.
+No update is taken after the batch in hand; a backoff pause ends at once. [`run_polling`](#run_polling) returns once the handlers in flight are done and the handled updates are confirmed. Does nothing when the bot is not polling. On [`AsyncBot`](other-classes-and-functions.md#AsyncBot) a `getUpdates` in progress is interrupted too.
 
 ### `stop_webhook` { #stop_webhook }
 

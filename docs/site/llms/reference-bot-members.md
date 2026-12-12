@@ -580,7 +580,7 @@ bot.state(obj: object = None, /, *, user_id: int | None = None, chat_id: int | N
 
 ## `stop_polling`
 
-Bot member. Make a running `run_polling` return; callable from a handler or another thread.
+Bot member. Make a running `run_polling` return; a plain method on both bots, callable from a handler, another thread or (on `AsyncBot`) another task.
 
 ```python
 bot.stop_polling() -> None

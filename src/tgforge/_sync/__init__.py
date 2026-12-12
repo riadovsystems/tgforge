@@ -9,6 +9,9 @@ is generated from it by ``codegen/unasync.py`` (``python -m codegen``) and never
 - ``dispatch``: the dispatch chain, the base of the dispatchers: running an update through middleware, filters, the
   handler and the error handler, the write-back and the auto-answer, and ``process_update`` (DEC-043, DEC-044,
   DEC-087, DEC-089, DEC-168, DEC-181).
+- ``receiving``: receiving updates, the base of the dispatchers: ``run_polling`` and its workers, ``stop_polling``, the
+  album timer and its hand-over, background work and the graceful shutdown (DEC-046, DEC-047, DEC-063, DEC-094,
+  DEC-109, DEC-182).
 
 ``tgforge.state`` is imported first: it re-exports the handles defined here, so it is loaded before them whichever of
 the two is imported first. Private; names here may change at any release.

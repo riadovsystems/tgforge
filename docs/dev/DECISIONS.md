@@ -6696,6 +6696,8 @@ Amended by DEC-180: the request core from one source, the rewriter's `Awaitable[
 
 Amended by DEC-181: the dispatch chain from one source, `ContextSlot` in `_core`, two more `_io` primitives.
 
+Amended by DEC-182: polling, its workers, the album timer, background work and the shutdown from one source.
+
 ## DEC-163. Docs size: a short README, the reference on site pages, `llms.txt` a table of contents of per-topic files — `active`
 
 Maintainer decision (2026-12-11), from the external audit ("the README at 940 lines has become a reference; no install
@@ -6949,6 +6951,8 @@ console control handler of tgforge's own (global process state a library should 
 Windows (one code path; a tick costs nothing).
 
 → Amended by DEC-176: the long-poll request's delay on Windows is accepted and documented.
+
+→ Amended by DEC-182: the waits in ticks moved to `tgforge._io.sync` (`pause`, `Workers`, `Wake`, `Background`).
 
 ## DEC-170. `run_polling` / `run_webhook`: the "already running" check and the flag are one step — `active`
 
@@ -7479,3 +7483,68 @@ fails).
 DEC-078's behaviour on `Bot`); `ContextSlot` in the generated module (two classes of one sans-IO logic); a flag
 telling the flavour (DEC-178); moving the album timer now on primitives made for it alone (the worker primitives of
 Sync/async, 6 decide its shape; one timer primitive now and another then would be two designs).
+
+→ Amended by DEC-182: the album timer, its hand-over and the shutdown flush written once.
+
+## DEC-182. Polling, workers and shutdown from one source: `AsyncReceiver` / `Receiver`, the run's primitives in `_io` — `active`
+
+Sync/async, 6 (DEC-162). What polling, the workers, the album timer and the shutdown settled.
+
+**The module.** `tgforge._async.receiving` holds `AsyncReceiver(AsyncDispatchChain)` once, generated into
+`tgforge._sync.receiving` as `Receiver(DispatchChain)`: `run_polling` (the running check, the health endpoint, the
+stop), `_run_polling`, `_poll`, `_finish` (the confirming `getUpdates`), `stop_polling`, the album timer
+(`_ensure_album_timer`, `_album_timer`, `_deliver_album`), the shutdown (`_flush_albums`, `_cancel_albums`,
+`_release_albums`, `_drain`) and the background work's waits (`_wait_background`, `_cancel_background`,
+`_background_report`). `SyncDispatcher(Receiver)` / `AsyncDispatcher(AsyncReceiver)` in `tgforge.dispatcher` keep the
+webhook server for Sync/async, 7 (now on the same `Signal` and `Workers`, its shutdown the shared `_drain`) and
+`run_in_background` itself: its signature differs in kind (`Callable[_P, _T]` → `Future[_T]` /
+`Callable[_P, Coroutine[Any, Any, _T]]` → `asyncio.Task[_T]`, rendered in the reference), so, as `state` in DEC-180,
+each flavour keeps the public method (docstring, `_check_kind`) and calls the shared `_background_report` and the
+pair's `Background.start`. `run_polling`'s and `stop_polling`'s docstrings are `Bot`'s, ending with what differs on
+`AsyncBot`. `dispatcher.py` 1253 → 436 lines.
+
+**The primitives** (the `_io` pair, the same names and methods, private ones included, as the pair test checks): the
+run's stop `Signal` (`is_set` at once from any thread; `AsyncBot`'s is made in the running loop and woken through it,
+DEC-170's `prepare` stores it); `pause(stop, delay)` (the former `_polling_wait` in ticks of `_TICK` / `asyncio.wait_for`,
+DEC-169; tests replace it); `unless_stopped(stop, call)` (`AsyncBot` abandons a `getUpdates` in progress at a stop and
+gets `None`; `Bot` cannot, DEC-176, and just calls); `interrupted(error)` (what stops a run gracefully: Ctrl+C on `Bot`,
+the task's cancellation on `AsyncBot`), `in_own_task` (an awaitable in a new task, free of a cancellation already
+delivered; on `Bot` the value as it is), `start_health_server` (until Sync/async, 7 puts both servers on `_io` streams);
+`Workers` (the former `_WorkerPool` / `_AsyncWorkers`: `wait_free`, `submit`, `offer`, `wait_idle`, `join`, and `cancel`,
+which cancels the tasks in flight until none is left on `AsyncBot` and does nothing on `Bot`, whose threads cannot be
+cancelled); `Wake` (the album timer's wake: called with the albums' condition held; on `Bot` it is `condition.wait`, a
+tick at most, and `notify_all`; on `AsyncBot` an `asyncio.Event` waited for with the condition let go meanwhile and set
+through its loop); `Task` (the timer: a daemon thread / a task of the running loop, `running_here`, `done`, `stop`, which
+cancels it on `AsyncBot` and does nothing on `Bot`); `detach` (an album dispatched outside the workers: a daemon thread /
+a task kept in `_album_tasks`); `Background` (`run_in_background`'s work: futures of daemon threads with the thread-local
+own future / tasks of the running loop; `start`, `wait`, `cancel`, `len`).
+
+**The album timer** is one loop on both: under the albums' condition it takes what is due (nothing while `held`),
+waits on the `Wake` for the next deadline, or decides to end (`timer_running` cleared under the condition, so a part
+added next starts a new timer); a hand-over counts in `delivering` and is `_album_delivery` (the albums in hand, `None`
+when none: on `AsyncBot` what a stopped timer had left is logged). The flush sets `held`, waits on the `Wake` while
+`delivering`, waits for the workers to be idle, hands out every album held, then joins the workers. `AsyncBot`'s timer
+now also keeps `timer_running` (with `running_here`: a timer of a loop that has ended is replaced), and the hand-over
+future of DEC-181 became the `delivering` count with the `Wake`.
+
+**The shutdown** is one order on both: on a graceful stop, Ctrl+C or a cancellation, the albums held and the handlers in
+flight (`_flush_albums`), then the background work, then the confirming `getUpdates`; any other error leaves after the
+first two steps. A second Ctrl+C / cancellation logs the albums not dispatched; on `AsyncBot` it also stops the timer,
+cancels the handlers and the background tasks, as before.
+
+**Behaviour** is unchanged on both bots but for one detail made the same: a `KeyboardInterrupt` or `SystemExit` raised
+by a `Bot` handler now stops polling through `stop_polling()` (as on `AsyncBot`), so `health()` reports polling stopped
+at once instead of once the `getUpdates` in progress returns. Invisible: `Bot`'s timer thread waits a tick at most at a
+time (it checks again), `AsyncBot`'s timer task is named `tgforge-albums`, and its hand-over errors are logged as on
+`Bot`. The polling, worker, album, background, health, running-check and webhook tests run unchanged in what they
+assert; only the private patch points moved (`tgforge._io.sync.pause` / `tgforge._io.aio.pause`, `_io.sync.Workers` /
+`_io.aio.Workers`, `_io.sync._TICK`, `_io.sync.HealthServer`), and the "waiting for the handlers" fixture also wraps
+`AsyncBot`'s `wait_idle`. A manual Ctrl+C of a polling `Bot` on Windows (DEC-169's set-up) leaves `run_polling` 0.55 s
+into a 30 s `retry_after` pause on Python 3.11.18 (0.04 s on 3.15.2), and with a second Ctrl+C 1.08 s after the first
+while a handler sleeps 30 s.
+
+**Rejected.** A flag telling the flavour (DEC-178); keeping `run_in_background`'s public method in the generated module
+(its two signatures; a type alias would show in the rendered reference, DEC-180); the album timer on a plain event on
+`Bot` (the timer would no longer wait on the albums' condition, so a notification of it, as the tests' clock moves, would
+not wake it); holding the albums' condition across an `await` on `AsyncBot` (a timer task left in an ended loop would
+keep it, and another thread's `asyncio.run` would block on it).

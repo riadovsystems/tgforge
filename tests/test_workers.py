@@ -22,7 +22,8 @@ import pytest
 from conftest import Flavor, record_errors
 from test_polling import Script, Step, batch, message, poll
 
-import tgforge.dispatcher
+import tgforge._io.aio
+import tgforge._io.sync
 from tgforge.bot import AsyncBot, Bot
 from tgforge.errors import Unauthorized
 
@@ -99,9 +100,9 @@ def joining(monkeypatch: pytest.MonkeyPatch) -> threading.Event:
     """Set when ``run_polling`` starts waiting for the handlers in flight (on ``Bot`` that is ``wait_idle``, before the
     albums held are handed out, DEC-109, and then ``join``)."""
     event = threading.Event()
-    pool_join = tgforge.dispatcher._WorkerPool.join
-    pool_wait_idle = tgforge.dispatcher._WorkerPool.wait_idle
-    async_join = tgforge.dispatcher._AsyncWorkers.join
+    pool_join = tgforge._io.sync.Workers.join
+    pool_wait_idle = tgforge._io.sync.Workers.wait_idle
+    async_wait_idle = tgforge._io.aio.Workers.wait_idle
 
     def join(self: Any) -> None:
         event.set()
@@ -111,13 +112,13 @@ def joining(monkeypatch: pytest.MonkeyPatch) -> threading.Event:
         event.set()
         pool_wait_idle(self)
 
-    async def join_async(self: Any) -> None:
+    async def wait_idle_async(self: Any) -> None:
         event.set()
-        await async_join(self)
+        await async_wait_idle(self)
 
-    monkeypatch.setattr(tgforge.dispatcher._WorkerPool, "join", join)
-    monkeypatch.setattr(tgforge.dispatcher._WorkerPool, "wait_idle", wait_idle)
-    monkeypatch.setattr(tgforge.dispatcher._AsyncWorkers, "join", join_async)
+    monkeypatch.setattr(tgforge._io.sync.Workers, "join", join)
+    monkeypatch.setattr(tgforge._io.sync.Workers, "wait_idle", wait_idle)
+    monkeypatch.setattr(tgforge._io.aio.Workers, "wait_idle", wait_idle_async)
     return event
 
 

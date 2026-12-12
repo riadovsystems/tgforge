@@ -35,9 +35,10 @@ import tgforge._core.webhook
 import tgforge._webhook_server
 from tgforge._core.webhook import MAX_BODY_SIZE, MAX_LINE, Endpoint, Slots, client_key
 from tgforge._generated.types import Message
+from tgforge._io.aio import Workers as _AsyncWorkers
+from tgforge._io.sync import Workers as _WorkerPool
 from tgforge._webhook_server import Connections, WebhookServer, _RequestHandler, serve_connection
 from tgforge.bot import AsyncBot, Bot
-from tgforge.dispatcher import _AsyncWorkers, _WorkerPool
 from tgforge.errors import BadRequest
 from tgforge.webhook import SECRET_TOKEN_HEADER
 

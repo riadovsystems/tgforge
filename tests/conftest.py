@@ -233,8 +233,8 @@ def retry_sleeps(monkeypatch: pytest.MonkeyPatch) -> list[float]:
 
     monkeypatch.setattr(tgforge._io.sync, "sleep", sleep)
     monkeypatch.setattr(tgforge._io.aio, "sleep", async_sleep)
-    monkeypatch.setattr(tgforge.dispatcher, "_polling_wait", polling_wait)
-    monkeypatch.setattr(tgforge.dispatcher, "_async_polling_wait", async_polling_wait)
+    monkeypatch.setattr(tgforge._io.sync, "pause", polling_wait)
+    monkeypatch.setattr(tgforge._io.aio, "pause", async_polling_wait)
     return delays
 
 
