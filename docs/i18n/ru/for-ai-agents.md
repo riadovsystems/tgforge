@@ -1,4 +1,4 @@
-<!-- source: for-ai-agents.md sha256:191fe0f61a8e66b5a36d3b1e97fc579ef9ee67dcde9e8794fe9f1df34a30c57f -->
+<!-- source: for-ai-agents.md sha256:07494ceebadd9a28fa651a65ac6adc2e51684944ca486fd0695007ca63e50cc7 -->
 
 # Для ИИ-агентов { #for-ai-agents }
 
@@ -11,9 +11,10 @@
 - `python -m tgforge doc <name>` выводит сигнатуру, все параметры, пример и ссылку на документацию Bot API для
   метода (`send_message`, а также `sendMessage`), метода-сокращения, атрибута бота, декоратора, типа, перечисления,
   ошибки или вспомогательной функции; при опечатке предлагает ближайшие имена.
-- [`llms.txt`](https://tgforge.riadov.app/llms.txt) — указатель документации (llmstxt.org);
-  [`llms-full.txt`](https://tgforge.riadov.app/llms-full.txt) — руководство, README, эти страницы тем и справочник по всем методам,
-  методам-сокращениям, типам, ошибкам и удобствам в одном файле.
+- [`llms.txt`](https://tgforge.riadov.app/llms.txt) (llmstxt.org) — оглавление небольших Markdown-файлов, по одному на тему, каждый не больше 48 КБ:
+  раздел руководства, страница этого сайта или часть справочника (методы одного раздела документации Bot API, типы,
+  которые они принимают или возвращают, ошибки, …), так что модель читает только то, что ей нужно;
+  [`llms-full.txt`](https://tgforge.riadov.app/llms-full.txt) — все они в одном файле.
 - В [`examples/`](https://github.com/riadovsystems/tgforge/tree/main/examples) лежат готовые боты (команды и
   клавиатуры, диалоги с состоянием, `AsyncBot`, роутеры, альбомы и скачивание файлов, вебхуки, рассылки,
   inline-режим); каждый проверяется тестом с `MockBot`, а pyright в режиме strict проверяет их типы в CI.

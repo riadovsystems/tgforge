@@ -13,8 +13,8 @@ pages (:data:`codegen.docs.TOPIC_PAGES`, the sections the README held before) an
 another page by its ``SITE_URL`` link, which becomes the relative link on the site; a GitHub link to a file that is a
 page of the site (the guide) points to that page.
 
-The reference is one page per section of the ``# Reference`` of ``llms-full.txt`` (``reference/types.md``), with the
-same entries (:func:`codegen.llms.reference_sections`, the names of ``python -m tgforge doc``): each a ``###`` heading
+The reference is one page per section of :func:`codegen.llms.reference_sections` (``reference/types.md``), the
+entries of the reference files of ``llms/`` (the names of ``python -m tgforge doc``): each a ``###`` heading
 with the name as its explicit anchor (``{ #send_message }``), `doc`'s kind line and signature, the whole docstring as
 Markdown (:func:`codegen.rest.markdown`, the conversion ``llms-full.txt`` uses too) with links between entries, the
 hint of an error and the Bot API docs link.
@@ -24,9 +24,12 @@ does), and a page each (``examples/echo.md``; a directory example one page with 
 first): the docstring as prose (:func:`codegen.rest.prose`), a link to the file on GitHub and its source byte for
 byte in a ``python`` block.
 
-``llms.txt`` and ``llms-full.txt`` are copied to the site root byte for byte (DEC-118: the site publishes the same
-files, served as text at ``https://tgforge.riadov.app/llms.txt``); the root files, written by the step before, stay
-the sources. The README's and the guide's GitHub links to them point to the site's copies (:data:`FILE_PAGES`).
+``llms.txt``, ``llms-full.txt`` and the per-topic files ``llms/<topic>.md`` are copied to the site byte for byte
+(DEC-118, DEC-163: the site publishes the same files, served as they are at ``https://tgforge.riadov.app/llms.txt`` and
+``…/llms/<topic>.md``); the root files, written by the step before, stay the sources. ``mkdocs.yml`` excludes
+``llms/`` from the pages (the engine would turn a ``.md`` file into a page) and ``scripts/build_site.py`` copies it into
+the build as it is. The README's and the guide's GitHub links to them point to the site's copies
+(:data:`FILE_PAGES`).
 
 The site is also translated (DEC-142, DEC-153): each translated language :data:`LANGUAGES` has its pages under
 ``docs/site/<lang>/``, built by its own ``mkdocs.<lang>.yml`` into ``build/site/<lang>/``. Only the hand-written pages
@@ -65,6 +68,7 @@ from codegen.llms import (
     BLOB,
     EXAMPLES,
     GUIDE,
+    LLMS_DIR,
     RAW,
     README,
     REPOSITORY,
@@ -97,8 +101,6 @@ __all__ = [
     "example_page",
     "example_pages",
     "fingerprint_line",
-    "guide_headings",
-    "page_headings",
     "llms_files",
     "main",
     "map_links",
@@ -134,7 +136,8 @@ EXAMPLES_DIR = "examples"
 """The directory of the examples pages: its ``index.md`` and a page per example (DEC-139)."""
 
 LLMS_FILES = ("llms.txt", "llms-full.txt")
-"""The repository-root files copied to the site root as they are (DEC-118, DEC-139)."""
+"""The repository-root files copied to the site root as they are (DEC-118, DEC-139); with them every file of
+:data:`codegen.llms.LLMS_DIR` (DEC-163)."""
 
 BOT_API = "https://core.telegram.org/bots/api"
 
@@ -344,24 +347,6 @@ def _rewrite_links(page: str, text: str, own: set[str], files: set[str]) -> str:
         return url
 
     return map_links(text, target)
-
-
-def page_headings(page: str, text: str) -> list[tuple[int, str, str]]:
-    """Every heading of a hand-written ``page`` (``text`` with or without its markers), in order: its level, its
-    title and its URL on the site (DEC-139). The title of a page other than the index is the page
-    (``https://tgforge.riadov.app/testing/``); any other heading is its page and anchor (``…/conveniences/#long-texts``,
-    ``…/#install``). ``llms.txt`` links these."""
-    text = without_markers(text)
-    found: list[tuple[int, str, str]] = []
-    for position, ((level, title), anchor) in enumerate(zip(_headings(text), anchors(text), strict=True)):
-        whole = position == 0 and level == 1 and page not in (INDEX_PAGE, GUIDE_PAGE)
-        found.append((level, title, _site_link(page) if whole else _site_link(page, anchor)))
-    return found
-
-
-def guide_headings(guide: str) -> list[tuple[int, str, str]]:
-    """Every heading of the guide, in order: its level, its title and its URL on the site (``…/guide/#anchor``)."""
-    return page_headings(GUIDE_PAGE, guide)
 
 
 def _hand_written(readme: str, guide: str, pages: dict[str, str] | None = None) -> dict[str, str]:
@@ -614,7 +599,7 @@ def _reference_entry(entry: _Entry, page: str, keys: dict[str, _Entry], pages: d
 
 
 def reference_pages(sections: list[Section]) -> dict[str, str]:
-    """Page path → text for the reference: one page per section of the ``# Reference`` of ``llms-full.txt``."""
+    """Page path → text for the reference: one page per section of :func:`codegen.llms.reference_sections`."""
     from tgforge.__main__ import _entries
 
     pages = {entry.name: reference_page(section.title) for section in sections for entry in section.entries}
@@ -694,12 +679,18 @@ def english_link(page: str, anchor: str = "") -> str:
 
 
 def llms_files(root: Path) -> dict[str, str]:
-    """File name → text for :data:`LLMS_FILES`, read from the repository root as they are (DEC-118)."""
+    """File name → text for :data:`LLMS_FILES` and every ``llms/<topic>.md`` (DEC-163), read from the repository
+    root as they are (DEC-118)."""
     files: dict[str, str] = {}
     for name in LLMS_FILES:
         if not (root / name).is_file():
             raise SiteError(f"{name}: missing at the repository root; run python -m codegen.llms first")
         files[name] = (root / name).read_bytes().decode("utf-8")
+    topics = sorted((root / LLMS_DIR).glob("*.md"))
+    if not topics:
+        raise SiteError(f"{LLMS_DIR}/: no per-topic file at the repository root; run python -m codegen.llms first")
+    for path in topics:
+        files[f"{LLMS_DIR}/{path.name}"] = path.read_bytes().decode("utf-8")
     return files
 
 

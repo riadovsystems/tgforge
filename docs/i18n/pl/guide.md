@@ -1,4 +1,4 @@
-<!-- source: guide.md sha256:83c3c88b87b4d9e42059881397efd4509bc665c906e406a81baa2919239fe470 -->
+<!-- source: guide.md sha256:2e5df173a67cefa25711feb3ef34a003a301538259a1a4aad1a56c41b385c5f4 -->
 
 # Pisanie botów Telegrama z tgforge { #writing-telegram-bots-with-tgforge }
 
@@ -451,8 +451,9 @@ def test_downloaded_file() -> None:
   (`send_message`, także `sendMessage`), skrótu (`reply_to`), atrybutu bota (`run_polling`), dekoratora (`on_message`),
   typu (`Message`), wyliczenia (`ChatType`), błędu (`ChatNotFound`) albo funkcji pomocniczej (`html.bold`), offline, dla
   zainstalowanej wersji.
-- [`llms-full.txt`](https://tgforge.riadov.app/llms-full.txt): ten przewodnik, README, strony tematów
-  witryny i cała dokumentacja referencyjna w jednym pliku.
+- [`llms.txt`](https://tgforge.riadov.app/llms.txt): spis treści małych plików, po jednym na temat (sekcja tego przewodnika,
+  strona witryny, część dokumentacji referencyjnej), każdy najwyżej 48 KB; [`llms-full.txt`](https://tgforge.riadov.app/llms-full.txt) to
+  wszystkie w jednym pliku.
 - [`examples/`](https://github.com/riadovsystems/tgforge/tree/main/examples): kompletne boty (komendy i klawiatury,
   dialogi ze stanem, `AsyncBot`, routery, albumy i pobieranie plików, webhooki, rozsyłki, tryb inline), każdy
   przetestowany z `MockBot`. Budują `bot` na poziomie modułu, żeby były krótkie (ich testy podmieniają `tgforge.Bot`);

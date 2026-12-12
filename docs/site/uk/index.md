@@ -92,7 +92,7 @@ BOT_TOKEN="123456:ABC…" python bot.py
 - [Посібник для агентів, які пишуть ботів](guide.md), його також друкує `python -m tgforge agents`.
 - [Довідник](/reference/bot-api-methods/) кожного методу, типу, помилки й допоміжної функції, також
   офлайн: `python -m tgforge doc <name>`.
-- [`llms.txt`](/llms.txt) — покажчик документації для мовних моделей.
+- [`llms.txt`](/llms.txt) — документація для мовних моделей: зміст невеликих файлів, по одному на тему.
 - [Приклади](/examples/): повні боти, кожен протестований у CI.
 - [Журнал змін](https://github.com/riadovsystems/tgforge/blob/main/CHANGELOG.md).
 

@@ -3,12 +3,12 @@
 Every file under ``docs/site/`` is rendered by the step, and the committed pages must be exactly that (the command
 itself is run twice in ``tests/test_regenerate.py``). ``mkdocs.yml`` is the only hand-written site file: its ``nav``
 lists every page and nothing else, because the strict build of the pinned Zensical checks neither (DEC-139). The
-reference pages show the entries of ``python -m tgforge doc`` in the sections of ``llms-full.txt``. The
-offline link checker here (:func:`link_problems`) checks every relative link of the site, by the anchor rule of
-:func:`codegen.site.anchors`. The site is also in Ukrainian and Russian (DEC-142): each language has its pages under
-``docs/site/<lang>/`` and its configuration ``mkdocs.<lang>.yml``, with a ``nav`` of its own, and one command builds
-them all (``scripts/build_site.py``). The engine is in the ``docs`` dependency group, not in ``dev``: the tests that
-run it skip when it is not installed.
+reference pages show the entries of ``python -m tgforge doc`` in the sections of the reference (``llms-full.txt``
+holds the same entries). The offline link checker here (:func:`link_problems`) checks every relative link of the
+site, by the anchor rule of :func:`codegen.site.anchors`. The site is also in Ukrainian and Russian (DEC-142): each
+language has its pages under ``docs/site/<lang>/`` and its configuration ``mkdocs.<lang>.yml``, with a ``nav`` of its
+own, and one command builds them all (``scripts/build_site.py``). The engine is in the ``docs`` dependency group,
+not in ``dev``: the tests that run it skip when it is not installed.
 """
 
 from __future__ import annotations
@@ -35,7 +35,18 @@ import pytest
 import yaml
 from codegen import site
 from codegen.generator import python_name
-from codegen.llms import BLOB, GUIDE, RAW, REPOSITORY, SITE_URL, examples, headings, hint, reference_sections
+from codegen.llms import (
+    BLOB,
+    GUIDE,
+    LLMS_DIR,
+    RAW,
+    REPOSITORY,
+    SITE_URL,
+    examples,
+    headings,
+    hint,
+    reference_sections,
+)
 from codegen.overrides import load as load_overrides
 from codegen.rest import markdown, prose
 from codegen.site import (
@@ -213,6 +224,12 @@ def fixture_own(testing: str = "Neither.") -> dict[str, str]:
     return {**FIXTURE_OWN, "testing.md": f"# Testing\n\n{testing}\n"}
 
 
+def is_page(name: str) -> bool:
+    """A Markdown page of the site, built into HTML: not a per-topic file of ``llms/``, which ``mkdocs.yml`` excludes
+    and the build copies as it is (DEC-163)."""
+    return name.endswith(".md") and not name.startswith(f"{LLMS_DIR}/")
+
+
 def site_files(root: Path) -> dict[str, str]:
     """Every file under ``docs/site/`` of ``root``: path relative to it → text."""
     directory = root / SITE_DIR
@@ -340,18 +357,26 @@ def test_a_doc_link_that_is_not_its_entry_fails() -> None:
         reference_pages(sections)
 
 
-def test_llms_files_are_copied_to_the_site_root() -> None:
+def test_llms_files_are_copied_to_the_site() -> None:
+    """``llms.txt`` and ``llms-full.txt`` at the site root, every per-topic file at ``llms/`` (DEC-118, DEC-163)."""
     assert LLMS_FILES == ("llms.txt", "llms-full.txt")
+    topics = sorted(f"{LLMS_DIR}/{path.name}" for path in (ROOT / LLMS_DIR).iterdir())
+    assert len(topics) > 30
     pages = render(ROOT)
-    for name in LLMS_FILES:
+    for name in (*LLMS_FILES, *topics):
         assert (ROOT / SITE_DIR / name).read_bytes() == (ROOT / name).read_bytes(), name
         assert pages[name] == _source(name)
-    assert llms_files(ROOT) == {name: _source(name) for name in LLMS_FILES}
+    assert llms_files(ROOT) == {name: _source(name) for name in (*LLMS_FILES, *topics)}
+    assert sorted(name for name in pages if name.startswith(f"{LLMS_DIR}/")) == topics
+    assert MKDOCS["exclude_docs"].split()[-1] == f"/{LLMS_DIR}/"  # not pages: the build copies them as they are
 
 
 def test_a_missing_llms_file_fails(tmp_path: Path) -> None:
     (tmp_path / "llms.txt").write_bytes(b"# tgforge\n")
     with pytest.raises(SiteError, match="llms-full.txt: missing at the repository root"):
+        llms_files(tmp_path)
+    (tmp_path / "llms-full.txt").write_bytes(b"# tgforge\n")
+    with pytest.raises(SiteError, match="llms/: no per-topic file at the repository root"):
         llms_files(tmp_path)
 
 
@@ -359,7 +384,11 @@ def hand_written_pages() -> dict[str, str]:
     """The hand-written pages: from the README, the guide and ``docs/pages/`` (every page but the reference and the
     examples), the pages every language has."""
     other = (f"{REFERENCE_DIR}/", f"{EXAMPLES_DIR}/", *(f"{language}/" for language in LANGUAGES))
-    return {name: text for name, text in render(ROOT).items() if not name.startswith(other) and name not in LLMS_FILES}
+    return {
+        name: text
+        for name, text in render(ROOT).items()
+        if not name.startswith((*other, f"{LLMS_DIR}/")) and name not in LLMS_FILES
+    }
 
 
 TOPIC_PAGES = (
@@ -449,7 +478,7 @@ def test_readme_links_point_to_the_site() -> None:
     assert "[`llms.txt`](llms.txt)" in pages["index.md"]
     assert "[`llms-full.txt`](llms-full.txt)" in pages["for-ai-agents.md"]
     assert "[`llms-full.txt`](llms-full.txt)" in pages["guide.md"]
-    text = "\n".join(text for name, text in pages.items() if name.endswith(".md"))
+    text = "\n".join(text for name, text in pages.items() if is_page(name))
     assert "](#" not in pages["index.md"]
     assert f"{BLOB}/{GUIDE}" not in text
     assert f"{BLOB}/llms.txt" not in text
@@ -508,7 +537,8 @@ def _fixture_repository(root: Path, readme: str) -> None:
     (root / GUIDE).write_bytes(FIXTURE_GUIDE.encode())
     (root / "examples").mkdir()
     (root / "examples" / "echo.py").write_bytes(FIXTURE_EXAMPLE.encode())
-    for name in LLMS_FILES:
+    for name in (*LLMS_FILES, f"{LLMS_DIR}/topic.md"):
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
         (root / name).write_bytes(f"# {name}\n".encode())
     (root / PAGES_DIR).mkdir(parents=True)
     for name, text in FIXTURE_OWN.items():
@@ -544,6 +574,7 @@ def test_main_writes_the_pages(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
         **example_pages(tmp_path),
         "llms.txt": "# llms.txt\n",
         "llms-full.txt": "# llms-full.txt\n",
+        f"{LLMS_DIR}/topic.md": f"# {LLMS_DIR}/topic.md\n",
     }
     translated = translated_pages(
         FIXTURE_README, FIXTURE_GUIDE, fixture_translations(), extra=frozenset(others), pages=FIXTURE_OWN
@@ -701,16 +732,17 @@ def reference_entries() -> dict[str, str]:
     return found
 
 
-def test_reference_pages_are_the_sections_of_llms_full() -> None:
-    full = _source("llms-full.txt")
-    reference_part = full[full.index("\n# Reference\n") :]
-    sections = re.findall(r"^## (.+)$", reference_part, re.M)
+def test_reference_pages_are_the_sections_of_the_reference() -> None:
+    """A page per section of :func:`codegen.llms.reference_sections`, with the entries ``llms-full.txt`` holds."""
+    sections = [section.title for section in reference_sections(ROOT)]
     assert list(reference()) == [f"{REFERENCE_DIR}/{page_name(title)}" for title in sections]
     assert nav_pages(MKDOCS["nav"])[-len(sections) :] == list(reference())
-    names = re.findall(r"^### `([^`]+)`$", reference_part, re.M)
+    names = [entry.name for section in reference_sections(ROOT) for entry in section.entries]
     assert [name for text in reference().values() for name in ENTRY_HEADING.findall(text)] == [
         (name, name) for name in names
     ]
+    in_full = re.findall(r"^## `([^`]+)`$", _source("llms-full.txt"), re.M)
+    assert len(in_full) == len(names) and set(in_full) == set(names)
 
 
 def test_every_name_has_exactly_one_entry() -> None:
@@ -728,7 +760,7 @@ def test_every_name_has_exactly_one_entry() -> None:
 def test_reference_anchors_are_the_names_unique_over_the_site() -> None:
     explicit = Counter()
     for name, text in render(ROOT).items():
-        if name.endswith(".md"):
+        if is_page(name):
             page_anchors = anchors(text)
             explicit.update(anchor for _, anchor in ENTRY_HEADING.findall(text))
             if name.startswith(f"{REFERENCE_DIR}/"):
@@ -857,7 +889,7 @@ def test_every_example_file_is_on_its_page_with_its_exact_source() -> None:
 
 def test_the_examples_index_lists_every_example() -> None:
     pages = render(ROOT)
-    llms_lines = _source("llms.txt").split("## Examples\n\n", 1)[1].splitlines()
+    llms_lines = _source("llms.txt").split("## Examples\n\n", 1)[1].split("\n\n", 1)[0].splitlines()
     index = pages[f"{EXAMPLES_DIR}/index.md"]
     items = [line for line in index.splitlines() if line.startswith("- ")]
     assert len(items) == len(examples(ROOT)) == len(llms_lines)
@@ -892,7 +924,7 @@ def test_a_new_example_gets_a_page_and_must_be_listed_in_nav(tmp_path: Path) -> 
     )
     assert "- [`new_bot.py`](new_bot.md): A new bot: says hi." in pages["examples/index.md"]
     assert re.findall(r"^## `(.+)`$", pages["examples/shop.md"], re.M) == ["main.py", "cart.py"]
-    site_pages = {name for name in {**render(ROOT), **pages} if name.endswith(".md")}
+    site_pages = {name for name in {**render(ROOT), **pages} if is_page(name)}
     assert all_nav_problems(site_pages) == [
         "examples/new_bot.md: a page outside nav",
         "examples/shop.md: a page outside nav",
@@ -991,6 +1023,7 @@ def all_nav_problems(pages: set[str]) -> list[str]:
     """:func:`nav_problems` of every language's configuration against its pages, a translated page with its
     language's directory."""
     problems: list[str] = []
+    pages = {page for page in pages if is_page(page)}
     for language, name in CONFIGS.items():
         prefix = "" if language == "en" else f"{language}/"
         found = nav_problems(load_config(name)["nav"], language_pages(pages, language))
@@ -999,7 +1032,7 @@ def all_nav_problems(pages: set[str]) -> list[str]:
 
 
 def test_nav_lists_every_page_once() -> None:
-    pages = {name for name in render(ROOT) if name.endswith(".md")}
+    pages = {name for name in render(ROOT) if is_page(name)}
     assert all_nav_problems(pages) == []
     assert nav_problems(MKDOCS["nav"], language_pages(pages, "en")) == []
     for name in CONFIGS.values():
@@ -1129,7 +1162,7 @@ def test_language_configs() -> None:
     ]
     assert MKDOCS["extra"]["alternate"] == alternate
     assert [entry["lang"] for entry in alternate] == list(CONFIGS)
-    assert MKDOCS["exclude_docs"].split() == [f"/{language}/" for language in LANGUAGES]
+    assert MKDOCS["exclude_docs"].split() == [*(f"/{language}/" for language in LANGUAGES), f"/{LLMS_DIR}/"]
     assert MKDOCS["theme"]["custom_dir"] == "docs/overrides"  # the switcher's partial, outside docs/site/
     assert sorted(path.relative_to(OVERRIDES).as_posix() for path in OVERRIDES.rglob("*")) == [
         "assets",
@@ -1290,7 +1323,10 @@ def test_ci_builds_the_site_and_publishes_nothing() -> None:
     )
     assert " && ".join(f"grep -q 'class=\"tg-logo\"' {index}" for index in indexes) in runs
     assert runs.index(BUILD) < runs.index(ENGINE_TESTS)
-    assert "cmp llms.txt build/site/llms.txt && cmp llms-full.txt build/site/llms-full.txt" in runs
+    assert (
+        "cmp llms.txt build/site/llms.txt && cmp llms-full.txt build/site/llms-full.txt && diff -r llms build/site/llms"
+        in runs
+    )
     engine_steps = [step for step in docs["steps"] if step.get("run") == ENGINE_TESTS]
     assert [step.get("env") for step in engine_steps] == [{REQUIRE_ENGINE: "1"}]
     assert "matrix" not in docs.get("strategy", {})
@@ -1470,7 +1506,7 @@ def test_anchors_are_the_engines_ids(project: Path) -> None:
     assert result.returncode == 0, result.stdout + result.stderr
     pages = {**render(ROOT), "tricky.md": TRICKY_PAGE}
     for name, text in pages.items():
-        if not name.endswith(".md"):
+        if not is_page(name):
             continue
         stem = name.removesuffix(".md")
         html_path = f"{stem}.html" if stem == "index" or stem.endswith("/index") else f"{stem}/index.html"
@@ -1521,7 +1557,7 @@ def test_switcher_links() -> None:
     assert switcher_links("examples/echo/") == [("/examples/echo/", "en"), *homes]
     # The English-only directories are exactly the top-level directories of English pages no language has.
     pages = render(ROOT)
-    english_only = {name.split("/", 1)[0] for name in pages if name.endswith(".md") and "/" in name}
+    english_only = {name.split("/", 1)[0] for name in pages if is_page(name) and "/" in name}
     assert sorted(english_only - set(LANGUAGES)) == sorted(MKDOCS["extra"]["english_only"])
     assert {name for name in pages if name.startswith("uk/")} == {f"uk/{name}" for name in hand_written_pages()}
 
@@ -1534,7 +1570,7 @@ def test_every_page_outside_english_only_is_in_every_language() -> None:
     translated = tuple(f"{language}/" for language in LANGUAGES)
 
     def unlisted(pages: set[str]) -> set[str]:
-        shared = {name for name in pages if name.endswith(".md") and not name.startswith((*english_only, *translated))}
+        shared = {name for name in pages if is_page(name) and not name.startswith((*english_only, *translated))}
         return shared - set(hand_written_pages())
 
     assert unlisted(set(render(ROOT))) == set()
@@ -1590,8 +1626,15 @@ def test_the_one_build_command_builds_every_language(project: Path) -> None:
         search = (built / "search.json").read_text(encoding="utf-8")
         assert search.startswith(f'{{"config":{{"lang":["{language}"]')
         assert f"<loc>{SITE_URL}/{language}/</loc>" in (built / "sitemap.xml").read_text(encoding="utf-8")
+    # The per-topic files of llms/ served as they are (DEC-163), no pages of them.
+    topics = sorted(path.name for path in (project / SITE_DIR / LLMS_DIR).iterdir())
+    assert len(topics) > 30
+    assert sorted(path.name for path in (output / LLMS_DIR).iterdir()) == topics
+    for name in topics:
+        assert (output / LLMS_DIR / name).read_bytes() == (ROOT / LLMS_DIR / name).read_bytes(), name
     sitemap = (output / "sitemap.xml").read_text(encoding="utf-8")
     assert f"<loc>{SITE_URL}/testing/</loc>" in sitemap
+    assert f"{SITE_URL}/{LLMS_DIR}/" not in sitemap
     assert not any(f"{SITE_URL}/{language}/" in sitemap for language in LANGUAGES)  # exclude_docs
     assert '"lang":["en"]' in (output / "search.json").read_text(encoding="utf-8")
     assert "Українськ" not in (output / "search.json").read_text(encoding="utf-8")
@@ -1716,4 +1759,4 @@ def test_the_command_restores_the_site_and_every_link_resolves(tmp_path: Path) -
     assert files == site_files(ROOT)
     assert deleted.is_file()
     assert link_problems(files) == []
-    assert all_nav_problems({name for name in files if name.endswith(".md")}) == []
+    assert all_nav_problems({name for name in files if is_page(name)}) == []

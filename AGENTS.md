@@ -13,9 +13,9 @@ the package and printed by `python -m tgforge agents` (DEC-117).
 ## Rules
 
 - Regenerate with `uv run --group dev python -m codegen`: it rewrites every derived file (`src/tgforge/_generated/`, the
-  `<!-- generated: name -->` blocks of the docs, `llms.txt` / `llms-full.txt`, `docs/site/`) from the committed spec,
-  overrides and code, without network; CI fails on any diff (DEC-120). Derived files are never edited by hand: change
-  the generator, `spec/overrides.yaml`, the parser, a docstring, `codegen/docs.py`, `codegen/llms.py` or
+  `<!-- generated: name -->` blocks of the docs, `llms.txt` / `llms/` / `llms-full.txt`, `docs/site/`) from the
+  committed spec, overrides and code, without network; CI fails on any diff (DEC-120). Derived files are never edited by
+  hand: change the generator, `spec/overrides.yaml`, the parser, a docstring, `codegen/docs.py`, `codegen/llms.py` or
   `codegen/site.py`, then regenerate. Regenerating without changes must produce no diff. A new derived file is one
   entry in `STEPS` of `codegen/__main__.py`; a new generated list one entry in `BLOCKS` of `codegen/docs.py`.
 - The docs site (DEC-137 … DEC-139, DEC-142): every file under `docs/site/` is derived (written by `codegen/site.py`,

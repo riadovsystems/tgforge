@@ -146,6 +146,8 @@ class Section:
     title: str
     chapter: str
     """Anchor of the enclosing ``h3`` chapter (its own anchor for an ``h3``)."""
+    chapter_title: str = ""
+    """Title of the enclosing ``h3`` chapter (its own title for an ``h3``): the ``section`` of a type or method."""
     blocks: list[Element] = field(default_factory=list)
 
 
@@ -163,16 +165,17 @@ def sections(root: Element) -> list[Section]:
     page closes with ``<hr>`` and a sign-off paragraph that belongs to no section).
     """
     result: list[Section] = []
-    chapter = ""
+    chapter = chapter_title = ""
     closed = True
     for element in _content(root).elements:
         if element.tag in ("h3", "h4"):
             anchor = element.find("a", **{"class": "anchor"})
             name = anchor.attrs.get("name", "") if anchor is not None else ""
             level = int(element.tag[1])
+            title = text(element)
             if level == 3:
-                chapter = name
-            result.append(Section(level=level, anchor=name, title=text(element), chapter=chapter))
+                chapter, chapter_title = name, title
+            result.append(Section(level=level, anchor=name, title=title, chapter=chapter, chapter_title=chapter_title))
             closed = False
         elif element.tag == "hr":
             closed = True
@@ -337,7 +340,13 @@ def parse_type_section(section: Section) -> TypeDef:
         raise DocsParseError(
             f"type {section.title!r} has no field table, no list of subtypes and no 'holds no information' sentence"
         )
-    return TypeDef(name=section.title, description=description, fields=fields, members=members)
+    return TypeDef(
+        name=section.title,
+        description=description,
+        fields=fields,
+        members=members,
+        section=section.chapter_title,
+    )
 
 
 def parse_types(all_sections: list[Section]) -> tuple[TypeDef, ...]:
@@ -464,7 +473,13 @@ def parse_method_section(section: Section) -> Method:
     if not tables and _NO_PARAMETERS not in description:
         raise DocsParseError(f"method {section.title!r} has no parameter table and no {_NO_PARAMETERS!r} sentence")
     returns = parse_returns(description, section.title)
-    return Method(name=section.title, description=description, parameters=parameters, returns=returns)
+    return Method(
+        name=section.title,
+        description=description,
+        parameters=parameters,
+        returns=returns,
+        section=section.chapter_title,
+    )
 
 
 def _type_names(ref: TypeRef) -> list[str]:

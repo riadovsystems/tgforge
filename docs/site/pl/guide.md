@@ -552,8 +552,9 @@ def test_downloaded_file() -> None:
   (`send_message`, także `sendMessage`), skrótu (`reply_to`), atrybutu bota (`run_polling`), dekoratora (`on_message`),
   typu (`Message`), wyliczenia (`ChatType`), błędu (`ChatNotFound`) albo funkcji pomocniczej (`html.bold`), offline, dla
   zainstalowanej wersji.
-- [`llms-full.txt`](/llms-full.txt): ten przewodnik, README, strony tematów
-  witryny i cała dokumentacja referencyjna w jednym pliku.
+- [`llms.txt`](/llms.txt): spis treści małych plików, po jednym na temat (sekcja tego przewodnika,
+  strona witryny, część dokumentacji referencyjnej), każdy najwyżej 48 KB; [`llms-full.txt`](/llms-full.txt) to
+  wszystkie w jednym pliku.
 - [`examples/`](https://github.com/riadovsystems/tgforge/tree/main/examples): kompletne boty (komendy i klawiatury,
   dialogi ze stanem, `AsyncBot`, routery, albumy i pobieranie plików, webhooki, rozsyłki, tryb inline), każdy
   przetestowany z `MockBot`. Budują `bot` na poziomie modułu, żeby były krótkie (ich testy podmieniają `tgforge.Bot`);

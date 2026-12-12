@@ -132,6 +132,27 @@ def test_fixture_return_types(name: str, returns: TypeRef) -> None:
     assert _method(name).returns == returns
 
 
+@pytest.mark.parametrize(
+    ("name", "section"),
+    [
+        ("getUpdates", "Getting updates"),
+        ("sendMessage", "Available methods"),
+        ("editMessageText", "Updating messages"),
+        ("sendSticker", "Stickers"),
+        ("answerInlineQuery", "Inline mode"),
+        ("sendInvoice", "Payments"),
+        ("sendGame", "Games"),
+    ],
+)
+def test_fixture_methods_record_their_docs_section(name: str, section: str) -> None:
+    """The ``###`` section (``h3`` chapter) a method is documented in (DEC-163)."""
+    assert _method(name).section == section
+
+
+def test_every_fixture_method_has_a_docs_section() -> None:
+    assert all(method.section for method in _spec().methods)
+
+
 def test_fixture_methods_round_trip_through_spec_format() -> None:
     assert decode(encode(_spec())).methods == _spec().methods
 
@@ -164,6 +185,7 @@ def test_method_with_parameters() -> None:
             ),
         ),
         returns=TypeName(name="Message"),
+        section="Available methods",
     )
 
 

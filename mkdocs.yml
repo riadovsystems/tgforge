@@ -14,11 +14,13 @@ site_dir: build/site
 # The footer line of every page: the publisher and the page about the site (DEC-155); each language config repeats it
 # with its own link and label.
 copyright: '© Riadov Systems Vladyslav Riadov · <a href="mailto:support@riadov.systems">support@riadov.systems</a> · <a href="/about/">About this site</a>'
-# The translated pages are built by their own configuration (DEC-142).
+# The translated pages are built by their own configuration (DEC-142); the per-topic files of llms/ are no pages but
+# Markdown served as it is, copied into the build by scripts/build_site.py (DEC-163).
 exclude_docs: |
   /uk/
   /ru/
   /pl/
+  /llms/
 
 theme:
   custom_dir: docs/overrides  # the switcher (partials/alternate.html), the logo (logo.html, DEC-151), main.html (DEC-154)

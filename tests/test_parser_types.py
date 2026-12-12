@@ -1,4 +1,5 @@
 import datetime
+import json
 from functools import cache
 from pathlib import Path
 
@@ -153,6 +154,25 @@ def test_fixture_round_trips_through_spec_format() -> None:
     assert decode(encode(_spec())) == _spec()
 
 
+def test_fixture_types_record_their_docs_section() -> None:
+    """The ``###`` section (``h3`` chapter) a type is documented in (DEC-163)."""
+    assert _type("Update").section == "Getting updates"
+    assert _type("Message").section == "Available types"
+    assert _type("StickerSet").section == "Stickers"
+    assert _type("InlineQueryResultArticle").section == "Inline mode"
+    assert _type("LabeledPrice").section == "Payments"
+    assert all(type_def.section for type_def in _spec().types)
+
+
+def test_a_spec_without_sections_still_decodes() -> None:
+    """``section`` is a field with a default (DEC-006): a spec written before it decodes with ``""``."""
+    raw = json.loads(encode(_spec()))
+    for item in (*raw["types"], *raw["methods"]):
+        del item["section"]
+    data = json.dumps(raw)
+    assert decode(data).types[0].section == decode(data).methods[0].section == ""
+
+
 # --- sections and classification ---------------------------------------------------------------------------------
 
 
@@ -235,6 +255,7 @@ def test_type_with_fields() -> None:
                 description="Value without a space",
             ),
         ),
+        section="Available types",
     )
 
 
@@ -248,7 +269,9 @@ def test_abstract_type() -> None:
         + _h(4, "Square")
         + "<p>A square. Holds no information.</p>"
     )
-    assert types[0] == TypeDef(name="Shape", description="It can be one of", members=("Circle", "Square"))
+    assert types[0] == TypeDef(
+        name="Shape", description="It can be one of", members=("Circle", "Square"), section="Available types"
+    )
 
 
 def test_list_that_is_not_a_union_stays_in_description() -> None:

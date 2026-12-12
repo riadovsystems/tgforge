@@ -89,7 +89,8 @@ BOT_TOKEN="123456:ABC…" python bot.py
 - [The guide for agents writing bots](guide.md), also printed by `python -m tgforge agents`.
 - [The reference](reference/bot-api-methods.md) of every method, type, error and helper,
   also offline: `python -m tgforge doc <name>`.
-- [`llms.txt`](llms.txt), the index of the docs for language models.
+- [`llms.txt`](llms.txt), the docs for language models: a table of contents of small
+  per-topic files.
 - [Examples](examples/index.md): complete bots, each tested in CI.
 - [The changelog](https://github.com/riadovsystems/tgforge/blob/main/CHANGELOG.md).
 

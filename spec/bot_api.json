@@ -308,7 +308,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Getting updates"
     },
     {
       "name": "WebhookInfo",
@@ -409,7 +410,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Getting updates"
     },
     {
       "name": "BotFullInfo",
@@ -600,7 +602,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "User",
@@ -688,7 +691,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "Chat",
@@ -781,7 +785,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ChatFullInfo",
@@ -1350,7 +1355,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "Message",
@@ -2603,7 +2609,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "MessageId",
@@ -2621,7 +2628,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "InaccessibleMessage",
@@ -2659,7 +2667,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "MaybeInaccessibleMessage",
@@ -2669,7 +2678,8 @@
         "Message",
         "InaccessibleMessage"
       ],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "MessageEntity",
@@ -2790,7 +2800,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "TextQuote",
@@ -2854,7 +2865,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ExternalReplyInfo",
@@ -3135,7 +3147,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ReplyParameters",
@@ -3268,7 +3281,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "EphemeralMessageParameters",
@@ -3306,7 +3320,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "MessageOrigin",
@@ -3318,7 +3333,8 @@
         "MessageOriginChat",
         "MessageOriginChannel"
       ],
-      "discriminator": "type"
+      "discriminator": "type",
+      "section": "Available types"
     },
     {
       "name": "MessageOriginUser",
@@ -3358,7 +3374,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "MessageOriginHiddenUser",
@@ -3398,7 +3415,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "MessageOriginChat",
@@ -3448,7 +3466,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "MessageOriginChannel",
@@ -3508,7 +3527,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "PhotoSize",
@@ -3566,7 +3586,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "Animation",
@@ -3664,7 +3685,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "Audio",
@@ -3762,7 +3784,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "Document",
@@ -3830,7 +3853,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "LivePhoto",
@@ -3921,7 +3945,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "Story",
@@ -3949,7 +3974,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "VideoQuality",
@@ -4017,7 +4043,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "Video",
@@ -4151,7 +4178,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "VideoNote",
@@ -4219,7 +4247,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "Voice",
@@ -4277,7 +4306,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "Widget",
@@ -4345,7 +4375,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "PaidMediaInfo",
@@ -4376,7 +4407,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "PaidMedia",
@@ -4388,7 +4420,8 @@
         "PaidMediaPreview",
         "PaidMediaVideo"
       ],
-      "discriminator": "type"
+      "discriminator": "type",
+      "section": "Available types"
     },
     {
       "name": "PaidMediaLivePhoto",
@@ -4418,7 +4451,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "PaidMediaPhoto",
@@ -4451,7 +4485,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "PaidMediaPreview",
@@ -4501,7 +4536,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "PaidMediaVideo",
@@ -4531,7 +4567,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "Contact",
@@ -4589,7 +4626,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "Dice",
@@ -4617,7 +4655,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "Link",
@@ -4635,7 +4674,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "PollMedia",
@@ -4746,7 +4786,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "InputPollMedia",
@@ -4762,7 +4803,8 @@
         "InputMediaVenue",
         "InputMediaVideo"
       ],
-      "discriminator": "type"
+      "discriminator": "type",
+      "section": "Available types"
     },
     {
       "name": "InputPollOptionMedia",
@@ -4778,7 +4820,8 @@
         "InputMediaVenue",
         "InputMediaVideo"
       ],
-      "discriminator": "type"
+      "discriminator": "type",
+      "section": "Available types"
     },
     {
       "name": "PollOption",
@@ -4869,7 +4912,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "InputPollOption",
@@ -4920,7 +4964,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "PollAnswer",
@@ -4984,7 +5029,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "Poll",
@@ -5223,7 +5269,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ChecklistTask",
@@ -5294,7 +5341,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "Checklist",
@@ -5358,7 +5406,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "InputChecklistTask",
@@ -5409,7 +5458,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "InputChecklist",
@@ -5483,7 +5533,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "Location",
@@ -5551,7 +5602,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "Venue",
@@ -5629,7 +5681,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "WebAppData",
@@ -5657,7 +5710,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ProximityAlertTriggered",
@@ -5695,7 +5749,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "MessageAutoDeleteTimerChanged",
@@ -5713,7 +5768,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ManagedBotCreated",
@@ -5731,7 +5787,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ManagedBotUpdated",
@@ -5759,7 +5816,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "BotSubscriptionUpdated",
@@ -5801,7 +5859,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "MessageGenerationStopped",
@@ -5839,7 +5898,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "PollOptionAdded",
@@ -5890,7 +5950,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "PollOptionDeleted",
@@ -5941,7 +6002,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ChatBoostAdded",
@@ -5959,7 +6021,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "BackgroundFill",
@@ -5970,7 +6033,8 @@
         "BackgroundFillGradient",
         "BackgroundFillFreeformGradient"
       ],
-      "discriminator": "type"
+      "discriminator": "type",
+      "section": "Available types"
     },
     {
       "name": "BackgroundFillSolid",
@@ -6000,7 +6064,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "BackgroundFillGradient",
@@ -6050,7 +6115,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "BackgroundFillFreeformGradient",
@@ -6083,7 +6149,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "BackgroundType",
@@ -6095,7 +6162,8 @@
         "BackgroundTypePattern",
         "BackgroundTypeChatTheme"
       ],
-      "discriminator": "type"
+      "discriminator": "type",
+      "section": "Available types"
     },
     {
       "name": "BackgroundTypeFill",
@@ -6135,7 +6203,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "BackgroundTypeWallpaper",
@@ -6195,7 +6264,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "BackgroundTypePattern",
@@ -6265,7 +6335,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "BackgroundTypeChatTheme",
@@ -6295,7 +6366,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ChatBackground",
@@ -6313,7 +6385,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ChecklistTasksDone",
@@ -6357,7 +6430,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ChecklistTasksAdded",
@@ -6388,7 +6462,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "CommunityChatAdded",
@@ -6406,7 +6481,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "CommunityChatJoined",
@@ -6424,14 +6500,16 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "CommunityChatRemoved",
       "description": "Describes a service message about a chat or a bot being removed from a community. Currently holds no information.",
       "fields": [],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ForumTopicCreated",
@@ -6479,14 +6557,16 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ForumTopicClosed",
       "description": "This object represents a service message about a forum topic closed in the chat. Currently holds no information.",
       "fields": [],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ForumTopicEdited",
@@ -6514,28 +6594,32 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ForumTopicReopened",
       "description": "This object represents a service message about a forum topic reopened in the chat. Currently holds no information.",
       "fields": [],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "GeneralForumTopicHidden",
       "description": "This object represents a service message about the General forum topic hidden in the chat. Currently holds no information.",
       "fields": [],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "GeneralForumTopicUnhidden",
       "description": "This object represents a service message about the General forum topic unhidden in the chat. Currently holds no information.",
       "fields": [],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "SharedUser",
@@ -6596,7 +6680,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "UsersShared",
@@ -6627,7 +6712,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ChatShared",
@@ -6688,7 +6774,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "WriteAccessAllowed",
@@ -6736,7 +6823,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "VideoChatScheduled",
@@ -6754,14 +6842,16 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "VideoChatStarted",
       "description": "This object represents a service message about a video chat started in the chat. Currently holds no information.",
       "fields": [],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "VideoChatEnded",
@@ -6779,7 +6869,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "VideoChatParticipantsInvited",
@@ -6800,7 +6891,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "PaidMessagePriceChanged",
@@ -6818,7 +6910,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "DirectMessagePriceChanged",
@@ -6846,7 +6939,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "SuggestedPostApproved",
@@ -6884,7 +6978,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "SuggestedPostApprovalFailed",
@@ -6912,7 +7007,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "SuggestedPostDeclined",
@@ -6940,7 +7036,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "SuggestedPostPaid",
@@ -6991,7 +7088,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "SuggestedPostRefunded",
@@ -7022,14 +7120,16 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "PaidMessagesWaived",
       "description": "Describes a service message about the sender of the message using a link of the other user, which allows sending messages to the user without paying Telegram Stars. Currently holds no information.",
       "fields": [],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "TonWalletTransfer",
@@ -7077,7 +7177,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "GiveawayCreated",
@@ -7095,7 +7196,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "Giveaway",
@@ -7199,7 +7301,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "GiveawayWinners",
@@ -7330,7 +7433,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "GiveawayCompleted",
@@ -7378,7 +7482,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "LinkPreviewOptions",
@@ -7436,7 +7541,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "SuggestedPostPrice",
@@ -7467,7 +7573,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "SuggestedPostInfo",
@@ -7509,7 +7616,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "SuggestedPostParameters",
@@ -7537,7 +7645,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "DirectMessagesTopic",
@@ -7565,7 +7674,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "UserProfilePhotos",
@@ -7599,7 +7709,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "UserProfileAudios",
@@ -7630,7 +7741,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "File",
@@ -7678,7 +7790,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "WebAppInfo",
@@ -7696,7 +7809,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ReplyKeyboardMarkup",
@@ -7780,7 +7894,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "KeyboardButton",
@@ -7892,7 +8007,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "KeyboardButtonRequestUsers",
@@ -7970,7 +8086,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "KeyboardButtonRequestChat",
@@ -8088,7 +8205,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "KeyboardButtonRequestManagedBot",
@@ -8126,7 +8244,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "KeyboardButtonPollType",
@@ -8144,7 +8263,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ReplyKeyboardRemove",
@@ -8172,7 +8292,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "InlineKeyboardMarkup",
@@ -8206,7 +8327,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "InlineKeyboardButton",
@@ -8358,7 +8480,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "LoginUrl",
@@ -8406,7 +8529,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "SwitchInlineQueryChosenChat",
@@ -8464,7 +8588,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "CopyTextButton",
@@ -8482,14 +8607,16 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "DisabledButton",
       "description": "This object represents a disabled button which does nothing. Currently holds no information.",
       "fields": [],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "CallbackQuery",
@@ -8567,7 +8694,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "WidgetQueryType",
@@ -8578,7 +8706,8 @@
         "WidgetQueryTypeSignData",
         "WidgetQueryTypeSentTransaction"
       ],
-      "discriminator": "type"
+      "discriminator": "type",
+      "section": "Available types"
     },
     {
       "name": "WidgetQueryTypeData",
@@ -8608,7 +8737,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "WidgetQueryTypeSignData",
@@ -8648,7 +8778,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "WidgetQueryTypeSentTransaction",
@@ -8688,7 +8819,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "WidgetQueryWallet",
@@ -8736,7 +8868,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "WidgetQuery",
@@ -8850,7 +8983,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "SharedWidgetQuery",
@@ -8908,7 +9042,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ForceReply",
@@ -8946,7 +9081,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "Community",
@@ -8974,7 +9110,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ChatPhoto",
@@ -9022,7 +9159,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ChatInviteLink",
@@ -9140,7 +9278,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ChatAdministratorRights",
@@ -9328,7 +9467,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ChatMemberUpdated",
@@ -9416,7 +9556,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ChatMember",
@@ -9430,7 +9571,8 @@
         "ChatMemberLeft",
         "ChatMemberBanned"
       ],
-      "discriminator": "status"
+      "discriminator": "status",
+      "section": "Available types"
     },
     {
       "name": "ChatMemberOwner",
@@ -9480,7 +9622,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ChatMemberAdministrator",
@@ -9710,7 +9853,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ChatMemberMember",
@@ -9760,7 +9904,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ChatMemberRestricted",
@@ -9980,7 +10125,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ChatMemberLeft",
@@ -10010,7 +10156,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ChatMemberBanned",
@@ -10050,7 +10197,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ChatJoinRequest",
@@ -10128,7 +10276,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ChatPermissions",
@@ -10296,7 +10445,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "Birthdate",
@@ -10334,7 +10484,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "BusinessIntro",
@@ -10372,7 +10523,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "BusinessLocation",
@@ -10400,7 +10552,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "BusinessOpeningHoursInterval",
@@ -10428,7 +10581,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "BusinessOpeningHours",
@@ -10459,7 +10613,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "UserRating",
@@ -10507,7 +10662,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "AreaPosition",
@@ -10575,7 +10731,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "TonNft",
@@ -10656,7 +10813,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "TonNftAttribute",
@@ -10684,7 +10842,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "TonWalletCardSticker",
@@ -10712,7 +10871,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "TonWalletCard",
@@ -10763,7 +10923,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "EmojiType",
@@ -10773,7 +10934,8 @@
         "EmojiTypeEmoji",
         "EmojiTypeCustomEmoji"
       ],
-      "discriminator": "type"
+      "discriminator": "type",
+      "section": "Available types"
     },
     {
       "name": "EmojiTypeEmoji",
@@ -10803,7 +10965,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "EmojiTypeCustomEmoji",
@@ -10833,7 +10996,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ChatShareTheme",
@@ -10843,7 +11007,8 @@
         "ChatShareThemeEmoji",
         "ChatShareThemeUniqueGift"
       ],
-      "discriminator": "type"
+      "discriminator": "type",
+      "section": "Available types"
     },
     {
       "name": "ChatShareThemeEmoji",
@@ -10886,7 +11051,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ChatShareThemeUniqueGift",
@@ -10916,7 +11082,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ChatShareThemeBackdrops",
@@ -10937,7 +11104,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ChatShareThemeBackdrop",
@@ -10975,7 +11143,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "LocationAddress",
@@ -11023,7 +11192,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "StoryAreaType",
@@ -11036,7 +11206,8 @@
         "StoryAreaTypeWeather",
         "StoryAreaTypeUniqueGift"
       ],
-      "discriminator": "type"
+      "discriminator": "type",
+      "section": "Available types"
     },
     {
       "name": "StoryAreaTypeLocation",
@@ -11086,7 +11257,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "StoryAreaTypeSuggestedReaction",
@@ -11136,7 +11308,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "StoryAreaTypeLink",
@@ -11166,7 +11339,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "StoryAreaTypeWeather",
@@ -11216,7 +11390,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "StoryAreaTypeUniqueGift",
@@ -11246,7 +11421,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "StoryArea",
@@ -11274,7 +11450,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ChatLocation",
@@ -11302,7 +11479,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ReactionType",
@@ -11313,7 +11491,8 @@
         "ReactionTypeCustomEmoji",
         "ReactionTypePaid"
       ],
-      "discriminator": "type"
+      "discriminator": "type",
+      "section": "Available types"
     },
     {
       "name": "ReactionTypeEmoji",
@@ -11417,7 +11596,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ReactionTypeCustomEmoji",
@@ -11447,7 +11627,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ReactionTypePaid",
@@ -11467,7 +11648,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ReactionCount",
@@ -11495,7 +11677,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "MessageReactionUpdated",
@@ -11579,7 +11762,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "MessageReactionCountUpdated",
@@ -11630,7 +11814,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ForumTopic",
@@ -11688,7 +11873,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "GiftBackground",
@@ -11726,7 +11912,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "Gift",
@@ -11864,7 +12051,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "Gifts",
@@ -11885,7 +12073,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "UniqueGiftModel",
@@ -11938,7 +12127,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "UniqueGiftSymbol",
@@ -11976,7 +12166,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "UniqueGiftBackdropColors",
@@ -12024,7 +12215,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "UniqueGiftBackdrop",
@@ -12062,7 +12254,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "UniqueGiftColors",
@@ -12136,7 +12329,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "UniqueGift",
@@ -12264,7 +12458,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "GiftInfo",
@@ -12375,7 +12570,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "UniqueGiftInfo",
@@ -12495,7 +12691,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "OwnedGift",
@@ -12505,7 +12702,8 @@
         "OwnedGiftRegular",
         "OwnedGiftUnique"
       ],
-      "discriminator": "type"
+      "discriminator": "type",
+      "section": "Available types"
     },
     {
       "name": "OwnedGiftRegular",
@@ -12668,7 +12866,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "OwnedGiftUnique",
@@ -12768,7 +12967,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "OwnedGifts",
@@ -12809,7 +13009,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "BotAccessSettings",
@@ -12840,7 +13041,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "AcceptedGiftTypes",
@@ -12898,7 +13100,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "StarAmount",
@@ -12926,7 +13129,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "BotCommand",
@@ -12964,7 +13168,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "BotCommandScope",
@@ -12979,7 +13184,8 @@
         "BotCommandScopeChatAdministrators",
         "BotCommandScopeChatMember"
       ],
-      "discriminator": "type"
+      "discriminator": "type",
+      "section": "Available types"
     },
     {
       "name": "BotCommandScopeDefault",
@@ -12999,7 +13205,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "BotCommandScopeAllPrivateChats",
@@ -13019,7 +13226,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "BotCommandScopeAllGroupChats",
@@ -13039,7 +13247,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "BotCommandScopeAllChatAdministrators",
@@ -13059,7 +13268,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "BotCommandScopeChat",
@@ -13098,7 +13308,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "BotCommandScopeChatAdministrators",
@@ -13137,7 +13348,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "BotCommandScopeChatMember",
@@ -13186,7 +13398,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "BotName",
@@ -13204,7 +13417,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "BotDescription",
@@ -13222,7 +13436,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "BotShortDescription",
@@ -13240,7 +13455,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "MenuButton",
@@ -13251,7 +13467,8 @@
         "MenuButtonWebApp",
         "MenuButtonDefault"
       ],
-      "discriminator": "type"
+      "discriminator": "type",
+      "section": "Available types"
     },
     {
       "name": "MenuButtonCommands",
@@ -13271,7 +13488,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "MenuButtonWebApp",
@@ -13311,7 +13529,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "MenuButtonDefault",
@@ -13331,7 +13550,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ChatBoostSource",
@@ -13342,7 +13562,8 @@
         "ChatBoostSourceGiftCode",
         "ChatBoostSourceGiveaway"
       ],
-      "discriminator": "source"
+      "discriminator": "source",
+      "section": "Available types"
     },
     {
       "name": "ChatBoostSourcePremium",
@@ -13372,7 +13593,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ChatBoostSourceGiftCode",
@@ -13402,7 +13624,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ChatBoostSourceGiveaway",
@@ -13462,7 +13685,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ChatBoost",
@@ -13510,7 +13734,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ChatBoostUpdated",
@@ -13538,7 +13763,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ChatBoostRemoved",
@@ -13586,7 +13812,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ChatOwnerLeft",
@@ -13604,7 +13831,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ChatOwnerChanged",
@@ -13622,7 +13850,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "UserChatBoosts",
@@ -13643,7 +13872,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "BusinessBotRights",
@@ -13791,7 +14021,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "BusinessConnection",
@@ -13859,7 +14090,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "BusinessMessagesDeleted",
@@ -13900,7 +14132,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "SentWebAppMessage",
@@ -13918,7 +14151,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "SentGuestMessage",
@@ -13936,7 +14170,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "PreparedInlineMessage",
@@ -13964,7 +14199,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "PreparedKeyboardButton",
@@ -13982,7 +14218,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "ResponseParameters",
@@ -14010,7 +14247,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "InputMedia",
@@ -14024,7 +14262,8 @@
         "InputMediaPhoto",
         "InputMediaVideo"
       ],
-      "discriminator": "type"
+      "discriminator": "type",
+      "section": "Available types"
     },
     {
       "name": "InputMediaAnimation",
@@ -14147,7 +14386,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "InputMediaAudio",
@@ -14250,7 +14490,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "InputMediaDocument",
@@ -14333,7 +14574,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "InputMediaLink",
@@ -14363,7 +14605,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "InputMediaLivePhoto",
@@ -14456,7 +14699,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "InputMediaLocation",
@@ -14506,7 +14750,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "InputMediaPhoto",
@@ -14589,7 +14834,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "InputMediaSticker",
@@ -14629,7 +14875,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "InputMediaVenue",
@@ -14729,7 +14976,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "InputMediaVideo",
@@ -14882,7 +15130,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "InputMediaVoiceNote",
@@ -14955,14 +15204,16 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "InputFile",
       "description": "This object represents the contents of a file to be uploaded. Must be posted using multipart/form-data in the usual way that files are uploaded via the browser.",
       "fields": [],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "InputPaidMedia",
@@ -14973,7 +15224,8 @@
         "InputPaidMediaPhoto",
         "InputPaidMediaVideo"
       ],
-      "discriminator": "type"
+      "discriminator": "type",
+      "section": "Available types"
     },
     {
       "name": "InputPaidMediaLivePhoto",
@@ -15013,7 +15265,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "InputPaidMediaPhoto",
@@ -15043,7 +15296,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "InputPaidMediaVideo",
@@ -15143,7 +15397,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "InputProfilePhoto",
@@ -15153,7 +15408,8 @@
         "InputProfilePhotoStatic",
         "InputProfilePhotoAnimated"
       ],
-      "discriminator": "type"
+      "discriminator": "type",
+      "section": "Available types"
     },
     {
       "name": "InputProfilePhotoStatic",
@@ -15183,7 +15439,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "InputProfilePhotoAnimated",
@@ -15223,7 +15480,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "InputStoryContent",
@@ -15233,7 +15491,8 @@
         "InputStoryContentPhoto",
         "InputStoryContentVideo"
       ],
-      "discriminator": "type"
+      "discriminator": "type",
+      "section": "Available types"
     },
     {
       "name": "InputStoryContentPhoto",
@@ -15263,7 +15522,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "InputStoryContentVideo",
@@ -15323,7 +15583,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Available types"
     },
     {
       "name": "Sticker",
@@ -15485,7 +15746,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Stickers"
     },
     {
       "name": "StickerSet",
@@ -15550,7 +15812,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Stickers"
     },
     {
       "name": "MaskPosition",
@@ -15603,7 +15866,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Stickers"
     },
     {
       "name": "InputSticker",
@@ -15671,7 +15935,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Stickers"
     },
     {
       "name": "RichMessage",
@@ -15702,7 +15967,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "InputRichMessage",
@@ -15776,7 +16042,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "InputRichMessageMedia",
@@ -15829,7 +16096,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichMessageButton",
@@ -15952,7 +16220,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichText",
@@ -15987,7 +16256,8 @@
         "RichTextReference",
         "RichTextReferenceLink"
       ],
-      "discriminator": "type"
+      "discriminator": "type",
+      "section": "Rich messages"
     },
     {
       "name": "RichTextBold",
@@ -16017,7 +16287,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichTextItalic",
@@ -16047,7 +16318,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichTextUnderline",
@@ -16077,7 +16349,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichTextStrikethrough",
@@ -16107,7 +16380,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichTextSpoiler",
@@ -16137,7 +16411,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichTextDateTime",
@@ -16187,7 +16462,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichTextTextMention",
@@ -16227,7 +16503,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichTextSubscript",
@@ -16257,7 +16534,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichTextSuperscript",
@@ -16287,7 +16565,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichTextMarked",
@@ -16317,7 +16596,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichTextCode",
@@ -16347,7 +16627,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichTextCustomEmoji",
@@ -16387,7 +16668,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichTextMathematicalExpression",
@@ -16417,7 +16699,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichTextUrl",
@@ -16457,7 +16740,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichTextEmailAddress",
@@ -16497,7 +16781,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichTextPhoneNumber",
@@ -16537,7 +16822,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichTextBankCardNumber",
@@ -16577,7 +16863,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichTextTonAddress",
@@ -16617,7 +16904,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichTextMention",
@@ -16657,7 +16945,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichTextHashtag",
@@ -16697,7 +16986,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichTextCashtag",
@@ -16737,7 +17027,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichTextBotCommand",
@@ -16777,7 +17068,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichTextButton",
@@ -16807,7 +17099,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichTextAnchor",
@@ -16837,7 +17130,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichTextAnchorLink",
@@ -16877,7 +17171,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichTextReference",
@@ -16917,7 +17212,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichTextReferenceLink",
@@ -16957,7 +17253,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichBlockCaption",
@@ -16985,7 +17282,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichBlockTableCell",
@@ -17061,7 +17359,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichBlockListItem",
@@ -17138,7 +17437,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichBlock",
@@ -17170,7 +17470,8 @@
         "RichBlockVoiceNote",
         "RichBlockThinking"
       ],
-      "discriminator": "type"
+      "discriminator": "type",
+      "section": "Rich messages"
     },
     {
       "name": "RichBlockParagraph",
@@ -17200,7 +17501,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichBlockSectionHeading",
@@ -17240,7 +17542,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichBlockPreformatted",
@@ -17280,7 +17583,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichBlockFooter",
@@ -17310,7 +17614,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichBlockDivider",
@@ -17330,7 +17635,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichBlockMathematicalExpression",
@@ -17360,7 +17666,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichBlockAnchor",
@@ -17390,7 +17697,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichBlockList",
@@ -17423,7 +17731,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichBlockBlockQuotation",
@@ -17466,7 +17775,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichBlockExpandableBlockQuotation",
@@ -17509,7 +17819,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichBlockPullQuotation",
@@ -17549,7 +17860,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichBlockCollage",
@@ -17592,7 +17904,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichBlockSlideshow",
@@ -17635,7 +17948,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichBlockTable",
@@ -17711,7 +18025,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichBlockDetails",
@@ -17764,7 +18079,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichBlockMap",
@@ -17834,7 +18150,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichBlockButtons",
@@ -17881,7 +18198,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichBlockAnimation",
@@ -17931,7 +18249,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichBlockAudio",
@@ -17971,7 +18290,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichBlockDocument",
@@ -18011,7 +18331,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichBlockPhoto",
@@ -18064,7 +18385,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichBlockVideo",
@@ -18114,7 +18436,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichBlockVoiceNote",
@@ -18154,7 +18477,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "RichBlockThinking",
@@ -18184,7 +18508,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "InputRichBlockListItem",
@@ -18251,7 +18576,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "InputRichBlock",
@@ -18283,7 +18609,8 @@
         "InputRichBlockVoiceNote",
         "InputRichBlockThinking"
       ],
-      "discriminator": "type"
+      "discriminator": "type",
+      "section": "Rich messages"
     },
     {
       "name": "InputRichBlockParagraph",
@@ -18313,7 +18640,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "InputRichBlockSectionHeading",
@@ -18353,7 +18681,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "InputRichBlockPreformatted",
@@ -18393,7 +18722,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "InputRichBlockFooter",
@@ -18423,7 +18753,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "InputRichBlockDivider",
@@ -18443,7 +18774,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "InputRichBlockMathematicalExpression",
@@ -18473,7 +18805,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "InputRichBlockAnchor",
@@ -18503,7 +18836,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "InputRichBlockList",
@@ -18536,7 +18870,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "InputRichBlockBlockQuotation",
@@ -18579,7 +18914,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "InputRichBlockExpandableBlockQuotation",
@@ -18622,7 +18958,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "InputRichBlockPullQuotation",
@@ -18662,7 +18999,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "InputRichBlockCollage",
@@ -18705,7 +19043,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "InputRichBlockSlideshow",
@@ -18748,7 +19087,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "InputRichBlockTable",
@@ -18824,7 +19164,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "InputRichBlockDetails",
@@ -18877,7 +19218,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "InputRichBlockMap",
@@ -18947,7 +19289,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "InputRichBlockButtons",
@@ -18994,7 +19337,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "InputRichBlockAnimation",
@@ -19034,7 +19378,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "InputRichBlockAudio",
@@ -19074,7 +19419,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "InputRichBlockDocument",
@@ -19114,7 +19460,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "InputRichBlockPhoto",
@@ -19154,7 +19501,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "InputRichBlockVideo",
@@ -19194,7 +19542,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "InputRichBlockVoiceNote",
@@ -19234,7 +19583,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "InputRichBlockThinking",
@@ -19264,7 +19614,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Rich messages"
     },
     {
       "name": "InlineQuery",
@@ -19338,7 +19689,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Inline mode"
     },
     {
       "name": "InlineQueryResultsButton",
@@ -19376,7 +19728,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Inline mode"
     },
     {
       "name": "InlineQueryResult",
@@ -19404,7 +19757,8 @@
         "InlineQueryResultVideo",
         "InlineQueryResultVoice"
       ],
-      "discriminator": "type"
+      "discriminator": "type",
+      "section": "Inline mode"
     },
     {
       "name": "InlineQueryResultArticle",
@@ -19514,7 +19868,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Inline mode"
     },
     {
       "name": "InlineQueryResultPhoto",
@@ -19667,7 +20022,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Inline mode"
     },
     {
       "name": "InlineQueryResultGif",
@@ -19834,7 +20190,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Inline mode"
     },
     {
       "name": "InlineQueryResultMpeg4Gif",
@@ -20001,7 +20358,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Inline mode"
     },
     {
       "name": "InlineQueryResultVideo",
@@ -20177,7 +20535,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Inline mode"
     },
     {
       "name": "InlineQueryResultAudio",
@@ -20300,7 +20659,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Inline mode"
     },
     {
       "name": "InlineQueryResultVoice",
@@ -20413,7 +20773,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Inline mode"
     },
     {
       "name": "InlineQueryResultDocument",
@@ -20569,7 +20930,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Inline mode"
     },
     {
       "name": "InlineQueryResultLocation",
@@ -20719,7 +21081,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Inline mode"
     },
     {
       "name": "InlineQueryResultVenue",
@@ -20879,7 +21242,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Inline mode"
     },
     {
       "name": "InlineQueryResultContact",
@@ -20999,7 +21363,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Inline mode"
     },
     {
       "name": "InlineQueryResultGame",
@@ -21049,7 +21414,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Inline mode"
     },
     {
       "name": "InlineQueryResultCachedPhoto",
@@ -21172,7 +21538,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Inline mode"
     },
     {
       "name": "InlineQueryResultCachedGif",
@@ -21285,7 +21652,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Inline mode"
     },
     {
       "name": "InlineQueryResultCachedMpeg4Gif",
@@ -21398,7 +21766,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Inline mode"
     },
     {
       "name": "InlineQueryResultCachedSticker",
@@ -21458,7 +21827,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Inline mode"
     },
     {
       "name": "InlineQueryResultCachedDocument",
@@ -21571,7 +21941,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Inline mode"
     },
     {
       "name": "InlineQueryResultCachedVideo",
@@ -21694,7 +22065,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Inline mode"
     },
     {
       "name": "InlineQueryResultCachedVoice",
@@ -21797,7 +22169,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Inline mode"
     },
     {
       "name": "InlineQueryResultCachedAudio",
@@ -21890,7 +22263,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Inline mode"
     },
     {
       "name": "InputMessageContent",
@@ -21906,7 +22280,8 @@
         "InputWidgetMessageContent",
         "InputSharedWidgetMessageContent"
       ],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Inline mode"
     },
     {
       "name": "InputTextMessageContent",
@@ -21957,7 +22332,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Inline mode"
     },
     {
       "name": "InputRichMessageContent",
@@ -21975,7 +22351,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Inline mode"
     },
     {
       "name": "InputLocationMessageContent",
@@ -22043,7 +22420,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Inline mode"
     },
     {
       "name": "InputVenueMessageContent",
@@ -22131,7 +22509,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Inline mode"
     },
     {
       "name": "InputContactMessageContent",
@@ -22179,7 +22558,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Inline mode"
     },
     {
       "name": "InputInvoiceMessageContent",
@@ -22393,7 +22773,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Inline mode"
     },
     {
       "name": "InputWidgetMessageContent",
@@ -22514,7 +22895,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Inline mode"
     },
     {
       "name": "InputSharedWidgetMessageContent",
@@ -22585,7 +22967,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Inline mode"
     },
     {
       "name": "ChosenInlineResult",
@@ -22643,7 +23026,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Inline mode"
     },
     {
       "name": "LabeledPrice",
@@ -22671,7 +23055,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Payments"
     },
     {
       "name": "Invoice",
@@ -22729,7 +23114,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Payments"
     },
     {
       "name": "ShippingAddress",
@@ -22797,7 +23183,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Payments"
     },
     {
       "name": "OrderInfo",
@@ -22845,7 +23232,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Payments"
     },
     {
       "name": "ShippingOption",
@@ -22886,7 +23274,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Payments"
     },
     {
       "name": "SuccessfulPayment",
@@ -22994,7 +23383,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Payments"
     },
     {
       "name": "RefundedPayment",
@@ -23054,7 +23444,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Payments"
     },
     {
       "name": "ShippingQuery",
@@ -23102,7 +23493,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Payments"
     },
     {
       "name": "PreCheckoutQuery",
@@ -23180,7 +23572,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Payments"
     },
     {
       "name": "PaidMediaPurchased",
@@ -23208,7 +23601,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Payments"
     },
     {
       "name": "RevenueWithdrawalState",
@@ -23219,7 +23613,8 @@
         "RevenueWithdrawalStateSucceeded",
         "RevenueWithdrawalStateFailed"
       ],
-      "discriminator": "type"
+      "discriminator": "type",
+      "section": "Payments"
     },
     {
       "name": "RevenueWithdrawalStatePending",
@@ -23239,7 +23634,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Payments"
     },
     {
       "name": "RevenueWithdrawalStateSucceeded",
@@ -23279,7 +23675,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Payments"
     },
     {
       "name": "RevenueWithdrawalStateFailed",
@@ -23299,7 +23696,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Payments"
     },
     {
       "name": "AffiliateInfo",
@@ -23357,7 +23755,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Payments"
     },
     {
       "name": "TransactionPartner",
@@ -23372,7 +23771,8 @@
         "TransactionPartnerTelegramApi",
         "TransactionPartnerOther"
       ],
-      "discriminator": "type"
+      "discriminator": "type",
+      "section": "Payments"
     },
     {
       "name": "TransactionPartnerUser",
@@ -23491,7 +23891,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Payments"
     },
     {
       "name": "TransactionPartnerChat",
@@ -23531,7 +23932,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Payments"
     },
     {
       "name": "TransactionPartnerAffiliateProgram",
@@ -23571,7 +23973,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Payments"
     },
     {
       "name": "TransactionPartnerFragment",
@@ -23601,7 +24004,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Payments"
     },
     {
       "name": "TransactionPartnerTelegramAds",
@@ -23621,7 +24025,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Payments"
     },
     {
       "name": "TransactionPartnerTelegramApi",
@@ -23651,7 +24056,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Payments"
     },
     {
       "name": "TransactionPartnerOther",
@@ -23671,7 +24077,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Payments"
     },
     {
       "name": "StarTransaction",
@@ -23739,7 +24146,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Payments"
     },
     {
       "name": "StarTransactions",
@@ -23760,7 +24168,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Payments"
     },
     {
       "name": "PassportData",
@@ -23791,7 +24200,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Telegram Passport"
     },
     {
       "name": "PassportFile",
@@ -23839,7 +24249,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Telegram Passport"
     },
     {
       "name": "EncryptedPassportElement",
@@ -23967,7 +24378,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Telegram Passport"
     },
     {
       "name": "EncryptedCredentials",
@@ -24005,7 +24417,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Telegram Passport"
     },
     {
       "name": "PassportElementError",
@@ -24022,7 +24435,8 @@
         "PassportElementErrorTranslationFiles",
         "PassportElementErrorUnspecified"
       ],
-      "discriminator": "source"
+      "discriminator": "source",
+      "section": "Telegram Passport"
     },
     {
       "name": "PassportElementErrorDataField",
@@ -24089,7 +24503,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Telegram Passport"
     },
     {
       "name": "PassportElementErrorFrontSide",
@@ -24144,7 +24559,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Telegram Passport"
     },
     {
       "name": "PassportElementErrorReverseSide",
@@ -24197,7 +24613,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Telegram Passport"
     },
     {
       "name": "PassportElementErrorSelfie",
@@ -24252,7 +24669,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Telegram Passport"
     },
     {
       "name": "PassportElementErrorFile",
@@ -24308,7 +24726,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Telegram Passport"
     },
     {
       "name": "PassportElementErrorFiles",
@@ -24367,7 +24786,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Telegram Passport"
     },
     {
       "name": "PassportElementErrorTranslationFile",
@@ -24427,7 +24847,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Telegram Passport"
     },
     {
       "name": "PassportElementErrorTranslationFiles",
@@ -24490,7 +24911,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Telegram Passport"
     },
     {
       "name": "PassportElementErrorUnspecified",
@@ -24540,7 +24962,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Telegram Passport"
     },
     {
       "name": "Game",
@@ -24614,14 +25037,16 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Games"
     },
     {
       "name": "CallbackGame",
       "description": "A placeholder, currently holds no information. Use BotFather to set up your game.",
       "fields": [],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Games"
     },
     {
       "name": "GameHighScore",
@@ -24659,7 +25084,8 @@
         }
       ],
       "members": [],
-      "discriminator": null
+      "discriminator": null,
+      "section": "Games"
     }
   ],
   "methods": [
@@ -24717,7 +25143,8 @@
           "kind": "type",
           "name": "Update"
         }
-      }
+      },
+      "section": "Getting updates"
     },
     {
       "name": "setWebhook",
@@ -24800,7 +25227,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Getting updates"
     },
     {
       "name": "deleteWebhook",
@@ -24820,7 +25248,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Getting updates"
     },
     {
       "name": "getWebhookInfo",
@@ -24829,7 +25258,8 @@
       "returns": {
         "kind": "type",
         "name": "WebhookInfo"
-      }
+      },
+      "section": "Getting updates"
     },
     {
       "name": "getMe",
@@ -24838,7 +25268,8 @@
       "returns": {
         "kind": "type",
         "name": "BotFullInfo"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "logOut",
@@ -24847,7 +25278,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "close",
@@ -24856,7 +25288,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "sendMessage",
@@ -25055,7 +25488,8 @@
       "returns": {
         "kind": "type",
         "name": "Message"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "forwardMessage",
@@ -25183,7 +25617,8 @@
       "returns": {
         "kind": "type",
         "name": "Message"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "forwardMessages",
@@ -25287,7 +25722,8 @@
           "kind": "type",
           "name": "MessageId"
         }
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "copyMessage",
@@ -25505,7 +25941,8 @@
       "returns": {
         "kind": "type",
         "name": "MessageId"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "copyMessages",
@@ -25619,7 +26056,8 @@
           "kind": "type",
           "name": "MessageId"
         }
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "sendPhoto",
@@ -25847,7 +26285,8 @@
       "returns": {
         "kind": "type",
         "name": "Message"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "sendLivePhoto",
@@ -26094,7 +26533,8 @@
       "returns": {
         "kind": "type",
         "name": "Message"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "sendAudio",
@@ -26351,7 +26791,8 @@
       "returns": {
         "kind": "type",
         "name": "Message"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "sendDocument",
@@ -26588,7 +27029,8 @@
       "returns": {
         "kind": "type",
         "name": "Message"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "sendVideo",
@@ -26904,7 +27346,8 @@
       "returns": {
         "kind": "type",
         "name": "Message"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "sendAnimation",
@@ -27181,7 +27624,8 @@
       "returns": {
         "kind": "type",
         "name": "Message"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "sendVoice",
@@ -27399,7 +27843,8 @@
       "returns": {
         "kind": "type",
         "name": "Message"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "sendVideoNote",
@@ -27613,7 +28058,8 @@
       "returns": {
         "kind": "type",
         "name": "Message"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "sendWidget",
@@ -27842,7 +28288,8 @@
       "returns": {
         "kind": "type",
         "name": "Message"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "sendSharedWidget",
@@ -28021,7 +28468,8 @@
       "returns": {
         "kind": "type",
         "name": "Message"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "sendPaidMedia",
@@ -28233,7 +28681,8 @@
       "returns": {
         "kind": "type",
         "name": "Message"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "sendMediaGroup",
@@ -28379,7 +28828,8 @@
           "kind": "type",
           "name": "Message"
         }
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "sendLocation",
@@ -28595,7 +29045,8 @@
       "returns": {
         "kind": "type",
         "name": "Message"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "sendVenue",
@@ -28831,7 +29282,8 @@
       "returns": {
         "kind": "type",
         "name": "Message"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "sendContact",
@@ -29027,7 +29479,8 @@
       "returns": {
         "kind": "type",
         "name": "Message"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "sendPoll",
@@ -29424,7 +29877,8 @@
       "returns": {
         "kind": "type",
         "name": "Message"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "sendChecklist",
@@ -29523,7 +29977,8 @@
       "returns": {
         "kind": "type",
         "name": "Message"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "sendDice",
@@ -29686,7 +30141,8 @@
       "returns": {
         "kind": "type",
         "name": "Message"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "sendMessageDraft",
@@ -29779,7 +30235,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "sendChatAction",
@@ -29838,7 +30295,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "setMessageReaction",
@@ -29900,7 +30358,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "getUserProfilePhotos",
@@ -29940,7 +30399,8 @@
       "returns": {
         "kind": "type",
         "name": "UserProfilePhotos"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "getUserProfileAudios",
@@ -29980,7 +30440,8 @@
       "returns": {
         "kind": "type",
         "name": "UserProfileAudios"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "setUserEmojiStatus",
@@ -30020,7 +30481,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "getFile",
@@ -30040,7 +30502,8 @@
       "returns": {
         "kind": "type",
         "name": "File"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "banChatMember",
@@ -30099,7 +30562,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "unbanChatMember",
@@ -30148,7 +30612,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "restrictChatMember",
@@ -30217,7 +30682,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "promoteChatMember",
@@ -30436,7 +30902,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "setChatAdministratorCustomTitle",
@@ -30485,7 +30952,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "setChatMemberTag",
@@ -30534,7 +31002,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "banChatSenderChat",
@@ -30573,7 +31042,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "unbanChatSenderChat",
@@ -30612,7 +31082,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "setChatPermissions",
@@ -30661,7 +31132,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "exportChatInviteLink",
@@ -30690,7 +31162,8 @@
       "returns": {
         "kind": "primitive",
         "name": "String"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "createChatInviteLink",
@@ -30759,7 +31232,8 @@
       "returns": {
         "kind": "type",
         "name": "ChatInviteLink"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "editChatInviteLink",
@@ -30838,7 +31312,8 @@
       "returns": {
         "kind": "type",
         "name": "ChatInviteLink"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "createChatSubscriptionInviteLink",
@@ -30897,7 +31372,8 @@
       "returns": {
         "kind": "type",
         "name": "ChatInviteLink"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "editChatSubscriptionInviteLink",
@@ -30946,7 +31422,8 @@
       "returns": {
         "kind": "type",
         "name": "ChatInviteLink"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "revokeChatInviteLink",
@@ -30985,7 +31462,8 @@
       "returns": {
         "kind": "type",
         "name": "ChatInviteLink"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "approveChatJoinRequest",
@@ -31024,7 +31502,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "declineChatJoinRequest",
@@ -31063,7 +31542,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "answerChatJoinRequestQuery",
@@ -31097,7 +31577,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "sendChatJoinRequestWebApp",
@@ -31127,7 +31608,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "setChatPhoto",
@@ -31166,7 +31648,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "deleteChatPhoto",
@@ -31195,7 +31678,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "setChatTitle",
@@ -31234,7 +31718,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "setChatDescription",
@@ -31273,7 +31758,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "pinChatMessage",
@@ -31332,7 +31818,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "unpinChatMessage",
@@ -31381,7 +31868,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "unpinAllChatMessages",
@@ -31410,7 +31898,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "leaveChat",
@@ -31439,7 +31928,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "getChat",
@@ -31468,7 +31958,8 @@
       "returns": {
         "kind": "type",
         "name": "ChatFullInfo"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "getChatAdministrators",
@@ -31510,7 +32001,8 @@
           "kind": "type",
           "name": "ChatMember"
         }
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "getChatMemberCount",
@@ -31539,7 +32031,8 @@
       "returns": {
         "kind": "primitive",
         "name": "Integer"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "getChatMember",
@@ -31578,7 +32071,8 @@
       "returns": {
         "kind": "type",
         "name": "ChatMember"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "getChatShareThemeBackdrops",
@@ -31587,7 +32081,8 @@
       "returns": {
         "kind": "type",
         "name": "ChatShareThemeBackdrops"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "getUserPersonalChatMessages",
@@ -31620,7 +32115,8 @@
           "kind": "type",
           "name": "Message"
         }
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "setChatStickerSet",
@@ -31659,7 +32155,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "deleteChatStickerSet",
@@ -31688,7 +32185,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "getForumTopicIconStickers",
@@ -31700,7 +32198,8 @@
           "kind": "type",
           "name": "Sticker"
         }
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "createForumTopic",
@@ -31759,7 +32258,8 @@
       "returns": {
         "kind": "type",
         "name": "ForumTopic"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "editForumTopic",
@@ -31818,7 +32318,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "closeForumTopic",
@@ -31857,7 +32358,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "reopenForumTopic",
@@ -31896,7 +32398,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "deleteForumTopic",
@@ -31935,7 +32438,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "unpinAllForumTopicMessages",
@@ -31974,7 +32478,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "editGeneralForumTopic",
@@ -32013,7 +32518,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "closeGeneralForumTopic",
@@ -32042,7 +32548,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "reopenGeneralForumTopic",
@@ -32071,7 +32578,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "hideGeneralForumTopic",
@@ -32100,7 +32608,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "unhideGeneralForumTopic",
@@ -32129,7 +32638,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "unpinAllGeneralForumTopicMessages",
@@ -32158,7 +32668,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "answerCallbackQuery",
@@ -32218,7 +32729,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "answerWidgetQuery",
@@ -32248,7 +32760,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "answerGuestQuery",
@@ -32278,7 +32791,8 @@
       "returns": {
         "kind": "type",
         "name": "SentGuestMessage"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "getUserChatBoosts",
@@ -32317,7 +32831,8 @@
       "returns": {
         "kind": "type",
         "name": "UserChatBoosts"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "getBusinessConnection",
@@ -32337,7 +32852,8 @@
       "returns": {
         "kind": "type",
         "name": "BusinessConnection"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "getManagedBotToken",
@@ -32357,7 +32873,8 @@
       "returns": {
         "kind": "primitive",
         "name": "String"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "replaceManagedBotToken",
@@ -32377,7 +32894,8 @@
       "returns": {
         "kind": "primitive",
         "name": "String"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "getManagedBotAccessSettings",
@@ -32397,7 +32915,8 @@
       "returns": {
         "kind": "type",
         "name": "BotAccessSettings"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "setManagedBotAccessSettings",
@@ -32440,7 +32959,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "setMySettings",
@@ -32604,7 +33124,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "setMyCommands",
@@ -32647,7 +33168,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "deleteMyCommands",
@@ -32677,7 +33199,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "getMyCommands",
@@ -32710,7 +33233,8 @@
           "kind": "type",
           "name": "BotCommand"
         }
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "setMyName",
@@ -32740,7 +33264,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "getMyName",
@@ -32760,7 +33285,8 @@
       "returns": {
         "kind": "type",
         "name": "BotName"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "setMyDescription",
@@ -32790,7 +33316,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "getMyDescription",
@@ -32810,7 +33337,8 @@
       "returns": {
         "kind": "type",
         "name": "BotDescription"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "setMyShortDescription",
@@ -32840,7 +33368,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "getMyShortDescription",
@@ -32860,7 +33389,8 @@
       "returns": {
         "kind": "type",
         "name": "BotShortDescription"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "setMyProfilePhoto",
@@ -32880,7 +33410,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "removeMyProfilePhoto",
@@ -32889,7 +33420,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "setChatMenuButton",
@@ -32919,7 +33451,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "getChatMenuButton",
@@ -32939,7 +33472,8 @@
       "returns": {
         "kind": "type",
         "name": "MenuButton"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "setMyDefaultAdministratorRights",
@@ -32969,7 +33503,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "getMyDefaultAdministratorRights",
@@ -32989,7 +33524,8 @@
       "returns": {
         "kind": "type",
         "name": "ChatAdministratorRights"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "getAvailableGifts",
@@ -32998,7 +33534,8 @@
       "returns": {
         "kind": "type",
         "name": "Gifts"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "sendGift",
@@ -33090,7 +33627,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "giftPremiumSubscription",
@@ -33163,7 +33701,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "verifyUser",
@@ -33216,7 +33755,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "verifyChat",
@@ -33278,7 +33818,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "removeUserVerification",
@@ -33298,7 +33839,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "removeChatVerification",
@@ -33327,7 +33869,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "readBusinessMessage",
@@ -33367,7 +33910,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "deleteBusinessMessages",
@@ -33400,7 +33944,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "setBusinessAccountName",
@@ -33440,7 +33985,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "setBusinessAccountUsername",
@@ -33470,7 +34016,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "setBusinessAccountBio",
@@ -33500,7 +34047,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "setBusinessAccountProfilePhoto",
@@ -33540,7 +34088,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "removeBusinessAccountProfilePhoto",
@@ -33570,7 +34119,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "setBusinessAccountGiftSettings",
@@ -33610,7 +34160,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "getBusinessAccountStarBalance",
@@ -33630,7 +34181,8 @@
       "returns": {
         "kind": "type",
         "name": "StarAmount"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "transferBusinessAccountStars",
@@ -33660,7 +34212,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "getBusinessAccountGifts",
@@ -33780,7 +34333,8 @@
       "returns": {
         "kind": "type",
         "name": "OwnedGifts"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "getUserGifts",
@@ -33880,7 +34434,8 @@
       "returns": {
         "kind": "type",
         "name": "OwnedGifts"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "getChatGifts",
@@ -34009,7 +34564,8 @@
       "returns": {
         "kind": "type",
         "name": "OwnedGifts"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "getUniqueGift",
@@ -34029,7 +34585,8 @@
       "returns": {
         "kind": "type",
         "name": "UniqueGift"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "convertGiftToStars",
@@ -34059,7 +34616,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "upgradeGift",
@@ -34109,7 +34667,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "transferGift",
@@ -34159,7 +34718,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "deleteBusinessAccountGift",
@@ -34189,7 +34749,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "postStory",
@@ -34295,7 +34856,8 @@
       "returns": {
         "kind": "type",
         "name": "Story"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "repostStory",
@@ -34365,7 +34927,8 @@
       "returns": {
         "kind": "type",
         "name": "Story"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "editStory",
@@ -34451,7 +35014,8 @@
       "returns": {
         "kind": "type",
         "name": "Story"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "deleteStory",
@@ -34481,7 +35045,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "answerWebAppQuery",
@@ -34511,7 +35076,8 @@
       "returns": {
         "kind": "type",
         "name": "SentWebAppMessage"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "savePreparedInlineMessage",
@@ -34581,7 +35147,8 @@
       "returns": {
         "kind": "type",
         "name": "PreparedInlineMessage"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "savePreparedKeyboardButton",
@@ -34611,7 +35178,8 @@
       "returns": {
         "kind": "type",
         "name": "PreparedKeyboardButton"
-      }
+      },
+      "section": "Available methods"
     },
     {
       "name": "editMessageText",
@@ -34742,7 +35310,8 @@
             "name": "True"
           }
         ]
-      }
+      },
+      "section": "Updating messages"
     },
     {
       "name": "editMessageCaption",
@@ -34863,7 +35432,8 @@
             "name": "True"
           }
         ]
-      }
+      },
+      "section": "Updating messages"
     },
     {
       "name": "editMessageMedia",
@@ -34951,7 +35521,8 @@
             "name": "True"
           }
         ]
-      }
+      },
+      "section": "Updating messages"
     },
     {
       "name": "editMessageLiveLocation",
@@ -35089,7 +35660,8 @@
             "name": "True"
           }
         ]
-      }
+      },
+      "section": "Updating messages"
     },
     {
       "name": "stopMessageLiveLocation",
@@ -35167,7 +35739,8 @@
             "name": "True"
           }
         ]
-      }
+      },
+      "section": "Updating messages"
     },
     {
       "name": "editMessageChecklist",
@@ -35236,7 +35809,8 @@
       "returns": {
         "kind": "type",
         "name": "Message"
-      }
+      },
+      "section": "Updating messages"
     },
     {
       "name": "editMessageWidgetData",
@@ -35305,7 +35879,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Updating messages"
     },
     {
       "name": "editSharedWidgetData",
@@ -35345,7 +35920,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Updating messages"
     },
     {
       "name": "editMessageReplyMarkup",
@@ -35423,7 +35999,8 @@
             "name": "True"
           }
         ]
-      }
+      },
+      "section": "Updating messages"
     },
     {
       "name": "stopPoll",
@@ -35482,7 +36059,8 @@
       "returns": {
         "kind": "type",
         "name": "Poll"
-      }
+      },
+      "section": "Updating messages"
     },
     {
       "name": "editEphemeralMessageText",
@@ -35594,7 +36172,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Updating messages"
     },
     {
       "name": "editEphemeralMessageMedia",
@@ -35663,7 +36242,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Updating messages"
     },
     {
       "name": "editEphemeralMessageCaption",
@@ -35765,7 +36345,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Updating messages"
     },
     {
       "name": "editEphemeralMessageReplyMarkup",
@@ -35824,7 +36405,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Updating messages"
     },
     {
       "name": "approveSuggestedPost",
@@ -35864,7 +36446,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Updating messages"
     },
     {
       "name": "declineSuggestedPost",
@@ -35904,7 +36487,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Updating messages"
     },
     {
       "name": "deleteMessage",
@@ -35943,7 +36527,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Updating messages"
     },
     {
       "name": "deleteMessages",
@@ -35985,7 +36570,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Updating messages"
     },
     {
       "name": "deleteEphemeralMessage",
@@ -36034,7 +36620,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Updating messages"
     },
     {
       "name": "deleteMessageReaction",
@@ -36093,7 +36680,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Updating messages"
     },
     {
       "name": "deleteAllMessageReactions",
@@ -36142,7 +36730,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Updating messages"
     },
     {
       "name": "sendSticker",
@@ -36327,7 +36916,8 @@
       "returns": {
         "kind": "type",
         "name": "Message"
-      }
+      },
+      "section": "Stickers"
     },
     {
       "name": "getStickerSet",
@@ -36347,7 +36937,8 @@
       "returns": {
         "kind": "type",
         "name": "StickerSet"
-      }
+      },
+      "section": "Stickers"
     },
     {
       "name": "getCustomEmojiStickers",
@@ -36373,7 +36964,8 @@
           "kind": "type",
           "name": "Sticker"
         }
-      }
+      },
+      "section": "Stickers"
     },
     {
       "name": "uploadStickerFile",
@@ -36417,7 +37009,8 @@
       "returns": {
         "kind": "type",
         "name": "File"
-      }
+      },
+      "section": "Stickers"
     },
     {
       "name": "createNewStickerSet",
@@ -36494,7 +37087,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Stickers"
     },
     {
       "name": "addStickerToSet",
@@ -36534,7 +37128,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Stickers"
     },
     {
       "name": "setStickerPositionInSet",
@@ -36564,7 +37159,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Stickers"
     },
     {
       "name": "deleteStickerFromSet",
@@ -36584,7 +37180,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Stickers"
     },
     {
       "name": "replaceStickerInSet",
@@ -36634,7 +37231,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Stickers"
     },
     {
       "name": "setStickerEmojiList",
@@ -36667,7 +37265,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Stickers"
     },
     {
       "name": "setStickerKeywords",
@@ -36700,7 +37299,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Stickers"
     },
     {
       "name": "setStickerMaskPosition",
@@ -36730,7 +37330,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Stickers"
     },
     {
       "name": "setStickerSetTitle",
@@ -36760,7 +37361,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Stickers"
     },
     {
       "name": "setStickerSetThumbnail",
@@ -36823,7 +37425,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Stickers"
     },
     {
       "name": "setCustomEmojiStickerSetThumbnail",
@@ -36853,7 +37456,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Stickers"
     },
     {
       "name": "deleteStickerSet",
@@ -36873,7 +37477,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Stickers"
     },
     {
       "name": "sendRichMessage",
@@ -37039,7 +37644,8 @@
       "returns": {
         "kind": "type",
         "name": "Message"
-      }
+      },
+      "section": "Rich messages"
     },
     {
       "name": "sendRichMessageDraft",
@@ -37109,7 +37715,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Rich messages"
     },
     {
       "name": "answerInlineQuery",
@@ -37182,7 +37789,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Inline mode"
     },
     {
       "name": "sendInvoice",
@@ -37517,7 +38125,8 @@
       "returns": {
         "kind": "type",
         "name": "Message"
-      }
+      },
+      "section": "Payments"
     },
     {
       "name": "createInvoiceLink",
@@ -37753,7 +38362,8 @@
       "returns": {
         "kind": "primitive",
         "name": "String"
-      }
+      },
+      "section": "Payments"
     },
     {
       "name": "answerShippingQuery",
@@ -37806,7 +38416,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Payments"
     },
     {
       "name": "answerPreCheckoutQuery",
@@ -37846,7 +38457,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Payments"
     },
     {
       "name": "getMyStarBalance",
@@ -37855,7 +38467,8 @@
       "returns": {
         "kind": "type",
         "name": "StarAmount"
-      }
+      },
+      "section": "Payments"
     },
     {
       "name": "getStarTransactions",
@@ -37885,7 +38498,8 @@
       "returns": {
         "kind": "type",
         "name": "StarTransactions"
-      }
+      },
+      "section": "Payments"
     },
     {
       "name": "refundStarPayment",
@@ -37915,7 +38529,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Payments"
     },
     {
       "name": "editUserStarSubscription",
@@ -37955,7 +38570,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Payments"
     },
     {
       "name": "setPassportDataErrors",
@@ -37988,7 +38604,8 @@
       "returns": {
         "kind": "primitive",
         "name": "True"
-      }
+      },
+      "section": "Telegram Passport"
     },
     {
       "name": "sendGame",
@@ -38107,7 +38724,8 @@
       "returns": {
         "kind": "type",
         "name": "Message"
-      }
+      },
+      "section": "Games"
     },
     {
       "name": "setGameScore",
@@ -38196,7 +38814,8 @@
             "name": "True"
           }
         ]
-      }
+      },
+      "section": "Games"
     },
     {
       "name": "getGameHighScores",
@@ -38249,7 +38868,8 @@
           "kind": "type",
           "name": "GameHighScore"
         }
-      }
+      },
+      "section": "Games"
     }
   ]
 }

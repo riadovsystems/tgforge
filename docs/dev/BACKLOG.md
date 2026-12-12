@@ -1417,7 +1417,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     Done (DEC-175, DEC-176): the README 98 lines; the seven topic pages in `docs/pages/` byte for byte as the site built
     them, then a line each on `TOKEN` / `CHAT_ID`; every hand-written page links its own anchors only; the Windows
     Ctrl+C delay of the long poll documented in the pages, the guide and `Bot.run_polling` (maintainer, 2026-12-11).
-  - [ ] Docs size, 2 — `llms.txt` a table of contents of per-topic files (tgforge, DEC-163; replaces the audit item "a
+  - [x] Docs size, 2 — `llms.txt` a table of contents of per-topic files (tgforge, DEC-163; replaces the audit item "a
     middle llms file"): the parser records each method's and type's `###` section of the Bot API docs (a new spec field
     with a default, DEC-006; the committed fixture re-parsed, no other change to the spec); `codegen/llms.py` writes
     `llms/<topic>.md` (one per `##` of the guide, one per site page, the reference by subject: methods by docs section,
@@ -1431,6 +1431,9 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     split in two; `llms.txt` only link lists and links every file; `llms-full.txt` equal to the concatenation), a parser
     test (the sections of `sendMessage`, `editMessageText`, `sendSticker`, `answerInlineQuery`, `sendInvoice`),
     `tests/test_i18n.py`, `python -m codegen` without diff and the strict site build (`/llms/` files served).
+    Done (DEC-177): `Method.section` / `TypeDef.section`; 49 files under `llms/`, the largest 49,084 bytes ("Available
+    methods", its types and "Types: other" split in two); errors one file (17 KB); `mkdocs.yml` excludes `/llms/` and
+    `scripts/build_site.py` copies it into the build; `llms.txt` ~29 KB with every reference name in its table.
   - [ ] Privacy policy page (tgforge, DEC-164): `docs/pages/privacy.md` ("Privacy policy"), the GDPR notice of DEC-164:
     the controller (the details of the about page), the data (access logs: IP address, user agent, time, URL, status and
     size, referrer; no cookies, no analytics, no third-party requests; `localStorage` only for the colour scheme and the

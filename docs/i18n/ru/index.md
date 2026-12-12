@@ -1,4 +1,4 @@
-<!-- source: index.md sha256:56e87f3aa76c15155263ba445031ff5f89195fd06e2516c6bede3408ab1a405d -->
+<!-- source: index.md sha256:91dde8ea0b4e7e8406bc3d7600cbbc2c6ede339bc474f28f57c0af6d2ed1cf75 -->
 
 # tgforge { #tgforge }
 
@@ -97,7 +97,7 @@ BOT_TOKEN="123456:ABC…" python bot.py
 - [Руководство для агентов, которые пишут ботов](https://tgforge.riadov.app/guide/), его также печатает `python -m tgforge agents`.
 - [Справочник](https://tgforge.riadov.app/reference/bot-api-methods/) по каждому методу, типу, ошибке и вспомогательной функции,
   также офлайн: `python -m tgforge doc <name>`.
-- [`llms.txt`](https://tgforge.riadov.app/llms.txt) — указатель документации для языковых моделей.
+- [`llms.txt`](https://tgforge.riadov.app/llms.txt) — документация для языковых моделей: оглавление небольших файлов, по одному на тему.
 - [Примеры](https://tgforge.riadov.app/examples/): полные боты, каждый протестирован в CI.
 - [Журнал изменений](https://github.com/riadovsystems/tgforge/blob/main/CHANGELOG.md).
 

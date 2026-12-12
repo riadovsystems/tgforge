@@ -89,7 +89,8 @@ BOT_TOKEN="123456:ABC…" python bot.py
 - [The guide for agents writing bots](https://tgforge.riadov.app/guide/), also printed by `python -m tgforge agents`.
 - [The reference](https://tgforge.riadov.app/reference/bot-api-methods/) of every method, type, error and helper,
   also offline: `python -m tgforge doc <name>`.
-- [`llms.txt`](https://tgforge.riadov.app/llms.txt), the index of the docs for language models.
+- [`llms.txt`](https://tgforge.riadov.app/llms.txt), the docs for language models: a table of contents of small
+  per-topic files.
 - [Examples](https://tgforge.riadov.app/examples/): complete bots, each tested in CI.
 - [The changelog](https://github.com/riadovsystems/tgforge/blob/main/CHANGELOG.md).
 

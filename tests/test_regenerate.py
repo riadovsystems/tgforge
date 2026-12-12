@@ -20,7 +20,7 @@ import pytest
 import yaml
 from codegen import docs
 from codegen.docs import BLOCKS, CLOSE, DOCUMENTS, DocsError, args_section, bot_options, fill
-from codegen.llms import OUTPUTS
+from codegen.llms import LLMS_DIR, OUTPUTS
 from codegen.site import SITE_DIR
 
 from tgforge import AsyncBot, Bot
@@ -44,6 +44,7 @@ def _derived(root: Path) -> dict[str, bytes]:
     """Every file ``python -m codegen`` writes, by path relative to ``root``."""
     files = sorted((root / "src" / "tgforge" / "_generated").glob("*.py"))
     files += [root / name for name in (*DOCUMENTS, *OUTPUTS)]
+    files += sorted((root / LLMS_DIR).glob("*"))
     files += sorted(path for path in (root / SITE_DIR).rglob("*") if path.is_file())
     return {path.relative_to(root).as_posix(): path.read_bytes() for path in files}
 
@@ -109,6 +110,8 @@ def test_command_regenerates_every_derived_file_twice_identically(tmp_path: Path
     (root / "src" / "tgforge" / "_generated" / "enums.py").write_text("# edited by hand\n", encoding="utf-8")
     (root / "src" / "tgforge" / "_generated" / "errors.py").unlink()
     (root / "llms.txt").write_bytes(b"stale\n")
+    (root / LLMS_DIR).mkdir()
+    (root / LLMS_DIR / "renamed-since.md").write_bytes(b"# A topic renamed since\n")
     (root / SITE_DIR / "renamed").mkdir(parents=True)
     (root / SITE_DIR / "renamed" / "page.md").write_bytes(b"# A page renamed since\n")
     first = _run_command(root)
@@ -120,6 +123,8 @@ def test_command_regenerates_every_derived_file_twice_identically(tmp_path: Path
     assert after_first == committed, "the committed derived files are stale: rerun uv run --group dev python -m codegen"
     assert f"{SITE_DIR}/index.md" in committed
     assert not (root / SITE_DIR / "renamed").exists()
+    assert not (root / LLMS_DIR / "renamed-since.md").exists()
+    assert any(name.startswith(f"{LLMS_DIR}/") for name in committed)
 
 
 def test_command_stops_at_a_failing_step(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:

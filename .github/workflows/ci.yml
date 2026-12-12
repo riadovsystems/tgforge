@@ -65,8 +65,8 @@ jobs:
         run: grep -q '<html lang="uk"' build/site/uk/index.html && grep -q '<html lang="ru"' build/site/ru/index.html && grep -q '<html lang="pl"' build/site/pl/index.html
       - name: The logo in the colours of the Ukrainian flag in each language (DEC-151)
         run: grep -q 'class="tg-logo"' build/site/index.html && grep -q 'class="tg-logo"' build/site/uk/index.html && grep -q 'class="tg-logo"' build/site/ru/index.html && grep -q 'class="tg-logo"' build/site/pl/index.html
-      - name: llms.txt and llms-full.txt served at the site root byte for byte (DEC-118, DEC-139)
-        run: cmp llms.txt build/site/llms.txt && cmp llms-full.txt build/site/llms-full.txt
+      - name: llms.txt, llms-full.txt and the per-topic files of llms/ served byte for byte (DEC-118, DEC-139, DEC-163)
+        run: cmp llms.txt build/site/llms.txt && cmp llms-full.txt build/site/llms-full.txt && diff -r llms build/site/llms
       - name: The site tests with the engine installed (anchor rule, strict-build findings), never skipped here (DEC-139)
         run: uv run --locked --group dev --group docs pytest -q tests/test_site.py
         env:

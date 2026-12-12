@@ -354,7 +354,7 @@ def test_main_places_the_translations(
     for name in (README, GUIDE, "llms.txt", "llms-full.txt"):
         (root / name).parent.mkdir(parents=True, exist_ok=True)
         (root / name).write_bytes((ROOT / name).read_bytes())
-    for directory in ("examples", "spec", I18N_DIR, PAGES_DIR):
+    for directory in ("examples", "spec", I18N_DIR, PAGES_DIR, "llms"):
         shutil.copytree(ROOT / directory, root / directory, ignore=shutil.ignore_patterns("__pycache__"))
     monkeypatch.setattr(site, "ROOT", root)
     assert site.main([]) == 0

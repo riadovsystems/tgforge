@@ -8,9 +8,10 @@ An agent writing a bot (or a person new to tgforge) has everything offline, for 
 - `python -m tgforge doc <name>` prints the signature, every parameter, an example and the Bot API docs link of a
   method (`send_message`, also `sendMessage`), shortcut, bot member, decorator, type, enum, error or helper; a typo
   gets the closest names.
-- [`llms.txt`](https://tgforge.riadov.app/llms.txt) is the index of the docs (llmstxt.org);
-  [`llms-full.txt`](https://tgforge.riadov.app/llms-full.txt) is the guide, the
-  README, these topic pages and the reference of every method, shortcut, type, error and convenience in one file.
+- [`llms.txt`](https://tgforge.riadov.app/llms.txt) (llmstxt.org) is a table of contents of small Markdown files, one
+  per topic, each at most 48 KB: a section of the guide, a page of this site, or a part of the reference (the methods
+  of a section of the Bot API docs, the types they take or return, the errors, …), so a model reads only what it
+  needs; [`llms-full.txt`](https://tgforge.riadov.app/llms-full.txt) is all of them in one file.
 - [`examples/`](https://github.com/riadovsystems/tgforge/tree/main/examples) holds complete bots (commands and
   keyboards, dialogs with state, `AsyncBot`, routers, albums and downloads, webhooks, broadcasts, inline mode), each
   driven by a test with `MockBot` and type-checked by pyright strict in CI.

@@ -95,7 +95,7 @@ BOT_TOKEN="123456:ABC…" python bot.py
 - [Przewodnik dla agentów piszących boty](guide.md), wypisywany także przez `python -m tgforge agents`.
 - [Dokumentacja referencyjna](/reference/bot-api-methods/) każdej metody, typu, błędu i funkcji
   pomocniczej, także offline: `python -m tgforge doc <name>`.
-- [`llms.txt`](/llms.txt) — indeks dokumentacji dla modeli językowych.
+- [`llms.txt`](/llms.txt) — dokumentacja dla modeli językowych: spis treści małych plików, po jednym na temat.
 - [Przykłady](/examples/): kompletne boty, każdy testowany w CI.
 - [Lista zmian](https://github.com/riadovsystems/tgforge/blob/main/CHANGELOG.md).
 

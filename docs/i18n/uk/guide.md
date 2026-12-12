@@ -1,4 +1,4 @@
-<!-- source: guide.md sha256:83c3c88b87b4d9e42059881397efd4509bc665c906e406a81baa2919239fe470 -->
+<!-- source: guide.md sha256:2e5df173a67cefa25711feb3ef34a003a301538259a1a4aad1a56c41b385c5f4 -->
 
 # Як писати Telegram-ботів із tgforge { #writing-telegram-bots-with-tgforge }
 
@@ -454,8 +454,9 @@ def test_downloaded_file() -> None:
   (`send_message`, а також `sendMessage`), методу-скорочення (`reply_to`), атрибута бота (`run_polling`), декоратора
   (`on_message`), типу (`Message`), переліку (`ChatType`), помилки (`ChatNotFound`) чи допоміжної функції (`html.bold`), офлайн,
   для встановленої версії.
-- [`llms-full.txt`](https://tgforge.riadov.app/llms-full.txt): цей посібник, README, сторінки тем сайту
-  і весь довідник в одному файлі.
+- [`llms.txt`](https://tgforge.riadov.app/llms.txt): зміст невеликих файлів, по одному на тему (розділ цього посібника, сторінка
+  сайту, частина довідника), кожен не більше 48 КБ; [`llms-full.txt`](https://tgforge.riadov.app/llms-full.txt) — усі вони в одному
+  файлі.
 - [`examples/`](https://github.com/riadovsystems/tgforge/tree/main/examples): готові боти (команди й клавіатури,
   діалоги зі станом, `AsyncBot`, роутери, альбоми й отримання файлів, вебхуки, розсилки, inline-режим),
   кожен протестований з `MockBot`. Щоб лишатися короткими, вони створюють `bot` на рівні модуля (їхні тести

@@ -104,6 +104,8 @@ for codegen; `codegen/` is importable in tests via `pythonpath = ["."]`. Later a
 for unions, constraints) must be new fields with defaults so older files still decode; a removal or rename is a new
 DEC entry. Added so far: `Field.values` and `TypeDef.discriminator` (DEC-013).
 
+→ Added: `Method.section` and `TypeDef.section`, the `###` section of the docs (DEC-177).
+
 ## DEC-007. Type-expression grammar — `active`
 
 `codegen/type_expr.py` (`parse_type`) turns the docs "Type" column into DEC-006 type refs. Forms (all those in the
@@ -4274,6 +4276,7 @@ the reference ~310 KB, most of it the 426 types with their fields), `llms.txt` ~
 → The docs site publishes both files at its root, and the GitHub links of `llms.txt` move to the site: DEC-139.
 → `llms.txt` becomes a table of contents of per-topic files under `llms/`, `llms-full.txt` their concatenation:
 DEC-163.
+→ The per-topic files, the table of `llms.txt` and `llms-full.txt` as their concatenation, as built: DEC-177.
 
 ## DEC-119. A usage example for every method and shortcut: generated, overridden for common ones — `active`
 
@@ -5046,6 +5049,8 @@ the Bot API link per entry (~45 KB for what `doc` prints); the header line befor
 
 → The GitHub and raw links of both files are replaced by the site's (`SITE_URL`, DEC-137), and the reference's
 reST-to-Markdown conversion is shared with the site's reference pages: DEC-139.
+→ The sections of `llms.txt` and the `# Reference` of `llms-full.txt` give way to the per-topic files (entries as `##`
+headings in them): DEC-177.
 
 ## DEC-135. Stage 8 closure: the end-to-end test is written as a user would and checked by pyright strict — `active`
 
@@ -6723,6 +6728,7 @@ dropping `llms-full.txt` (some agents fetch exactly that name); the reference on
 GitHub show the whole page, the audit's finding stands).
 
 → Amended by DEC-175: what the move of the README's sections settles (the pages, anchors, links, `llms` lists, tests).
+→ Amended by DEC-177: the per-topic files as built (errors one file, the site serving `llms/` by a copy).
 
 ## DEC-164. A privacy policy page of its own: `docs/pages/privacy.md`, linked from the footer — `active`
 
@@ -7185,3 +7191,55 @@ and macOS at once, and polling's own waits react within 0.5 s (DEC-169). It is n
 another thread would be a design change of DEC-063); it is said in one sentence where stopping the bot is described:
 the "Long polling" section of Handling updates, the guide's complete bot, `Bot.run_polling`'s docstring (the
 reference), with the translations.
+
+## DEC-177. `llms.txt` a table of contents of per-topic files: what goes where, how the site serves them — `active`
+
+Stage 11 item "Docs size, 2 — `llms.txt` a table of contents of per-topic files". Implements DEC-163; amends DEC-118 /
+DEC-134 (the shape of `llms.txt` and `llms-full.txt`), DEC-175 (their lists until this item) and DEC-006 (a new field).
+
+**The spec.** `Method.section` and `TypeDef.section` (default `""`, DEC-006) hold the title of the `h3` chapter of the
+docs the entry is in (`"Available methods"`, `"Stickers"`); the parser records it, the committed fixture re-parsed
+changes nothing else. Nothing but `codegen/llms.py` reads it.
+
+**The files.** `codegen/llms.py` writes `llms/<topic>.md` at the repository root (and removes any other file there),
+then `llms.txt` and `llms-full.txt`, in this order of topics: the guide, one file per `##` section (`guide-state.md`;
+its title and introduction go with the first), the README (`readme.md`) and each topic page (`handling-updates.md`),
+both copied as written (marker lines dropped), then the reference (`reference-*.md`): the Bot API methods by `section`
+in spec order, the shortcuts, the other bot members, the types by the section of the first method in spec order that
+takes one as a parameter or returns it (a type named inside `Array of` / `or` counts; a union's members go with it),
+the rest ("Types: other", by name, with any public type outside the spec), the enums and aliases, the errors, the
+conveniences with the options tables and `tgforge.utils`, the other names. A reference file is `# <title>`, its intro,
+then the entries of `doc` as `## \`name\`` (kind line, first sentence, hint, signature, as DEC-134). Each file is at
+most 48 KB (49,152 bytes): a reference group over it is split in order, the next part `<title> (2)` in
+`reference-<name>-2.md` with no intro (the first part keeps its name and link as a group grows); a hand-written page
+over it is cut at its `##` headings, a `##` section alone over it is an error. As built for Bot API 10.5: 49 files,
+the largest 49,084 bytes; "Available methods" and "Types: other" are split in two, "Types: Available methods" too.
+
+**Errors in one file**, not one per area of the catalogue as DEC-163 proposed: the 54 classes take 17 KB, and a file
+per area would be a dozen small files a model must choose among; the area split is the rule's fallback only if the file
+outgrows the cap (it would then be split in order like any group).
+
+**`llms.txt`.** The title, the header line (a table of contents of files of at most 48 KB; all of them is
+`llms-full.txt`; "full" means all docs), the summary, then link lists only: `Guide`, `Pages`, `Reference` (each with a
+one-line intro), a link per file by its site URL (`https://tgforge.riadov.app/llms/<topic>.md`) with what is in it: for
+the guide's sections and the pages a hand-written line (`GUIDE_ABOUT`, `PAGE_ABOUT` of `codegen/llms.py`; a section or
+page without one fails the step, so a new one gets its line), for the reference a fixed phrase and every name it holds,
+so an agent finds the file of a name in the table (~29 KB, most of it the names). Then `Examples` (as before) and
+`Optional` (`llms-full.txt`, the examples page), the llmstxt.org section an agent may skip.
+
+**`llms-full.txt`** is the title, its header (it is the per-topic files of `llms.txt` in that order, which are the
+better start) and every file in the table's order, separated by a blank line: the guide, the README and the pages
+appear byte for byte as written.
+
+**The site.** `codegen/site.py` copies `llms/` to `docs/site/llms/` like `llms.txt`. The engine turns every `.md` file
+of its `docs_dir` into an HTML page, and an `exclude_docs` file is not copied at all, so `mkdocs.yml` excludes `/llms/`
+and `scripts/build_site.py` copies `docs/site/llms/` into `build/site/llms/` after the strict builds; the files are
+served as they are at `/llms/<topic>.md`, outside the sitemap and the search. The `docs` job compares them with `diff
+-r llms build/site/llms`; `tests/test_site.py` checks the copy in the build of every language and keeps them out of the
+`nav` checks.
+
+**Rejected.** Serving them as `.txt` (DEC-163 names `.md`, and llmstxt.org links Markdown); the theme's `custom_dir`
+(it copies static files, `.md` too, but it is hand-written, and the step must own what it writes); a heading added to
+each guide or page file (the hand-written text would no longer appear in `llms-full.txt` as written); the reference's
+`###` entries under a `# Reference` heading (each file stands alone, so its title is its `#`); a part number on the
+first part of a split group (its link would change as the group grows).

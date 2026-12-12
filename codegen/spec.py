@@ -94,6 +94,9 @@ class TypeDef(_Base, frozen=True, kw_only=True):
     """For an abstract type, the field that tells its members apart (``status`` for ``ChatMember``): every member
     has a ``String`` field of that name with exactly one value, its tag (DEC-013). ``None`` for regular types and
     for unions without a tag field (``MaybeInaccessibleMessage``, ``InputMessageContent``)."""
+    section: str = ""
+    """The ``###`` section of the docs it is documented in, the title of its ``h3`` chapter (``"Available methods"``,
+    ``"Stickers"``, DEC-163); empty in a spec written before the field."""
 
 
 class Method(_Base, frozen=True, kw_only=True):
@@ -103,6 +106,9 @@ class Method(_Base, frozen=True, kw_only=True):
     description: str
     parameters: tuple[Field, ...] = ()
     returns: TypeRef
+    section: str = ""
+    """The ``###`` section of the docs it is documented in, the title of its ``h3`` chapter (``"Available methods"``,
+    ``"Stickers"``, DEC-163); empty in a spec written before the field."""
 
 
 class Spec(_Base, frozen=True, kw_only=True):

@@ -12,6 +12,9 @@ update job; fixes, conveniences and deprecations by hand.
   its reference sections are pages of the site at the same URLs, each saying where `TOKEN` and `CHAT_ID` come from. The
   docs now say that on Windows Ctrl+C during a long-poll request stops the bot when that request returns (up to the
   polling `timeout`, 10 s by default).
+- `llms.txt` is a table of contents of small per-topic Markdown files at `/llms/<topic>.md` (a section of the guide, a
+  page of the site, or a part of the reference by subject), each at most 48 KB, so a model reads only what it needs;
+  `llms-full.txt` is all of them in one file.
 
 - **Breaking:** the argument order of every Bot API method and shortcut is now the target, then the content, the rest
   keyword-only (`bot.send_message(chat_id, "Hi")`, `bot.edit_message_text("new", chat_id, message_id)`,

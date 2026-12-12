@@ -58,7 +58,8 @@ src/tgforge/
   __main__.py         CLI: python -m tgforge doc <name> | agents
   py.typed            PEP 561 marker: the package ships its types
 codegen/__main__.py   python -m codegen: regenerates every derived file (DEC-120)
-llms.txt  llms-full.txt   generated index and all documentation in one file (DEC-118)
+llms.txt  llms-full.txt   generated table of contents and all documentation in one file (DEC-118, DEC-163)
+llms/                 the per-topic files llms.txt lists, each at most 48 KB (DEC-163, DEC-177)
 CHANGELOG.md          every release; `## Unreleased` gets the daily job's spec diff and hand-written lines (DEC-145)
 mkdocs.yml            the docs site's configuration and nav, built with Zensical (DEC-137, DEC-139); mkdocs.uk.yml,
                       mkdocs.ru.yml: the Ukrainian and Russian sites, inheriting it (DEC-142)
