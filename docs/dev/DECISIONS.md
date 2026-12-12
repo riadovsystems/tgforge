@@ -7543,6 +7543,13 @@ assert; only the private patch points moved (`tgforge._io.sync.pause` / `tgforge
 into a 30 s `retry_after` pause on Python 3.11.18 (0.04 s on 3.15.2), and with a second Ctrl+C 1.08 s after the first
 while a handler sleeps 30 s.
 
+**A run's end clears only its own stop** (review round 1): `run_polling` / `run_webhook` clear their stop
+(`_polling_stop` / `_webhook_stop`) only when it is still theirs, and before their flag, outside `_receiving_lock` as
+before. Cleared after the flag, a run started on another thread in between (DEC-170: it may start once the flag is
+clear) had its stop replaced by `None`, so its `stop_polling()` / `stop_webhook()` did nothing: a fault of the old
+`AsyncBot` polling and of both webhooks, which `Bot`'s one reused polling event had not. `tests/test_running_check.py`
+simulates the interleaving on both bots.
+
 **Rejected.** A flag telling the flavour (DEC-178); keeping `run_in_background`'s public method in the generated module
 (its two signatures; a type alias would show in the rendered reference, DEC-180); the album timer on a plain event on
 `Bot` (the timer would no longer wait on the albums' condition, so a notification of it, as the tests' clock moves, would

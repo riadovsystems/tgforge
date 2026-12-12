@@ -137,8 +137,10 @@ class Receiver(DispatchChain):
                     primitives.in_own_task(health_server.close())
                     self._health_address = None
         finally:
+            # Its own stop only, and before the flag: a next run may start (and store its stop) once the flag is clear.
+            if self._polling_stop is stop:
+                self._polling_stop = None
             self._polling = False
-            self._polling_stop = None
 
     def _run_polling(self, timeout: int, kinds: list[str], workers: int, stop: primitives.Signal) -> None:
         """:meth:`run_polling` after its options are checked, the run is marked and the health endpoint is up."""

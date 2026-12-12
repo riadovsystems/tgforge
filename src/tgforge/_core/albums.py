@@ -1,7 +1,7 @@
 """Album grouping (DEC-089, DEC-109): the parts held per album, when an album is due, how it is dispatched.
 
-The timer that flushes albums waits, so it stays with each flavour's dispatcher; :func:`album_clock` is looked up
-through this module at call time, so tests can replace it.
+The timer that flushes albums waits, so it is in ``tgforge._async.receiving`` (written once, DEC-182);
+:func:`album_clock` is looked up through this module at call time, so tests can replace it.
 """
 
 from __future__ import annotations
@@ -65,10 +65,12 @@ class Albums:
     """The album parts a bot holds (DEC-089, DEC-109), shared by the paths that receive updates and the timer.
 
     :attr:`condition` guards every attribute; :meth:`add`, :meth:`due` and :meth:`next_deadline` are called with it
-    held, and ``Bot``'s timer thread waits on it. ``held`` stops the timer from handing albums over during a graceful
-    shutdown, ``delivering`` counts the timer's hand-overs in progress (``Bot``), and ``timer_running`` tells whether
-    ``Bot``'s timer thread runs. Memory stays bounded by the albums of the last second or so: every album is flushed
-    1 s after its last part, or at its tenth.
+    held, and the timer waits with it held (through the ``Wake`` of the ``tgforge._io`` pair: ``condition.wait`` on
+    ``Bot``, an event waited for with the condition let go on ``AsyncBot``). ``held`` stops the timer from handing
+    albums over during a graceful shutdown, ``delivering`` counts the timer's hand-overs in progress, and
+    ``timer_running`` tells whether the timer (a thread on ``Bot``, a task on ``AsyncBot``) runs; both bots use them.
+    Memory stays bounded by the albums of the last second or so: every album is flushed 1 s after its last part, or at
+    its tenth.
     """
 
     __slots__ = ("condition", "delivering", "held", "pending", "timer_running")

@@ -71,6 +71,9 @@ update job; fixes, conveniences and deprecations by hand.
 - Two `run_polling` (or `run_polling` and `run_webhook`) started at the same time on one bot, from two threads or two
   tasks, no longer both run: the second gets the `RuntimeError`, also while the first is still starting its health
   server.
+- A `run_polling` or `run_webhook` started on another thread just as the previous run on the bot ended can be
+  stopped again: the ending run no longer clears the new run's stop, which made `stop_polling()` / `stop_webhook()`
+  do nothing (`AsyncBot`, and `run_webhook` on both bots).
 
 ## 10.5.0 — 2026-12-10
 

@@ -270,8 +270,10 @@ class SyncDispatcher(Receiver):
             if failure is not None:
                 raise failure
         finally:
+            # Its own stop only, and before the flag: a next run may start (and store its stop) once the flag is clear.
+            if self._webhook_stop is stop:
+                self._webhook_stop = None
             self._webhook = False
-            self._webhook_stop = None
             self._webhook_address = None
             self._release_albums()
 
@@ -392,8 +394,10 @@ class AsyncDispatcher(AsyncReceiver):
             if failure is not None:
                 raise failure
         finally:
+            # Its own stop only, and before the flag: a next run may start (and store its stop) once the flag is clear.
+            if self._webhook_stop is stop:
+                self._webhook_stop = None
             self._webhook = False
-            self._webhook_stop = None
             self._webhook_address = None
             self._release_albums()
 

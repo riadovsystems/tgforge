@@ -200,3 +200,51 @@ def _wait_for(condition: Callable[[], bool]) -> None:
     while not condition():
         assert time.monotonic() < deadline
         time.sleep(0.01)
+
+
+@pytest.mark.parametrize("kind", ["polling", "webhook"])
+def test_an_ending_run_clears_only_its_own_stop(flavor: Flavor, kind: str) -> None:
+    """A run that ends leaves the stop of a next run alone: the interleaving is simulated by storing the next run's
+    stop while the first runs (and stopping the first), so the first run's end finds a stop that is not its own. Before
+    the fix it cleared it, and every ``stop_polling()`` / ``stop_webhook()`` of the next run was lost."""
+    attribute = "_polling_stop" if kind == "polling" else "_webhook_stop"
+    signals = tgforge._io.aio if flavor.is_async else tgforge._io.sync
+    holder: list[Any] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        bot = holder[0]
+        own = getattr(bot, attribute)
+        if len(holder) == 1:
+            holder.append(signals.Signal())  # the next run's stop
+            setattr(bot, attribute, holder[1])
+            own.set()  # the first run stops
+        result: object = [] if kind == "polling" else True
+        return httpx.Response(200, json={"ok": True, "result": result})
+
+    bot = flavor.make(transport=httpx.MockTransport(answer))
+    holder.append(bot)
+    try:
+
+        def run() -> Any:
+            if kind == "polling":
+                return bot.run_polling(workers=1)
+            return bot.run_webhook(URL, port=0)
+
+        if isinstance(bot, AsyncBot):
+
+            async def main() -> None:
+                await asyncio.wait_for(run(), 10)
+                assert getattr(bot, attribute) is holder[1]
+                bot.stop_polling() if kind == "polling" else bot.stop_webhook()
+                assert holder[1].is_set()
+
+            asyncio.run(main())
+        else:
+            run()
+            assert getattr(bot, attribute) is holder[1]
+            bot.stop_polling() if kind == "polling" else bot.stop_webhook()
+            assert holder[1].is_set()
+        assert not bot._polling and not bot._webhook  # noqa: SLF001
+    finally:
+        setattr(bot, attribute, None)
+        flavor.close(bot)
