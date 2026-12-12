@@ -1,6 +1,7 @@
 """The webhook server's logic that does no I/O (DEC-065, DEC-159, DEC-162): its options, the request head parsed a line
-at a time, what a request must be to carry an update, the answers, and the connection slots per client address. The
-sockets, threads, tasks and deadlines are the servers' (:mod:`tgforge._webhook_server`)."""
+at a time, what a request must be to carry an update, the answers, the connection slots per client address, and the
+server's deadlines. Serving a connection is written once in ``tgforge._async.webhook_server`` (generated into
+``tgforge._sync.webhook_server``) over the sockets and tasks of the ``tgforge._io`` pair (DEC-183)."""
 
 from __future__ import annotations
 
@@ -12,7 +13,7 @@ import ssl
 import threading
 import time
 from http import HTTPStatus
-from typing import TYPE_CHECKING, Final, cast
+from typing import TYPE_CHECKING, Final, Protocol, cast
 from urllib.parse import urlsplit
 
 from tgforge._checks import is_instance, is_int
@@ -24,12 +25,16 @@ if TYPE_CHECKING:
 
 __all__ = [
     "FULL_WARNING_INTERVAL",
+    "HEAD_TIMEOUT",
+    "LINGER",
     "MAX_BODY_SIZE",
     "MAX_CONNECTIONS",
     "MAX_HEADERS",
     "MAX_LINE",
     "MAX_PER_ADDRESS",
     "REQUEST_LINE",
+    "REQUEST_TIMEOUT",
+    "ConnectionSlots",
     "Endpoint",
     "Head",
     "Slots",
@@ -61,6 +66,20 @@ and for what else a reverse proxy on one address forwards (DEC-159)."""
 
 FULL_WARNING_INTERVAL: Final = 60.0
 """Seconds between two ``WARNING`` records of a server whose connections are all taken."""
+
+REQUEST_TIMEOUT: Final = 10.0
+"""Seconds a client has to send a whole request (on ``Bot`` the TLS handshake included); then the connection is
+dropped. Also the most an answer's write and the close may take. Read at each use, so tests replace it."""
+
+HEAD_TIMEOUT: Final = 5.0
+"""Seconds a client has to send the request line and headers (on ``Bot`` the TLS handshake included; ``AsyncBot``'s
+handshake has a deadline of its own of this length), within :data:`REQUEST_TIMEOUT`; then the connection is dropped
+(DEC-159). Read at each use, so tests replace it."""
+
+LINGER: Final = 1.0
+"""Seconds input is still read and thrown away after an answer, before the connection is closed: closing a socket
+with unread input resets the connection, and the client could lose the answer (a 403 to a request whose body was not
+read)."""
 
 # By number: Python 3.13 renamed these two members (the old names stay as deprecated aliases).
 CONTENT_TOO_LARGE: Final = HTTPStatus(413)
@@ -118,6 +137,19 @@ def client_key(peer: object) -> str:
             return str(address.ipv4_mapped)
         return str(ipaddress.IPv6Network((int(address) >> 64 << 64, 64)))
     return str(address)
+
+
+class ConnectionSlots(Protocol):
+    """What a server of the ``tgforge._io`` pair counts its connections with: :class:`Slots` (``run_webhook``) or
+    ``tgforge._core.health.HealthSlots`` (the health endpoint). Called from any thread."""
+
+    def take(self, peer: object) -> bool:
+        """A slot for a new connection from ``peer`` (a socket address); ``False`` when it must be closed at once."""
+        ...
+
+    def give(self, peer: object) -> None:
+        """Give back the slot :meth:`take` gave for ``peer``."""
+        ...
 
 
 class Slots:

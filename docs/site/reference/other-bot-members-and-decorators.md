@@ -1137,6 +1137,8 @@ Each update is handed to one of `workers` threads (2 by default) and answered 20
 
 Graceful shutdown: after [`stop_webhook`](#stop_webhook) the server stops listening, requests still being read are dropped and requests waiting for a worker are answered 503 (Telegram sends them again), the handlers in flight and the albums still held run to completion; then this returns. `KeyboardInterrupt` (Ctrl+C) does the same and is raised afterwards; a `KeyboardInterrupt` or `SystemExit` raised by a handler stops the server the same way and is raised here. The webhook is not deleted: Telegram keeps the updates until the server is back; call `delete_webhook()` to switch to polling. Errors of `setWebhook` and of binding the port are raised. Running it while [`run_polling`](#run_polling) or another `run_webhook` runs on the bot is a `RuntimeError`.
 
+On [`AsyncBot`](other-classes-and-functions.md#AsyncBot) it is awaited and the server is `asyncio` streams in the bot's loop: each update is handled in a task of its own, at most `workers` at a time. Cancelling the task that runs it (`asyncio.run` does so on Ctrl+C) is the `KeyboardInterrupt` above and re-raises the cancellation; a second cancellation cancels the handlers in flight.
+
 ### `state` { #state }
 
 Bot member.
@@ -1177,6 +1179,6 @@ Bot member.
 bot.stop_webhook() -> None
 ```
 
-Make a running [`run_webhook`](#run_webhook) return; callable from a handler or another thread.
+Make a running [`run_webhook`](#run_webhook) return; a plain method on both bots, callable from a handler, another thread or (on [`AsyncBot`](other-classes-and-functions.md#AsyncBot)) another task.
 
-The server stops taking updates (at most half a second later) and [`run_webhook`](#run_webhook) returns once the handlers in flight are done. The webhook stays set. Does nothing when the bot is not serving a webhook.
+The server stops taking updates (on [`Bot`](other-classes-and-functions.md#Bot) at most half a second later) and [`run_webhook`](#run_webhook) returns once the handlers in flight are done. The webhook stays set. Does nothing when the bot is not serving a webhook.

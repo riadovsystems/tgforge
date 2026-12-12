@@ -24,7 +24,6 @@ import pytest
 from conftest import TOKEN, Flavor
 
 import tgforge._core.health
-import tgforge._health_server
 import tgforge.health
 from tgforge.bot import AsyncBot, Bot
 from tgforge.errors import Conflict
@@ -338,7 +337,7 @@ def test_options_are_checked_before_anything(
 
 def test_a_silent_client_is_dropped(flavor: Flavor, clock: Clock, monkeypatch: pytest.MonkeyPatch) -> None:
     """A client that sends nothing is closed after ``REQUEST_TIMEOUT`` without an answer; the next one is served."""
-    monkeypatch.setattr(tgforge._health_server, "REQUEST_TIMEOUT", 0.1)
+    monkeypatch.setattr(tgforge._core.health, "REQUEST_TIMEOUT", 0.1)
     script = Script(clock, (0, empty), probes=(b"", b"GET /hea", GET))
     run(flavor, script)
     silent, partial, served = script.seen[1]

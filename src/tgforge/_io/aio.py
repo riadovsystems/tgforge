@@ -7,20 +7,25 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import functools
 import inspect
 import threading
-from collections.abc import Awaitable, Callable, Coroutine
+from collections.abc import AsyncGenerator, Awaitable, Callable, Coroutine
 from typing import TYPE_CHECKING, Any, ParamSpec, TypeVar
 
-from tgforge._health_server import AsyncHealthServer
+from tgforge._core.webhook import LINGER
 
 if TYPE_CHECKING:
-    from tgforge.health import HealthStatus
+    import ssl
+
+    from tgforge._core.webhook import ConnectionSlots
 
 __all__ = [
     "Background",
+    "Connection",
     "Lock",
     "Mutex",
+    "Server",
     "Signal",
     "Task",
     "Wake",
@@ -30,10 +35,10 @@ __all__ = [
     "function_result",
     "in_own_task",
     "interrupted",
+    "listen",
     "pause",
     "run_blocking",
     "sleep",
-    "start_health_server",
     "unless_stopped",
     "wait_before_property",
     "wait_in_property",
@@ -191,12 +196,6 @@ async def in_own_task(awaitable: Coroutine[Any, Any, _T]) -> _T:
     """Await ``awaitable`` in a new task: free of a cancellation already delivered to the caller, cancelled with it if
     the caller is cancelled again (a shutdown, DEC-047)."""
     return await asyncio.ensure_future(awaitable)
-
-
-async def start_health_server(host: str, port: int, status: Callable[[], HealthStatus]) -> AsyncHealthServer:
-    """The health endpoint of ``run_polling(health_port=…)`` (DEC-152), listening: ``asyncio.start_server`` in the
-    running loop."""
-    return await AsyncHealthServer.start(host, port, status)
 
 
 class Workers:
@@ -422,3 +421,212 @@ class Background:
             for task in tasks:
                 task.cancel()
             await asyncio.wait(tasks)
+
+
+# --- serving connections: run_webhook's server and the health endpoint (DEC-183) ------------------------------------
+
+
+class Connection:
+    """One connection of a :class:`Server`, read and answered by its ``serve``: the ``asyncio`` streams of a task."""
+
+    __slots__ = ("_reader", "_request_timeout", "_start", "_timeout", "_writer", "cut_off", "server", "task")
+
+    def __init__(self, server: Server, stream: tuple[asyncio.StreamReader, asyncio.StreamWriter]) -> None:
+        self.server = server
+        self._reader, self._writer = stream
+        self.task = asyncio.current_task()
+        self.cut_off = False
+        """Whether the connection was cut off while :meth:`reading` (set when it ends): on ``Bot`` a shutdown can
+        cut it off just as the request has been read; on ``AsyncBot`` a cut-off read raises instead."""
+        self._timeout: asyncio.Timeout | None = None
+        self._start = 0.0
+        self._request_timeout = 0.0
+
+    @contextlib.asynccontextmanager
+    async def reading(self, head_timeout: float, request_timeout: float) -> AsyncGenerator[None, None]:
+        """Read the request within its deadlines, from now: the head within ``head_timeout`` seconds, the whole of it
+        within ``request_timeout`` (once :meth:`head_read` is called); past one, the read in progress fails with
+        ``TimeoutError``. A server closing with ``finish`` cuts the read off (on ``AsyncBot`` its task is cancelled).
+        ``asyncio.timeout_at``, rescheduled by :meth:`head_read`."""
+        self._start = asyncio.get_running_loop().time()
+        self._request_timeout = request_timeout
+        try:
+            async with asyncio.timeout_at(self._start + head_timeout) as timeout:
+                self._timeout = timeout
+                yield
+        finally:
+            self._timeout = None
+            self.cut_off = not self.server.stop_reading(self)
+
+    def head_read(self) -> None:
+        """The request head has been read: the rest of the request has until the request deadline."""
+        if self._timeout is not None:
+            self._timeout.reschedule(self._start + self._request_timeout)
+
+    async def read_line(self) -> bytes | None:
+        """The next line, with its ``\\n``; ``None`` when it is longer than the server's ``line_limit``. The end of the
+        stream first: ``Bot`` returns what came before it (no ``\\n``), ``AsyncBot`` raises ``IncompleteReadError``
+        (an ``EOFError``)."""
+        try:
+            return await self._reader.readuntil(b"\n")
+        except asyncio.LimitOverrunError:  # longer than the reader's limit, the server's line_limit
+            return None
+
+    async def read(self, size: int) -> bytes:
+        """At most ``size`` bytes, as soon as some have come; ``b""`` at the end of the stream."""
+        return await self._reader.read(size)
+
+    async def read_exactly(self, size: int) -> bytes:
+        """``size`` bytes. The end of the stream first: ``Bot`` returns fewer, ``AsyncBot`` raises
+        ``IncompleteReadError`` (an ``EOFError``)."""
+        return await self._reader.readexactly(size)
+
+    async def answer(self, data: bytes) -> None:
+        """Write the answer, within the server's ``timeout``, then read and drop what the client still sends for at
+        most ``LINGER`` seconds (closing a socket with unread input would reset the connection under the answer). On
+        ``Bot`` a failed write raises ``OSError``; ``AsyncBot`` drops the connection silently (``Bot`` lingers when
+        the connection ends, whatever ended it)."""
+        writer = self._writer
+        writer.write(data)
+        with contextlib.suppress(OSError):  # a timeout included
+            await asyncio.wait_for(writer.drain(), self.server.timeout)
+            await asyncio.wait_for(_linger(self._reader, writer), LINGER)
+
+
+async def _linger(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+    """End the answer (``write_eof``, not over TLS, which has no half-close), then read and drop the client's input up
+    to its end; the caller bounds it with ``LINGER``."""
+    if writer.can_write_eof():
+        writer.write_eof()
+    while await reader.read(65536):
+        pass
+
+
+class Server:
+    """A listening TCP server (:func:`listen`): ``asyncio.start_server`` in the running loop, a task per connection
+    (:meth:`handle`), at most what ``slots`` allows (more are closed at once, unread), each handed to ``serve``.
+    ``name`` is the server's (``"webhook"``, ``"health"``): its logger ``tgforge.<name>`` and, on ``Bot``, its
+    threads ``tgforge-<name>``; ``timeout`` bounds an answer's write and the close; ``line_limit`` is the longest line
+    :meth:`Connection.read_line` reads."""
+
+    __slots__ = ("closing", "line_limit", "listener", "name", "serve", "slots", "tasks", "timeout")
+
+    def __init__(
+        self,
+        serve: Callable[[Connection], Awaitable[None]],
+        slots: ConnectionSlots,
+        name: str,
+        timeout: float,
+        line_limit: int,
+    ) -> None:
+        self.serve = serve
+        self.slots = slots
+        self.name = name
+        self.timeout = timeout
+        self.line_limit = line_limit
+        self.listener: asyncio.Server | None = None
+        self.tasks: dict[asyncio.Task[Any], bool] = {}  # the connections' tasks -> still reading their request
+        self.closing = False
+
+    @property
+    def address(self) -> tuple[str, int]:
+        """The host and port it listens on (the port the system chose for port 0)."""
+        if self.listener is None:
+            raise RuntimeError("the server does not listen")
+        name = self.listener.sockets[0].getsockname()
+        return str(name[0]), int(name[1])
+
+    async def handle(self, stream: tuple[asyncio.StreamReader, asyncio.StreamWriter], peer: object) -> None:
+        """One connection from ``peer``: on ``AsyncBot`` its task, which takes a slot (closed at once without one, or
+        once the server is closing); handed to ``serve``; closed at the end, its slot given back. On ``Bot`` the
+        connection's thread, its slot taken before the thread started; lingers before the close."""
+        writer = stream[1]
+        task = asyncio.current_task()
+        taken = False
+        try:
+            if task is None or self.closing or not self.slots.take(peer):
+                return
+            taken = True
+            connection = Connection(self, stream)
+            if self.start_reading(connection):
+                await self.serve(connection)
+        finally:
+            if task is not None:
+                self.tasks.pop(task, None)
+            if taken:
+                self.slots.give(peer)
+            writer.close()
+            with contextlib.suppress(OSError):  # a timeout included
+                await asyncio.wait_for(writer.wait_closed(), self.timeout)
+
+    async def serve_until(self, stop: Signal) -> None:
+        """Serve until ``stop`` is set: on ``AsyncBot`` the loop serves, this waits; on ``Bot`` the calling thread
+        accepts the connections, checking ``stop`` (and for Ctrl+C) every half second."""
+        await stop.wait()
+
+    async def close(self, finish: bool) -> None:  # noqa: FBT001 (one flag, always passed by name)
+        """Stop listening. With ``finish`` the connections still reading their request are cut off and the others are
+        answered and waited for (``run_webhook``); without it every connection in progress is left to end on its own
+        within its deadline (``Bot``) or cancelled (``AsyncBot``, the health endpoint)."""
+        self.closing = True
+        if self.listener is not None:
+            self.listener.close()
+        for task, reading in list(self.tasks.items()):
+            if reading or not finish:
+                task.cancel()
+        if self.tasks:
+            await asyncio.gather(*self.tasks, return_exceptions=True)
+
+    def start_reading(self, connection: Connection) -> bool:
+        """``connection`` starts reading its request; ``False`` once the server is closing."""
+        if self.closing or connection.task is None:
+            return False
+        self.tasks[connection.task] = True
+        return True
+
+    def stop_reading(self, connection: Connection) -> bool:
+        """``connection`` has read its request (or failed to); ``False`` when it was cut off first
+        (:meth:`abort_reading`). On ``AsyncBot`` a cut-off read raised in its task, so this is ``True``."""
+        if connection.task in self.tasks:
+            self.tasks[connection.task] = False
+        return True
+
+    def abort_reading(self, connection: Connection) -> None:
+        """Cut off ``connection`` if it is still reading its request (on ``AsyncBot`` its task is cancelled); one that
+        has read it is left alone, so a request is either cut off or handed over, never both."""
+        if connection.task is not None and self.tasks.get(connection.task):
+            connection.task.cancel()
+
+
+async def _connected(server: Server, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+    """The callback of ``asyncio.start_server``: a connection's task."""
+    await server.handle((reader, writer), writer.get_extra_info("peername"))
+
+
+async def listen(  # noqa: PLR0913 (the server's options, by name)
+    host: str,
+    port: int,
+    serve: Callable[[Connection], Awaitable[None]],
+    slots: ConnectionSlots,
+    name: str,
+    *,
+    timeout: float,
+    line_limit: int,
+    ssl_context: ssl.SSLContext | None = None,
+    handshake_timeout: float | None = None,
+    in_background: bool = False,
+) -> Server:
+    """A :class:`Server` listening on ``host``:``port`` (``OSError`` when it cannot): ``asyncio.start_server`` in the
+    running loop, which serves it from now on, ``in_background`` or not (on ``Bot`` a daemon thread serves it with
+    ``in_background``, otherwise :meth:`Server.serve_until`). ``ssl_context`` serves TLS, its handshake within
+    ``handshake_timeout`` (before the connection's task starts; on ``Bot`` within the connection's read deadlines)."""
+    server = Server(serve, slots, name, timeout, line_limit)
+    server.listener = await asyncio.start_server(
+        functools.partial(_connected, server),
+        host,
+        port,
+        ssl=ssl_context,
+        ssl_handshake_timeout=handshake_timeout,
+        limit=line_limit,
+    )
+    return server

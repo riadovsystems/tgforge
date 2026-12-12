@@ -26,7 +26,7 @@ import pytest
 from codegen.docs import BLOCKS, OPEN
 
 import tgforge.__main__ as cli
-from tgforge._health_server import HealthServer
+from tgforge._sync.health_server import HealthServer
 from tgforge.errors import MessageNotModified
 from tgforge.health import HealthStatus
 from tgforge.testing import MockBot
@@ -209,8 +209,7 @@ def test_healthcheck_probe_fails_when_stale(healthy: bool, exit_code: int) -> No
     """The guide's probe, run as Docker runs it, exits 0 on the 200 and non-zero on the 503 (a real loopback server,
     as the endpoint's own tests; the probe runs in a child process, outside the ``no_network`` guard)."""
     status = HealthStatus(running=True, last_poll_at=None, age=1.0 if healthy else 500.0, healthy=healthy)
-    server = HealthServer("127.0.0.1", 0, lambda: status)
-    server.start()
+    server = HealthServer.start("127.0.0.1", 0, lambda: status)
     try:
         probe = healthcheck(text()).replace("127.0.0.1:8080", f"127.0.0.1:{server.address[1]}")
         result = subprocess.run([sys.executable, "-c", probe], capture_output=True, timeout=60, check=False)  # noqa: S603

@@ -588,7 +588,7 @@ bot.stop_polling() -> None
 
 ## `stop_webhook`
 
-Bot member. Make a running `run_webhook` return; callable from a handler or another thread.
+Bot member. Make a running `run_webhook` return; a plain method on both bots, callable from a handler, another thread or (on `AsyncBot`) another task.
 
 ```python
 bot.stop_webhook() -> None

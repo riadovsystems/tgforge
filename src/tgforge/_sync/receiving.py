@@ -1,20 +1,22 @@
 # Generated from src/tgforge/_async/receiving.py by `python -m codegen` (codegen.unasync). Do not edit by hand.
-"""Receiving updates on a bot (DEC-162, DEC-182): long polling with its workers, the album timer with its hand-over,
-background work, and the graceful shutdown.
+"""Receiving updates on a bot (DEC-162, DEC-182, DEC-183): long polling and the webhook server with their workers, the
+album timer with its hand-over, background work, and the graceful shutdown.
 
 ``run_polling`` loops ``getUpdates`` and hands each update to a bounded set of workers (DEC-046, DEC-047, DEC-062,
 DEC-063), retrying the failures time heals after a pause that ``stop_polling`` ends; ``health()`` follows it and
-``health_port`` serves it (DEC-152). The album timer hands each album over when it is due, to the workers of the
-running ``run_polling`` / ``run_webhook`` or to a thread or task of its own (DEC-089, DEC-109). ``run_in_background``'s
-work is waited for at the shutdown and by ``close_client()`` (DEC-094, DEC-112). The shutdown (DEC-047, DEC-063):
-the albums held are handed out once the handlers in flight are done, then those finish, then the background work, then
-the handled updates are confirmed; a second Ctrl+C (on ``AsyncBot`` a second cancellation) stops the waiting.
+``health_port`` serves it (DEC-152). ``run_webhook`` serves the updates Telegram posts (DEC-048, DEC-065), through
+the same workers (the server itself is ``webhook_server``). The album timer hands each album over when it is due, to
+the workers of the running ``run_polling`` / ``run_webhook`` or to a thread or task of its own (DEC-089, DEC-109).
+``run_in_background``'s work is waited for at the shutdown and by ``close_client()`` (DEC-094, DEC-112). The shutdown
+(DEC-047, DEC-063): the albums held are handed out once the handlers in flight are done, then those finish, then the
+background work, then the handled updates are confirmed; a second Ctrl+C (on ``AsyncBot`` a second cancellation) stops
+the waiting.
 
 What differs between the flavours is in the ``tgforge._io`` pair: the workers (threads / tasks), the stop of a run
 (``Bot`` sees it when a ``getUpdates`` in progress returns, ``AsyncBot`` abandons the request), the waits in ticks of
 ``Bot``'s main thread (Ctrl+C on Windows, DEC-169), what interrupts a run (Ctrl+C / the task's cancellation), the timer
-(a thread / a task) and background work (a daemon thread with a future / a task). The webhook server and
-``run_in_background``'s public signature stay per flavour in :mod:`tgforge.dispatcher`.
+(a thread / a task), background work (a daemon thread with a future / a task) and the servers (threads / tasks).
+``run_in_background``'s public signature stays per flavour in :mod:`tgforge.dispatcher`.
 
 Written once for both bots: the docstrings here are ``Bot``'s, each saying what differs on ``AsyncBot``. Private;
 names here may change at any release.
@@ -24,16 +26,22 @@ from __future__ import annotations
 
 import functools
 from collections.abc import Callable, Sequence
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import tgforge._io.sync as primitives
 from tgforge._core import albums as albums_core
 from tgforge._core.albums import AlbumParts, log_dropped
 from tgforge._core.health import HEALTH_HOST
 from tgforge._core.log import logger, which
-from tgforge._core.receiving import POLLING_TIMEOUT, WORKERS, Offset
+from tgforge._core.receiving import POLLING_TIMEOUT, WEBHOOK_HOST, WEBHOOK_PORT, WORKERS, Offset
+from tgforge._core.webhook import Endpoint, webhook_options
 from tgforge._sync.dispatch import DispatchChain
+from tgforge._sync.health_server import HealthServer
+from tgforge._sync.webhook_server import listen_webhook
 from tgforge.filters import qualified_name
+
+if TYPE_CHECKING:
+    import ssl
 
 __all__: list[str] = []
 
@@ -45,6 +53,7 @@ class Receiver(DispatchChain):
     def __init__(self) -> None:
         super().__init__()
         self._polling_stop: primitives.Signal | None = None  # set by stop_polling while run_polling runs (DEC-046)
+        self._webhook_stop: primitives.Signal | None = None  # set by stop_webhook while run_webhook runs (DEC-065)
         self._album_task: primitives.Task | None = None  # the album timer, running while albums are held (DEC-109)
         self._album_wake = primitives.Wake(self._albums.condition)  # wakes the timer; made again with each timer
         self._album_delivery: list[AlbumParts] | None = None  # the albums of the timer's hand-over in progress
@@ -124,9 +133,7 @@ class Receiver(DispatchChain):
         self._start_receiving(webhook=False, prepare=prepare)  # no await since the check: atomic among tasks
         try:
             health_server = (
-                None
-                if status is None or health_port is None
-                else primitives.start_health_server(health_host, health_port, status)
+                None if status is None or health_port is None else HealthServer.start(health_host, health_port, status)
             )
             if health_server is not None:
                 self._health_address = health_server.address
@@ -230,6 +237,113 @@ class Receiver(DispatchChain):
             return
         self._poll_health.stop()
         stop.set()
+
+    # --- the webhook (DEC-048, DEC-065, DEC-159) ----------------------------------------------------------------------
+
+    def run_webhook(
+        self,
+        url: str,
+        *,
+        host: str = WEBHOOK_HOST,
+        port: int = WEBHOOK_PORT,
+        path: str | None = None,
+        secret_token: str | None = None,
+        allowed_updates: Sequence[str] | None = None,
+        workers: int = WORKERS,
+        ssl_context: ssl.SSLContext | None = None,
+    ) -> None:
+        """Receive updates with a webhook served by a built-in HTTP server until :meth:`stop_webhook` is called
+        (DEC-048, DEC-065); standard library only, meant to run behind a reverse proxy that terminates HTTPS.
+
+        Listens on ``host``:``port`` (``127.0.0.1:8080`` by default: only the proxy on the same machine reaches it;
+        ``"0.0.0.0"`` listens everywhere), then calls ``setWebhook`` with ``url`` (the public HTTPS address Telegram
+        posts to), ``secret_token`` (a random one when not given) and ``allowed_updates`` (computed from the kinds that
+        have handlers unless given, as in :meth:`run_polling`). The server answers ``POST`` requests to ``path`` (the
+        path of ``url`` unless given, for a proxy that rewrites it) that carry the secret header and a body of at most
+        1 MiB with ``Content-Length``; others get 404 (another path), 405 (another method), 403 (a wrong or missing
+        secret), 411, 413 or 400. A client has 10 seconds to send its request. Pass ``ssl_context`` (a server-side
+        :class:`ssl.SSLContext` with the certificate loaded) to serve HTTPS directly.
+
+        Each update is handed to one of ``workers`` threads (2 by default, DEC-047) and answered 200 right away, before
+        its handler runs; while all workers are busy the request waits for a free one, so Telegram slows down instead
+        of updates piling up. Handlers go through middleware and the error handler as with :meth:`process_update`; a
+        body that cannot be decoded reaches the error handler as :class:`~tgforge.errors.UndecodableUpdate`.
+
+        Graceful shutdown (DEC-047): after :meth:`stop_webhook` the server stops listening, requests still being read
+        are dropped and requests waiting for a worker are answered 503 (Telegram sends them again), the handlers in
+        flight and the albums still held (DEC-089) run to completion; then this returns. ``KeyboardInterrupt`` (Ctrl+C)
+        does the same and is raised
+        afterwards; a ``KeyboardInterrupt`` or ``SystemExit`` raised by a handler stops the server the same way and is
+        raised here. The webhook is not deleted (DEC-048): Telegram keeps the updates until the server is back; call
+        ``delete_webhook()`` to switch to polling. Errors of ``setWebhook`` and of binding the port are raised. Running
+        it while :meth:`run_polling` or another ``run_webhook`` runs on the bot is a ``RuntimeError``.
+
+        On ``AsyncBot`` it is awaited and the server is ``asyncio`` streams in the bot's loop: each update is handled
+        in a task of its own, at most ``workers`` at a time. Cancelling the task that runs it (``asyncio.run`` does so
+        on Ctrl+C) is the ``KeyboardInterrupt`` above and re-raises the cancellation; a second cancellation cancels the
+        handlers in flight.
+        """
+        path, secret = webhook_options(url, path, host, port, secret_token, ssl_context)
+        kinds = self._receiving_options(allowed_updates, workers)
+        stop = primitives.Signal()
+
+        def prepare() -> None:
+            self._webhook_stop = stop
+
+        self._start_receiving(webhook=True, prepare=prepare)  # no await since the check: atomic among tasks
+        try:
+
+            def accept(body: bytes) -> bool:
+                if stop.is_set():
+                    return False
+                return pool.offer(functools.partial(self.process_update, body), stop)
+
+            # Bound first: a port that cannot be bound is raised before anything starts (no worker, nothing to drain).
+            # No request reaches accept before the pool is made: Bot accepts in serve_until, AsyncBot's tasks run at
+            # its next await.
+            server = listen_webhook(host, port, Endpoint(path, secret, self._token), accept, ssl_context)
+            pool = primitives.Workers(workers, stop.set)
+            self._album_sink = pool.submit
+            interrupt: BaseException | None = None
+            try:
+                self._webhook_address = server.address
+                self._api.set_webhook(url, allowed_updates=kinds, secret_token=secret)
+                server.serve_until(stop)
+            except BaseException as error:
+                if not primitives.interrupted(error):
+                    primitives.in_own_task(self._close_webhook(server, pool, stop))
+                    raise
+                interrupt = error
+            # On AsyncBot a task of its own, as for run_polling: free of the cancellation already delivered here.
+            primitives.in_own_task(self._close_webhook(server, pool, stop))
+            failure = interrupt or pool.failure
+            if failure is not None:
+                raise failure
+        finally:
+            # Its own stop only, and before the flag: a next run may start (and store its stop) once the flag is clear.
+            if self._webhook_stop is stop:
+                self._webhook_stop = None
+            self._webhook = False
+            self._webhook_address = None
+            self._release_albums()
+
+    def _close_webhook(self, server: primitives.Server, pool: primitives.Workers, stop: primitives.Signal) -> None:
+        """Stop listening, drop the requests still being read, answer the rest, wait for the handlers in flight."""
+        stop.set()  # no update is taken any more, whatever ended the wait
+        server.close(finish=True)
+        self._drain(pool)
+
+    def stop_webhook(self) -> None:
+        """Make a running :meth:`run_webhook` return (DEC-065); a plain method on both bots, callable from a handler,
+        another thread or (on ``AsyncBot``) another task.
+
+        The server stops taking updates (on ``Bot`` at most half a second later) and ``run_webhook`` returns once the
+        handlers in flight are done. The webhook stays set (DEC-048). Does nothing when the bot is not serving a
+        webhook.
+        """
+        stop = self._webhook_stop
+        if stop is not None:
+            stop.set()  # from any thread: on AsyncBot woken through its loop
 
     # --- the album timer (DEC-089, DEC-109) ---------------------------------------------------------------------------
 

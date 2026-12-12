@@ -16,7 +16,7 @@ header :data:`SECRET_TOKEN_HEADER`. A view checks the header with :func:`check_s
         return "", 200
 
 Without a web framework, ``bot.run_webhook(url)`` (DEC-065) serves the webhook itself with the standard library; its
-server code is internal (``tgforge._webhook_server``, DEC-124).
+server code is internal (``tgforge._async.webhook_server``, DEC-124, DEC-183).
 """
 
 from __future__ import annotations

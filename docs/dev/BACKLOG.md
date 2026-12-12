@@ -1589,11 +1589,17 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     lines. Tests: only the patch points moved (`_io.*.pause`, `_io.*.Workers`, `_io.sync._TICK`,
     `_io.sync.HealthServer`; the fixture also wraps `AsyncBot`'s `wait_idle`). Manual Ctrl+C on Windows, 3.11.18:
     0.55 s into a 30 s pause.
-  - [ ] Sync/async, 7 — the webhook and health servers (tgforge, DEC-162): the serving code of both servers hand-written
+  - [x] Sync/async, 7 — the webhook and health servers (tgforge, DEC-162): the serving code of both servers hand-written
     once over `_io` streams (`_io/aio.py` over `asyncio.start_server`, `_io/sync.py` a threaded socket server giving the
     same reader / writer interface), with the DEC-159 limits, both deadlines, TLS and the linger unchanged; the sync one
     generated. Verified by `tests/test_run_webhook.py` and `tests/test_health_server.py` on both bots unchanged
     (loopback, per-address cap, head deadline, the warning, TLS), pyright strict, `python -m codegen` without diff.
+    Done (DEC-183): `_async/webhook_server.py` (`listen_webhook`, `serve_connection`) and `_async/health_server.py`
+    (`AsyncHealthServer`) generated into `_sync/`; `run_webhook` / `stop_webhook` moved into `AsyncReceiver`; `_io`
+    pair + `listen`, `Server`, `Connection` (`start_health_server` gone); `Bot`'s deadlines are socket timeouts in the
+    connection's thread (no timer threads). Removed: `_webhook_server.py` (354 lines), `_health_server.py` (233),
+    `dispatcher.py` 436 → 231. Tests: only private patch points moved (constants in `_core`, the servers' makers,
+    `Bot`'s in-memory exchange over a socket pair).
   - [ ] Sync/async, 8 — the split's end (tgforge, DEC-162): what is left of `bot.py` and `dispatcher.py` split into
     cohesive modules (no hand-written runtime module over about 800 lines; `testing.py`'s mock cores on the same pattern
     if they still differ), a test listing the only hand-written parallel code allowed (`_io/aio.py` / `_io/sync.py`);

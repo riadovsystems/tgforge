@@ -10,9 +10,9 @@ The logic below that does no I/O (the registry and its checks, context building,
 the polling offset and backoff, the logging) is in :mod:`tgforge._core`, shared by both flavours (DEC-162); running an
 update (the middleware chain, the filters, the handler, the error handler, the write-back, the auto-answer,
 ``process_update``) is written once in ``tgforge._async.dispatch`` and generated into ``tgforge._sync.dispatch``
-(DEC-181); polling, its workers, the album timer, background work and the shutdown are written once in
-``tgforge._async.receiving`` and generated into ``tgforge._sync.receiving`` (DEC-182); this module keeps the webhook
-server and the public signature of ``run_in_background``, per flavour.
+(DEC-181); polling, the webhook server, their workers, the album timer, background work and the shutdown are written
+once in ``tgforge._async.receiving`` and generated into ``tgforge._sync.receiving`` (DEC-182, DEC-183); this module
+keeps the public signature of ``run_in_background``, per flavour.
 
 Filters are built by ``tgforge.filters`` (DEC-053): a handler keeps its checks in check order and runs only if all of
 them pass. Kinds of callables (DEC-052): ``Bot`` takes plain ``def`` handlers and ``func=`` filters; ``AsyncBot`` takes
@@ -134,23 +134,14 @@ pending.
 from __future__ import annotations
 
 import asyncio
-import functools
-from collections.abc import Callable, Coroutine, Sequence
+from collections.abc import Callable, Coroutine
 from concurrent.futures import Future
-from typing import TYPE_CHECKING, Any, ClassVar, ParamSpec, TypeVar
+from typing import Any, ClassVar, ParamSpec, TypeVar
 
-import tgforge._io.aio as aio
-import tgforge._io.sync as sync
 from tgforge._async.receiving import AsyncReceiver
 from tgforge._core.log import which
-from tgforge._core.receiving import WEBHOOK_HOST, WEBHOOK_PORT, WORKERS
-from tgforge._core.webhook import MAX_LINE, Endpoint, webhook_options
 from tgforge._generated.types import Update
 from tgforge._sync.receiving import Receiver
-from tgforge._webhook_server import HEAD_TIMEOUT, Connections, WebhookServer, serve_connection
-
-if TYPE_CHECKING:
-    import ssl
 
 __all__ = ["UndecodableUpdate"]
 
@@ -194,99 +185,6 @@ class SyncDispatcher(Receiver):
 
     _is_async: ClassVar[bool] = False
 
-    def __init__(self) -> None:
-        super().__init__()
-        self._webhook_stop: sync.Signal | None = None  # set by stop_webhook while run_webhook runs (DEC-065)
-
-    def run_webhook(
-        self,
-        url: str,
-        *,
-        host: str = WEBHOOK_HOST,
-        port: int = WEBHOOK_PORT,
-        path: str | None = None,
-        secret_token: str | None = None,
-        allowed_updates: Sequence[str] | None = None,
-        workers: int = WORKERS,
-        ssl_context: ssl.SSLContext | None = None,
-    ) -> None:
-        """Receive updates with a webhook served by a built-in HTTP server until :meth:`stop_webhook` is called
-        (DEC-048, DEC-065); standard library only, meant to run behind a reverse proxy that terminates HTTPS.
-
-        Listens on ``host``:``port`` (``127.0.0.1:8080`` by default: only the proxy on the same machine reaches it;
-        ``"0.0.0.0"`` listens everywhere), then calls ``setWebhook`` with ``url`` (the public HTTPS address Telegram
-        posts to), ``secret_token`` (a random one when not given) and ``allowed_updates`` (computed from the kinds that
-        have handlers unless given, as in :meth:`run_polling`). The server answers ``POST`` requests to ``path`` (the
-        path of ``url`` unless given, for a proxy that rewrites it) that carry the secret header and a body of at most
-        1 MiB with ``Content-Length``; others get 404 (another path), 405 (another method), 403 (a wrong or missing
-        secret), 411, 413 or 400. A client has 10 seconds to send its request. Pass ``ssl_context`` (a server-side
-        :class:`ssl.SSLContext` with the certificate loaded) to serve HTTPS directly.
-
-        Each update is handed to one of ``workers`` threads (2 by default, DEC-047) and answered 200 right away, before
-        its handler runs; while all workers are busy the request waits for a free one, so Telegram slows down instead
-        of updates piling up. Handlers go through middleware and the error handler as with :meth:`process_update`; a
-        body that cannot be decoded reaches the error handler as :class:`~tgforge.errors.UndecodableUpdate`.
-
-        Graceful shutdown (DEC-047): after :meth:`stop_webhook` the server stops listening, requests still being read
-        are dropped and requests waiting for a worker are answered 503 (Telegram sends them again), the handlers in
-        flight and the albums still held (DEC-089) run to completion; then this returns. ``KeyboardInterrupt`` (Ctrl+C)
-        does the same and is raised
-        afterwards; a ``KeyboardInterrupt`` or ``SystemExit`` raised by a handler stops the server the same way and is
-        raised here. The webhook is not deleted (DEC-048): Telegram keeps the updates until the server is back; call
-        ``delete_webhook()`` to switch to polling. Errors of ``setWebhook`` and of binding the port are raised. Running
-        it while :meth:`run_polling` or another ``run_webhook`` runs on the bot is a ``RuntimeError``.
-        """
-        path, secret = webhook_options(url, path, host, port, secret_token, ssl_context)
-        kinds = self._receiving_options(allowed_updates, workers)
-        stop = sync.Signal()
-
-        def prepare() -> None:
-            self._webhook_stop = stop
-
-        self._start_receiving(webhook=True, prepare=prepare)
-        try:
-            pool = sync.Workers(workers, stop.set)
-            self._album_sink = pool.submit
-
-            def accept(body: bytes) -> bool:
-                return not stop.is_set() and pool.offer(functools.partial(self.process_update, body), stop)
-
-            server: WebhookServer | None = None
-            interrupt: KeyboardInterrupt | None = None
-            try:
-                server = WebhookServer((host, port), Endpoint(path, secret, self._token), accept, ssl_context)
-                self._webhook_address = (str(server.server_address[0]), int(server.server_address[1]))
-                self._api.set_webhook(url, allowed_updates=kinds, secret_token=secret)
-                while not stop.is_set():
-                    server.handle_request()
-            except KeyboardInterrupt as error:
-                interrupt = error
-            finally:
-                stop.set()  # no update is taken any more, whatever ended the loop
-                if server is not None:
-                    server.close()
-                self._drain(pool)
-            failure = interrupt or pool.failure
-            if failure is not None:
-                raise failure
-        finally:
-            # Its own stop only, and before the flag: a next run may start (and store its stop) once the flag is clear.
-            if self._webhook_stop is stop:
-                self._webhook_stop = None
-            self._webhook = False
-            self._webhook_address = None
-            self._release_albums()
-
-    def stop_webhook(self) -> None:
-        """Make a running :meth:`run_webhook` return (DEC-065); callable from a handler or another thread.
-
-        The server stops taking updates (at most half a second later) and ``run_webhook`` returns once the handlers in
-        flight are done. The webhook stays set (DEC-048). Does nothing when the bot is not serving a webhook.
-        """
-        stop = self._webhook_stop
-        if stop is not None:
-            stop.set()
-
     def run_in_background(self, function: Callable[_P, _T], /, *args: _P.args, **kwargs: _P.kwargs) -> Future[_T]:
         """Run ``function(*args, **kwargs)`` in a daemon thread of its own and return its
         :class:`~concurrent.futures.Future` at once (DEC-094); a plain method, callable from a handler or anywhere.
@@ -313,113 +211,6 @@ class AsyncDispatcher(AsyncReceiver):
     """Dispatch for :class:`tgforge.bot.AsyncBot`: ``async def`` handlers, ``func=`` of either kind."""
 
     _is_async: ClassVar[bool] = True
-
-    def __init__(self) -> None:
-        super().__init__()
-        self._webhook_stop: aio.Signal | None = None  # set by stop_webhook while run_webhook runs (DEC-065)
-
-    async def run_webhook(
-        self,
-        url: str,
-        *,
-        host: str = WEBHOOK_HOST,
-        port: int = WEBHOOK_PORT,
-        path: str | None = None,
-        secret_token: str | None = None,
-        allowed_updates: Sequence[str] | None = None,
-        workers: int = WORKERS,
-        ssl_context: ssl.SSLContext | None = None,
-    ) -> None:
-        """Receive updates with a webhook served by a built-in HTTP server until :meth:`stop_webhook` is called
-        (DEC-048, DEC-065); standard library only (``asyncio`` streams), meant to run behind a reverse proxy.
-
-        The same as :meth:`tgforge.bot.Bot.run_webhook`, awaited: listens on ``host``:``port`` (``127.0.0.1:8080`` by
-        default), calls ``setWebhook`` with ``url``, ``secret_token`` (random when not given) and the computed
-        ``allowed_updates``, and answers ``POST`` requests to ``path`` (the path of ``url`` unless given) that carry the
-        secret header and a body of at most 1 MiB; others get 404, 405, 403, 411, 413 or 400. ``ssl_context`` serves
-        HTTPS directly.
-
-        Each update is handled in a task of its own, at most ``workers`` at a time (2 by default, DEC-047), and answered
-        200 before its handler runs; while all workers are busy the request waits for a free one.
-
-        Graceful shutdown (DEC-047): after :meth:`stop_webhook` the server stops listening, requests still being read
-        are dropped and requests waiting for a worker are answered 503, the handlers in flight run to completion; then
-        this returns. Cancelling the task that runs it (``asyncio.run`` does so on Ctrl+C) does the same and re-raises
-        the cancellation; a second cancellation cancels the handlers in flight. The webhook is not deleted (DEC-048).
-        """
-        path, secret = webhook_options(url, path, host, port, secret_token, ssl_context)
-        kinds = self._receiving_options(allowed_updates, workers)
-        stop = aio.Signal()
-
-        def prepare() -> None:
-            self._webhook_stop = stop
-
-        self._start_receiving(webhook=True, prepare=prepare)  # no await since the check: atomic among tasks
-        try:
-            pool = aio.Workers(workers, self.stop_webhook)
-            self._album_sink = pool.submit
-            connections = Connections()
-            endpoint = Endpoint(path, secret, self._token)
-
-            async def accept(body: bytes) -> bool:
-                if stop.is_set():
-                    return False
-                return await pool.offer(functools.partial(self.process_update, body), stop)
-
-            async def connected(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
-                await serve_connection(endpoint, accept, connections, reader, writer)
-
-            server = await asyncio.start_server(
-                connected,
-                host,
-                port,
-                ssl=ssl_context,
-                ssl_handshake_timeout=HEAD_TIMEOUT if ssl_context is not None else None,
-                limit=MAX_LINE,
-            )
-            cancelled: asyncio.CancelledError | None = None
-            try:
-                address = server.sockets[0].getsockname()
-                self._webhook_address = (str(address[0]), int(address[1]))
-                await self._api.set_webhook(url, allowed_updates=kinds, secret_token=secret)
-                await stop.wait()
-            except asyncio.CancelledError as error:
-                cancelled = error
-            except BaseException:
-                await aio.in_own_task(self._close_webhook(server, connections, pool, stop))
-                raise
-            # A task of its own, as for run_polling: free of the cancellation already delivered here.
-            await aio.in_own_task(self._close_webhook(server, connections, pool, stop))
-            failure = cancelled or pool.failure
-            if failure is not None:
-                raise failure
-        finally:
-            # Its own stop only, and before the flag: a next run may start (and store its stop) once the flag is clear.
-            if self._webhook_stop is stop:
-                self._webhook_stop = None
-            self._webhook = False
-            self._webhook_address = None
-            self._release_albums()
-
-    async def _close_webhook(
-        self, server: asyncio.Server, connections: Connections, pool: aio.Workers, stop: aio.Signal
-    ) -> None:
-        """Stop listening, drop the requests still being read, answer the rest, wait for the handlers in flight."""
-        stop.set()  # no update is taken any more, whatever ended the wait
-        server.close()
-        await connections.close()
-        await self._drain(pool)
-
-    def stop_webhook(self) -> None:
-        """Make a running :meth:`run_webhook` return (DEC-065); a plain method, callable from a handler, another task
-        or another thread.
-
-        The server stops taking updates and ``run_webhook`` returns once the handlers in flight are done. The webhook
-        stays set (DEC-048). Does nothing when the bot is not serving a webhook.
-        """
-        stop = self._webhook_stop
-        if stop is not None:
-            stop.set()  # from any thread: woken through its loop
 
     def run_in_background(
         self, function: Callable[_P, Coroutine[Any, Any, _T]], /, *args: _P.args, **kwargs: _P.kwargs

@@ -49,7 +49,7 @@ src/tgforge/
                       bookkeeping, broadcast, download and deep-link checks; the servers' head parsing and answers
   router.py           Router — optional reusable handler set: bot.include(router) (DEC-058)
   webhook.py          webhook building blocks: SECRET_TOKEN_HEADER, check_secret_token (DEC-048, DEC-064);
-                      the stdlib server of run_webhook is the internal _webhook_server.py (DEC-065, DEC-124)
+                      the stdlib server of run_webhook is internal: _async/webhook_server.py (DEC-065, DEC-183)
   context.py          Context — optional second positional argument, `context` (DEC-067, DEC-081)
   state/              bot.state(who); storages: memory / sqlite / redis (DEC-068 … DEC-072)
   filters.py          filter engine behind the decorator arguments (DEC-053)

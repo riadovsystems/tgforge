@@ -2,8 +2,8 @@
 
 No socket, no HTTP call, no sleep or wait, no thread or task (a lock held for a moment around shared bookkeeping
 excepted): what is left of the dispatcher, the bot and the servers is the part that waits or runs user code, per flavour
-(``tgforge.dispatcher``, ``tgforge.bot``, ``tgforge._webhook_server``, ``tgforge._health_server``). Private; names
-here may change at any release.
+(``tgforge._async``, generated into ``tgforge._sync``, and the ``tgforge._io`` pair). Private; names here may change
+at any release.
 
 - ``log``: the ``tgforge.dispatcher`` and ``tgforge.bot`` loggers, and how the dispatcher's records name an update.
 - ``context``: building an update's ``Context``, its author, chat and state key, and the slot holding an update's
@@ -25,6 +25,6 @@ here may change at any release.
 - ``broadcast``: a broadcast's scope, checks and report (DEC-092, DEC-113); ``downloads``: the checks of
   ``download()`` and the file URL (DEC-091); ``deep_links``: the payload check and the link (DEC-110).
 - ``bot``: ``BotCore``, the base of both bots: the options, the callback tracking, the state key and the above.
-- ``webhook`` / ``health``: the head parsing, the answers, the endpoint check, ``Slots`` and ``client_key`` of the
-  webhook server and the health endpoint (DEC-065, DEC-152, DEC-159).
+- ``webhook`` / ``health``: the head parsing, the answers, the endpoint check, the limits and deadlines, ``Slots`` and
+  ``client_key`` of the webhook server and the health endpoint (DEC-065, DEC-152, DEC-159, DEC-183).
 """

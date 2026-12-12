@@ -1,8 +1,10 @@
-"""The health endpoint's logic that does no I/O (DEC-152, DEC-162): its options, the end of a request head and the
-answer to it. The sockets, threads, tasks and deadlines are the servers' (:mod:`tgforge._health_server`)."""
+"""The health endpoint's logic that does no I/O (DEC-152, DEC-162): its options, its limits, the end of a request head
+and the answer to it. The server is written once in ``tgforge._async.health_server`` (generated into
+``tgforge._sync.health_server``) over the sockets and tasks of the ``tgforge._io`` pair (DEC-183)."""
 
 from __future__ import annotations
 
+import threading
 from http import HTTPStatus
 from typing import TYPE_CHECKING, Final
 from urllib.parse import urlsplit
@@ -18,7 +20,10 @@ if TYPE_CHECKING:
 __all__ = [
     "HEALTH_HOST",
     "HEALTH_PATH",
+    "MAX_CONNECTIONS",
     "MAX_HEAD",
+    "REQUEST_TIMEOUT",
+    "HealthSlots",
     "answer",
     "answer_bytes",
     "bind_failed",
@@ -35,6 +40,37 @@ HEALTH_PATH: Final = "/health"
 
 MAX_HEAD: Final = 4096
 """The largest request head read, in bytes (a probe sends well under 200); a larger one is 431."""
+
+REQUEST_TIMEOUT: Final = 2.0
+"""Seconds a client has to send its whole request head; then the connection is closed without an answer. Also the
+most the answer's write and the close may take. Read at each use, so tests replace it."""
+
+MAX_CONNECTIONS: Final = 16
+"""The most connections served at a time; more are closed at once (a probe makes one every few seconds)."""
+
+
+class HealthSlots:
+    """The connections the health endpoint serves: at most :data:`MAX_CONNECTIONS` at a time, whatever their address;
+    a connection over it is closed at once. Thread-safe."""
+
+    __slots__ = ("_free", "_lock")
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._free = MAX_CONNECTIONS
+
+    def take(self, peer: object) -> bool:
+        """A slot for a new connection; ``False`` when it must be closed at once."""
+        with self._lock:
+            if self._free <= 0:
+                return False
+            self._free -= 1
+            return True
+
+    def give(self, peer: object) -> None:
+        """Give back a slot :meth:`take` gave."""
+        with self._lock:
+            self._free += 1
 
 
 def check_health_options(port: int | None, host: str) -> None:

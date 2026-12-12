@@ -21,7 +21,8 @@ from conftest import TOKEN, Flavor
 
 import tgforge._io.aio
 import tgforge._io.sync
-from tgforge._health_server import AsyncHealthServer, HealthServer
+from tgforge._async.health_server import AsyncHealthServer
+from tgforge._sync.health_server import HealthServer
 from tgforge.bot import AsyncBot, Bot
 
 SLOW = 0.2  # seconds the health server takes to start: the window the second start falls into
@@ -53,10 +54,11 @@ class Api:
 def slow_health(monkeypatch: pytest.MonkeyPatch) -> None:
     """The health server of ``run_polling`` takes ``SLOW`` seconds to bind, on both flavours."""
 
-    class SlowHealthServer(HealthServer):
-        def __init__(self, *args: Any) -> None:
-            time.sleep(SLOW)
-            super().__init__(*args)
+    sync_original = HealthServer.start.__func__  # type: ignore[attr-defined]
+
+    def slow_sync_start(cls: type[HealthServer], *args: Any) -> HealthServer:
+        time.sleep(SLOW)
+        return sync_original(cls, *args)  # type: ignore[no-any-return]
 
     original = AsyncHealthServer.start.__func__  # type: ignore[attr-defined]
 
@@ -64,7 +66,7 @@ def slow_health(monkeypatch: pytest.MonkeyPatch) -> None:
         await asyncio.sleep(SLOW)
         return await original(cls, *args)
 
-    monkeypatch.setattr(tgforge._io.sync, "HealthServer", SlowHealthServer)
+    monkeypatch.setattr(HealthServer, "start", classmethod(slow_sync_start))
     monkeypatch.setattr(AsyncHealthServer, "start", classmethod(slow_start))
 
 

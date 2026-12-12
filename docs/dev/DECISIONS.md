@@ -6534,6 +6534,8 @@ cap closed while one from `127.0.0.2` is served (driven through `Slots` without 
 used), a head sent byte by byte dropped at the head deadline, a quick head with a slow body still answered 200, the
 warning once for three refusals; and `client_key` / `Slots` table tests.
 
+→ Amended by DEC-183: `Bot`'s deadlines are the connection thread's own socket timeouts, no timer threads.
+
 ## DEC-160. `AsyncBot` reads uploads in a worker thread (`asyncio.to_thread`), whole, once per request — `active`
 
 Stage 11 item "Audit: `AsyncBot` reads uploads off the event loop". Amends DEC-025 ("When files are read"). Before it,
@@ -6697,6 +6699,9 @@ Amended by DEC-180: the request core from one source, the rewriter's `Awaitable[
 Amended by DEC-181: the dispatch chain from one source, `ContextSlot` in `_core`, two more `_io` primitives.
 
 Amended by DEC-182: polling, its workers, the album timer, background work and the shutdown from one source.
+
+Amended by DEC-183: the webhook and health servers from one source over the `_io` pair's `listen` / `Server` /
+`Connection`.
 
 ## DEC-163. Docs size: a short README, the reference on site pages, `llms.txt` a table of contents of per-topic files — `active`
 
@@ -7555,3 +7560,69 @@ simulates the interleaving on both bots.
 `Bot` (the timer would no longer wait on the albums' condition, so a notification of it, as the tests' clock moves, would
 not wake it); holding the albums' condition across an `await` on `AsyncBot` (a timer task left in an ended loop would
 keep it, and another thread's `asyncio.run` would block on it).
+
+→ Amended by DEC-183: `run_webhook`, `stop_webhook` and both servers written once.
+
+## DEC-183. The webhook and health servers from one source: `listen`, `Server` and `Connection` in `_io` — `active`
+
+Sync/async, 7 (DEC-162). What the two servers settled.
+
+**The modules.** `tgforge._async.webhook_server` holds `run_webhook`'s server once (`listen_webhook`, and
+`serve_connection`: one request read within its deadlines, handed over, answered), `tgforge._async.health_server` the
+health endpoint (`AsyncHealthServer` with `start` / `close` / `address`, its connection served the same way); both
+generated into `tgforge._sync` (`AsyncHealthServer` → `HealthServer`, a new entry of the rewriter's table).
+`run_webhook`, `_close_webhook` and `stop_webhook` moved into `AsyncReceiver` / `Receiver` (`tgforge._async.receiving`)
+beside `run_polling`, on the same `Signal`, `Workers` and `_drain`; their docstrings are `Bot`'s, ending with what
+differs on `AsyncBot`, as DEC-182 did for polling. `tgforge.dispatcher` keeps only `run_in_background` per flavour
+(436 → 231 lines). `tgforge._webhook_server` (354 lines) and `tgforge._health_server` (233) are gone. The numbers
+moved to `_core`: `REQUEST_TIMEOUT`, `HEAD_TIMEOUT` and `LINGER` to `tgforge._core.webhook`, the health endpoint's
+`REQUEST_TIMEOUT` and `MAX_CONNECTIONS` (now counted by `HealthSlots`, the `take` / `give` of `Slots`) to
+`tgforge._core.health`; the shared code reads them at each use, so tests replace them there.
+
+**The primitives** (the `_io` pair, the same names and methods, the pair test unchanged): `listen(host, port, serve,
+slots, name, *, timeout, line_limit, ssl_context, handshake_timeout, in_background)` returns a listening `Server`
+(`OSError` when the port cannot be bound): on `AsyncBot` `asyncio.start_server` in the running loop (`ssl=` and
+`ssl_handshake_timeout=` passed as before), a task per connection; on `Bot` a `socketserver.TCPServer` used for its
+listening socket and accept loop only (`handle_request`, a tick at most, so Ctrl+C is seen on Windows), its listening
+socket wrapped for TLS with the handshake left to the connection, a daemon thread `tgforge-<name>` per connection. A
+connection takes a slot of `slots` before its thread starts (`Bot`) or first in its task (`AsyncBot`); without one it
+is closed at once, unread, as before. `Server.serve_until(stop)` waits for the stop (`AsyncBot`) or accepts in the
+calling thread until it (`Bot`); `in_background` gives `Bot` a daemon accept thread instead (the health endpoint).
+`Server.close(finish)`: with `finish` the connections still reading are cut off and the others answered and waited for
+(`run_webhook`); without it they end on their own (`Bot`) or are cancelled (`AsyncBot`), as the health endpoint did.
+`start_reading` / `stop_reading` / `abort_reading` keep DEC-065's rule that a request is cut off or handed over,
+never both. `Connection` is the reader / writer of one connection: `reading(head_timeout, request_timeout)` (a context
+manager; `head_read()` moves the deadline from the head's to the request's; `cut_off` says, at its end, that a
+shutdown cut the connection off as the request was read, which only `Bot` can see), `read_line()` (`None` past
+`line_limit`), `read(size)`, `read_exactly(size)`, `answer(data)`. Where the flavours always differed, each keeps its
+own: at the end of the stream `Bot` returns the short read and the shared code ends silently, `AsyncBot` raises
+`IncompleteReadError` (a `DEBUG` "connection dropped" record, as before); a failed write raises on `Bot` (the same
+record) and is dropped silently on `AsyncBot`; `Bot` lingers when a connection ends whatever ended it, `AsyncBot`
+after an answer. `start_health_server` is gone (the health endpoint is shared code now).
+
+**`Bot`'s deadlines without timer threads.** Before, `Bot` started two `threading.Timer`s per connection (the head
+and the request deadline), which aborted the socket from their threads. Now each read in the connection's thread sets
+the socket's timeout to what is left of the deadline (`TimeoutError` once it has passed), so a client sending a byte at
+a time cannot stretch it, and the TLS handshake runs under what is left of the head deadline (CPython's handshake timeout
+bounds the whole handshake). A connection is one thread, not three; a shutdown still aborts a read in progress from the
+closing thread (`shutdown`, and the handle closed on Windows). The `DEBUG` record of a connection dropped at its deadline
+now names `TimeoutError` on every platform (it named what the aborted read raised, or nothing on Linux, where an aborted
+read could end as an end of stream).
+
+**Behaviour** is otherwise unchanged on both bots: the DEC-159 limits (the total, the cap per address, the warning, the
+head deadline counted from the accept), the secret check, the answers and their codes, TLS, the linger, the loopback
+default binds, the health endpoint's output and records. Two details changed. A port that cannot be bound is now raised
+by `run_webhook` before its workers are made, on both bots: `Bot` used to start its workers first and, on the
+`OSError`, run the graceful shutdown (handlers, albums held, background work) before raising; `AsyncBot` never did, and
+nothing was received in a run that never listened. On `Bot` a refusal answered from the head (404, 403, …) is written
+after the read deadlines end, under the write timeout, as `AsyncBot` did; before, the request timer still ran during
+the write. The health endpoint's connection threads on `Bot` are named `tgforge-health` (they had the default names).
+The webhook and health tests run unchanged in what they assert; only private patch points moved (the constants in
+`_core`, the servers made by `listen_webhook` / `HealthServer.start` or by `Server(...)` without a socket, `Bot`'s
+in-memory exchange over a socket pair through `Server.handle`, `server.listener.handle_request()`, `server.threads`,
+`server.reading`, `server.tasks`).
+
+**Rejected.** Keeping the slot check in the shared code (on `Bot` a refused connection would cost a thread, and it
+would be read in it, against DEC-159's "closed at once"); a deadline watcher thread per server (a new thread the old
+servers did not have); the timers kept (two threads per connection, and the health endpoint would gain them); a flag
+telling the flavour (DEC-178).
