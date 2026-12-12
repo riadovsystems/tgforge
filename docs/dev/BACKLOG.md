@@ -1434,7 +1434,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     Done (DEC-177): `Method.section` / `TypeDef.section`; 49 files under `llms/`, the largest 49,084 bytes ("Available
     methods", its types and "Types: other" split in two); errors one file (17 KB); `mkdocs.yml` excludes `/llms/` and
     `scripts/build_site.py` copies it into the build; `llms.txt` ~29 KB with every reference name in its table.
-  - [ ] Privacy policy page (tgforge, DEC-164): `docs/pages/privacy.md` ("Privacy policy"), the GDPR notice of DEC-164:
+  - [x] Privacy policy page (tgforge, DEC-164): `docs/pages/privacy.md` ("Privacy policy"), the GDPR notice of DEC-164:
     the controller (the details of the about page), the data (access logs: IP address, user agent, time, URL, status and
     size, referrer; no cookies, no analytics, no third-party requests; `localStorage` only for the colour scheme and the
     language, kept in the browser), purpose and legal basis (security and operation, Art. 6(1)(f) GDPR), retention 30
@@ -1449,7 +1449,10 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     fingerprints (DEC-142, DEC-153); a line under `## Unreleased`. The maintainer reviews the text before any deploy.
     Verified by `tests/test_site.py` (the footer line of every config pinned with both links and found once in every
     built page; the page in every language's `nav`), `tests/test_i18n.py`, `python -m codegen` without diff and the
-    strict site build.
+    strict site build. Done: retention from the stack's `docker/logrotate/nginx.conf` (`daily`, `rotate 30`,
+    `maxage 30`; the vhost has no `access_log` of its own, so its requests go to `access.log` in `main` format, which
+    also logs `X-Forwarded-For`); the VPS provider from the stack's `dev/backup-puller/README.md` ("основна VPS
+    (Contabo)"); the transfer safeguards from Cloudflare's DPA 6.4 (Data Privacy Framework, else the EU SCCs).
   - [ ] Sync/async, 1 — sans-IO of the dispatcher (tgforge, DEC-162): the logic of `dispatcher.py` that does no I/O
     moves into modules of `src/tgforge/_core/` (the handler registry and the registration checks, filter evaluation
     where it is synchronous, context building, album grouping, the update-id window, the polling offset, backoff and

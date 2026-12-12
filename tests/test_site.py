@@ -405,11 +405,12 @@ TOPIC_PAGES = (
 
 def test_the_hand_written_pages() -> None:
     """The README is the index as it is, the guide ``guide.md``, and each file of ``docs/pages/`` a page of its name
-    (DEC-163): the topic pages under the names they had as the README's sections, and the page about the site."""
+    (DEC-163): the topic pages under the names they had as the README's sections, the page about the site and the
+    privacy policy (DEC-164)."""
     pages = hand_written_pages()
-    assert set(pages) == {"index.md", "guide.md", "about.md", *TOPIC_PAGES}
+    assert set(pages) == {"index.md", "guide.md", "about.md", "privacy.md", *TOPIC_PAGES}
     assert site.TOPIC_PAGES == TOPIC_PAGES
-    assert set(site_pages(ROOT)) == {"about.md", *TOPIC_PAGES}
+    assert set(site_pages(ROOT)) == {"about.md", "privacy.md", *TOPIC_PAGES}
     index = pages["index.md"]
     assert index.startswith("# tgforge\n\n**Telegram Bot API for Python")
     assert "> ⚠️ Early development" in index
@@ -1073,11 +1074,18 @@ PUBLISHER = [
 EMAIL = "support@riadov.systems"
 
 
+PRIVACY_LABELS = {"en": "Privacy", "uk": "Конфіденційність", "ru": "Конфиденциальность", "pl": "Prywatność"}
+"""The footer label of the privacy policy in every language (DEC-164)."""
+
+
 def copyright_line(language: str, label: str) -> str:
-    """The footer line of ``language`` (``copyright``, DEC-155): the publisher, the email and the page about the site
-    by its site path, ``label`` its title in that language's ``nav``."""
-    about = "/about/" if language == "en" else f"/{language}/about/"
-    return f'© Riadov Systems Vladyslav Riadov · <a href="mailto:{EMAIL}">{EMAIL}</a> · <a href="{about}">{label}</a>'
+    """The footer line of ``language`` (``copyright``, DEC-155, DEC-164): the publisher, the email, the page about the
+    site by its site path, ``label`` its title in that language's ``nav``, and the privacy policy."""
+    prefix = "" if language == "en" else f"/{language}"
+    return (
+        f'© Riadov Systems Vladyslav Riadov · <a href="mailto:{EMAIL}">{EMAIL}</a>'
+        f' · <a href="{prefix}/about/">{label}</a> · <a href="{prefix}/privacy/">{PRIVACY_LABELS[language]}</a>'
+    )
 
 
 def about_label(config: dict[str, Any]) -> str:
@@ -1097,16 +1105,68 @@ def test_the_page_about_the_site() -> None:
         text = pages[f"{prefix}about.md"]
         assert all(line in text.splitlines() for line in PUBLISHER), language
         assert f"[{EMAIL}](mailto:{EMAIL})" in text, language
-        assert "`localStorage`" in text and "`tgforge.language`" in text and "nginx" in text, language
+        assert "(privacy.md)" in text, language  # the short summary links to the policy (DEC-164)
         assert anchors(text) == ["about-this-site", "publisher", "privacy"], language
         config = load_config(name)
         label = about_label(config)
         assert nav_pages(config["nav"])[nav_pages(config["nav"]).index("versioning.md") + 1] == "about.md", name
         assert config["copyright"] == copyright_line(language, label), name
     english = pages["about.md"]
-    for statement in ("No cookies.", "No analytics", "No requests to third parties", "access logs"):
+    for statement in ("No cookies", "no analytics", "no requests to third parties", "access logs for 30 days"):
         assert statement in english
     assert "http" not in english  # nothing to load, no link out but the email
+
+
+PRIVACY_ANCHORS = [
+    "privacy-policy",
+    "controller",
+    "what-is-processed",
+    "stored-in-your-browser",
+    "purpose-and-legal-basis",
+    "retention",
+    "recipients-and-processors",
+    "transfers-outside-the-eea",
+    "your-rights",
+    "contact",
+    "version",
+]
+"""The sections of the privacy policy, the notice of Art. 13 GDPR (DEC-164), in every language."""
+
+
+def test_the_privacy_policy() -> None:
+    """The privacy policy (DEC-164): ``docs/pages/privacy.md``, a page of every language right after the page about
+    the site in every ``nav``, with the controller's details of the page about the site, the facts of the site as
+    built (the access log, 30 days, Art. 6(1)(f), Cloudflare and Contabo, the stored keys, the complaint to the Prezes
+    UODO) and the same anchors in every language."""
+    assert "privacy.md" in site_pages(ROOT)
+    pages = render(ROOT)
+    for language, name in CONFIGS.items():
+        prefix = "" if language == "en" else f"{language}/"
+        text = pages[f"{prefix}privacy.md"]
+        assert all(line in text.splitlines() for line in PUBLISHER), language
+        assert f"[{EMAIL}](mailto:{EMAIL})" in text, language
+        assert anchors(text) == PRIVACY_ANCHORS, language
+        for fact in (
+            "nginx",
+            "30",
+            "6(1)(f)" if language != "pl" else "art. 6 ust. 1 lit. f",
+            "Cloudflare, Inc.",
+            "Contabo GmbH",
+            "`localStorage`",
+            "`tgforge.language`",
+            "`X-Forwarded-For`",
+            "Urzędu Ochrony Danych Osobowych",  # the Prezes UODO, declined in Polish
+            "ul. Stawki 2, 00-193 Warszawa",
+            "https://www.cloudflare.com/cloudflare-customer-dpa/",
+            "2026",
+        ):
+            assert fact in text, (language, fact)
+        config = load_config(name)
+        nav = nav_pages(config["nav"])
+        assert nav[nav.index("about.md") + 1] == "privacy.md", name
+    english = " ".join(pages["privacy.md"].split())
+    for statement in ("sets no cookies", "no analytics", "no requests to third parties", "Art. 13", "30 days"):
+        assert statement in english, statement
 
 
 def test_the_sites_own_pages(tmp_path: Path) -> None:
@@ -1606,7 +1666,7 @@ def test_the_one_build_command_builds_every_language(project: Path) -> None:
         key = f'var key = "{LANGUAGE_KEY}";'
         assert html.count(key) == 1 and html.index(key) < html.index('rel="stylesheet"'), relative
         assert "document.cookie" not in html, relative
-        # The footer line (DEC-155): the publisher and this language's page about the site.
+        # The footer line (DEC-155, DEC-164): the publisher, this language's page about the site and privacy policy.
         label = about_label(load_config(CONFIGS[language]))
         assert html.count(copyright_line(language, label)) == 1, relative
         links = switcher_links(relative.removesuffix("index.html"))

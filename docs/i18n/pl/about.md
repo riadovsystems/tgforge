@@ -1,4 +1,4 @@
-<!-- source: about.md sha256:be8e1195e04222782fd600f5bfaaafaebbb104daf3fdf47cc53a3fac9e32fd72 -->
+<!-- source: about.md sha256:5e3b195f5a311fdc496b41edf32c0f4463095ed69108204f89d8040d4141ce8c -->
 
 # O tej stronie { #about-this-site }
 
@@ -18,18 +18,9 @@ E-mail: [support@riadov.systems](mailto:support@riadov.systems)
 
 ## Prywatność { #privacy }
 
-- Żadnych plików cookie.
-- Żadnej analityki, śledzenia ani reklam.
-- Żadnych żądań do stron trzecich: czcionki, skrypty, style i obrazy pochodzą wyłącznie z tej strony. Link do GitHuba
-  w stopce to zwykły link, przeglądarka otwiera go dopiero po kliknięciu.
-- `localStorage` Twojej przeglądarki przechowuje dwa ustawienia, nigdzie niewysyłane: schemat kolorów, który motyw
-  zapisuje przy każdej wizycie (jasny lub ciemny, zgodnie z ustawieniem systemu, dopóki go nie przełączysz), oraz
-  język wybrany w przełączniku języków (klucz `tgforge.language`), zapisywany tylko wtedy, gdy go wybierzesz, aby
-  następnym razem strona otworzyła się w tym języku. Wybranie English go usuwa. Wyczyszczenie danych tej strony
-  w przeglądarce usuwa oba.
-- Stronę serwuje nginx na serwerze wydawcy, przez sieć Cloudflare (Cloudflare Tunnel). Serwer prowadzi standardowe
-  logi dostępu, jak każdy serwer WWW: dla każdego żądania adres IP, czas, żądany adres, kod i rozmiar odpowiedzi,
-  stronę odsyłającą i user agent przeglądarki.
+Żadnych plików cookie, żadnej analityki, żadnych żądań do stron trzecich; serwer przechowuje standardowe logi dostępu
+przez 30 dni. [Polityka prywatności](https://tgforge.riadov.app/privacy/) wyjaśnia, co jest przetwarzane, w jakim
+celu, jak długo i jakie masz prawa.
 
 W każdej sprawie dotyczącej tej strony lub Twoich danych napisz na
 [support@riadov.systems](mailto:support@riadov.systems).

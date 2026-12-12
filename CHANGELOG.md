@@ -15,6 +15,8 @@ update job; fixes, conveniences and deprecations by hand.
 - `llms.txt` is a table of contents of small per-topic Markdown files at `/llms/<topic>.md` (a section of the guide, a
   page of the site, or a part of the reference by subject), each at most 48 KB, so a model reads only what it needs;
   `llms-full.txt` is all of them in one file.
+- The site has a privacy policy page (`/privacy/`, in every language, linked from the footer): what the server logs,
+  why, for how long (30 days), who processes it and your rights under the GDPR.
 
 - **Breaking:** the argument order of every Bot API method and shortcut is now the target, then the content, the rest
   keyword-only (`bot.send_message(chat_id, "Hi")`, `bot.edit_message_text("new", chat_id, message_id)`,

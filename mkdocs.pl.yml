@@ -6,7 +6,7 @@ INHERIT: mkdocs.yml
 site_url: https://tgforge.riadov.app/pl/
 docs_dir: docs/site/pl
 site_dir: build/site/pl
-copyright: '© Riadov Systems Vladyslav Riadov · <a href="mailto:support@riadov.systems">support@riadov.systems</a> · <a href="/pl/about/">O tej stronie</a>'
+copyright: '© Riadov Systems Vladyslav Riadov · <a href="mailto:support@riadov.systems">support@riadov.systems</a> · <a href="/pl/about/">O tej stronie</a> · <a href="/pl/privacy/">Prywatność</a>'
 
 theme:
   language: pl
@@ -33,3 +33,4 @@ nav:
   - Struktura pakietu: package-layout.md
   - Wersjonowanie: versioning.md
   - O tej stronie: about.md
+  - Polityka prywatności: privacy.md

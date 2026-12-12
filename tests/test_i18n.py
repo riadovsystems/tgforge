@@ -183,7 +183,8 @@ def test_the_committed_translations_follow_the_rules() -> None:
     sources = translations(ROOT)
     english = source_pages(readme, guide, own)
     assert set(sources) == {f"{language}/{page}" for language in LANGUAGES for page in english}
-    assert {f"{language}/about.md" for language in LANGUAGES} <= set(sources)  # the site's own page (DEC-155)
+    own_pages = {f"{language}/{page}" for language in LANGUAGES for page in ("about.md", "privacy.md")}
+    assert own_pages <= set(sources)  # the site's own pages (DEC-155, DEC-164)
     assert translation_problems(readme, guide, sources, own) == []
 
 
