@@ -26,11 +26,11 @@ When your browser requests a page or a file of this site, the web server (nginx)
 - the referring page, if your browser sends one;
 - your browser's user agent.
 
-Apart from these log lines and the security records made from them (see below), nothing is collected. The
-site has no accounts, forms, comments or advertising. It sets no cookies and uses no
-analytics or tracking. The fonts, scripts, styles and images all come from this site, so your browser makes no requests
-to third parties. The GitHub link in the footer and the links on this page are ordinary links, followed only when you
-click them.
+Apart from these log lines and the security records made from them (see below), nothing is collected. The site has no
+accounts, forms, comments or advertising. No cookies are set, neither by the site nor by Cloudflare, and the site uses
+no analytics or tracking. The fonts, scripts, styles and images all come from this site, so your browser makes no
+requests to third parties. The GitHub link in the footer and the links on this page are ordinary links, followed only
+when you click them.
 
 Your browser can only receive the pages if it sends its request, with its IP address; beyond that you provide no data.
 
@@ -60,16 +60,17 @@ deleted the same way; a record in its ban database is purged automatically, with
 - Cloudflare, Inc. (USA): every request reaches the server through Cloudflare's network (Cloudflare Tunnel), so
   Cloudflare processes the request, with your IP address, to deliver it, as a processor under its
   [Data Processing Addendum](https://www.cloudflare.com/cloudflare-customer-dpa/).
-- Contabo GmbH (Germany): provides the server (VPS) on which the site and its access logs are stored, as a processor.
+- Contabo GmbH (Germany): provides the server (VPS), in a data centre in Germany, on which the site and its access
+  logs are stored, as a processor under a data processing agreement (Art. 28 GDPR).
 
 The data is not sold and not passed to anyone else, unless the law requires it.
 
 ## Transfers outside the EEA
 
-Cloudflare's network runs worldwide and Cloudflare, Inc. is in the USA, so the data of a request may be processed
-outside the European Economic Area. Cloudflare's Data Processing Addendum covers these transfers by Cloudflare's
-certification under the EU–U.S. Data Privacy Framework (the European Commission's adequacy decision) and, where that
-does not apply, by the EU Standard Contractual Clauses.
+The server and its logs are in Germany. Cloudflare's network runs worldwide and Cloudflare, Inc. is in the USA, so the
+data of a request may be processed outside the European Economic Area. Cloudflare's Data Processing Addendum covers
+these transfers by Cloudflare's certification under the EU–U.S. Data Privacy Framework (the European Commission's
+adequacy decision) and, where that does not apply, by the EU Standard Contractual Clauses.
 
 ## Your rights
 

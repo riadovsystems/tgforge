@@ -1169,7 +1169,17 @@ def test_the_privacy_policy() -> None:
         nav = nav_pages(config["nav"])
         assert nav[nav.index("about.md") + 1] == "privacy.md", name
     english = " ".join(pages["privacy.md"].split())
-    statements = ("sets no cookies", "no analytics", "no requests to third parties", "Art. 13", "about 30 days")
+    statements = (
+        "No cookies are set, neither by the site nor by Cloudflare",
+        "no analytics",
+        "no requests to third parties",
+        "Art. 13",
+        "about 30 days",
+        # the maintainer's answers (2026-12-12): the server's location and the processor's agreement
+        "in a data centre in Germany",
+        "under a data processing agreement (Art. 28 GDPR)",
+        "The server and its logs are in Germany.",
+    )
     for statement in (*statements, "**Right to object.**"):
         assert statement in english, statement
 

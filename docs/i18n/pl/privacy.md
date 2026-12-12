@@ -1,4 +1,4 @@
-<!-- source: privacy.md sha256:99c195af9a627ae9288db6b27bbf4da7cbdc8f75e9c836c5cfc3d2afcbdc338b -->
+<!-- source: privacy.md sha256:220112a2f32076feaff759cc0e084e5d44f8a11aeece3cf5cb42006cb504e2d6 -->
 
 # Polityka prywatności { #privacy-policy }
 
@@ -28,10 +28,10 @@ Gdy Twoja przeglądarka pobiera stronę lub plik tej witryny, serwer WWW (nginx)
 - user agent Twojej przeglądarki.
 
 Poza tymi wierszami logu i zapisami bezpieczeństwa tworzonymi na ich podstawie (patrz niżej) nic nie jest zbierane.
-Strona nie ma kont, formularzy, komentarzy ani reklam. Nie ustawia plików cookie i nie używa analityki ani śledzenia.
-Czcionki, skrypty, style i obrazy pochodzą wyłącznie z tej strony, więc Twoja przeglądarka nie wysyła żądań do stron
-trzecich. Link do GitHuba w stopce i linki na tej stronie to zwykłe linki, przeglądarka otwiera je dopiero po
-kliknięciu.
+Strona nie ma kont, formularzy, komentarzy ani reklam. Plików cookie nie ustawia ani strona, ani Cloudflare, a strona
+nie używa analityki ani śledzenia. Czcionki, skrypty, style i obrazy pochodzą wyłącznie z tej strony, więc Twoja
+przeglądarka nie wysyła żądań do stron trzecich. Link do GitHuba w stopce i linki na tej stronie to zwykłe linki,
+przeglądarka otwiera je dopiero po kliknięciu.
 
 Przeglądarka może otrzymać strony tylko wtedy, gdy wyśle żądanie ze swoim adresem IP; poza tym nie podajesz żadnych
 danych.
@@ -64,17 +64,18 @@ usuwany tak samo; wpis w jego bazie blokad jest usuwany automatycznie, w ciągu 
 - Cloudflare, Inc. (USA): każde żądanie dociera do serwera przez sieć Cloudflare (Cloudflare Tunnel), więc Cloudflare
   przetwarza żądanie wraz z Twoim adresem IP, aby je dostarczyć, jako podmiot przetwarzający na podstawie swojego
   [Data Processing Addendum](https://www.cloudflare.com/cloudflare-customer-dpa/).
-- Contabo GmbH (Niemcy): zapewnia serwer (VPS), na którym przechowywane są strona i jej logi dostępu, jako podmiot
-  przetwarzający.
+- Contabo GmbH (Niemcy): zapewnia serwer (VPS) w centrum danych w Niemczech, na którym przechowywane są strona i jej
+  logi dostępu, jako podmiot przetwarzający na podstawie umowy powierzenia przetwarzania danych (art. 28 RODO).
 
 Dane nie są sprzedawane ani przekazywane nikomu innemu, chyba że wymaga tego prawo.
 
 ## Przekazywanie poza EOG { #transfers-outside-the-eea }
 
-Sieć Cloudflare działa na całym świecie, a Cloudflare, Inc. ma siedzibę w USA, więc dane żądania mogą być
-przetwarzane poza Europejskim Obszarem Gospodarczym. Data Processing Addendum Cloudflare obejmuje takie przekazywanie
-certyfikacją Cloudflare w ramach EU–U.S. Data Privacy Framework (decyzja Komisji Europejskiej stwierdzająca odpowiedni
-stopień ochrony), a tam, gdzie ona nie ma zastosowania, standardowymi klauzulami umownymi UE.
+Serwer i jego logi znajdują się w Niemczech. Sieć Cloudflare działa na całym świecie, a Cloudflare, Inc. ma siedzibę w
+USA, więc dane żądania mogą być przetwarzane poza Europejskim Obszarem Gospodarczym. Data Processing Addendum Cloudflare
+obejmuje takie przekazywanie certyfikacją Cloudflare w ramach EU–U.S. Data Privacy Framework (decyzja Komisji
+Europejskiej stwierdzająca odpowiedni stopień ochrony), a tam, gdzie ona nie ma zastosowania, standardowymi klauzulami
+umownymi UE.
 
 ## Twoje prawa { #your-rights }
 

@@ -1623,6 +1623,15 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `tests/test_overrides.py` table tests (names, collisions, the 46 unchanged, `error_for` on every source text),
     `python -m codegen` without diff. Done (DEC-185): 1036 entries, 92 matched by the 38 hand-named errors (no class
     of their own), 944 named and waiting for a hint.
+  - [x] Privacy page: the maintainer's answers (tgforge, DEC-164): the maintainer (2026-12-12): the VPS (Contabo) data
+    centre is in Germany; a data processing agreement (Art. 28 GDPR) with Contabo is concluded; Cloudflare sets no
+    cookies on the site (Bot Fight Mode, AI Labyrinth and Precursor off, no custom security rules, only the always-on
+    managed ruleset; no `Set-Cookie` in the response headers of `/`, `/uk/`, `/llms.txt`). `docs/pages/privacy.md`
+    states these (the server's location, the processor under a DPA, no cookies from the site or from Cloudflare),
+    nothing else invented (no city, no DPA date); `docs/i18n/uk|ru|pl/privacy.md` by hand with fingerprints. Verified
+    by `tests/test_site.py` (the new statements pinned), `tests/test_i18n.py`, `python -m codegen` without diff, the
+    strict site build and the full suite. Done: three sentences of the page changed; no DEC (none recorded these as
+    open) and no `CHANGELOG.md` line (the privacy page is already an unreleased line).
   - [ ] Error catalogue in the daily job (tgforge): `codegen.update` (DEC-146) also checks the pinned sources: the
     newest commit of tdlib/telegram-bot-api's default branch; a new commit moves the pin, re-extracts, and a changed
     catalogue is part of the same PR (a `### Bot API changes` line per added or removed error text, DEC-144 style);
