@@ -1,15 +1,5 @@
 # Errors (2)
 
-## `ReplyToMonoforumPeerInvalid`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “reply_to_monoforum_peer_invalid”: Telegram sends “Bad Request: REPLY_TO_MONOFORUM_PEER_INVALID” (the error catalogue).
-
-What to do: The replied message belongs to another topic of the channel's direct messages chat: reply only to messages of the same direct_messages_topic_id, or leave reply_parameters out.
-
-```python
-class ReplyToMonoforumPeerInvalid(BadRequest)
-```
-
 ## `ScheduleTooMuch`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “schedule_too_much”: Telegram sends “Bad Request: SCHEDULE_TOO_MUCH” (the error catalogue).
@@ -124,7 +114,7 @@ class ThereAreNoMessagesToForward(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “there is no caption in the message to edit”: Telegram sends “Bad Request: there is no caption in the message to edit” (the error catalogue).
 
-What to do: edit_message_caption on a message that cannot carry a caption (a text message, a sticker, a poll, ...): edit a text message with edit_message_text, and give captions only to photos, videos, audio, documents and animations.
+What to do: edit_message_caption on a message that cannot carry a caption (a text message, a sticker, a poll, ...): edit a text message with edit_message_text; captions belong to photos, videos, animations, audio, documents, voice messages and paid media only.
 
 ```python
 class ThereIsNoCaptionInMessageToEdit(BadRequest)

@@ -1659,6 +1659,14 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     subject): none over about 60 hints. The entries of a batch are the catalogue entries of its area (the `area` field)
     on its subjects.
   - [x] Error hints, batch 1b — messages: editing, deleting, forwarding and copying, as batch 1a. Verified the same way.
+  - [ ] Errors table: hand-named errors only (tgforge) — the `## Errors` table of the guide (`src/tgforge/AGENTS.md`)
+    and of `docs/pages/handling-updates.md` (the `errors` block of `codegen/docs.py`) is about 35.8 KB with 126 rows
+    after batch 1b, and DEC-177's cap of 48 KB a `##` section would fail `python -m codegen` during batch 1c: the
+    tables list only the 38 hand-named errors (no `entry`), and one line after them points to the generated errors
+    reference (`reference/errors.md`, `llms/reference-errors*.md`, which already splits like any group) for the classes
+    from the catalogue. A new DEC, with a pointer line in DEC-177 / DEC-185 as relevant. Verified by a test that the
+    section stays under the cap with every pending entry hinted (simulated hints), `python -m codegen` regenerating
+    `llms/` and the site without a second diff, and the translations unaffected (a generated block).
   - [ ] Error hints, batch 1c — messages: polls, checklists, reactions, drafts, rich messages, suggested posts, as
     batch 1a. Verified the same way.
   - [ ] Error hints, batch 2a — media and files (150 in all, about 50 a batch): uploads (`InputFile`, files by URL,
