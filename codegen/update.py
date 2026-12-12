@@ -1,16 +1,22 @@
 """``python -m codegen.update [--html FILE] [--body FILE]``: the local part of the daily update job (DEC-143, DEC-146).
 
-Fetches the Bot API docs page (:mod:`codegen.fetch_docs`, the one network call) into a temporary file, or takes
-``--html``, and parses it (:mod:`codegen.parser`). Three outcomes:
+Fetches the Bot API docs page (:mod:`codegen.fetch_docs`) into a temporary file, or takes ``--html``, and parses it
+(:mod:`codegen.parser`). Then it checks the pinned sources of the error catalogue (DEC-156, DEC-186): the newest
+commit of tdlib/telegram-bot-api's default branch (:func:`codegen.fetch_errors.latest_commit`); when it is not the pin
+of ``spec/error_sources.json``, the sources at that commit are fetched (:func:`codegen.fetch_errors.make_pin`) and the
+catalogue re-extracted (:func:`codegen.errors_catalogue.extract`). Every network call is made before anything is
+written. Three outcomes:
 
 - ``parser-failed``: the parser raised :class:`codegen.parser.DocsParseError` (the page layout changed); the error goes
-  to the body file and nothing in the repository changes;
-- ``unchanged``: the new spec is byte for byte ``spec/bot_api.json``; nothing changes (a page that changed without
-  changing the spec is not committed);
-- ``changed``: the page is written to ``tests/fixtures/bot_api.html``, the spec to ``spec/bot_api.json``,
-  ``python -m codegen`` runs, the spec diff (DEC-144) goes into ``CHANGELOG.md`` under ``## Unreleased`` as a
-  ``### Bot API changes`` block, and the body file holds a title line, the same block and a placeholder for the
-  checks (filled by ``scripts/update_pr.py``).
+  to the body file and nothing in the repository changes (the error sources neither);
+- ``unchanged``: the new spec is byte for byte ``spec/bot_api.json`` and the pin is the newest commit; nothing
+  changes (a page that changed without changing the spec is not committed);
+- ``changed``: a changed spec writes the page to ``tests/fixtures/bot_api.html`` and the spec to
+  ``spec/bot_api.json``; a new commit writes the pin and ``spec/bot_api_errors.json``; ``python -m codegen`` runs, the
+  spec diff (DEC-144) and the catalogue's diff (:func:`errors_diff`) go into ``CHANGELOG.md`` under ``## Unreleased``
+  as one ``### Bot API changes`` block, and the body file holds a title line, the same block and a placeholder for
+  the checks (filled by ``scripts/update_pr.py``). A new error text without a hint, and a hinted one that is gone,
+  fail ``python -m codegen`` (DEC-185, DEC-186): the PR is a draft with that failing check.
 
 On ``changed`` the positional part of every method (DEC-161) is compared between the committed and the new spec, with
 the ``positional`` overrides of ``spec/overrides.yaml``: a method of both whose list of positional parameters differs
@@ -19,7 +25,8 @@ old and new list (the maintainer pins the old list with an override in the updat
 
 ``outcome``, ``version``, ``codegen`` (``success`` / ``failure``, or ``skipped`` when nothing was regenerated) and
 ``positional`` (likewise) are appended to ``$GITHUB_OUTPUT`` when it is set, else printed. A failed fetch (network)
-prints ``error: ...`` and exits 1, so the scheduled run fails; the three outcomes exit 0. The DEC-012 reference
+or a failed fetch of the error sources prints ``error: ...`` and exits 1, so the scheduled run fails; the three
+outcomes exit 0. The DEC-012 reference
 fixture is never touched.
 """
 
@@ -27,6 +34,7 @@ from __future__ import annotations
 
 import argparse
 import http.client
+import json
 import os
 import sys
 import tempfile
@@ -35,8 +43,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from codegen import fetch_docs
+from codegen import fetch_docs, fetch_errors
 from codegen.changelog import add_unreleased, spec_diff
+from codegen.errors_catalogue import Entry, extract, read_catalogue, read_sources
+from codegen.fetch_errors import Opener, Pin, PinError, latest_commit, load_pin, make_pin, write_pin
 from codegen.generator import python_name, rule_positional
 from codegen.overrides import Overrides
 from codegen.overrides import load as overrides_load
@@ -46,10 +56,13 @@ from codegen.spec import Spec, decode
 __all__ = [
     "BODY_CHECKS",
     "CHANGES_HEADING",
+    "ErrorSources",
     "Outcome",
     "Result",
     "body_text",
     "change_count",
+    "errors_diff",
+    "fetch_error_sources",
     "main",
     "positional_changes",
     "update",
@@ -60,6 +73,8 @@ SPEC = Path("spec") / "bot_api.json"
 OVERRIDES = Path("spec") / "overrides.yaml"
 FIXTURE = Path("tests") / "fixtures" / "bot_api.html"
 CHANGELOG = Path("CHANGELOG.md")
+PIN = Path("spec") / "error_sources.json"
+CATALOGUE = Path("spec") / "bot_api_errors.json"
 CHANGES_HEADING = "### Bot API changes"
 POSITIONAL_HEADING = "### Positional order changed"
 BODY_CHECKS = "<!-- checks -->"
@@ -78,6 +93,47 @@ class Result:
     codegen: Literal["success", "failure", "skipped"]
     body: str
     positional: Literal["success", "failure", "skipped"] = "skipped"
+
+
+@dataclass(frozen=True)
+class ErrorSources:
+    """The error sources at a newer commit than the pin: the new pin and the catalogue extracted from them (JSON)."""
+
+    pin: Pin
+    catalogue: str
+
+
+def fetch_error_sources(root: Path, opener: Opener, directory: Path) -> ErrorSources | None:
+    """``None`` when the pin under ``root`` is the newest commit of telegram-bot-api; else that commit's sources,
+    fetched into ``directory``, its pin and the catalogue extracted from them. Network only, nothing under ``root``
+    is written."""
+    committed = load_pin(root / PIN)
+    commit = latest_commit(opener)
+    if commit == committed.commit:
+        return None
+    pin = make_pin(commit, directory, opener)
+    data = json.loads(pin.to_json())
+    _, text = extract(read_sources(directory, data), data)
+    return ErrorSources(pin, text)
+
+
+def _texts(entries: list[Entry]) -> set[tuple[int, str]]:
+    return {(entry.error_code, text) for entry in entries for text in entry.texts}
+
+
+def errors_diff(old_pin: Pin, new_pin: Pin, old: list[Entry], new: list[Entry]) -> str:
+    """The catalogue's part of the ``### Bot API changes`` block, in the style of DEC-144: an ``Error sources:`` line
+    with the old and new commits, then ``Added errors:`` and ``Removed errors:`` with one ``- `` line per error text
+    as sent (by code and text), each section only when it has lines."""
+    td = f"`{old_pin.td_commit[:7]}`"
+    if new_pin.td_commit != old_pin.td_commit:
+        td += f" → `{new_pin.td_commit[:7]}`"
+    blocks = [f"Error sources: telegram-bot-api `{old_pin.commit[:7]}` → `{new_pin.commit[:7]}`, td {td}\n"]
+    before, after = _texts(old), _texts(new)
+    for title, texts in (("Added errors", after - before), ("Removed errors", before - after)):
+        if texts:
+            blocks.append(f"{title}:\n" + "".join(f"- {code} `{text}`\n" for code, text in sorted(texts)))
+    return "\n".join(blocks)
 
 
 def _positional(spec: Spec, overrides: Overrides) -> dict[str, tuple[str, ...]]:
@@ -124,9 +180,10 @@ def body_text(version: str, block: str, positional: str = "") -> str:
     return f"{title}\n\n{block}\n{moved}### Checks\n\n{BODY_CHECKS}\n"
 
 
-def update(root: Path, html: bytes, regenerate: Callable[[], int]) -> Result:
-    """Compare the spec parsed from ``html`` with the committed one under ``root`` and, when it changed, write the page,
-    the spec and the changelog and call ``regenerate`` (``python -m codegen``, its exit code) once."""
+def update(root: Path, html: bytes, regenerate: Callable[[], int], errors: ErrorSources | None = None) -> Result:
+    """Compare the spec parsed from ``html`` with the committed one under ``root`` and, when it changed or ``errors``
+    (:func:`fetch_error_sources`) is given, write the page and the spec, the pin and the catalogue, and the changelog,
+    and call ``regenerate`` (``python -m codegen``, its exit code) once."""
     spec_path = root / SPEC
     committed = spec_path.read_bytes()
     old = decode(committed)
@@ -135,13 +192,21 @@ def update(root: Path, html: bytes, regenerate: Callable[[], int]) -> Result:
     except (DocsParseError, UnicodeDecodeError) as error:
         body = f"`codegen.parser` failed on the Bot API docs page:\n\n```text\n{error}\n```\n"
         return Result("parser-failed", old.version, "skipped", body)
-    if data == committed:
+    if data == committed and errors is None:
         return Result("unchanged", old.version, "skipped", "")
     new = decode(data)
-    block = f"{CHANGES_HEADING}\n\n{spec_diff(old, new)}"
+    parts = [spec_diff(old, new)]
+    if errors is not None:
+        old_entries = read_catalogue((root / CATALOGUE).read_bytes())
+        parts.append(errors_diff(load_pin(root / PIN), errors.pin, old_entries, read_catalogue(errors.catalogue)))
+    block = f"{CHANGES_HEADING}\n\n" + "\n".join(part for part in parts if part)
     moved = positional_changes(old, new, overrides_load(root / OVERRIDES))
-    (root / FIXTURE).write_bytes(html)
-    spec_path.write_bytes(data)
+    if data != committed:
+        (root / FIXTURE).write_bytes(html)
+        spec_path.write_bytes(data)
+    if errors is not None:
+        write_pin(errors.pin, root / PIN)
+        (root / CATALOGUE).write_bytes(errors.catalogue.encode())
     codegen = "success" if regenerate() == 0 else "failure"
     changelog = root / CHANGELOG
     changelog.write_bytes(add_unreleased(changelog.read_bytes().decode(), block).encode())
@@ -179,9 +244,11 @@ def main(
     *,
     root: Path = ROOT,
     fetch: Callable[[], bytes] = fetch_docs.fetch,
+    opener: Opener = fetch_errors.fetch_url,
     regenerate: Callable[[], int] = _run_codegen,
 ) -> int:
-    """CLI; the tests inject ``root``, ``fetch`` and ``regenerate`` (a temporary copy, no network, no codegen)."""
+    """CLI; the tests inject ``root``, ``fetch``, ``opener`` and ``regenerate`` (a temporary copy, no network, no
+    codegen, or a codegen run of their own)."""
     cli = argparse.ArgumentParser(prog="codegen.update", description="The local part of the daily update (DEC-143).")
     cli.add_argument("--html", type=Path, metavar="FILE", help="a recorded docs page instead of fetching it")
     cli.add_argument("--body", type=Path, metavar="FILE", help="write the PR body or the parser error to FILE")
@@ -193,7 +260,12 @@ def main(
             print(f"error: fetching the docs page failed: {error}", file=sys.stderr)
             return 1
         html = page.read_bytes()
-    result = update(root, html, regenerate)
+        try:
+            errors = fetch_error_sources(root, opener, Path(directory) / "error_sources")
+        except (OSError, http.client.HTTPException, PinError, ValueError) as error:
+            print(f"error: fetching the error sources failed: {error}", file=sys.stderr)
+            return 1
+        result = update(root, html, regenerate, errors)
     if args.body is not None and result.body:
         args.body.write_bytes(result.body.encode())
     _write_outputs(result)

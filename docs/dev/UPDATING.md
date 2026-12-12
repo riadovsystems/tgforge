@@ -9,14 +9,19 @@ parser-failure path.
 
 `.github/workflows/update.yml` runs every day at 05:37 UTC and by hand ("Run workflow" in the Actions tab, or
 `gh workflow run update.yml`), only in `riadovsystems/tgforge` (DEC-148). It runs
-`python -m codegen.update`, which fetches the Bot API docs page and parses it (DEC-146), then
-`scripts/update_pr.py`, the GitHub side (DEC-147). One of four things happens:
+`python -m codegen.update`, which fetches the Bot API docs page and parses it (DEC-146) and checks the pinned sources
+of the error catalogue (DEC-156, DEC-186): it asks GitHub for the newest commit of tdlib/telegram-bot-api's default
+branch, and when that is not the pin of `spec/error_sources.json`, fetches the sources at that commit and
+re-extracts the catalogue. Then `scripts/update_pr.py`, the GitHub side (DEC-147). One of four things happens:
 
-- **unchanged**: the new spec is byte for byte `spec/bot_api.json`. Nothing is committed (a page that changed without
-  changing the spec is not committed either). If a parser issue is open, it is commented and closed.
-- **changed**: the recorded page `tests/fixtures/bot_api.html` and `spec/bot_api.json` are rewritten, `python -m
-  codegen` regenerates every derived file, the spec diff (DEC-144) goes into `CHANGELOG.md` under `## Unreleased` as
-  a `### Bot API changes` block, and the checks run (codegen, `ruff format`, pytest, pyright, the site build, and
+- **unchanged**: the new spec is byte for byte `spec/bot_api.json` and the pin is the newest commit. Nothing is
+  committed (a page that changed without changing the spec is not committed either). If a parser issue is open, it
+  is commented and closed.
+- **changed**: a changed spec rewrites the recorded page `tests/fixtures/bot_api.html` and `spec/bot_api.json`; a
+  newer commit of the error sources moves the pin (`spec/error_sources.json`) and rewrites `spec/bot_api_errors.json`.
+  `python -m codegen` regenerates every derived file, the spec diff (DEC-144) and the catalogue's (an `Error sources:`
+  line with the old and new commits, then one line per added or removed error text) go into `CHANGELOG.md` under
+  `## Unreleased` as one `### Bot API changes` block, and the checks run (codegen, `ruff format`, pytest, pyright, the site build, and
   the positional order: a method whose positional parameters, DEC-161, differ from the committed spec's is named
   under `### Positional order changed` in the body and fails the check). One
   commit by `github-actions[bot]` on the fixed branch `auto/bot-api-update`, rebuilt from `main`, and one PR with the
@@ -28,8 +33,15 @@ parser-failure path.
 - **parser-failed**: Telegram changed the page layout and the parser raised `DocsParseError`. Nothing is committed and
   no PR is opened; one issue with the label `bot-api-parser` ("The Bot API docs parser failed") is opened, or
   commented with the new error and the run link. See [The parser failed](#the-parser-failed).
-- **the run fails**: the page could not be fetched (network). GitHub e-mails the maintainer about the failed run;
-  the next day's run tries again.
+- **the run fails**: the page or the error sources could not be fetched (network, or GitHub's API limit of 60
+  unauthenticated calls an hour). Nothing is written. GitHub e-mails the maintainer about the failed run; the next
+  day's run tries again.
+
+A new error text gets no class until it has a hand-written hint, and `python -m codegen` fails until it has one,
+naming the entry and the class name to give it (DEC-186): `spec/error_hints_pending.txt` lists only the entries
+still waiting since stage 11 and never grows. A hinted entry that is gone, or a kept class name that would change
+(a new Bot API type of that name), fails it too (DEC-185). So such a PR opens as a draft with the failing `codegen`
+check, fixed on its branch.
 
 You get a GitHub notification for each new PR, issue and comment. No Telegram notification: follow @BotNews for
 announcements.
@@ -103,7 +115,7 @@ When the `bot-api-update` PR appears, open Claude Desktop, the Code tab, in the 
 ```text
 The daily auto-update opened a Bot API update PR on the branch auto/bot-api-update (label bot-api-update).
 Work in this repository; read AGENTS.md, docs/dev/UPDATING.md, docs/dev/DECISIONS.md (DEC-002, DEC-012, DEC-138,
-DEC-142, DEC-143 ... DEC-149) first. Commands go through `uv run --group dev ...`; on Windows a bare Python is
+DEC-142, DEC-143 ... DEC-149, DEC-185, DEC-186) first. Commands go through `uv run --group dev ...`; on Windows a bare Python is
 `py -3`, and SSH runs from PowerShell by the maintainer's SSH alias for the VPS (e.g. `ssh vps`).
 
 1. Check out the branch: `git fetch origin` and `git switch auto/bot-api-update` (or `gh pr checkout` with the PR).
@@ -114,9 +126,16 @@ DEC-142, DEC-143 ... DEC-149) first. Commands go through `uv run --group dev ...
    regenerated src/tgforge/_generated/, docs blocks, llms.txt / llms-full.txt and docs/site/. Derived files are
    never edited by hand: fix the generator, spec/overrides.yaml, the parser or a docstring, then run
    `uv run --group dev python -m codegen`.
-3. For each new method or type decide and, where useful, add: a hand-written example (`examples:` in
-   spec/overrides.yaml), shortcuts and conveniences (`shortcuts:` in spec/overrides.yaml, or the convenience layer),
-   error hints (`errors:` in spec/overrides.yaml), and guide / README text. List what you chose not to add, and why.
+3. Every new error text (the body's "Added errors") needs a hand-written hint and every new method a hand-written
+   example; the codegen check fails until they exist. A hint goes under `errors:` in spec/overrides.yaml as
+   `{entry, error_code, name, hint}` with the name the failing `python -m codegen` prints (never renaming a kept
+   class: a newcomer colliding with one takes the longer name, DEC-185); it says what the error means and how to fix
+   it, from the source context (the entry's `sources` in spec/bot_api_errors.json at the pinned commit). A hinted
+   entry under "Removed errors" fails codegen too: remove its hint (and so its class) with a CHANGELOG.md line, or
+   point the hint at the entry that replaces it, keeping the name. An example goes under `examples:` in
+   spec/overrides.yaml. For each new method or type also decide and, where useful, add: shortcuts and conveniences
+   (`shortcuts:` in spec/overrides.yaml, or the convenience layer), and guide / README text. List what you chose not
+   to add, and why.
    If the body lists methods under "Positional order changed", pin each one's old list with an override under
    `positional:` in spec/overrides.yaml (DEC-161), so positional calls keep their meaning, then rewrite
    tests/fixtures/positional.txt with `uv run --group dev python -m codegen.positional -o

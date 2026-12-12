@@ -12,7 +12,8 @@
 #   - name: the class name; leave it out at first and the generator fails saying the name to add (the rules of
 #     codegen/error_names.py). Once written it never changes: newer entries take the longer names (DEC-185).
 # An entry a named error above already matches cannot get one. The generator counts the entries that have no hint
-# yet (no class).
+# yet (no class); each of them must be listed in spec/error_hints_pending.txt, which only shrinks: any other entry
+# without a hint (a new error text of the daily job) fails generation, naming it with its name (DEC-186).
 errors:
   # --- 400 Bad Request -------------------------------------------------------------------------------------------
   - name: ChatNotFound

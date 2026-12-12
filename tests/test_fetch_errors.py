@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 from codegen import fetch_errors
-from codegen.fetch_errors import Pin, PinError, download, load_pin, make_pin, raw_url
+from codegen.fetch_errors import Pin, PinError, download, latest_commit, load_pin, make_pin, raw_url
 
 FIXTURES = Path(__file__).parent / "fixtures" / "error_sources"
 SOURCES = sorted(p.relative_to(FIXTURES).as_posix() for p in FIXTURES.rglob("*.cpp"))
@@ -122,6 +122,21 @@ def test_make_pin_resolves_the_submodule_and_hashes_the_files(tmp_path: Path) ->
     assert sorted(pin.files) == SOURCES  # *.cpp of td/telegram and files/ only: no header, nothing under net/
     for path in SOURCES:
         assert (tmp_path / path).read_bytes() == (FIXTURES / path).read_bytes()
+
+
+LATEST = f"{API}/tdlib/telegram-bot-api/commits?per_page=1"
+
+
+def test_latest_commit_is_the_newest_of_the_default_branch() -> None:
+    opener = FakeOpener({LATEST: json.dumps([{"sha": COMMIT, "commit": {"message": "Update version."}}]).encode()})
+    assert latest_commit(opener) == COMMIT
+    assert opener.urls == [LATEST]
+
+
+@pytest.mark.parametrize("answer", [[], {"sha": COMMIT}, [{"sha": "master"}], [{}], ["x"]])
+def test_latest_commit_refuses_a_malformed_answer(answer: object) -> None:
+    with pytest.raises(PinError, match="telegram-bot-api: the newest commit"):
+        latest_commit(FakeOpener({LATEST: json.dumps(answer).encode()}))
 
 
 def test_make_pin_takes_a_full_commit_only(tmp_path: Path) -> None:

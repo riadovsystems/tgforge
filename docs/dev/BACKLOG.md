@@ -1632,7 +1632,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     by `tests/test_site.py` (the new statements pinned), `tests/test_i18n.py`, `python -m codegen` without diff, the
     strict site build and the full suite. Done: three sentences of the page changed; no DEC (none recorded these as
     open) and no `CHANGELOG.md` line (the privacy page is already an unreleased line).
-  - [ ] Error catalogue in the daily job (tgforge): `codegen.update` (DEC-146) also checks the pinned sources: the
+  - [x] Error catalogue in the daily job (tgforge): `codegen.update` (DEC-146) also checks the pinned sources: the
     newest commit of tdlib/telegram-bot-api's default branch; a new commit moves the pin, re-extracts, and a changed
     catalogue is part of the same PR (a `### Bot API changes` line per added or removed error text, DEC-144 style);
     a fetch failure of the sources fails the run like the docs fetch. `update.yml`, `scripts/update_pr.py` unchanged
@@ -1644,6 +1644,12 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `tests/test_update.py` / `tests/test_update_end_to_end.py` on recorded sources (unchanged pin → no change; a new
     error text → the catalogue, the body line and a failing codegen check; a new entry colliding with a hinted class
     → the existing names unchanged; a removed hinted entry → a draft PR with the failing codegen check), `tests/test_updating_doc.py`.
+    Done (DEC-186): `codegen.update` asks for the newest commit (`fetch_errors.latest_commit`), and on a newer one
+    moves the pin and re-extracts (`errors_catalogue.extract`) before writing anything; `Error sources:` / `Added
+    errors:` / `Removed errors:` after the spec diff in the one block. A new error text fails `python -m codegen`
+    through `spec/error_hints_pending.txt` (the 944 entries waiting for a hint; it only shrinks: each hint batch
+    removes its lines, "Error catalogue complete" deletes it). `update.yml` and `scripts/update_pr.py` unchanged;
+    tests on the recorded sources served by `tests/fake_github.py`.
   - [ ] Error hints, batch 1a — messages (163 entries in all, about 54 a batch): sending and formatting (text,
     entities and parse modes, reply parameters, send options, link previews, protected content): a hand-written hint for every catalogue entry of the area (what
     it means and how to fix it, from the source context; no generic text), so each gets its class; a line under
@@ -1698,7 +1704,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
   - [ ] Error hints, batch 10e — request parsing of Client.cpp: the rest (files that must be uploaded as `InputFile`,
     encodings, field combinations, limits), as batch 1a. Verified the same way.
   - [ ] Error catalogue complete (tgforge): the generator fails when any catalogue entry lacks a hint, naming each
-    one; the guide's errors section (every Telegram error has a named class; catch the class, never the text) and its
+    one (DEC-186: `spec/error_hints_pending.txt` is empty by then; the file and `--pending` go); the guide's errors section (every Telegram error has a named class; catch the class, never the text) and its
     translations; DEC-020 / DEC-127 cross-referenced to the new DEC; a line under `## Unreleased`. Verified by a
     generator test (one entry without a hint → the failure naming it), `python -m codegen` without diff, the full
     tests, `tests/test_i18n.py`.

@@ -1,0 +1,948 @@
+# The entries of the error catalogue (spec/bot_api_errors.json) still waiting for their hand-written hint (DEC-186),
+# one "<error_code> <pattern>" a line, by code and pattern. The list only shrinks: a hint batch of stage 11 removes the
+# lines of the entries it gives a hint. Every other entry without a hint fails python -m codegen, naming it: a new
+# error text brought by the daily job (codegen.update) needs its hint in spec/overrides.yaml, never a line here.
+400 accepted gift types aren't specified
+400 address must be non-empty
+400 administrator list is inaccessible
+400 aggressive anti-spam checks can be enabled in supergroups only
+400 aggressive anti-spam checks can't be enabled in broadcast supergroups
+400 anchor name must be encoded in utf-8
+400 animated sticker must be uploaded as an inputfile
+400 animated stickers can't be uploaded by url
+400 animation must be non-empty
+400 at least 1 sticker must be specified
+400 at least one chat type must be allowed
+400 audio must be non-empty
+400 audio performer must be encoded in utf-8
+400 audio title must be encoded in utf-8
+400 background must be non-null
+400 basic group not found
+400 block is not allowed
+400 block must be non-empty
+400 boosts_required
+400 bot must be owned
+400 bot must have the main mini app
+400 bot not found
+400 bot setting must be non-empty
+400 bot username must be empty for login_url buttons in rich messages
+400 bot_app_invalid
+400 botcommandscope must be an object
+400 bots can't send scheduled messages
+400 business connection not found
+400 business messages can't be sent as ephemeral replies to callback queries
+400 button in a channel chat, because users will not be able to use the button without knowing bot's username
+400 button must be non-empty
+400 button row must be non-empty
+400 button type must be non-empty
+400 callback query mode must be non-empty
+400 can't access the chat
+400 can't access the chat to copy message from
+400 can't access the chat to forward messages from
+400 can't access the story
+400 can't access the story to repost
+400 can't access the topic
+400 can't access the user
+400 can't access the verified entity
+400 can't add a local message to the chat
+400 can't add a local message with the specified content
+400 can't add another owner to the chat
+400 can't add chats as chat members
+400 can't add local message without content
+400 can't ban chats in basic groups
+400 can't ban members in private chats
+400 can't be mixed with other media types
+400 can't change channel chat permissions
+400 can't change chat photo
+400 can't change commands in channel chats
+400 can't change media type in the album
+400 can't change owner in basic group chats
+400 can't change private chat available reactions
+400 can't change private chat description
+400 can't change private chat permissions
+400 can't change private chat photo
+400 can't change private chat title
+400 can't copy message
+400 can't copy message content
+400 can't delete chat history without removing the chat
+400 can't delete history of
+400 can't delete the chat
+400 can't download or generate the file
+400 can't edit chat administrators
+400 can't edit chat owner
+400 can't edit live location in scheduled message
+400 can't edit message without new content
+400 can't enable self-destruction for media
+400 can't find end of
+400 can't find end of a url at byte offset
+400 can't find end of the entity starting at byte offset
+400 can't find end tag corresponding to start tag
+400 can't find message to copy
+400 can't find real file path
+400 can't find the photo
+400 can't force quiz mode and regular poll simultaneously
+400 can't force video processing
+400 can't forward messages as business
+400 can't forward messages to a specific message thread
+400 can't forward negative number of messages
+400 can't forward scheduled messages
+400 can't get stat about the file
+400 can't invite members to a private chat
+400 can't leave channel direct messages chats; leave the parent chat instead
+400 can't leave private chats
+400 can't merge files
+400 can't merge files. different encryption keys
+400 can't merge files. first identifier is invalid
+400 can't merge files. second identifier is invalid
+400 can't parse "max_tip_amount" as number
+400 can't parse accepted gift types json object
+400 can't parse added_user_ids json object
+400 can't parse botcommand
+400 can't parse botcommandscope
+400 can't parse botcommandscope json object
+400 can't parse chat permissions
+400 can't parse chatadministratorrights
+400 can't parse chatadministratorrights json object
+400 can't parse commands json object
+400 can't parse correct option identifiers json object
+400 can't parse country_codes json object
+400 can't parse custom emoji identifiers json object
+400 can't parse emoji list
+400 can't parse emoji list json array
+400 can't parse ephemeralmessageparameters json object
+400 can't parse errors json object
+400 can't parse inline query results button
+400 can't parse inline query results button json object
+400 can't parse inlinekeyboardbutton
+400 can't parse inlinequeryresult
+400 can't parse input media json object
+400 can't parse input paid media json object
+400 can't parse inputchecklist
+400 can't parse inputchecklist json object
+400 can't parse inputchecklisttask
+400 can't parse inputmedia
+400 can't parse inputpaidmedia
+400 can't parse inputpollmedia json object
+400 can't parse inputpolloption
+400 can't parse inputrichblock
+400 can't parse inputrichblocklistitem
+400 can't parse inputrichmessagemedia
+400 can't parse inputsticker
+400 can't parse inputstoryarea
+400 can't parse json encoded inline query results
+400 can't parse json encoded web view query results
+400 can't parse keyboard button
+400 can't parse keyboard button json object
+400 can't parse keyboardbutton
+400 can't parse keywords json object
+400 can't parse labeledprice
+400 can't parse link preview options json object
+400 can't parse mask position
+400 can't parse mask position json object
+400 can't parse media json object
+400 can't parse menu button
+400 can't parse menu button json object
+400 can't parse message identifier as a number
+400 can't parse messageentity
+400 can't parse options json object
+400 can't parse pageblocktablecell
+400 can't parse paid media json object
+400 can't parse passportelementerror
+400 can't parse permissions json object
+400 can't parse photo json object
+400 can't parse prices json object
+400 can't parse reaction types json object
+400 can't parse reactiontype
+400 can't parse reply keyboard markup json object
+400 can't parse reply parameters json object
+400 can't parse rich message json object
+400 can't parse richmessagebutton
+400 can't parse shipping option prices
+400 can't parse shipping options json object
+400 can't parse shippingoption
+400 can't parse sticker
+400 can't parse sticker json object
+400 can't parse stickers json object
+400 can't parse story areas json object
+400 can't parse story content json object
+400 can't parse suggested post parameters json object
+400 can't parse suggested tip amount
+400 can't parse suggested tip amount as number
+400 can't parse suggested_tip_amounts json object
+400 can't parse user identifier as a number
+400 can't promote chats to chat administrators
+400 can't promote members in the chat
+400 can't promote or demote self
+400 can't promote self
+400 can't remove chat owner
+400 can't replace video start timestamp
+400 can't restrict members in the chat; users must be banned in the corresponding channel chat
+400 can't restrict self
+400 can't restrict the chat
+400 can't restrict users in basic group chats
+400 can't return to kicked from chat
+400 can't schedule messages in channel direct messages chats
+400 can't schedule paid messages
+400 can't scheduled till online messages in chat with self
+400 can't send emoji stickers in messages
+400 can't send encrypted file
+400 can't send message without content
+400 can't send scheduled live location messages
+400 can't send scheduled self-destructing messages
+400 can't send suggested posts with the method
+400 can't send web file
+400 can't send widgets as business
+400 can't set supergroup sticker set
+400 can't unpin all messages
+400 can't unrestrict self
+400 can't update pinned message
+400 can't upload audio file: empty file
+400 can't upload audio file: wrong file type
+400 can't upload sticker file: empty file
+400 can't upload sticker file: wrong file type
+400 can't use a web file
+400 can't use callbackwithpassword inline button
+400 can't use empty start_parameter
+400 can't use encrypted file
+400 can't use file of type
+400 can't use forwarded message
+400 can't use inputchatphotoprevious
+400 can't use inputfileid
+400 can't use inputfileremote
+400 can't use message effects in the chat
+400 can't use message effects in the method
+400 can't use specified scope in private chats
+400 can't use the action
+400 can't use the media of the specified type in the album
+400 can't use the story
+400 can't use web file as an audio
+400 can't use web file to create a sticker
+400 can't use web photo as a preview
+400 can't use web photo as a story
+400 can't use web photo as profile photo
+400 certificate size is too big
+400 channel direct messages topic must be specified
+400 channel post can't have user as a sender
+400 channel_invalid
+400 channel_monoforum_unsupported
+400 channel_private
+400 channel_public_group_na
+400 chat actions can't be sent to channel direct messages chats
+400 chat can't have welcome messages
+400 chat description is not modified
+400 chat doesn't have threads
+400 chat doesn't have topics
+400 chat history can't be deleted
+400 chat identifier is empty
+400 chat identifier must be a valid integer
+400 chat info not found
+400 chat is deactivated
+400 chat is not a forum
+400 chat is not accessible
+400 chat is not an administered channel direct messages chat
+400 chat is not in the chat list
+400 chat is not the saved messages chat
+400 chat list not found
+400 chat member status can't be changed in private chats
+400 chat member tag can't be changed in private chats
+400 chat must be a private chat
+400 chat sticker set can be set only for supergroups
+400 chat to copy message from not found
+400 chat to forward messages from not found
+400 chat to forward messages to not found
+400 chat_forwards_restricted
+400 chat_guest_send_forbidden
+400 chat_id is empty
+400 chat_not_modified
+400 chatadministratorrights must be an object
+400 chats can be requested in private chats only
+400 chats can't be members of basic groups
+400 checklist must be non-empty
+400 checklist must have at least 1 task
+400 checklist must have at most
+400 checklist task identifier must be positive
+400 checklist task must be non-empty
+400 checklist task text length must not exceed
+400 checklist title length must not exceed
+400 checklists can't be sent to channel chats
+400 checklists can't be sent to channel direct messages chats
+400 city must be encoded in utf-8
+400 command description length must not exceed
+400 command description must be encoded in utf-8
+400 command description must be non-empty
+400 command length must not exceed
+400 command must be encoded in utf-8
+400 command must be non-empty
+400 community not found
+400 connection iedntifier must be non-empty
+400 contact must be non-empty
+400 correct option identifier must be of type number
+400 correct quiz option list must be increasing
+400 correct quiz option list must be non-empty
+400 country code must be encoded in utf-8
+400 custom emoji alternative text must be encoded in utf-8
+400 custom emoji identifier must be of type string
+400 custom emoji not found
+400 custom_title_change_forbidden
+400 custom_title_emoji_not_allowed
+400 custom_title_invalid
+400 data_invalid
+400 dice emoji must be encoded in utf-8
+400 dimensions of the photo are too big
+400 document must be non-empty
+400 download limit must be non-negative
+400 download offset must be non-negative
+400 emoji list must be non-empty
+400 emoji must be a string
+400 emojis must be encoded in utf-8
+400 empty attribute name in the tag
+400 empty chat_id specified
+400 entity beginning at utf-16 offset
+400 entity begins after the end of the text at utf-16 offset
+400 entity begins in a middle of a utf-16 symbol at byte offset
+400 entity_bounds_invalid
+400 expected a unicode emoji
+400 expected an array of botcommand
+400 expected an array of correct option identifiers
+400 expected an array of custom emoji identifiers
+400 expected an array of inlinekeyboardbutton
+400 expected an array of inlinequeryresult
+400 expected an array of inputchecklisttask
+400 expected an array of inputmedia
+400 expected an array of inputpaidmedia
+400 expected an array of inputpolloption
+400 expected an array of inputrichblock
+400 expected an array of inputrichblocklistitem
+400 expected an array of inputrichmessagemedia
+400 expected an array of inputsticker
+400 expected an array of inputstoryarea
+400 expected an array of keyboardbutton
+400 expected an array of labeledprice
+400 expected an array of message identifiers
+400 expected an array of pageblocktablecell
+400 expected an array of passportelementerror
+400 expected an array of reactiontype
+400 expected an array of richmessagebutton
+400 expected an array of shippingoption
+400 expected an array of string
+400 expected an array of suggested tip amount
+400 expected an array of user identifiers
+400 expected an object
+400 expected inputpolloption to be an object
+400 extended media can't be added to the invoice
+400 extended_media_invalid
+400 failed to edit story
+400 failed to find the animation
+400 failed to find the sticker
+400 failed to parse inputpollmedia
+400 failed to parse poll option media
+400 failed to repost story
+400 failed to reupload file
+400 failed to reupload the file
+400 failed to upload file
+400 failed to upload message content
+400 failed to upload thumbnail without local location
+400 field "first_name" must be non-empty
+400 field "keywords" must be an array
+400 field "phone_number" must contain a valid phone number
+400 field "quote_rich_texts" must be an array
+400 field "quote_rich_texts" must not contain null
+400 field "receiver_user_id" or "callback_query_id" must be specified
+400 file download has failed or was canceled
+400 file must be a regular file
+400 file must be non-empty
+400 file must have non-empty path
+400 file not found
+400 file of size
+400 file size has changed
+400 file source is not found
+400 file was modified
+400 file_id not specified
+400 file_id_invalid
+400 file_part_1_missing
+400 file_part_invalid
+400 file_part_length_invalid
+400 first file_id is invalid
+400 first name must be encoded in utf-8
+400 form_submit_duplicate
+400 frozen_method_invalid
+400 frozen_participant_missing
+400 game score can't be set
+400 game short name must be encoded in utf-8
+400 game short name must be non-empty
+400 games can't be sent to channel direct messages chats
+400 generation has already been finished
+400 gift not found
+400 group members are hidden by default in channels
+400 group not found
+400 group send failed
+400 hash isn't a valid base64-encoded string
+400 hash must be a string
+400 have no access to the chat
+400 have no access to the gift receiver
+400 have no access to the new gift owner
+400 have no access to the user
+400 have not enough telegram stars
+400 height of the photo is too big
+400 inline keyboard button
+400 inline keyboard button copied text must be encoded in utf-8
+400 inline keyboard button forward text must be encoded in utf-8
+400 inline keyboard button login
+400 inline keyboard button login url must be encoded in utf-8
+400 inline keyboard button switch inline query must be encoded in utf-8
+400 inline keyboard button text must be encoded in utf-8
+400 inline keyboard button text must be non-empty
+400 inline keyboard button type must be non-empty
+400 inline keyboard button web app
+400 inline keyboard button web app url must be encoded in utf-8
+400 inline keyboard expected
+400 inline message must be non-empty
+400 inline query button web app
+400 inline query result must be an object
+400 inline query result must be non-empty
+400 inlinebutton must be an object
+400 inlinekeyboardbutton must be an object
+400 inlinequeryresultsbutton must be an object
+400 inlinequeryresultsbutton must have exactly one optional field
+400 input message content is not specified
+400 input message content must be non-empty
+400 input message content type must be inputmessagetext or inputmessagerichmessage
+400 input sticker must be non-empty
+400 input story content must be non-empty
+400 inputfile is not specified
+400 inputfileid is not supported for thumbnails
+400 inputfileremote is not supported for thumbnails
+400 inputinvoicemessagecontent payload must be encoded in utf-8
+400 inputsticker must be an object
+400 inputthumbnail not specified
+400 invalid amount of gram cents specified
+400 invalid amount of telegram stars specified
+400 invalid amount of telegram stars to transfer specified
+400 invalid audio file identifier specified
+400 invalid background color specified
+400 invalid basic group identifier
+400 invalid bot user identifier specified
+400 invalid bot_user_id specified
+400 invalid cache time specified
+400 invalid chat identifier specified
+400 invalid chat_id specified
+400 invalid community identifier
+400 invalid correct option identifier specified
+400 invalid country code specified
+400 invalid custom emoji identifier specified
+400 invalid date format used
+400 invalid date specified
+400 invalid date-time format specified
+400 invalid file http url specified
+400 invalid file_id
+400 invalid forum topic identifier specified
+400 invalid gift identifier specified
+400 invalid horizontal alignment specified
+400 invalid icon color specified
+400 invalid inline message content specified
+400 invalid inline message identifier specified
+400 invalid language code specified
+400 invalid list item type specified
+400 invalid live location specified
+400 invalid local prefix size
+400 invalid location specified
+400 invalid map properties specified
+400 invalid max_tip_amount of the currency specified
+400 invalid media price specified
+400 invalid media timestamp specified
+400 invalid message content self-destruct time specified
+400 invalid message content specified
+400 invalid message content type
+400 invalid message identifier
+400 invalid message identifier specified
+400 invalid message repeat period specified
+400 invalid message specified
+400 invalid message thread identifier specified
+400 invalid number of colors specified
+400 invalid number of paid media specified
+400 invalid paid media file specified
+400 invalid poll media content specified
+400 invalid poll option media content specified
+400 invalid post send date specified
+400 invalid price for paid message specified
+400 invalid price for paid messages specified
+400 invalid profile photo identifier specified
+400 invalid profile photo type specified
+400 invalid profile tab specified for the chat
+400 invalid query result specified
+400 invalid random_id
+400 invalid reaction type specified
+400 invalid reactions specified
+400 invalid receiver_user_id specified
+400 invalid remote file identifier
+400 invalid result received
+400 invalid rich message file identifier specified
+400 invalid rich text specified
+400 invalid section heading size specified
+400 invalid send date specified
+400 invalid share denominator specified
+400 invalid sticker emojis
+400 invalid sticker format specified
+400 invalid sticker set name is specified
+400 invalid story active period specified
+400 invalid story album identifier specified
+400 invalid story area type specified
+400 invalid story content type specified
+400 invalid story identifier specified
+400 invalid story to repost specified
+400 invalid subscription pricing specified
+400 invalid suggested post price currency specified
+400 invalid supergroup identifier
+400 invalid table cell colspan specified
+400 invalid table cell rowspan specified
+400 invalid tg://emoji or tg://time url specified
+400 invalid topic identifier specified
+400 invalid user identifier
+400 invalid user identifier specified
+400 invalid user_id specified
+400 invalid vertical alignment specified
+400 invalid video duration specified
+400 invalid webhook url specified
+400 invalid widget identifier specified
+400 invalid widget size specified
+400 invite link must be non-empty
+400 invite_request_declined
+400 invite_request_sent
+400 invoice bot start parameter must be encoded in utf-8
+400 invoice currency must be encoded in utf-8
+400 invoice description must be encoded in utf-8
+400 invoice must be non-empty
+400 invoice photo url must be encoded in utf-8
+400 invoice provider data must be encoded in utf-8
+400 invoice provider token must be encoded in utf-8
+400 invoice terms of service url must be encoded in utf-8
+400 invoice title must be encoded in utf-8
+400 is reserved and must be escaped with the preceding '\
+400 is unsupported for the inline query result
+400 join_guard_timeout
+400 keyboard button text must be encoded in utf-8
+400 keyboard button text must be non-empty
+400 keyboard button web app
+400 keyboardbutton must be a string or an object
+400 keyword must be a string
+400 keywords must be encoded in utf-8
+400 labeledprice label must be non-empty
+400 labeledprice must be an object
+400 language must be encoded in utf-8
+400 last name must be encoded in utf-8
+400 latitude is empty
+400 limit must be non-negative
+400 limit must be positive
+400 link preview url must be encoded in utf-8
+400 link to a user can't be used in login url buttons
+400 link to a user can't be used in the web app button
+400 link to a user can't be used in web app url buttons
+400 list item must be non-empty
+400 list must be either ordered or unordered
+400 list must be non-empty
+400 live location must be non-empty
+400 location can be requested in private chats only
+400 location must be non-empty
+400 location_invalid
+400 loginurl bot username is invalid
+400 longitude is empty
+400 managed bots can be requested in private chats only
+400 maskposition must be an object
+400 mathematical expression must be encoded in utf-8
+400 media must be non-empty
+400 media_caption_too_long
+400 media_empty
+400 member limit can't be specified for links requiring administrator approval
+400 member list is inaccessible
+400 member not found
+400 menu button text must be encoded in utf-8
+400 menu button text must be non-empty
+400 menu button url must be encoded in utf-8
+400 menu button web app
+400 menubutton has unsupported type
+400 menubutton must be an object
+400 message auto-delete time can't be negative
+400 message auto-delete time in the chat can't be changed
+400 message can't be pinned
+400 message can't be used in the method
+400 message content type can't be used in an album
+400 message has no file
+400 message has wrong type
+400 message identifier is not specified
+400 message identifier must be a number
+400 message identifiers are not specified
+400 message identifiers must be in a strictly increasing order
+400 message is not a poll
+400 message is not an animated emoji message
+400 message is too old to be re-sent automatically
+400 message media can't be edited
+400 message not found
+400 message poll not found
+400 message send failed
+400 message sender is not accessible
+400 message sender must be non-empty
+400 message to copy not found
+400 message to delete reactions not found
+400 message to forward not found
+400 message to get game high scores not found
+400 message to pin not found
+400 message to react not found
+400 message to set game score not found
+400 message to unpin not found
+400 message was not forwarded
+400 message was not sent
+400 message with poll to stop not found
+400 message with widget to edit not found
+400 message_ids_empty
+400 message_too_long
+400 messageentityprecode.language must be encoded in utf-8
+400 messageentitytexturl.url must be encoded in utf-8
+400 messages can be scheduled till online only in private chats
+400 messages can self-destruct only in private chats
+400 messages can't be explicitly sent to a saved messages topic
+400 messages can't be pinned only for self in the chat
+400 messages must not be sent to self
+400 method is available only in groups and supergroups
+400 method is available only in supergroup and channel chats
+400 msg_id_invalid
+400 msg_wait_failed
+400 msg_wait_timeout
+400 mtproto_cluster_invalid
+400 name must be non-empty
+400 need administrator rights in the channel chat
+400 need full local (or generate, or inactive remote) location for upload
+400 need owner rights in the group chat
+400 new files can't be uploaded using the method
+400 new permissions must be non-empty
+400 new profile photo must be non-empty
+400 no location
+400 non-anonymous polls can't be sent to channel chats
+400 not in the chat
+400 object expected as accepted gift types
+400 object expected as ephemeralmessageparameters
+400 object expected as inputrichblocklistitem
+400 object expected as inputrichmessageblock
+400 object expected as link preview options
+400 object expected as permissions
+400 object expected as profile photo
+400 object expected as reply markup
+400 object expected as reply parameters
+400 object expected as rich message
+400 object expected as story content
+400 object expected as suggested post parameters
+400 object expected as suggested post price
+400 old sticker must be non-empty
+400 only custom emoji stickers support repainting
+400 only the owner can edit their custom title
+400 other chats can only be banned or unbanned
+400 paid media can be sent only in channel chats
+400 paid media must be non-empty
+400 paid media type must be non-empty
+400 parameter "currency" is required
+400 parameter "custom_emoji_ids" is required
+400 parameter "description" is required
+400 parameter "error_message" is required
+400 parameter "first_name" is required
+400 parameter "from_chat_id" is required
+400 parameter "game_short_name" is required
+400 parameter "html" is required
+400 parameter "method" is required
+400 parameter "payload" is required
+400 parameter "phone_number" is required
+400 parameter "prices" is required
+400 parameter "shipping_options" is required
+400 parameter "telegram_payment_charge_id" is required
+400 parameter "title" is required
+400 parameter "web_app_url" is required
+400 parameter limit must be non-negative
+400 parameter limit must be positive
+400 parameter offset must be non-negative
+400 parameter show_caption_above_media must be the same for all messages
+400 parse mode must be non-empty
+400 performer must be encoded in utf-8
+400 persistent_timestamp_invalid
+400 phone number can be requested in private chats only
+400 phone number must be encoded in utf-8
+400 photo can't be deleted
+400 photo has unsupported extension. use one of .jpg, .jpeg, .gif, .png, .tif or .bmp
+400 photo isn't specified
+400 photo must be non-empty
+400 photo must be uploaded as a file
+400 photo must be uploaded as an inputfile
+400 photo_ext_invalid
+400 poll can be requested in private chats only
+400 poll can't be stopped
+400 poll can't have more than
+400 poll has already been closed
+400 poll must have at least one answer option
+400 poll option link must be non-empty
+400 poll option must be non-empty
+400 poll options length must not exceed
+400 poll question length must not exceed
+400 poll type must be non-empty
+400 poll voters can be restricted only in channel chats
+400 polls can't be sent to channel direct messages chats
+400 polls can't be sent to the private chat
+400 postal code must be encoded in utf-8
+400 premium_account_required
+400 price part label must be encoded in utf-8
+400 price part must be non-empty
+400 priority must be between 1 and 32
+400 profile tab must be non-empty
+400 quote_text_invalid
+400 reaction sender not found
+400 receive an entity with incorrect length
+400 receive an entity with incorrect offset
+400 reference name must be encoded in utf-8
+400 remote file identifier must be non-empty
+400 repeated scheduled messages aren't supported
+400 reply markup is too long
+400 reply_markup_invalid
+400 reply_to_monoforum_peer_invalid
+400 result is false
+400 result isn't specified
+400 rich message must be non-empty
+400 rich text email address must be encoded in utf-8
+400 rich text must be encoded in utf-8
+400 rich text phone number must be encoded in utf-8
+400 rich text url must be encoded in utf-8
+400 richblockcaption must be an object
+400 richblocktablecell must be an object
+400 rights_not_modified
+400 save draft failed
+400 schedule_too_much
+400 scheduled message can't be pinned
+400 secret token contains illegal characters
+400 secret token is too long
+400 send date is too far in the future
+400 send_as_peer_invalid
+400 sender chat must be a supergroup or channel
+400 sender_chat_id is empty
+400 sender_chat_id is not a valid integer
+400 sending of internal database files is forbidden
+400 sent message content must be explicitly specified
+400 service messages can't be pinned
+400 shipping option identifier must be encoded in utf-8
+400 shipping option must be non-empty
+400 shipping option title must be encoded in utf-8
+400 shippingoption identifier must be non-empty
+400 shippingoption must be an object
+400 shippingoption title must be non-empty
+400 size of the photo is too big
+400 state hash must be encoded in utf-8
+400 state hash must be non-empty
+400 state must be encoded in utf-8
+400 sticker format must be non-empty
+400 sticker is not specified
+400 sticker must be non-empty
+400 sticker must not be null
+400 sticker not found
+400 sticker set name is already occupied
+400 sticker set name must be non-empty
+400 sticker set not found
+400 sticker set title must be non-empty
+400 sticker_set_name is empty
+400 stickerset_invalid
+400 stories_too_much
+400 story can't be deleted
+400 story can't be edited
+400 story can't be reposted
+400 story content isn't specified
+400 story is not sent yet
+400 story is too old
+400 story must be outgoing
+400 story not found
+400 story photo must be uploaded as a file
+400 story to repost not found
+400 story upload has been already completed
+400 story video must be uploaded as a file
+400 story viewers aren't available
+400 story_not_modified
+400 street line must be encoded in utf-8
+400 strings must be encoded in utf-8
+400 suggested post not found
+400 suggested post price must be divisible by 10000000 nanograms
+400 suggested posts can be sent only to channel direct messages
+400 suggested tip amount can't be bigger than max_tip_amount
+400 suggested tip amount must be of type number or string
+400 suggested tip amount must be positive
+400 supergroup not found
+400 table cell must be non-empty
+400 tag "span" must have class "tg-spoiler" at byte offset
+400 tag_change_forbidden
+400 tag_emoji_not_allowed
+400 tag_invalid
+400 target chat must be non-empty
+400 text buttons are not allowed in the inline keyboard
+400 text contains invalid unicode characters after decoding html entities, check for unmatched surrogate code units
+400 text is too long
+400 text must be encoded in utf-8
+400 text must be non-empty
+400 the basic group is too small
+400 the bot can't be edited
+400 the bot isn't owned
+400 the chat can't be joined explicitly; send a message instead
+400 the chat can't have join requests
+400 the chat is not a forum
+400 the chat is not a supergroup forum
+400 the entity must contain a tg://emoji or tg://time url
+400 the message must have a sender
+400 the method can be used to set thumbnail only for custom emoji sticker sets
+400 the method can't be used to set thumbnail of custom emoji sticker sets
+400 the payload must be encoded in utf-8
+400 the supergroup is too small
+400 there are no administrators in the private chat
+400 there are no messages to forward
+400 there are no messages to send
+400 there can be at most 4 suggested tip amounts
+400 there is no animation in the request
+400 there is no audio in the request
+400 there is no caption in the message to edit
+400 there is no checklist in the message to edit
+400 there is no document in the request
+400 there is no live location in the message to edit
+400 there is no live photo in the request
+400 there is no photo in the request
+400 there is no sticker file in the request
+400 there is no sticker in the request
+400 there is no video in the request
+400 there is no video note in the request
+400 there is no voice in the request
+400 there must be at least one price part
+400 there must be at least one shipping option
+400 title must be encoded in utf-8
+400 title must be non-empty
+400 title or performer must be non-empty
+400 toggle dialog mark failed
+400 toggle dialog pin failed
+400 toggle dialog translations failed
+400 too big amount of the currency specified
+400 too big offset specified; trending sticker sets can be received only consequently
+400 too long start_parameter specified
+400 too many countries specified
+400 too many custom emoji identifiers specified
+400 too many emoji specified
+400 too many inline query results specified
+400 too many items specified
+400 too many message identifiers specified
+400 too many messages identifiers specified
+400 too many messages to forward
+400 too many messages to send as an album
+400 too many user identifiers specified
+400 topic has no drafts
+400 topic not found
+400 topic_closed
+400 topic_not_modified
+400 total price is too big
+400 total price must be positive
+400 trending sticker sets were updated
+400 tried to send too many stories above daily limit
+400 type must be non-null
+400 unallowed characters in start_parameter are used
+400 unallowed chat specified
+400 unallowed document mime type
+400 unallowed inline message content type
+400 unallowed media specified
+400 unallowed message content specified
+400 unallowed video mime type
+400 unclosed end tag at byte offset
+400 unclosed start tag
+400 unclosed start tag at byte offset
+400 unexpected conversion type
+400 unexpected end of name token at byte offset
+400 unexpected end tag at byte offset
+400 unexpected media type
+400 unknown chat identifier specified
+400 unknown generation_id
+400 unknown profile photo id specified
+400 unknown profile photo identifier specified
+400 unknown user identifier specified
+400 unmatched end tag at byte offset
+400 unsupported callback query mode specified
+400 unsupported parse_mode
+400 unsupported poll type specified
+400 unsupported rich text type
+400 unsupported start tag
+400 unsupported sticker type specified
+400 unsupported target chat specified
+400 unsupported type specified
+400 url must be in utf-8
+400 use draftmessagecontentinputrichmessage instead of draftmessagecontentrichmessage
+400 user identifier must be a number
+400 user identifiers are not specified
+400 user is banned from the chat
+400 user is deleted
+400 user is inaccessible
+400 user is not a bot
+400 user is not an administrator
+400 user restricted receiving of video note messages
+400 user restricted receiving of voice note messages
+400 user_bot_invalid
+400 user_deleted
+400 user_is_bot
+400 user_not_participant
+400 user_permission_denied
+400 user_privacy_restricted
+400 username is invalid
+400 users can be requested in private chats only
+400 vcard must be encoded in utf-8
+400 venue address must be encoded in utf-8
+400 venue identifier must be encoded in utf-8
+400 venue must be non-empty
+400 venue provider must be encoded in utf-8
+400 venue title must be encoded in utf-8
+400 venue type must be encoded in utf-8
+400 video must be non-empty
+400 video note must be non-empty
+400 video sticker must be uploaded as an inputfile
+400 video stickers can't be uploaded by url
+400 voice note must be non-empty
+400 web app buttons can be used in private chats only
+400 widget chat data must be encoded in utf-8
+400 widget html code must be encoded in utf-8
+400 widget html code must be non-empty
+400 widget public data must be encoded in utf-8
+400 width of the photo is too big
+400 wrong animation mime type specified
+400 wrong country code specified
+400 wrong cover timestamp specified
+400 wrong direct messages topic identifier specified
+400 wrong file type
+400 wrong file_id or the file is temporarily unavailable
+400 wrong game short name specified
+400 wrong http url specified
+400 wrong invoice information specified
+400 wrong live location heading specified
+400 wrong live location period specified
+400 wrong live location proximity alert radius specified
+400 wrong main frame timestamp specified
+400 wrong media to edit specified
+400 wrong message identifier
+400 wrong message identifier specified
+400 wrong parameter action in request
+400 wrong phone number specified
+400 wrong point specified in maskposition
+400 wrong poll data specified
+400 wrong poll message specified
+400 wrong remote file identifier specified
+400 wrong remote file identifier specified: can't unserialize it
+400 wrong remote file identifier specified: can't unserialize it. wrong last symbol
+400 wrong scheduled message identifier
+400 wrong sender user
+400 wrong source specified
+400 wrong sticker file specified
+400 wrong sticker position specified
+400 wrong sticker_file_id specified
+400 wrong story file specified
+400 wrong story identifier specified
+400 wrong telegram passport element type specified
+400 wrong transfer price specified
+400 wrong type of the web page content
+400 wrong upgrade price specified
+400 wrong venue location specified
+400 wrong video note length
+403 not enough rights to change the user's emoji status
+403 the group chat was deleted
+404 method not found
+409 terminated by other setwebhook
+409 terminated by setwebhook request

@@ -48,9 +48,11 @@ __all__ = [
     "area_counts",
     "build_catalogue",
     "catalogue_json",
+    "extract",
     "match_named",
     "reachable_functions",
     "read_catalogue",
+    "read_pending",
     "read_sources",
     "scan_file",
     "scan_sources",
@@ -1295,6 +1297,14 @@ def catalogue_json(catalogue: Catalogue, pin: Mapping[str, object] | None = None
     return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
 
 
+def extract(files: Mapping[str, str], pin: Mapping[str, object]) -> tuple[Catalogue, str]:
+    """The catalogue of the pinned sources ``files`` and its committed JSON, headed by the pin's commits (``pin`` is
+    ``spec/error_sources.json`` as loaded JSON): what this command and the daily job (``codegen.update``) write."""
+    catalogue = build_catalogue(files)
+    header = {"repository": pin["repository"], "commit": pin["commit"], "submodules": pin["submodules"]}
+    return catalogue, catalogue_json(catalogue, header)
+
+
 def read_catalogue(data: bytes | str) -> list[Entry]:
     """The entries of a catalogue written by :func:`catalogue_json` (``spec/bot_api_errors.json``), in file order."""
     loaded = json.loads(data)
@@ -1309,6 +1319,24 @@ def read_catalogue(data: bytes | str) -> list[Entry]:
         )
         for item in loaded["errors"]
     ]
+
+
+def read_pending(text: str) -> list[tuple[int, str]]:
+    """The entries of ``spec/error_hints_pending.txt`` (DEC-186): ``<error_code> <pattern>`` a line; blank lines and
+    lines starting with ``#`` are skipped. A malformed or repeated line raises :class:`ValueError` naming it."""
+    pending: list[tuple[int, str]] = []
+    seen: set[tuple[int, str]] = set()
+    for number, line in enumerate(text.splitlines(), 1):
+        if not line.strip() or line.startswith("#"):
+            continue
+        code, _, pattern = line.partition(" ")
+        if not code.isdigit() or not pattern or pattern != pattern.strip():
+            raise ValueError(f"line {number}: expected '<error_code> <pattern>', got {line!r}")
+        if (int(code), pattern) in seen:
+            raise ValueError(f"line {number}: {line!r} is given twice")
+        seen.add((int(code), pattern))
+        pending.append((int(code), pattern))
+    return pending
 
 
 def match_named(entries: Iterable[Entry], named: Iterable[tuple[str, int, str]]) -> dict[str, list[Entry]]:
@@ -1355,10 +1383,9 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, ValueError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
-    catalogue = build_catalogue(files)
-    header = {"repository": pin["repository"], "commit": pin["commit"], "submodules": pin["submodules"]}
+    catalogue, text = extract(files, pin)
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_bytes(catalogue_json(catalogue, header).encode("utf-8"))
+    args.output.write_bytes(text.encode("utf-8"))
     print(f"{len(catalogue.entries)} errors in {args.output}")
     for area, count in area_counts(catalogue.entries).items():
         print(f"  {area}: {count}")

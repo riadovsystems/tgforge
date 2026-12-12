@@ -131,6 +131,29 @@ def test_prompt_names_the_checks() -> None:
         assert check in prompt, check
 
 
+def test_spec_files_exist() -> None:
+    files = set(re.findall(r"\bspec/[\w.]+\.(?:json|yaml|txt)\b", TEXT))
+    assert {"spec/error_sources.json", "spec/bot_api_errors.json", "spec/error_hints_pending.txt"} <= files
+    for name in files:
+        assert (ROOT / name).is_file(), name
+
+
+def test_prompt_asks_for_a_hint_per_new_error_and_an_example_per_new_method() -> None:
+    prompt = " ".join(_prompt().split())
+    assert 'Every new error text (the body\'s "Added errors") needs a hand-written hint' in prompt
+    assert "every new method a hand-written example; the codegen check fails until they exist" in prompt
+    assert "`{entry, error_code, name, hint}`" in prompt
+    assert '"Removed errors"' in prompt
+    assert "DEC-185, DEC-186" in prompt
+
+
+def test_the_daily_job_checks_the_error_sources() -> None:
+    section = " ".join(_section(TEXT, "What the daily job does").split())
+    assert "the newest commit of tdlib/telegram-bot-api's default branch" in section
+    assert "the page or the error sources could not be fetched" in section
+    assert "`python -m codegen` fails until it has one" in section
+
+
 def test_sixty_day_section() -> None:
     section = _section(TEXT, "Keeping the schedule alive: the 60-day pause")
     assert "60 days" in section

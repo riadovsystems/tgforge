@@ -12,8 +12,8 @@ telegram-bot-api with its submodule, so a path under ``td/`` is a file of tdlib/
 ``raw.githubusercontent.com`` by commit; moving the pin also asks the GitHub REST API (no token) for the submodule
 commit and the file lists of ``td/telegram`` and ``td/telegram/files``. The
 downloaded files go to ``build/error_sources/`` (ignored by git) and are never committed; only the pin and what the
-extractor writes are. Like :mod:`codegen.fetch_docs` this runs by hand or in the daily job, never in tests: they pass
-a fake ``opener`` (DEC-005).
+extractor writes are. Like :mod:`codegen.fetch_docs` this runs by hand or in the daily job (``codegen.update`` moves
+the pin to :func:`latest_commit`, DEC-186), never in tests: they pass a fake ``opener`` (DEC-005).
 """
 
 from __future__ import annotations
@@ -39,6 +39,7 @@ __all__ = [
     "PinError",
     "download",
     "fetch_url",
+    "latest_commit",
     "load_pin",
     "make_pin",
     "raw_url",
@@ -178,6 +179,15 @@ def download(pin: Pin, output: Path = DEFAULT_OUTPUT, opener: Opener = fetch_url
 
 def _api(opener: Opener, path: str) -> object:
     return json.loads(opener(f"https://api.github.com/{path}"))
+
+
+def latest_commit(opener: Opener = fetch_url) -> str:
+    """The newest commit of telegram-bot-api's default branch (one GitHub REST API call): the daily job's check of
+    the pin (``codegen.update``)."""
+    listing = _api(opener, f"repos/{BOT_API_REPOSITORY}/commits?per_page=1")
+    if not isinstance(listing, list) or not listing or not isinstance(listing[0], dict):
+        raise PinError(f"{BOT_API_REPOSITORY}: the newest commit could not be read")
+    return _check_commit(listing[0].get("sha"), f"{BOT_API_REPOSITORY}: the newest commit")
 
 
 def _submodule_commit(opener: Opener, commit: str) -> str:

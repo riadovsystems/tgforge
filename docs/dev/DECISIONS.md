@@ -5857,6 +5857,8 @@ it, the tool checks it).
 
 ## DEC-146. `codegen.update`: three outcomes exit 0, a fetch failure exits 1, the codegen result is an output — `active`
 
+→ The error sources checked by the same run (a fetch failure of them fails it too): DEC-186.
+
 `python -m codegen.update [--html FILE] [--body FILE]` (DEC-143) is the local part of the daily job. The page is
 fetched by `codegen.fetch_docs.fetch` into a temporary file (or `--html` is read) and given to
 `codegen.parser.render_spec`. A `DocsParseError` (or a page that is not UTF-8) is `parser-failed`: the body file gets
@@ -6288,6 +6290,8 @@ external Impressum on riadov.systems (a visitor should not need another site, an
 → The privacy notice becomes a page of its own, `docs/pages/privacy.md`, linked from the footer: DEC-164.
 
 ## DEC-156. The error catalogue's sources: Client.cpp and td's `td/telegram` sources, one pin, fetched by hand — `active`
+
+→ The daily job moves the pin to the newest commit and re-extracts: DEC-186.
 
 → What is read from the sources, what is left out and the real counts: DEC-157.
 
@@ -7685,6 +7689,8 @@ pair's different bodies).
 
 ## DEC-185. Named errors from the catalogue: names by fixed rules over every entry, a hint each, the hand names kept — `active`
 
+→ Every entry without a hint is listed in `spec/error_hints_pending.txt`, any other fails generation: DEC-186.
+
 Stage 11 item "Error catalogue: named classes". Extends DEC-020 / DEC-127 (the hierarchy, the lookup and the 46
 hand-named classes unchanged) and DEC-157 (the catalogue it reads).
 
@@ -7773,3 +7779,46 @@ hinted entries only (the same); accepting a rename when the catalogue changes (b
 covered entry its own class (narrows a released class); names chosen freely for catalogue entries (the `name:` of a
 hint is what the rules gave, written down, one more thing to review otherwise); an `Error` suffix on every name
 (`ChatNotFoundError` beside `ChatNotFound`; the hand names have none).
+
+## DEC-186. The error catalogue in the daily job: the pin follows the newest commit, a new text fails codegen until hinted — `active`
+
+Stage 11 item "Error catalogue in the daily job". Extends DEC-146 (`codegen.update`), DEC-156 (the pin), DEC-185 (the
+names, which it leaves as they are).
+
+**The check.** After the docs page, `codegen.update` asks the GitHub REST API for the newest commit of
+tdlib/telegram-bot-api's default branch (`codegen.fetch_errors.latest_commit`: `commits?per_page=1`, one call). The
+pin's commit: nothing more (the outcome as the docs alone say). A newer one: `make_pin` (DEC-156) fetches that
+commit's sources into the run's temporary directory and `codegen.errors_catalogue.extract` (what the extractor's
+CLI writes) gives the catalogue. Every network call is made before anything is written; a failure of any of them
+(`OSError`, `HTTPException`, `PinError`, `ValueError`) prints `error: fetching the error sources failed: …` and exits
+1, like a failed docs fetch. A `parser-failed` run ignores the sources: nothing is written. `update.yml` and
+`scripts/update_pr.py` are unchanged: the outputs are the same four keys.
+
+**A newer commit always moves the pin**, even when no error text changed: the new pin and catalogue are written and
+the outcome is `changed`, so the PR (with the docs change, if any) carries them. Holding the pin until a text changes
+was rejected: every daily run would fetch the 367 files (about 14 MB) again, and the catalogue's `sources` line
+numbers would drift from the pinned commit. telegram-bot-api has few commits (mostly a Bot API release), so the
+extra PRs are rare; such a PR's title says `0 changes`.
+
+**The block.** The catalogue's part follows the spec diff (DEC-144) in the one `### Bot API changes` block, separated
+by a blank line: an `Error sources:` line naming the old and new commits of telegram-bot-api and td (short hashes,
+td's once when it did not move; not a change), then `Added errors:` and `Removed errors:` with one `- <code> <text>`
+line per error text, the text as sent in backticks (by code and text; the texts of all entries compared as a set,
+so a text moving between entries is no change). These lines are counted in the
+title like DEC-144's. The version line comes from the spec diff only: a run with only error changes has none.
+
+**A new error text fails codegen until it has a hint.** The item asks for it, while 944 entries still wait for the
+hint batches of stage 11. `spec/error_hints_pending.txt` lists those (`<error_code> <pattern>` a line, by code and
+pattern, `#` comments); the generator (`--pending`, by default next to the spec; a missing file means none) fails
+when an uncovered entry has neither a hint nor a line, naming each with the class name the rules give it and the
+`{entry, error_code, name, hint}` to add, and when a line names no entry waiting (hinted, covered, or no longer
+sent: remove the line). So the file only shrinks: each hint batch removes its lines, and the item "Error catalogue
+complete" deletes the file. The update PR is then a draft with the failing `codegen` check (DEC-146), and so it is
+for a hinted entry that is gone or a kept name now taken (DEC-185). `render` / `error_plan` take `pending=None` (no
+check), so the unit tests' small catalogues need none.
+
+**Rejected.** The check in `codegen.update` only (`codegen=failure` set by the job while `python -m codegen` passes:
+CI on the branch would be green and the maintainer could not reproduce it); a "first seen" field in the catalogue
+(the extractor's output would depend on its history, not on the sources); the pending list in `overrides.yaml` (944
+lines among the hand-written overrides, read by every override check); a token for the API (DEC-156: six calls on a
+moving day, one otherwise).
