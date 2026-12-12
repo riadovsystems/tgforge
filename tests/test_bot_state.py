@@ -651,3 +651,23 @@ def test_the_options_are_keyword_only_after_storage_with_the_defaults(flavor: Fl
     for name, default in (("state_ttl", DEFAULT_STATE_TTL), ("max_state_size", DEFAULT_MAX_RECORD_SIZE)):
         parameter = inspect.signature(flavor.bot_class).parameters[name]
         assert (parameter.kind, parameter.default) == (inspect.Parameter.KEYWORD_ONLY, default)
+
+
+@pytest.mark.parametrize(
+    "bad_options",
+    [{"token": "not-a-token"}, {"link_preview": False, "link_preview_options": object()}],
+    ids=["token", "options"],
+)
+def test_a_bot_that_fails_to_build_leaves_the_storage_unchanged(flavor: Flavor, bad_options: dict[str, Any]) -> None:
+    storage = MemoryStorage()
+    options = dict(bad_options)
+    token = options.pop("token", TOKEN)
+    with pytest.raises((TypeError, ValueError)):
+        flavor.bot_class(token, storage=storage, state_ttl=60, max_state_size=100, **options)
+    assert (storage.ttl, storage.max_record_size) == (DAYS_30, DEFAULT_MAX_RECORD_SIZE)
+    assert dict(storage._from_bot) == {}
+    bot = flavor.make(storage=storage, state_ttl=120, max_state_size=200)  # no false "shared by bots" error
+    try:
+        assert (storage.ttl, storage.max_record_size) == (120.0, 200)
+    finally:
+        flavor.close(bot)

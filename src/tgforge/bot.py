@@ -153,6 +153,7 @@ from tgforge.state._storage import (
     DEFAULT_STATE_TTL,
     AsyncStorage,
     Storage,
+    check_bot_limits,
     take_bot_limits,
 )
 from tgforge.transport import TransportError, UndecodableResult
@@ -399,8 +400,8 @@ class Bot(BotCore, SyncDispatcher, Methods, Handlers):
     ) -> None:
         own_storage = MemoryStorage() if storage is None else sync_storage(storage)
         self._storage: Storage = own_storage
-        # Filled into the options the storage was not given; the limit is checked by the record encoder (DEC-179).
-        self._max_record_size = take_bot_limits(own_storage, state_ttl=state_ttl, max_state_size=max_state_size)
+        # Checked now, handed to the storage once the bot is built, so a failed bot leaves it unchanged (DEC-179).
+        limits = check_bot_limits(own_storage, state_ttl=state_ttl, max_state_size=max_state_size)
         super().__init__(
             token,
             base_url,
@@ -418,6 +419,8 @@ class Bot(BotCore, SyncDispatcher, Methods, Handlers):
                 parse_mode, link_preview, link_preview_options, protect_content, disable_notification
             ),
         )
+        # Filled into the options the storage was not given; the limit is checked by the record encoder (DEC-179).
+        self._max_record_size = take_bot_limits(own_storage, limits)
         self._client = client if client is not None else httpx.Client(timeout=DEFAULT_TIMEOUT, transport=transport)
 
     def __enter__(self) -> Bot:
@@ -791,8 +794,8 @@ class AsyncBot(BotCore, AsyncDispatcher, AsyncMethods, AsyncHandlers):
     ) -> None:
         own_storage = MemoryStorage() if storage is None else storage
         self._storage: AsyncStorage = async_storage(own_storage)
-        # Filled into the options the storage was not given; the limit is checked by the record encoder (DEC-179).
-        self._max_record_size = take_bot_limits(own_storage, state_ttl=state_ttl, max_state_size=max_state_size)
+        # Checked now, handed to the storage once the bot is built, so a failed bot leaves it unchanged (DEC-179).
+        limits = check_bot_limits(own_storage, state_ttl=state_ttl, max_state_size=max_state_size)
         super().__init__(
             token,
             base_url,
@@ -810,6 +813,8 @@ class AsyncBot(BotCore, AsyncDispatcher, AsyncMethods, AsyncHandlers):
                 parse_mode, link_preview, link_preview_options, protect_content, disable_notification
             ),
         )
+        # Filled into the options the storage was not given; the limit is checked by the record encoder (DEC-179).
+        self._max_record_size = take_bot_limits(own_storage, limits)
         self._client = client if client is not None else httpx.AsyncClient(timeout=DEFAULT_TIMEOUT, transport=transport)
 
     async def __aenter__(self) -> AsyncBot:

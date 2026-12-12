@@ -517,3 +517,17 @@ def test_runtime_dependencies_unchanged_and_redis_is_an_extra() -> None:
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     assert project["dependencies"] == ["httpx>=0.27", "msgspec>=0.19"]
     assert project["optional-dependencies"] == {"redis": ["redis>=5"]}
+
+
+def test_a_bot_that_fails_to_build_leaves_the_redis_storage_unchanged(flavor: Flavor) -> None:
+    client = FakeRedis()
+    storage = RedisStorage(client)
+    with pytest.raises(ValueError):
+        flavor.bot_class("not-a-token", storage=storage, state_ttl=60)
+    assert (storage.ttl, storage._px, dict(storage._from_bot)) == (2_592_000.0, 2_592_000_000, {})
+    bot = flavor.make(storage=storage, state_ttl=120)
+    try:
+        _run(bot.state(user_id=TARAS).set("step"))
+    finally:
+        flavor.close(bot)
+    assert _sets(client)[-1][3] == {"ex": None, "px": 120_000}

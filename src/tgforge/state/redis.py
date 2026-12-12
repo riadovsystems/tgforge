@@ -119,9 +119,12 @@ class RedisStorage(BotLimits):
         self._unset = unset_options(ttl=ttl, max_record_size=max_record_size)  # left to the default
         self._px = _milliseconds(self._ttl)
 
-    def _take_bot_limits(self, *, ttl: float | None, max_record_size: int | None) -> None:
+    def _check_bot_limits(self, *, ttl: float | None, max_record_size: int | None) -> None:
+        super()._check_bot_limits(ttl=ttl, max_record_size=max_record_size)
         if "ttl" in self._unset:
             _milliseconds(ttl)  # a ttl Redis would refuse is refused before anything changes
+
+    def _take_bot_limits(self, *, ttl: float | None, max_record_size: int | None) -> None:
         super()._take_bot_limits(ttl=ttl, max_record_size=max_record_size)
         self._px = _milliseconds(self._ttl)
 
@@ -195,9 +198,12 @@ class AsyncRedisStorage(BotLimits):
         self._unset = unset_options(ttl=ttl, max_record_size=max_record_size)  # left to the default
         self._px = _milliseconds(self._ttl)
 
-    def _take_bot_limits(self, *, ttl: float | None, max_record_size: int | None) -> None:
+    def _check_bot_limits(self, *, ttl: float | None, max_record_size: int | None) -> None:
+        super()._check_bot_limits(ttl=ttl, max_record_size=max_record_size)
         if "ttl" in self._unset:
             _milliseconds(ttl)  # a ttl Redis would refuse is refused before anything changes
+
+    def _take_bot_limits(self, *, ttl: float | None, max_record_size: int | None) -> None:
         super()._take_bot_limits(ttl=ttl, max_record_size=max_record_size)
         self._px = _milliseconds(self._ttl)
 

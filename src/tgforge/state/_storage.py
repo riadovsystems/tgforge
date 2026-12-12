@@ -138,19 +138,23 @@ class BotLimits:
     _from_bot: Mapping[str, float | int | None] = MappingProxyType({})
     """The values a bot filled the unset options with: a second bot must give the same ones."""
 
-    def _take_bot_limits(self, *, ttl: float | None, max_record_size: int | None) -> None:
-        """Fill the options left unset with a bot's ``state_ttl=`` / ``max_state_size=`` (already checked).
-
-        ``ValueError`` when an earlier bot on this storage filled one of them with another value."""
+    def _check_bot_limits(self, *, ttl: float | None, max_record_size: int | None) -> None:
+        """Refuse a bot's ``state_ttl=`` / ``max_state_size=`` (already checked) that this storage cannot take, without
+        changing anything: ``ValueError`` when an earlier bot on it filled an unset option with another value."""
         given: dict[str, float | int | None] = {"ttl": ttl, "max_record_size": max_record_size}
-        filled = {name: value for name, value in given.items() if name in self._unset}
-        for name, value in filled.items():
-            if name in self._from_bot and self._from_bot[name] != value:
+        for name, value in given.items():
+            if name in self._unset and name in self._from_bot and self._from_bot[name] != value:
                 option = _BOT_OPTIONS[name]
                 raise ValueError(
                     f"{type(self).__name__} is shared by bots with different {option}: {self._from_bot[name]!r} and "
                     f"{value!r}; give the bots the same {option}=, or set {name}= on the storage"
                 )
+
+    def _take_bot_limits(self, *, ttl: float | None, max_record_size: int | None) -> None:
+        """Fill the options left unset with a bot's values, once the bot is built (checked again first)."""
+        self._check_bot_limits(ttl=ttl, max_record_size=max_record_size)
+        given: dict[str, float | int | None] = {"ttl": ttl, "max_record_size": max_record_size}
+        filled = {name: value for name, value in given.items() if name in self._unset}
         self._from_bot = {**self._from_bot, **filled}
         if "ttl" in filled:
             self._ttl = ttl
@@ -158,15 +162,28 @@ class BotLimits:
             self._max_record_size = max_record_size
 
 
-def take_bot_limits(storage: object, *, state_ttl: object, max_state_size: object) -> int | None:
-    """Hand a bot's ``state_ttl=`` / ``max_state_size=`` to its ``storage=`` and return the record size limit the bot
+BotLimitValues: TypeAlias = tuple[float | None, int | None]
+"""A bot's ``state_ttl=`` and ``max_state_size=``, checked."""
+
+
+def check_bot_limits(storage: object, *, state_ttl: object, max_state_size: object) -> BotLimitValues:
+    """Validate a bot's ``state_ttl=`` / ``max_state_size=`` and whether its ``storage=`` can take them, changing
+    nothing (DEC-179): called before the rest of the bot is built, so a failure leaves a shared storage as it was."""
+    ttl = check_ttl(state_ttl, "state_ttl")
+    size = check_max_record_size(max_state_size, "max_state_size")
+    if isinstance(storage, BotLimits):
+        storage._check_bot_limits(ttl=ttl, max_record_size=size)  # pyright: ignore[reportPrivateUsage]  # DEC-179
+    return ttl, size
+
+
+def take_bot_limits(storage: object, limits: BotLimitValues) -> int | None:
+    """Hand a bot's checked limits to its ``storage=`` once the bot is built, and return the record size limit the bot
     checks (DEC-179).
 
     The priority is "explicit in the storage > on the bot > the default": a built-in storage takes the bot's values for
     the options it was not given; a storage of your own keeps its own expiry, and its ``max_record_size`` attribute,
     when it has one, wins over ``max_state_size``."""
-    ttl = check_ttl(state_ttl, "state_ttl")
-    size = check_max_record_size(max_state_size, "max_state_size")
+    ttl, size = limits
     if isinstance(storage, BotLimits):
         storage._take_bot_limits(ttl=ttl, max_record_size=size)  # pyright: ignore[reportPrivateUsage]  # DEC-179
     return check_max_record_size(getattr(storage, "max_record_size", size))

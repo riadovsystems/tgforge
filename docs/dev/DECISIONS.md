@@ -7362,10 +7362,11 @@ unchanged, an oversized `bot.state(...)` write raises, a storage of your own get
 mock bots), keyword-only after `storage=`, default `DEFAULT_STATE_TTL` and `DEFAULT_MAX_RECORD_SIZE`, `None` turning
 each off; validated like the storage options, the message naming the bot's option. The priority is "explicit in the
 storage > on the bot > the default", said in the docstrings of both bots and of the four storages. The built-in
-storages share one private base, `BotLimits` in `state/_storage.py`, whose hook `_take_bot_limits(ttl=,
-max_record_size=)` fills only the options in `_unset`; the bot calls it through `take_bot_limits(storage, state_ttl=,
-max_state_size=)` at construction (after the sync / async check, before `AsyncBot` wraps the storage), the default
-`MemoryStorage` the bot makes included, and gets back the limit it checks. The storage remembers what a bot filled
+storages share one private base, `BotLimits` in `state/_storage.py`, whose hook is two methods: `_check_bot_limits`
+(refuses, changing nothing) and `_take_bot_limits` (fills only the options in `_unset`). The bot calls
+`check_bot_limits(storage, state_ttl=, max_state_size=)` before the base constructor and `take_bot_limits(storage,
+limits)` after it succeeded, getting back the limit it checks, so a bot that fails to build (a bad token, conflicting
+options) leaves a shared storage unchanged (review round 1); the default `MemoryStorage` the bot makes takes them too. The storage remembers what a bot filled
 (`_from_bot`): a second bot on it with another value for an unset option is a `ValueError` at its construction, naming
 the option and both values, and nothing changes; the same values are fine, and an option given to the storage is never
 compared. The Redis storages check the bot's ttl against Redis's `PX` range before taking it and recompute `PX`. A
