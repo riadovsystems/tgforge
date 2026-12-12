@@ -1526,7 +1526,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `StateTooLarge` and nothing reaches the storage, `None` writes any size), and a session and a `bot.state(...)`
     write of an oversized record on both bots raising it (the session's error reaching `on_error`, the stored record
     unchanged).
-  - [ ] State limits, 2 — the limits on `Bot` / `AsyncBot`, and the Redis docs (tgforge, the DEC entry of State limits,
+  - [x] State limits, 2 — the limits on `Bot` / `AsyncBot`, and the Redis docs (tgforge, the DEC entry of State limits,
     1, amended with what this item settles): `Bot(..., state_ttl=, max_state_size=)` and the same on `AsyncBot`,
     keyword-only after `storage=` (names: `state_` / `max_` as the bot's other options, e.g. `max_retry_after`; the
     storage keeps the short `ttl=` / `max_record_size=`), defaults `DEFAULT_STATE_TTL` and `DEFAULT_MAX_RECORD_SIZE`,

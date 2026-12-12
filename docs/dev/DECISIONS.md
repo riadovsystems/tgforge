@@ -7358,6 +7358,31 @@ is written, one byte more raises and nothing reaches the storage, `None` writes 
 `tests/test_ctx_state.py` on both bots: an oversized session record reaches `on_error` and the stored record is
 unchanged, an oversized `bot.state(...)` write raises, a storage of your own gets the default limit.
 
+**The bot's options (State limits, 2).** `Bot(..., state_ttl=, max_state_size=)` and the same on `AsyncBot` (and the
+mock bots), keyword-only after `storage=`, default `DEFAULT_STATE_TTL` and `DEFAULT_MAX_RECORD_SIZE`, `None` turning
+each off; validated like the storage options, the message naming the bot's option. The priority is "explicit in the
+storage > on the bot > the default", said in the docstrings of both bots and of the four storages. The built-in
+storages share one private base, `BotLimits` in `state/_storage.py`, whose hook `_take_bot_limits(ttl=,
+max_record_size=)` fills only the options in `_unset`; the bot calls it through `take_bot_limits(storage, state_ttl=,
+max_state_size=)` at construction (after the sync / async check, before `AsyncBot` wraps the storage), the default
+`MemoryStorage` the bot makes included, and gets back the limit it checks. The storage remembers what a bot filled
+(`_from_bot`): a second bot on it with another value for an unset option is a `ValueError` at its construction, naming
+the option and both values, and nothing changes; the same values are fine, and an option given to the storage is never
+compared. The Redis storages check the bot's ttl against Redis's `PX` range before taking it and recompute `PX`. A
+storage of your own has no hook: its expiry is its own (said in the `Storage` docstring, no error), and its record
+limit is its `max_record_size` attribute or else the bot's `max_state_size`. The `StateTooLarge` message names both
+`max_state_size=` and `max_record_size=`. The Redis key stays `prefix` + `<bot id>:<chat id>:<user id>`
+(`tgforge:<bot id>:…` by default; `prefix=` replaces only `tgforge:`, stays on the Redis storages only, and the bot id,
+from the token, never changes, unlike the username). A Redis memory cap is the server's `maxmemory` with
+`maxmemory-policy noeviction` (Redis has no per-prefix limit), and an ACL key pattern must cover the prefix
+(`~tgforge:*`): docs only. Tests: `tests/test_bot_state.py` (the priority table on both bots over memory and sqlite,
+the default `MemoryStorage`, expiry and the size limit from the bot, two bots on one storage, a storage of your own),
+`tests/test_state_redis.py` (a bot's write: the key and `PX` from `state_ttl`).
+Rejected for the bot's options: the bot overriding a storage's explicit value (the storage is the more specific
+place); last bot wins on a shared storage (the first bot's dialogs would silently get the second bot's limits); a
+public setter on the storages (one more public name for what only the bot needs); per-prefix memory limits in tgforge
+(Redis keeps no per-prefix accounting; counting keys client-side would be a second, racy source of truth).
+
 **Rejected.** Expiry by default only in Redis (the default would mean different things per storage); checking the size
 in each storage's `set()` (four copies, and a custom storage would have to do it too); a default of the value itself in
 the signature (the storage could not tell "not given" from "given the default", which State limits, 2 needs);

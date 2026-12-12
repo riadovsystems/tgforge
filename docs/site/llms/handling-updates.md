@@ -304,17 +304,29 @@ the process, lost on restart. `SqliteStorage` keeps it in an SQLite database fil
 restarted bot continues the dialogs; the file may hold your own tables too. Both work with both bots (`AsyncBot` runs
 SQLite in a worker thread). The bots never close a storage: whoever made it does (`close()`, or a `with` block).
 
+Expiry is on by default: every built-in storage forgets a key's state and data 30 days after its last write
+(`DEFAULT_STATE_TTL`), so abandoned dialogs do not pile up. `ttl=` (seconds) sets another time, `ttl=None` turns expiry
+off: state is dialog state, so keep what must live forever in your own database, or pass `ttl=None`. A state record is
+at most 1 MiB once encoded (`DEFAULT_MAX_RECORD_SIZE`, `max_record_size=` on the storage, `None` for no limit); a
+larger one raises `StateTooLarge` (from `tgforge.state`) before anything is written, so the stored record stays as it
+was.
+
+The bot has the same two limits, `state_ttl=` and `max_state_size=` of `Bot(...)` / `AsyncBot(...)`, with the same
+defaults and `None` to turn each off. A value given to the storage wins over the bot's, the bot's over the default: the
+bot hands its values to a built-in storage for the options the storage was not given (the `MemoryStorage` it makes by
+default too). Bots sharing one storage must then give the same values, or the second one raises `ValueError` when it is
+created. A storage of your own keeps its own expiry; `max_state_size=` still applies to it.
+
 ```python
 from tgforge.state import SqliteStorage
 
-storage = SqliteStorage("bot_state.sqlite3", ttl=30 * 24 * 3600)  # forget dialogs untouched for 30 days
-shop_bot = Bot(TOKEN, storage=storage)
+storage = SqliteStorage("bot_state.sqlite3", ttl=7 * 24 * 3600)  # forget dialogs untouched for 7 days
+shop_bot = Bot(TOKEN, storage=storage, max_state_size=64 * 1024)  # the storage's ttl=, the bot's size limit
 ```
 
-Expiry is off by default: `ttl=` (seconds, on every built-in storage) makes a key's state and data expire that long after its
-last write. Redis needs the extra, `pip install "tgforge[redis]"`, and lives in its own module: `RedisStorage` takes a
+Redis needs the extra, `pip install "tgforge[redis]"`, and lives in its own module: `RedisStorage` takes a
 `redis.Redis` client (both bots; `AsyncBot` runs it in a worker thread), `AsyncRedisStorage` a `redis.asyncio.Redis`
-client (`AsyncBot` only). Their keys start with `prefix=` (`"tgforge:"` by default), and Redis itself expires them.
+client (`AsyncBot` only). Redis itself expires the keys (`SET … PX`).
 
 ```python
 import redis
@@ -327,8 +339,14 @@ async_redis_bot = AsyncBot(TOKEN, storage=AsyncRedisStorage(redis.asyncio.Redis(
 ```
 
 Several bots may share one storage (one SQLite file, one Redis database): every key starts with the bot's id, the part
-of the token before `:`, so their dialogs never mix (`tgforge:<bot id>:<chat id>:<user id>` in Redis). A token without
-an integer id there is a `ValueError` when the bot is created.
+of the token before `:`, so their dialogs never mix. A token without an integer id there is a `ValueError` when the bot
+is created. In Redis the key is `tgforge:<bot id>:<chat id>:<user id>`: the bot id comes from the token and never
+changes, unlike the bot's username; `prefix=` replaces only `tgforge:`, the bot id stays.
+
+Redis has no memory limit per key prefix: cap the memory of the whole server with `maxmemory`, and set
+`maxmemory-policy noeviction`, so a full server refuses writes (a write raises) instead of silently dropping dialogs.
+When the project's Redis user is restricted by an ACL key pattern, the pattern must cover the prefix, e.g.
+`~tgforge:*` (or set `prefix=` to fit the pattern).
 
 A storage of your own is three methods over bytes, `get(key)`, `set(key, value)` and `delete(key)` (`async def` for
 `AsyncBot`): tgforge owns the record format and the key (`tgforge.state.Storage` / `AsyncStorage`).

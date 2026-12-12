@@ -410,6 +410,47 @@ def test_two_async_bots_on_one_async_redis_never_see_each_others_state() -> None
     assert states == {f"shop:{BOT_ID}:{TARAS}:{TARAS}": "done", f"shop:{OTHER_BOT_ID}:{TARAS}:{TARAS}": "ask_name"}
 
 
+@pytest.mark.parametrize(
+    ("storage_options", "bot_options", "px"),
+    [
+        ({}, {}, 2_592_000_000),  # the default: 30 days
+        ({}, {"state_ttl": 3600}, 3_600_000),  # the bot's state_ttl
+        ({}, {"state_ttl": None}, None),  # a plain SET
+        ({"ttl": 60}, {"state_ttl": 3600}, 60_000),  # the storage's own ttl wins
+        ({"prefix": "shop:"}, {"state_ttl": 3600}, 3_600_000),
+    ],
+)
+def test_a_bot_s_write_carries_its_bot_id_and_its_state_ttl(
+    flavor: Flavor, storage_options: dict[str, Any], bot_options: dict[str, Any], px: int | None
+) -> None:
+    client = FakeRedis()
+    bot = flavor.make(storage=RedisStorage(client, **storage_options), **bot_options)
+    try:
+        _run(bot.state(user_id=TARAS).set("step"))
+    finally:
+        flavor.close(bot)
+    prefix = storage_options.get("prefix", "tgforge:")
+    assert [call[1] for call in _sets(client)] == [f"{prefix}{BOT_ID}:{TARAS}:{TARAS}"]
+    assert _sets(client)[0][3] == {"ex": None, "px": px}
+
+
+def test_an_async_bot_s_write_to_the_async_storage_carries_its_state_ttl() -> None:
+    client = AsyncFakeRedis()
+    bot = AsyncBot(TOKEN, storage=AsyncRedisStorage(client), state_ttl=3600)
+    asyncio.run(bot.state(user_id=TARAS).set("step"))
+    asyncio.run(bot.close_client())
+    assert _sets(client) == [("set", f"tgforge:{KEY}", _sets(client)[0][2], {"ex": None, "px": 3_600_000})]
+
+
+def test_a_bot_s_state_ttl_redis_cannot_take_is_refused_and_nothing_changes() -> None:
+    storage = RedisStorage(FakeRedis())
+    with pytest.raises(ValueError, match="ttl is too large for Redis"):
+        Bot(TOKEN, storage=storage, state_ttl=1e300)
+    assert storage.ttl == 2_592_000.0
+    storage.set(KEY, b"x")
+    assert _sets(storage._client)[-1][3] == {"ex": None, "px": 2_592_000_000}
+
+
 def _run(value: Any) -> Any:
     return asyncio.run(value) if asyncio.iscoroutine(value) else value
 

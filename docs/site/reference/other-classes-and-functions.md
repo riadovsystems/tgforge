@@ -23,6 +23,8 @@ AsyncBot(
     auto_answer_callbacks: bool = True,
     collect_albums: bool = True,
     storage: AsyncStorage | Storage | None = None,
+    state_ttl: float | None = 2592000,
+    max_state_size: int | None = 1048576,
     parse_mode: str | None = None,
     link_preview: bool | None = None,
     link_preview_options: LinkPreviewOptions | None = None,
@@ -37,7 +39,7 @@ The same names, parameters, answers and errors as [`Bot`](#Bot), awaited (`await
 
 A request that never left the bot is retried exactly as on [`Bot`](#Bot): only after `httpx.ConnectError`, `httpx.ConnectTimeout` or `httpx.PoolTimeout`, up to `connect_retries` times (`0` switches retries off), pausing `connect_backoff` seconds and twice as long before each next retry (at most 30 seconds, with `asyncio.sleep`). Read and write timeouts, a connection lost during the request, protocol errors and [`BadResponse`](errors.md#BadResponse) are never retried. A [`TooManyRequests`](errors.md#TooManyRequests) answer is sent again after exactly its `retry_after`, as on [`Bot`](#Bot) (`flood_retries=`, `max_retry_after=`; not `getUpdates`, never a [`ServerError`](errors.md#ServerError)), pausing with `asyncio.sleep`. `rate_limit=True` paces message sends exactly as on [`Bot`](#Bot), the waiting task sleeping with `asyncio.sleep` (other tasks run meanwhile). `safe_edits=` and `edit_text(..., fallback="send")` work as on [`Bot`](#Bot), and so does `auto_answer_callbacks=`, the answer awaited after the handler. `collect_albums=` collects albums as on [`Bot`](#Bot), the timer a task in the event loop.
 
-`storage=` takes an [`AsyncStorage`](#AsyncStorage), called in the event loop, or a sync [`Storage`](#Storage), called in a worker thread (`asyncio.to_thread`) unless it declares itself non-blocking (`nonblocking = True`, as the default [`MemoryStorage`](#MemoryStorage) does), then called directly.
+`storage=` takes an [`AsyncStorage`](#AsyncStorage), called in the event loop, or a sync [`Storage`](#Storage), called in a worker thread (`asyncio.to_thread`) unless it declares itself non-blocking (`nonblocking = True`, as the default [`MemoryStorage`](#MemoryStorage) does), then called directly. `state_ttl=` and `max_state_size=` work as on [`Bot`](#Bot), with the same priority "explicit in the storage > on the bot > the default".
 
 `parse_mode=`, `link_preview=` / `link_preview_options=`, `protect_content=` and `disable_notification=` are defaults for every call, exactly as on [`Bot`](#Bot).
 
@@ -48,7 +50,7 @@ async with AsyncBot(token) as bot:
     me = await bot.get_me()
 ```
 
-Args: token: The token from @BotFather. base_url: The Bot API server: a local Bot API server if you run one. client: Your own `httpx.AsyncClient` (proxies, limits, timeouts); you close it. transport: An `httpx.AsyncBaseTransport` for the bot's own client (`httpx.MockTransport` in tests). connect_retries: How many times a request that never left the bot is sent again (`0`: off). connect_backoff: Seconds before the first such retry, doubled before each next one (at most 30). flood_retries: How many times a call refused with [`TooManyRequests`](errors.md#TooManyRequests) is sent again (`0`: off). max_retry_after: A `retry_after` above this many seconds is raised at once instead of waited out. rate_limit: Pace message sends under Telegram's limits: 1/s per chat, 20/min per group, 30/s in all. safe_edits: The `edit_*` shortcuts treat [`MessageNotModified`](errors.md#MessageNotModified) (nothing changed) as success. auto_answer_callbacks: Answer a callback query that a matched handler left unanswered. collect_albums: Dispatch an album once, its parts in `context.album`. storage: Where `bot.state(...)` keeps dialog state: an [`AsyncStorage`](#AsyncStorage) or a sync [`Storage`](#Storage). parse_mode: Default `parse_mode` of every call (`"HTML"`, `"MarkdownV2"`). link_preview: `False` turns link previews off in every call. link_preview_options: Default `link_preview_options` of every call (not together with `link_preview`). protect_content: Default `protect_content` of every call. disable_notification: Default `disable_notification` of every call.
+Args: token: The token from @BotFather. base_url: The Bot API server: a local Bot API server if you run one. client: Your own `httpx.AsyncClient` (proxies, limits, timeouts); you close it. transport: An `httpx.AsyncBaseTransport` for the bot's own client (`httpx.MockTransport` in tests). connect_retries: How many times a request that never left the bot is sent again (`0`: off). connect_backoff: Seconds before the first such retry, doubled before each next one (at most 30). flood_retries: How many times a call refused with [`TooManyRequests`](errors.md#TooManyRequests) is sent again (`0`: off). max_retry_after: A `retry_after` above this many seconds is raised at once instead of waited out. rate_limit: Pace message sends under Telegram's limits: 1/s per chat, 20/min per group, 30/s in all. safe_edits: The `edit_*` shortcuts treat [`MessageNotModified`](errors.md#MessageNotModified) (nothing changed) as success. auto_answer_callbacks: Answer a callback query that a matched handler left unanswered. collect_albums: Dispatch an album once, its parts in `context.album`. storage: Where `bot.state(...)` keeps dialog state: an [`AsyncStorage`](#AsyncStorage) or a sync [`Storage`](#Storage). state_ttl: Seconds after its last write a state expires, unless the storage has `ttl=` (`None`: never). max_state_size: The largest encoded state record in bytes, unless the storage sets one (`None`: no limit). parse_mode: Default `parse_mode` of every call (`"HTML"`, `"MarkdownV2"`). link_preview: `False` turns link previews off in every call. link_preview_options: Default `link_preview_options` of every call (not together with `link_preview`). protect_content: Default `protect_content` of every call. disable_notification: Default `disable_notification` of every call.
 
 ### `Bot` { #Bot }
 
@@ -71,6 +73,8 @@ Bot(
     auto_answer_callbacks: bool = True,
     collect_albums: bool = True,
     storage: Storage | None = None,
+    state_ttl: float | None = 2592000,
+    max_state_size: int | None = 1048576,
     parse_mode: str | None = None,
     link_preview: bool | None = None,
     link_preview_options: LinkPreviewOptions | None = None,
@@ -107,7 +111,7 @@ def photos(message, context):
     bot.reply_to(message, f"{len(context.album)} photos")
 ```
 
-`storage=` keeps the state of [`state`](other-bot-members-and-decorators.md#state) (a new [`MemoryStorage`](#MemoryStorage) by default); it takes a sync [`Storage`](#Storage) only, an [`AsyncStorage`](#AsyncStorage) is for [`AsyncBot`](#AsyncBot).
+`storage=` keeps the state of [`state`](other-bot-members-and-decorators.md#state) (a new [`MemoryStorage`](#MemoryStorage) by default); it takes a sync [`Storage`](#Storage) only, an [`AsyncStorage`](#AsyncStorage) is for [`AsyncBot`](#AsyncBot). `state_ttl=` (seconds; 30 days by default, `None` for no expiry) and `max_state_size=` (bytes; 1 MiB by default, `None` for no limit) are the limits of the state: a built-in storage takes them for the options it was not given, so the priority is "explicit in the storage > on the bot > the default", and bots sharing a storage must give the same values for its unset options (else a `ValueError` here). A storage of your own keeps its own expiry; `max_state_size` still applies to it, unless it has a `max_record_size` attribute. A larger record raises [`StateTooLarge`](#StateTooLarge) before anything is written.
 
 Defaults for every call: `parse_mode=` (`"HTML"`, `"MarkdownV2"`), `link_preview=False` (no link previews; or `link_preview_options=` a [`LinkPreviewOptions`](types.md#LinkPreviewOptions), not both), `protect_content=` and `disable_notification=`. Each fills its parameter wherever a call leaves it out: every method that takes it, shortcuts and [`call`](other-bot-members-and-decorators.md#call) included, and the structs inside a call that have the field (the captions of a media group, inline query results, [`InputTextMessageContent`](types.md#InputTextMessageContent)). A value passed to the call wins; `parse_mode=""` sends one message as plain text, and `entities=` / `caption_entities=` given in a call or a struct keep the default `parse_mode` out of it:
 
@@ -123,7 +127,7 @@ with Bot(token) as bot:
     me = bot.get_me()
 ```
 
-Args: token: The token from @BotFather. base_url: The Bot API server: a local Bot API server if you run one. client: Your own `httpx.Client` (proxies, limits, timeouts); you close it. transport: An `httpx.BaseTransport` for the bot's own client (`httpx.MockTransport` in tests). connect_retries: How many times a request that never left the bot is sent again (`0`: off). connect_backoff: Seconds before the first such retry, doubled before each next one (at most 30). flood_retries: How many times a call refused with [`TooManyRequests`](errors.md#TooManyRequests) is sent again (`0`: off). max_retry_after: A `retry_after` above this many seconds is raised at once instead of waited out. rate_limit: Pace message sends under Telegram's limits: 1/s per chat, 20/min per group, 30/s in all. safe_edits: The `edit_*` shortcuts treat [`MessageNotModified`](errors.md#MessageNotModified) (nothing changed) as success. auto_answer_callbacks: Answer a callback query that a matched handler left unanswered. collect_albums: Dispatch an album once, its parts in `context.album`. storage: Where `bot.state(...)` keeps dialog state (a new [`MemoryStorage`](#MemoryStorage) by default). parse_mode: Default `parse_mode` of every call (`"HTML"`, `"MarkdownV2"`). link_preview: `False` turns link previews off in every call. link_preview_options: Default `link_preview_options` of every call (not together with `link_preview`). protect_content: Default `protect_content` of every call. disable_notification: Default `disable_notification` of every call.
+Args: token: The token from @BotFather. base_url: The Bot API server: a local Bot API server if you run one. client: Your own `httpx.Client` (proxies, limits, timeouts); you close it. transport: An `httpx.BaseTransport` for the bot's own client (`httpx.MockTransport` in tests). connect_retries: How many times a request that never left the bot is sent again (`0`: off). connect_backoff: Seconds before the first such retry, doubled before each next one (at most 30). flood_retries: How many times a call refused with [`TooManyRequests`](errors.md#TooManyRequests) is sent again (`0`: off). max_retry_after: A `retry_after` above this many seconds is raised at once instead of waited out. rate_limit: Pace message sends under Telegram's limits: 1/s per chat, 20/min per group, 30/s in all. safe_edits: The `edit_*` shortcuts treat [`MessageNotModified`](errors.md#MessageNotModified) (nothing changed) as success. auto_answer_callbacks: Answer a callback query that a matched handler left unanswered. collect_albums: Dispatch an album once, its parts in `context.album`. storage: Where `bot.state(...)` keeps dialog state (a new [`MemoryStorage`](#MemoryStorage) by default). state_ttl: Seconds after its last write a state expires, unless the storage has `ttl=` (`None`: never). max_state_size: The largest encoded state record in bytes, unless the storage sets one (`None`: no limit). parse_mode: Default `parse_mode` of every call (`"HTML"`, `"MarkdownV2"`). link_preview: `False` turns link previews off in every call. link_preview_options: Default `link_preview_options` of every call (not together with `link_preview`). protect_content: Default `protect_content` of every call. disable_notification: Default `disable_notification` of every call.
 
 ### `Context` { #Context }
 
@@ -196,7 +200,7 @@ Storage(*args, **kwargs)
 
 A sync storage: three methods over opaque `bytes` records, usable by [`Bot`](#Bot) and [`AsyncBot`](#AsyncBot).
 
-tgforge owns what is inside a record and builds the key (a bare string, no prefix); a storage only keeps the bytes it was given and returns them unchanged. `get` returns `None` for a missing (or expired) key, `delete` of a missing key does nothing. Expiry, when a storage supports it, is a constructor option (`ttl=`), never a `set()` argument. The size of a record is checked by tgforge before `set()` is called: with a `max_record_size` attribute (bytes, or `None` for no limit) a storage sets its own limit, without one it gets `DEFAULT_MAX_RECORD_SIZE`.
+tgforge owns what is inside a record and builds the key (a bare string, no prefix); a storage only keeps the bytes it was given and returns them unchanged. `get` returns `None` for a missing (or expired) key, `delete` of a missing key does nothing. Expiry, when a storage supports it, is a constructor option (`ttl=`), never a `set()` argument; the bot's `state_ttl=` does not reach a storage of your own. The size of a record is checked by tgforge before `set()` is called: with a `max_record_size` attribute (bytes, or `None` for no limit) a storage sets its own limit, without one it gets the bot's `max_state_size=` (`DEFAULT_MAX_RECORD_SIZE` by default).
 
 [`AsyncBot`](#AsyncBot) runs a sync storage's calls in a worker thread (`asyncio.to_thread`) unless the class declares itself non-blocking with a class attribute `nonblocking = True` (as [`MemoryStorage`](#MemoryStorage) does): then it calls it directly in the event loop's thread, so its methods must never wait on I/O. Without the attribute a sync storage counts as blocking.
 
@@ -219,6 +223,8 @@ A sync, non-blocking [`Storage`](#Storage) keeping records in memory; the defaul
 Safe across threads (one `threading.Lock`, held only for a dict operation) and called directly by [`AsyncBot`](#AsyncBot) (`nonblocking = True`). `ttl=` (seconds) makes a key expire that long after its last write: 30 days (`DEFAULT_STATE_TTL`) when not given, `ttl=None` keeps keys until they are deleted (state that must live forever). Expiry is checked on read, and expired keys nobody reads are swept from time to time on write, so abandoned dialogs do not pile up. `clock=` is the time source the expiry is measured with (`time.monotonic` by default; tests pass a fake one).
 
 `max_record_size=` (bytes) is the largest encoded state record tgforge writes into it: 1 MiB (`DEFAULT_MAX_RECORD_SIZE`) when not given, `None` for no limit; a larger record raises [`StateTooLarge`](#StateTooLarge) before anything is written.
+
+An option not given here is taken from the bot the storage is given to (`state_ttl=` / `max_state_size=` of [`Bot`](#Bot) / [`AsyncBot`](#AsyncBot)): a value given here wins over the bot's, the bot's over the default; bots sharing the storage must then give the same values (else a `ValueError` when the second one is created).
 
 ### `SqliteStorage` { #SqliteStorage }
 
@@ -244,6 +250,8 @@ Works with both bots: [`Bot`](#Bot) calls it in its worker threads, [`AsyncBot`]
 `ttl=` (seconds) makes a key expire that long after its last write: 30 days (`DEFAULT_STATE_TTL`) when not given, `ttl=None` keeps keys until they are deleted (state that must live forever). The expiry time is stored with the row: an expired row reads as missing, and expired rows are removed on every write. `clock=` is the time source (`time.time` by default: wall-clock time, which, unlike `time.monotonic`, still means something to the next process; tests pass a fake one).
 
 `max_record_size=` (bytes) is the largest encoded state record tgforge writes into it: 1 MiB (`DEFAULT_MAX_RECORD_SIZE`) when not given, `None` for no limit; a larger record raises [`StateTooLarge`](#StateTooLarge) before anything is written.
+
+An option not given here is taken from the bot the storage is given to (`state_ttl=` / `max_state_size=` of [`Bot`](#Bot) / [`AsyncBot`](#AsyncBot)): a value given here wins over the bot's, the bot's over the default; bots sharing the storage must then give the same values (else a `ValueError` when the second one is created).
 
 The storage is not closed by the bots: call `close` (or use it as a context manager) when the bot is done.
 
@@ -313,6 +321,8 @@ AsyncMockBot(
     auto_answer_callbacks: bool = True,
     collect_albums: bool = True,
     storage: AsyncStorage | Storage | None = None,
+    state_ttl: float | None = 2592000,
+    max_state_size: int | None = 1048576,
     parse_mode: str | None = None,
     link_preview: bool | None = None,
     link_preview_options: LinkPreviewOptions | None = None,
@@ -364,6 +374,8 @@ MockBot(
     auto_answer_callbacks: bool = True,
     collect_albums: bool = True,
     storage: Storage | None = None,
+    state_ttl: float | None = 2592000,
+    max_state_size: int | None = 1048576,
     parse_mode: str | None = None,
     link_preview: bool | None = None,
     link_preview_options: LinkPreviewOptions | None = None,

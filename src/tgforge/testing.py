@@ -57,7 +57,7 @@ from tgforge.bot import (
     AsyncBot,
     Bot,
 )
-from tgforge.state._storage import AsyncStorage, Storage
+from tgforge.state._storage import DEFAULT_MAX_RECORD_SIZE, DEFAULT_STATE_TTL, AsyncStorage, Storage
 from tgforge.transport import UndecodableResult
 
 __all__ = ["AsyncMockBot", "Call", "MockBot"]
@@ -612,6 +612,8 @@ class MockBot(_MockCore, Bot):
         auto_answer_callbacks: bool = True,
         collect_albums: bool = True,
         storage: Storage | None = None,
+        state_ttl: float | None = DEFAULT_STATE_TTL,
+        max_state_size: int | None = DEFAULT_MAX_RECORD_SIZE,
         parse_mode: str | None = None,
         link_preview: bool | None = None,
         link_preview_options: LinkPreviewOptions | None = None,
@@ -632,6 +634,8 @@ class MockBot(_MockCore, Bot):
             auto_answer_callbacks=auto_answer_callbacks,
             collect_albums=collect_albums,
             storage=storage,
+            state_ttl=state_ttl,
+            max_state_size=max_state_size,
             parse_mode=parse_mode,
             link_preview=link_preview,
             link_preview_options=link_preview_options,
@@ -764,6 +768,8 @@ class AsyncMockBot(_MockCore, AsyncBot):
         auto_answer_callbacks: bool = True,
         collect_albums: bool = True,
         storage: AsyncStorage | Storage | None = None,
+        state_ttl: float | None = DEFAULT_STATE_TTL,
+        max_state_size: int | None = DEFAULT_MAX_RECORD_SIZE,
         parse_mode: str | None = None,
         link_preview: bool | None = None,
         link_preview_options: LinkPreviewOptions | None = None,
@@ -784,6 +790,8 @@ class AsyncMockBot(_MockCore, AsyncBot):
             auto_answer_callbacks=auto_answer_callbacks,
             collect_albums=collect_albums,
             storage=storage,
+            state_ttl=state_ttl,
+            max_state_size=max_state_size,
             parse_mode=parse_mode,
             link_preview=link_preview,
             link_preview_options=link_preview_options,

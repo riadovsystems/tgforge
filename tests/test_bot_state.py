@@ -8,6 +8,7 @@ through the ``flavor`` fixture; :func:`run` hides the ``await`` of the async han
 from __future__ import annotations
 
 import asyncio
+import inspect
 import threading
 from collections.abc import Iterator
 from enum import StrEnum
@@ -22,7 +23,15 @@ from tgforge._generated.handlers import CHAT_PATHS, SENDER_CHAT_PATHS, USER_PATH
 from tgforge._generated.types import Update, dec_hook
 from tgforge._generated.updates import UPDATE_KIND_TYPES, update_kind_payload
 from tgforge.bot import AsyncBot, Bot
-from tgforge.state import AsyncStateHandle, MemoryStorage, StateHandle
+from tgforge.state import (
+    DEFAULT_MAX_RECORD_SIZE,
+    DEFAULT_STATE_TTL,
+    AsyncStateHandle,
+    MemoryStorage,
+    SqliteStorage,
+    StateHandle,
+    StateTooLarge,
+)
 
 UPDATES = Path(__file__).resolve().parent / "fixtures" / "updates"
 
@@ -439,3 +448,206 @@ def test_a_storage_shared_by_two_bots_shares_the_state(storage: MemoryStorage) -
             return await bot.state(user_id=TARAS).get()
 
     assert asyncio.run(read()) == "shared"
+
+
+# --- state_ttl= / max_state_size= (DEC-179) --------------------------------------------------------------------------
+
+
+def _memory(**options: Any) -> MemoryStorage:
+    return MemoryStorage(**options)
+
+
+def _sqlite(**options: Any) -> SqliteStorage:
+    return SqliteStorage(":memory:", **options)
+
+
+DAYS_30 = float(DEFAULT_STATE_TTL)
+
+
+@pytest.mark.parametrize("make_storage", [_memory, _sqlite], ids=["memory", "sqlite"])
+@pytest.mark.parametrize(
+    ("storage_options", "bot_options", "ttl", "size"),
+    [
+        ({}, {}, DAYS_30, DEFAULT_MAX_RECORD_SIZE),  # neither: the defaults
+        ({}, {"state_ttl": 60, "max_state_size": 100}, 60.0, 100),  # the bot over the defaults
+        ({"ttl": 30, "max_record_size": 50}, {"state_ttl": 60, "max_state_size": 100}, 30.0, 50),  # storage wins
+        ({"ttl": 30}, {"state_ttl": 60, "max_state_size": 100}, 30.0, 100),  # per option
+        ({"max_record_size": 50}, {"state_ttl": 60}, 60.0, 50),
+        ({}, {"state_ttl": None, "max_state_size": None}, None, None),  # None on the bot turns off
+        ({"ttl": None, "max_record_size": None}, {"state_ttl": 60, "max_state_size": 100}, None, None),
+        ({"ttl": 30, "max_record_size": 50}, {"state_ttl": None, "max_state_size": None}, 30.0, 50),
+        ({"ttl": DAYS_30}, {"state_ttl": 60}, DAYS_30, DEFAULT_MAX_RECORD_SIZE),  # explicit, though the default
+    ],
+)
+def test_the_storage_wins_over_the_bot_and_the_bot_over_the_default(
+    flavor: Flavor,
+    make_storage: Any,
+    storage_options: dict[str, Any],
+    bot_options: dict[str, Any],
+    ttl: float | None,
+    size: int | None,
+) -> None:
+    storage = make_storage(**storage_options)
+    bot = flavor.make(storage=storage, **bot_options)
+    try:
+        assert (storage.ttl, storage.max_record_size) == (ttl, size)
+        assert bot._max_record_size == size
+    finally:
+        flavor.close(bot)
+        if isinstance(storage, SqliteStorage):
+            storage.close()
+
+
+def _own_storage(bot: Bot | AsyncBot) -> Any:
+    """The storage the bot made (``AsyncBot`` calls its ``MemoryStorage`` through a ``DirectStorage``)."""
+    storage: Any = bot._storage
+    return getattr(storage, "storage", storage)
+
+
+@pytest.mark.parametrize(
+    ("bot_options", "ttl", "size"),
+    [
+        ({}, DAYS_30, DEFAULT_MAX_RECORD_SIZE),
+        ({"state_ttl": 60, "max_state_size": 100}, 60.0, 100),
+        ({"state_ttl": None, "max_state_size": None}, None, None),
+    ],
+)
+def test_the_bot_s_default_memory_storage_takes_the_bot_s_values(
+    flavor: Flavor, bot_options: dict[str, Any], ttl: float | None, size: int | None
+) -> None:
+    bot = flavor.make(**bot_options)
+    try:
+        storage = _own_storage(bot)
+        assert isinstance(storage, MemoryStorage)
+        assert (storage.ttl, storage.max_record_size) == (ttl, size)
+    finally:
+        flavor.close(bot)
+
+
+def test_a_key_expires_after_the_bot_s_state_ttl(flavor: Flavor) -> None:
+    now = [0.0]
+    storage = MemoryStorage(clock=lambda: now[0])
+    bot = flavor.make(storage=storage, state_ttl=60)
+    try:
+        run(bot.state(user_id=TARAS).set("step"))
+        now[0] = 59.0
+        assert run(bot.state(user_id=TARAS).get()) == "step"
+        now[0] = 60.0
+        assert run(bot.state(user_id=TARAS).get()) is None
+    finally:
+        flavor.close(bot)
+
+
+def test_a_record_over_the_bot_s_max_state_size_raises(flavor: Flavor) -> None:
+    storage = MemoryStorage()
+    bot = flavor.make(storage=storage, max_state_size=100)
+    try:
+        with pytest.raises(StateTooLarge, match="limit of 100 bytes.*max_state_size="):
+            run(bot.state(user_id=TARAS).update_data(text="x" * 200))
+        assert storage.get(f"{BOT_ID}:{TARAS}:{TARAS}") is None
+    finally:
+        flavor.close(bot)
+
+
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [
+        ({}, {}),
+        ({"state_ttl": 60, "max_state_size": 100}, {"state_ttl": 60.0, "max_state_size": 100}),
+        ({"state_ttl": None}, {"state_ttl": None}),
+    ],
+)
+def test_two_bots_with_the_same_values_share_a_storage(
+    flavor: Flavor, first: dict[str, Any], second: dict[str, Any]
+) -> None:
+    storage = MemoryStorage()
+    bots = [flavor.make(storage=storage, **first), flavor.bot_class(OTHER_TOKEN, storage=storage, **second)]
+    for bot in bots:
+        flavor.close(bot)
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "match"),
+    [
+        ({}, {"state_ttl": 60}, r"different state_ttl: 2592000\.0 and 60\.0; .*or set ttl= on the storage"),
+        ({"state_ttl": None}, {}, r"different state_ttl: None and 2592000\.0"),
+        ({"max_state_size": 100}, {"max_state_size": 200}, r"different max_state_size: 100 and 200;"),
+        ({}, {"max_state_size": None}, r"different max_state_size: 1048576 and None; .*set max_record_size="),
+    ],
+)
+def test_two_bots_with_different_values_for_an_unset_option_are_refused(
+    flavor: Flavor, first: dict[str, Any], second: dict[str, Any], match: str
+) -> None:
+    storage = MemoryStorage()
+    bot = flavor.make(storage=storage, **first)
+    try:
+        with pytest.raises(ValueError, match=f"^MemoryStorage is shared by bots with {match}"):
+            flavor.bot_class(OTHER_TOKEN, storage=storage, **second)
+        expected = (first.get("state_ttl", DAYS_30), first.get("max_state_size", DEFAULT_MAX_RECORD_SIZE))
+        assert (storage.ttl, storage.max_record_size) == expected  # the first bot's values stay
+    finally:
+        flavor.close(bot)
+
+
+def test_different_bot_values_are_fine_for_options_the_storage_was_given(flavor: Flavor) -> None:
+    storage = MemoryStorage(ttl=30, max_record_size=50)
+    bots = [
+        flavor.make(storage=storage, state_ttl=60, max_state_size=100),
+        flavor.bot_class(OTHER_TOKEN, storage=storage, state_ttl=None, max_state_size=None),
+    ]
+    assert (storage.ttl, storage.max_record_size) == (30.0, 50)
+    for bot in bots:
+        flavor.close(bot)
+
+
+def test_a_storage_of_your_own_gets_max_state_size_and_keeps_its_expiry(flavor: Flavor) -> None:
+    storage = RecordingStorage()
+    bot = flavor.make(storage=storage, state_ttl=60, max_state_size=100)
+    try:
+        assert bot._max_record_size == 100
+        assert not hasattr(storage, "ttl")  # nothing handed to it
+        with pytest.raises(StateTooLarge):
+            run(bot.state(user_id=TARAS).update_data(text="x" * 200))
+        assert storage.records.get(f"{BOT_ID}:{TARAS}:{TARAS}") is None
+    finally:
+        flavor.close(bot)
+
+
+class LimitedStorage(RecordingStorage):
+    max_record_size = 50
+
+
+def test_a_storage_of_your_own_with_its_own_limit_wins_over_the_bot(flavor: Flavor) -> None:
+    bot = flavor.make(storage=LimitedStorage(), max_state_size=100)
+    try:
+        assert bot._max_record_size == 50
+    finally:
+        flavor.close(bot)
+
+
+@pytest.mark.parametrize(
+    ("option", "value", "error", "match"),
+    [
+        ("state_ttl", 0, ValueError, "state_ttl must be a positive"),
+        ("state_ttl", float("inf"), ValueError, "state_ttl must be a positive"),
+        ("state_ttl", "60", TypeError, "state_ttl must be a number of seconds or None, not str"),
+        ("state_ttl", True, TypeError, "state_ttl must be a number"),
+        ("max_state_size", 0, ValueError, "max_state_size must be a positive"),
+        ("max_state_size", 1.5, TypeError, "max_state_size must be a number of bytes"),
+    ],
+)
+def test_wrong_bot_limits_are_rejected_and_the_storage_unchanged(
+    flavor: Flavor, option: str, value: Any, error: type[Exception], match: str
+) -> None:
+    storage = MemoryStorage()
+    with pytest.raises(error, match=match):
+        flavor.make(storage=storage, **{option: value})
+    assert (storage.ttl, storage.max_record_size) == (DAYS_30, DEFAULT_MAX_RECORD_SIZE)
+
+
+def test_the_options_are_keyword_only_after_storage_with_the_defaults(flavor: Flavor) -> None:
+    names = list(inspect.signature(flavor.bot_class).parameters)
+    assert names[names.index("storage") + 1 : names.index("storage") + 3] == ["state_ttl", "max_state_size"]
+    for name, default in (("state_ttl", DEFAULT_STATE_TTL), ("max_state_size", DEFAULT_MAX_RECORD_SIZE)):
+        parameter = inspect.signature(flavor.bot_class).parameters[name]
+        assert (parameter.kind, parameter.default) == (inspect.Parameter.KEYWORD_ONLY, default)

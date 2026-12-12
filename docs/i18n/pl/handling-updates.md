@@ -1,4 +1,4 @@
-<!-- source: handling-updates.md sha256:69a875a36496c362f72d09e8ac4114c60e1419e6cfc9154ea6d14c11148f6271 -->
+<!-- source: handling-updates.md sha256:355209f3a189eab47219b3045345270a960eddea0581a2b029cbbf5a4e2d6c28 -->
 
 # Obsługa aktualizacji { #handling-updates }
 
@@ -232,18 +232,30 @@ bez serwera), więc zrestartowany bot kontynuuje dialogi; plik może zawierać t
 z oboma botami (`AsyncBot` uruchamia SQLite w wątku roboczym). Boty nigdy nie zamykają magazynu: robi to ten, kto go
 utworzył (`close()` albo blok `with`).
 
+Wygasanie jest domyślnie włączone: każdy wbudowany magazyn zapomina stan i dane klucza 30 dni po ostatnim zapisie
+(`DEFAULT_STATE_TTL`), więc porzucone dialogi się nie gromadzą. `ttl=` (w sekundach) ustawia inny czas, `ttl=None`
+wyłącza wygasanie: stan to stan dialogu, więc to, co ma żyć zawsze, trzymaj we własnej bazie danych albo przekaż
+`ttl=None`. Zakodowany rekord stanu ma najwyżej 1 MiB (`DEFAULT_MAX_RECORD_SIZE`, `max_record_size=` w magazynie,
+`None` bez limitu); większy powoduje `StateTooLarge` (z `tgforge.state`), zanim cokolwiek zostanie zapisane, więc
+zapisany rekord zostaje bez zmian.
+
+Bot ma te same dwa limity, `state_ttl=` i `max_state_size=` w `Bot(...)` / `AsyncBot(...)`, z tymi samymi wartościami
+domyślnymi i `None`, by wyłączyć każdy z nich. Wartość podana magazynowi wygrywa z wartością bota, a wartość bota
+z domyślną: bot przekazuje swoje wartości wbudowanemu magazynowi dla opcji, których magazynowi nie podano (także
+`MemoryStorage`, który tworzy domyślnie). Boty współdzielące jeden magazyn muszą więc podać te same wartości, inaczej
+drugi powoduje `ValueError` przy tworzeniu. Własny magazyn sam decyduje o swoim wygasaniu; `max_state_size=` i tak go
+dotyczy.
+
 ```python
 from tgforge.state import SqliteStorage
 
-storage = SqliteStorage("bot_state.sqlite3", ttl=30 * 24 * 3600)  # forget dialogs untouched for 30 days
-shop_bot = Bot(TOKEN, storage=storage)
+storage = SqliteStorage("bot_state.sqlite3", ttl=7 * 24 * 3600)  # forget dialogs untouched for 7 days
+shop_bot = Bot(TOKEN, storage=storage, max_state_size=64 * 1024)  # the storage's ttl=, the bot's size limit
 ```
 
-Wygasanie jest domyślnie wyłączone: `ttl=` (w sekundach, w każdym wbudowanym magazynie) sprawia, że stan i dane klucza
-wygasają po takim czasie od ostatniego zapisu. Redis wymaga extra, `pip install "tgforge[redis]"`, i ma własny moduł:
-`RedisStorage` przyjmuje klienta `redis.Redis` (oba boty; `AsyncBot` uruchamia go w wątku roboczym),
-`AsyncRedisStorage` klienta `redis.asyncio.Redis` (tylko `AsyncBot`). Ich klucze zaczynają się od `prefix=`
-(domyślnie `"tgforge:"`), a o ich wygasanie dba sam Redis.
+Redis wymaga extra, `pip install "tgforge[redis]"`, i ma własny moduł: `RedisStorage` przyjmuje klienta
+`redis.Redis` (oba boty; `AsyncBot` uruchamia go w wątku roboczym), `AsyncRedisStorage` klienta
+`redis.asyncio.Redis` (tylko `AsyncBot`). O wygasanie kluczy dba sam Redis (`SET … PX`).
 
 ```python
 import redis
@@ -256,8 +268,15 @@ async_redis_bot = AsyncBot(TOKEN, storage=AsyncRedisStorage(redis.asyncio.Redis(
 ```
 
 Kilka botów może współdzielić jeden magazyn (jeden plik SQLite, jedną bazę Redis): każdy klucz zaczyna się od id bota,
-czyli części tokena przed `:`, więc ich dialogi nigdy się nie mieszają (`tgforge:<bot id>:<chat id>:<user id>`
-w Redis). Token, który nie ma tam liczby całkowitej, powoduje `ValueError` przy tworzeniu bota.
+czyli części tokena przed `:`, więc ich dialogi nigdy się nie mieszają. Token, który nie ma tam liczby całkowitej,
+powoduje `ValueError` przy tworzeniu bota. W Redis klucz to `tgforge:<bot id>:<chat id>:<user id>`: id bota pochodzi
+z tokena i nigdy się nie zmienia, w przeciwieństwie do username bota; `prefix=` zastępuje tylko `tgforge:`, id bota
+zostaje.
+
+Redis nie ma limitu pamięci dla pojedynczego prefiksu kluczy: ogranicz pamięć całego serwera przez `maxmemory`
+i ustaw `maxmemory-policy noeviction`, by pełny serwer odmawiał zapisu (zapis kończy się błędem), zamiast po cichu
+usuwać dialogi. Gdy użytkownik Redis projektu jest ograniczony wzorcem kluczy ACL, wzorzec musi obejmować prefiks,
+np. `~tgforge:*` (albo ustaw `prefix=` pod wzorzec).
 
 Własny magazyn to trzy metody operujące na bajtach, `get(key)`, `set(key, value)` i `delete(key)` (`async def` dla
 `AsyncBot`): format rekordu i klucz należą do tgforge (`tgforge.state.Storage` / `AsyncStorage`).

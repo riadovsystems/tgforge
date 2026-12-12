@@ -18,6 +18,12 @@ update job; fixes, conveniences and deprecations by hand.
   `tgforge.state.StateTooLarge` (a `ValueError`) before anything is written, from `bot.state(...)` or, for
   `ctx.state` / `ctx.data`, in `on_error`; a storage of your own gets the 1 MiB limit unless it has a
   `max_record_size` attribute.
+- `Bot(..., state_ttl=, max_state_size=)` and the same on `AsyncBot`: the state's expiry (30 days by default) and
+  record size limit (1 MiB) for the whole bot, `None` to turn each off. A value given to a built-in storage (`ttl=`,
+  `max_record_size=`) wins over the bot's; bots sharing a storage must give the same values for the options it was
+  not given, else a `ValueError` when the second bot is created. The docs say how Redis keys are built
+  (`tgforge:<bot id>:<chat id>:<user id>`), to cap Redis memory with the server's `maxmemory` and
+  `maxmemory-policy noeviction`, and to cover the prefix in a Redis ACL key pattern (`~tgforge:*`).
 - The site is also in Polish, at `/pl/` (the language menu in the header remembers your choice), with a new About page
   (the publisher and the privacy note) and a favicon and logo in the colours of the Ukrainian flag.
 - The README is a short front page (install, a complete bot in a dozen lines, what is in the library, the links);

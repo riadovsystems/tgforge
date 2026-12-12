@@ -140,7 +140,11 @@ if __name__ == "__main__":
 фільтр `state=`: назва, список назв, `""` — без стану, `"*"` — будь-який стан. Поза обробником `bot.state(user_id=…)`
 (`.get()`, `.set(...)`, `.clear()`, `.get_data()`, `.update_data(...)`) читає зі сховища й записує в нього напряму.
 Типово стан живе в пам'яті; `storage=SqliteStorage("bot.sqlite3")` (з `tgforge.state`) зберігає діалоги між
-перезапусками. `bot.data` — звичайний `dict` для об'єктів, спільних для всього бота (конфігурація, пул з'єднань із
+перезапусками. Ключ зникає через 30 днів після останнього запису, а запис має щонайбільше 1 MiB (більший спричиняє
+`StateTooLarge`): це змінюють `state_ttl=` / `max_state_size=` бота, `ttl=` / `max_record_size=` сховища переважають
+їх, `None` вимикає кожне. Ключі `RedisStorage` (`tgforge.state.redis`) мають вигляд
+`tgforge:<bot id>:<chat id>:<user id>`; пам'ять Redis обмежують через `maxmemory` сервера і
+`maxmemory-policy noeviction`. `bot.data` — звичайний `dict` для об'єктів, спільних для всього бота (конфігурація, пул з'єднань із
 базою даних); він ніколи не зберігається.
 
 ## Клавіатури й HTML { #keyboards-and-html }
@@ -360,6 +364,8 @@ def register_more(bot: Bot) -> None:
 | `auto_answer_callbacks` | `True` | Answer a callback query that a matched handler left unanswered. |
 | `collect_albums` | `True` | Dispatch an album once, its parts in `context.album`. |
 | `storage` | `None` | Where `bot.state(...)` keeps dialog state (a new `MemoryStorage` by default). |
+| `state_ttl` | `2592000` | Seconds after its last write a state expires, unless the storage has `ttl=` (`None`: never). |
+| `max_state_size` | `1048576` | The largest encoded state record in bytes, unless the storage sets one (`None`: no limit). |
 | `parse_mode` | `None` | Default `parse_mode` of every call (`"HTML"`, `"MarkdownV2"`). |
 | `link_preview` | `None` | `False` turns link previews off in every call. |
 | `link_preview_options` | `None` | Default `link_preview_options` of every call (not together with `link_preview`). |

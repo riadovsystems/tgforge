@@ -83,8 +83,9 @@ def check_record_size(raw: bytes, *, max_size: int | None, key: str | None = Non
     if max_size is not None and len(raw) > max_size:
         of_key = "" if key is None else f" of the key {key!r}"
         raise StateTooLarge(
-            f"the state record{of_key} is {len(raw)} bytes, over the storage's limit of {max_size} bytes: keep less "
-            "in the state data, or raise the limit with the storage's max_record_size= (None for no limit)"
+            f"the state record{of_key} is {len(raw)} bytes, over the limit of {max_size} bytes: keep less in the "
+            "state data, or raise the limit with the bot's max_state_size= or the storage's max_record_size= (None "
+            "for no limit)"
         )
 
 

@@ -50,6 +50,8 @@ Every option of `Bot(...)`; `AsyncBot(...)` takes the same ones (`client=` an `h
 | `auto_answer_callbacks` | `True` | Answer a callback query that a matched handler left unanswered. |
 | `collect_albums` | `True` | Dispatch an album once, its parts in `context.album`. |
 | `storage` | `None` | Where `bot.state(...)` keeps dialog state (a new `MemoryStorage` by default). |
+| `state_ttl` | `2592000` | Seconds after its last write a state expires, unless the storage has `ttl=` (`None`: never). |
+| `max_state_size` | `1048576` | The largest encoded state record in bytes, unless the storage sets one (`None`: no limit). |
 | `parse_mode` | `None` | Default `parse_mode` of every call (`"HTML"`, `"MarkdownV2"`). |
 | `link_preview` | `None` | `False` turns link previews off in every call. |
 | `link_preview_options` | `None` | Default `link_preview_options` of every call (not together with `link_preview`). |

@@ -138,7 +138,11 @@ Pola opcjonalne mają wartość `None`, gdy ich brak: `message.text` dla zdjęci
 zapisywane po powrocie z handlera (nie, gdy zgłasza wyjątek) i są dopasowywane przez filtr `state=`: nazwa, lista nazw,
 `""` dla braku stanu, `"*"` dla dowolnego. Poza handlerem `bot.state(user_id=…)` (`.get()`, `.set(...)`, `.clear()`,
 `.get_data()`, `.update_data(...)`) czyta i zapisuje magazyn stanu bezpośrednio. Domyślnie stan jest trzymany w
-pamięci; `storage=SqliteStorage("bot.sqlite3")` (z `tgforge.state`) zachowuje dialogi między restartami. `bot.data` to
+pamięci; `storage=SqliteStorage("bot.sqlite3")` (z `tgforge.state`) zachowuje dialogi między restartami. Klucz wygasa 30 dni
+po ostatnim zapisie, a rekord ma najwyżej 1 MiB (większy powoduje `StateTooLarge`): zmieniają to `state_ttl=` /
+`max_state_size=` bota, `ttl=` / `max_record_size=` magazynu wygrywają z nimi, `None` wyłącza każde z nich. Klucze
+`RedisStorage` (`tgforge.state.redis`) to `tgforge:<bot id>:<chat id>:<user id>`; pamięć Redis ogranicza się przez
+`maxmemory` serwera i `maxmemory-policy noeviction`. `bot.data` to
 zwykły `dict` na obiekty całego bota (konfiguracja, pula połączeń z bazą danych), nigdy niezapisywany.
 
 ## Klawiatury i HTML { #keyboards-and-html }
@@ -357,6 +361,8 @@ które ich nie podaje, a jawny argument ma pierwszeństwo.
 | `auto_answer_callbacks` | `True` | Answer a callback query that a matched handler left unanswered. |
 | `collect_albums` | `True` | Dispatch an album once, its parts in `context.album`. |
 | `storage` | `None` | Where `bot.state(...)` keeps dialog state (a new `MemoryStorage` by default). |
+| `state_ttl` | `2592000` | Seconds after its last write a state expires, unless the storage has `ttl=` (`None`: never). |
+| `max_state_size` | `1048576` | The largest encoded state record in bytes, unless the storage sets one (`None`: no limit). |
 | `parse_mode` | `None` | Default `parse_mode` of every call (`"HTML"`, `"MarkdownV2"`). |
 | `link_preview` | `None` | `False` turns link previews off in every call. |
 | `link_preview_options` | `None` | Default `link_preview_options` of every call (not together with `link_preview`). |

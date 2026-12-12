@@ -13,6 +13,7 @@ from typing import ClassVar, Self
 from tgforge._checks import is_instance
 from tgforge.state._storage import (
     UNSET,
+    BotLimits,
     Unset,
     check_key,
     check_value,
@@ -39,7 +40,7 @@ _SWEEP = "DELETE FROM tgforge_state WHERE expires IS NOT NULL AND expires <= ?"
 _COLUMNS_OF_TABLE = "PRAGMA table_info(tgforge_state)"
 
 
-class SqliteStorage:
+class SqliteStorage(BotLimits):
     """A sync, blocking :class:`~tgforge.state.Storage` keeping records in an SQLite database (standard ``sqlite3``).
 
     ``path`` is a database file (created when missing) or ``":memory:"`` (a database of this storage only, lost when it
@@ -60,6 +61,10 @@ class SqliteStorage:
     ``max_record_size=`` (bytes) is the largest encoded state record tgforge writes into it: 1 MiB
     (``DEFAULT_MAX_RECORD_SIZE``) when not given, ``None`` for no limit; a larger record raises ``StateTooLarge``
     before anything is written.
+
+    An option not given here is taken from the bot the storage is given to (``state_ttl=`` / ``max_state_size=`` of
+    ``Bot`` / ``AsyncBot``): a value given here wins over the bot's, the bot's over the default; bots sharing the
+    storage must then give the same values (else a ``ValueError`` when the second one is created).
 
     The storage is not closed by the bots: call :meth:`close` (or use it as a context manager) when the bot is done.
     """

@@ -39,6 +39,7 @@ except ImportError as error:
 
 from tgforge.state._storage import (
     UNSET,
+    BotLimits,
     Unset,
     check_key,
     check_value,
@@ -72,20 +73,25 @@ class _AsyncRedisClient(Protocol):
     def delete(self, name: str, /) -> Awaitable[object]: ...
 
 
-class RedisStorage:
+class RedisStorage(BotLimits):
     """A sync, blocking :class:`~tgforge.state.Storage` over a sync redis-py client (``redis.Redis``).
 
     Works with both bots: ``Bot`` calls it in its worker threads, ``AsyncBot`` through ``asyncio.to_thread`` (it does
     not declare ``nonblocking``). For ``AsyncBot`` with a ``redis.asyncio.Redis`` client use
     :class:`AsyncRedisStorage`. An async client here is a ``TypeError``.
 
-    Keys are stored as ``prefix`` + tgforge's key (``"tgforge:"`` by default, since a Redis database is often shared;
-    ``""`` for none). ``ttl=`` (seconds, fractional allowed) makes a key expire that long after its last write, by
-    Redis itself (``SET … PX``, the milliseconds rounded up): 30 days (``DEFAULT_STATE_TTL``) when not given,
-    ``ttl=None`` keeps keys until they are deleted (a plain ``SET``; state that must live forever).
+    Keys are stored as ``prefix`` + tgforge's key ``<bot id>:<chat id>:<user id>`` (``"tgforge:"`` by default, since a
+    Redis database is often shared; ``""`` for none): ``prefix=`` replaces only ``tgforge:``, the bot id stays.
+    ``ttl=`` (seconds, fractional allowed) makes a key expire that long after its last write, by Redis itself (``SET …
+    PX``, the milliseconds rounded up): 30 days (``DEFAULT_STATE_TTL``) when not given, ``ttl=None`` keeps keys until
+    they are deleted (a plain ``SET``; state that must live forever).
     ``max_record_size=`` (bytes) is the largest encoded state record tgforge writes into it: 1 MiB
     (``DEFAULT_MAX_RECORD_SIZE``) when not given, ``None`` for no limit; a larger record raises ``StateTooLarge``
     before anything is written.
+
+    An option not given here is taken from the bot the storage is given to (``state_ttl=`` / ``max_state_size=`` of
+    ``Bot`` / ``AsyncBot``): a value given here wins over the bot's, the bot's over the default; bots sharing the
+    storage must then give the same values (else a ``ValueError`` when the second one is created).
 
     The client must return bytes (``decode_responses=False``, redis-py's default). The storage does not close the
     client: the application that made it does.
@@ -111,6 +117,12 @@ class RedisStorage:
         self._ttl = resolve_ttl(ttl)
         self._max_record_size = resolve_max_record_size(max_record_size)
         self._unset = unset_options(ttl=ttl, max_record_size=max_record_size)  # left to the default
+        self._px = _milliseconds(self._ttl)
+
+    def _take_bot_limits(self, *, ttl: float | None, max_record_size: int | None) -> None:
+        if "ttl" in self._unset:
+            _milliseconds(ttl)  # a ttl Redis would refuse is refused before anything changes
+        super()._take_bot_limits(ttl=ttl, max_record_size=max_record_size)
         self._px = _milliseconds(self._ttl)
 
     @property
@@ -154,12 +166,13 @@ class RedisStorage:
         )
 
 
-class AsyncRedisStorage:
+class AsyncRedisStorage(BotLimits):
     """An :class:`~tgforge.state.AsyncStorage` over an async redis-py client (``redis.asyncio.Redis``); ``AsyncBot``
     only (``Bot`` rejects an async storage). A sync client here is a ``TypeError``: use :class:`RedisStorage`.
 
     ``prefix=``, ``ttl=`` (30 days when not given, ``None`` for no expiry) and ``max_record_size=`` (1 MiB when not
-    given, ``None`` for no limit) as in :class:`RedisStorage`. The storage does not close the client.
+    given, ``None`` for no limit) as in :class:`RedisStorage`, taken from the bot when not given here as there. The
+    storage does not close the client.
     """
 
     def __init__(
@@ -180,6 +193,12 @@ class AsyncRedisStorage:
         self._ttl = resolve_ttl(ttl)
         self._max_record_size = resolve_max_record_size(max_record_size)
         self._unset = unset_options(ttl=ttl, max_record_size=max_record_size)  # left to the default
+        self._px = _milliseconds(self._ttl)
+
+    def _take_bot_limits(self, *, ttl: float | None, max_record_size: int | None) -> None:
+        if "ttl" in self._unset:
+            _milliseconds(ttl)  # a ttl Redis would refuse is refused before anything changes
+        super()._take_bot_limits(ttl=ttl, max_record_size=max_record_size)
         self._px = _milliseconds(self._ttl)
 
     @property

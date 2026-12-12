@@ -1,4 +1,4 @@
-<!-- source: guide.md sha256:2e5df173a67cefa25711feb3ef34a003a301538259a1a4aad1a56c41b385c5f4 -->
+<!-- source: guide.md sha256:6253857a21002a4066ed31838f867a5033ef28e41de2a362b4155ed920338a79 -->
 
 # Pisanie botów Telegrama z tgforge { #writing-telegram-bots-with-tgforge }
 
@@ -115,7 +115,11 @@ Pola opcjonalne mają wartość `None`, gdy ich brak: `message.text` dla zdjęci
 zapisywane po powrocie z handlera (nie, gdy zgłasza wyjątek) i są dopasowywane przez filtr `state=`: nazwa, lista nazw,
 `""` dla braku stanu, `"*"` dla dowolnego. Poza handlerem `bot.state(user_id=…)` (`.get()`, `.set(...)`, `.clear()`,
 `.get_data()`, `.update_data(...)`) czyta i zapisuje magazyn stanu bezpośrednio. Domyślnie stan jest trzymany w
-pamięci; `storage=SqliteStorage("bot.sqlite3")` (z `tgforge.state`) zachowuje dialogi między restartami. `bot.data` to
+pamięci; `storage=SqliteStorage("bot.sqlite3")` (z `tgforge.state`) zachowuje dialogi między restartami. Klucz wygasa 30 dni
+po ostatnim zapisie, a rekord ma najwyżej 1 MiB (większy powoduje `StateTooLarge`): zmieniają to `state_ttl=` /
+`max_state_size=` bota, `ttl=` / `max_record_size=` magazynu wygrywają z nimi, `None` wyłącza każde z nich. Klucze
+`RedisStorage` (`tgforge.state.redis`) to `tgforge:<bot id>:<chat id>:<user id>`; pamięć Redis ogranicza się przez
+`maxmemory` serwera i `maxmemory-policy noeviction`. `bot.data` to
 zwykły `dict` na obiekty całego bota (konfiguracja, pula połączeń z bazą danych), nigdy niezapisywany.
 
 ## Klawiatury i HTML { #keyboards-and-html }

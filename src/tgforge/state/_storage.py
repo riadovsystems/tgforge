@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping
 from enum import Enum
+from types import MappingProxyType
 from typing import Final, Literal, Protocol, TypeAlias
 
 __all__ = ["DEFAULT_MAX_RECORD_SIZE", "DEFAULT_STATE_TTL", "AsyncStorage", "StateTooLarge", "Storage"]
@@ -40,9 +42,10 @@ class Storage(Protocol):
     tgforge owns what is inside a record and builds the key (a bare string, no prefix); a storage only keeps the bytes
     it was given and returns them unchanged. ``get`` returns ``None`` for a missing (or expired) key, ``delete`` of a
     missing key does nothing. Expiry, when a storage supports it, is a constructor option (``ttl=``), never a ``set()``
-    argument. The size of a record is checked by tgforge before ``set()`` is called: with a ``max_record_size``
-    attribute (bytes, or ``None`` for no limit) a storage sets its own limit, without one it gets
-    :data:`DEFAULT_MAX_RECORD_SIZE` (DEC-179).
+    argument; the bot's ``state_ttl=`` does not reach a storage of your own. The size of a record is checked by tgforge
+    before ``set()`` is called: with a ``max_record_size`` attribute (bytes, or ``None`` for no limit) a storage sets
+    its own limit, without one it gets the bot's ``max_state_size=`` (:data:`DEFAULT_MAX_RECORD_SIZE` by default,
+    DEC-179).
 
     ``AsyncBot`` runs a sync storage's calls in a worker thread (``asyncio.to_thread``) unless the class declares itself
     non-blocking with a class attribute ``nonblocking = True`` (as :class:`~tgforge.state.MemoryStorage` does): then it
@@ -79,14 +82,15 @@ class AsyncStorage(Protocol):
         ...
 
 
-def check_ttl(ttl: object) -> float | None:
-    """Validate a storage's ``ttl=`` option: ``None`` (no expiry) or a positive, finite number of seconds."""
+def check_ttl(ttl: object, name: str = "ttl") -> float | None:
+    """Validate a ``ttl=`` option (``state_ttl=`` of a bot): ``None`` (no expiry) or a positive, finite number of
+    seconds."""
     if ttl is None:
         return None
     if isinstance(ttl, bool) or not isinstance(ttl, int | float):
-        raise TypeError(f"ttl must be a number of seconds or None, not {type(ttl).__name__}")
+        raise TypeError(f"{name} must be a number of seconds or None, not {type(ttl).__name__}")
     if not (ttl > 0 and math.isfinite(ttl)):
-        raise ValueError(f"ttl must be a positive, finite number of seconds (or None for no expiry), not {ttl!r}")
+        raise ValueError(f"{name} must be a positive, finite number of seconds (or None for no expiry), not {ttl!r}")
     return float(ttl)
 
 
@@ -95,14 +99,15 @@ def resolve_ttl(ttl: object) -> float | None:
     return float(DEFAULT_STATE_TTL) if ttl is UNSET else check_ttl(ttl)
 
 
-def check_max_record_size(size: object) -> int | None:
-    """Validate a ``max_record_size=`` option: ``None`` (no limit) or a positive number of bytes."""
+def check_max_record_size(size: object, name: str = "max_record_size") -> int | None:
+    """Validate a ``max_record_size=`` option (``max_state_size=`` of a bot): ``None`` (no limit) or a positive number
+    of bytes."""
     if size is None:
         return None
     if isinstance(size, bool) or not isinstance(size, int):
-        raise TypeError(f"max_record_size must be a number of bytes (an int) or None, not {type(size).__name__}")
+        raise TypeError(f"{name} must be a number of bytes (an int) or None, not {type(size).__name__}")
     if size <= 0:
-        raise ValueError(f"max_record_size must be a positive number of bytes (or None for no limit), not {size!r}")
+        raise ValueError(f"{name} must be a positive number of bytes (or None for no limit), not {size!r}")
     return size
 
 
@@ -116,10 +121,55 @@ def unset_options(**options: object) -> frozenset[str]:
     return frozenset(name for name, value in options.items() if value is UNSET)
 
 
-def record_size_limit(storage: object) -> int | None:
-    """The record size limit of a bot's ``storage=``: its ``max_record_size``, or :data:`DEFAULT_MAX_RECORD_SIZE` for
-    a storage without one (a storage of your own, DEC-179)."""
-    return check_max_record_size(getattr(storage, "max_record_size", DEFAULT_MAX_RECORD_SIZE))
+_BOT_OPTIONS: Final = {"ttl": "state_ttl", "max_record_size": "max_state_size"}
+"""The option of a bot that fills each option of a built-in storage left unset (DEC-179)."""
+
+
+class BotLimits:
+    """The private hook of the built-in storages through which a bot fills the options left unset (DEC-179).
+
+    A storage of this kind sets ``_ttl``, ``_max_record_size`` and ``_unset`` (the names of the options not given) in
+    its constructor. A storage of your own has no hook: its expiry is its own, and the bot's ``max_state_size=`` still
+    applies to it (the record encoder)."""
+
+    _ttl: float | None
+    _max_record_size: int | None
+    _unset: frozenset[str]
+    _from_bot: Mapping[str, float | int | None] = MappingProxyType({})
+    """The values a bot filled the unset options with: a second bot must give the same ones."""
+
+    def _take_bot_limits(self, *, ttl: float | None, max_record_size: int | None) -> None:
+        """Fill the options left unset with a bot's ``state_ttl=`` / ``max_state_size=`` (already checked).
+
+        ``ValueError`` when an earlier bot on this storage filled one of them with another value."""
+        given: dict[str, float | int | None] = {"ttl": ttl, "max_record_size": max_record_size}
+        filled = {name: value for name, value in given.items() if name in self._unset}
+        for name, value in filled.items():
+            if name in self._from_bot and self._from_bot[name] != value:
+                option = _BOT_OPTIONS[name]
+                raise ValueError(
+                    f"{type(self).__name__} is shared by bots with different {option}: {self._from_bot[name]!r} and "
+                    f"{value!r}; give the bots the same {option}=, or set {name}= on the storage"
+                )
+        self._from_bot = {**self._from_bot, **filled}
+        if "ttl" in filled:
+            self._ttl = ttl
+        if "max_record_size" in filled:
+            self._max_record_size = max_record_size
+
+
+def take_bot_limits(storage: object, *, state_ttl: object, max_state_size: object) -> int | None:
+    """Hand a bot's ``state_ttl=`` / ``max_state_size=`` to its ``storage=`` and return the record size limit the bot
+    checks (DEC-179).
+
+    The priority is "explicit in the storage > on the bot > the default": a built-in storage takes the bot's values for
+    the options it was not given; a storage of your own keeps its own expiry, and its ``max_record_size`` attribute,
+    when it has one, wins over ``max_state_size``."""
+    ttl = check_ttl(state_ttl, "state_ttl")
+    size = check_max_record_size(max_state_size, "max_state_size")
+    if isinstance(storage, BotLimits):
+        storage._take_bot_limits(ttl=ttl, max_record_size=size)  # pyright: ignore[reportPrivateUsage]  # DEC-179
+    return check_max_record_size(getattr(storage, "max_record_size", size))
 
 
 def check_key(key: object) -> None:

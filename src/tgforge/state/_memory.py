@@ -9,6 +9,7 @@ from typing import ClassVar
 
 from tgforge.state._storage import (
     UNSET,
+    BotLimits,
     Unset,
     check_key,
     check_value,
@@ -22,7 +23,7 @@ __all__ = ["MemoryStorage"]
 _MIN_SWEEP_INTERVAL = 64
 
 
-class MemoryStorage:
+class MemoryStorage(BotLimits):
     """A sync, non-blocking :class:`~tgforge.state.Storage` keeping records in memory; the default of both bots.
 
     Safe across threads (one ``threading.Lock``, held only for a dict operation) and called directly by ``AsyncBot``
@@ -35,6 +36,10 @@ class MemoryStorage:
     ``max_record_size=`` (bytes) is the largest encoded state record tgforge writes into it: 1 MiB
     (``DEFAULT_MAX_RECORD_SIZE``) when not given, ``None`` for no limit; a larger record raises ``StateTooLarge``
     before anything is written.
+
+    An option not given here is taken from the bot the storage is given to (``state_ttl=`` / ``max_state_size=`` of
+    ``Bot`` / ``AsyncBot``): a value given here wins over the bot's, the bot's over the default; bots sharing the
+    storage must then give the same values (else a ``ValueError`` when the second one is created).
     """
 
     nonblocking: ClassVar[bool] = True

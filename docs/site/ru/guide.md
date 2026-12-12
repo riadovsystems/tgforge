@@ -140,7 +140,11 @@ if __name__ == "__main__":
 состоянием сверяется фильтр `state=`: имя, список имён, `""` — без состояния, `"*"` — любое. Вне обработчика
 `bot.state(user_id=…)` (`.get()`, `.set(...)`, `.clear()`, `.get_data()`, `.update_data(...)`) читает из хранилища и
 пишет в него напрямую. По умолчанию состояние живёт в памяти; `storage=SqliteStorage("bot.sqlite3")` (из
-`tgforge.state`) сохраняет диалоги между перезапусками. `bot.data` — обычный `dict` для объектов, общих для всего бота
+`tgforge.state`) сохраняет диалоги между перезапусками. Ключ удаляется через 30 дней после последней записи, а запись
+занимает не больше 1 MiB (бóльшая вызывает `StateTooLarge`): это меняют `state_ttl=` / `max_state_size=` бота,
+`ttl=` / `max_record_size=` хранилища важнее их, `None` отключает каждое. Ключи `RedisStorage` (`tgforge.state.redis`)
+выглядят как `tgforge:<bot id>:<chat id>:<user id>`; память Redis ограничивают через `maxmemory` сервера и
+`maxmemory-policy noeviction`. `bot.data` — обычный `dict` для объектов, общих для всего бота
 (конфигурация, пул соединений с базой данных); он никогда не сохраняется.
 
 ## Клавиатуры и HTML { #keyboards-and-html }
@@ -359,6 +363,8 @@ def register_more(bot: Bot) -> None:
 | `auto_answer_callbacks` | `True` | Answer a callback query that a matched handler left unanswered. |
 | `collect_albums` | `True` | Dispatch an album once, its parts in `context.album`. |
 | `storage` | `None` | Where `bot.state(...)` keeps dialog state (a new `MemoryStorage` by default). |
+| `state_ttl` | `2592000` | Seconds after its last write a state expires, unless the storage has `ttl=` (`None`: never). |
+| `max_state_size` | `1048576` | The largest encoded state record in bytes, unless the storage sets one (`None`: no limit). |
 | `parse_mode` | `None` | Default `parse_mode` of every call (`"HTML"`, `"MarkdownV2"`). |
 | `link_preview` | `None` | `False` turns link previews off in every call. |
 | `link_preview_options` | `None` | Default `link_preview_options` of every call (not together with `link_preview`). |

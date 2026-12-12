@@ -148,7 +148,13 @@ from tgforge.dispatcher import AsyncDispatcher, SyncDispatcher
 from tgforge.filters import qualified_name
 from tgforge.state._handle import AsyncStateHandle, StateHandle, async_storage, sync_storage
 from tgforge.state._memory import MemoryStorage
-from tgforge.state._storage import AsyncStorage, Storage, record_size_limit
+from tgforge.state._storage import (
+    DEFAULT_MAX_RECORD_SIZE,
+    DEFAULT_STATE_TTL,
+    AsyncStorage,
+    Storage,
+    take_bot_limits,
+)
 from tgforge.transport import TransportError, UndecodableResult
 from tgforge.utils.broadcast import BroadcastReport
 
@@ -321,6 +327,12 @@ class Bot(BotCore, SyncDispatcher, Methods, Handlers):
 
     ``storage=`` keeps the state of :meth:`state` (a new :class:`~tgforge.state.MemoryStorage` by default); it takes a
     sync :class:`~tgforge.state.Storage` only, an :class:`~tgforge.state.AsyncStorage` is for :class:`AsyncBot`.
+    ``state_ttl=`` (seconds; 30 days by default, ``None`` for no expiry) and ``max_state_size=`` (bytes; 1 MiB by
+    default, ``None`` for no limit) are the limits of the state (DEC-179): a built-in storage takes them for the
+    options it was not given, so the priority is "explicit in the storage > on the bot > the default", and bots sharing
+    a storage must give the same values for its unset options (else a ``ValueError`` here). A storage of your own keeps
+    its own expiry; ``max_state_size`` still applies to it, unless it has a ``max_record_size`` attribute. A larger
+    record raises :class:`~tgforge.state.StateTooLarge` before anything is written.
 
     Defaults for every call (DEC-084): ``parse_mode=`` (``"HTML"``, ``"MarkdownV2"``), ``link_preview=False`` (no link
     previews; or ``link_preview_options=`` a :class:`~tgforge.types.LinkPreviewOptions`, not both),
@@ -352,6 +364,8 @@ class Bot(BotCore, SyncDispatcher, Methods, Handlers):
         auto_answer_callbacks: Answer a callback query that a matched handler left unanswered.
         collect_albums: Dispatch an album once, its parts in ``context.album``.
         storage: Where ``bot.state(...)`` keeps dialog state (a new ``MemoryStorage`` by default).
+        state_ttl: Seconds after its last write a state expires, unless the storage has ``ttl=`` (``None``: never).
+        max_state_size: The largest encoded state record in bytes, unless the storage sets one (``None``: no limit).
         parse_mode: Default ``parse_mode`` of every call (``"HTML"``, ``"MarkdownV2"``).
         link_preview: ``False`` turns link previews off in every call.
         link_preview_options: Default ``link_preview_options`` of every call (not together with ``link_preview``).
@@ -375,6 +389,8 @@ class Bot(BotCore, SyncDispatcher, Methods, Handlers):
         auto_answer_callbacks: bool = True,
         collect_albums: bool = True,
         storage: Storage | None = None,
+        state_ttl: float | None = DEFAULT_STATE_TTL,
+        max_state_size: int | None = DEFAULT_MAX_RECORD_SIZE,
         parse_mode: str | None = None,
         link_preview: bool | None = None,
         link_preview_options: LinkPreviewOptions | None = None,
@@ -383,7 +399,8 @@ class Bot(BotCore, SyncDispatcher, Methods, Handlers):
     ) -> None:
         own_storage = MemoryStorage() if storage is None else sync_storage(storage)
         self._storage: Storage = own_storage
-        self._max_record_size = record_size_limit(own_storage)  # checked by the record encoder (DEC-179)
+        # Filled into the options the storage was not given; the limit is checked by the record encoder (DEC-179).
+        self._max_record_size = take_bot_limits(own_storage, state_ttl=state_ttl, max_state_size=max_state_size)
         super().__init__(
             token,
             base_url,
@@ -714,7 +731,8 @@ class AsyncBot(BotCore, AsyncDispatcher, AsyncMethods, AsyncHandlers):
     ``storage=`` takes an :class:`~tgforge.state.AsyncStorage`, called in the event loop, or a sync
     :class:`~tgforge.state.Storage`, called in a worker thread (``asyncio.to_thread``) unless it declares itself
     non-blocking (``nonblocking = True``, as the default :class:`~tgforge.state.MemoryStorage` does), then called
-    directly (DEC-071).
+    directly (DEC-071). ``state_ttl=`` and ``max_state_size=`` work as on :class:`Bot`, with the same priority
+    "explicit in the storage > on the bot > the default".
 
     ``parse_mode=``, ``link_preview=`` / ``link_preview_options=``, ``protect_content=`` and
     ``disable_notification=`` are defaults for every call, exactly as on :class:`Bot` (DEC-084).
@@ -738,6 +756,8 @@ class AsyncBot(BotCore, AsyncDispatcher, AsyncMethods, AsyncHandlers):
         auto_answer_callbacks: Answer a callback query that a matched handler left unanswered.
         collect_albums: Dispatch an album once, its parts in ``context.album``.
         storage: Where ``bot.state(...)`` keeps dialog state: an ``AsyncStorage`` or a sync ``Storage``.
+        state_ttl: Seconds after its last write a state expires, unless the storage has ``ttl=`` (``None``: never).
+        max_state_size: The largest encoded state record in bytes, unless the storage sets one (``None``: no limit).
         parse_mode: Default ``parse_mode`` of every call (``"HTML"``, ``"MarkdownV2"``).
         link_preview: ``False`` turns link previews off in every call.
         link_preview_options: Default ``link_preview_options`` of every call (not together with ``link_preview``).
@@ -761,6 +781,8 @@ class AsyncBot(BotCore, AsyncDispatcher, AsyncMethods, AsyncHandlers):
         auto_answer_callbacks: bool = True,
         collect_albums: bool = True,
         storage: AsyncStorage | Storage | None = None,
+        state_ttl: float | None = DEFAULT_STATE_TTL,
+        max_state_size: int | None = DEFAULT_MAX_RECORD_SIZE,
         parse_mode: str | None = None,
         link_preview: bool | None = None,
         link_preview_options: LinkPreviewOptions | None = None,
@@ -769,7 +791,8 @@ class AsyncBot(BotCore, AsyncDispatcher, AsyncMethods, AsyncHandlers):
     ) -> None:
         own_storage = MemoryStorage() if storage is None else storage
         self._storage: AsyncStorage = async_storage(own_storage)
-        self._max_record_size = record_size_limit(own_storage)  # checked by the record encoder (DEC-179)
+        # Filled into the options the storage was not given; the limit is checked by the record encoder (DEC-179).
+        self._max_record_size = take_bot_limits(own_storage, state_ttl=state_ttl, max_state_size=max_state_size)
         super().__init__(
             token,
             base_url,

@@ -1,4 +1,4 @@
-<!-- source: guide.md sha256:2e5df173a67cefa25711feb3ef34a003a301538259a1a4aad1a56c41b385c5f4 -->
+<!-- source: guide.md sha256:6253857a21002a4066ed31838f867a5033ef28e41de2a362b4155ed920338a79 -->
 
 # Как писать Telegram-ботов с tgforge { #writing-telegram-bots-with-tgforge }
 
@@ -117,7 +117,11 @@ if __name__ == "__main__":
 состоянием сверяется фильтр `state=`: имя, список имён, `""` — без состояния, `"*"` — любое. Вне обработчика
 `bot.state(user_id=…)` (`.get()`, `.set(...)`, `.clear()`, `.get_data()`, `.update_data(...)`) читает из хранилища и
 пишет в него напрямую. По умолчанию состояние живёт в памяти; `storage=SqliteStorage("bot.sqlite3")` (из
-`tgforge.state`) сохраняет диалоги между перезапусками. `bot.data` — обычный `dict` для объектов, общих для всего бота
+`tgforge.state`) сохраняет диалоги между перезапусками. Ключ удаляется через 30 дней после последней записи, а запись
+занимает не больше 1 MiB (бóльшая вызывает `StateTooLarge`): это меняют `state_ttl=` / `max_state_size=` бота,
+`ttl=` / `max_record_size=` хранилища важнее их, `None` отключает каждое. Ключи `RedisStorage` (`tgforge.state.redis`)
+выглядят как `tgforge:<bot id>:<chat id>:<user id>`; память Redis ограничивают через `maxmemory` сервера и
+`maxmemory-policy noeviction`. `bot.data` — обычный `dict` для объектов, общих для всего бота
 (конфигурация, пул соединений с базой данных); он никогда не сохраняется.
 
 ## Клавиатуры и HTML { #keyboards-and-html }

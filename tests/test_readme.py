@@ -318,7 +318,18 @@ def test_readme_has_the_state_examples() -> None:
     for name in ("bot.state(", "bot.data[", "SqliteStorage(", "ttl=", "RedisStorage(", "AsyncRedisStorage("):
         assert name in code, name
     text = docs_text()
-    for words in ('pip install "tgforge[redis]"', "Expiry is off by default", "takes no lock", "last write wins"):
+    for words in ('pip install "tgforge[redis]"', "Expiry is on by default", "takes no lock", "last write wins"):
+        assert words in text, words
+    for name in ("max_state_size=",):
+        assert name in code, name
+    for words in (  # the limits and Redis (DEC-179)
+        "`state_ttl=`",
+        "`StateTooLarge`",
+        "A value given to the storage wins over the bot's, the bot's over the default",
+        "`tgforge:<bot id>:<chat id>:<user id>`",
+        "`maxmemory-policy noeviction`",
+        "`~tgforge:*`",
+    ):
         assert words in text, words
     assert "declaring `context` alone counts as using state" in text  # the AsyncBot lock rule (DEC-078, DEC-097)
 
