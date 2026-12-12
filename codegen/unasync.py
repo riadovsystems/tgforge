@@ -21,6 +21,7 @@ ruff are used; the package is not imported, so a broken ``_sync/`` never stops i
 from __future__ import annotations
 
 import argparse
+import ast
 import io
 import subprocess
 import sys
@@ -90,9 +91,69 @@ def _dotted(tokens: list[tokenize.TokenInfo], start: int, parts: list[str]) -> i
     return index
 
 
+_FSTRING_STARTS: Final = frozenset(
+    getattr(tokenize, name) for name in ("FSTRING_START", "TSTRING_START") if hasattr(tokenize, name)
+)
+"""The tokens that open an f-string (Python 3.12+) or a t-string (3.14+), each closed by its ``*_END``."""
+
+_FSTRING_ENDS: Final = frozenset(
+    getattr(tokenize, name) for name in ("FSTRING_END", "TSTRING_END") if hasattr(tokenize, name)
+)
+
+
+def _string_end(tokens: list[tokenize.TokenInfo], start: int) -> int:
+    """The index of the token closing the f-string or t-string opened at ``tokens[start]`` (nested ones skipped)."""
+    depth = 0
+    for index in range(start, len(tokens)):
+        if tokens[index].type in _FSTRING_STARTS:
+            depth += 1
+        elif tokens[index].type in _FSTRING_ENDS:
+            depth -= 1
+            if not depth:
+                return index
+    return len(tokens) - 1
+
+
+def _is_fstring(literal: str) -> bool:
+    """Whether a string token is an f-string or a t-string (by its prefix)."""
+    prefix = literal[: min(i for i in (literal.find("'"), literal.find('"'), len(literal)) if i >= 0)]
+    return bool(set(prefix.lower()) & {"f", "t"})
+
+
+def _check_fstring(literal: str, path: str, line: int) -> None:
+    """``UnasyncError`` when a replacement field of the f-string ``literal`` (starting at ``line``) holds what the
+    rewrite would change: ``await``, ``async for``, a name of :data:`RENAMES` or :data:`FORBIDDEN`. The rewrite never
+    enters an f-string, the same on every Python (3.11 has it as one token, 3.12+ as many), so these are refused."""
+    try:
+        tree = ast.parse(literal.strip(), mode="eval")
+    except SyntaxError as error:
+        raise UnasyncError(f"{path}:{line}: an f-string that cannot be parsed: {error.msg}") from error
+    dotted = [key for key in RENAMES if "." in key]
+    for node in ast.walk(tree):
+        found: str | None = None
+        if isinstance(node, ast.Await):
+            found = "await"
+        elif isinstance(node, ast.comprehension) and node.is_async:
+            found = "async for"
+        elif isinstance(node, ast.Name) and (node.id in RENAMES or node.id in FORBIDDEN):
+            found = node.id
+        elif isinstance(node, ast.Attribute):
+            name = ast.unparse(node)
+            if node.attr in RENAMES or node.attr in FORBIDDEN:
+                found = node.attr
+            elif any(name == key or name.startswith(key + ".") for key in dotted):
+                found = name
+        if found is not None:
+            at = line + getattr(node, "lineno", 1) - 1
+            raise UnasyncError(
+                f"{path}:{at}: {found!r} inside an f-string, which the rewrite does not change: move it out of the "
+                "f-string (DEC-178)"
+            )
+
+
 def rewrite(source: str, path: str) -> str:
     """``source`` (the text of the async file at ``path``) as sync code, unformatted, with :func:`header` first."""
-    lines = source.splitlines(keepends=True)
+    lines = io.StringIO(source).readlines()  # split where tokenize splits: at "\n" only, not "\x0c" or "\u2028"
     offsets = [0]
     for line in lines:
         offsets.append(offsets[-1] + len(line))
@@ -112,6 +173,13 @@ def rewrite(source: str, path: str) -> str:
     index = 0
     while index < len(tokens):
         token = tokens[index]
+        if token.type in _FSTRING_STARTS:  # Python 3.12+: an f-string (3.14+: a t-string) in tokens of its own
+            last = _string_end(tokens, index)
+            _check_fstring(source[offset(token.start) : offset(tokens[last].end)], path, token.start[0])
+            index = last + 1
+            continue
+        if token.type == tokenize.STRING and _is_fstring(token.string):  # Python 3.11: one token
+            _check_fstring(token.string, path, token.start[0])
         if token.type != tokenize.NAME:
             index += 1
             continue

@@ -7257,7 +7257,11 @@ source text, so everything else stays byte for byte: `async` is dropped before `
 included) and anywhere else is an error; every `await` is dropped; with each, the spaces after it up to the next token
 (a line break inside brackets stays). A name of `RENAMES` is renamed wherever it is a name token, an attribute included
 (`self.AsyncBot`), never inside a longer name; a dotted key (`tgforge._io.aio`, `tgforge._async`) where its parts
-follow one another, also as the start of a longer dotted name. Strings, f-strings and comments are never changed: a
+follow one another, also as the start of a longer dotted name. Strings, f-strings and comments are never changed; the
+replacement fields of an f-string (or t-string) are not entered either, the same on every Python (3.11 tokenizes an
+f-string as one token, 3.12+ as many), so an `await`, an `async for`, a name of `RENAMES` or a forbidden name inside
+one fails the step naming the file and the line (read on 3.11 by parsing the literal with `ast`). Offsets into the
+source are counted per `"\n"` line, as `tokenize` counts them (`str.splitlines` also breaks at `\x0c`, `\u2028`, …). A
 docstring is copied as written, so the runtime's docstrings are written for both bots (`bot.state(...)`, "on `AsyncBot`
 …"). An `asyncio` name left, or the last part of a dotted key on its own (`aio`, `_async`: `from tgforge._io import
 aio` would bring the async primitives into the sync code), fails the step naming the file and the line. The output

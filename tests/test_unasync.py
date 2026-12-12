@@ -141,3 +141,47 @@ def test_the_io_pair_exports_the_same_names_with_matching_signatures() -> None:
         else:
             assert _signature(a) == _signature(s), name
             assert not inspect.iscoroutinefunction(s), name
+
+
+@pytest.mark.parametrize(
+    ("source", "found"),
+    [
+        ('x = f"{await y}"\n', "await"),
+        ('x = f"{AsyncBot}"\n', "AsyncBot"),
+        ('x = f"{asyncio.x}"\n', "asyncio"),
+        ('x = f"{self.AsyncBot!r}"\n', "AsyncBot"),
+        ('x = f"{[a async for a in b]}"\n', "async for"),
+        ('x = f"{tgforge._async.state}"\n', "tgforge._async.state"),
+        ("x = 1\ny = rf\"a {f'{await z}'} b\"\n", "await"),  # nested, other quotes (3.11)
+        ('x = 1\ny = f"""\n{\nAsyncBot\n}"""\n', "AsyncBot"),
+    ],
+)
+def test_what_the_rewrite_would_change_inside_an_f_string_fails(source: str, found: str) -> None:
+    """The rewrite never enters an f-string, on every Python (one token on 3.11, many on 3.12+): what it would change
+    there fails, naming the file and the line."""
+    line = source[: source.index(found if found != "async for" else "async")].count("\n") + 1
+    with pytest.raises(UnasyncError, match=rf"^src/tgforge/_async/m\.py:{line}: '{found}' inside an f-string"):
+        rewrite(source, "src/tgforge/_async/m.py")
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        'x = f"{y!r:>{width}} {z.attr} {len(w)}"\n',
+        "x = F'{a}' + rb'{AsyncBot}' + b'await'\n",
+        'x = f"{y}"  # AsyncBot\n',
+    ],
+)
+def test_a_harmless_f_string_passes_unchanged(source: str) -> None:
+    assert body(source) == source
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ('x = "a\x0cb"\ny = await z\n', 'x = "a\x0cb"\ny = z\n'),
+        ("x = 1  # a\u2028b\x1cc\x85d\ny = await z(AsyncBot)\n", "x = 1  # a\u2028b\x1cc\x85d\ny = z(Bot)\n"),
+    ],
+)
+def test_line_breaks_tokenize_does_not_see_keep_the_offsets(source: str, expected: str) -> None:
+    assert body(source) == expected
