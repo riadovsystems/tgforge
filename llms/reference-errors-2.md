@@ -834,7 +834,7 @@ class NewProfilePhotoMustBeNonEmpty(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “no location”: Telegram sends “Bad Request: no location” (the error catalogue).
 
-What to do: tdlib found no location for the file, neither a local copy nor one on Telegram's servers, where it needed one: pass a file_id received in an update of this bot, or upload the file with InputFile.
+What to do: tdlib found no location of the file where it needed one, an internal state of the Bot API server's tdlib: send the request again; if it repeats, take the file_id anew from an update or upload the file with InputFile.
 
 ```python
 class NoLocation(BadRequest)

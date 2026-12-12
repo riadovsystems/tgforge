@@ -576,7 +576,7 @@ class CantUseEncryptedFile(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't use file of type”: Telegram sends “Bad Request: can't use file of type … as …” (the error catalogue).
 
-What to do: The file_id is of another kind than the parameter takes (both kinds are in the message), and a file's kind can't change when it is resent by file_id (a photo can't be sent as a document, nor a video as a photo): send the file_id where its kind fits, or upload the file with InputFile.
+What to do: The file_id is of a kind the parameter does not take (both kinds are in the message; a photo can't be sent as a document, nor a video as a photo): send the file_id where its kind fits, or upload the file with InputFile.
 
 ```python
 class CantUseFileOfType(BadRequest)

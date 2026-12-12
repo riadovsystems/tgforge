@@ -7836,8 +7836,9 @@ texts), with two entries whose own texts start with it ("Wrong remote file ident
 it", "…: can't unserialize it. Wrong last symbol", sent whole by td): nested under it, an entry whose pattern already
 starts with `"<wrapper pattern>: "` has that pattern as its one row (no prefix twice, no unwrapped row). Such a row
 sorts among the wrappers' rows and, longer, before another wrapper's own: a text of a class nested under wrapper B inside
-wrapper A's text raises that class, as B's own text inside A's raises B ("the longer pattern"), so the check allows
-every nested class there, not only A's.
+wrapper A's text raises that class, as B's own text inside A's raises B ("the longer pattern"). So the check allows a
+class nested under B for a text A wraps only when B's text (`"<B pattern>: "`) is in that inner text; any other text
+A wraps still raises A or a class nested under A (review round 1: allowing every nested class let one take A's text).
 
 Stage 11 item "Error hints, batch 1a". Extends DEC-185 (the classes from the catalogue) and DEC-020 (the lookup order).
 

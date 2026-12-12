@@ -1681,16 +1681,20 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     identifiers, `main_frame_timestamp`, the photo limit of `get_user_profile_photos`), as batch 1a. Verified the same
     way. Done: 41 hints, with `FailedToFindAnimation` (saved GIFs, user accounts only);
     `WrongRemoteFileIdentifierSpecified` the third wrapper, its two "…: can't unserialize it" entries nested under it
-    with their own pattern as their one row (DEC-187); `NewProfilePhotoMustBeNonEmpty` takes its text from `PhotoMustBeNonEmpty`. "limit must be
-    non-negative" is not `get_user_profile_photos`' (that one is "parameter limit must be positive", area "chats and
-    members"): Star transactions, gifts and one more list of UserManager; it takes the unhinted "parameter limit must
-    be non-negative" until batch 3 hints that. The 43 left of the area are batch 2c's.
+    with their own pattern as their one row (DEC-187); `NewProfilePhotoMustBeNonEmpty` takes its text from
+    `PhotoMustBeNonEmpty`. "limit must be non-negative" is not `get_user_profile_photos`' (that one is "parameter
+    limit must be positive", area "chats and members"): Star transactions, gifts and one more list of UserManager;
+    `LimitMustBeNonNegative` takes the unhinted "parameter limit must be non-negative" until batch 3a hints that, so
+    batch 3a must land before the next release (DEC-185). The 43 left of the area are batch 2c's.
   - [ ] Error hints, batch 2c — media and files: albums, paid media, thumbnails and covers (and the audio cover's
     title and performer), locations and live locations (their edits too), venues, contacts, and the rest of the area:
     poll media, dice, editing media, self-destructing media, video start timestamps, as batch 1a. Verified the same
     way.
   - [ ] Error hints, batch 3a — chats and members (180) with forum topics (23; about 51 a batch): chat identifiers
-    and lookup (migrated, deleted, inaccessible chats), users, as batch 1a. Verified the same way.
+    and lookup (migrated, deleted, inaccessible chats), users, as batch 1a. Verified the same way. It also hints
+    "parameter limit must be non-negative" (DialogParticipantManager, StickersManager), and must land before the next
+    release: until then the unreleased `LimitMustBeNonNegative` (batch 2b) takes that text, and a class of its own
+    after a release would narrow `except LimitMustBeNonNegative` (DEC-185).
   - [ ] Error hints, batch 3b — chats: chat settings (title, description, photo, permissions, slow mode) and pins, and
     the forum topics (area `forum topics`, the topic errors the pilot matches by text today among them; batch 4 merged
     here, DEC-157), as batch 1a. Verified the same way.

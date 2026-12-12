@@ -674,7 +674,7 @@ class WidthOfPhotoIsTooBig(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “wrong file_id or the file is temporarily unavailable”: Telegram sends “Bad Request: wrong file_id or the file is temporarily unavailable” (the error catalogue).
 
-What to do: The Bot API server's download of the file for get_file stopped unfinished (any failed download ends so): call get_file again later; if it keeps failing, the file_id is not one this bot can download (file_ids are per bot).
+What to do: The Bot API server's download of the file for get_file stopped unfinished (a download that started and then stopped ends so): call get_file again later; if it keeps failing, the file_id is not one this bot can download (file_ids are per bot).
 
 ```python
 class WrongFileIdOrFileIsTemporarilyUnavailable(BadRequest)
@@ -714,7 +714,7 @@ class WrongHttpUrlSpecified(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “wrong main frame timestamp specified”: Telegram sends “Bad Request: wrong main frame timestamp specified” (the error catalogue).
 
-What to do: main_frame_timestamp of the InputProfilePhotoAnimated is negative or beyond the length tdlib allows for a profile animation: pass the second of a frame within the animation, or leave it unset (0.0).
+What to do: main_frame_timestamp of the InputProfilePhotoAnimated is negative: pass the second of the frame to show, 0.0 or more, or leave it unset.
 
 ```python
 class WrongMainFrameTimestampSpecified(BadRequest)

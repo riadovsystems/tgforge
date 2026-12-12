@@ -3722,17 +3722,27 @@ def _check_wrapped(
     nested = {(error.parent, error.entry): error.name for error in classes if error.parent}
     wrappers_list = list(wrappers)
     for wrapper in wrappers_list:
-        # a wrapper's own text inside another wrapper's raises one of the two (the longer pattern), and so does a text
-        # of a class nested under the inner wrapper ("<inner pattern>: <entry pattern>", a subclass of it)
-        allowed = {*(other.name for other in wrappers_list), *nested.values()}
+        # a wrapper's own text inside another wrapper's raises one of the two (the longer pattern)
+        allowed = {
+            *(other.name for other in wrappers_list),
+            *(name for (parent, _), name in nested.items() if parent == wrapper.name),
+        }
         for entry in entries:
             if entry.error_code != wrapper.error_code:
                 continue
             expected = nested.get((wrapper.name, entry))
             for text in entry.texts:
-                for wrapped in wrapper.wrap(_inner_text(text)):
+                inner = _inner_text(text)
+                # and so does a class nested under another wrapper, when that wrapper's text is in the inner text
+                # ("<inner pattern>: <entry pattern>", a subclass of it), never otherwise
+                inside = {
+                    name
+                    for (parent, _), name in nested.items()
+                    if any(w.name == parent and f"{w.pattern}: " in inner.lower() for w in wrappers_list)
+                }
+                for wrapped in wrapper.wrap(inner):
                     found = _lookup(table, entry.error_code, wrapped)
-                    if (found != expected) if expected else (found not in allowed):
+                    if (found != expected) if expected else (found not in allowed | inside):
                         raise GenerationError(
                             f"errors: {wrapped!r} (error_code {entry.error_code}) would raise {found}, not "
                             f"{expected or wrapper.name}: a text {wrapper.name} wraps raises it or a class nested "

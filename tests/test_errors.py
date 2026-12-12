@@ -731,6 +731,31 @@ def test_a_nested_entry_whose_own_text_is_wrapped_keeps_its_pattern() -> None:
     assert type(module.error_for(400, wrapped)) is module.Unserialize
 
 
+def test_a_class_nested_under_another_wrapper_never_takes_a_text_without_that_wrapper() -> None:
+    """A class nested under wrapper B takes a text inside wrapper A's only when B's text is there too: its unwrapped
+    row, longer than A's pattern, would otherwise take A's text and `except A` stop catching it (DEC-187)."""
+    catalogue = (
+        *WRAPPER_CATALOGUE,
+        _entry(400, "wrong remote id", "Bad Request: wrong remote id: …"),
+        _entry(400, "remote id", "Bad Request: remote id: …"),
+        _entry(400, "unserialize data now", "Bad Request: remote id: can't unserialize data now"),
+        _entry(400, "unserialize data now extra"),
+    )
+    with pytest.raises(GenerationError, match="would raise Unser, not WrongRemoteId"):
+        render(
+            _small_spec(),
+            Overrides(
+                errors=(
+                    PARSE,
+                    _hint("wrong remote id", name="WrongRemoteId"),
+                    _hint("remote id", name="RemoteId"),
+                    _nested("unserialize data now", "Unser", "Do it.", "RemoteId"),
+                )
+            ),
+            catalogue,
+        )
+
+
 def test_pattern_matches() -> None:
     assert pattern_matches("abc", "xxabcxx")
     assert pattern_matches("a: …is b", "a: character 'x' is b")
