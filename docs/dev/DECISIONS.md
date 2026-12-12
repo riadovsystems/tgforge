@@ -7317,7 +7317,13 @@ expires a key 30 days after its last write unless told otherwise: one constant `
 kept. One meaning of "the default" whatever the storage, so a bot moved from memory to sqlite to redis keeps its
 behaviour; memory and sqlite grow without bound from abandoned dialogs of a long-running bot as redis does. State is
 dialog state, not a user database: the docs say to pass `ttl=None` for state that must live forever. DEC-071's
-objection ("a dialog would silently disappear") is answered by 30 days being far beyond any dialog.
+objection ("a dialog would silently disappear") is answered by 30 days being far beyond any dialog. Keys written
+before this change without an expiry (`SqliteStorage` rows whose `expires` is NULL, Redis keys without a TTL;
+`MemoryStorage` loses its keys on restart anyway) keep none until their next write, which sets one: tgforge does not
+migrate stored keys. To clear them, delete them, or give them an expiry by hand: SQLite `UPDATE tgforge_state SET
+expires = CAST(strftime('%s', 'now') AS REAL) + 2592000 WHERE expires IS NULL` (the column holds Unix seconds, the
+storage's default clock is `time.time`), Redis `EXPIRE <key> 2592000` for each key under the prefix whose `TTL` is -1.
+The CHANGELOG line says so.
 
 **Record size limit.** `max_record_size=` (bytes, a positive `int`; `None` for no limit) on every built-in storage,
 default `DEFAULT_MAX_RECORD_SIZE = 1024 * 1024` (exported too), a read-only property. It is enforced in one place, the
@@ -7325,7 +7331,10 @@ record encoder: `dump_record(record, *, max_size, key=None)` measures the encode
 `ValueError` subclass exported by `tgforge.state`; the message gives the key, the size, the limit and the way to raise
 it) before anything is written. `max_size` is a required keyword, so no write path forgets the limit; `key` is only for
 the message (the bytes do not know their key). The session's copy of the record as read (`_before`, the comparison
-base) is encoded with no limit: a record stored before a limit was lowered still loads, and only a write is refused.
+base) is encoded with no limit, and so is the record at write-back: it is compared with `_before` first and the limit
+(`check_record_size`) checked only when it changed, so a record stored before a limit was lowered (or by an older
+tgforge) still loads and is never refused while a handler only reads it; only a changed record over the limit is
+refused.
 The storages' `set()` stays bytes-only and never checks the size (DEC-082: tgforge owns the record), so a custom
 storage stays three methods.
 

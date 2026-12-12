@@ -73,13 +73,19 @@ def dump_record(record: Record, *, max_size: int | None, key: str | None = None)
     for name, value in record.extra.items():
         payload.setdefault(name, value)
     raw = msgspec.json.encode(payload)
+    check_record_size(raw, max_size=max_size, key=key)
+    return raw
+
+
+def check_record_size(raw: bytes, *, max_size: int | None, key: str | None = None) -> None:
+    """Raise :class:`~tgforge.state.StateTooLarge` when the encoded record ``raw`` is longer than ``max_size`` bytes
+    (``None``: no limit; DEC-179); ``key`` is named in the message."""
     if max_size is not None and len(raw) > max_size:
         of_key = "" if key is None else f" of the key {key!r}"
         raise StateTooLarge(
             f"the state record{of_key} is {len(raw)} bytes, over the storage's limit of {max_size} bytes: keep less "
             "in the state data, or raise the limit with the storage's max_record_size= (None for no limit)"
         )
-    return raw
 
 
 def load_record(raw: bytes) -> Record:

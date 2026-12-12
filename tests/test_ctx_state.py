@@ -534,3 +534,37 @@ def test_a_storage_with_no_limit_writes_any_size(flavor: Flavor) -> None:
         assert len(storage.get(KEY) or b"") > 2 * DEFAULT_MAX_RECORD_SIZE
     finally:
         flavor.close(bot)
+
+
+def test_an_unchanged_oversized_record_is_read_without_error_and_never_written(flavor: Flavor) -> None:
+    storage = SmallStorage()
+    big = {"v": 1, "state": "step", "data": {"text": "x" * 200}}  # stored before the limit (an older tgforge)
+    MemoryStorage.set(storage, KEY, msgspec.json.encode(big))
+    bot = flavor.make(storage=storage)
+    try:
+        errors = errors_of(bot)
+        seen: list[Any] = []
+        on_message(bot, lambda message, ctx: seen.append((ctx.state, len(ctx.data["text"]))))
+        dispatch(bot, sample("message_private.json"))
+        assert errors == []
+        assert seen == [("step", 200)]
+        assert storage.calls == ["get"]  # read, nothing written
+        assert storage.peek() == big
+    finally:
+        flavor.close(bot)
+
+
+def test_a_changed_oversized_record_is_refused(flavor: Flavor) -> None:
+    storage = SmallStorage()
+    big = {"v": 1, "state": "step", "data": {"text": "x" * 200}}
+    MemoryStorage.set(storage, KEY, msgspec.json.encode(big))
+    bot = flavor.make(storage=storage)
+    try:
+        errors = errors_of(bot)
+        on_message(bot, lambda message, ctx: setattr(ctx, "state", "next"))
+        dispatch(bot, sample("message_private.json"))
+        assert [type(error) for error in errors] == [StateTooLarge]
+        assert storage.calls == ["get"]
+        assert storage.peek() == big
+    finally:
+        flavor.close(bot)

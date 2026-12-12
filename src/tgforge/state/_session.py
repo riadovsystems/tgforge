@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Protocol
 
-from tgforge.state._record import Record, dump_record, load_record
+from tgforge.state._record import Record, check_record_size, dump_record, load_record
 
 if TYPE_CHECKING:
     from tgforge.state._storage import AsyncStorage, Storage
@@ -148,8 +148,9 @@ class Session:
         record, key = self._record, self.key
         if record is None or key is None:  # never read: nothing to save
             return None
-        after = dump_record(record, max_size=self._max_size, key=key)
-        if after == self._before:
+        after = dump_record(record, max_size=None)
+        if after == self._before:  # unchanged: never refused, even if stored before a limit was lowered (DEC-179)
             return None
+        check_record_size(after, max_size=self._max_size, key=key)
         self._before = after
         return key, (None if is_empty(record) else after)

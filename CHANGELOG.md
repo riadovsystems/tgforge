@@ -8,7 +8,11 @@ update job; fixes, conveniences and deprecations by hand.
 
 - **Changed default:** every built-in state storage (`MemoryStorage`, `SqliteStorage`, `RedisStorage`,
   `AsyncRedisStorage`) now expires a key 30 days after its last write (`tgforge.state.DEFAULT_STATE_TTL`); pass
-  `ttl=None` to keep state forever, as before.
+  `ttl=None` to keep state forever, as before. Keys written by an earlier tgforge without an expiry (SQLite rows with
+  `expires` NULL, Redis keys without a TTL) keep none until their next write; to clear such keys, delete them, or
+  give them an expiry: SQLite `UPDATE tgforge_state SET expires = CAST(strftime('%s', 'now') AS REAL) + 2592000 WHERE
+  expires IS NULL` (Unix seconds), Redis `EXPIRE <key> 2592000` for each key under your prefix (`tgforge:` by
+  default) whose `TTL` is -1.
 - State records have a size limit: `max_record_size=` on every built-in storage (bytes, 1 MiB by default,
   `tgforge.state.DEFAULT_MAX_RECORD_SIZE`; `None` for no limit). A larger record raises the new
   `tgforge.state.StateTooLarge` (a `ValueError`) before anything is written, from `bot.state(...)` or, for
