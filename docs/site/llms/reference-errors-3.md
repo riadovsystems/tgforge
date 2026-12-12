@@ -1,5 +1,15 @@
 # Errors (3)
 
+## `ThereIsNoCaptionInMessageToEdit`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “there is no caption in the message to edit”: Telegram sends “Bad Request: there is no caption in the message to edit” (the error catalogue).
+
+What to do: edit_message_caption on a message that cannot carry a caption (a text message, a sticker, a poll, ...): edit a text message with edit_message_text; captions belong to photos, videos, animations, audio, documents, voice messages and paid media only.
+
+```python
+class ThereIsNoCaptionInMessageToEdit(BadRequest)
+```
+
 ## `ThereIsNoChecklistInMessageToEdit`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “there is no checklist in the message to edit”: Telegram sends “Bad Request: there is no checklist in the message to edit” (the error catalogue).
@@ -264,7 +274,7 @@ class UserRestrictedReceivingOfVoiceNoteMessages(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “video must be non-empty”: Telegram sends “Bad Request: video must be non-empty” (the error catalogue).
 
-What to do: The video reached Telegram without a file: give send_video's video (or the media of an InputMediaVideo or InputPaidMediaVideo) an InputFile, a file_id or an HTTP URL, never an empty string.
+What to do: tdlib got the video with no file in it; the Bot API server rejects a missing or empty video itself ("there is no video in the request"), also in the media of an InputMedia, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ```python
 class VideoMustBeNonEmpty(BadRequest)
@@ -274,7 +284,7 @@ class VideoMustBeNonEmpty(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “video note must be non-empty”: Telegram sends “Bad Request: video note must be non-empty” (the error catalogue).
 
-What to do: The video note reached Telegram without a file: give send_video_note's video_note an InputFile or a file_id, never an empty string (a video note cannot be sent by URL).
+What to do: tdlib got the video note with no file in it; the Bot API server rejects a missing or empty video note itself ("there is no video note in the request"), also in the media of an InputMedia, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ```python
 class VideoNoteMustBeNonEmpty(BadRequest)
@@ -284,7 +294,7 @@ class VideoNoteMustBeNonEmpty(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “voice note must be non-empty”: Telegram sends “Bad Request: voice note must be non-empty” (the error catalogue).
 
-What to do: The voice message reached Telegram without a file: give send_voice's voice (or the media of an InputMediaVoiceNote) an InputFile, a file_id or an HTTP URL, never an empty string.
+What to do: tdlib got the voice message with no file in it; the Bot API server rejects a missing or empty voice itself ("there is no voice in the request"), also in the media of an InputMedia, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ```python
 class VoiceNoteMustBeNonEmpty(BadRequest)
@@ -304,7 +314,7 @@ class WebhookActive(Conflict)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “width of the photo is too big”: Telegram sends “Bad Request: width of the photo is too big” (the error catalogue).
 
-What to do: Telegram took the photo's width as out of range: resize the image so that its width and height are at most 10000 pixels in total (the Bot API's documented limit), or send it with send_document.
+What to do: Telegram took the photo's width as out of range: downscale the image (the Bot API documents width + height at most 10000) or send it with send_document.
 
 ```python
 class WidthOfPhotoIsTooBig(BadRequest)

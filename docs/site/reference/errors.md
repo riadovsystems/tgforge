@@ -108,9 +108,9 @@ class AnimationMustBeNonEmpty(BadRequest)
 
 `error_code` 400 with a description containing “animation must be non-empty”: Telegram sends “Bad Request: animation must be non-empty” (the error catalogue).
 
-Hint: The animation reached Telegram without a file: give send_animation's animation (or the media of an InputMediaAnimation) an InputFile, a file_id or an HTTP URL, never an empty string.
+Hint: tdlib got the animation with no file in it; the Bot API server rejects a missing or empty animation itself ("there is no animation in the request"), also in the media of an InputMedia, so a bot sees this only from a modified Bot API server; ask its operator.
 
-What to do: The animation reached Telegram without a file: give send_animation's animation (or the media of an InputMediaAnimation) an InputFile, a file_id or an HTTP URL, never an empty string.
+What to do: tdlib got the animation with no file in it; the Bot API server rejects a missing or empty animation itself ("there is no animation in the request"), also in the media of an InputMedia, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ### `AudioMustBeNonEmpty` { #AudioMustBeNonEmpty }
 
@@ -122,9 +122,9 @@ class AudioMustBeNonEmpty(BadRequest)
 
 `error_code` 400 with a description containing “audio must be non-empty”: Telegram sends “Bad Request: audio must be non-empty” (the error catalogue).
 
-Hint: The audio reached Telegram without a file: give send_audio's audio (or the media of an InputMediaAudio) an InputFile, a file_id or an HTTP URL, never an empty string.
+Hint: tdlib got the audio with no file in it; the Bot API server rejects a missing or empty audio itself ("there is no audio in the request"), also in the media of an InputMedia, so a bot sees this only from a modified Bot API server; ask its operator.
 
-What to do: The audio reached Telegram without a file: give send_audio's audio (or the media of an InputMediaAudio) an InputFile, a file_id or an HTTP URL, never an empty string.
+What to do: tdlib got the audio with no file in it; the Bot API server rejects a missing or empty audio itself ("there is no audio in the request"), also in the media of an InputMedia, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ### `AudioPerformerMustBeEncodedInUtf8` { #AudioPerformerMustBeEncodedInUtf8 }
 
@@ -696,9 +696,9 @@ class CantUseInputFileId(BadRequest)
 
 `error_code` 400 with a description containing “can't use inputfileid”: Telegram sends “Bad Request: can't use inputFileId” (the error catalogue).
 
-Hint: Telegram needs a new upload here and was given a file it already holds: pass the file's contents as InputFile (a path, bytes or a binary stream) rather than a file_id.
+Hint: Telegram needs a new upload here and was given a file it already holds by its local id, which the Bot API server never sends for a file_id (see CantUseInputFileRemote): pass the file's contents as InputFile.
 
-What to do: Telegram needs a new upload here and was given a file it already holds: pass the file's contents as InputFile (a path, bytes or a binary stream) rather than a file_id.
+What to do: Telegram needs a new upload here and was given a file it already holds by its local id, which the Bot API server never sends for a file_id (see CantUseInputFileRemote): pass the file's contents as InputFile.
 
 ### `CantUseInputFileRemote` { #CantUseInputFileRemote }
 
@@ -752,9 +752,9 @@ class CantUseWebFileAsAudio(BadRequest)
 
 `error_code` 400 with a description containing “can't use web file as an audio”: Telegram sends “Bad Request: can't use web file as an audio” (the error catalogue).
 
-Hint: An HTTP URL was given where Telegram needs an audio file stored on its own servers: upload the audio with InputFile, or pass the file_id of an audio sent before.
+Hint: An HTTP URL was given as an audio file where Telegram needs one stored on its servers (send_audio itself takes URLs): upload with InputFile or pass a file_id.
 
-What to do: An HTTP URL was given where Telegram needs an audio file stored on its own servers: upload the audio with InputFile, or pass the file_id of an audio sent before.
+What to do: An HTTP URL was given as an audio file where Telegram needs one stored on its servers (send_audio itself takes URLs): upload with InputFile or pass a file_id.
 
 ### `CantUseWebPhotoAsProfilePhoto` { #CantUseWebPhotoAsProfilePhoto }
 
@@ -1004,9 +1004,9 @@ class DimensionsOfPhotoAreTooBig(BadRequest)
 
 `error_code` 400 with a description containing “dimensions of the photo are too big”: Telegram sends “Bad Request: dimensions of the photo are too big” (the error catalogue).
 
-Hint: The photo's width and height together are over the limit (the Bot API documents 10000 pixels in total, and a ratio of at most 20): downscale the image, or send it with send_document.
+Hint: The photo's width and height together are over the limit (the Bot API documents 10000 pixels in total): downscale the image, or send it with send_document.
 
-What to do: The photo's width and height together are over the limit (the Bot API documents 10000 pixels in total, and a ratio of at most 20): downscale the image, or send it with send_document.
+What to do: The photo's width and height together are over the limit (the Bot API documents 10000 pixels in total): downscale the image, or send it with send_document.
 
 ### `DocumentMustBeNonEmpty` { #DocumentMustBeNonEmpty }
 
@@ -1018,9 +1018,9 @@ class DocumentMustBeNonEmpty(BadRequest)
 
 `error_code` 400 with a description containing “document must be non-empty”: Telegram sends “Bad Request: document must be non-empty” (the error catalogue).
 
-Hint: The document reached Telegram without a file: give send_document's document (or the media of an InputMediaDocument) an InputFile, a file_id or an HTTP URL, never an empty string.
+Hint: tdlib got the document with no file in it; the Bot API server rejects a missing or empty document itself ("there is no document in the request"), also in the media of an InputMedia, so a bot sees this only from a modified Bot API server; ask its operator.
 
-What to do: The document reached Telegram without a file: give send_document's document (or the media of an InputMediaDocument) an InputFile, a file_id or an HTTP URL, never an empty string.
+What to do: tdlib got the document with no file in it; the Bot API server rejects a missing or empty document itself ("there is no document in the request"), also in the media of an InputMedia, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ### `EmptyAttributeNameInTag` { #EmptyAttributeNameInTag }
 
@@ -1214,9 +1214,9 @@ class FileOfSize(BadRequest)
 
 `error_code` 400 with a description containing “file of size”: Telegram sends “Bad Request: file of size … bytes is too big…; the maximum size is … bytes” (the error catalogue).
 
-Hint: The file is bigger than the most Telegram accepts, both sizes in bytes in the message, which a local Bot API server does not lift either: compress the file or split it into parts, and send those.
+Hint: A file is bigger than Telegram takes for its kind (its size and the maximum, in bytes, are in the message): compress or downscale it.
 
-What to do: The file is bigger than the most Telegram accepts, both sizes in bytes in the message, which a local Bot API server does not lift either: compress the file or split it into parts, and send those.
+What to do: A file is bigger than Telegram takes for its kind (its size and the maximum, in bytes, are in the message): compress or downscale it.
 
 ### `FilePart1Missing` { #FilePart1Missing }
 
@@ -1326,9 +1326,9 @@ class HeightOfPhotoIsTooBig(BadRequest)
 
 `error_code` 400 with a description containing “height of the photo is too big”: Telegram sends “Bad Request: height of the photo is too big” (the error catalogue).
 
-Hint: Telegram took the photo's height as out of range: resize the image so that its width and height are at most 10000 pixels in total (the Bot API's documented limit), or send the image with send_document.
+Hint: Telegram took the photo's height as out of range: downscale the image (the Bot API documents width + height at most 10000) or send it with send_document.
 
-What to do: Telegram took the photo's height as out of range: resize the image so that its width and height are at most 10000 pixels in total (the Bot API's documented limit), or send the image with send_document.
+What to do: Telegram took the photo's height as out of range: downscale the image (the Bot API documents width + height at most 10000) or send it with send_document.
 
 ### `InputFileIsNotSpecified` { #InputFileIsNotSpecified }
 
@@ -1704,9 +1704,9 @@ class MediaEmpty(BadRequest)
 
 `error_code` 400 with a description containing “media_empty”: Telegram sends “Bad Request: MEDIA_EMPTY” (the error catalogue).
 
-Hint: Telegram's servers found the media of the request empty or unusable (e.g. a URL whose content is not of the kind the method sends): upload the file itself with InputFile, or send it with the method of its kind.
+Hint: Telegram's servers found the media of the request empty or unusable: upload the file with InputFile, or check the file_id or URL you passed.
 
-What to do: Telegram's servers found the media of the request empty or unusable (e.g. a URL whose content is not of the kind the method sends): upload the file itself with InputFile, or send it with the method of its kind.
+What to do: Telegram's servers found the media of the request empty or unusable: upload the file with InputFile, or check the file_id or URL you passed.
 
 ### `MediaMustBeNonEmpty` { #MediaMustBeNonEmpty }
 
@@ -1956,9 +1956,9 @@ class MessageSendFailed(BadRequest)
 
 `error_code` 400 with a description containing “message send failed”: Telegram sends “Bad Request: message send failed” (the error catalogue).
 
-Hint: Telegram dropped the message while sending it without a more precise reason, most often after an upload of its media failed: send it again, and if one file keeps failing, send that file another way.
+Hint: Telegram failed to send the message and gave no more precise reason: send it again.
 
-What to do: Telegram dropped the message while sending it without a more precise reason, most often after an upload of its media failed: send it again, and if one file keeps failing, send that file another way.
+What to do: Telegram failed to send the message and gave no more precise reason: send it again.
 
 ### `MessageSenderMustBeNonEmpty` { #MessageSenderMustBeNonEmpty }
 
@@ -2334,9 +2334,9 @@ class PhotoExtInvalid(BadRequest)
 
 `error_code` 400 with a description containing “photo_ext_invalid”: Telegram sends “Bad Request: PHOTO_EXT_INVALID” (the error catalogue).
 
-Hint: Telegram's servers refused the photo's file extension: send a JPEG, PNG or GIF photo whose URL or InputFile filename ends in .jpg, .png or .gif, or send any other file with send_document.
+Hint: Telegram's servers refused the photo's file extension: send a photo whose URL or InputFile filename ends in .jpg, .jpeg, .gif, .png, .tif or .bmp, or send any other file with send_document.
 
-What to do: Telegram's servers refused the photo's file extension: send a JPEG, PNG or GIF photo whose URL or InputFile filename ends in .jpg, .png or .gif, or send any other file with send_document.
+What to do: Telegram's servers refused the photo's file extension: send a photo whose URL or InputFile filename ends in .jpg, .jpeg, .gif, .png, .tif or .bmp, or send any other file with send_document.
 
 ### `PhotoHasUnsupportedExtension` { #PhotoHasUnsupportedExtension }
 
@@ -2348,9 +2348,9 @@ class PhotoHasUnsupportedExtension(BadRequest)
 
 `error_code` 400 with a description containing “photo has unsupported extension. use one of .jpg, .jpeg, .gif, .png, .tif or .bmp”: Telegram sends “Bad Request: photo has unsupported extension. Use one of .jpg, .jpeg, .gif, .png, .tif or .bmp” (the error catalogue).
 
-Hint: A photo sent by HTTP URL must have one of the extensions the message lists: use a URL ending in such an extension, or download the image and upload it with InputFile(data, filename="photo.jpg").
+Hint: The photo's URL or file name must end in one of the extensions the message lists: use such a URL, or upload the image with InputFile(data, filename="photo.jpg").
 
-What to do: A photo sent by HTTP URL must have one of the extensions the message lists: use a URL ending in such an extension, or download the image and upload it with InputFile(data, filename="photo.jpg").
+What to do: The photo's URL or file name must end in one of the extensions the message lists: use such a URL, or upload the image with InputFile(data, filename="photo.jpg").
 
 ### `PhotoMustBeNonEmpty` { #PhotoMustBeNonEmpty }
 
@@ -2362,9 +2362,9 @@ class PhotoMustBeNonEmpty(BadRequest)
 
 `error_code` 400 with a description containing “photo must be non-empty”: Telegram sends “Bad Request: photo must be non-empty” (the error catalogue).
 
-Hint: The photo reached Telegram without a file: give send_photo's photo (or the media of an InputMediaPhoto or InputPaidMediaPhoto) an InputFile, a file_id or an HTTP URL, never an empty string.
+Hint: tdlib got the photo with no file in it; the Bot API server rejects a missing or empty photo itself ("there is no photo in the request"), also in the media of an InputMedia, so a bot sees this only from a modified Bot API server; ask its operator.
 
-What to do: The photo reached Telegram without a file: give send_photo's photo (or the media of an InputMediaPhoto or InputPaidMediaPhoto) an InputFile, a file_id or an HTTP URL, never an empty string.
+What to do: tdlib got the photo with no file in it; the Bot API server rejects a missing or empty photo itself ("there is no photo in the request"), also in the media of an InputMedia, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ### `PollCantBeStopped` { #PollCantBeStopped }
 
@@ -3314,9 +3314,9 @@ class VideoMustBeNonEmpty(BadRequest)
 
 `error_code` 400 with a description containing “video must be non-empty”: Telegram sends “Bad Request: video must be non-empty” (the error catalogue).
 
-Hint: The video reached Telegram without a file: give send_video's video (or the media of an InputMediaVideo or InputPaidMediaVideo) an InputFile, a file_id or an HTTP URL, never an empty string.
+Hint: tdlib got the video with no file in it; the Bot API server rejects a missing or empty video itself ("there is no video in the request"), also in the media of an InputMedia, so a bot sees this only from a modified Bot API server; ask its operator.
 
-What to do: The video reached Telegram without a file: give send_video's video (or the media of an InputMediaVideo or InputPaidMediaVideo) an InputFile, a file_id or an HTTP URL, never an empty string.
+What to do: tdlib got the video with no file in it; the Bot API server rejects a missing or empty video itself ("there is no video in the request"), also in the media of an InputMedia, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ### `VideoNoteMustBeNonEmpty` { #VideoNoteMustBeNonEmpty }
 
@@ -3328,9 +3328,9 @@ class VideoNoteMustBeNonEmpty(BadRequest)
 
 `error_code` 400 with a description containing “video note must be non-empty”: Telegram sends “Bad Request: video note must be non-empty” (the error catalogue).
 
-Hint: The video note reached Telegram without a file: give send_video_note's video_note an InputFile or a file_id, never an empty string (a video note cannot be sent by URL).
+Hint: tdlib got the video note with no file in it; the Bot API server rejects a missing or empty video note itself ("there is no video note in the request"), also in the media of an InputMedia, so a bot sees this only from a modified Bot API server; ask its operator.
 
-What to do: The video note reached Telegram without a file: give send_video_note's video_note an InputFile or a file_id, never an empty string (a video note cannot be sent by URL).
+What to do: tdlib got the video note with no file in it; the Bot API server rejects a missing or empty video note itself ("there is no video note in the request"), also in the media of an InputMedia, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ### `VoiceNoteMustBeNonEmpty` { #VoiceNoteMustBeNonEmpty }
 
@@ -3342,9 +3342,9 @@ class VoiceNoteMustBeNonEmpty(BadRequest)
 
 `error_code` 400 with a description containing “voice note must be non-empty”: Telegram sends “Bad Request: voice note must be non-empty” (the error catalogue).
 
-Hint: The voice message reached Telegram without a file: give send_voice's voice (or the media of an InputMediaVoiceNote) an InputFile, a file_id or an HTTP URL, never an empty string.
+Hint: tdlib got the voice message with no file in it; the Bot API server rejects a missing or empty voice itself ("there is no voice in the request"), also in the media of an InputMedia, so a bot sees this only from a modified Bot API server; ask its operator.
 
-What to do: The voice message reached Telegram without a file: give send_voice's voice (or the media of an InputMediaVoiceNote) an InputFile, a file_id or an HTTP URL, never an empty string.
+What to do: tdlib got the voice message with no file in it; the Bot API server rejects a missing or empty voice itself ("there is no voice in the request"), also in the media of an InputMedia, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ### `WebhookActive` { #WebhookActive }
 
@@ -3370,9 +3370,9 @@ class WidthOfPhotoIsTooBig(BadRequest)
 
 `error_code` 400 with a description containing “width of the photo is too big”: Telegram sends “Bad Request: width of the photo is too big” (the error catalogue).
 
-Hint: Telegram took the photo's width as out of range: resize the image so that its width and height are at most 10000 pixels in total (the Bot API's documented limit), or send it with send_document.
+Hint: Telegram took the photo's width as out of range: downscale the image (the Bot API documents width + height at most 10000) or send it with send_document.
 
-What to do: Telegram took the photo's width as out of range: resize the image so that its width and height are at most 10000 pixels in total (the Bot API's documented limit), or send it with send_document.
+What to do: Telegram took the photo's width as out of range: downscale the image (the Bot API documents width + height at most 10000) or send it with send_document.
 
 ### `WrongFileIdentifier` { #WrongFileIdentifier }
 

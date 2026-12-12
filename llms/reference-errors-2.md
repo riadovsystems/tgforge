@@ -1,5 +1,15 @@
 # Errors (2)
 
+## `InvalidMessageIdentifier`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invalid message identifier”: Telegram sends “Bad Request: invalid message identifier” (the error catalogue).
+
+What to do: message_id is not an identifier any sent message can have (zero, negative, or out of range): pass the int Message.message_id of a message of that chat, never an update_id or a value computed by hand.
+
+```python
+class InvalidMessageIdentifier(BadRequest)
+```
+
 ## `InvalidMessageRepeatPeriodSpecified`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “invalid message repeat period specified”: Telegram sends “Bad Request: invalid message repeat period specified” (the error catalogue).
@@ -164,7 +174,7 @@ class MediaCaptionTooLong(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “media_empty”: Telegram sends “Bad Request: MEDIA_EMPTY” (the error catalogue).
 
-What to do: Telegram's servers found the media of the request empty or unusable (e.g. a URL whose content is not of the kind the method sends): upload the file itself with InputFile, or send it with the method of its kind.
+What to do: Telegram's servers found the media of the request empty or unusable: upload the file with InputFile, or check the file_id or URL you passed.
 
 ```python
 class MediaEmpty(BadRequest)
@@ -344,7 +354,7 @@ class MessagePollNotFound(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “message send failed”: Telegram sends “Bad Request: message send failed” (the error catalogue).
 
-What to do: Telegram dropped the message while sending it without a more precise reason, most often after an upload of its media failed: send it again, and if one file keeps failing, send that file another way.
+What to do: Telegram failed to send the message and gave no more precise reason: send it again.
 
 ```python
 class MessageSendFailed(BadRequest)
@@ -614,7 +624,7 @@ class PeerIdInvalid(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “photo_ext_invalid”: Telegram sends “Bad Request: PHOTO_EXT_INVALID” (the error catalogue).
 
-What to do: Telegram's servers refused the photo's file extension: send a JPEG, PNG or GIF photo whose URL or InputFile filename ends in .jpg, .png or .gif, or send any other file with send_document.
+What to do: Telegram's servers refused the photo's file extension: send a photo whose URL or InputFile filename ends in .jpg, .jpeg, .gif, .png, .tif or .bmp, or send any other file with send_document.
 
 ```python
 class PhotoExtInvalid(BadRequest)
@@ -624,7 +634,7 @@ class PhotoExtInvalid(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “photo has unsupported extension.
 
-What to do: A photo sent by HTTP URL must have one of the extensions the message lists: use a URL ending in such an extension, or download the image and upload it with InputFile(data, filename="photo.jpg").
+What to do: The photo's URL or file name must end in one of the extensions the message lists: use such a URL, or upload the image with InputFile(data, filename="photo.jpg").
 
 ```python
 class PhotoHasUnsupportedExtension(BadRequest)
@@ -634,7 +644,7 @@ class PhotoHasUnsupportedExtension(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “photo must be non-empty”: Telegram sends “Bad Request: photo must be non-empty” (the error catalogue).
 
-What to do: The photo reached Telegram without a file: give send_photo's photo (or the media of an InputMediaPhoto or InputPaidMediaPhoto) an InputFile, a file_id or an HTTP URL, never an empty string.
+What to do: tdlib got the photo with no file in it; the Bot API server rejects a missing or empty photo itself ("there is no photo in the request"), also in the media of an InputMedia, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ```python
 class PhotoMustBeNonEmpty(BadRequest)
@@ -1038,14 +1048,4 @@ What to do: forward_messages / copy_messages got an empty message_ids: pass 1 to
 
 ```python
 class ThereAreNoMessagesToForward(BadRequest)
-```
-
-## `ThereIsNoCaptionInMessageToEdit`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “there is no caption in the message to edit”: Telegram sends “Bad Request: there is no caption in the message to edit” (the error catalogue).
-
-What to do: edit_message_caption on a message that cannot carry a caption (a text message, a sticker, a poll, ...): edit a text message with edit_message_text; captions belong to photos, videos, animations, audio, documents, voice messages and paid media only.
-
-```python
-class ThereIsNoCaptionInMessageToEdit(BadRequest)
 ```

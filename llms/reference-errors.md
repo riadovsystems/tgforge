@@ -76,7 +76,7 @@ class AnchorNameMustBeEncodedInUtf8(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “animation must be non-empty”: Telegram sends “Bad Request: animation must be non-empty” (the error catalogue).
 
-What to do: The animation reached Telegram without a file: give send_animation's animation (or the media of an InputMediaAnimation) an InputFile, a file_id or an HTTP URL, never an empty string.
+What to do: tdlib got the animation with no file in it; the Bot API server rejects a missing or empty animation itself ("there is no animation in the request"), also in the media of an InputMedia, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ```python
 class AnimationMustBeNonEmpty(BadRequest)
@@ -86,7 +86,7 @@ class AnimationMustBeNonEmpty(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “audio must be non-empty”: Telegram sends “Bad Request: audio must be non-empty” (the error catalogue).
 
-What to do: The audio reached Telegram without a file: give send_audio's audio (or the media of an InputMediaAudio) an InputFile, a file_id or an HTTP URL, never an empty string.
+What to do: tdlib got the audio with no file in it; the Bot API server rejects a missing or empty audio itself ("there is no audio in the request"), also in the media of an InputMedia, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ```python
 class AudioMustBeNonEmpty(BadRequest)
@@ -496,7 +496,7 @@ class CantUseForwardedMessage(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't use inputfileid”: Telegram sends “Bad Request: can't use inputFileId” (the error catalogue).
 
-What to do: Telegram needs a new upload here and was given a file it already holds: pass the file's contents as InputFile (a path, bytes or a binary stream) rather than a file_id.
+What to do: Telegram needs a new upload here and was given a file it already holds by its local id, which the Bot API server never sends for a file_id (see CantUseInputFileRemote): pass the file's contents as InputFile.
 
 ```python
 class CantUseInputFileId(BadRequest)
@@ -536,7 +536,7 @@ class CantUseMessageEffectsInMethod(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't use web file as an audio”: Telegram sends “Bad Request: can't use web file as an audio” (the error catalogue).
 
-What to do: An HTTP URL was given where Telegram needs an audio file stored on its own servers: upload the audio with InputFile, or pass the file_id of an audio sent before.
+What to do: An HTTP URL was given as an audio file where Telegram needs one stored on its servers (send_audio itself takes URLs): upload with InputFile or pass a file_id.
 
 ```python
 class CantUseWebFileAsAudio(BadRequest)
@@ -716,7 +716,7 @@ class DataInvalid(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “dimensions of the photo are too big”: Telegram sends “Bad Request: dimensions of the photo are too big” (the error catalogue).
 
-What to do: The photo's width and height together are over the limit (the Bot API documents 10000 pixels in total, and a ratio of at most 20): downscale the image, or send it with send_document.
+What to do: The photo's width and height together are over the limit (the Bot API documents 10000 pixels in total): downscale the image, or send it with send_document.
 
 ```python
 class DimensionsOfPhotoAreTooBig(BadRequest)
@@ -726,7 +726,7 @@ class DimensionsOfPhotoAreTooBig(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “document must be non-empty”: Telegram sends “Bad Request: document must be non-empty” (the error catalogue).
 
-What to do: The document reached Telegram without a file: give send_document's document (or the media of an InputMediaDocument) an InputFile, a file_id or an HTTP URL, never an empty string.
+What to do: tdlib got the document with no file in it; the Bot API server rejects a missing or empty document itself ("there is no document in the request"), also in the media of an InputMedia, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ```python
 class DocumentMustBeNonEmpty(BadRequest)
@@ -866,7 +866,7 @@ class FileMustHaveNonEmptyPath(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “file of size”: Telegram sends “Bad Request: file of size … bytes is too big…; the maximum size is … bytes” (the error catalogue).
 
-What to do: The file is bigger than the most Telegram accepts, both sizes in bytes in the message, which a local Bot API server does not lift either: compress the file or split it into parts, and send those.
+What to do: A file is bigger than Telegram takes for its kind (its size and the maximum, in bytes, are in the message): compress or downscale it.
 
 ```python
 class FileOfSize(BadRequest)
@@ -946,7 +946,7 @@ class GenerationHasAlreadyBeenFinished(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “height of the photo is too big”: Telegram sends “Bad Request: height of the photo is too big” (the error catalogue).
 
-What to do: Telegram took the photo's height as out of range: resize the image so that its width and height are at most 10000 pixels in total (the Bot API's documented limit), or send the image with send_document.
+What to do: Telegram took the photo's height as out of range: downscale the image (the Bot API documents width + height at most 10000) or send it with send_document.
 
 ```python
 class HeightOfPhotoIsTooBig(BadRequest)
@@ -1040,14 +1040,4 @@ What to do: The self-destruct timer of the media is outside what Telegram accept
 
 ```python
 class InvalidMessageContentSelfDestructTimeSpecified(BadRequest)
-```
-
-## `InvalidMessageIdentifier`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “invalid message identifier”: Telegram sends “Bad Request: invalid message identifier” (the error catalogue).
-
-What to do: message_id is not an identifier any sent message can have (zero, negative, or out of range): pass the int Message.message_id of a message of that chat, never an update_id or a value computed by hand.
-
-```python
-class InvalidMessageIdentifier(BadRequest)
 ```
