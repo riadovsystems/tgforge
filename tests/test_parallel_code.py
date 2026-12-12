@@ -3,12 +3,13 @@ allowed pair, the primitives of ``tgforge/_io/aio.py`` and ``tgforge/_io/sync.py
 
 Every function of the hand-written package (``_sync/`` and ``_generated/`` are derived) is made sync the way
 ``codegen.unasync`` does it, on its AST: ``async def`` / ``async with`` / ``async for`` made plain, every ``await``
-dropped, the names of ``RENAMES`` renamed. Two functions that are then the same (signature, decorators and body; the
-docstring aside) are written twice when they differed before (one of them async, or naming the other flavour's names),
-or when they are methods of twin classes (``AsyncX`` / ``X``, a pair of ``RENAMES``, or one name in two modules), which
-may also be copies word for word. A stub (``...``, a protocol's method) is no code. A twin outside the allowed pair
-belongs in ``tgforge/_async/`` (generated into ``_sync/``), in ``tgforge/_core/`` when it does no I/O, or, when it is a
-primitive that differs between the flavours, in the ``_io`` pair.
+dropped, the names of ``RENAMES`` renamed, a function's own name included (``__aexit__`` / ``__exit__``). Two functions
+that are then the same (signature, decorators and body; the docstring aside) are written twice when they are methods of
+twin classes (``AsyncX`` / ``X``, a pair of ``RENAMES``, or one class name in two modules), even copies word for word,
+or module-level functions that differed before (one of them async, or naming the other flavour's names). Methods of
+unrelated classes are never twins, however small and alike. A stub (``...``, a protocol's method) is no code. A twin
+outside the allowed pair belongs in ``tgforge/_async/`` (generated into ``_sync/``), in ``tgforge/_core/`` when it does
+no I/O, or, when it is a primitive that differs between the flavours, in the ``_io`` pair.
 """
 
 from __future__ import annotations
@@ -46,7 +47,13 @@ class _Sync(ast.NodeTransformer):
     def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> ast.FunctionDef:
         self.generic_visit(node)
         fields = {field: getattr(node, field, None) for field in ast.FunctionDef._fields}
+        fields["name"] = NAMES.get(node.name, node.name)
         return ast.copy_location(ast.FunctionDef(**fields), node)
+
+    def visit_FunctionDef(self, node: ast.FunctionDef) -> ast.FunctionDef:
+        self.generic_visit(node)
+        node.name = NAMES.get(node.name, node.name)
+        return node
 
     def visit_Await(self, node: ast.Await) -> ast.expr:
         self.generic_visit(node)
@@ -99,10 +106,9 @@ def _twin_name(name: str) -> str:
     return bare
 
 
-def _functions(path: Path) -> list[tuple[str, Function]]:
-    """``(normalized dump, function)`` of every function in the module at ``path``."""
-    relative = path.relative_to(PACKAGE).as_posix()
-    tree = ast.parse(path.read_text(encoding="utf-8"))
+def _functions(relative: str, source: str) -> list[tuple[str, Function]]:
+    """``(normalized dump, function)`` of every function in ``source``, the module at ``relative``."""
+    tree = ast.parse(source)
     found: list[tuple[str, Function]] = []
 
     def walk(node: ast.AST, scope: list[str], owner: str) -> None:
@@ -130,23 +136,37 @@ def _functions(path: Path) -> list[tuple[str, Function]]:
     return found
 
 
-def _twins() -> list[list[Function]]:
-    """The groups of hand-written functions written twice."""
+def _package() -> list[tuple[str, str]]:
+    """``(path, source)`` of every hand-written module of the package."""
+    return [
+        (path.relative_to(PACKAGE).as_posix(), path.read_text(encoding="utf-8"))
+        for path in sorted(PACKAGE.rglob("*.py"))
+        if path.relative_to(PACKAGE).parts[0] not in DERIVED
+    ]
+
+
+def _twins(modules: list[tuple[str, str]] | None = None) -> list[list[Function]]:
+    """The groups of hand-written functions written twice in ``modules`` (the package by default).
+
+    Methods are twins only in twin classes (one name once the flavour is taken off, in two classes or two modules):
+    two unrelated classes with the same small method (``return self``) are not. Module-level functions are twins when
+    they differed before they were made sync (one async, or naming the other flavour's names)."""
     groups: defaultdict[str, list[Function]] = defaultdict(list)
-    for path in sorted(PACKAGE.rglob("*.py")):
-        if path.relative_to(PACKAGE).parts[0] in DERIVED:
-            continue
-        for key, function in _functions(path):
+    for relative, source in _package() if modules is None else modules:
+        for key, function in _functions(relative, source):
             groups[key].append(function)
     twins: list[list[Function]] = []
     for group in groups.values():
-        if len(group) < 2:
-            continue
-        flavours = len({function.raw for function in group}) > 1
-        owners = {(function.path, function.owner) for function in group if function.owner}
-        twin_classes = len(owners) > len({_twin_name(owner) for _, owner in owners})
-        if flavours or twin_classes:
-            twins.append(group)
+        classes: defaultdict[str, list[Function]] = defaultdict(list)
+        for function in group:
+            if function.owner:
+                classes[_twin_name(function.owner)].append(function)
+        for members in classes.values():
+            if len({(function.path, function.owner) for function in members}) > 1:
+                twins.append(members)
+        plain = [function for function in group if not function.owner]
+        if len({function.raw for function in plain}) > 1:
+            twins.append(plain)
     return twins
 
 
@@ -169,3 +189,34 @@ def test_twin_class_names() -> None:
     assert _twin_name("AsyncDispatcher") == _twin_name("SyncDispatcher") == "Dispatcher"
     assert _twin_name("_AsyncRedisClient") == "RedisClient"
     assert _twin_name("Asynchronous") == "Asynchronous"
+
+
+def test_a_renamed_method_in_twin_classes_is_a_twin() -> None:
+    source = """
+class AsyncThing:
+    async def __aexit__(self, *exc):
+        await self.aclose()
+
+class Thing:
+    def __exit__(self, *exc):
+        self.close()
+"""
+    [group] = _twins([("thing.py", source)])
+    assert {function.qualname for function in group} == {"AsyncThing.__aexit__", "Thing.__exit__"}
+
+
+def test_the_same_small_method_in_unrelated_classes_is_not() -> None:
+    first = "class AsyncBotBase:\n    async def __aenter__(self):\n        return self\n"
+    second = "class SqliteStorage:\n    def __enter__(self):\n        return self\n"
+    assert _twins([("bot.py", first), ("sqlite.py", second)]) == []
+
+
+def test_module_functions_in_two_flavours_are_twins() -> None:
+    source = "async def pause(stop):\n    await stop.wait()\n\ndef pause_sync(stop):\n    stop.wait()\n"
+    assert _twins([("a.py", source)]) == []  # different names: not one function
+    flavours = [
+        ("aio.py", "async def pause(stop):\n    await stop.wait()\n"),
+        ("sync.py", "def pause(stop):\n    stop.wait()\n"),
+    ]
+    [group] = _twins(flavours)
+    assert {function.path for function in group} == {"aio.py", "sync.py"}

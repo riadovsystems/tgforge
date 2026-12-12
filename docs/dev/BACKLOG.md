@@ -1609,8 +1609,8 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     and after and the lines of runtime code written twice (none outside `_io/`).
     Done (DEC-184): `testing.py` 862 → 172 (`_core/mock.py` `MockCore`, `_async/mock.py` `AsyncMockBase` /
     `AsyncFakeTransport` generated into `_sync/`); `state/redis.py` 228 → 116 (`state/_redis.py` `RedisCore`,
-    `_async/redis.py` the commands); `bot.state` into `AsyncBotBase`; `tests/test_parallel_code.py` (38 twin groups,
-    577 lines, outside `_io` before stage 11; none now). `bot.py` 2085 → 442, `dispatcher.py` 2716 → 231 since 7f4cb2c;
+    `_async/redis.py` the commands); `bot.state` into `AsyncBotBase`; `tests/test_parallel_code.py` (41 twin groups,
+    593 lines, outside `_io` before stage 11; none now). `bot.py` 2085 → 442, `dispatcher.py` 2716 → 231 since 7f4cb2c;
     the largest hand-written module `_io/sync.py` (746). The "Package layout" page names public modules only: unchanged.
   - [ ] Error catalogue: named classes (tgforge): the generator reads `spec/bot_api_errors.json` and makes a class for
     every entry that has a hint (naming rules in the DEC: CamelCase from the MTProto code or from the text's words,

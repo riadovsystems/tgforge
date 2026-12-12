@@ -7663,9 +7663,12 @@ signatures are unchanged. `bot.state(...)` moved into `AsyncBotBase` / `BotBase`
 its docstring `Bot`'s ending with `AsyncBot`'s difference.
 
 **The twin check.** `tests/test_parallel_code.py` makes every hand-written function sync the way the rewriter does
-(on its AST) and fails on two that are then the same and differed before, or that are methods of twin classes
-(`AsyncX` / `X`, a pair of the table, or one class name in two modules); stubs are no code. The one pair allowed is
-`_io/aio.py` / `_io/sync.py`. Before stage 11 (7f4cb2c) it finds 38 groups, 577 lines, outside `_io`; now none
+(on its AST, the function's own name renamed too, so `__aexit__` meets `__exit__`) and fails on two that are then the
+same and are methods of twin classes (`AsyncX` / `X`, a pair of the table, or one class name in two modules), or
+module-level functions that differed before; stubs are no code. Methods of unrelated classes are never twins, by the
+owners rather than by the size of the body (review round 1: `AsyncBotBase.__aenter__` and `SqliteStorage.__enter__`
+are both `return self`). The one pair allowed is `_io/aio.py` / `_io/sync.py`. Before stage 11 (7f4cb2c) it finds 41
+groups, 593 lines, outside `_io`; now none
 (inside the pair: `Lock.acquire` / `Lock.release`, 10 lines). What stays per flavour on purpose is a public signature
 that differs in kind (the constructors, `run_in_background`), which the check does not count.
 
