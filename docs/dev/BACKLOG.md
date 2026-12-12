@@ -1670,12 +1670,20 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
   - [x] Error hints, batch 1c — messages: polls, checklists, reactions, drafts, rich messages, suggested posts, as
     batch 1a. Verified the same way. Done: 57 hints, the last pending entries of area "messages"; none nested (the
     only wrapper, `CantParseEntities`, wraps none of them).
-  - [ ] Error hints, batch 2a — media and files (150 in all, about 50 a batch): uploads (`InputFile`, files by URL,
-    sizes and formats), as batch 1a. Verified the same way.
+  - [x] Error hints, batch 2a — media and files (150 in all, about 50 a batch): uploads (`InputFile`, files by URL,
+    sizes and formats), as batch 1a. Verified the same way. Done: 51 hints (135 entries of the area were pending):
+    empty media files, local files of the upload (file:// paths of a local Bot API server), upload parts and
+    failures, file generation (tdlib only), files by URL (`InvalidFileHttpUrlSpecified` a wrapper, DEC-187, nothing
+    nested yet), photo sizes and extensions, audio title and performer, video note length, captions, voice and video
+    note privacy. The 84 left are split between 2b (41) and 2c (43) below.
   - [ ] Error hints, batch 2b — media and files: `file_id` and `getFile` (file identifiers, file references,
-    downloads), as batch 1a. Verified the same way.
-  - [ ] Error hints, batch 2c — media and files: albums, paid media, thumbnails and covers, locations, venues,
-    contacts, as batch 1a. Verified the same way.
+    downloads, merging, remote file identifiers), and chat and profile photos (`set_chat_photo`, profile photo
+    identifiers, `main_frame_timestamp`, the photo limit of `get_user_profile_photos`), as batch 1a. Verified the same
+    way.
+  - [ ] Error hints, batch 2c — media and files: albums, paid media, thumbnails and covers (and the audio cover's
+    title and performer), locations and live locations (their edits too), venues, contacts, and the rest of the area:
+    poll media, dice, editing media, self-destructing media, video start timestamps, as batch 1a. Verified the same
+    way.
   - [ ] Error hints, batch 3a — chats and members (180) with forum topics (23; about 51 a batch): chat identifiers
     and lookup (migrated, deleted, inaccessible chats), users, as batch 1a. Verified the same way.
   - [ ] Error hints, batch 3b — chats: chat settings (title, description, photo, permissions, slow mode) and pins, and

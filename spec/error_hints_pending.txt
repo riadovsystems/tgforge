@@ -9,12 +9,8 @@
 400 aggressive anti-spam checks can't be enabled in broadcast supergroups
 400 animated sticker must be uploaded as an inputfile
 400 animated stickers can't be uploaded by url
-400 animation must be non-empty
 400 at least 1 sticker must be specified
 400 at least one chat type must be allowed
-400 audio must be non-empty
-400 audio performer must be encoded in utf-8
-400 audio title must be encoded in utf-8
 400 background must be non-null
 400 basic group not found
 400 block must be non-empty
@@ -64,12 +60,10 @@
 400 can't edit chat owner
 400 can't edit live location in scheduled message
 400 can't enable self-destruction for media
-400 can't find real file path
 400 can't find the photo
 400 can't force quiz mode and regular poll simultaneously
 400 can't forward messages as business
 400 can't forward negative number of messages
-400 can't get stat about the file
 400 can't invite members to a private chat
 400 can't leave channel direct messages chats; leave the parent chat instead
 400 can't leave private chats
@@ -171,8 +165,6 @@
 400 can't set supergroup sticker set
 400 can't unrestrict self
 400 can't update pinned message
-400 can't upload audio file: empty file
-400 can't upload audio file: wrong file type
 400 can't upload sticker file: empty file
 400 can't upload sticker file: wrong file type
 400 can't use a web file
@@ -181,17 +173,13 @@
 400 can't use encrypted file
 400 can't use file of type
 400 can't use inputchatphotoprevious
-400 can't use inputfileid
-400 can't use inputfileremote
 400 can't use specified scope in private chats
 400 can't use the action
 400 can't use the media of the specified type in the album
 400 can't use the story
-400 can't use web file as an audio
 400 can't use web file to create a sticker
 400 can't use web photo as a preview
 400 can't use web photo as a story
-400 can't use web photo as profile photo
 400 certificate size is too big
 400 channel direct messages topic must be specified
 400 channel post can't have user as a sender
@@ -249,8 +237,6 @@
 400 custom_title_emoji_not_allowed
 400 custom_title_invalid
 400 dice emoji must be encoded in utf-8
-400 dimensions of the photo are too big
-400 document must be non-empty
 400 download limit must be non-negative
 400 download offset must be non-negative
 400 emoji list must be non-empty
@@ -295,8 +281,6 @@
 400 failed to repost story
 400 failed to reupload file
 400 failed to reupload the file
-400 failed to upload file
-400 failed to upload message content
 400 failed to upload thumbnail without local location
 400 field "first_name" must be non-empty
 400 field "keywords" must be an array
@@ -305,19 +289,10 @@
 400 field "quote_rich_texts" must not contain null
 400 field "receiver_user_id" or "callback_query_id" must be specified
 400 file download has failed or was canceled
-400 file must be a regular file
-400 file must be non-empty
-400 file must have non-empty path
 400 file not found
-400 file of size
-400 file size has changed
 400 file source is not found
-400 file was modified
 400 file_id not specified
 400 file_id_invalid
-400 file_part_1_missing
-400 file_part_invalid
-400 file_part_length_invalid
 400 first file_id is invalid
 400 first name must be encoded in utf-8
 400 form_submit_duplicate
@@ -327,7 +302,6 @@
 400 game short name must be encoded in utf-8
 400 game short name must be non-empty
 400 games can't be sent to channel direct messages chats
-400 generation has already been finished
 400 gift not found
 400 group members are hidden by default in channels
 400 group not found
@@ -339,7 +313,6 @@
 400 have no access to the new gift owner
 400 have no access to the user
 400 have not enough telegram stars
-400 height of the photo is too big
 400 inline keyboard button
 400 inline keyboard button copied text must be encoded in utf-8
 400 inline keyboard button forward text must be encoded in utf-8
@@ -363,7 +336,6 @@
 400 input message content is not specified
 400 input sticker must be non-empty
 400 input story content must be non-empty
-400 inputfile is not specified
 400 inputfileid is not supported for thumbnails
 400 inputfileremote is not supported for thumbnails
 400 inputinvoicemessagecontent payload must be encoded in utf-8
@@ -385,7 +357,6 @@
 400 invalid date format used
 400 invalid date specified
 400 invalid date-time format specified
-400 invalid file http url specified
 400 invalid file_id
 400 invalid forum topic identifier specified
 400 invalid gift identifier specified
@@ -396,7 +367,6 @@
 400 invalid language code specified
 400 invalid list item type specified
 400 invalid live location specified
-400 invalid local prefix size
 400 invalid location specified
 400 invalid map properties specified
 400 invalid max_tip_amount of the currency specified
@@ -483,8 +453,6 @@
 400 longitude is empty
 400 managed bots can be requested in private chats only
 400 maskposition must be an object
-400 media_caption_too_long
-400 media_empty
 400 member limit can't be specified for links requiring administrator approval
 400 member list is inaccessible
 400 member not found
@@ -504,7 +472,6 @@
 400 message identifiers are not specified
 400 message is not an animated emoji message
 400 message media can't be edited
-400 message send failed
 400 message sender is not accessible
 400 message to get game high scores not found
 400 message to pin not found
@@ -521,9 +488,7 @@
 400 mtproto_cluster_invalid
 400 name must be non-empty
 400 need administrator rights in the channel chat
-400 need full local (or generate, or inactive remote) location for upload
 400 need owner rights in the group chat
-400 new files can't be uploaded using the method
 400 new permissions must be non-empty
 400 new profile photo must be non-empty
 400 no location
@@ -574,12 +539,9 @@
 400 phone number can be requested in private chats only
 400 phone number must be encoded in utf-8
 400 photo can't be deleted
-400 photo has unsupported extension. use one of .jpg, .jpeg, .gif, .png, .tif or .bmp
 400 photo isn't specified
-400 photo must be non-empty
 400 photo must be uploaded as a file
 400 photo must be uploaded as an inputfile
-400 photo_ext_invalid
 400 poll can be requested in private chats only
 400 poll option link must be non-empty
 400 poll voters can be restricted only in channel chats
@@ -605,7 +567,6 @@
 400 sender chat must be a supergroup or channel
 400 sender_chat_id is empty
 400 sender_chat_id is not a valid integer
-400 sending of internal database files is forbidden
 400 sent message content must be explicitly specified
 400 service messages can't be pinned
 400 shipping option identifier must be encoded in utf-8
@@ -614,7 +575,6 @@
 400 shippingoption identifier must be non-empty
 400 shippingoption must be an object
 400 shippingoption title must be non-empty
-400 size of the photo is too big
 400 state must be encoded in utf-8
 400 sticker format must be non-empty
 400 sticker is not specified
@@ -715,7 +675,6 @@
 400 unallowed video mime type
 400 unexpected conversion type
 400 unexpected media type
-400 unknown generation_id
 400 unknown profile photo id specified
 400 unknown profile photo identifier specified
 400 unsupported callback query mode specified
@@ -725,7 +684,6 @@
 400 unsupported sticker type specified
 400 unsupported target chat specified
 400 unsupported type specified
-400 url must be in utf-8
 400 user identifier must be a number
 400 user identifiers are not specified
 400 user is banned from the chat
@@ -733,8 +691,6 @@
 400 user is inaccessible
 400 user is not a bot
 400 user is not an administrator
-400 user restricted receiving of video note messages
-400 user restricted receiving of voice note messages
 400 user_bot_invalid
 400 user_deleted
 400 user_is_bot
@@ -750,25 +706,19 @@
 400 venue provider must be encoded in utf-8
 400 venue title must be encoded in utf-8
 400 venue type must be encoded in utf-8
-400 video must be non-empty
-400 video note must be non-empty
 400 video sticker must be uploaded as an inputfile
 400 video stickers can't be uploaded by url
-400 voice note must be non-empty
 400 web app buttons can be used in private chats only
 400 widget chat data must be encoded in utf-8
 400 widget html code must be encoded in utf-8
 400 widget html code must be non-empty
 400 widget public data must be encoded in utf-8
-400 width of the photo is too big
 400 wrong animation mime type specified
 400 wrong country code specified
 400 wrong cover timestamp specified
 400 wrong direct messages topic identifier specified
-400 wrong file type
 400 wrong file_id or the file is temporarily unavailable
 400 wrong game short name specified
-400 wrong http url specified
 400 wrong invoice information specified
 400 wrong live location heading specified
 400 wrong live location period specified
@@ -795,7 +745,6 @@
 400 wrong type of the web page content
 400 wrong upgrade price specified
 400 wrong venue location specified
-400 wrong video note length
 403 not enough rights to change the user's emoji status
 403 the group chat was deleted
 404 method not found

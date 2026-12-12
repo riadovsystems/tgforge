@@ -350,6 +350,59 @@ HINT_BATCHES = {
         "WrongPollDataSpecified",
         "WrongPollMessageSpecified",
     ],
+    "2a": [  # media and files: uploads (InputFile, file:// paths), files by URL, sizes and formats
+        "AnimationMustBeNonEmpty",
+        "AudioMustBeNonEmpty",
+        "AudioPerformerMustBeEncodedInUtf8",
+        "AudioTitleMustBeEncodedInUtf8",
+        "CantFindRealFilePath",
+        "CantGetStatAboutFile",
+        "CantUploadAudioFileEmptyFile",
+        "CantUploadAudioFileWrongFileType",
+        "CantUseInputFileId",
+        "CantUseInputFileRemote",
+        "CantUseWebFileAsAudio",
+        "CantUseWebPhotoAsProfilePhoto",
+        "DimensionsOfPhotoAreTooBig",
+        "DocumentMustBeNonEmpty",
+        "FailedToUploadFile",
+        "FailedToUploadMessageContent",
+        "FileMustBeNonEmpty",
+        "FileMustBeRegularFile",
+        "FileMustHaveNonEmptyPath",
+        "FileOfSize",
+        "FilePart1Missing",
+        "FilePartInvalid",
+        "FilePartLengthInvalid",
+        "FileSizeHasChanged",
+        "FileWasModified",
+        "GenerationHasAlreadyBeenFinished",
+        "HeightOfPhotoIsTooBig",
+        "InputFileIsNotSpecified",
+        "InvalidFileHttpUrlSpecified",
+        "InvalidLocalPrefixSize",
+        "MediaCaptionTooLong",
+        "MediaEmpty",
+        "MessageSendFailed",
+        "NeedFullLocalOrGenerate",
+        "NewFilesCantBeUploadedUsingMethod",
+        "PhotoExtInvalid",
+        "PhotoHasUnsupportedExtension",
+        "PhotoMustBeNonEmpty",
+        "SendingOfInternalDatabaseFilesIsForbidden",
+        "SizeOfPhotoIsTooBig",
+        "UnknownGenerationId",
+        "UrlMustBeInUtf8",
+        "UserRestrictedReceivingOfVideoNoteMessages",
+        "UserRestrictedReceivingOfVoiceNoteMessages",
+        "VideoMustBeNonEmpty",
+        "VideoNoteMustBeNonEmpty",
+        "VoiceNoteMustBeNonEmpty",
+        "WidthOfPhotoIsTooBig",
+        "WrongFileType",
+        "WrongHttpUrlSpecified",
+        "WrongVideoNoteLength",
+    ],
 }
 CATALOGUE_HINTS = {error.name: error for error in OVERRIDES.errors if error.entry}
 ENTRIES = {(entry.error_code, entry.pattern): entry for entry in CATALOGUE}
@@ -374,6 +427,7 @@ def test_every_catalogue_hint_is_in_a_batch() -> None:
     assert len(HINT_BATCHES["1a"]) == len(set(HINT_BATCHES["1a"])) == 59
     assert len(HINT_BATCHES["1b"]) == len(set(HINT_BATCHES["1b"])) == 29
     assert len(HINT_BATCHES["1c"]) == len(set(HINT_BATCHES["1c"])) == 57
+    assert len(HINT_BATCHES["2a"]) == len(set(HINT_BATCHES["2a"])) == 51
 
 
 @pytest.mark.parametrize(("batch", "name"), BATCH_ROWS, ids=[f"{batch}-{name}" for batch, name in BATCH_ROWS])
@@ -382,6 +436,8 @@ def test_a_hinted_entry_raises_its_class_on_every_source_text(batch: str, name: 
     entry = ENTRIES[(hint.error_code, hint.entry)]
     if batch.startswith("1"):
         assert entry.area == "messages"
+    if batch.startswith("2"):
+        assert entry.area == "media and files"
     cls = getattr(e, name)
     assert cls.hint == hint.hint
     assert cls.__bases__ == (getattr(e, hint.parent) if hint.parent else e.ERROR_CLASSES[hint.error_code],)
@@ -418,6 +474,16 @@ def test_an_unknown_parse_mode_error_stays_cant_parse_entities() -> None:
         "Bad Request: can't parse entities: Invalid price for paid messages specified",  # a class not nested under it
     ):
         assert type(e.error_for(400, description)) is e.CantParseEntities
+
+
+def test_a_file_url_error_is_a_wrapper_of_the_url_parser_texts() -> None:
+    """td's FileManager sends a str that is no file_id and fails to parse as a URL as "Invalid file HTTP URL specified:
+    <parser text>" (DEC-187): the wrapper takes the text, whatever the parser said, and the longer patterns of other
+    classes inside it never win."""
+    for inner in ("Wrong port number specified in the URL", "URL host is empty", "message is too long"):
+        error = e.error_for(400, f"Bad Request: invalid file HTTP URL specified: {inner}")
+        assert type(error) is e.InvalidFileHttpUrlSpecified
+    assert type(e.error_for(400, "Bad Request: URL must be in UTF-8")) is e.UrlMustBeInUtf8
 
 
 def test_the_docs_table_shows_a_hint_as_written() -> None:
@@ -495,7 +561,7 @@ def test_a_str_that_is_not_utf8_never_reaches_the_server(photo: InputFile | None
             else:
                 bot.send_photo(1, photo, caption="a\udc80b", parse_mode="HTML")
     assert requests == []
-    assert len(UTF8_HINTS) == 12
+    assert len(UTF8_HINTS) == 14
     for name in UTF8_HINTS:
         assert "UnicodeEncodeError" in CATALOGUE_HINTS[name].hint, name
         assert "surrogate" not in CATALOGUE_HINTS[name].hint, name

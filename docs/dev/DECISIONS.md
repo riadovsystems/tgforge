@@ -7829,6 +7829,9 @@ moving day, one otherwise).
 
 ## DEC-187. Nested errors: a class whose text wraps another error's text, and the entries nested under it — `active`
 
+→ Batch 2a adds the second wrapper, `InvalidFileHttpUrlSpecified` (td's FileManager wraps its URL parser's texts,
+none of them a catalogue entry): nothing nested under it, its rows first among the 400 rows as the rule says.
+
 Stage 11 item "Error hints, batch 1a". Extends DEC-185 (the classes from the catalogue) and DEC-020 (the lookup order).
 
 **The case.** td's HTML and Markdown parsers (`parse_html`, `parse_markdown_v2` in MessageEntity.cpp) fail with their

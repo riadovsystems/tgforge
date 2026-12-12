@@ -1135,6 +1135,319 @@ errors:
     hint: >-
       A media item of the rich message is of a kind or source Telegram does not allow there: use the InputMedia types
       InputRichMessageMedia.media lists, and in send_rich_message_draft only files already on Telegram (a file_id).
+  # --- Catalogue entries (DEC-185), batch 2a: media and files, uploads, files by URL, sizes and formats -----------
+  - entry: "animation must be non-empty"
+    error_code: 400
+    name: AnimationMustBeNonEmpty
+    hint: >-
+      The animation reached Telegram without a file: give send_animation's animation (or the media of an
+      InputMediaAnimation) an InputFile, a file_id or an HTTP URL, never an empty string.
+  - entry: "audio must be non-empty"
+    error_code: 400
+    name: AudioMustBeNonEmpty
+    hint: >-
+      The audio reached Telegram without a file: give send_audio's audio (or the media of an InputMediaAudio) an
+      InputFile, a file_id or an HTTP URL, never an empty string.
+  - entry: "document must be non-empty"
+    error_code: 400
+    name: DocumentMustBeNonEmpty
+    hint: >-
+      The document reached Telegram without a file: give send_document's document (or the media of an
+      InputMediaDocument) an InputFile, a file_id or an HTTP URL, never an empty string.
+  - entry: "photo must be non-empty"
+    error_code: 400
+    name: PhotoMustBeNonEmpty
+    hint: >-
+      The photo reached Telegram without a file: give send_photo's photo (or the media of an InputMediaPhoto or
+      InputPaidMediaPhoto) an InputFile, a file_id or an HTTP URL, never an empty string.
+  - entry: "video must be non-empty"
+    error_code: 400
+    name: VideoMustBeNonEmpty
+    hint: >-
+      The video reached Telegram without a file: give send_video's video (or the media of an InputMediaVideo or
+      InputPaidMediaVideo) an InputFile, a file_id or an HTTP URL, never an empty string.
+  - entry: "video note must be non-empty"
+    error_code: 400
+    name: VideoNoteMustBeNonEmpty
+    hint: >-
+      The video note reached Telegram without a file: give send_video_note's video_note an InputFile or a file_id,
+      never an empty string (a video note cannot be sent by URL).
+  - entry: "voice note must be non-empty"
+    error_code: 400
+    name: VoiceNoteMustBeNonEmpty
+    hint: >-
+      The voice message reached Telegram without a file: give send_voice's voice (or the media of an
+      InputMediaVoiceNote) an InputFile, a file_id or an HTTP URL, never an empty string.
+  - entry: "inputfile is not specified"
+    error_code: 400
+    name: InputFileIsNotSpecified
+    hint: >-
+      A file of the request reached Telegram as no file at all: give every file parameter, and the media of every
+      InputMedia item, an InputFile, a file_id or an HTTP URL; leave an optional one (a thumbnail) out instead.
+  - entry: "audio performer must be encoded in utf-8"
+    error_code: 400
+    name: AudioPerformerMustBeEncodedInUtf8
+    hint: >-
+      tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram
+      saw invalid UTF-8 in the performer of send_audio or InputMediaAudio: the request was changed after tgforge
+      encoded it, by a proxy or a modified Bot API server in between.
+  - entry: "audio title must be encoded in utf-8"
+    error_code: 400
+    name: AudioTitleMustBeEncodedInUtf8
+    hint: >-
+      tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram
+      saw invalid UTF-8 in the title of send_audio or InputMediaAudio: the request was changed after tgforge encoded
+      it, by a proxy or a modified Bot API server in between.
+  - entry: "invalid file http url specified"
+    error_code: 400
+    name: InvalidFileHttpUrlSpecified
+    hint: >-
+      A str given as a file that is not a file_id is read as an HTTP URL, and this one could not be parsed (the text
+      after the colon says why), often a local path passed as a str: wrap a local file in InputFile(path), or pass a
+      full http:// or https:// URL.
+  - entry: "url must be in utf-8"
+    error_code: 400
+    name: UrlMustBeInUtf8
+    hint: >-
+      tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram
+      saw invalid UTF-8 in an HTTP URL given as a file: the request was changed after tgforge encoded it, by a proxy or
+      a modified Bot API server in between.
+  - entry: "wrong http url specified"
+    error_code: 400
+    name: WrongHttpUrlSpecified
+    hint: >-
+      Telegram's servers refused the HTTP URL given as a file as no valid web address: pass a full http:// or https://
+      URL of a publicly reachable file, or download the file yourself and upload it with InputFile.
+  - entry: "media_empty"
+    error_code: 400
+    name: MediaEmpty
+    hint: >-
+      Telegram's servers found the media of the request empty or unusable (e.g. a URL whose content is not of the kind
+      the method sends): upload the file itself with InputFile, or send it with the method of its kind.
+  - entry: "can't use web file as an audio"
+    error_code: 400
+    name: CantUseWebFileAsAudio
+    hint: >-
+      An HTTP URL was given where Telegram needs an audio file stored on its own servers: upload the audio with
+      InputFile, or pass the file_id of an audio sent before.
+  - entry: "can't use web photo as profile photo"
+    error_code: 400
+    name: CantUseWebPhotoAsProfilePhoto
+    hint: >-
+      An HTTP URL was given as a chat or profile photo: set_chat_photo and the InputProfilePhoto types of
+      set_my_profile_photo and set_business_account_profile_photo take only a new upload, so download the image and
+      pass it as InputFile.
+  - entry: "can't use inputfileid"
+    error_code: 400
+    name: CantUseInputFileId
+    hint: >-
+      Telegram needs a new upload here and was given a file it already holds: pass the file's contents as InputFile
+      (a path, bytes or a binary stream) rather than a file_id.
+  - entry: "can't use inputfileremote"
+    error_code: 400
+    name: CantUseInputFileRemote
+    hint: >-
+      Telegram needs a new upload here and was given a file_id or an HTTP URL (both reach it as a remote file):
+      download the file if needed and pass its contents as InputFile.
+  - entry: "new files can't be uploaded using the method"
+    error_code: 400
+    name: NewFilesCantBeUploadedUsingMethod
+    hint: >-
+      This method takes only files already on Telegram, not a new upload: pass the file_id of a file sent before (from
+      the Message that carried it) instead of an InputFile.
+  - entry: "need full local (or generate, or inactive remote) location for upload"
+    error_code: 400
+    name: NeedFullLocalOrGenerate
+    hint: >-
+      Telegram had to upload a file anew but holds neither its contents nor a way to fetch them (a file_id that cannot
+      be reused here): pass the file's contents as InputFile.
+  - entry: "failed to upload file"
+    error_code: 400
+    name: FailedToUploadFile
+    hint: >-
+      The Bot API server could not finish uploading a file of the request to Telegram: send the request again, and if
+      the same file fails every time, check it opens locally and is not empty, or send it in another format.
+  - entry: "failed to upload message content"
+    error_code: 400
+    name: FailedToUploadMessageContent
+    hint: >-
+      A file of the message's content could not be uploaded to Telegram, so the message was not sent: send it again,
+      and if it keeps failing, upload the files one by one to find the broken one.
+  - entry: "message send failed"
+    error_code: 400
+    name: MessageSendFailed
+    hint: >-
+      Telegram dropped the message while sending it without a more precise reason, most often after an upload of its
+      media failed: send it again, and if one file keeps failing, send that file another way.
+  - entry: "file_part_1_missing"
+    error_code: 400
+    name: FilePart1Missing
+    hint: >-
+      Telegram lost a part of the file the Bot API server uploaded in parts for this request (the parts are the
+      server's, not the bot's): send the request again; if it repeats, the Bot API server in use is the cause.
+  - entry: "file_part_invalid"
+    error_code: 400
+    name: FilePartInvalid
+    hint: >-
+      Telegram refused the number of an upload part the Bot API server sent for this file (the parts are the
+      server's, not the bot's): send the request again; if it repeats, try a smaller file or another Bot API server.
+  - entry: "file_part_length_invalid"
+    error_code: 400
+    name: FilePartLengthInvalid
+    hint: >-
+      Telegram refused the size of an upload part the Bot API server sent for this file (the parts are the server's,
+      not the bot's): send the request again; if it repeats, try a smaller file or another Bot API server.
+  - entry: "file must be non-empty"
+    error_code: 400
+    name: FileMustBeNonEmpty
+    hint: >-
+      The file to upload is 0 bytes: check the bytes you pass, and for a stream seek(0) after reading it, because an
+      InputFile reads a stream from its current position, so a stream already read to its end uploads nothing.
+  - entry: "file of size"
+    error_code: 400
+    name: FileOfSize
+    hint: >-
+      The file is bigger than the most Telegram accepts, both sizes in bytes in the message, which a local Bot API
+      server does not lift either: compress the file or split it into parts, and send those.
+  - entry: "file must have non-empty path"
+    error_code: 400
+    name: FileMustHaveNonEmptyPath
+    hint: >-
+      A local file reached the Bot API server with an empty path, e.g. a file:// URI without one given to a local Bot
+      API server: pass the file's absolute path on the server's machine after file://, or upload it with InputFile.
+  - entry: "can't find real file path"
+    error_code: 400
+    name: CantFindRealFilePath
+    hint: >-
+      The Bot API server found no file at the local path it was given, e.g. a file:// URI given to a local Bot API
+      server: the path must exist on the server's machine (not the bot's), or upload the file with InputFile.
+  - entry: "can't get stat about the file"
+    error_code: 400
+    name: CantGetStatAboutFile
+    hint: >-
+      The Bot API server could not read the size and date of the local file it was given (a file:// URI on a local Bot
+      API server): make the file readable by the user the server runs as, or upload it with InputFile.
+  - entry: "file must be a regular file"
+    error_code: 400
+    name: FileMustBeRegularFile
+    hint: >-
+      The local path the Bot API server was given (a file:// URI on a local Bot API server) is a directory or a
+      special file, not a regular file: give the path of the file itself.
+  - entry: "file size has changed"
+    error_code: 400
+    name: FileSizeHasChanged
+    hint: >-
+      The local file's size changed while the Bot API server was uploading it (a file:// URI on a local Bot API
+      server): finish writing the file before you call the method, and leave it alone until the method returns.
+  - entry: "file was modified"
+    error_code: 400
+    name: FileWasModified
+    hint: >-
+      The local file's modification time changed while the Bot API server was uploading it (a file:// URI on a local
+      Bot API server): write a new file to a fresh path and pass that, rather than rewriting the one being sent.
+  - entry: "sending of internal database files is forbidden"
+    error_code: 400
+    name: SendingOfInternalDatabaseFilesIsForbidden
+    hint: >-
+      The file:// URI given to the local Bot API server names one of the server's own database files, which it never
+      uploads: copy the file you meant to send out of the server's working directory, or upload it with InputFile.
+  - entry: "generation has already been finished"
+    error_code: 400
+    name: GenerationHasAlreadyBeenFinished
+    hint: >-
+      Only tdlib's file generation requests (a generated file already finished) give this, and the Bot API's methods
+      never call them: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+  - entry: "unknown generation_id"
+    error_code: 400
+    name: UnknownGenerationId
+    hint: >-
+      Only tdlib's file generation requests (a generation_id tdlib does not know) give this, and the Bot API's methods
+      never call them: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+  - entry: "invalid local prefix size"
+    error_code: 400
+    name: InvalidLocalPrefixSize
+    hint: >-
+      Only tdlib's file generation requests (a generated part's size out of range) give this, and the Bot API's
+      methods never call them: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+  - entry: "can't upload audio file: empty file"
+    error_code: 400
+    name: CantUploadAudioFileEmptyFile
+    hint: >-
+      Telegram found the uploaded audio file empty: check that the file or bytes you pass as InputFile hold the
+      audio, and seek(0) a stream that was read before.
+  - entry: "can't upload audio file: wrong file type"
+    error_code: 400
+    name: CantUploadAudioFileWrongFileType
+    hint: >-
+      Telegram found the uploaded file not to be an audio file: send an audio file (such as MP3 or M4A) here, and a
+      file of another kind with send_document.
+  - entry: "wrong file type"
+    error_code: 400
+    name: WrongFileType
+    hint: >-
+      Telegram found the file to be of another kind than the method takes (an audio, or a sticker of the
+      sticker_format given): send a file of the kind the parameter names, or a file of another kind with
+      send_document.
+  - entry: "photo has unsupported extension. use one of .jpg, .jpeg, .gif, .png, .tif or .bmp"
+    error_code: 400
+    name: PhotoHasUnsupportedExtension
+    hint: >-
+      A photo sent by HTTP URL must have one of the extensions the message lists: use a URL ending in such an
+      extension, or download the image and upload it with InputFile(data, filename="photo.jpg").
+  - entry: "photo_ext_invalid"
+    error_code: 400
+    name: PhotoExtInvalid
+    hint: >-
+      Telegram's servers refused the photo's file extension: send a JPEG, PNG or GIF photo whose URL or InputFile
+      filename ends in .jpg, .png or .gif, or send any other file with send_document.
+  - entry: "size of the photo is too big"
+    error_code: 400
+    name: SizeOfPhotoIsTooBig
+    hint: >-
+      The photo file is bigger than a photo may be (the Bot API documents 10 MB for photos): compress or downscale
+      the image, or send it with send_document to keep it as it is.
+  - entry: "width of the photo is too big"
+    error_code: 400
+    name: WidthOfPhotoIsTooBig
+    hint: >-
+      Telegram took the photo's width as out of range: resize the image so that its width and height are at most
+      10000 pixels in total (the Bot API's documented limit), or send it with send_document.
+  - entry: "height of the photo is too big"
+    error_code: 400
+    name: HeightOfPhotoIsTooBig
+    hint: >-
+      Telegram took the photo's height as out of range: resize the image so that its width and height are at most
+      10000 pixels in total (the Bot API's documented limit), or send the image with send_document.
+  - entry: "dimensions of the photo are too big"
+    error_code: 400
+    name: DimensionsOfPhotoAreTooBig
+    hint: >-
+      The photo's width and height together are over the limit (the Bot API documents 10000 pixels in total, and a
+      ratio of at most 20): downscale the image, or send it with send_document.
+  - entry: "wrong video note length"
+    error_code: 400
+    name: WrongVideoNoteLength
+    hint: >-
+      send_video_note's length (the side of the square video in pixels) is out of the range Telegram accepts, e.g.
+      negative: leave length unset, or pass the real side of the video.
+  - entry: "media_caption_too_long"
+    error_code: 400
+    name: MediaCaptionTooLong
+    hint: >-
+      Telegram's servers found the media's caption over their limit (the Bot API documents 0-1024 characters after
+      entities parsing): shorten caption, and send the rest with send_message after the media.
+  - entry: "user restricted receiving of video note messages"
+    error_code: 400
+    name: UserRestrictedReceivingOfVideoNoteMessages
+    hint: >-
+      The user's privacy settings do not let the bot send video notes to them: send the clip with send_video
+      instead, or as a document.
+  - entry: "user restricted receiving of voice note messages"
+    error_code: 400
+    name: UserRestrictedReceivingOfVoiceNoteMessages
+    hint: >-
+      The user's privacy settings do not let the bot send voice messages to them: send the recording with
+      send_audio or send_document instead, or write the message as text.
   # --- 409 Conflict ----------------------------------------------------------------------------------------------
   - name: TerminatedByOtherGetUpdates
     error_code: 409

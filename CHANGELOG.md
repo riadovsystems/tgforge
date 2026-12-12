@@ -6,6 +6,10 @@ update job; fixes, conveniences and deprecations by hand.
 
 ## Unreleased
 
+- 51 more named errors, each with a hint saying what to do: the errors of uploading files (empty files, upload
+  failures, the file:// paths of a local Bot API server), of files given by URL, and of photo sizes and extensions,
+  e.g. `InvalidFileHttpUrlSpecified`, `FileMustBeNonEmpty`, `FileOfSize`, `SizeOfPhotoIsTooBig`,
+  `PhotoHasUnsupportedExtension`, `UserRestrictedReceivingOfVoiceNoteMessages`; each is a `BadRequest`.
 - 57 more named errors, each with a hint saying what to do: the errors of polls and quizzes, checklists, reactions,
   message drafts, suggested posts and rich messages, e.g. `PollQuestionLengthMustNotExceed`,
   `CorrectQuizOptionListMustBeIncreasing`, `MessageWithPollToStopNotFound`, `ChecklistMustHaveAtLeast1Task`,

@@ -98,6 +98,62 @@ Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncod
 
 What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in an anchor name (RichTextAnchor.name, RichTextAnchorLink.anchor_name or InputRichBlockAnchor.name): the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
 
+### `AnimationMustBeNonEmpty` { #AnimationMustBeNonEmpty }
+
+Error (tgforge.errors).
+
+```python
+class AnimationMustBeNonEmpty(BadRequest)
+```
+
+`error_code` 400 with a description containing “animation must be non-empty”: Telegram sends “Bad Request: animation must be non-empty” (the error catalogue).
+
+Hint: The animation reached Telegram without a file: give send_animation's animation (or the media of an InputMediaAnimation) an InputFile, a file_id or an HTTP URL, never an empty string.
+
+What to do: The animation reached Telegram without a file: give send_animation's animation (or the media of an InputMediaAnimation) an InputFile, a file_id or an HTTP URL, never an empty string.
+
+### `AudioMustBeNonEmpty` { #AudioMustBeNonEmpty }
+
+Error (tgforge.errors).
+
+```python
+class AudioMustBeNonEmpty(BadRequest)
+```
+
+`error_code` 400 with a description containing “audio must be non-empty”: Telegram sends “Bad Request: audio must be non-empty” (the error catalogue).
+
+Hint: The audio reached Telegram without a file: give send_audio's audio (or the media of an InputMediaAudio) an InputFile, a file_id or an HTTP URL, never an empty string.
+
+What to do: The audio reached Telegram without a file: give send_audio's audio (or the media of an InputMediaAudio) an InputFile, a file_id or an HTTP URL, never an empty string.
+
+### `AudioPerformerMustBeEncodedInUtf8` { #AudioPerformerMustBeEncodedInUtf8 }
+
+Error (tgforge.errors).
+
+```python
+class AudioPerformerMustBeEncodedInUtf8(BadRequest)
+```
+
+`error_code` 400 with a description containing “audio performer must be encoded in utf-8”: Telegram sends “Bad Request: audio performer must be encoded in UTF-8” (the error catalogue).
+
+Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the performer of send_audio or InputMediaAudio: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the performer of send_audio or InputMediaAudio: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+### `AudioTitleMustBeEncodedInUtf8` { #AudioTitleMustBeEncodedInUtf8 }
+
+Error (tgforge.errors).
+
+```python
+class AudioTitleMustBeEncodedInUtf8(BadRequest)
+```
+
+`error_code` 400 with a description containing “audio title must be encoded in utf-8”: Telegram sends “Bad Request: audio title must be encoded in UTF-8” (the error catalogue).
+
+Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the title of send_audio or InputMediaAudio: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the title of send_audio or InputMediaAudio: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
 ### `BadRequest` { #BadRequest }
 
 Error (tgforge.errors).
@@ -364,6 +420,20 @@ Hint: The message to copy was no longer there when the copy was made, most likel
 
 What to do: The message to copy was no longer there when the copy was made, most likely deleted at that moment: treat it like a deleted message and skip it, as no retry can bring it back.
 
+### `CantFindRealFilePath` { #CantFindRealFilePath }
+
+Error (tgforge.errors).
+
+```python
+class CantFindRealFilePath(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't find real file path”: Telegram sends “Bad Request: can't find real file path” (the error catalogue).
+
+Hint: The Bot API server found no file at the local path it was given, e.g. a file:// URI given to a local Bot API server: the path must exist on the server's machine (not the bot's), or upload the file with InputFile.
+
+What to do: The Bot API server found no file at the local path it was given, e.g. a file:// URI given to a local Bot API server: the path must exist on the server's machine (not the bot's), or upload the file with InputFile.
+
 ### `CantForceVideoProcessing` { #CantForceVideoProcessing }
 
 Error (tgforge.errors).
@@ -405,6 +475,20 @@ class CantForwardScheduledMessages(BadRequest)
 Hint: A message of message_ids is a scheduled one, not posted yet: only sent messages can be forwarded, so forward it after it is posted, with the id of the posted message.
 
 What to do: A message of message_ids is a scheduled one, not posted yet: only sent messages can be forwarded, so forward it after it is posted, with the id of the posted message.
+
+### `CantGetStatAboutFile` { #CantGetStatAboutFile }
+
+Error (tgforge.errors).
+
+```python
+class CantGetStatAboutFile(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't get stat about the file”: Telegram sends “Bad Request: can't get stat about the file” (the error catalogue).
+
+Hint: The Bot API server could not read the size and date of the local file it was given (a file:// URI on a local Bot API server): make the file readable by the user the server runs as, or upload it with InputFile.
+
+What to do: The Bot API server could not read the size and date of the local file it was given (a file:// URI on a local Bot API server): make the file readable by the user the server runs as, or upload it with InputFile.
 
 ### `CantInitiateConversation` { #CantInitiateConversation }
 
@@ -560,6 +644,34 @@ Hint: Telegram refused to unpin every message of this chat or topic at once: unp
 
 What to do: Telegram refused to unpin every message of this chat or topic at once: unpin them one by one with unpin_chat_message and a message_id, after checking that the bot may pin messages there.
 
+### `CantUploadAudioFileEmptyFile` { #CantUploadAudioFileEmptyFile }
+
+Error (tgforge.errors).
+
+```python
+class CantUploadAudioFileEmptyFile(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't upload audio file: empty file”: Telegram sends “Bad Request: can't upload audio file: empty file” (the error catalogue).
+
+Hint: Telegram found the uploaded audio file empty: check that the file or bytes you pass as InputFile hold the audio, and seek(0) a stream that was read before.
+
+What to do: Telegram found the uploaded audio file empty: check that the file or bytes you pass as InputFile hold the audio, and seek(0) a stream that was read before.
+
+### `CantUploadAudioFileWrongFileType` { #CantUploadAudioFileWrongFileType }
+
+Error (tgforge.errors).
+
+```python
+class CantUploadAudioFileWrongFileType(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't upload audio file: wrong file type”: Telegram sends “Bad Request: can't upload audio file: wrong file type” (the error catalogue).
+
+Hint: Telegram found the uploaded file not to be an audio file: send an audio file (such as MP3 or M4A) here, and a file of another kind with send_document.
+
+What to do: Telegram found the uploaded file not to be an audio file: send an audio file (such as MP3 or M4A) here, and a file of another kind with send_document.
+
 ### `CantUseForwardedMessage` { #CantUseForwardedMessage }
 
 Error (tgforge.errors).
@@ -573,6 +685,34 @@ class CantUseForwardedMessage(BadRequest)
 Hint: tdlib got a forwarded message as content without a copy request, which the Bot API's own methods never send: send the content with copy_message or the matching send\_\* method.
 
 What to do: tdlib got a forwarded message as content without a copy request, which the Bot API's own methods never send: send the content with copy_message or the matching send\_\* method.
+
+### `CantUseInputFileId` { #CantUseInputFileId }
+
+Error (tgforge.errors).
+
+```python
+class CantUseInputFileId(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't use inputfileid”: Telegram sends “Bad Request: can't use inputFileId” (the error catalogue).
+
+Hint: Telegram needs a new upload here and was given a file it already holds: pass the file's contents as InputFile (a path, bytes or a binary stream) rather than a file_id.
+
+What to do: Telegram needs a new upload here and was given a file it already holds: pass the file's contents as InputFile (a path, bytes or a binary stream) rather than a file_id.
+
+### `CantUseInputFileRemote` { #CantUseInputFileRemote }
+
+Error (tgforge.errors).
+
+```python
+class CantUseInputFileRemote(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't use inputfileremote”: Telegram sends “Bad Request: can't use inputFileRemote” (the error catalogue).
+
+Hint: Telegram needs a new upload here and was given a file_id or an HTTP URL (both reach it as a remote file): download the file if needed and pass its contents as InputFile.
+
+What to do: Telegram needs a new upload here and was given a file_id or an HTTP URL (both reach it as a remote file): download the file if needed and pass its contents as InputFile.
 
 ### `CantUseMessageEffectsInChat` { #CantUseMessageEffectsInChat }
 
@@ -601,6 +741,34 @@ class CantUseMessageEffectsInMethod(BadRequest)
 Hint: This method cannot attach a message effect (forwards and copies keep none of their own): send the content with a send\_\* method that takes message_effect_id, or drop the effect.
 
 What to do: This method cannot attach a message effect (forwards and copies keep none of their own): send the content with a send\_\* method that takes message_effect_id, or drop the effect.
+
+### `CantUseWebFileAsAudio` { #CantUseWebFileAsAudio }
+
+Error (tgforge.errors).
+
+```python
+class CantUseWebFileAsAudio(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't use web file as an audio”: Telegram sends “Bad Request: can't use web file as an audio” (the error catalogue).
+
+Hint: An HTTP URL was given where Telegram needs an audio file stored on its own servers: upload the audio with InputFile, or pass the file_id of an audio sent before.
+
+What to do: An HTTP URL was given where Telegram needs an audio file stored on its own servers: upload the audio with InputFile, or pass the file_id of an audio sent before.
+
+### `CantUseWebPhotoAsProfilePhoto` { #CantUseWebPhotoAsProfilePhoto }
+
+Error (tgforge.errors).
+
+```python
+class CantUseWebPhotoAsProfilePhoto(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't use web photo as profile photo”: Telegram sends “Bad Request: can't use web photo as profile photo” (the error catalogue).
+
+Hint: An HTTP URL was given as a chat or profile photo: set_chat_photo and the InputProfilePhoto types of set_my_profile_photo and set_business_account_profile_photo take only a new upload, so download the image and pass it as InputFile.
+
+What to do: An HTTP URL was given as a chat or profile photo: set_chat_photo and the InputProfilePhoto types of set_my_profile_photo and set_business_account_profile_photo take only a new upload, so download the image and pass it as InputFile.
 
 ### `CaptionIsTooLong` { #CaptionIsTooLong }
 
@@ -826,6 +994,34 @@ Hint: Telegram's servers rejected data the request refers to (DATA_INVALID), on 
 
 What to do: Telegram's servers rejected data the request refers to (DATA_INVALID), on a request about a message: check that chat_id and message_id still name an existing message of that chat.
 
+### `DimensionsOfPhotoAreTooBig` { #DimensionsOfPhotoAreTooBig }
+
+Error (tgforge.errors).
+
+```python
+class DimensionsOfPhotoAreTooBig(BadRequest)
+```
+
+`error_code` 400 with a description containing “dimensions of the photo are too big”: Telegram sends “Bad Request: dimensions of the photo are too big” (the error catalogue).
+
+Hint: The photo's width and height together are over the limit (the Bot API documents 10000 pixels in total, and a ratio of at most 20): downscale the image, or send it with send_document.
+
+What to do: The photo's width and height together are over the limit (the Bot API documents 10000 pixels in total, and a ratio of at most 20): downscale the image, or send it with send_document.
+
+### `DocumentMustBeNonEmpty` { #DocumentMustBeNonEmpty }
+
+Error (tgforge.errors).
+
+```python
+class DocumentMustBeNonEmpty(BadRequest)
+```
+
+`error_code` 400 with a description containing “document must be non-empty”: Telegram sends “Bad Request: document must be non-empty” (the error catalogue).
+
+Hint: The document reached Telegram without a file: give send_document's document (or the media of an InputMediaDocument) an InputFile, a file_id or an HTTP URL, never an empty string.
+
+What to do: The document reached Telegram without a file: give send_document's document (or the media of an InputMediaDocument) an InputFile, a file_id or an HTTP URL, never an empty string.
+
 ### `EmptyAttributeNameInTag` { #EmptyAttributeNameInTag }
 
 Error (tgforge.errors).
@@ -924,6 +1120,34 @@ Hint: Telegram could not download the URL passed as a file: make it publicly rea
 
 What to do: Telegram could not download the URL passed as a file: make it publicly reachable over HTTP(S), or upload the file itself with InputFile.
 
+### `FailedToUploadFile` { #FailedToUploadFile }
+
+Error (tgforge.errors).
+
+```python
+class FailedToUploadFile(BadRequest)
+```
+
+`error_code` 400 with a description containing “failed to upload file”: Telegram sends “Bad Request: failed to upload file” (the error catalogue).
+
+Hint: The Bot API server could not finish uploading a file of the request to Telegram: send the request again, and if the same file fails every time, check it opens locally and is not empty, or send it in another format.
+
+What to do: The Bot API server could not finish uploading a file of the request to Telegram: send the request again, and if the same file fails every time, check it opens locally and is not empty, or send it in another format.
+
+### `FailedToUploadMessageContent` { #FailedToUploadMessageContent }
+
+Error (tgforge.errors).
+
+```python
+class FailedToUploadMessageContent(BadRequest)
+```
+
+`error_code` 400 with a description containing “failed to upload message content”: Telegram sends “Bad Request: failed to upload message content” (the error catalogue).
+
+Hint: A file of the message's content could not be uploaded to Telegram, so the message was not sent: send it again, and if it keeps failing, upload the files one by one to find the broken one.
+
+What to do: A file of the message's content could not be uploaded to Telegram, so the message was not sent: send it again, and if it keeps failing, upload the files one by one to find the broken one.
+
 ### `FileIsTooBig` { #FileIsTooBig }
 
 Error (tgforge.errors).
@@ -938,6 +1162,132 @@ Hint: getFile serves files up to 20 MB, so the bot cannot download this one from
 
 What to do: getFile serves files up to 20 MB, so the bot cannot download this one from Telegram's servers: a local Bot API server (base_url=) has no such limit.
 
+### `FileMustBeNonEmpty` { #FileMustBeNonEmpty }
+
+Error (tgforge.errors).
+
+```python
+class FileMustBeNonEmpty(BadRequest)
+```
+
+`error_code` 400 with a description containing “file must be non-empty”: Telegram sends “Bad Request: file must be non-empty” (the error catalogue).
+
+Hint: The file to upload is 0 bytes: check the bytes you pass, and for a stream seek(0) after reading it, because an InputFile reads a stream from its current position, so a stream already read to its end uploads nothing.
+
+What to do: The file to upload is 0 bytes: check the bytes you pass, and for a stream seek(0) after reading it, because an InputFile reads a stream from its current position, so a stream already read to its end uploads nothing.
+
+### `FileMustBeRegularFile` { #FileMustBeRegularFile }
+
+Error (tgforge.errors).
+
+```python
+class FileMustBeRegularFile(BadRequest)
+```
+
+`error_code` 400 with a description containing “file must be a regular file”: Telegram sends “Bad Request: file must be a regular file” (the error catalogue).
+
+Hint: The local path the Bot API server was given (a file:// URI on a local Bot API server) is a directory or a special file, not a regular file: give the path of the file itself.
+
+What to do: The local path the Bot API server was given (a file:// URI on a local Bot API server) is a directory or a special file, not a regular file: give the path of the file itself.
+
+### `FileMustHaveNonEmptyPath` { #FileMustHaveNonEmptyPath }
+
+Error (tgforge.errors).
+
+```python
+class FileMustHaveNonEmptyPath(BadRequest)
+```
+
+`error_code` 400 with a description containing “file must have non-empty path”: Telegram sends “Bad Request: file must have non-empty path” (the error catalogue).
+
+Hint: A local file reached the Bot API server with an empty path, e.g. a file:// URI without one given to a local Bot API server: pass the file's absolute path on the server's machine after file://, or upload it with InputFile.
+
+What to do: A local file reached the Bot API server with an empty path, e.g. a file:// URI without one given to a local Bot API server: pass the file's absolute path on the server's machine after file://, or upload it with InputFile.
+
+### `FileOfSize` { #FileOfSize }
+
+Error (tgforge.errors).
+
+```python
+class FileOfSize(BadRequest)
+```
+
+`error_code` 400 with a description containing “file of size”: Telegram sends “Bad Request: file of size … bytes is too big…; the maximum size is … bytes” (the error catalogue).
+
+Hint: The file is bigger than the most Telegram accepts, both sizes in bytes in the message, which a local Bot API server does not lift either: compress the file or split it into parts, and send those.
+
+What to do: The file is bigger than the most Telegram accepts, both sizes in bytes in the message, which a local Bot API server does not lift either: compress the file or split it into parts, and send those.
+
+### `FilePart1Missing` { #FilePart1Missing }
+
+Error (tgforge.errors).
+
+```python
+class FilePart1Missing(BadRequest)
+```
+
+`error_code` 400 with a description containing “file_part_1_missing”: Telegram sends “Bad Request: FILE_PART_1_MISSING” (the error catalogue).
+
+Hint: Telegram lost a part of the file the Bot API server uploaded in parts for this request (the parts are the server's, not the bot's): send the request again; if it repeats, the Bot API server in use is the cause.
+
+What to do: Telegram lost a part of the file the Bot API server uploaded in parts for this request (the parts are the server's, not the bot's): send the request again; if it repeats, the Bot API server in use is the cause.
+
+### `FilePartInvalid` { #FilePartInvalid }
+
+Error (tgforge.errors).
+
+```python
+class FilePartInvalid(BadRequest)
+```
+
+`error_code` 400 with a description containing “file_part_invalid”: Telegram sends “Bad Request: FILE_PART_INVALID” (the error catalogue).
+
+Hint: Telegram refused the number of an upload part the Bot API server sent for this file (the parts are the server's, not the bot's): send the request again; if it repeats, try a smaller file or another Bot API server.
+
+What to do: Telegram refused the number of an upload part the Bot API server sent for this file (the parts are the server's, not the bot's): send the request again; if it repeats, try a smaller file or another Bot API server.
+
+### `FilePartLengthInvalid` { #FilePartLengthInvalid }
+
+Error (tgforge.errors).
+
+```python
+class FilePartLengthInvalid(BadRequest)
+```
+
+`error_code` 400 with a description containing “file_part_length_invalid”: Telegram sends “Bad Request: FILE_PART_LENGTH_INVALID” (the error catalogue).
+
+Hint: Telegram refused the size of an upload part the Bot API server sent for this file (the parts are the server's, not the bot's): send the request again; if it repeats, try a smaller file or another Bot API server.
+
+What to do: Telegram refused the size of an upload part the Bot API server sent for this file (the parts are the server's, not the bot's): send the request again; if it repeats, try a smaller file or another Bot API server.
+
+### `FileSizeHasChanged` { #FileSizeHasChanged }
+
+Error (tgforge.errors).
+
+```python
+class FileSizeHasChanged(BadRequest)
+```
+
+`error_code` 400 with a description containing “file size has changed”: Telegram sends “Bad Request: file size has changed” (the error catalogue).
+
+Hint: The local file's size changed while the Bot API server was uploading it (a file:// URI on a local Bot API server): finish writing the file before you call the method, and leave it alone until the method returns.
+
+What to do: The local file's size changed while the Bot API server was uploading it (a file:// URI on a local Bot API server): finish writing the file before you call the method, and leave it alone until the method returns.
+
+### `FileWasModified` { #FileWasModified }
+
+Error (tgforge.errors).
+
+```python
+class FileWasModified(BadRequest)
+```
+
+`error_code` 400 with a description containing “file was modified”: Telegram sends “Bad Request: file was modified” (the error catalogue).
+
+Hint: The local file's modification time changed while the Bot API server was uploading it (a file:// URI on a local Bot API server): write a new file to a fresh path and pass that, rather than rewriting the one being sent.
+
+What to do: The local file's modification time changed while the Bot API server was uploading it (a file:// URI on a local Bot API server): write a new file to a fresh path and pass that, rather than rewriting the one being sent.
+
 ### `Forbidden` { #Forbidden }
 
 Error (tgforge.errors).
@@ -951,6 +1301,48 @@ class Forbidden(TelegramError)
 Hint: The bot was blocked, removed or never allowed here: stop sending to this chat until that changes.
 
 What to do: The bot was blocked, removed or never allowed here: stop sending to this chat until that changes.
+
+### `GenerationHasAlreadyBeenFinished` { #GenerationHasAlreadyBeenFinished }
+
+Error (tgforge.errors).
+
+```python
+class GenerationHasAlreadyBeenFinished(BadRequest)
+```
+
+`error_code` 400 with a description containing “generation has already been finished”: Telegram sends “Bad Request: generation has already been finished” (the error catalogue).
+
+Hint: Only tdlib's file generation requests (a generated file already finished) give this, and the Bot API's methods never call them: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+
+What to do: Only tdlib's file generation requests (a generated file already finished) give this, and the Bot API's methods never call them: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+
+### `HeightOfPhotoIsTooBig` { #HeightOfPhotoIsTooBig }
+
+Error (tgforge.errors).
+
+```python
+class HeightOfPhotoIsTooBig(BadRequest)
+```
+
+`error_code` 400 with a description containing “height of the photo is too big”: Telegram sends “Bad Request: height of the photo is too big” (the error catalogue).
+
+Hint: Telegram took the photo's height as out of range: resize the image so that its width and height are at most 10000 pixels in total (the Bot API's documented limit), or send the image with send_document.
+
+What to do: Telegram took the photo's height as out of range: resize the image so that its width and height are at most 10000 pixels in total (the Bot API's documented limit), or send the image with send_document.
+
+### `InputFileIsNotSpecified` { #InputFileIsNotSpecified }
+
+Error (tgforge.errors).
+
+```python
+class InputFileIsNotSpecified(BadRequest)
+```
+
+`error_code` 400 with a description containing “inputfile is not specified”: Telegram sends “Bad Request: inputFile is not specified” (the error catalogue).
+
+Hint: A file of the request reached Telegram as no file at all: give every file parameter, and the media of every InputMedia item, an InputFile, a file_id or an HTTP URL; leave an optional one (a thumbnail) out instead.
+
+What to do: A file of the request reached Telegram as no file at all: give every file parameter, and the media of every InputMedia item, an InputFile, a file_id or an HTTP URL; leave an optional one (a thumbnail) out instead.
 
 ### `InputMessageContentMustBeNonEmpty` { #InputMessageContentMustBeNonEmpty }
 
@@ -1007,6 +1399,34 @@ class InvalidCustomEmojiIdentifierSpecified(CantParseEntities)
 Hint: The custom emoji id is not a number Telegram knows: take custom_emoji_id from a received message entity or a sticker of a custom emoji set, as a string of digits.
 
 What to do: The custom emoji id is not a number Telegram knows: take custom_emoji_id from a received message entity or a sticker of a custom emoji set, as a string of digits.
+
+### `InvalidFileHttpUrlSpecified` { #InvalidFileHttpUrlSpecified }
+
+Error (tgforge.errors).
+
+```python
+class InvalidFileHttpUrlSpecified(BadRequest)
+```
+
+`error_code` 400 with a description containing “invalid file http url specified”: Telegram sends “Bad Request: invalid file HTTP URL specified: …” (the error catalogue).
+
+Hint: A str given as a file that is not a file_id is read as an HTTP URL, and this one could not be parsed (the text after the colon says why), often a local path passed as a str: wrap a local file in InputFile(path), or pass a full http:// or https:// URL.
+
+What to do: A str given as a file that is not a file_id is read as an HTTP URL, and this one could not be parsed (the text after the colon says why), often a local path passed as a str: wrap a local file in InputFile(path), or pass a full http:// or https:// URL.
+
+### `InvalidLocalPrefixSize` { #InvalidLocalPrefixSize }
+
+Error (tgforge.errors).
+
+```python
+class InvalidLocalPrefixSize(BadRequest)
+```
+
+`error_code` 400 with a description containing “invalid local prefix size”: Telegram sends “Bad Request: invalid local prefix size” (the error catalogue).
+
+Hint: Only tdlib's file generation requests (a generated part's size out of range) give this, and the Bot API's methods never call them: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+
+What to do: Only tdlib's file generation requests (a generated part's size out of range) give this, and the Bot API's methods never call them: seen from a bot, the Bot API server in use is a modified one; ask its operator.
 
 ### `InvalidMediaTimestampSpecified` { #InvalidMediaTimestampSpecified }
 
@@ -1260,6 +1680,34 @@ Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncod
 
 What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the expression of a RichTextMathematicalExpression or an InputRichBlockMathematicalExpression: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
 
+### `MediaCaptionTooLong` { #MediaCaptionTooLong }
+
+Error (tgforge.errors).
+
+```python
+class MediaCaptionTooLong(BadRequest)
+```
+
+`error_code` 400 with a description containing “media_caption_too_long”: Telegram sends “Bad Request: MEDIA_CAPTION_TOO_LONG” (the error catalogue).
+
+Hint: Telegram's servers found the media's caption over their limit (the Bot API documents 0-1024 characters after entities parsing): shorten caption, and send the rest with send_message after the media.
+
+What to do: Telegram's servers found the media's caption over their limit (the Bot API documents 0-1024 characters after entities parsing): shorten caption, and send the rest with send_message after the media.
+
+### `MediaEmpty` { #MediaEmpty }
+
+Error (tgforge.errors).
+
+```python
+class MediaEmpty(BadRequest)
+```
+
+`error_code` 400 with a description containing “media_empty”: Telegram sends “Bad Request: MEDIA_EMPTY” (the error catalogue).
+
+Hint: Telegram's servers found the media of the request empty or unusable (e.g. a URL whose content is not of the kind the method sends): upload the file itself with InputFile, or send it with the method of its kind.
+
+What to do: Telegram's servers found the media of the request empty or unusable (e.g. a URL whose content is not of the kind the method sends): upload the file itself with InputFile, or send it with the method of its kind.
+
 ### `MediaMustBeNonEmpty` { #MediaMustBeNonEmpty }
 
 Error (tgforge.errors).
@@ -1497,6 +1945,20 @@ class MessagePollNotFound(BadRequest)
 Hint: stop_poll could not read the poll back after stopping it (the message was deleted or changed meanwhile): the poll is most likely stopped already; check the chat instead of retrying.
 
 What to do: stop_poll could not read the poll back after stopping it (the message was deleted or changed meanwhile): the poll is most likely stopped already; check the chat instead of retrying.
+
+### `MessageSendFailed` { #MessageSendFailed }
+
+Error (tgforge.errors).
+
+```python
+class MessageSendFailed(BadRequest)
+```
+
+`error_code` 400 with a description containing “message send failed”: Telegram sends “Bad Request: message send failed” (the error catalogue).
+
+Hint: Telegram dropped the message while sending it without a more precise reason, most often after an upload of its media failed: send it again, and if one file keeps failing, send that file another way.
+
+What to do: Telegram dropped the message while sending it without a more precise reason, most often after an upload of its media failed: send it again, and if one file keeps failing, send that file another way.
 
 ### `MessageSenderMustBeNonEmpty` { #MessageSenderMustBeNonEmpty }
 
@@ -1736,6 +2198,34 @@ Hint: Telegram's servers rejected a message identifier of the request (MSG_ID_IN
 
 What to do: Telegram's servers rejected a message identifier of the request (MSG_ID_INVALID): the id names no message of that chat as the server sees it; never reuse a message_id across chats or after the message was deleted.
 
+### `NeedFullLocalOrGenerate` { #NeedFullLocalOrGenerate }
+
+Error (tgforge.errors).
+
+```python
+class NeedFullLocalOrGenerate(BadRequest)
+```
+
+`error_code` 400 with a description containing “need full local (or generate, or inactive remote) location for upload”: Telegram sends “Bad Request: need full local (or generate, or inactive remote) location for upload” (the error catalogue).
+
+Hint: Telegram had to upload a file anew but holds neither its contents nor a way to fetch them (a file_id that cannot be reused here): pass the file's contents as InputFile.
+
+What to do: Telegram had to upload a file anew but holds neither its contents nor a way to fetch them (a file_id that cannot be reused here): pass the file's contents as InputFile.
+
+### `NewFilesCantBeUploadedUsingMethod` { #NewFilesCantBeUploadedUsingMethod }
+
+Error (tgforge.errors).
+
+```python
+class NewFilesCantBeUploadedUsingMethod(BadRequest)
+```
+
+`error_code` 400 with a description containing “new files can't be uploaded using the method”: Telegram sends “Bad Request: new files can't be uploaded using the method” (the error catalogue).
+
+Hint: This method takes only files already on Telegram, not a new upload: pass the file_id of a file sent before (from the Message that carried it) instead of an InputFile.
+
+What to do: This method takes only files already on Telegram, not a new upload: pass the file_id of a file sent before (from the Message that carried it) instead of an InputFile.
+
 ### `NoTextToEdit` { #NoTextToEdit }
 
 Error (tgforge.errors).
@@ -1833,6 +2323,48 @@ class PeerIdInvalid(BadRequest)
 Hint: The chat_id is not a chat the bot can reach: take it from an update the bot received; a user must start the bot first, and the bot must be a member of a group or channel.
 
 What to do: The chat_id is not a chat the bot can reach: take it from an update the bot received; a user must start the bot first, and the bot must be a member of a group or channel.
+
+### `PhotoExtInvalid` { #PhotoExtInvalid }
+
+Error (tgforge.errors).
+
+```python
+class PhotoExtInvalid(BadRequest)
+```
+
+`error_code` 400 with a description containing “photo_ext_invalid”: Telegram sends “Bad Request: PHOTO_EXT_INVALID” (the error catalogue).
+
+Hint: Telegram's servers refused the photo's file extension: send a JPEG, PNG or GIF photo whose URL or InputFile filename ends in .jpg, .png or .gif, or send any other file with send_document.
+
+What to do: Telegram's servers refused the photo's file extension: send a JPEG, PNG or GIF photo whose URL or InputFile filename ends in .jpg, .png or .gif, or send any other file with send_document.
+
+### `PhotoHasUnsupportedExtension` { #PhotoHasUnsupportedExtension }
+
+Error (tgforge.errors).
+
+```python
+class PhotoHasUnsupportedExtension(BadRequest)
+```
+
+`error_code` 400 with a description containing “photo has unsupported extension. use one of .jpg, .jpeg, .gif, .png, .tif or .bmp”: Telegram sends “Bad Request: photo has unsupported extension. Use one of .jpg, .jpeg, .gif, .png, .tif or .bmp” (the error catalogue).
+
+Hint: A photo sent by HTTP URL must have one of the extensions the message lists: use a URL ending in such an extension, or download the image and upload it with InputFile(data, filename="photo.jpg").
+
+What to do: A photo sent by HTTP URL must have one of the extensions the message lists: use a URL ending in such an extension, or download the image and upload it with InputFile(data, filename="photo.jpg").
+
+### `PhotoMustBeNonEmpty` { #PhotoMustBeNonEmpty }
+
+Error (tgforge.errors).
+
+```python
+class PhotoMustBeNonEmpty(BadRequest)
+```
+
+`error_code` 400 with a description containing “photo must be non-empty”: Telegram sends “Bad Request: photo must be non-empty” (the error catalogue).
+
+Hint: The photo reached Telegram without a file: give send_photo's photo (or the media of an InputMediaPhoto or InputPaidMediaPhoto) an InputFile, a file_id or an HTTP URL, never an empty string.
+
+What to do: The photo reached Telegram without a file: give send_photo's photo (or the media of an InputMediaPhoto or InputPaidMediaPhoto) an InputFile, a file_id or an HTTP URL, never an empty string.
 
 ### `PollCantBeStopped` { #PollCantBeStopped }
 
@@ -2198,6 +2730,20 @@ Hint: The send date lies further ahead than Telegram keeps scheduled messages: c
 
 What to do: The send date lies further ahead than Telegram keeps scheduled messages: choose a nearer date, or hold the message in your own queue until closer to the time.
 
+### `SendingOfInternalDatabaseFilesIsForbidden` { #SendingOfInternalDatabaseFilesIsForbidden }
+
+Error (tgforge.errors).
+
+```python
+class SendingOfInternalDatabaseFilesIsForbidden(BadRequest)
+```
+
+`error_code` 400 with a description containing “sending of internal database files is forbidden”: Telegram sends “Bad Request: sending of internal database files is forbidden” (the error catalogue).
+
+Hint: The file:// URI given to the local Bot API server names one of the server's own database files, which it never uploads: copy the file you meant to send out of the server's working directory, or upload it with InputFile.
+
+What to do: The file:// URI given to the local Bot API server names one of the server's own database files, which it never uploads: copy the file you meant to send out of the server's working directory, or upload it with InputFile.
+
 ### `ServerError` { #ServerError }
 
 Error (tgforge.errors).
@@ -2211,6 +2757,20 @@ class ServerError(TelegramError)
 Hint: Retry later with a backoff; the request itself may be fine.
 
 What to do: Retry later with a backoff; the request itself may be fine.
+
+### `SizeOfPhotoIsTooBig` { #SizeOfPhotoIsTooBig }
+
+Error (tgforge.errors).
+
+```python
+class SizeOfPhotoIsTooBig(BadRequest)
+```
+
+`error_code` 400 with a description containing “size of the photo is too big”: Telegram sends “Bad Request: size of the photo is too big” (the error catalogue).
+
+Hint: The photo file is bigger than a photo may be (the Bot API documents 10 MB for photos): compress or downscale the image, or send it with send_document to keep it as it is.
+
+What to do: The photo file is bigger than a photo may be (the Bot API documents 10 MB for photos): compress or downscale the image, or send it with send_document to keep it as it is.
 
 ### `StateHashMustBeEncodedInUtf8` { #StateHashMustBeEncodedInUtf8 }
 
@@ -2590,6 +3150,20 @@ Hint: A chat given as a sender (actor_chat_id of delete_message_reaction or dele
 
 What to do: A chat given as a sender (actor_chat_id of delete_message_reaction or delete_all_message_reactions) is not a chat the bot knows: take the id from an update, e.g. MessageReactionUpdated.actor_chat.id.
 
+### `UnknownGenerationId` { #UnknownGenerationId }
+
+Error (tgforge.errors).
+
+```python
+class UnknownGenerationId(BadRequest)
+```
+
+`error_code` 400 with a description containing “unknown generation_id”: Telegram sends “Bad Request: unknown generation_id” (the error catalogue).
+
+Hint: Only tdlib's file generation requests (a generation_id tdlib does not know) give this, and the Bot API's methods never call them: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+
+What to do: Only tdlib's file generation requests (a generation_id tdlib does not know) give this, and the Bot API's methods never call them: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+
 ### `UnknownUserIdentifierSpecified` { #UnknownUserIdentifierSpecified }
 
 Error (tgforge.errors).
@@ -2631,6 +3205,20 @@ class UnsupportedStartTag(CantParseEntities)
 Hint: The HTML tag is not one Telegram supports: use only b, strong, i, em, u, ins, s, strike, del, span class="tg-spoiler", tg-spoiler, a, tg-emoji, tg-time, code, pre and blockquote, and escape other "&lt;" as &amp;lt;.
 
 What to do: The HTML tag is not one Telegram supports: use only b, strong, i, em, u, ins, s, strike, del, span class="tg-spoiler", tg-spoiler, a, tg-emoji, tg-time, code, pre and blockquote, and escape other "&lt;" as &amp;lt;.
+
+### `UrlMustBeInUtf8` { #UrlMustBeInUtf8 }
+
+Error (tgforge.errors).
+
+```python
+class UrlMustBeInUtf8(BadRequest)
+```
+
+`error_code` 400 with a description containing “url must be in utf-8”: Telegram sends “Bad Request: URL must be in UTF-8” (the error catalogue).
+
+Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in an HTTP URL given as a file: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in an HTTP URL given as a file: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
 
 ### `UseDraftMessageContentInputRichMessageInsteadOf` { #UseDraftMessageContentInputRichMessageInsteadOf }
 
@@ -2688,6 +3276,76 @@ Hint: The user_id is wrong or unknown to the bot: take ids from updates the bot 
 
 What to do: The user_id is wrong or unknown to the bot: take ids from updates the bot received, not from other bots or clients.
 
+### `UserRestrictedReceivingOfVideoNoteMessages` { #UserRestrictedReceivingOfVideoNoteMessages }
+
+Error (tgforge.errors).
+
+```python
+class UserRestrictedReceivingOfVideoNoteMessages(BadRequest)
+```
+
+`error_code` 400 with a description containing “user restricted receiving of video note messages”: Telegram sends “Bad Request: user restricted receiving of video note messages” (the error catalogue).
+
+Hint: The user's privacy settings do not let the bot send video notes to them: send the clip with send_video instead, or as a document.
+
+What to do: The user's privacy settings do not let the bot send video notes to them: send the clip with send_video instead, or as a document.
+
+### `UserRestrictedReceivingOfVoiceNoteMessages` { #UserRestrictedReceivingOfVoiceNoteMessages }
+
+Error (tgforge.errors).
+
+```python
+class UserRestrictedReceivingOfVoiceNoteMessages(BadRequest)
+```
+
+`error_code` 400 with a description containing “user restricted receiving of voice note messages”: Telegram sends “Bad Request: user restricted receiving of voice note messages” (the error catalogue).
+
+Hint: The user's privacy settings do not let the bot send voice messages to them: send the recording with send_audio or send_document instead, or write the message as text.
+
+What to do: The user's privacy settings do not let the bot send voice messages to them: send the recording with send_audio or send_document instead, or write the message as text.
+
+### `VideoMustBeNonEmpty` { #VideoMustBeNonEmpty }
+
+Error (tgforge.errors).
+
+```python
+class VideoMustBeNonEmpty(BadRequest)
+```
+
+`error_code` 400 with a description containing “video must be non-empty”: Telegram sends “Bad Request: video must be non-empty” (the error catalogue).
+
+Hint: The video reached Telegram without a file: give send_video's video (or the media of an InputMediaVideo or InputPaidMediaVideo) an InputFile, a file_id or an HTTP URL, never an empty string.
+
+What to do: The video reached Telegram without a file: give send_video's video (or the media of an InputMediaVideo or InputPaidMediaVideo) an InputFile, a file_id or an HTTP URL, never an empty string.
+
+### `VideoNoteMustBeNonEmpty` { #VideoNoteMustBeNonEmpty }
+
+Error (tgforge.errors).
+
+```python
+class VideoNoteMustBeNonEmpty(BadRequest)
+```
+
+`error_code` 400 with a description containing “video note must be non-empty”: Telegram sends “Bad Request: video note must be non-empty” (the error catalogue).
+
+Hint: The video note reached Telegram without a file: give send_video_note's video_note an InputFile or a file_id, never an empty string (a video note cannot be sent by URL).
+
+What to do: The video note reached Telegram without a file: give send_video_note's video_note an InputFile or a file_id, never an empty string (a video note cannot be sent by URL).
+
+### `VoiceNoteMustBeNonEmpty` { #VoiceNoteMustBeNonEmpty }
+
+Error (tgforge.errors).
+
+```python
+class VoiceNoteMustBeNonEmpty(BadRequest)
+```
+
+`error_code` 400 with a description containing “voice note must be non-empty”: Telegram sends “Bad Request: voice note must be non-empty” (the error catalogue).
+
+Hint: The voice message reached Telegram without a file: give send_voice's voice (or the media of an InputMediaVoiceNote) an InputFile, a file_id or an HTTP URL, never an empty string.
+
+What to do: The voice message reached Telegram without a file: give send_voice's voice (or the media of an InputMediaVoiceNote) an InputFile, a file_id or an HTTP URL, never an empty string.
+
 ### `WebhookActive` { #WebhookActive }
 
 Error (tgforge.errors).
@@ -2702,6 +3360,20 @@ Hint: A webhook is set for this bot: call delete_webhook before long polling, or
 
 What to do: A webhook is set for this bot: call delete_webhook before long polling, or keep receiving updates through the webhook.
 
+### `WidthOfPhotoIsTooBig` { #WidthOfPhotoIsTooBig }
+
+Error (tgforge.errors).
+
+```python
+class WidthOfPhotoIsTooBig(BadRequest)
+```
+
+`error_code` 400 with a description containing “width of the photo is too big”: Telegram sends “Bad Request: width of the photo is too big” (the error catalogue).
+
+Hint: Telegram took the photo's width as out of range: resize the image so that its width and height are at most 10000 pixels in total (the Bot API's documented limit), or send it with send_document.
+
+What to do: Telegram took the photo's width as out of range: resize the image so that its width and height are at most 10000 pixels in total (the Bot API's documented limit), or send it with send_document.
+
 ### `WrongFileIdentifier` { #WrongFileIdentifier }
 
 Error (tgforge.errors).
@@ -2715,6 +3387,34 @@ class WrongFileIdentifier(BadRequest)
 Hint: The file_id is malformed or belongs to another bot, or Telegram could not download the URL: upload the file itself with InputFile.
 
 What to do: The file_id is malformed or belongs to another bot, or Telegram could not download the URL: upload the file itself with InputFile.
+
+### `WrongFileType` { #WrongFileType }
+
+Error (tgforge.errors).
+
+```python
+class WrongFileType(BadRequest)
+```
+
+`error_code` 400 with a description containing “wrong file type”: Telegram sends “Bad Request: wrong file type” (the error catalogue).
+
+Hint: Telegram found the file to be of another kind than the method takes (an audio, or a sticker of the sticker_format given): send a file of the kind the parameter names, or a file of another kind with send_document.
+
+What to do: Telegram found the file to be of another kind than the method takes (an audio, or a sticker of the sticker_format given): send a file of the kind the parameter names, or a file of another kind with send_document.
+
+### `WrongHttpUrlSpecified` { #WrongHttpUrlSpecified }
+
+Error (tgforge.errors).
+
+```python
+class WrongHttpUrlSpecified(BadRequest)
+```
+
+`error_code` 400 with a description containing “wrong http url specified”: Telegram sends “Bad Request: wrong HTTP URL specified” (the error catalogue).
+
+Hint: Telegram's servers refused the HTTP URL given as a file as no valid web address: pass a full http:// or https:// URL of a publicly reachable file, or download the file yourself and upload it with InputFile.
+
+What to do: Telegram's servers refused the HTTP URL given as a file as no valid web address: pass a full http:// or https:// URL of a publicly reachable file, or download the file yourself and upload it with InputFile.
 
 ### `WrongPhoneNumberSpecified` { #WrongPhoneNumberSpecified }
 
@@ -2757,6 +3457,20 @@ class WrongPollMessageSpecified(BadRequest)
 Hint: Telegram cannot stop a poll in this message: stop_poll takes only a poll message already sent, by the message_id send_poll returned, in the same chat.
 
 What to do: Telegram cannot stop a poll in this message: stop_poll takes only a poll message already sent, by the message_id send_poll returned, in the same chat.
+
+### `WrongVideoNoteLength` { #WrongVideoNoteLength }
+
+Error (tgforge.errors).
+
+```python
+class WrongVideoNoteLength(BadRequest)
+```
+
+`error_code` 400 with a description containing “wrong video note length”: Telegram sends “Bad Request: wrong video note length” (the error catalogue).
+
+Hint: send_video_note's length (the side of the square video in pixels) is out of the range Telegram accepts, e.g. negative: leave length unset, or pass the real side of the video.
+
+What to do: send_video_note's length (the side of the square video in pixels) is out of the range Telegram accepts, e.g. negative: leave length unset, or pass the real side of the video.
 
 ### `error_class` { #error_class }
 

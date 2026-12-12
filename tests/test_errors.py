@@ -91,11 +91,12 @@ def test_named_errors_follow_overrides(error: ErrorDef) -> None:
 def test_lookup_table_order() -> None:
     table = [(code, pattern, cls.__name__) for code, pattern, cls in e.NAMED_ERRORS]
     assert table == named_errors(OVERRIDES, SPEC, CATALOGUE, TAKEN)
-    # per code, the wrapper's rows first (it and the classes nested under it, DEC-187), then longer patterns first
-    first = {"CantParseEntities", *(error.name for error in OVERRIDES.errors if error.parent)}
-    nested_first = [row for row in table if row[2] in first and row[1].startswith("can't parse entities")]
+    # per code, the wrappers' rows first (each and the classes nested under it, DEC-187), then longer patterns first
+    wrappers = [w.pattern for w in error_plan(OVERRIDES, SPEC, CATALOGUE, TAKEN).wrappers]
+    nested_first = [row for row in table if any(row[1] == p or row[1].startswith(f"{p}: ") for p in wrappers)]
     assert table[: len(nested_first)] == nested_first
-    assert nested_first[-1] == (400, "can't parse entities", "CantParseEntities")
+    assert (400, "can't parse entities", "CantParseEntities") in nested_first
+    assert (400, "invalid file http url specified", "InvalidFileHttpUrlSpecified") in nested_first
     rest = table[len(nested_first) :]
     assert rest == sorted(rest, key=lambda row: (row[0], -len(row[1]), row[1]))
     assert nested_first == sorted(nested_first, key=lambda row: -len(row[1]))
@@ -680,8 +681,12 @@ def test_a_parent_must_be_a_wrapper(errors: tuple[ErrorDef, ...], message: str) 
 
 def test_a_wrapper_is_found_from_the_catalogue() -> None:
     plan = error_plan(OVERRIDES, SPEC, CATALOGUE, TAKEN)
-    assert [(w.name, w.pattern) for w in plan.wrappers] == [("CantParseEntities", "can't parse entities")]
-    assert plan.wrappers[0].wrap("Unclosed start tag") == ["Bad Request: can't parse entities: Unclosed start tag"]
+    assert sorted((w.name, w.pattern) for w in plan.wrappers) == [
+        ("CantParseEntities", "can't parse entities"),
+        ("InvalidFileHttpUrlSpecified", "invalid file http url specified"),  # batch 2a
+    ]
+    wrapper = next(w for w in plan.wrappers if w.name == "CantParseEntities")
+    assert wrapper.wrap("Unclosed start tag") == ["Bad Request: can't parse entities: Unclosed start tag"]
 
 
 def test_a_text_a_wrapper_wraps_never_raises_another_class() -> None:
