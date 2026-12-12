@@ -3,7 +3,8 @@ I/O (DEC-162): the handler registry and the registration checks (DEC-041, DEC-04
 options of ``run_polling`` / ``run_webhook`` and the running check (DEC-062, DEC-065, DEC-170), the polling pauses'
 lengths, album collection (DEC-089), the work of a batch and of a webhook body (DEC-060, DEC-064), the update-id window
 (DEC-168), the callback tracking of the auto-answer (DEC-166), and the skipped-update and error logging (DEC-044,
-DEC-060). What waits or runs handlers is defined per flavour in :mod:`tgforge.dispatcher`.
+DEC-060). What waits or runs handlers is in ``tgforge._async.dispatch`` (written once, DEC-181) and per flavour in
+:mod:`tgforge.dispatcher`.
 """
 
 from __future__ import annotations
@@ -43,7 +44,8 @@ from tgforge.state._record import state_key
 from tgforge.transport import redact_exception, redact_token
 
 if TYPE_CHECKING:
-    from tgforge.dispatcher import ContextSlot, UndecodableUpdate
+    from tgforge._core.context import ContextSlot
+    from tgforge.dispatcher import UndecodableUpdate
     from tgforge.router import Router
 
 __all__ = ["DispatcherCore"]

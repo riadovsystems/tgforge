@@ -6,9 +6,11 @@ excepted): what is left of the dispatcher, the bot and the servers is the part t
 here may change at any release.
 
 - ``log``: the ``tgforge.dispatcher`` and ``tgforge.bot`` loggers, and how the dispatcher's records name an update.
-- ``context``: building an update's ``Context``, its author, chat and state key (DEC-067, DEC-068).
-- ``registry``: a registered handler or middleware, the arity checks, the ``admin_only=`` answers (DEC-052, DEC-057).
-- ``checks``: filter evaluation on ``Bot`` and the check of what a ``Bot`` call returned (DEC-052, DEC-053).
+- ``context``: building an update's ``Context``, its author, chat and state key, and the slot holding an update's
+  ``Context`` and session (DEC-067, DEC-068, DEC-077).
+- ``registry``: a registered handler or middleware, the arity checks, the ``admin_only=`` answers, the one call of
+  ``call_next`` (DEC-052, DEC-057, DEC-059).
+- ``checks``: the check of what a ``Bot`` call of the user's function returned (DEC-052).
 - ``albums``: album grouping (DEC-089, DEC-109).
 - ``updates``: the update-id window of ``process_update`` (DEC-168) and a batch's undecodable updates (DEC-044).
 - ``receiving``: the defaults of ``run_polling`` / ``run_webhook``, the polling offset and backoff (DEC-062, DEC-063).

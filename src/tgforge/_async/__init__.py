@@ -5,6 +5,9 @@ is generated from it by ``codegen/unasync.py`` (``python -m codegen``) and never
   limiter's wait, uploads, downloads, broadcasts, ``deep_link`` and ``close_client`` (DEC-045, DEC-085, DEC-091,
   DEC-092).
 - ``state``: the per-key locks, the ``bot.state(...)`` handle and the session of an update (DEC-070 … DEC-078).
+- ``dispatch``: the dispatch chain, the base of the dispatchers: running an update through middleware, filters, the
+  handler and the error handler, the write-back and the auto-answer, and ``process_update`` (DEC-043, DEC-044,
+  DEC-087, DEC-089, DEC-168, DEC-181).
 
 ``tgforge.state`` is imported first: it re-exports the handles defined here, so it is loaded before them whichever of
 the two is imported first. Private; names here may change at any release.

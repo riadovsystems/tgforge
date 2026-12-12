@@ -1057,6 +1057,8 @@ bot.process_update(request.get_data())
 return Response(status=200)
 ```
 
+On [`AsyncBot`](other-classes-and-functions.md#AsyncBot) it is awaited (`await bot.process_update(await request.body())`) and dispatches in the calling task; the album timer is a task of the running loop, so it needs a long-lived event loop: with a loop per request (`asyncio.run` per call) it dies with the loop, and an overdue album is dispatched by the next call instead.
+
 ### `run_in_background` { #run_in_background }
 
 Bot member.

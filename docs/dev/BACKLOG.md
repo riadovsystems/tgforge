@@ -1562,13 +1562,21 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     limiter's clock `tgforge._core.limiter.monotonic`; the rewriter unwraps `Awaitable[X]` and drops unused imports.
     Tests: only the patch points (`_io.sync.sleep` / `_io.aio.sleep`, `limiter.monotonic`, `_io.files`) and the MRO
     check (`BotBase` / `AsyncBotBase` before `BotCore`) changed; new rewriter rule tests.
-  - [ ] Sync/async, 5 — the dispatch chain (tgforge, DEC-162): running an update (middleware, filters that may wait,
+  - [x] Sync/async, 5 — the dispatch chain (tgforge, DEC-162): running an update (middleware, filters that may wait,
     handlers, `on_error`, the auto-answer, the context slot and the state locks, albums and their flush, throttling, the
     re-sent update window) hand-written once under `_async/`, the sync one generated. Verified by the dispatch,
     middleware, filter, state, albums, auto-answer, throttle and error-dispatch tests on both bots unchanged, pyright
     strict, `python -m codegen` without diff.
+    Done (DEC-181): `_async/dispatch.py` (`AsyncDispatchChain`, 305 lines) generated into `_sync/dispatch.py`
+    (`DispatchChain`): `_bot_me` / `_bot_usernames` / `_is_chat_admin`, `process_update`, `_receive`, `_dispatch_parts`,
+    `_dispatch`, `_auto_answer`, `_report`, `_run_chain`, `_handle`, the filters' `_passes`; `ContextSlot` to
+    `_core/context.py`, `_once` to `_core/registry.py` (`call_next_once`), `sync_passes` gone; `_io` pair +
+    `wait_before_property`, `filter_result`. `dispatcher.py` 1766 → 1253 lines (hand-written dispatch runtime 1766 →
+    1558 with `_async/dispatch.py`). The album timer, its hand-over and the shutdown flush stay per flavour in
+    `dispatcher.py` for Sync/async, 6 (they need its worker primitives). No test changed.
   - [ ] Sync/async, 6 — polling, workers and shutdown (tgforge, DEC-162): `run_polling`, its workers (`_WorkerPool` /
-    `_AsyncWorkers` behind one `_io` primitive for a bounded set of workers), health updates, `stop_polling`, the waits
+    `_AsyncWorkers` behind one `_io` primitive for a bounded set of workers), the album timer with its hand-over and the
+    shutdown flush (left by Sync/async, 5, DEC-181), health updates, `stop_polling`, the waits
     in ticks for Ctrl+C on Windows, `run_in_background` and the shutdown order, hand-written once, the sync one
     generated. Verified by the polling, health, background and shutdown tests on both bots unchanged (the tick unit test
     included), pyright strict, `python -m codegen` without diff, and a manual Ctrl+C run of a polling `Bot` on Windows

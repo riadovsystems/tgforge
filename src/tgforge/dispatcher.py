@@ -7,8 +7,11 @@ registration order. An update without a kind this version knows, or without a ma
 ``DEBUG`` record on the ``tgforge.dispatcher`` logger.
 
 The logic below that does no I/O (the registry and its checks, context building, album grouping, the update-id window,
-the polling offset and backoff, the logging) is in :mod:`tgforge._core`, shared by both flavours (DEC-162); this module
-keeps what waits or runs handlers.
+the polling offset and backoff, the logging) is in :mod:`tgforge._core`, shared by both flavours (DEC-162); running an
+update (the middleware chain, the filters, the handler, the error handler, the write-back, the auto-answer,
+``process_update``) is written once in ``tgforge._async.dispatch`` and generated into ``tgforge._sync.dispatch``
+(DEC-181); this module keeps polling, the webhook server, the workers, the album timer, background work and the
+shutdown, per flavour.
 
 Filters are built by ``tgforge.filters`` (DEC-053): a handler keeps its checks in check order and runs only if all of
 them pass. Kinds of callables (DEC-052): ``Bot`` takes plain ``def`` handlers and ``func=`` filters; ``AsyncBot`` takes
@@ -134,38 +137,28 @@ import concurrent.futures
 import contextlib
 import contextvars
 import functools
-import inspect
 import queue
 import threading
 from collections.abc import Awaitable, Callable, Coroutine, Sequence
 from concurrent.futures import Future
-from typing import TYPE_CHECKING, Any, ClassVar, Final, ParamSpec, TypeVar, cast
+from typing import TYPE_CHECKING, Any, ClassVar, Final, ParamSpec, TypeVar
 
-from tgforge._async.state import AsyncKeyLocks, AsyncSession
+from tgforge._async.dispatch import AsyncDispatchChain
 from tgforge._core import albums as albums_core
-from tgforge._core import context as context_core
-from tgforge._core.albums import AlbumParts, album_update, log_dropped
-from tgforge._core.checks import sync_passes, sync_result
-from tgforge._core.context import payload_state_key_parts
-from tgforge._core.dispatcher import DispatcherCore
+from tgforge._core.albums import AlbumParts, log_dropped
+from tgforge._core.checks import sync_result
 from tgforge._core.health import HEALTH_HOST
-from tgforge._core.log import log_unmatched, logger, which
+from tgforge._core.log import logger, which
 from tgforge._core.receiving import POLLING_TIMEOUT, WEBHOOK_HOST, WEBHOOK_PORT, WORKERS, Offset
-from tgforge._core.registry import admin_answers, is_admin, usernames_of
 from tgforge._core.webhook import MAX_LINE, Endpoint, webhook_options
-from tgforge._generated.types import BotFullInfo, Message, Update
-from tgforge._generated.updates import update_kind_payload
+from tgforge._generated.types import Update
 from tgforge._health_server import AsyncHealthServer, HealthServer
-from tgforge._sync.state import SyncKeyLocks, SyncSession
+from tgforge._sync.dispatch import DispatchChain
 from tgforge._webhook_server import HEAD_TIMEOUT, Connections, WebhookServer, serve_connection
-from tgforge.context import Context
-from tgforge.filters import Check, qualified_name
-from tgforge.state._record import state_key
+from tgforge.filters import qualified_name
 
 if TYPE_CHECKING:
     import ssl
-
-    from tgforge._generated.methods import AsyncMethods, Methods
 
 __all__ = ["UndecodableUpdate"]
 
@@ -230,103 +223,6 @@ _T = TypeVar("_T")
 _background: Final = threading.local()
 """``future``: the :class:`~concurrent.futures.Future` of the ``Bot.run_in_background`` work running in this thread,
 so that waiting for background work from inside it does not wait for itself (DEC-112)."""
-
-
-class ContextSlot:
-    """The ``Context`` of one update, built the first time a middleware, handler or error handler declares it and
-    shared by all of them (DEC-067), with the session of its ``context.state`` / ``context.data`` (DEC-076).
-
-    The session is made on its own when a ``state=`` filter needs it before any ``context`` (DEC-077); a ``Context``
-    built later gets that same session, so the record is read once per update."""
-
-    __slots__ = (
-        "_bot",
-        "_context",
-        "_session_class",
-        "_update",
-        "album",
-        "answer_matched",
-        "answer_query",
-        "session",
-    )
-
-    def __init__(
-        self,
-        bot: Any,
-        update: Update,
-        session_class: type[SyncSession] | type[AsyncSession],
-        album: list[Message] | None = None,
-    ) -> None:
-        self._bot = bot
-        self._update = update
-        # the parts of a collected album, the first one the update's payload (DEC-089); None for a single update
-        self.album = album
-        self._session_class = session_class
-        self._context: Context[Any] | None = None
-        # a SyncSession on Bot, an AsyncSession on AsyncBot: made by get_session(), for a state= check (DEC-077)
-        # or with the Context
-        self.session: Any = None
-        # the id of the callback query tracked from the start of the dispatch, to auto-answer after the update when
-        # a handler matched it and nothing answered it meanwhile (DEC-087, DEC-103, DEC-166)
-        self.answer_query: str | None = None
-        self.answer_matched = False
-
-    def get_session(self) -> Any:
-        """The update's session, made on first use (no storage access yet)."""
-        if self.session is None:
-            found = update_kind_payload(self._update)
-            parts = None if found is None else payload_state_key_parts(*found)
-            self.session = self._session_class(
-                self._bot._storage,
-                self._bot._state_locks,
-                None if found is None else found[0],
-                None if parts is None else state_key(self._bot._bot_id, *parts),
-                self._bot._max_record_size,
-            )
-        return self.session
-
-    async def aget_session(self) -> AsyncSession:
-        """:meth:`get_session` on ``AsyncBot``, its key's lock held (DEC-078) and its record read when the storage
-        cannot be read lazily (DEC-076)."""
-        session: AsyncSession = self.get_session()
-        await session.lock()
-        await session.load()
-        return session
-
-    def get(self) -> Context[Any]:
-        if self._context is None:
-            context = context_core.build_context(self._bot, self._update, self.album)
-            context._session = self.get_session()  # pyright: ignore[reportPrivateUsage]  # bot-only (DEC-076)
-            self._context = context
-        return self._context
-
-    async def aget(self) -> Context[Any]:
-        """:meth:`get` on ``AsyncBot``: the key's lock is held (DEC-078) and the session's record read (DEC-076) before
-        ``context`` reaches a function."""
-        context = self.get()
-        await self.aget_session()
-        return context
-
-    def release(self) -> None:
-        """End of the update: release the lock of its state key if its session took it (DEC-072)."""
-        if self.session is not None:
-            self.session.release()
-
-
-async def _async_error_context(slot: ContextSlot | None) -> Context[Any] | None:
-    """The ``context`` of an error handler on ``AsyncBot`` (``None`` without an update), its key's lock held and its
-    session read when it can be.
-
-    A failed read (often the very error being reported) does not keep the error handler from running: it gets the
-    ``context`` anyway, and ``context.state`` / ``context.data`` on it raise ``RuntimeError``.
-    """
-    if slot is None:
-        return None
-    context = slot.get()
-    await slot.session.lock()
-    with contextlib.suppress(Exception):
-        await slot.session.load()
-    return context
 
 
 def _acquire(lock: threading.Semaphore) -> None:
@@ -485,60 +381,17 @@ class _AsyncWorkers:
             await asyncio.gather(*self._tasks, return_exceptions=True)
 
 
-def _once(called: list[bool], middleware: Callable[..., Any]) -> None:
-    """Mark a ``call_next`` as called; a second call is a ``RuntimeError`` naming the middleware it was given to."""
-    if called:
-        raise RuntimeError(f"call_next of middleware {qualified_name(middleware)} was called twice for one update")
-    called.append(True)
-
-
-class SyncDispatcher(DispatcherCore):
+class SyncDispatcher(DispatchChain):
     """Dispatch for :class:`tgforge.bot.Bot`: plain ``def`` handlers and filters."""
 
     _is_async: ClassVar[bool] = False
 
-    if TYPE_CHECKING:  # defined by Bot
-
-        def _call(self, method: str, params: dict[str, Any], return_type: Any) -> Any: ...
-
-    @property
-    def _api(self) -> Methods:
-        """This bot as its generated Bot API methods: the dispatcher is mixed into ``Bot`` only (DEC-124)."""
-        return cast("Methods", self)
-
     def __init__(self) -> None:
         super().__init__()
-        self._me_lock = threading.Lock()  # handlers run in a thread pool (DEC-047): one getMe for all
-        self._state_locks = SyncKeyLocks()  # one update of a state key at a time (DEC-072)
         self._polling_stop = threading.Event()  # set by stop_polling (DEC-046)
         self._webhook_stop: threading.Event | None = None  # set by stop_webhook while run_webhook runs (DEC-065)
         self._background_lock = threading.Lock()  # guards the set below (DEC-112)
         self._background_futures: set[Future[Any]] = set()  # run_in_background work not done yet
-
-    def _bot_me(self) -> BotFullInfo:
-        """The bot itself from one ``get_me()``, made on first use and cached for the bot's lifetime (DEC-054)."""
-        if self._me is None:
-            with self._me_lock:
-                if self._me is None:
-                    self._me = self._api.get_me()
-        return self._me
-
-    def _bot_usernames(self) -> frozenset[str]:
-        """The bot's lowercased usernames from one cached ``get_me()`` (DEC-054)."""
-        if self._usernames is None:
-            self._usernames = usernames_of(self._bot_me())
-        return self._usernames
-
-    def _is_chat_admin(self, chat_id: int, user_id: int) -> bool:
-        """The user is the creator or an administrator of the chat: one ``get_chat_member()`` per dispatch (DEC-057,
-        DEC-109)."""
-        answers = admin_answers.get()
-        if answers is not None and (chat_id, user_id) in answers:
-            return answers[chat_id, user_id]
-        answer = is_admin(self._api.get_chat_member(chat_id, user_id))
-        if answers is not None:
-            answers[chat_id, user_id] = answer
-        return answer
 
     def run_polling(
         self,
@@ -778,57 +631,6 @@ class SyncDispatcher(DispatcherCore):
         if stop is not None:
             stop.set()
 
-    def process_update(self, data: bytes | bytearray | str | dict[str, Any] | Update, /) -> None:
-        """Dispatch one update received by a webhook (DEC-048); for a web framework's view.
-
-        ``data`` is the request body as it came (``bytes`` or ``str``), the body decoded as JSON (a ``dict``), or an
-        :class:`~tgforge.types.Update`. The update goes through middleware, the first matching handler and the error
-        handler, as with :meth:`run_polling`, but right here, in the calling thread: no workers (the web server has its
-        own), and this returns when the handler is done. A body that cannot be decoded (not JSON, or not an update this
-        version knows how to read, or a ``dict`` that cannot be encoded as JSON) is logged as a warning and reaches the
-        error handler as an :class:`~tgforge.errors.UndecodableUpdate`; when its ``update_id`` can be read, the
-        kind-less ``Update(update_id=…)`` goes through middleware first. Exceptions of handlers do not leave here
-        (DEC-044), so the view can always answer 200 and Telegram does not send the update again. Any other type of
-        ``data`` is a ``TypeError``. An update Telegram sends again all the same (its 200 lost on the way) is skipped
-        with a ``DEBUG`` record: the ``update_id`` of the last 10 000 updates taken are remembered (DEC-168).
-
-        An album part (``collect_albums=True``, DEC-089) is held and this returns at once; the call that brings the
-        tenth part dispatches the album here, otherwise it is dispatched 1 s after its last part in a thread of its own
-        (or by the workers of :meth:`run_webhook`). Parts that reach other processes are not seen here. The timer needs
-        a long-lived process to flush on time; an album whose second is up is also dispatched by the next call, whatever
-        update it brings, and one still held when the process exits is lost.
-
-        Check the ``X-Telegram-Bot-Api-Secret-Token`` header with :func:`tgforge.webhook.check_secret_token` before
-        calling this::
-
-            if not check_secret_token(request.headers.get(SECRET_TOKEN_HEADER), SECRET):
-                return Response(status=403)
-            bot.process_update(request.get_data())
-            return Response(status=200)
-        """
-        update, undecodable = self._webhook_update(data)
-        if self._sent_again(update):
-            return
-        if update is not None:
-            self._receive(update)
-        if undecodable is not None:
-            self._report(undecodable, update)
-
-    def _dispatch_updates(self, updates: list[Update]) -> None:
-        """Dispatch a ``getUpdates`` batch in order, then report its undecodable updates to the error handler."""
-        for _, work in self._batch_work(updates):
-            work()
-
-    def _receive(self, update: Update) -> None:
-        """Dispatch a received ``update``, or hold it as an album part; an album it completes is dispatched here
-        (DEC-089)."""
-        for first, album in self._collect(update):
-            self._dispatch(first, album)
-
-    def _dispatch_parts(self, parts: AlbumParts) -> None:
-        """Dispatch a flushed album as its first part's update (DEC-089)."""
-        self._dispatch(*album_update(parts))
-
     def _ensure_album_timer(self) -> None:
         """Start the timer thread unless it runs; called with the albums' condition held (DEC-109)."""
         albums = self._albums
@@ -901,61 +703,6 @@ class SyncDispatcher(DispatcherCore):
             self._album_sink = None
             albums.condition.notify_all()
 
-    def _dispatch(self, update: Update, album: list[Message] | None = None) -> bool:
-        """Pass ``update`` through the middleware to its first matching handler; ``True`` if a handler ran (DEC-043).
-
-        ``album`` holds the parts of a collected album, ``update`` being the first part's (DEC-089). An ``Exception``
-        escaping the chain goes to the error handler, or is logged (DEC-044); ``False`` then.
-        """
-        slot = ContextSlot(self, update, SyncSession, album)
-        self._track_answer(update, slot)
-        try:
-            handled = self._run_chain(update, slot)
-            if slot.session is not None:
-                slot.session.save()  # once, after the chain returned (DEC-070)
-        except Exception as error:
-            handled = False
-            self._report(error, update, slot)
-        finally:
-            slot.release()  # held since the first state read, write-back and error handler included (DEC-072)
-            query_id = self._unanswered(slot)
-        if query_id is not None:
-            self._auto_answer(query_id, update)
-        return handled
-
-    def _auto_answer(self, query_id: str, update: Update) -> None:
-        """Send the empty ``answerCallbackQuery`` of DEC-087; a failure is logged, never raised."""
-        try:
-            self._call("answerCallbackQuery", {"callback_query_id": query_id}, bool)
-        except Exception as error:
-            self._log_failed_answer(error, query_id, update)
-
-    def _report(
-        self, error: Exception, update: Update | None, slot: ContextSlot | None = None, source: str | None = None
-    ) -> None:
-        """Hand ``error`` to the error handler, or log it; an error handler's own exception is logged (DEC-044).
-
-        ``slot`` holds the ``context`` of the update whose dispatch failed; without it a ``context`` is built when
-        declared. ``source`` names what raised it in log records when no update did (background work, DEC-112)."""
-        handler = self._error_handler
-        if handler is None:
-            self._log_error(error, update, source)
-            return
-        own: ContextSlot | None = None  # the slot made here, released here
-        if slot is None and update is not None and self._error_takes_ctx:
-            slot = own = ContextSlot(self, update, SyncSession)
-        try:
-            if self._error_takes_ctx:
-                result = handler(error, update, None if slot is None else slot.get())
-            else:
-                result = handler(error, update)
-            sync_result(result, f"error handler {qualified_name(handler)}")
-        except Exception as failure:
-            self._log_failed_error_handler(failure, error, update, source)
-        finally:
-            if own is not None:
-                own.release()
-
     def run_in_background(self, function: Callable[_P, _T], /, *args: _P.args, **kwargs: _P.kwargs) -> Future[_T]:
         """Run ``function(*args, **kwargs)`` in a daemon thread of its own and return its
         :class:`~concurrent.futures.Future` at once (DEC-094); a plain method, callable from a handler or anywhere.
@@ -1024,58 +771,6 @@ class SyncDispatcher(DispatcherCore):
                 return
             concurrent.futures.wait(pending, timeout=_TICK)  # a tick at most: Ctrl+C is seen on Windows too
 
-    def _run_chain(self, update: Update, slot: ContextSlot) -> bool:
-        """The middleware chain around :meth:`_handle`; exceptions propagate."""
-        middlewares = tuple(self._middlewares)
-        handled = False
-
-        def run(index: int) -> None:
-            nonlocal handled
-            if index == len(middlewares):
-                handled = self._handle(update, slot)
-                return
-            middleware, takes_ctx = middlewares[index]
-            called: list[bool] = []
-
-            def call_next() -> None:
-                _once(called, middleware)
-                run(index + 1)
-
-            result = middleware(update, call_next, slot.get()) if takes_ctx else middleware(update, call_next)
-            sync_result(result, f"middleware {qualified_name(middleware)}")
-
-        run(0)
-        return handled
-
-    def _handle(self, update: Update, slot: ContextSlot) -> bool:
-        """Run the first matching handler of ``update`` with its payload; ``False`` if it was skipped (DEC-041)."""
-        found = self._candidates(update)
-        if found is None:
-            return False
-        kind, payload, handlers = found
-        parts = (payload,) if slot.album is None else slot.album
-        answers = admin_answers.set({})  # admin_only= asks once per dispatch (DEC-109)
-        try:
-            for handler in handlers:
-                if sync_passes(handler.checks, parts, slot.get_session):
-                    break
-            else:
-                log_unmatched(update, kind)
-                return False
-        finally:
-            admin_answers.reset(answers)
-        slot.answer_matched = True  # a handler was chosen: its callback query is auto-answered if left (DEC-087)
-        throttled = self._throttled(handler, kind, payload, update)
-        if throttled is not None:
-            notify = self._throttled_handler
-            if throttled and notify is not None:  # throttled is True only with an on_throttled handler
-                result = notify(payload, slot.get()) if self._throttled_takes_ctx else notify(payload)
-                sync_result(result, f"throttled handler {qualified_name(notify)}")
-            return False
-        result = handler.callback(payload, slot.get()) if handler.takes_ctx else handler.callback(payload)
-        sync_result(result, f"handler {qualified_name(handler.callback)}")
-        return True
-
 
 async def _in_own_task(awaitable: Coroutine[Any, Any, None]) -> None:
     """Await ``awaitable`` in a new task: free of a cancellation already delivered to the caller, cancelled with it if
@@ -1083,38 +778,13 @@ async def _in_own_task(awaitable: Coroutine[Any, Any, None]) -> None:
     await asyncio.ensure_future(awaitable)
 
 
-async def _passes(checks: tuple[Check, ...], parts: Sequence[Any], slot: ContextSlot) -> bool:
-    """All ``checks`` pass for every one of ``parts`` (the payload, or the parts of an album, DEC-089) on ``AsyncBot``:
-    tried in order up to the first that fails, awaitable results awaited; a ``state=`` check gets the update's session
-    once, read first when it cannot be read lazily (DEC-077)."""
-    for check in checks:
-        for part in [await slot.aget_session()] if check.takes_state else parts:
-            passed = check.test(part)
-            if inspect.isawaitable(passed):
-                passed = await passed
-            if not passed:
-                return False
-    return True
-
-
-class AsyncDispatcher(DispatcherCore):
+class AsyncDispatcher(AsyncDispatchChain):
     """Dispatch for :class:`tgforge.bot.AsyncBot`: ``async def`` handlers, ``func=`` of either kind."""
 
     _is_async: ClassVar[bool] = True
 
-    if TYPE_CHECKING:  # defined by AsyncBot
-
-        async def _call(self, method: str, params: dict[str, Any], return_type: Any) -> Any: ...
-
-    @property
-    def _api(self) -> AsyncMethods:
-        """This bot as its generated Bot API methods: the dispatcher is mixed into ``AsyncBot`` only (DEC-124)."""
-        return cast("AsyncMethods", self)
-
     def __init__(self) -> None:
         super().__init__()
-        self._me_lock = asyncio.Lock()  # concurrent handler tasks (DEC-047): one getMe for all
-        self._state_locks = AsyncKeyLocks()  # one update of a state key at a time (DEC-072)
         self._polling_stopping = False  # set by stop_polling, from any thread (DEC-046)
         self._polling_stop: asyncio.Event | None = None  # wakes a backoff pause; made by run_polling in its loop
         self._polling_loop: asyncio.AbstractEventLoop | None = None
@@ -1127,35 +797,6 @@ class AsyncDispatcher(DispatcherCore):
         self._album_ready: list[AlbumParts] = []  # albums the timer took and has not handed over yet
         self._album_tasks: set[asyncio.Task[None]] = set()  # albums dispatched outside the workers (process_update)
         self._background_tasks: set[asyncio.Task[Any]] = set()  # run_in_background work not done yet (DEC-112)
-
-    def _bot_usernames(self) -> frozenset[str] | Awaitable[frozenset[str]]:
-        """The bot's lowercased usernames: the cached set, or an awaitable of the one ``get_me()`` (DEC-054)."""
-        if self._usernames is not None:
-            return self._usernames
-        return self._fetch_usernames()
-
-    async def _fetch_usernames(self) -> frozenset[str]:
-        self._usernames = usernames_of(await self._bot_me())
-        return self._usernames
-
-    async def _bot_me(self) -> BotFullInfo:
-        """The bot itself from one ``get_me()``, made on first use and cached for the bot's lifetime (DEC-054)."""
-        if self._me is None:
-            async with self._me_lock:
-                if self._me is None:
-                    self._me = await self._api.get_me()
-        return self._me
-
-    async def _is_chat_admin(self, chat_id: int, user_id: int) -> bool:
-        """The user is the creator or an administrator of the chat: one ``get_chat_member()`` per dispatch (DEC-057,
-        DEC-109)."""
-        answers = admin_answers.get()
-        if answers is not None and (chat_id, user_id) in answers:
-            return answers[chat_id, user_id]
-        answer = is_admin(await self._api.get_chat_member(chat_id, user_id))
-        if answers is not None:
-            answers[chat_id, user_id] = answer
-        return answer
 
     async def run_polling(
         self,
@@ -1443,48 +1084,6 @@ class AsyncDispatcher(DispatcherCore):
             with contextlib.suppress(RuntimeError):
                 loop.call_soon_threadsafe(stop.set)
 
-    async def process_update(self, data: bytes | bytearray | str | dict[str, Any] | Update, /) -> None:
-        """Dispatch one update received by a webhook (DEC-048); for a web framework's view.
-
-        The same as :meth:`tgforge.bot.Bot.process_update`, awaited: ``data`` is the request body (``bytes`` or
-        ``str``), the decoded JSON (a ``dict``) or an :class:`~tgforge.types.Update`; the update goes through
-        middleware, the first matching handler and the error handler in the calling task (no workers), and this returns
-        when the handler is done. An undecodable body reaches the error handler as an
-        :class:`~tgforge.errors.UndecodableUpdate`; handler exceptions do not leave here. An update sent again (an
-        ``update_id`` taken before) is skipped as on ``Bot`` (DEC-168). An album part is held as on
-        ``Bot`` (DEC-089), its album dispatched by the tenth part's call or, 1 s after the last part, in a task of its
-        own. That timer needs a long-lived event loop: with a loop per request (``asyncio.run`` per call) it dies with
-        the loop, and an overdue album is dispatched by the next call instead, whatever update it brings. Check the
-        secret header with :func:`tgforge.webhook.check_secret_token` first::
-
-            if not check_secret_token(request.headers.get(SECRET_TOKEN_HEADER), SECRET):
-                return Response(status_code=403)
-            await bot.process_update(await request.body())
-            return Response(status_code=200)
-        """
-        update, undecodable = self._webhook_update(data)
-        if self._sent_again(update):
-            return
-        if update is not None:
-            await self._receive(update)
-        if undecodable is not None:
-            await self._report(undecodable, update)
-
-    async def _dispatch_updates(self, updates: list[Update]) -> None:
-        """Dispatch a ``getUpdates`` batch in order, then report its undecodable updates to the error handler."""
-        for _, work in self._batch_work(updates):
-            await work()
-
-    async def _receive(self, update: Update) -> None:
-        """Dispatch a received ``update``, or hold it as an album part; an album it completes is dispatched here
-        (DEC-089)."""
-        for first, album in self._collect(update):
-            await self._dispatch(first, album)
-
-    async def _dispatch_parts(self, parts: AlbumParts) -> None:
-        """Dispatch a flushed album as its first part's update (DEC-089)."""
-        await self._dispatch(*album_update(parts))
-
     def _ensure_album_timer(self) -> None:
         """Start the timer task in the running loop unless one runs there (DEC-109)."""
         task, loop = self._album_task, asyncio.get_running_loop()
@@ -1576,60 +1175,6 @@ class AsyncDispatcher(DispatcherCore):
             with contextlib.suppress(RuntimeError):  # its loop is closed: nothing to wake
                 task.get_loop().call_soon_threadsafe(self._album_wake.set)
 
-    async def _dispatch(self, update: Update, album: list[Message] | None = None) -> bool:
-        """Pass ``update`` through the middleware to its first matching handler; ``True`` if a handler ran (DEC-043).
-
-        ``album`` holds the parts of a collected album, ``update`` being the first part's (DEC-089). An ``Exception``
-        escaping the chain goes to the error handler, or is logged (DEC-044); ``False`` then.
-        """
-        slot = ContextSlot(self, update, AsyncSession, album)
-        self._track_answer(update, slot)
-        try:
-            handled = await self._run_chain(update, slot)
-            if slot.session is not None:
-                await slot.session.save()  # once, after the chain returned (DEC-070)
-        except Exception as error:
-            handled = False
-            await self._report(error, update, slot)
-        finally:
-            slot.release()  # held since context or state= first needed it, write-back and error handler too (DEC-078)
-            query_id = self._unanswered(slot)
-        if query_id is not None:
-            await self._auto_answer(query_id, update)
-        return handled
-
-    async def _auto_answer(self, query_id: str, update: Update) -> None:
-        """Send the empty ``answerCallbackQuery`` of DEC-087; a failure is logged, never raised."""
-        try:
-            await self._call("answerCallbackQuery", {"callback_query_id": query_id}, bool)
-        except Exception as error:
-            self._log_failed_answer(error, query_id, update)
-
-    async def _report(
-        self, error: Exception, update: Update | None, slot: ContextSlot | None = None, source: str | None = None
-    ) -> None:
-        """Hand ``error`` to the error handler, or log it; an error handler's own exception is logged (DEC-044).
-
-        ``slot`` holds the ``context`` of the update whose dispatch failed; without it a ``context`` is built when
-        declared. ``source`` names what raised it in log records when no update did (background work, DEC-112)."""
-        handler = self._error_handler
-        if handler is None:
-            self._log_error(error, update, source)
-            return
-        own: ContextSlot | None = None  # the slot made here, released here
-        if slot is None and update is not None and self._error_takes_ctx:
-            slot = own = ContextSlot(self, update, AsyncSession)
-        try:
-            if self._error_takes_ctx:
-                await handler(error, update, await _async_error_context(slot))
-            else:
-                await handler(error, update)
-        except Exception as failure:
-            self._log_failed_error_handler(failure, error, update, source)
-        finally:
-            if own is not None:
-                own.release()
-
     def run_in_background(
         self, function: Callable[_P, Coroutine[Any, Any, _T]], /, *args: _P.args, **kwargs: _P.kwargs
     ) -> asyncio.Task[_T]:
@@ -1706,61 +1251,3 @@ class AsyncDispatcher(DispatcherCore):
             await self._cancel_background()
             raise
         await self._wait_background()
-
-    async def _run_chain(self, update: Update, slot: ContextSlot) -> bool:
-        """The middleware chain around :meth:`_handle`; exceptions propagate."""
-        middlewares = tuple(self._middlewares)
-        handled = False
-
-        async def run(index: int) -> None:
-            nonlocal handled
-            if index == len(middlewares):
-                handled = await self._handle(update, slot)
-                return
-            middleware, takes_ctx = middlewares[index]
-            called: list[bool] = []
-
-            async def call_next() -> None:
-                _once(called, middleware)
-                await run(index + 1)
-
-            if takes_ctx:
-                await middleware(update, call_next, await slot.aget())
-            else:
-                await middleware(update, call_next)
-
-        await run(0)
-        return handled
-
-    async def _handle(self, update: Update, slot: ContextSlot) -> bool:
-        """Run the first matching handler of ``update`` with its payload; ``False`` if it was skipped (DEC-041)."""
-        found = self._candidates(update)
-        if found is None:
-            return False
-        kind, payload, handlers = found
-        parts = (payload,) if slot.album is None else slot.album
-        answers = admin_answers.set({})  # admin_only= asks once per dispatch (DEC-109)
-        try:
-            for handler in handlers:
-                if await _passes(handler.checks, parts, slot):
-                    break
-            else:
-                log_unmatched(update, kind)
-                return False
-        finally:
-            admin_answers.reset(answers)
-        slot.answer_matched = True  # a handler was chosen: its callback query is auto-answered if left (DEC-087)
-        throttled = self._throttled(handler, kind, payload, update)
-        if throttled is not None:
-            notify = self._throttled_handler
-            if throttled and notify is not None:  # throttled is True only with an on_throttled handler
-                if self._throttled_takes_ctx:
-                    await notify(payload, await slot.aget())
-                else:
-                    await notify(payload)
-            return False
-        if handler.takes_ctx:
-            await handler.callback(payload, await slot.aget())
-        else:
-            await handler.callback(payload)
-        return True

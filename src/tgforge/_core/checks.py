@@ -1,18 +1,16 @@
-"""Filter evaluation where it is synchronous (``Bot``, DEC-052, DEC-053) and the check of what a ``Bot`` call returned.
+"""The check of what a call of the user's function made by ``Bot`` returned (DEC-052): never an awaitable.
 
-``AsyncBot`` evaluates its filters in :mod:`tgforge.dispatcher`, since a ``func=`` there may return an awaitable and a
-``state=`` check waits for the state lock (DEC-078).
+The filters, the handlers and the other functions of the user are called by the dispatch chain
+(``tgforge._async.dispatch``) through ``tgforge._io``'s ``filter_result`` / ``function_result``, which use this on
+``Bot``.
 """
 
 from __future__ import annotations
 
 import inspect
-from collections.abc import Callable, Sequence
 from typing import Any
 
-from tgforge.filters import Check
-
-__all__ = ["sync_passes", "sync_result"]
+__all__ = ["sync_result"]
 
 
 def sync_result(result: Any, what: str) -> Any:
@@ -23,15 +21,3 @@ def sync_result(result: Any, what: str) -> Any:
             close()  # no "coroutine was never awaited" warning on top of the error
         raise TypeError(f"{what} returned an awaitable, but Bot never awaits; use plain def functions or AsyncBot")
     return result
-
-
-def sync_passes(checks: tuple[Check, ...], parts: Sequence[Any], session: Callable[[], Any]) -> bool:
-    """All ``checks`` pass for every one of ``parts`` (the payload, or the parts of an album, DEC-089) on ``Bot``:
-    tried in order up to the first that fails; a ``state=`` check gets the update's session from ``session()``, made
-    on its first use (DEC-077)."""
-    return all(
-        sync_result(check.test(session()), check.name)
-        if check.takes_state
-        else all(sync_result(check.test(part), check.name) for part in parts)
-        for check in checks
-    )

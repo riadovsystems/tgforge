@@ -51,6 +51,7 @@ RENAMES: Final[dict[str, str]] = {
     "async_direct_storage": "sync_direct_storage",
     "AsyncBotBase": "BotBase",
     "AsyncMethods": "Methods",
+    "AsyncDispatchChain": "DispatchChain",
     # httpx's async names
     "AsyncClient": "Client",
     "aclose": "close",

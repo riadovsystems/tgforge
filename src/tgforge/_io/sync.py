@@ -12,7 +12,16 @@ from typing import ParamSpec, TypeVar
 
 from tgforge._core.checks import sync_result
 
-__all__ = ["Lock", "Mutex", "function_result", "run_blocking", "sleep", "wait_in_property"]
+__all__ = [
+    "Lock",
+    "Mutex",
+    "filter_result",
+    "function_result",
+    "run_blocking",
+    "sleep",
+    "wait_before_property",
+    "wait_in_property",
+]
 
 _P = ParamSpec("_P")
 _T = TypeVar("_T")
@@ -54,6 +63,11 @@ def wait_in_property(wait: Callable[[], object]) -> None:
     wait()
 
 
+def wait_before_property(wait: Callable[[], object]) -> None:
+    """``wait()`` before an object whose property needs it is handed out: ``Bot`` waits in the property itself
+    (:func:`wait_in_property`, DEC-078), so nothing is done here."""
+
+
 def sleep(seconds: float) -> None:
     """Pause the thread for ``seconds`` (``time.sleep``; other threads run meanwhile). The runtime looks it up at call
     time, so tests replace it."""
@@ -69,4 +83,11 @@ def function_result(value: _T, what: str) -> _T:
     """The result of a call of the user's function named by ``what``: a plain ``def``'s; an awaitable (a lambda
     returning a coroutine) is a ``TypeError``, as ``Bot`` never awaits."""
     result: _T = sync_result(value, what)
+    return result
+
+
+def filter_result(value: object, what: str) -> object:
+    """The result of a filter's test named by ``what``: an awaitable (a ``func=`` lambda returning a coroutine) is a
+    ``TypeError``, as ``Bot`` never awaits (DEC-052)."""
+    result: object = sync_result(value, what)
     return result

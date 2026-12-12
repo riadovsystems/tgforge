@@ -6694,6 +6694,8 @@ Amended by DEC-178: the rewriter's rules, its table and the first `_io` primitiv
 
 Amended by DEC-180: the request core from one source, the rewriter's `Awaitable[X]` rule and unused-import removal.
 
+Amended by DEC-181: the dispatch chain from one source, `ContextSlot` in `_core`, two more `_io` primitives.
+
 ## DEC-163. Docs size: a short README, the reference on site pages, `llms.txt` a table of contents of per-topic files — `active`
 
 Maintainer decision (2026-12-11), from the external audit ("the README at 940 lines has become a reference; no install
@@ -7431,3 +7433,49 @@ unwrapped `Awaitable`) is removed instead of failing the CI `ruff check`. The ta
 copies of every signature again); a type alias of the `_io` pair for the callback's result (the rendered `Bot`
 signature would show the alias, not `object`); keeping the patch points in `tgforge.bot` (the generated module would
 import `tgforge.bot`, which imports it); the clock in the `_io` pair (the same function twice, patched twice).
+
+## DEC-181. The dispatch chain from one source: `AsyncDispatchChain` / `DispatchChain`, `ContextSlot` in `_core` — `active`
+
+Sync/async, 5 (DEC-162). What the dispatch chain settled.
+
+**The module.** `tgforge._async.dispatch` holds `AsyncDispatchChain(DispatcherCore)` once, generated into
+`tgforge._sync.dispatch` as `DispatchChain`: `_api`, the one `get_me()` (`_bot_me`, `_bot_usernames`), `admin_only=`'s
+`_is_chat_admin`, `process_update` with the window of updates sent again (DEC-168), `_dispatch_updates`, `_receive`
+(an album part held, an album it completes dispatched, DEC-089), `_dispatch_parts`, `_dispatch` (the slot, the
+callback tracking, the write-back, the key's lock released, the auto-answer), `_auto_answer`, `_report`, `_run_chain`
+and `_handle` (filters, `throttle=` and `on_throttled`, the handler). `SyncDispatcher(DispatchChain)` and
+`AsyncDispatcher(AsyncDispatchChain)` in `tgforge.dispatcher` keep polling, the webhook server, the workers, the album
+timer with its hand-over and the shutdown flush, and background work, for Sync/async, 6 and 7: the album timer and the
+flush are a thread with a `threading.Condition` and a `delivering` count on `Bot`, a task with an event, a delivery
+future and a second-cancellation path on `AsyncBot`, entangled with the workers' `submit` / `wait_idle` / `join` and the
+shutdown order; written once they need the worker and task primitives of Sync/async, 6, so they move with it (the
+timer's logic that does no I/O, `Albums`, is shared already). The public `process_update`'s docstring is `Bot`'s,
+ending with what differs on `AsyncBot` (awaited, the calling task, the timer needing a long-lived loop); `AsyncBot`'s
+shorter text is gone, as DEC-180 did for `download` / `broadcast`.
+
+**`ContextSlot`** (the update's `Context` and session, DEC-067, DEC-076, DEC-077) does no I/O, so it moved to
+`tgforge._core.context`; its two waiting methods (`aget`, `aget_session`) became functions of the chain module,
+`_ready_session` / `_ready_context` / `_error_context` (the former `_async_error_context`), which wait through the
+`_io` pair. `_once` is `call_next_once` in `tgforge._core.registry`; `sync_passes` is gone (the chain's `_passes` serves
+both: on `Bot` it tries the checks in the same order and stops at the same first failure).
+
+**The primitives** grow by two. `wait_before_property(wait)`: `await wait()` on `AsyncBot`, nothing on `Bot` — the
+mirror of DEC-178's `wait_in_property`, so the chain awaits the session's `lock()` / `load()` before a `context` or a
+`state=` check gets the session on `AsyncBot` (DEC-078), while a `Bot` session still takes its key's lock at the first
+`context.state` read, never earlier (a `Bot` handler that declares `context` and never touches state takes no lock, as
+before). `filter_result(value, what)`: a filter's result, awaited when awaitable on `AsyncBot` (a `func=` of either
+kind, DEC-052), `sync_result`'s `TypeError` on `Bot`. The user's handlers, middleware, `on_throttled` and error handler
+are called through DEC-180's `function_result` (awaited / `sync_result`), with the same `what` texts `Bot` had; the
+`getMe` lock is the pair's `Lock` (`asyncio.Lock` / `threading.Lock`, acquired and released in `try` / `finally`). The
+rewriter's table gains `AsyncDispatchChain` → `DispatchChain`; `_api`'s `cast` names `AsyncMethods` itself, not as a
+string (a string is never renamed), so the methods mixin is imported at run time.
+
+**Behaviour** is unchanged on both bots: the same order of calls, waits, exceptions, log records and texts; the
+dispatch, middleware, filter, state, album, auto-answer, throttle and error-dispatch tests run unchanged. On
+`AsyncBot` the `what` text of a call is now built before the call is awaited (a string, unused unless `Bot`'s check
+fails).
+
+**Rejected.** Taking the key's lock eagerly on `Bot` too, so one call fits both (DEC-178 rejected it: it changes
+DEC-078's behaviour on `Bot`); `ContextSlot` in the generated module (two classes of one sans-IO logic); a flag
+telling the flavour (DEC-178); moving the album timer now on primitives made for it alone (the worker primitives of
+Sync/async, 6 decide its shape; one timer primitive now and another then would be two designs).

@@ -19,6 +19,7 @@ __all__ = [
     "Handler",
     "Wrapper",
     "admin_answers",
+    "call_next_once",
     "check_arity",
     "is_admin",
     "make_handler",
@@ -111,3 +112,11 @@ def usernames_of(me: BotFullInfo) -> frozenset[str]:
     """The bot's usernames, lowercased: ``username`` and ``active_usernames`` (Telegram usernames ignore case)."""
     names = [me.username, *(me.active_usernames or ())]
     return frozenset(name.lower() for name in names if name)
+
+
+def call_next_once(called: list[bool], middleware: Callable[..., Any]) -> None:
+    """Mark a ``call_next`` as called; a second call is a ``RuntimeError`` naming the middleware it was given to
+    (DEC-059)."""
+    if called:
+        raise RuntimeError(f"call_next of middleware {qualified_name(middleware)} was called twice for one update")
+    called.append(True)
