@@ -66,7 +66,7 @@ class UndecodableUpdate
 
 Error (tgforge.errors). `error_code` 400 with a description containing “anchor name must be encoded in utf-8”: Telegram sends “Bad Request: anchor name must be encoded in UTF-8” (the error catalogue).
 
-What to do: The name of an anchor (RichTextAnchor.name, RichTextAnchorLink.anchor_name or InputRichBlockAnchor.name) is not valid UTF-8: pass a clean str, such as "contents".
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in an anchor name (RichTextAnchor.name, RichTextAnchorLink.anchor_name or InputRichBlockAnchor.name): the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
 
 ```python
 class AnchorNameMustBeEncodedInUtf8(BadRequest)
@@ -86,7 +86,7 @@ class BadRequest(TelegramError)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “block is not allowed”: Telegram sends “Bad Request: block is not allowed” (the error catalogue).
 
-What to do: A block reached a place of the rich message that takes only rich text: keep blocks in InputRichMessage.blocks or in a block that holds blocks (a list item, an expandable block quotation), never inside a RichText.
+What to do: Telegram found a block where only inline rich text may stand, e.g. a block tag such as <tg-math-block> inside a heading, a table cell, a caption or a button of the html or markdown: move it to the top level of the message or into a block that holds blocks.
 
 ```python
 class BlockIsNotAllowed(BadRequest)
@@ -576,7 +576,7 @@ class CorrectQuizOptionListMustBeNonEmpty(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “custom emoji alternative text must be encoded in utf-8”: Telegram sends “Bad Request: custom emoji alternative text must be encoded in UTF-8” (the error catalogue).
 
-What to do: RichTextCustomEmoji.alternative_text is not valid UTF-8 (a lone surrogate or undecodable bytes): pass the plain emoji the custom emoji stands for, as a clean str.
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in RichTextCustomEmoji.alternative_text: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
 
 ```python
 class CustomEmojiAlternativeTextMustBeEncodedInUtf8(BadRequest)
@@ -886,7 +886,7 @@ class IsReservedAndMustBeEscapedWithPreceding(CantParseEntities)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “link preview url must be encoded in utf-8”: Telegram sends “Bad Request: link preview URL must be encoded in UTF-8” (the error catalogue).
 
-What to do: link_preview_options.url is not valid UTF-8: pass it as a properly decoded str, or leave url out to preview the first link found in the text.
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in link_preview_options.url: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
 
 ```python
 class LinkPreviewUrlMustBeEncodedInUtf8(BadRequest)
@@ -896,7 +896,7 @@ class LinkPreviewUrlMustBeEncodedInUtf8(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “mathematical expression must be encoded in utf-8”: Telegram sends “Bad Request: mathematical expression must be encoded in UTF-8” (the error catalogue).
 
-What to do: The LaTeX expression of a RichTextMathematicalExpression or an InputRichBlockMathematicalExpression is not valid UTF-8: pass expression as a clean str, without lone surrogates.
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the expression of a RichTextMathematicalExpression or an InputRichBlockMathematicalExpression: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
 
 ```python
 class MathematicalExpressionMustBeEncodedInUtf8(BadRequest)
@@ -966,7 +966,7 @@ class MessageCantBeUsedInMethod(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “messageentityprecode.language must be encoded in utf-8”: Telegram sends “Bad Request: messageEntityPreCode.language must be encoded in UTF-8” (the error catalogue).
 
-What to do: The language of a "pre" entity is not valid UTF-8 (a lone surrogate, or bytes decoded with errors="surrogateescape"): pass a clean str such as "python".
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the language of a "pre" entity: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
 
 ```python
 class MessageEntityPreCodeLanguageMustBeEncodedInUtf8(BadRequest)
@@ -976,7 +976,7 @@ class MessageEntityPreCodeLanguageMustBeEncodedInUtf8(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “messageentitytexturl.url must be encoded in utf-8”: Telegram sends “Bad Request: messageEntityTextUrl.url must be encoded in UTF-8” (the error catalogue).
 
-What to do: The url of a "text_link" entity is not valid UTF-8: decode it properly before sending, and percent-encode the characters a URL should not carry raw.
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the url of a "text_link" entity: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
 
 ```python
 class MessageEntityTextUrlUrlMustBeEncodedInUtf8(BadRequest)
@@ -1050,24 +1050,4 @@ What to do: The message was gone when Telegram acted on it (deleted meanwhile, o
 
 ```python
 class MessageNotFound(BadRequest)
-```
-
-## `MessageNotModified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “message is not modified”.
-
-What to do: The new text, entities and reply markup equal the current ones: skip the edit when nothing changed, or ignore this error.
-
-```python
-class MessageNotModified(BadRequest)
-```
-
-## `MessagePollNotFound`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “message poll not found”: Telegram sends “Bad Request: message poll not found” (the error catalogue).
-
-What to do: The message the request names holds no poll where one is needed (stop_poll, or a reply to a poll option with ReplyParameters.poll_option_id): pass the id of a poll message of that chat.
-
-```python
-class MessagePollNotFound(BadRequest)
 ```

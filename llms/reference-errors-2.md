@@ -1,5 +1,25 @@
 # Errors (2)
 
+## `MessageNotModified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message is not modified”.
+
+What to do: The new text, entities and reply markup equal the current ones: skip the edit when nothing changed, or ignore this error.
+
+```python
+class MessageNotModified(BadRequest)
+```
+
+## `MessagePollNotFound`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message poll not found”: Telegram sends “Bad Request: message poll not found” (the error catalogue).
+
+What to do: stop_poll could not read the poll back after stopping it (the message was deleted or changed meanwhile): the poll is most likely stopped already; check the chat instead of retrying.
+
+```python
+class MessagePollNotFound(BadRequest)
+```
+
 ## `MessageSenderMustBeNonEmpty`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “message sender must be non-empty”: Telegram sends “Bad Request: message sender must be non-empty” (the error catalogue).
@@ -364,7 +384,7 @@ class ReceiveEntityWithIncorrectOffset(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “reference name must be encoded in utf-8”: Telegram sends “Bad Request: reference name must be encoded in UTF-8” (the error catalogue).
 
-What to do: The name of a reference (RichTextReference.name or RichTextReferenceLink.reference_name) is not valid UTF-8: pass a clean str, without lone surrogates or undecodable bytes.
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in a reference name (RichTextReference.name or RichTextReferenceLink.reference_name): the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
 
 ```python
 class ReferenceNameMustBeEncodedInUtf8(BadRequest)
@@ -424,7 +444,7 @@ class ReplyToMonoforumPeerInvalid(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “rich text email address must be encoded in utf-8”: Telegram sends “Bad Request: rich text email address must be encoded in UTF-8” (the error catalogue).
 
-What to do: RichTextEmailAddress.email_address is not valid UTF-8 (a lone surrogate or undecodable bytes): pass the address as a clean str.
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in RichTextEmailAddress.email_address: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
 
 ```python
 class RichTextEmailAddressMustBeEncodedInUtf8(BadRequest)
@@ -434,7 +454,7 @@ class RichTextEmailAddressMustBeEncodedInUtf8(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “rich text must be encoded in utf-8”: Telegram sends “Bad Request: rich text must be encoded in UTF-8” (the error catalogue).
 
-What to do: A plain-text part of a RichText (a str in the blocks of a rich message) is not valid UTF-8: remove lone surrogates, e.g. from text decoded with errors="surrogateescape".
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in a plain-text part of a RichText of the rich message: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
 
 ```python
 class RichTextMustBeEncodedInUtf8(BadRequest)
@@ -444,7 +464,7 @@ class RichTextMustBeEncodedInUtf8(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “rich text phone number must be encoded in utf-8”: Telegram sends “Bad Request: rich text phone number must be encoded in UTF-8” (the error catalogue).
 
-What to do: RichTextPhoneNumber.phone_number is not valid UTF-8: pass the number as a clean str of digits and the usual separators.
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in RichTextPhoneNumber.phone_number: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
 
 ```python
 class RichTextPhoneNumberMustBeEncodedInUtf8(BadRequest)
@@ -454,7 +474,7 @@ class RichTextPhoneNumberMustBeEncodedInUtf8(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “rich text url must be encoded in utf-8”: Telegram sends “Bad Request: rich text URL must be encoded in UTF-8” (the error catalogue).
 
-What to do: RichTextUrl.url is not valid UTF-8: decode the URL properly before sending, and percent-encode what a URL should not carry raw.
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in RichTextUrl.url: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
 
 ```python
 class RichTextUrlMustBeEncodedInUtf8(BadRequest)
@@ -594,7 +614,7 @@ class TextContainsInvalidUnicodeCharactersAfterDecoding(CantParseEntities)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “text must be encoded in utf-8”: Telegram sends “Bad Request: text must be encoded in UTF-8” (the error catalogue).
 
-What to do: The text given with parse_mode is not valid UTF-8: it holds a lone surrogate or undecodable bytes (e.g. from decoding with errors="surrogateescape" or "surrogatepass"); pass a clean str.
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the text given with parse_mode: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
 
 ```python
 class TextMustBeEncodedInUtf8(BadRequest)
@@ -874,7 +894,7 @@ class WrongFileIdentifier(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “wrong phone number specified”: Telegram sends “Bad Request: wrong phone number specified” (the error catalogue).
 
-What to do: Telegram's servers rejected the contact as sent, without more detail: give send_contact or InputContactMessageContent a real phone_number and, if any, a valid vcard.
+What to do: Telegram's servers rejected the contact sent with send_contact, without more detail: check that phone_number is a real phone number.
 
 ```python
 class WrongPhoneNumberSpecified(BadRequest)

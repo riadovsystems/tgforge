@@ -9,6 +9,7 @@ import traceback
 from collections.abc import Callable
 from typing import Any
 
+import httpx
 import pytest
 from codegen.docs import _plain  # pyright: ignore[reportPrivateUsage]
 from codegen.errors_catalogue import match_named, read_catalogue
@@ -16,7 +17,7 @@ from codegen.overrides import load as load_overrides
 from conftest import ROOT, TOKEN
 
 import tgforge.errors as e
-from tgforge import AsyncBot, Bot
+from tgforge import AsyncBot, Bot, InputFile
 from tgforge.filters import Owner, build_checks
 from tgforge.testing import AsyncMockBot, MockBot
 from tgforge.utils.keyboards import button
@@ -467,6 +468,37 @@ def test_the_docs_errors_section_stays_under_the_cap_with_every_entry_hinted(mon
         assert "(https://tgforge.riadov.app/reference/errors/)" in text
         section = next(piece for piece in _cut(text) if "<!-- generated: errors -->" in piece)
         assert _size(section) <= CAP
+
+
+# The UTF-8 errors of fields a bot sends (StateHashMustBeEncodedInUtf8: content no Bot API method builds).
+UTF8_HINTS = [
+    name
+    for name, hint in CATALOGUE_HINTS.items()
+    if hint.entry.endswith("must be encoded in utf-8") and name != "StateHashMustBeEncodedInUtf8"
+]
+
+
+@pytest.mark.parametrize("photo", [None, InputFile(b"x", filename="x.jpg")], ids=["json", "multipart"])
+def test_a_str_that_is_not_utf8_never_reaches_the_server(photo: InputFile | None) -> None:
+    """The "… must be encoded in UTF-8" hints say tgforge sends only valid UTF-8: a lone surrogate fails locally with
+    ``UnicodeEncodeError``, in a JSON body and in a form field, before any request."""
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(200, json={"ok": True, "result": True})
+
+    with Bot(TOKEN, transport=httpx.MockTransport(handler)) as bot:
+        with pytest.raises(UnicodeEncodeError):
+            if photo is None:
+                bot.send_message(1, "a\udc80b", parse_mode="HTML")
+            else:
+                bot.send_photo(1, photo, caption="a\udc80b", parse_mode="HTML")
+    assert requests == []
+    assert len(UTF8_HINTS) == 12
+    for name in UTF8_HINTS:
+        assert "UnicodeEncodeError" in CATALOGUE_HINTS[name].hint, name
+        assert "surrogate" not in CATALOGUE_HINTS[name].hint, name
 
 
 def test_hints_are_unique_and_specific() -> None:
