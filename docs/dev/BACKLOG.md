@@ -1667,8 +1667,9 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     from the catalogue. A new DEC, with a pointer line in DEC-177 / DEC-185 as relevant. Verified by a test that the
     section stays under the cap with every pending entry hinted (simulated hints), `python -m codegen` regenerating
     `llms/` and the site without a second diff, and the translations unaffected (a generated block).
-  - [ ] Error hints, batch 1c — messages: polls, checklists, reactions, drafts, rich messages, suggested posts, as
-    batch 1a. Verified the same way.
+  - [x] Error hints, batch 1c — messages: polls, checklists, reactions, drafts, rich messages, suggested posts, as
+    batch 1a. Verified the same way. Done: 57 hints, the last pending entries of area "messages"; none nested (the
+    only wrapper, `CantParseEntities`, wraps none of them).
   - [ ] Error hints, batch 2a — media and files (150 in all, about 50 a batch): uploads (`InputFile`, files by URL,
     sizes and formats), as batch 1a. Verified the same way.
   - [ ] Error hints, batch 2b — media and files: `file_id` and `getFile` (file identifiers, file references,

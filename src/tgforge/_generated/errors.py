@@ -15,12 +15,15 @@ if TYPE_CHECKING:
     from tgforge._generated.types import ResponseParameters
 
 __all__ = [
+    "AnchorNameMustBeEncodedInUtf8",
     "BadRequest",
+    "BlockIsNotAllowed",
     "BotBlocked",
     "BotKicked",
     "BotNotMember",
     "BotsCantSendScheduledMessages",
     "ButtonDataInvalid",
+    "ButtonMustBeNonEmpty",
     "ButtonUrlInvalid",
     "CantAddLocalMessageWithSpecifiedContent",
     "CantAddLocalMessageWithoutContent",
@@ -43,6 +46,7 @@ __all__ = [
     "CantSendMessageWithoutContent",
     "CantSendScheduledLiveLocationMessages",
     "CantSendScheduledSelfDestructingMessages",
+    "CantSendSuggestedPostsWithMethod",
     "CantSendToBots",
     "CantUnpinAllMessages",
     "CantUseForwardedMessage",
@@ -52,7 +56,17 @@ __all__ = [
     "ChatAdminRequired",
     "ChatMigrated",
     "ChatNotFound",
+    "ChecklistMustBeNonEmpty",
+    "ChecklistMustHaveAtLeast1Task",
+    "ChecklistMustHaveAtMost",
+    "ChecklistTaskIdentifierMustBePositive",
+    "ChecklistTaskMustBeNonEmpty",
+    "ChecklistTaskTextLengthMustNotExceed",
+    "ChecklistTitleLengthMustNotExceed",
     "Conflict",
+    "CorrectQuizOptionListMustBeIncreasing",
+    "CorrectQuizOptionListMustBeNonEmpty",
+    "CustomEmojiAlternativeTextMustBeEncodedInUtf8",
     "DataInvalid",
     "ERROR_CLASSES",
     "EmptyAttributeNameInTag",
@@ -66,18 +80,28 @@ __all__ = [
     "Forbidden",
     "InputMessageContentMustBeNonEmpty",
     "InputMessageContentTypeMustBeInputMessageTextOr",
+    "InvalidCountryCodeSpecified",
     "InvalidCustomEmojiIdentifierSpecified",
     "InvalidMediaTimestampSpecified",
     "InvalidMessageContentSelfDestructTimeSpecified",
     "InvalidMessageIdentifier",
     "InvalidMessageRepeatPeriodSpecified",
     "InvalidMessageSpecified",
+    "InvalidPostSendDateSpecified",
     "InvalidPriceForPaidMessageSpecified",
     "InvalidPriceForPaidMessagesSpecified",
+    "InvalidRandomId",
+    "InvalidReactionTypeSpecified",
+    "InvalidReactionsSpecified",
+    "InvalidRichMessageFileIdentifierSpecified",
     "InvalidSendDateSpecified",
     "InvalidTgEmojiOrTgTimeUrlSpecified",
+    "InvalidUserIdentifierSpecified",
     "IsReservedAndMustBeEscapedWithPreceding",
     "LinkPreviewUrlMustBeEncodedInUtf8",
+    "MathematicalExpressionMustBeEncodedInUtf8",
+    "MediaMustBeNonEmpty",
+    "MessageAutoDeleteTimeCantBeNegative",
     "MessageCantBeDeleted",
     "MessageCantBeEdited",
     "MessageCantBeForwarded",
@@ -87,10 +111,13 @@ __all__ = [
     "MessageIdInvalid",
     "MessageIdentifiersMustBeInStrictlyIncreasingOrder",
     "MessageIdsEmpty",
+    "MessageIsNotPoll",
     "MessageIsTooLong",
     "MessageIsTooOldToBeReSentAutomatically",
     "MessageNotFound",
     "MessageNotModified",
+    "MessagePollNotFound",
+    "MessageSenderMustBeNonEmpty",
     "MessageTextIsEmpty",
     "MessageThreadNotFound",
     "MessageToCopyNotFound",
@@ -103,6 +130,7 @@ __all__ = [
     "MessageTooLong",
     "MessageWasNotForwarded",
     "MessageWasNotSent",
+    "MessageWithPollToStopNotFound",
     "MessagesCanBeScheduledTillOnlineOnlyInPrivateChats",
     "MethodForSupergroupsOnly",
     "MsgIdInvalid",
@@ -114,19 +142,37 @@ __all__ = [
     "NotFound",
     "ParseModeMustBeNonEmpty",
     "PeerIdInvalid",
+    "PollCantBeStopped",
+    "PollCantHaveMoreThan",
+    "PollHasAlreadyBeenClosed",
+    "PollMustHaveAtLeastOneAnswerOption",
+    "PollOptionMustBeNonEmpty",
+    "PollOptionsLengthMustNotExceed",
+    "PollQuestionLengthMustNotExceed",
+    "PollTypeMustBeNonEmpty",
     "QueryIsTooOld",
     "QuoteTextInvalid",
     "ReceiveEntityWithIncorrectLength",
     "ReceiveEntityWithIncorrectOffset",
+    "ReferenceNameMustBeEncodedInUtf8",
     "RepeatedScheduledMessagesArentSupported",
     "ReplyMarkupInvalid",
     "ReplyMarkupIsTooLong",
     "ReplyMessageNotFound",
     "ReplyToMonoforumPeerInvalid",
+    "RichTextEmailAddressMustBeEncodedInUtf8",
+    "RichTextMustBeEncodedInUtf8",
+    "RichTextPhoneNumberMustBeEncodedInUtf8",
+    "RichTextUrlMustBeEncodedInUtf8",
+    "SaveDraftFailed",
     "ScheduleTooMuch",
     "SendAsPeerInvalid",
     "SendDateIsTooFarInFuture",
     "ServerError",
+    "StateHashMustBeEncodedInUtf8",
+    "StateHashMustBeNonEmpty",
+    "SuggestedPostNotFound",
+    "SuggestedPostsCanBeSentOnlyToChannelDirectMessages",
     "TagSpanMustHaveClassTgSpoilerAtByteOffset",
     "TelegramError",
     "TerminatedByOtherGetUpdates",
@@ -135,8 +181,13 @@ __all__ = [
     "TextMustBeNonEmpty",
     "ThereAreNoMessagesToForward",
     "ThereIsNoCaptionInMessageToEdit",
+    "ThereIsNoChecklistInMessageToEdit",
+    "TooManyCountriesSpecified",
     "TooManyMessagesToForward",
     "TooManyRequests",
+    "TopicClosed",
+    "TopicHasNoDrafts",
+    "UnallowedMediaSpecified",
     "UnallowedMessageContentSpecified",
     "Unauthorized",
     "UnclosedEndTagAtByteOffset",
@@ -144,13 +195,19 @@ __all__ = [
     "UnclosedStartTagAtByteOffset",
     "UnexpectedEndOfNameTokenAtByteOffset",
     "UnexpectedEndTagAtByteOffset",
+    "UnknownChatIdentifierSpecified",
+    "UnknownUserIdentifierSpecified",
     "UnmatchedEndTagAtByteOffset",
     "UnsupportedStartTag",
+    "UseDraftMessageContentInputRichMessageInsteadOf",
     "UserDeactivated",
     "UserIsAdministrator",
     "UserNotFound",
     "WebhookActive",
     "WrongFileIdentifier",
+    "WrongPhoneNumberSpecified",
+    "WrongPollDataSpecified",
+    "WrongPollMessageSpecified",
     "error_class",
     "error_for",
 ]
@@ -726,6 +783,34 @@ class WebhookActive(Conflict):
     )
 
 
+class AnchorNameMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “anchor name must be encoded in utf-8”: Telegram sends “Bad
+    Request: anchor name must be encoded in UTF-8” (the error catalogue, DEC-185).
+
+    Hint: The name of an anchor (RichTextAnchor.name, RichTextAnchorLink.anchor_name or InputRichBlockAnchor.name) is
+    not valid UTF-8: pass a clean str, such as "contents".
+    """
+
+    hint: ClassVar[str] = (
+        "The name of an anchor (RichTextAnchor.name, RichTextAnchorLink.anchor_name or InputRichBlockAnchor.name) is "
+        'not valid UTF-8: pass a clean str, such as "contents".'
+    )
+
+
+class BlockIsNotAllowed(BadRequest):
+    """``error_code`` 400 with a description containing “block is not allowed”: Telegram sends “Bad Request: block is
+    not allowed” (the error catalogue, DEC-185).
+
+    Hint: A block reached a place of the rich message that takes only rich text: keep blocks in InputRichMessage.blocks
+    or in a block that holds blocks (a list item, an expandable block quotation), never inside a RichText.
+    """
+
+    hint: ClassVar[str] = (
+        "A block reached a place of the rich message that takes only rich text: keep blocks in InputRichMessage.blocks "
+        "or in a block that holds blocks (a list item, an expandable block quotation), never inside a RichText."
+    )
+
+
 class BotsCantSendScheduledMessages(BadRequest):
     """``error_code`` 400 with a description containing “bots can't send scheduled messages”: Telegram sends “Bad
     Request: bots can't send scheduled messages” (the error catalogue, DEC-185).
@@ -737,6 +822,20 @@ class BotsCantSendScheduledMessages(BadRequest):
     hint: ClassVar[str] = (
         "Bots cannot schedule messages: keep the schedule on your side (a job queue, cron or asyncio timer) and send "
         "the message when it is due."
+    )
+
+
+class ButtonMustBeNonEmpty(BadRequest):
+    """``error_code`` 400 with a description containing “button must be non-empty”: Telegram sends “Bad Request: button
+    must be non-empty” (the error catalogue, DEC-185).
+
+    Hint: A button of the rich message is missing (a RichTextButton without button, or an empty item of
+    InputRichBlockButtons.buttons): give each a RichMessageButton with text and one action field, such as url.
+    """
+
+    hint: ClassVar[str] = (
+        "A button of the rich message is missing (a RichTextButton without button, or an empty item of "
+        "InputRichBlockButtons.buttons): give each a RichMessageButton with text and one action field, such as url."
     )
 
 
@@ -1011,6 +1110,20 @@ class CantSendScheduledSelfDestructingMessages(BadRequest):
     )
 
 
+class CantSendSuggestedPostsWithMethod(BadRequest):
+    """``error_code`` 400 with a description containing “can't send suggested posts with the method”: Telegram sends
+    “Bad Request: can't send suggested posts with the method” (the error catalogue, DEC-185).
+
+    Hint: suggested_post_parameters reached a method that cannot send a suggested post: pass it only to the methods that
+    document it (send_message, send_photo, copy_message, forward_message, ...).
+    """
+
+    hint: ClassVar[str] = (
+        "suggested_post_parameters reached a method that cannot send a suggested post: pass it only to the methods "
+        "that document it (send_message, send_photo, copy_message, forward_message, ...)."
+    )
+
+
 class CantUnpinAllMessages(BadRequest):
     """``error_code`` 400 with a description containing “can't unpin all messages”: Telegram sends “Bad Request: can't
     unpin all messages” (the error catalogue, DEC-185).
@@ -1062,6 +1175,146 @@ class CantUseMessageEffectsInMethod(BadRequest):
     hint: ClassVar[str] = (
         "This method cannot attach a message effect (forwards and copies keep none of their own): send the content "
         "with a send_* method that takes message_effect_id, or drop the effect."
+    )
+
+
+class ChecklistMustBeNonEmpty(BadRequest):
+    """``error_code`` 400 with a description containing “checklist must be non-empty”: Telegram sends “Bad Request:
+    checklist must be non-empty” (the error catalogue, DEC-185).
+
+    Hint: The checklist reached Telegram empty: pass send_checklist or edit_message_checklist an InputChecklist with a
+    title and tasks, never None.
+    """
+
+    hint: ClassVar[str] = (
+        "The checklist reached Telegram empty: pass send_checklist or edit_message_checklist an InputChecklist with a "
+        "title and tasks, never None."
+    )
+
+
+class ChecklistMustHaveAtLeast1Task(BadRequest):
+    """``error_code`` 400 with a description containing “checklist must have at least 1 task”: Telegram sends “Bad
+    Request: checklist must have at least 1 task” (the error catalogue, DEC-185).
+
+    Hint: InputChecklist.tasks is empty: a checklist needs 1-30 tasks, each an InputChecklistTask with its own positive
+    id.
+    """
+
+    hint: ClassVar[str] = (
+        "InputChecklist.tasks is empty: a checklist needs 1-30 tasks, each an InputChecklistTask with its own positive "
+        "id."
+    )
+
+
+class ChecklistMustHaveAtMost(BadRequest):
+    """``error_code`` 400 with a description containing “checklist must have at most”: Telegram sends “Bad Request:
+    checklist must have at most … tasks” (the error catalogue, DEC-185).
+
+    Hint: InputChecklist.tasks holds more tasks than the number in the message (the Bot API documents 1-30): split them
+    into several checklists.
+    """
+
+    hint: ClassVar[str] = (
+        "InputChecklist.tasks holds more tasks than the number in the message (the Bot API documents 1-30): split them "
+        "into several checklists."
+    )
+
+
+class ChecklistTaskIdentifierMustBePositive(BadRequest):
+    """``error_code`` 400 with a description containing “checklist task identifier must be positive”: Telegram sends
+    “Bad Request: checklist task identifier must be positive” (the error catalogue, DEC-185).
+
+    Hint: An InputChecklistTask.id is 0 or negative: number the tasks from 1, each id unique among the tasks of the
+    checklist.
+    """
+
+    hint: ClassVar[str] = (
+        "An InputChecklistTask.id is 0 or negative: number the tasks from 1, each id unique among the tasks of the "
+        "checklist."
+    )
+
+
+class ChecklistTaskMustBeNonEmpty(BadRequest):
+    """``error_code`` 400 with a description containing “checklist task must be non-empty”: Telegram sends “Bad Request:
+    checklist task must be non-empty” (the error catalogue, DEC-185).
+
+    Hint: An item of InputChecklist.tasks reached Telegram without content: give every item an InputChecklistTask with a
+    positive id and a text of 1-100 characters.
+    """
+
+    hint: ClassVar[str] = (
+        "An item of InputChecklist.tasks reached Telegram without content: give every item an InputChecklistTask with "
+        "a positive id and a text of 1-100 characters."
+    )
+
+
+class ChecklistTaskTextLengthMustNotExceed(BadRequest):
+    """``error_code`` 400 with a description containing “checklist task text length must not exceed”: Telegram sends
+    “Bad Request: checklist task text length must not exceed …” (the error catalogue, DEC-185).
+
+    Hint: The text of an InputChecklistTask is longer than the limit in the message (1-100 characters after entities
+    parsing): shorten it, or split the task in two.
+    """
+
+    hint: ClassVar[str] = (
+        "The text of an InputChecklistTask is longer than the limit in the message (1-100 characters after entities "
+        "parsing): shorten it, or split the task in two."
+    )
+
+
+class ChecklistTitleLengthMustNotExceed(BadRequest):
+    """``error_code`` 400 with a description containing “checklist title length must not exceed”: Telegram sends “Bad
+    Request: checklist title length must not exceed …” (the error catalogue, DEC-185).
+
+    Hint: InputChecklist.title is longer than the limit in the message (1-255 characters after entities parsing):
+    shorten the title and move the details into the tasks.
+    """
+
+    hint: ClassVar[str] = (
+        "InputChecklist.title is longer than the limit in the message (1-255 characters after entities parsing): "
+        "shorten the title and move the details into the tasks."
+    )
+
+
+class CorrectQuizOptionListMustBeIncreasing(BadRequest):
+    """``error_code`` 400 with a description containing “correct quiz option list must be increasing”: Telegram sends
+    “Bad Request: correct quiz option list must be increasing” (the error catalogue, DEC-185).
+
+    Hint: send_poll's correct_option_ids must be strictly increasing 0-based option indexes: pass sorted(set(ids))
+    instead of an unsorted list or one with repeats.
+    """
+
+    hint: ClassVar[str] = (
+        "send_poll's correct_option_ids must be strictly increasing 0-based option indexes: pass sorted(set(ids)) "
+        "instead of an unsorted list or one with repeats."
+    )
+
+
+class CorrectQuizOptionListMustBeNonEmpty(BadRequest):
+    """``error_code`` 400 with a description containing “correct quiz option list must be non-empty”: Telegram sends
+    “Bad Request: correct quiz option list must be non-empty” (the error catalogue, DEC-185).
+
+    Hint: A quiz (type="quiz") was sent without correct_option_ids: give the 0-based indexes of its correct options, at
+    least one, or send a regular poll.
+    """
+
+    hint: ClassVar[str] = (
+        'A quiz (type="quiz") was sent without correct_option_ids: give the 0-based indexes of its correct options, at '
+        "least one, or send a regular poll."
+    )
+
+
+class CustomEmojiAlternativeTextMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “custom emoji alternative text must be encoded in utf-8”:
+    Telegram sends “Bad Request: custom emoji alternative text must be encoded in UTF-8” (the error catalogue, DEC-185).
+
+    Hint: RichTextCustomEmoji.alternative_text is not valid UTF-8 (a lone surrogate or undecodable bytes): pass the
+    plain emoji the custom emoji stands for, as a clean str.
+    """
+
+    hint: ClassVar[str] = (
+        "RichTextCustomEmoji.alternative_text is not valid UTF-8 (a lone surrogate or undecodable bytes): pass the "
+        "plain emoji the custom emoji stands for, as a clean str."
     )
 
 
@@ -1186,6 +1439,20 @@ class InputMessageContentTypeMustBeInputMessageTextOr(BadRequest):
     )
 
 
+class InvalidCountryCodeSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “invalid country code specified”: Telegram sends “Bad Request:
+    invalid country code specified” (the error catalogue, DEC-185).
+
+    Hint: An item of send_poll's country_codes is not a two-letter ISO 3166-1 alpha-2 code: use codes such as "DE" or
+    "US", and "FT" for voters with anonymous numbers.
+    """
+
+    hint: ClassVar[str] = (
+        'An item of send_poll\'s country_codes is not a two-letter ISO 3166-1 alpha-2 code: use codes such as "DE" or '
+        '"US", and "FT" for voters with anonymous numbers.'
+    )
+
+
 class InvalidCustomEmojiIdentifierSpecified(CantParseEntities):
     """``error_code`` 400 with a description containing “can't parse entities: invalid custom emoji identifier
     specified”, the text of ``CantParseEntities`` around “Bad Request: invalid custom emoji identifier specified”, or
@@ -1272,6 +1539,20 @@ class InvalidMessageSpecified(BadRequest):
     )
 
 
+class InvalidPostSendDateSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “invalid post send date specified”: Telegram sends “Bad Request:
+    invalid post send date specified” (the error catalogue, DEC-185).
+
+    Hint: SuggestedPostParameters.send_date is out of range: give a Unix timestamp in seconds between 300 seconds and 30
+    days ahead, or leave it out so that the approver picks the time.
+    """
+
+    hint: ClassVar[str] = (
+        "SuggestedPostParameters.send_date is out of range: give a Unix timestamp in seconds between 300 seconds and "
+        "30 days ahead, or leave it out so that the approver picks the time."
+    )
+
+
 class InvalidPriceForPaidMessageSpecified(BadRequest):
     """``error_code`` 400 with a description containing “invalid price for paid message specified”: Telegram sends “Bad
     Request: invalid price for paid message specified” (the error catalogue, DEC-185).
@@ -1297,6 +1578,64 @@ class InvalidPriceForPaidMessagesSpecified(BadRequest):
     hint: ClassVar[str] = (
         "The Stars paid for several messages sent at once (an album, many forwards) do not make a valid total for that "
         "count: send fewer messages per call."
+    )
+
+
+class InvalidRandomId(BadRequest):
+    """``error_code`` 400 with a description containing “invalid random_id”: Telegram sends “Bad Request: invalid
+    random_id” (the error catalogue, DEC-185).
+
+    Hint: The random_id tdlib checked is never a parameter of the Bot API (tdlib makes its own for each message), so
+    nothing in the bot's request can fix it: if it repeats, report the method and its parameters to the operator of the
+    Bot API server.
+    """
+
+    hint: ClassVar[str] = (
+        "The random_id tdlib checked is never a parameter of the Bot API (tdlib makes its own for each message), so "
+        "nothing in the bot's request can fix it: if it repeats, report the method and its parameters to the operator "
+        "of the Bot API server."
+    )
+
+
+class InvalidReactionTypeSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “invalid reaction type specified”: Telegram sends “Bad Request:
+    invalid reaction type specified” (the error catalogue, DEC-185).
+
+    Hint: A ReactionType in set_message_reaction's reaction is not valid: use ReactionTypeEmoji with one of the emoji
+    the Bot API lists, or ReactionTypeCustomEmoji with the custom_emoji_id of an existing custom emoji.
+    """
+
+    hint: ClassVar[str] = (
+        "A ReactionType in set_message_reaction's reaction is not valid: use ReactionTypeEmoji with one of the emoji "
+        "the Bot API lists, or ReactionTypeCustomEmoji with the custom_emoji_id of an existing custom emoji."
+    )
+
+
+class InvalidReactionsSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “invalid reactions specified”: Telegram sends “Bad Request:
+    invalid reactions specified” (the error catalogue, DEC-185).
+
+    Hint: Only tdlib's setChatAvailableReactions gives this (the reactions a chat allows), and no Bot API method sets
+    them: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "Only tdlib's setChatAvailableReactions gives this (the reactions a chat allows), and no Bot API method sets "
+        "them: seen from a bot, the Bot API server in use is a modified one; ask its operator."
+    )
+
+
+class InvalidRichMessageFileIdentifierSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “invalid rich message file identifier specified”: Telegram sends
+    “Bad Request: invalid rich message file identifier specified” (the error catalogue, DEC-185).
+
+    Hint: An InputRichMessageMedia.id is not usable: give each 1-64 characters of A-Z, a-z, 0-9, _ and -, the same id as
+    in the tg://photo?id= (video, document, audio) link of the html or markdown.
+    """
+
+    hint: ClassVar[str] = (
+        "An InputRichMessageMedia.id is not usable: give each 1-64 characters of A-Z, a-z, 0-9, _ and -, the same id "
+        "as in the tg://photo?id= (video, document, audio) link of the html or markdown."
     )
 
 
@@ -1329,6 +1668,20 @@ class InvalidTgEmojiOrTgTimeUrlSpecified(CantParseEntities):
     )
 
 
+class InvalidUserIdentifierSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “invalid user identifier specified”: Telegram sends “Bad
+    Request: invalid user identifier specified” (the error catalogue, DEC-185).
+
+    Hint: A user_id of the request is not a valid user identifier (0 or out of range), as in delete_message_reaction:
+    pass User.id as an int, as received in an update.
+    """
+
+    hint: ClassVar[str] = (
+        "A user_id of the request is not a valid user identifier (0 or out of range), as in delete_message_reaction: "
+        "pass User.id as an int, as received in an update."
+    )
+
+
 class IsReservedAndMustBeEscapedWithPreceding(CantParseEntities):
     """``error_code`` 400 with a description containing “can't parse entities: …is reserved and must be escaped with the
     preceding '\\”, the text of ``CantParseEntities`` around “Bad Request: character '…' is reserved and must be escaped
@@ -1355,6 +1708,48 @@ class LinkPreviewUrlMustBeEncodedInUtf8(BadRequest):
     hint: ClassVar[str] = (
         "link_preview_options.url is not valid UTF-8: pass it as a properly decoded str, or leave url out to preview "
         "the first link found in the text."
+    )
+
+
+class MathematicalExpressionMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “mathematical expression must be encoded in utf-8”: Telegram
+    sends “Bad Request: mathematical expression must be encoded in UTF-8” (the error catalogue, DEC-185).
+
+    Hint: The LaTeX expression of a RichTextMathematicalExpression or an InputRichBlockMathematicalExpression is not
+    valid UTF-8: pass expression as a clean str, without lone surrogates.
+    """
+
+    hint: ClassVar[str] = (
+        "The LaTeX expression of a RichTextMathematicalExpression or an InputRichBlockMathematicalExpression is not "
+        "valid UTF-8: pass expression as a clean str, without lone surrogates."
+    )
+
+
+class MediaMustBeNonEmpty(BadRequest):
+    """``error_code`` 400 with a description containing “media must be non-empty”: Telegram sends “Bad Request: media
+    must be non-empty” (the error catalogue, DEC-185).
+
+    Hint: An InputRichMessageMedia reached Telegram without its media: give each one an InputMediaPhoto,
+    InputMediaVideo, InputMediaAnimation, InputMediaAudio, InputMediaDocument or InputMediaVoiceNote.
+    """
+
+    hint: ClassVar[str] = (
+        "An InputRichMessageMedia reached Telegram without its media: give each one an InputMediaPhoto, "
+        "InputMediaVideo, InputMediaAnimation, InputMediaAudio, InputMediaDocument or InputMediaVoiceNote."
+    )
+
+
+class MessageAutoDeleteTimeCantBeNegative(BadRequest):
+    """``error_code`` 400 with a description containing “message auto-delete time can't be negative”: Telegram sends
+    “Bad Request: message auto-delete time can't be negative” (the error catalogue, DEC-185).
+
+    Hint: Only tdlib's setChatMessageAutoDeleteTime gives this (a negative auto-delete timer), and no Bot API method
+    sets a chat's timer: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "Only tdlib's setChatMessageAutoDeleteTime gives this (a negative auto-delete timer), and no Bot API method "
+        "sets a chat's timer: seen from a bot, the Bot API server in use is a modified one; ask its operator."
     )
 
 
@@ -1387,6 +1782,20 @@ class MessageIdentifiersMustBeInStrictlyIncreasingOrder(BadRequest):
     )
 
 
+class MessageIsNotPoll(BadRequest):
+    """``error_code`` 400 with a description containing “message is not a poll”: Telegram sends “Bad Request: message is
+    not a poll” (the error catalogue, DEC-185).
+
+    Hint: stop_poll got the id of a message that is not a poll: pass the message_id of the Message send_poll returned,
+    in the same chat.
+    """
+
+    hint: ClassVar[str] = (
+        "stop_poll got the id of a message that is not a poll: pass the message_id of the Message send_poll returned, "
+        "in the same chat."
+    )
+
+
 class MessageIsTooOldToBeReSentAutomatically(BadRequest):
     """``error_code`` 400 with a description containing “message is too old to be re-sent automatically”: Telegram sends
     “Bad Request: message is too old to be re-sent automatically” (the error catalogue, DEC-185).
@@ -1412,6 +1821,34 @@ class MessageNotFound(BadRequest):
     hint: ClassVar[str] = (
         "The message was gone when Telegram acted on it (deleted meanwhile, or not in chat_id): take chat_id and "
         "message_id from the same Message; a deleted message cannot be used, so skip it."
+    )
+
+
+class MessagePollNotFound(BadRequest):
+    """``error_code`` 400 with a description containing “message poll not found”: Telegram sends “Bad Request: message
+    poll not found” (the error catalogue, DEC-185).
+
+    Hint: The message the request names holds no poll where one is needed (stop_poll, or a reply to a poll option with
+    ReplyParameters.poll_option_id): pass the id of a poll message of that chat.
+    """
+
+    hint: ClassVar[str] = (
+        "The message the request names holds no poll where one is needed (stop_poll, or a reply to a poll option with "
+        "ReplyParameters.poll_option_id): pass the id of a poll message of that chat."
+    )
+
+
+class MessageSenderMustBeNonEmpty(BadRequest):
+    """``error_code`` 400 with a description containing “message sender must be non-empty”: Telegram sends “Bad Request:
+    message sender must be non-empty” (the error catalogue, DEC-185).
+
+    Hint: No sender was given where the method needs one: delete_message_reaction and delete_all_message_reactions take
+    user_id for a user's reactions or actor_chat_id for a chat's; pass one of them.
+    """
+
+    hint: ClassVar[str] = (
+        "No sender was given where the method needs one: delete_message_reaction and delete_all_message_reactions take "
+        "user_id for a user's reactions or actor_chat_id for a chat's; pass one of them."
     )
 
 
@@ -1515,6 +1952,20 @@ class MessageWasNotSent(BadRequest):
     )
 
 
+class MessageWithPollToStopNotFound(BadRequest):
+    """``error_code`` 400 with a description containing “message with poll to stop not found”: Telegram sends “Bad
+    Request: message with poll to stop not found” (the error catalogue, DEC-185).
+
+    Hint: stop_poll found no message_id in chat_id: the poll message was deleted or belongs to another chat; take both
+    from the Message that send_poll returned.
+    """
+
+    hint: ClassVar[str] = (
+        "stop_poll found no message_id in chat_id: the poll message was deleted or belongs to another chat; take both "
+        "from the Message that send_poll returned."
+    )
+
+
 class MessageIdsEmpty(BadRequest):
     """``error_code`` 400 with a description containing “message_ids_empty”: Telegram sends “Bad Request:
     MESSAGE_IDS_EMPTY” (the error catalogue, DEC-185).
@@ -1614,6 +2065,116 @@ class ParseModeMustBeNonEmpty(BadRequest):
     )
 
 
+class PollCantBeStopped(BadRequest):
+    """``error_code`` 400 with a description containing “poll can't be stopped”: Telegram sends “Bad Request: poll can't
+    be stopped” (the error catalogue, DEC-185).
+
+    Hint: The poll is not one the bot may stop: stop_poll works on polls the bot sent itself, or, with
+    business_connection_id, on polls sent on behalf of that business account.
+    """
+
+    hint: ClassVar[str] = (
+        "The poll is not one the bot may stop: stop_poll works on polls the bot sent itself, or, with "
+        "business_connection_id, on polls sent on behalf of that business account."
+    )
+
+
+class PollCantHaveMoreThan(BadRequest):
+    """``error_code`` 400 with a description containing “poll can't have more than”: Telegram sends “Bad Request: poll
+    can't have more than … options” (the error catalogue, DEC-185).
+
+    Hint: send_poll's options list is longer than the limit in the message (the Bot API documents 1-12 options): drop
+    options, or split the question into two polls.
+    """
+
+    hint: ClassVar[str] = (
+        "send_poll's options list is longer than the limit in the message (the Bot API documents 1-12 options): drop "
+        "options, or split the question into two polls."
+    )
+
+
+class PollHasAlreadyBeenClosed(BadRequest):
+    """``error_code`` 400 with a description containing “poll has already been closed”: Telegram sends “Bad Request:
+    poll has already been closed” (the error catalogue, DEC-185).
+
+    Hint: The poll is closed already (stopped before, closed by open_period or close_date, or sent with is_closed=True):
+    nothing is left to stop, so this can be ignored.
+    """
+
+    hint: ClassVar[str] = (
+        "The poll is closed already (stopped before, closed by open_period or close_date, or sent with "
+        "is_closed=True): nothing is left to stop, so this can be ignored."
+    )
+
+
+class PollMustHaveAtLeastOneAnswerOption(BadRequest):
+    """``error_code`` 400 with a description containing “poll must have at least one answer option”: Telegram sends “Bad
+    Request: poll must have at least one answer option” (the error catalogue, DEC-185).
+
+    Hint: send_poll's options is empty: give 1-12 InputPollOption items, each with a text of 1-100 characters.
+    """
+
+    hint: ClassVar[str] = (
+        "send_poll's options is empty: give 1-12 InputPollOption items, each with a text of 1-100 characters."
+    )
+
+
+class PollOptionMustBeNonEmpty(BadRequest):
+    """``error_code`` 400 with a description containing “poll option must be non-empty”: Telegram sends “Bad Request:
+    poll option must be non-empty” (the error catalogue, DEC-185).
+
+    Hint: An option of send_poll reached Telegram without content: make every item of options an InputPollOption with a
+    text of 1-100 characters, never None.
+    """
+
+    hint: ClassVar[str] = (
+        "An option of send_poll reached Telegram without content: make every item of options an InputPollOption with a "
+        "text of 1-100 characters, never None."
+    )
+
+
+class PollOptionsLengthMustNotExceed(BadRequest):
+    """``error_code`` 400 with a description containing “poll options length must not exceed”: Telegram sends “Bad
+    Request: poll options length must not exceed …” (the error catalogue, DEC-185).
+
+    Hint: An InputPollOption.text is longer than the limit in the message (1-100 characters): shorten the option, and
+    put the details into the question or the poll's description.
+    """
+
+    hint: ClassVar[str] = (
+        "An InputPollOption.text is longer than the limit in the message (1-100 characters): shorten the option, and "
+        "put the details into the question or the poll's description."
+    )
+
+
+class PollQuestionLengthMustNotExceed(BadRequest):
+    """``error_code`` 400 with a description containing “poll question length must not exceed”: Telegram sends “Bad
+    Request: poll question length must not exceed …” (the error catalogue, DEC-185).
+
+    Hint: send_poll's question is longer than the limit in the message (1-300 characters): shorten it, and put the rest
+    into description (0-1024 characters).
+    """
+
+    hint: ClassVar[str] = (
+        "send_poll's question is longer than the limit in the message (1-300 characters): shorten it, and put the rest "
+        "into description (0-1024 characters)."
+    )
+
+
+class PollTypeMustBeNonEmpty(BadRequest):
+    """``error_code`` 400 with a description containing “poll type must be non-empty”: Telegram sends “Bad Request: poll
+    type must be non-empty” (the error catalogue, DEC-185).
+
+    Hint: The poll reached Telegram without a type: pass type="regular" or type="quiz" to send_poll, or leave type out
+    for a regular poll.
+    """
+
+    hint: ClassVar[str] = (
+        'The poll reached Telegram without a type: pass type="regular" or type="quiz" to send_poll, or leave type out '
+        "for a regular poll."
+    )
+
+
 class QuoteTextInvalid(BadRequest):
     """``error_code`` 400 with a description containing “quote_text_invalid”: Telegram sends “Bad Request:
     QUOTE_TEXT_INVALID” (the error catalogue, DEC-185).
@@ -1653,6 +2214,20 @@ class ReceiveEntityWithIncorrectOffset(BadRequest):
     hint: ClassVar[str] = (
         "An entity of entities= has a negative offset, or one over 1000000: offsets count UTF-16 code units from the "
         "start of the text, the first character being 0."
+    )
+
+
+class ReferenceNameMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “reference name must be encoded in utf-8”: Telegram sends “Bad
+    Request: reference name must be encoded in UTF-8” (the error catalogue, DEC-185).
+
+    Hint: The name of a reference (RichTextReference.name or RichTextReferenceLink.reference_name) is not valid UTF-8:
+    pass a clean str, without lone surrogates or undecodable bytes.
+    """
+
+    hint: ClassVar[str] = (
+        "The name of a reference (RichTextReference.name or RichTextReferenceLink.reference_name) is not valid UTF-8: "
+        "pass a clean str, without lone surrogates or undecodable bytes."
     )
 
 
@@ -1713,6 +2288,76 @@ class ReplyToMonoforumPeerInvalid(BadRequest):
     )
 
 
+class RichTextEmailAddressMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “rich text email address must be encoded in utf-8”: Telegram
+    sends “Bad Request: rich text email address must be encoded in UTF-8” (the error catalogue, DEC-185).
+
+    Hint: RichTextEmailAddress.email_address is not valid UTF-8 (a lone surrogate or undecodable bytes): pass the
+    address as a clean str.
+    """
+
+    hint: ClassVar[str] = (
+        "RichTextEmailAddress.email_address is not valid UTF-8 (a lone surrogate or undecodable bytes): pass the "
+        "address as a clean str."
+    )
+
+
+class RichTextMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “rich text must be encoded in utf-8”: Telegram sends “Bad
+    Request: rich text must be encoded in UTF-8” (the error catalogue, DEC-185).
+
+    Hint: A plain-text part of a RichText (a str in the blocks of a rich message) is not valid UTF-8: remove lone
+    surrogates, e.g. from text decoded with errors="surrogateescape".
+    """
+
+    hint: ClassVar[str] = (
+        "A plain-text part of a RichText (a str in the blocks of a rich message) is not valid UTF-8: remove lone "
+        'surrogates, e.g. from text decoded with errors="surrogateescape".'
+    )
+
+
+class RichTextPhoneNumberMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “rich text phone number must be encoded in utf-8”: Telegram
+    sends “Bad Request: rich text phone number must be encoded in UTF-8” (the error catalogue, DEC-185).
+
+    Hint: RichTextPhoneNumber.phone_number is not valid UTF-8: pass the number as a clean str of digits and the usual
+    separators.
+    """
+
+    hint: ClassVar[str] = (
+        "RichTextPhoneNumber.phone_number is not valid UTF-8: pass the number as a clean str of digits and the usual "
+        "separators."
+    )
+
+
+class RichTextUrlMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “rich text url must be encoded in utf-8”: Telegram sends “Bad
+    Request: rich text URL must be encoded in UTF-8” (the error catalogue, DEC-185).
+
+    Hint: RichTextUrl.url is not valid UTF-8: decode the URL properly before sending, and percent-encode what a URL
+    should not carry raw.
+    """
+
+    hint: ClassVar[str] = (
+        "RichTextUrl.url is not valid UTF-8: decode the URL properly before sending, and percent-encode what a URL "
+        "should not carry raw."
+    )
+
+
+class SaveDraftFailed(BadRequest):
+    """``error_code`` 400 with a description containing “save draft failed”: Telegram sends “Bad Request: save draft
+    failed” (the error catalogue, DEC-185).
+
+    Hint: Telegram's servers did not save the draft: if it came from send_message_draft or send_rich_message_draft, skip
+    that update of the preview (a draft is temporary anyway) and send the final message as usual.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram's servers did not save the draft: if it came from send_message_draft or send_rich_message_draft, "
+        "skip that update of the preview (a draft is temporary anyway) and send the final message as usual."
+    )
+
+
 class ScheduleTooMuch(BadRequest):
     """``error_code`` 400 with a description containing “schedule_too_much”: Telegram sends “Bad Request:
     SCHEDULE_TOO_MUCH” (the error catalogue, DEC-185).
@@ -1752,6 +2397,63 @@ class SendAsPeerInvalid(BadRequest):
     hint: ClassVar[str] = (
         "The identity the message is sent as (SEND_AS_PEER_INVALID) may not post in this chat: a bot posts as itself, "
         "or as the channel in a channel, so drop any other sender."
+    )
+
+
+class StateHashMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “state hash must be encoded in utf-8”: Telegram sends “Bad
+    Request: state hash must be encoded in UTF-8” (the error catalogue, DEC-185).
+
+    Hint: tdlib checks a state hash only in message content the Bot API's methods never build (no request of a bot has
+    such a parameter): seen from a bot, the Bot API server in use is a modified one; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib checks a state hash only in message content the Bot API's methods never build (no request of a bot has "
+        "such a parameter): seen from a bot, the Bot API server in use is a modified one; ask its operator."
+    )
+
+
+class StateHashMustBeNonEmpty(BadRequest):
+    """``error_code`` 400 with a description containing “state hash must be non-empty”: Telegram sends “Bad Request:
+    state hash must be non-empty” (the error catalogue, DEC-185).
+
+    Hint: tdlib requires a state hash only in message content that no Bot API method sends: seen from a bot, the Bot API
+    server in use is a modified one, so report the request to its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib requires a state hash only in message content that no Bot API method sends: seen from a bot, the Bot "
+        "API server in use is a modified one, so report the request to its operator."
+    )
+
+
+class SuggestedPostNotFound(BadRequest):
+    """``error_code`` 400 with a description containing “suggested post not found”: Telegram sends “Bad Request:
+    suggested post not found” (the error catalogue, DEC-185).
+
+    Hint: approve_suggested_post / decline_suggested_post found no message_id in chat_id: pass the direct messages chat
+    and the id of the suggested post message from its update; a deleted post cannot be approved.
+    """
+
+    hint: ClassVar[str] = (
+        "approve_suggested_post / decline_suggested_post found no message_id in chat_id: pass the direct messages chat "
+        "and the id of the suggested post message from its update; a deleted post cannot be approved."
+    )
+
+
+class SuggestedPostsCanBeSentOnlyToChannelDirectMessages(BadRequest):
+    """``error_code`` 400 with a description containing “suggested posts can be sent only to channel direct messages”:
+    Telegram sends “Bad Request: suggested posts can be sent only to channel direct messages” (the error catalogue,
+    DEC-185).
+
+    Hint: suggested_post_parameters works only in the direct messages chat of a channel (Chat.is_direct_messages): leave
+    it out when sending to any other chat.
+    """
+
+    hint: ClassVar[str] = (
+        "suggested_post_parameters works only in the direct messages chat of a channel (Chat.is_direct_messages): "
+        "leave it out when sending to any other chat."
     )
 
 
@@ -1859,6 +2561,34 @@ class ThereIsNoCaptionInMessageToEdit(BadRequest):
     )
 
 
+class ThereIsNoChecklistInMessageToEdit(BadRequest):
+    """``error_code`` 400 with a description containing “there is no checklist in the message to edit”: Telegram sends
+    “Bad Request: there is no checklist in the message to edit” (the error catalogue, DEC-185).
+
+    Hint: edit_message_checklist got a message that is not a checklist: edit only a message sent with send_checklist;
+    the other kinds of message have their own edit_message_* methods.
+    """
+
+    hint: ClassVar[str] = (
+        "edit_message_checklist got a message that is not a checklist: edit only a message sent with send_checklist; "
+        "the other kinds of message have their own edit_message_* methods."
+    )
+
+
+class TooManyCountriesSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “too many countries specified”: Telegram sends “Bad Request: too
+    many countries specified” (the error catalogue, DEC-185).
+
+    Hint: send_poll's country_codes lists more countries than allowed (the Bot API documents 0-12): narrow the list, or
+    leave it empty to let users from every country vote.
+    """
+
+    hint: ClassVar[str] = (
+        "send_poll's country_codes lists more countries than allowed (the Bot API documents 0-12): narrow the list, or "
+        "leave it empty to let users from every country vote."
+    )
+
+
 class TooManyMessagesToForward(BadRequest):
     """``error_code`` 400 with a description containing “too many messages to forward”: Telegram sends “Bad Request: too
     many messages to forward” (the error catalogue, DEC-185).
@@ -1870,6 +2600,49 @@ class TooManyMessagesToForward(BadRequest):
     hint: ClassVar[str] = (
         "message_ids of forward_messages / copy_messages holds more than 100 identifiers: send them in chunks of at "
         "most 100, e.g. ids[i:i + 100] for i in range(0, len(ids), 100)."
+    )
+
+
+class TopicHasNoDrafts(BadRequest):
+    """``error_code`` 400 with a description containing “topic has no drafts”: Telegram sends “Bad Request: topic has no
+    drafts” (the error catalogue, DEC-185).
+
+    Hint: The topic the draft was meant for cannot hold drafts: if this comes from send_message_draft or
+    send_rich_message_draft with message_thread_id, leave the draft out and send the final message directly.
+    """
+
+    hint: ClassVar[str] = (
+        "The topic the draft was meant for cannot hold drafts: if this comes from send_message_draft or "
+        "send_rich_message_draft with message_thread_id, leave the draft out and send the final message directly."
+    )
+
+
+class TopicClosed(BadRequest):
+    """``error_code`` 400 with a description containing “topic_closed”: Telegram sends “Bad Request: TOPIC_CLOSED” (the
+    error catalogue, DEC-185).
+
+    Hint: The forum topic of message_thread_id is closed (TOPIC_CLOSED): a bot that is an administrator with
+    can_manage_topics can reopen it with reopen_forum_topic; otherwise send to another topic.
+    """
+
+    hint: ClassVar[str] = (
+        "The forum topic of message_thread_id is closed (TOPIC_CLOSED): a bot that is an administrator with "
+        "can_manage_topics can reopen it with reopen_forum_topic; otherwise send to another topic."
+    )
+
+
+class UnallowedMediaSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “unallowed media specified”: Telegram sends “Bad Request:
+    unallowed media specified” (the error catalogue, DEC-185).
+
+    Hint: A media item of the rich message is of a kind or source Telegram does not allow there: use the InputMedia
+    types InputRichMessageMedia.media lists, and in send_rich_message_draft only files already on Telegram (a file_id).
+    """
+
+    hint: ClassVar[str] = (
+        "A media item of the rich message is of a kind or source Telegram does not allow there: use the InputMedia "
+        "types InputRichMessageMedia.media lists, and in send_rich_message_draft only files already on Telegram (a "
+        "file_id)."
     )
 
 
@@ -1956,6 +2729,34 @@ class UnexpectedEndTagAtByteOffset(CantParseEntities):
     hint: ClassVar[str] = "A closing HTML tag has no matching opening tag: remove it, or add the opening tag before it."
 
 
+class UnknownChatIdentifierSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “unknown chat identifier specified”: Telegram sends “Bad
+    Request: unknown chat identifier specified” (the error catalogue, DEC-185).
+
+    Hint: A chat given as a sender (actor_chat_id of delete_message_reaction or delete_all_message_reactions) is not a
+    chat the bot knows: take the id from an update, e.g. MessageReactionUpdated.actor_chat.id.
+    """
+
+    hint: ClassVar[str] = (
+        "A chat given as a sender (actor_chat_id of delete_message_reaction or delete_all_message_reactions) is not a "
+        "chat the bot knows: take the id from an update, e.g. MessageReactionUpdated.actor_chat.id."
+    )
+
+
+class UnknownUserIdentifierSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “unknown user identifier specified”: Telegram sends “Bad
+    Request: unknown user identifier specified” (the error catalogue, DEC-185).
+
+    Hint: The user_id names a user the bot has not met, so Telegram cannot resolve it: use the id of a user from an
+    update the bot received (a message, a reaction), as an int.
+    """
+
+    hint: ClassVar[str] = (
+        "The user_id names a user the bot has not met, so Telegram cannot resolve it: use the id of a user from an "
+        "update the bot received (a message, a reaction), as an int."
+    )
+
+
 class UnmatchedEndTagAtByteOffset(CantParseEntities):
     """``error_code`` 400 with a description containing “can't parse entities: unmatched end tag at byte offset”, the
     text of ``CantParseEntities`` around “Bad Request: unmatched end tag at byte offset …, expected "</…>", found
@@ -1983,6 +2784,65 @@ class UnsupportedStartTag(CantParseEntities):
     hint: ClassVar[str] = (
         "The HTML tag is not one Telegram supports: use only b, strong, i, em, u, ins, s, strike, del, span "
         'class="tg-spoiler", tg-spoiler, a, tg-emoji, tg-time, code, pre and blockquote, and escape other "<" as &lt;.'
+    )
+
+
+class UseDraftMessageContentInputRichMessageInsteadOf(BadRequest):
+    """``error_code`` 400 with a description containing “use draftmessagecontentinputrichmessage instead of
+    draftmessagecontentrichmessage”: Telegram sends “Bad Request: use draftMessageContentInputRichMessage instead of
+    draftMessageContentRichMessage” (the error catalogue, DEC-185).
+
+    Hint: tdlib got a received rich message (draftMessageContentRichMessage) as the content of a draft, where it takes
+    only the input form; the Bot API server builds that form itself, so a bot's request should never cause it: report
+    it, with the request, to the operator of the Bot API server.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got a received rich message (draftMessageContentRichMessage) as the content of a draft, where it takes "
+        "only the input form; the Bot API server builds that form itself, so a bot's request should never cause it: "
+        "report it, with the request, to the operator of the Bot API server."
+    )
+
+
+class WrongPhoneNumberSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “wrong phone number specified”: Telegram sends “Bad Request:
+    wrong phone number specified” (the error catalogue, DEC-185).
+
+    Hint: Telegram's servers rejected the contact as sent, without more detail: give send_contact or
+    InputContactMessageContent a real phone_number and, if any, a valid vcard.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram's servers rejected the contact as sent, without more detail: give send_contact or "
+        "InputContactMessageContent a real phone_number and, if any, a valid vcard."
+    )
+
+
+class WrongPollDataSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “wrong poll data specified”: Telegram sends “Bad Request: wrong
+    poll data specified” (the error catalogue, DEC-185).
+
+    Hint: Telegram's servers rejected the poll as sent without naming the part at fault: compare the question, the
+    options, the quiz fields and any media with the limits documented for send_poll.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram's servers rejected the poll as sent without naming the part at fault: compare the question, the "
+        "options, the quiz fields and any media with the limits documented for send_poll."
+    )
+
+
+class WrongPollMessageSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “wrong poll message specified”: Telegram sends “Bad Request:
+    wrong poll message specified” (the error catalogue, DEC-185).
+
+    Hint: Telegram cannot stop a poll in this message: stop_poll takes only a poll message already sent, by the
+    message_id send_poll returned, in the same chat.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram cannot stop a poll in this message: stop_poll takes only a poll message already sent, by the "
+        "message_id send_poll returned, in the same chat."
     )
 
 
@@ -2045,6 +2905,11 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     ),
     (
         400,
+        "use draftmessagecontentinputrichmessage instead of draftmessagecontentrichmessage",
+        UseDraftMessageContentInputRichMessageInsteadOf,
+    ),
+    (
+        400,
         "input message content type must be inputmessagetext or inputmessagerichmessage",
         InputMessageContentTypeMustBeInputMessageTextOr,
     ),
@@ -2056,12 +2921,18 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     ),
     (
         400,
+        "suggested posts can be sent only to channel direct messages",
+        SuggestedPostsCanBeSentOnlyToChannelDirectMessages,
+    ),
+    (
+        400,
         "message identifiers must be in a strictly increasing order",
         MessageIdentifiersMustBeInStrictlyIncreasingOrder,
     ),
     (400, "can't schedule messages in channel direct messages chats", CantScheduleMessagesInChannelDirectMessagesChats),
     (400, "entity begins after the end of the text at utf-16 offset", EntityBeginsAfterEndOfTextAtUtf16Offset),
     (400, "can't scheduled till online messages in chat with self", CantScheduledTillOnlineMessagesInChatWithSelf),
+    (400, "custom emoji alternative text must be encoded in utf-8", CustomEmojiAlternativeTextMustBeEncodedInUtf8),
     (400, "messageentityprecode.language must be encoded in utf-8", MessageEntityPreCodeLanguageMustBeEncodedInUtf8),
     (400, 'tag "span" must have class "tg-spoiler" at byte offset', TagSpanMustHaveClassTgSpoilerAtByteOffset),
     (400, "is reserved and must be escaped with the preceding '\\", IsReservedAndMustBeEscapedWithPreceding),
@@ -2071,18 +2942,30 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "invalid message content self-destruct time specified", InvalidMessageContentSelfDestructTimeSpecified),
     (400, "can't forward messages to a specific message thread", CantForwardMessagesToSpecificMessageThread),
     (400, "messageentitytexturl.url must be encoded in utf-8", MessageEntityTextUrlUrlMustBeEncodedInUtf8),
+    (400, "mathematical expression must be encoded in utf-8", MathematicalExpressionMustBeEncodedInUtf8),
+    (400, "rich text email address must be encoded in utf-8", RichTextEmailAddressMustBeEncodedInUtf8),
+    (400, "rich text phone number must be encoded in utf-8", RichTextPhoneNumberMustBeEncodedInUtf8),
     (400, "can't send scheduled self-destructing messages", CantSendScheduledSelfDestructingMessages),
+    (400, "invalid rich message file identifier specified", InvalidRichMessageFileIdentifierSpecified),
     (400, "message is too old to be re-sent automatically", MessageIsTooOldToBeReSentAutomatically),
     (400, "can't find end tag corresponding to start tag", CantFindEndTagCorrespondingToStartTag),
     (400, "invalid tg://emoji or tg://time url specified", InvalidTgEmojiOrTgTimeUrlSpecified),
     (400, "group chat was upgraded to a supergroup chat", ChatMigrated),
     (400, "repeated scheduled messages aren't supported", RepeatedScheduledMessagesArentSupported),
+    (400, "there is no checklist in the message to edit", ThereIsNoChecklistInMessageToEdit),
     (400, "can't send scheduled live location messages", CantSendScheduledLiveLocationMessages),
+    (400, "correct quiz option list must be increasing", CorrectQuizOptionListMustBeIncreasing),
     (400, "unexpected end of name token at byte offset", UnexpectedEndOfNameTokenAtByteOffset),
+    (400, "can't send suggested posts with the method", CantSendSuggestedPostsWithMethod),
+    (400, "checklist task identifier must be positive", ChecklistTaskIdentifierMustBePositive),
+    (400, "checklist task text length must not exceed", ChecklistTaskTextLengthMustNotExceed),
+    (400, "correct quiz option list must be non-empty", CorrectQuizOptionListMustBeNonEmpty),
+    (400, "message auto-delete time can't be negative", MessageAutoDeleteTimeCantBeNegative),
     (400, "there is no caption in the message to edit", ThereIsNoCaptionInMessageToEdit),
     (400, "invalid custom emoji identifier specified", InvalidCustomEmojiIdentifierSpecified),
     (400, "invalid price for paid messages specified", InvalidPriceForPaidMessagesSpecified),
     (400, "link preview url must be encoded in utf-8", LinkPreviewUrlMustBeEncodedInUtf8),
+    (400, "poll must have at least one answer option", PollMustHaveAtLeastOneAnswerOption),
     (400, "invalid price for paid message specified", InvalidPriceForPaidMessageSpecified),
     (400, "wrong file identifier/http url specified", WrongFileIdentifier),
     (400, "can't add local message without content", CantAddLocalMessageWithoutContent),
@@ -2092,40 +2975,68 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "method is available only in supergroups", MethodForSupergroupsOnly),
     (400, "receive an entity with incorrect length", ReceiveEntityWithIncorrectLength),
     (400, "receive an entity with incorrect offset", ReceiveEntityWithIncorrectOffset),
+    (400, "reference name must be encoded in utf-8", ReferenceNameMustBeEncodedInUtf8),
     (400, "there is no text in the message to edit", NoTextToEdit),
     (400, "can't edit message without new content", CantEditMessageWithoutNewContent),
     (400, "can't find end of a url at byte offset", CantFindEndOfUrlAtByteOffset),
+    (400, "checklist title length must not exceed", ChecklistTitleLengthMustNotExceed),
+    (400, "rich text url must be encoded in utf-8", RichTextUrlMustBeEncodedInUtf8),
     (400, "can't use message effects in the chat", CantUseMessageEffectsInChat),
     (400, "message to delete reactions not found", MessageToDeleteReactionsNotFound),
+    (400, "anchor name must be encoded in utf-8", AnchorNameMustBeEncodedInUtf8),
+    (400, "poll question length must not exceed", PollQuestionLengthMustNotExceed),
     (400, "user is an administrator of the chat", UserIsAdministrator),
+    (400, "checklist must have at least 1 task", ChecklistMustHaveAtLeast1Task),
     (400, "message can't be used in the method", MessageCantBeUsedInMethod),
+    (400, "message with poll to stop not found", MessageWithPollToStopNotFound),
+    (400, "poll options length must not exceed", PollOptionsLengthMustNotExceed),
+    (400, "state hash must be encoded in utf-8", StateHashMustBeEncodedInUtf8),
     (400, "unallowed message content specified", UnallowedMessageContentSpecified),
     (400, "bots can't send scheduled messages", BotsCantSendScheduledMessages),
     (400, "can't send message without content", CantSendMessageWithoutContent),
+    (400, "rich text must be encoded in utf-8", RichTextMustBeEncodedInUtf8),
     (400, "send date is too far in the future", SendDateIsTooFarInFuture),
     (400, "entity beginning at utf-16 offset", EntityBeginningAtUtf16Offset),
     (400, "invalid media timestamp specified", InvalidMediaTimestampSpecified),
+    (400, "invalid user identifier specified", InvalidUserIdentifierSpecified),
     (400, "unclosed start tag at byte offset", UnclosedStartTagAtByteOffset),
     (400, "unexpected end tag at byte offset", UnexpectedEndTagAtByteOffset),
+    (400, "unknown chat identifier specified", UnknownChatIdentifierSpecified),
+    (400, "unknown user identifier specified", UnknownUserIdentifierSpecified),
     (400, "can't forward scheduled messages", CantForwardScheduledMessages),
+    (400, "checklist task must be non-empty", ChecklistTaskMustBeNonEmpty),
     (400, "have no write access to the chat", NoWriteAccess),
+    (400, "invalid post send date specified", InvalidPostSendDateSpecified),
+    (400, "message sender must be non-empty", MessageSenderMustBeNonEmpty),
     (400, "there are no messages to forward", ThereAreNoMessagesToForward),
     (400, "unmatched end tag at byte offset", UnmatchedEndTagAtByteOffset),
     (400, "empty attribute name in the tag", EmptyAttributeNameInTag),
+    (400, "invalid reaction type specified", InvalidReactionTypeSpecified),
     (400, "message to be replied not found", ReplyMessageNotFound),
     (400, "reply_to_monoforum_peer_invalid", ReplyToMonoforumPeerInvalid),
     (400, "unclosed end tag at byte offset", UnclosedEndTagAtByteOffset),
     (400, "failed to get http url content", FailedToGetUrlContent),
+    (400, "invalid country code specified", InvalidCountryCodeSpecified),
+    (400, "poll option must be non-empty", PollOptionMustBeNonEmpty),
     (400, "text must be encoded in utf-8", TextMustBeEncodedInUtf8),
     (400, "can't force video processing", CantForceVideoProcessing),
     (400, "can't schedule paid messages", CantSchedulePaidMessages),
     (400, "message to forward not found", MessageToForwardNotFound),
     (400, "parse mode must be non-empty", ParseModeMustBeNonEmpty),
+    (400, "poll has already been closed", PollHasAlreadyBeenClosed),
+    (400, "state hash must be non-empty", StateHashMustBeNonEmpty),
+    (400, "too many countries specified", TooManyCountriesSpecified),
     (400, "too many messages to forward", TooManyMessagesToForward),
+    (400, "wrong phone number specified", WrongPhoneNumberSpecified),
+    (400, "wrong poll message specified", WrongPollMessageSpecified),
     (400, "can't use forwarded message", CantUseForwardedMessage),
+    (400, "checklist must be non-empty", ChecklistMustBeNonEmpty),
+    (400, "checklist must have at most", ChecklistMustHaveAtMost),
+    (400, "invalid reactions specified", InvalidReactionsSpecified),
     (400, "invalid send date specified", InvalidSendDateSpecified),
     (400, "message caption is too long", CaptionIsTooLong),
     (400, "message to delete not found", MessageToDeleteNotFound),
+    (400, "poll type must be non-empty", PollTypeMustBeNonEmpty),
     (400, "can't copy message content", CantCopyMessageContent),
     (400, "can't find message to copy", CantFindMessageToCopy),
     (400, "inline keyboard button url", ButtonUrlInvalid),
@@ -2137,22 +3048,33 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "message to edit not found", MessageToEditNotFound),
     (400, "message was not forwarded", MessageWasNotForwarded),
     (400, "not enough rights to send", NotEnoughRightsToSend),
+    (400, "poll can't have more than", PollCantHaveMoreThan),
+    (400, "unallowed media specified", UnallowedMediaSpecified),
+    (400, "wrong poll data specified", WrongPollDataSpecified),
+    (400, "button must be non-empty", ButtonMustBeNonEmpty),
     (400, "can't unpin all messages", CantUnpinAllMessages),
     (400, "message can't be deleted", MessageCantBeDeleted),
     (400, "message thread not found", MessageThreadNotFound),
     (400, "reply markup is too long", ReplyMarkupIsTooLong),
+    (400, "suggested post not found", SuggestedPostNotFound),
+    (400, "media must be non-empty", MediaMustBeNonEmpty),
     (400, "message can't be edited", MessageCantBeEdited),
     (400, "message is not modified", MessageNotModified),
+    (400, "message poll not found", MessagePollNotFound),
     (400, "text must be non-empty", TextMustBeNonEmpty),
     (400, "entity_bounds_invalid", EntityBoundsInvalid),
+    (400, "message is not a poll", MessageIsNotPoll),
     (400, "message text is empty", MessageTextIsEmpty),
+    (400, "poll can't be stopped", PollCantBeStopped),
     (400, "unsupported start tag", UnsupportedStartTag),
+    (400, "block is not allowed", BlockIsNotAllowed),
     (400, "message was not sent", MessageWasNotSent),
     (400, "reply_markup_invalid", ReplyMarkupInvalid),
     (400, "send_as_peer_invalid", SendAsPeerInvalid),
     (400, "button_data_invalid", ButtonDataInvalid),
     (400, "chat_admin_required", ChatAdminRequired),
     (400, "message is too long", MessageIsTooLong),
+    (400, "topic has no drafts", TopicHasNoDrafts),
     (400, "button_url_invalid", ButtonUrlInvalid),
     (400, "can't be forwarded", MessageCantBeForwarded),
     (400, "can't copy message", CantCopyMessage),
@@ -2160,9 +3082,11 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "quote_text_invalid", QuoteTextInvalid),
     (400, "unclosed start tag", UnclosedStartTag),
     (400, "can't find end of", CantFindEndOf),
+    (400, "invalid random_id", InvalidRandomId),
     (400, "message not found", MessageNotFound),
     (400, "message_ids_empty", MessageIdsEmpty),
     (400, "not enough rights", NotEnoughRights),
+    (400, "save draft failed", SaveDraftFailed),
     (400, "schedule_too_much", ScheduleTooMuch),
     (400, "message_too_long", MessageTooLong),
     (400, "query is too old", QueryIsTooOld),
@@ -2172,6 +3096,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "msg_id_invalid", MsgIdInvalid),
     (400, "user not found", UserNotFound),
     (400, "data_invalid", DataInvalid),
+    (400, "topic_closed", TopicClosed),
     (403, "bot can't initiate conversation with a user", CantInitiateConversation),
     (403, "bot was blocked by the user", BotBlocked),
     (403, "bot can't send messages to", CantSendToBots),

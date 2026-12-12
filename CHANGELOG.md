@@ -6,6 +6,11 @@ update job; fixes, conveniences and deprecations by hand.
 
 ## Unreleased
 
+- 57 more named errors, each with a hint saying what to do: the errors of polls and quizzes, checklists, reactions,
+  message drafts, suggested posts and rich messages, e.g. `PollQuestionLengthMustNotExceed`,
+  `CorrectQuizOptionListMustBeIncreasing`, `MessageWithPollToStopNotFound`, `ChecklistMustHaveAtLeast1Task`,
+  `InvalidReactionTypeSpecified`, `TopicClosed`, `SuggestedPostsCanBeSentOnlyToChannelDirectMessages`,
+  `RichTextUrlMustBeEncodedInUtf8`; each is a `BadRequest`.
 - 29 more named errors, each with a hint saying what to do: the errors of copying, forwarding, editing and unpinning
   messages and of finding the message a method names, e.g. `MessageToCopyNotFound`, `MessageToForwardNotFound`,
   `CantCopyMessage`, `TooManyMessagesToForward`, `ThereIsNoCaptionInMessageToEdit`, `MsgIdInvalid`; each is a

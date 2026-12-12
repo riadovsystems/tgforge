@@ -776,6 +776,350 @@ errors:
     hint: >-
       Only tdlib's addLocalMessage gives this (content it does not store as a local message), and the Bot API's
       methods never call it: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+  # --- Catalogue entries (DEC-185), batch 1c: messages, polls, checklists, reactions, drafts, rich messages ------
+  - entry: "correct quiz option list must be increasing"
+    error_code: 400
+    name: CorrectQuizOptionListMustBeIncreasing
+    hint: >-
+      send_poll's correct_option_ids must be strictly increasing 0-based option indexes: pass sorted(set(ids)) instead
+      of an unsorted list or one with repeats.
+  - entry: "correct quiz option list must be non-empty"
+    error_code: 400
+    name: CorrectQuizOptionListMustBeNonEmpty
+    hint: >-
+      A quiz (type="quiz") was sent without correct_option_ids: give the 0-based indexes of its correct options, at
+      least one, or send a regular poll.
+  - entry: "invalid country code specified"
+    error_code: 400
+    name: InvalidCountryCodeSpecified
+    hint: >-
+      An item of send_poll's country_codes is not a two-letter ISO 3166-1 alpha-2 code: use codes such as "DE" or
+      "US", and "FT" for voters with anonymous numbers.
+  - entry: "too many countries specified"
+    error_code: 400
+    name: TooManyCountriesSpecified
+    hint: >-
+      send_poll's country_codes lists more countries than allowed (the Bot API documents 0-12): narrow the list, or
+      leave it empty to let users from every country vote.
+  - entry: "poll can't have more than"
+    error_code: 400
+    name: PollCantHaveMoreThan
+    hint: >-
+      send_poll's options list is longer than the limit in the message (the Bot API documents 1-12 options): drop
+      options, or split the question into two polls.
+  - entry: "poll must have at least one answer option"
+    error_code: 400
+    name: PollMustHaveAtLeastOneAnswerOption
+    hint: >-
+      send_poll's options is empty: give 1-12 InputPollOption items, each with a text of 1-100 characters.
+  - entry: "poll option must be non-empty"
+    error_code: 400
+    name: PollOptionMustBeNonEmpty
+    hint: >-
+      An option of send_poll reached Telegram without content: make every item of options an InputPollOption with a
+      text of 1-100 characters, never None.
+  - entry: "poll options length must not exceed"
+    error_code: 400
+    name: PollOptionsLengthMustNotExceed
+    hint: >-
+      An InputPollOption.text is longer than the limit in the message (1-100 characters): shorten the option, and put
+      the details into the question or the poll's description.
+  - entry: "poll question length must not exceed"
+    error_code: 400
+    name: PollQuestionLengthMustNotExceed
+    hint: >-
+      send_poll's question is longer than the limit in the message (1-300 characters): shorten it, and put the rest
+      into description (0-1024 characters).
+  - entry: "poll type must be non-empty"
+    error_code: 400
+    name: PollTypeMustBeNonEmpty
+    hint: >-
+      The poll reached Telegram without a type: pass type="regular" or type="quiz" to send_poll, or leave type out for
+      a regular poll.
+  - entry: "wrong poll data specified"
+    error_code: 400
+    name: WrongPollDataSpecified
+    hint: >-
+      Telegram's servers rejected the poll as sent without naming the part at fault: compare the question, the
+      options, the quiz fields and any media with the limits documented for send_poll.
+  - entry: "message with poll to stop not found"
+    error_code: 400
+    name: MessageWithPollToStopNotFound
+    hint: >-
+      stop_poll found no message_id in chat_id: the poll message was deleted or belongs to another chat; take both
+      from the Message that send_poll returned.
+  - entry: "message is not a poll"
+    error_code: 400
+    name: MessageIsNotPoll
+    hint: >-
+      stop_poll got the id of a message that is not a poll: pass the message_id of the Message send_poll returned, in
+      the same chat.
+  - entry: "message poll not found"
+    error_code: 400
+    name: MessagePollNotFound
+    hint: >-
+      The message the request names holds no poll where one is needed (stop_poll, or a reply to a poll option with
+      ReplyParameters.poll_option_id): pass the id of a poll message of that chat.
+  - entry: "wrong poll message specified"
+    error_code: 400
+    name: WrongPollMessageSpecified
+    hint: >-
+      Telegram cannot stop a poll in this message: stop_poll takes only a poll message already sent, by the
+      message_id send_poll returned, in the same chat.
+  - entry: "poll can't be stopped"
+    error_code: 400
+    name: PollCantBeStopped
+    hint: >-
+      The poll is not one the bot may stop: stop_poll works on polls the bot sent itself, or, with
+      business_connection_id, on polls sent on behalf of that business account.
+  - entry: "poll has already been closed"
+    error_code: 400
+    name: PollHasAlreadyBeenClosed
+    hint: >-
+      The poll is closed already (stopped before, closed by open_period or close_date, or sent with is_closed=True):
+      nothing is left to stop, so this can be ignored.
+  - entry: "checklist must be non-empty"
+    error_code: 400
+    name: ChecklistMustBeNonEmpty
+    hint: >-
+      The checklist reached Telegram empty: pass send_checklist or edit_message_checklist an InputChecklist with a
+      title and tasks, never None.
+  - entry: "checklist must have at least 1 task"
+    error_code: 400
+    name: ChecklistMustHaveAtLeast1Task
+    hint: >-
+      InputChecklist.tasks is empty: a checklist needs 1-30 tasks, each an InputChecklistTask with its own positive
+      id.
+  - entry: "checklist must have at most"
+    error_code: 400
+    name: ChecklistMustHaveAtMost
+    hint: >-
+      InputChecklist.tasks holds more tasks than the number in the message (the Bot API documents 1-30): split them
+      into several checklists.
+  - entry: "checklist task identifier must be positive"
+    error_code: 400
+    name: ChecklistTaskIdentifierMustBePositive
+    hint: >-
+      An InputChecklistTask.id is 0 or negative: number the tasks from 1, each id unique among the tasks of the
+      checklist.
+  - entry: "checklist task must be non-empty"
+    error_code: 400
+    name: ChecklistTaskMustBeNonEmpty
+    hint: >-
+      An item of InputChecklist.tasks reached Telegram without content: give every item an InputChecklistTask with a
+      positive id and a text of 1-100 characters.
+  - entry: "checklist task text length must not exceed"
+    error_code: 400
+    name: ChecklistTaskTextLengthMustNotExceed
+    hint: >-
+      The text of an InputChecklistTask is longer than the limit in the message (1-100 characters after entities
+      parsing): shorten it, or split the task in two.
+  - entry: "checklist title length must not exceed"
+    error_code: 400
+    name: ChecklistTitleLengthMustNotExceed
+    hint: >-
+      InputChecklist.title is longer than the limit in the message (1-255 characters after entities parsing): shorten
+      the title and move the details into the tasks.
+  - entry: "there is no checklist in the message to edit"
+    error_code: 400
+    name: ThereIsNoChecklistInMessageToEdit
+    hint: >-
+      edit_message_checklist got a message that is not a checklist: edit only a message sent with send_checklist; the
+      other kinds of message have their own edit_message_* methods.
+  - entry: "invalid reaction type specified"
+    error_code: 400
+    name: InvalidReactionTypeSpecified
+    hint: >-
+      A ReactionType in set_message_reaction's reaction is not valid: use ReactionTypeEmoji with one of the emoji the
+      Bot API lists, or ReactionTypeCustomEmoji with the custom_emoji_id of an existing custom emoji.
+  - entry: "invalid reactions specified"
+    error_code: 400
+    name: InvalidReactionsSpecified
+    hint: >-
+      Only tdlib's setChatAvailableReactions gives this (the reactions a chat allows), and no Bot API method sets
+      them: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+  - entry: "message sender must be non-empty"
+    error_code: 400
+    name: MessageSenderMustBeNonEmpty
+    hint: >-
+      No sender was given where the method needs one: delete_message_reaction and delete_all_message_reactions take
+      user_id for a user's reactions or actor_chat_id for a chat's; pass one of them.
+  - entry: "invalid user identifier specified"
+    error_code: 400
+    name: InvalidUserIdentifierSpecified
+    hint: >-
+      A user_id of the request is not a valid user identifier (0 or out of range), as in delete_message_reaction:
+      pass User.id as an int, as received in an update.
+  - entry: "unknown user identifier specified"
+    error_code: 400
+    name: UnknownUserIdentifierSpecified
+    hint: >-
+      The user_id names a user the bot has not met, so Telegram cannot resolve it: use the id of a user from an update
+      the bot received (a message, a reaction), as an int.
+  - entry: "unknown chat identifier specified"
+    error_code: 400
+    name: UnknownChatIdentifierSpecified
+    hint: >-
+      A chat given as a sender (actor_chat_id of delete_message_reaction or delete_all_message_reactions) is not a
+      chat the bot knows: take the id from an update, e.g. MessageReactionUpdated.actor_chat.id.
+  - entry: "save draft failed"
+    error_code: 400
+    name: SaveDraftFailed
+    hint: >-
+      Telegram's servers did not save the draft: if it came from send_message_draft or send_rich_message_draft, skip
+      that update of the preview (a draft is temporary anyway) and send the final message as usual.
+  - entry: "topic has no drafts"
+    error_code: 400
+    name: TopicHasNoDrafts
+    hint: >-
+      The topic the draft was meant for cannot hold drafts: if this comes from send_message_draft or
+      send_rich_message_draft with message_thread_id, leave the draft out and send the final message directly.
+  - entry: "topic_closed"
+    error_code: 400
+    name: TopicClosed
+    hint: >-
+      The forum topic of message_thread_id is closed (TOPIC_CLOSED): a bot that is an administrator with
+      can_manage_topics can reopen it with reopen_forum_topic; otherwise send to another topic.
+  - entry: "use draftmessagecontentinputrichmessage instead of draftmessagecontentrichmessage"
+    error_code: 400
+    name: UseDraftMessageContentInputRichMessageInsteadOf
+    hint: >-
+      tdlib got a received rich message (draftMessageContentRichMessage) as the content of a draft, where it takes
+      only the input form; the Bot API server builds that form itself, so a bot's request should never cause it:
+      report it, with the request, to the operator of the Bot API server.
+  - entry: "message auto-delete time can't be negative"
+    error_code: 400
+    name: MessageAutoDeleteTimeCantBeNegative
+    hint: >-
+      Only tdlib's setChatMessageAutoDeleteTime gives this (a negative auto-delete timer), and no Bot API method sets
+      a chat's timer: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+  - entry: "invalid random_id"
+    error_code: 400
+    name: InvalidRandomId
+    hint: >-
+      The random_id tdlib checked is never a parameter of the Bot API (tdlib makes its own for each message), so
+      nothing in the bot's request can fix it: if it repeats, report the method and its parameters to the operator
+      of the Bot API server.
+  - entry: "state hash must be encoded in utf-8"
+    error_code: 400
+    name: StateHashMustBeEncodedInUtf8
+    hint: >-
+      tdlib checks a state hash only in message content the Bot API's methods never build (no request of a bot has
+      such a parameter): seen from a bot, the Bot API server in use is a modified one; ask its operator.
+  - entry: "state hash must be non-empty"
+    error_code: 400
+    name: StateHashMustBeNonEmpty
+    hint: >-
+      tdlib requires a state hash only in message content that no Bot API method sends: seen from a bot, the Bot API
+      server in use is a modified one, so report the request to its operator.
+  - entry: "wrong phone number specified"
+    error_code: 400
+    name: WrongPhoneNumberSpecified
+    hint: >-
+      Telegram's servers rejected the contact as sent, without more detail: give send_contact or
+      InputContactMessageContent a real phone_number and, if any, a valid vcard.
+  - entry: "can't send suggested posts with the method"
+    error_code: 400
+    name: CantSendSuggestedPostsWithMethod
+    hint: >-
+      suggested_post_parameters reached a method that cannot send a suggested post: pass it only to the methods that
+      document it (send_message, send_photo, copy_message, forward_message, ...).
+  - entry: "suggested posts can be sent only to channel direct messages"
+    error_code: 400
+    name: SuggestedPostsCanBeSentOnlyToChannelDirectMessages
+    hint: >-
+      suggested_post_parameters works only in the direct messages chat of a channel (Chat.is_direct_messages): leave
+      it out when sending to any other chat.
+  - entry: "invalid post send date specified"
+    error_code: 400
+    name: InvalidPostSendDateSpecified
+    hint: >-
+      SuggestedPostParameters.send_date is out of range: give a Unix timestamp in seconds between 300 seconds and 30
+      days ahead, or leave it out so that the approver picks the time.
+  - entry: "suggested post not found"
+    error_code: 400
+    name: SuggestedPostNotFound
+    hint: >-
+      approve_suggested_post / decline_suggested_post found no message_id in chat_id: pass the direct messages chat
+      and the id of the suggested post message from its update; a deleted post cannot be approved.
+  - entry: "rich text must be encoded in utf-8"
+    error_code: 400
+    name: RichTextMustBeEncodedInUtf8
+    hint: >-
+      A plain-text part of a RichText (a str in the blocks of a rich message) is not valid UTF-8: remove lone
+      surrogates, e.g. from text decoded with errors="surrogateescape".
+  - entry: "rich text url must be encoded in utf-8"
+    error_code: 400
+    name: RichTextUrlMustBeEncodedInUtf8
+    hint: >-
+      RichTextUrl.url is not valid UTF-8: decode the URL properly before sending, and percent-encode what a URL should
+      not carry raw.
+  - entry: "rich text email address must be encoded in utf-8"
+    error_code: 400
+    name: RichTextEmailAddressMustBeEncodedInUtf8
+    hint: >-
+      RichTextEmailAddress.email_address is not valid UTF-8 (a lone surrogate or undecodable bytes): pass the address
+      as a clean str.
+  - entry: "rich text phone number must be encoded in utf-8"
+    error_code: 400
+    name: RichTextPhoneNumberMustBeEncodedInUtf8
+    hint: >-
+      RichTextPhoneNumber.phone_number is not valid UTF-8: pass the number as a clean str of digits and the usual
+      separators.
+  - entry: "custom emoji alternative text must be encoded in utf-8"
+    error_code: 400
+    name: CustomEmojiAlternativeTextMustBeEncodedInUtf8
+    hint: >-
+      RichTextCustomEmoji.alternative_text is not valid UTF-8 (a lone surrogate or undecodable bytes): pass the plain
+      emoji the custom emoji stands for, as a clean str.
+  - entry: "mathematical expression must be encoded in utf-8"
+    error_code: 400
+    name: MathematicalExpressionMustBeEncodedInUtf8
+    hint: >-
+      The LaTeX expression of a RichTextMathematicalExpression or an InputRichBlockMathematicalExpression is not valid
+      UTF-8: pass expression as a clean str, without lone surrogates.
+  - entry: "anchor name must be encoded in utf-8"
+    error_code: 400
+    name: AnchorNameMustBeEncodedInUtf8
+    hint: >-
+      The name of an anchor (RichTextAnchor.name, RichTextAnchorLink.anchor_name or InputRichBlockAnchor.name) is not
+      valid UTF-8: pass a clean str, such as "contents".
+  - entry: "reference name must be encoded in utf-8"
+    error_code: 400
+    name: ReferenceNameMustBeEncodedInUtf8
+    hint: >-
+      The name of a reference (RichTextReference.name or RichTextReferenceLink.reference_name) is not valid UTF-8:
+      pass a clean str, without lone surrogates or undecodable bytes.
+  - entry: "block is not allowed"
+    error_code: 400
+    name: BlockIsNotAllowed
+    hint: >-
+      A block reached a place of the rich message that takes only rich text: keep blocks in InputRichMessage.blocks
+      or in a block that holds blocks (a list item, an expandable block quotation), never inside a RichText.
+  - entry: "button must be non-empty"
+    error_code: 400
+    name: ButtonMustBeNonEmpty
+    hint: >-
+      A button of the rich message is missing (a RichTextButton without button, or an empty item of
+      InputRichBlockButtons.buttons): give each a RichMessageButton with text and one action field, such as url.
+  - entry: "media must be non-empty"
+    error_code: 400
+    name: MediaMustBeNonEmpty
+    hint: >-
+      An InputRichMessageMedia reached Telegram without its media: give each one an InputMediaPhoto, InputMediaVideo,
+      InputMediaAnimation, InputMediaAudio, InputMediaDocument or InputMediaVoiceNote.
+  - entry: "invalid rich message file identifier specified"
+    error_code: 400
+    name: InvalidRichMessageFileIdentifierSpecified
+    hint: >-
+      An InputRichMessageMedia.id is not usable: give each 1-64 characters of A-Z, a-z, 0-9, _ and -, the same id as
+      in the tg://photo?id= (video, document, audio) link of the html or markdown.
+  - entry: "unallowed media specified"
+    error_code: 400
+    name: UnallowedMediaSpecified
+    hint: >-
+      A media item of the rich message is of a kind or source Telegram does not allow there: use the InputMedia types
+      InputRichMessageMedia.media lists, and in send_rich_message_draft only files already on Telegram (a file_id).
   # --- 409 Conflict ----------------------------------------------------------------------------------------------
   - name: TerminatedByOtherGetUpdates
     error_code: 409
