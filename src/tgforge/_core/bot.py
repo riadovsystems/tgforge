@@ -3,7 +3,8 @@ the options and their checks, building a request (:mod:`~tgforge._core.requests`
 :mod:`~tgforge._core.splitting`), decoding the answer (:mod:`~tgforge._core.answers`), the retry decisions
 (:mod:`~tgforge._core.retry`), the rate limiter's bookkeeping (:mod:`~tgforge._core.limiter`), the callback tracking
 of the auto-answer (DEC-087, DEC-166), the state key of ``bot.state(...)`` (DEC-068) and the download URL (DEC-091).
-What sends, reads or waits is defined per flavour in :mod:`tgforge.bot`.
+What sends, reads or waits is written once in :mod:`tgforge._async.bot` and generated into :mod:`tgforge._sync.bot`
+(DEC-162, DEC-180).
 """
 
 from __future__ import annotations
