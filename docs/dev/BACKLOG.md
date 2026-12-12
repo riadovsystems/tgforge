@@ -1739,7 +1739,8 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     naming it; the generated default of DEC-119 kept only as a draft printer for a new method
     (`python -m codegen.examples --draft NAME`, or removed, the DEC amendment decides); DEC-119 amended; the README /
     guide wording ("generated, hand-written for common ones") and ROADMAP "For AI agents" line updated, with
-    translations. `docs/dev/UPDATING.md` already says a new method needs one (the daily-job item above). Verified by a
+    translations. `docs/dev/UPDATING.md` already says a new method needs one (the daily-job item above); its step 3 drops
+    the parenthesis "(and, once 'Hand example for every method' is done, the example)", the example now enforced too. Verified by a
     generator test (a method without an example → the failure naming it), `python -m codegen` without diff, the full
     tests, `tests/test_i18n.py`.
   - [ ] Release 10.5.1 prepared (tgforge): the `## Unreleased` lines checked against the items above (one per

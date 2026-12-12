@@ -126,8 +126,9 @@ DEC-142, DEC-143 ... DEC-149, DEC-185, DEC-186) first. Commands go through `uv r
    regenerated src/tgforge/_generated/, docs blocks, llms.txt / llms-full.txt and docs/site/. Derived files are
    never edited by hand: fix the generator, spec/overrides.yaml, the parser or a docstring, then run
    `uv run --group dev python -m codegen`.
-3. Every new error text (the body's "Added errors") needs a hand-written hint and every new method a hand-written
-   example; the codegen check fails until they exist. A hint goes under `errors:` in spec/overrides.yaml as
+3. Every new error text (the body's "Added errors") needs a hand-written hint, and every new method a hand-written
+   example; the codegen check fails until the hint exists (and, once "Hand example for every method" is done, the
+   example). A hint goes under `errors:` in spec/overrides.yaml as
    `{entry, error_code, name, hint}` with the name the failing `python -m codegen` prints (never renaming a kept
    class: a newcomer colliding with one takes the longer name, DEC-185); it says what the error means and how to fix
    it, from the source context (the entry's `sources` in spec/bot_api_errors.json at the pinned commit). A hinted

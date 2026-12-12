@@ -141,7 +141,8 @@ def test_spec_files_exist() -> None:
 def test_prompt_asks_for_a_hint_per_new_error_and_an_example_per_new_method() -> None:
     prompt = " ".join(_prompt().split())
     assert 'Every new error text (the body\'s "Added errors") needs a hand-written hint' in prompt
-    assert "every new method a hand-written example; the codegen check fails until they exist" in prompt
+    assert "every new method a hand-written example; the codegen check fails until the hint exists" in prompt
+    assert '(and, once "Hand example for every method" is done, the example)' in prompt
     assert "`{entry, error_code, name, hint}`" in prompt
     assert '"Removed errors"' in prompt
     assert "DEC-185, DEC-186" in prompt
