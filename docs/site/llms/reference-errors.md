@@ -516,7 +516,7 @@ class InvalidSendDateSpecified(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse entities: invalid tg://emoji or tg://time url specified”, the text of `CantParseEntities` around “Bad Request: invalid tg://emoji or tg://time URL specified”, or that text alone (the error catalogue).
 
-What to do: A tg://emoji or tg://time link is malformed: write ![👍](tg://emoji?id=<custom_emoji_id>) or ![text](tg://time?unix=<unix time>&format=<format>), with valid numbers.
+What to do: A tg://emoji or tg://time link is malformed: after "!", [text] and "(", write tg://emoji?id= and the custom_emoji_id, or tg://time?unix= and a Unix time (with &format= and a format if needed), as valid numbers.
 
 ```python
 class InvalidTgEmojiOrTgTimeUrlSpecified(CantParseEntities)
@@ -796,7 +796,7 @@ class QuoteTextInvalid(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “receive an entity with incorrect length”: Telegram sends “Bad Request: receive an entity with incorrect length …” (the error catalogue).
 
-What to do: An entity of entities= has a length of 0 or less: give every entity a positive length in UTF-16 code units, or leave it out.
+What to do: An entity of entities= has a negative length, or one over 1000000: give each entity its length in UTF-16 code units, within the text.
 
 ```python
 class ReceiveEntityWithIncorrectLength(BadRequest)
@@ -806,7 +806,7 @@ class ReceiveEntityWithIncorrectLength(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “receive an entity with incorrect offset”: Telegram sends “Bad Request: receive an entity with incorrect offset …” (the error catalogue).
 
-What to do: An entity of entities= has a negative offset: offsets count UTF-16 code units from the start of the text, the first character being 0.
+What to do: An entity of entities= has a negative offset, or one over 1000000: offsets count UTF-16 code units from the start of the text, the first character being 0.
 
 ```python
 class ReceiveEntityWithIncorrectOffset(BadRequest)
@@ -946,7 +946,7 @@ class TextContainsInvalidUnicodeCharactersAfterDecoding(CantParseEntities)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “text must be encoded in utf-8”: Telegram sends “Bad Request: text must be encoded in UTF-8” (the error catalogue).
 
-What to do: The text given with parse_mode is not valid UTF-8, typically a lone surrogate left by cutting an emoji in half: never slice a str by UTF-16 offsets without converting them first.
+What to do: The text given with parse_mode is not valid UTF-8: it holds a lone surrogate or undecodable bytes (e.g. from decoding with errors="surrogateescape" or "surrogatepass"); pass a clean str.
 
 ```python
 class TextMustBeEncodedInUtf8(BadRequest)

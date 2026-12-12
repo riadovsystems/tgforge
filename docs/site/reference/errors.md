@@ -724,9 +724,9 @@ class InvalidTgEmojiOrTgTimeUrlSpecified(CantParseEntities)
 
 `error_code` 400 with a description containing “can't parse entities: invalid tg://emoji or tg://time url specified”, the text of [`CantParseEntities`](#CantParseEntities) around “Bad Request: invalid tg://emoji or tg://time URL specified”, or that text alone (the error catalogue).
 
-Hint: A tg://emoji or tg://time link is malformed: write !\[👍\](tg://emoji?id=&lt;custom_emoji_id>) or !\[text\](tg://time?unix=&lt;unix time>&format=&lt;format>), with valid numbers.
+Hint: A tg://emoji or tg://time link is malformed: after "!", \[text\] and "(", write tg://emoji?id= and the custom_emoji_id, or tg://time?unix= and a Unix time (with &format= and a format if needed), as valid numbers.
 
-What to do: A tg://emoji or tg://time link is malformed: write !\[👍\](tg://emoji?id=&lt;custom_emoji_id>) or !\[text\](tg://time?unix=&lt;unix time>&format=&lt;format>), with valid numbers.
+What to do: A tg://emoji or tg://time link is malformed: after "!", \[text\] and "(", write tg://emoji?id= and the custom_emoji_id, or tg://time?unix= and a Unix time (with &format= and a format if needed), as valid numbers.
 
 ### `IsReservedAndMustBeEscapedWithPreceding` { #IsReservedAndMustBeEscapedWithPreceding }
 
@@ -1116,9 +1116,9 @@ class ReceiveEntityWithIncorrectLength(BadRequest)
 
 `error_code` 400 with a description containing “receive an entity with incorrect length”: Telegram sends “Bad Request: receive an entity with incorrect length …” (the error catalogue).
 
-Hint: An entity of entities= has a length of 0 or less: give every entity a positive length in UTF-16 code units, or leave it out.
+Hint: An entity of entities= has a negative length, or one over 1000000: give each entity its length in UTF-16 code units, within the text.
 
-What to do: An entity of entities= has a length of 0 or less: give every entity a positive length in UTF-16 code units, or leave it out.
+What to do: An entity of entities= has a negative length, or one over 1000000: give each entity its length in UTF-16 code units, within the text.
 
 ### `ReceiveEntityWithIncorrectOffset` { #ReceiveEntityWithIncorrectOffset }
 
@@ -1130,9 +1130,9 @@ class ReceiveEntityWithIncorrectOffset(BadRequest)
 
 `error_code` 400 with a description containing “receive an entity with incorrect offset”: Telegram sends “Bad Request: receive an entity with incorrect offset …” (the error catalogue).
 
-Hint: An entity of entities= has a negative offset: offsets count UTF-16 code units from the start of the text, the first character being 0.
+Hint: An entity of entities= has a negative offset, or one over 1000000: offsets count UTF-16 code units from the start of the text, the first character being 0.
 
-What to do: An entity of entities= has a negative offset: offsets count UTF-16 code units from the start of the text, the first character being 0.
+What to do: An entity of entities= has a negative offset, or one over 1000000: offsets count UTF-16 code units from the start of the text, the first character being 0.
 
 ### `RepeatedScheduledMessagesArentSupported` { #RepeatedScheduledMessagesArentSupported }
 
@@ -1326,9 +1326,9 @@ class TextMustBeEncodedInUtf8(BadRequest)
 
 `error_code` 400 with a description containing “text must be encoded in utf-8”: Telegram sends “Bad Request: text must be encoded in UTF-8” (the error catalogue).
 
-Hint: The text given with parse_mode is not valid UTF-8, typically a lone surrogate left by cutting an emoji in half: never slice a str by UTF-16 offsets without converting them first.
+Hint: The text given with parse_mode is not valid UTF-8: it holds a lone surrogate or undecodable bytes (e.g. from decoding with errors="surrogateescape" or "surrogatepass"); pass a clean str.
 
-What to do: The text given with parse_mode is not valid UTF-8, typically a lone surrogate left by cutting an emoji in half: never slice a str by UTF-16 offsets without converting them first.
+What to do: The text given with parse_mode is not valid UTF-8: it holds a lone surrogate or undecodable bytes (e.g. from decoding with errors="surrogateescape" or "surrogatepass"); pass a clean str.
 
 ### `TextMustBeNonEmpty` { #TextMustBeNonEmpty }
 

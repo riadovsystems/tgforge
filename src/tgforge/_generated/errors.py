@@ -1090,13 +1090,13 @@ class InvalidTgEmojiOrTgTimeUrlSpecified(CantParseEntities):
     specified”, the text of ``CantParseEntities`` around “Bad Request: invalid tg://emoji or tg://time URL specified”,
     or that text alone (the error catalogue, DEC-185, DEC-187).
 
-    Hint: A tg://emoji or tg://time link is malformed: write ![👍](tg://emoji?id=<custom_emoji_id>) or
-    ![text](tg://time?unix=<unix time>&format=<format>), with valid numbers.
+    Hint: A tg://emoji or tg://time link is malformed: after "!", [text] and "(", write tg://emoji?id= and the
+    custom_emoji_id, or tg://time?unix= and a Unix time (with &format= and a format if needed), as valid numbers.
     """
 
     hint: ClassVar[str] = (
-        "A tg://emoji or tg://time link is malformed: write ![👍](tg://emoji?id=<custom_emoji_id>) or "
-        "![text](tg://time?unix=<unix time>&format=<format>), with valid numbers."
+        'A tg://emoji or tg://time link is malformed: after "!", [text] and "(", write tg://emoji?id= and the '
+        "custom_emoji_id, or tg://time?unix= and a Unix time (with &format= and a format if needed), as valid numbers."
     )
 
 
@@ -1232,13 +1232,13 @@ class ReceiveEntityWithIncorrectLength(BadRequest):
     """``error_code`` 400 with a description containing “receive an entity with incorrect length”: Telegram sends “Bad
     Request: receive an entity with incorrect length …” (the error catalogue, DEC-185).
 
-    Hint: An entity of entities= has a length of 0 or less: give every entity a positive length in UTF-16 code units, or
-    leave it out.
+    Hint: An entity of entities= has a negative length, or one over 1000000: give each entity its length in UTF-16 code
+    units, within the text.
     """
 
     hint: ClassVar[str] = (
-        "An entity of entities= has a length of 0 or less: give every entity a positive length in UTF-16 code units, "
-        "or leave it out."
+        "An entity of entities= has a negative length, or one over 1000000: give each entity its length in UTF-16 code "
+        "units, within the text."
     )
 
 
@@ -1246,13 +1246,13 @@ class ReceiveEntityWithIncorrectOffset(BadRequest):
     """``error_code`` 400 with a description containing “receive an entity with incorrect offset”: Telegram sends “Bad
     Request: receive an entity with incorrect offset …” (the error catalogue, DEC-185).
 
-    Hint: An entity of entities= has a negative offset: offsets count UTF-16 code units from the start of the text, the
-    first character being 0.
+    Hint: An entity of entities= has a negative offset, or one over 1000000: offsets count UTF-16 code units from the
+    start of the text, the first character being 0.
     """
 
     hint: ClassVar[str] = (
-        "An entity of entities= has a negative offset: offsets count UTF-16 code units from the start of the text, the "
-        "first character being 0."
+        "An entity of entities= has a negative offset, or one over 1000000: offsets count UTF-16 code units from the "
+        "start of the text, the first character being 0."
     )
 
 
@@ -1390,13 +1390,13 @@ class TextMustBeEncodedInUtf8(BadRequest):
     """``error_code`` 400 with a description containing “text must be encoded in utf-8”: Telegram sends “Bad Request:
     text must be encoded in UTF-8” (the error catalogue, DEC-185).
 
-    Hint: The text given with parse_mode is not valid UTF-8, typically a lone surrogate left by cutting an emoji in
-    half: never slice a str by UTF-16 offsets without converting them first.
+    Hint: The text given with parse_mode is not valid UTF-8: it holds a lone surrogate or undecodable bytes (e.g. from
+    decoding with errors="surrogateescape" or "surrogatepass"); pass a clean str.
     """
 
     hint: ClassVar[str] = (
-        "The text given with parse_mode is not valid UTF-8, typically a lone surrogate left by cutting an emoji in "
-        "half: never slice a str by UTF-16 offsets without converting them first."
+        "The text given with parse_mode is not valid UTF-8: it holds a lone surrogate or undecodable bytes (e.g. from "
+        'decoding with errors="surrogateescape" or "surrogatepass"); pass a clean str.'
     )
 
 
