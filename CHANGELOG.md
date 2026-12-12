@@ -76,6 +76,10 @@ update job; fixes, conveniences and deprecations by hand.
   do nothing (`AsyncBot`, and `run_webhook` on both bots).
 - `Bot.run_webhook` raises the error of a port that cannot be bound at once, as `AsyncBot.run_webhook` does, instead
   of first waiting for the handlers in flight, the albums held and the background work of earlier calls.
+- Named errors can now come from the catalogue of every error text the Bot API server sends: an error text gets its
+  own class (a name made from the text or its MTProto code, `ChatIsNotAForum`, `BoostsRequired`) once it has a
+  hand-written hint; the 38 named errors of 10.5.0 keep their names and what they catch. The table of named errors in
+  the docs has one row per class, with all the descriptions it matches.
 
 ## 10.5.0 — 2026-12-10
 

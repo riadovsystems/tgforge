@@ -4,7 +4,8 @@ The file is YAML, decoded with ``msgspec.yaml`` (PyYAML underneath, a ``dev`` de
 into frozen structs with ``forbid_unknown_fields``, so a typo in a key fails instead of being ignored. Sections are
 added by the items that need them, each as a field with a default, so an older file still decodes. Today:
 
-- ``errors`` — named Bot API errors for ``errors.py``: class name, ``error_code``, description pattern and hint.
+- ``errors`` — named Bot API errors for ``errors.py``: class name, ``error_code``, description pattern and hint, or
+  the pattern of an entry of the error catalogue and its hint (DEC-185).
 - ``shortcuts`` — bot methods that take a decoded object and call one Bot API method with parameters read from its
   fields (DEC-034, DEC-035). Checks that need the spec (the method, types and fields exist, types fit, names do not
   clash) are in ``codegen.generator.shortcut_plans``. A shortcut may also name errors it treats as success when the
@@ -70,16 +71,24 @@ class _Base(msgspec.Struct, frozen=True, kw_only=True, forbid_unknown_fields=Tru
 
 
 class ErrorDef(_Base, frozen=True, kw_only=True):
-    """One named error: a subclass of the base class for ``error_code`` (``400`` → ``BadRequest``, …)."""
+    """One named error: a subclass of the base class for ``error_code`` (``400`` → ``BadRequest``, …).
 
-    name: str
-    """Class name, ``CamelCase`` (``ChatNotFound``)."""
+    Two forms (DEC-185). A named error by hand gives ``name`` and ``description`` (and maybe ``also_descriptions``):
+    the 46 of DEC-020 / DEC-127. A hint for an entry of the error catalogue (``spec/bot_api_errors.json``) gives
+    ``entry``, the entry's pattern, instead: the class name and the pattern come from the catalogue
+    (``codegen.error_names``).
+    """
+
+    name: str = ""
+    """Class name, ``CamelCase`` (``ChatNotFound``); by hand only."""
     error_code: int
     """The ``error_code`` Telegram answers with (``400``)."""
-    description: str
-    """Lower-case text the description must contain (``chat not found``); matched case-insensitively."""
+    description: str = ""
+    """Lower-case text the description must contain (``chat not found``); matched case-insensitively; by hand only."""
     also_descriptions: tuple[str, ...] = ()
-    """Further patterns for the same class, when Telegram words the same error another way (DEC-127)."""
+    """Further patterns for the same class, when Telegram words the same error another way (DEC-127); by hand only."""
+    entry: str = ""
+    """The pattern of a catalogue entry (``animation must be non-empty``): its class gets this hint (DEC-185)."""
     hint: str
     """What to do about the error, one line: ends up in the class docstring and in the exception message."""
 
@@ -223,23 +232,39 @@ def fills(shortcut: Shortcut | Fallback) -> list[tuple[str, Fill]]:
 def _check_errors(errors: tuple[ErrorDef, ...]) -> None:
     names: set[str] = set()
     patterns: set[tuple[int, str]] = set()
+    entries: set[tuple[int, str]] = set()
     for index, error in enumerate(errors):
-        where = f"errors[{index}] ({error.name})"
-        if not _CLASS_NAME.fullmatch(error.name):
-            raise OverridesError(f"{where}: name must be a CamelCase class name")
-        if error.name in names:
-            raise OverridesError(f"{where}: duplicate name")
-        names.add(error.name)
+        where = f"errors[{index}] ({error.name or error.entry})"
+        if error.entry and (error.name or error.description or error.also_descriptions):
+            raise OverridesError(f"{where}: give either entry or name with description, not both")
         if not 100 <= error.error_code <= 599:
             raise OverridesError(f"{where}: error_code must be an HTTP status code, got {error.error_code}")
-        for pattern in (error.description, *error.also_descriptions):
-            if not pattern or pattern != " ".join(pattern.split()) or pattern != pattern.lower():
-                raise OverridesError(f"{where}: description must be non-empty lower-case text with single spaces")
-            if (error.error_code, pattern) in patterns:
-                raise OverridesError(f"{where}: duplicate description {pattern!r} for error_code {error.error_code}")
-            patterns.add((error.error_code, pattern))
+        if error.entry:
+            if not _lower_text(error.entry):
+                raise OverridesError(f"{where}: entry must be non-empty lower-case text with single spaces")
+            if (error.error_code, error.entry) in entries:
+                raise OverridesError(f"{where}: entry {error.entry!r} given twice for error_code {error.error_code}")
+            entries.add((error.error_code, error.entry))
+        else:
+            if not _CLASS_NAME.fullmatch(error.name):
+                raise OverridesError(f"{where}: name must be a CamelCase class name")
+            if error.name in names:
+                raise OverridesError(f"{where}: duplicate name")
+            names.add(error.name)
+            for pattern in (error.description, *error.also_descriptions):
+                if not _lower_text(pattern):
+                    raise OverridesError(f"{where}: description must be non-empty lower-case text with single spaces")
+                if (error.error_code, pattern) in patterns:
+                    raise OverridesError(
+                        f"{where}: duplicate description {pattern!r} for error_code {error.error_code}"
+                    )
+                patterns.add((error.error_code, pattern))
         if not _one_line(error.hint):
             raise OverridesError(f"{where}: hint must be non-empty text on one line with single spaces")
+
+
+def _lower_text(text: str) -> bool:
+    return bool(text) and text == " ".join(text.split()) and text == text.lower()
 
 
 def _one_line(text: str) -> bool:
@@ -437,7 +462,7 @@ def decode(data: bytes | str) -> Overrides:
     if root is not None:
         _check_duplicate_keys(root)
     _check_errors(overrides.errors)
-    _check_shortcuts(overrides.shortcuts, {error.name for error in overrides.errors})
+    _check_shortcuts(overrides.shortcuts, {error.name for error in overrides.errors if error.name})
     _check_properties(overrides.properties)
     _check_examples(overrides.examples)
     _check_positional(overrides.positional)

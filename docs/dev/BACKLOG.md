@@ -1612,7 +1612,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `_async/redis.py` the commands); `bot.state` into `AsyncBotBase`; `tests/test_parallel_code.py` (41 twin groups,
     593 lines, outside `_io` before stage 11; none now). `bot.py` 2085 → 442, `dispatcher.py` 2716 → 231 since 7f4cb2c;
     the largest hand-written module `_io/sync.py` (746). The "Package layout" page names public modules only: unchanged.
-  - [ ] Error catalogue: named classes (tgforge): the generator reads `spec/bot_api_errors.json` and makes a class for
+  - [x] Error catalogue: named classes (tgforge): the generator reads `spec/bot_api_errors.json` and makes a class for
     every entry that has a hint (naming rules in the DEC: CamelCase from the MTProto code or from the text's words,
     stopwords and placeholders dropped, a length cap; collisions within a code, across codes, with the module's own
     names and with Bot API types resolved by fixed rules, e.g. an `Error` suffix, never by file order; the 46 hand
@@ -1621,7 +1621,8 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     counted in the codegen output; the lookup rows stay longest-pattern-first. The README errors table generated from
     the classes. A line under `## Unreleased`. Verified by `tests/test_errors.py` / `tests/test_error_hints.py` /
     `tests/test_overrides.py` table tests (names, collisions, the 46 unchanged, `error_for` on every source text),
-    `python -m codegen` without diff.
+    `python -m codegen` without diff. Done (DEC-185): 1036 entries, 92 matched by the 38 hand-named errors (no class
+    of their own), 944 named and waiting for a hint.
   - [ ] Error catalogue in the daily job (tgforge): `codegen.update` (DEC-146) also checks the pinned sources: the
     newest commit of tdlib/telegram-bot-api's default branch; a new commit moves the pin, re-extracts, and a changed
     catalogue is part of the same PR (a `### Bot API changes` line per added or removed error text, DEC-144 style);

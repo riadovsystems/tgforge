@@ -7,6 +7,10 @@
 #   for one error_code the longest matching description wins.
 # - also_descriptions: optional list of further patterns for the same class (another wording of the same error).
 # - hint: one line telling the developer what to do; it is part of the exception message.
+# A hint for an entry of the error catalogue (spec/bot_api_errors.json, DEC-185) names the entry instead:
+#   - entry: the entry's pattern (lower-case); error_code: its code; hint: as above.
+# Its class name comes from the catalogue (codegen/error_names.py); an entry a named error above already matches
+# cannot get one. The generator counts the entries that have no hint yet (no class).
 errors:
   # --- 400 Bad Request -------------------------------------------------------------------------------------------
   - name: ChatNotFound

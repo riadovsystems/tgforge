@@ -85,6 +85,48 @@ def test_validation_errors(content: str, message: str) -> None:
     assert message in str(caught.value)
 
 
+def _hint(entry: str = '"animation must be non-empty"', **changes: object) -> str:
+    item = {"entry": entry, "error_code": "400", "hint": "Pass the animation."}
+    item.update({key: str(value) for key, value in changes.items()})
+    lines = [f"    {key}: {value}" for key, value in item.items()]
+    lines[0] = "  - " + lines[0].lstrip()
+    return "\n".join(lines) + "\n"
+
+
+def test_an_entry_names_its_catalogue_entry_instead_of_a_pattern() -> None:
+    overrides = decode("errors:\n" + _error() + _hint() + _hint(error_code=403))
+    hint = ErrorDef(entry="animation must be non-empty", error_code=400, hint="Pass the animation.")
+    assert overrides.errors[1] == hint
+    assert (overrides.errors[1].name, overrides.errors[1].description) == ("", "")
+    assert [error.error_code for error in overrides.errors[1:]] == [400, 403]
+
+
+@pytest.mark.parametrize(
+    ("content", "message"),
+    [
+        (_hint(name="AnimationEmpty"), "errors[0] (AnimationEmpty): give either entry or name"),
+        (_hint(description='"x"'), "give either entry or name with description, not both"),
+        (_hint(also_descriptions='["x"]'), "give either entry or name with description, not both"),
+        ("  - {error_code: 400, hint: Check it.}\n", "errors[0] (): name must be a CamelCase class name"),
+        (_hint('"Animation must be non-empty"'), "entry must be non-empty lower-case text with single spaces"),
+        (_hint('"animation  must be non-empty"'), "entry must be non-empty lower-case text with single spaces"),
+        (_hint() + _hint(), "errors[1] (animation must be non-empty): entry 'animation must be non-empty' given twice"),
+        (_hint(error_code=42), "error_code must be an HTTP status code, got 42"),
+        (_hint(hint='""'), "hint must be non-empty text on one line"),
+    ],
+)
+def test_entry_validation_errors(content: str, message: str) -> None:
+    with pytest.raises(OverridesError) as caught:
+        decode("errors:\n" + content)
+    assert message in str(caught.value)
+
+
+def test_a_shortcut_cannot_name_an_entry_hint() -> None:
+    shortcut = _shortcut(method="editMessageText", ignore="[animation must be non-empty]")
+    with pytest.raises(OverridesError, match="is not a name of the errors section"):
+        decode("errors:\n" + _hint() + shortcut)
+
+
 def test_same_description_under_another_code_is_allowed() -> None:
     overrides = decode("errors:\n" + _error() + _error(name="Other", error_code=403))
     assert [error.error_code for error in overrides.errors] == [400, 403]

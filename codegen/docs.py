@@ -10,7 +10,7 @@ The name says what goes in (:data:`BLOCKS`). An unknown name, a marker left open
 one or a marker inside a block fails the command, naming the file and line. The step runs in a fresh process after the
 generator (``python -m codegen`` does that), so it reads the regenerated package: the options of ``Bot(...)`` from the
 signature and the ``Args:`` section of its docstring, the filters from ``KIND_FILTERS`` and the decorators'
-docstrings, the named errors from ``tgforge.errors``, the shortcuts from ``spec/overrides.yaml``.
+docstrings, the named error classes from ``tgforge.errors`` (one row each), the shortcuts from ``spec/overrides.yaml``.
 
 A new derived list is one entry in :data:`BLOCKS`; a new document with blocks is one entry in :data:`DOCUMENTS`.
 """
@@ -227,13 +227,19 @@ def _render_filter_kinds() -> str:
 
 
 def _render_errors() -> str:
-    from tgforge._generated.errors import NAMED_ERRORS
+    """One row per named error class of ``errors.py``, in the module's order, its patterns joined by "or"."""
+    from tgforge._generated import errors
 
+    patterns: dict[type, list[str]] = {}
+    codes: dict[type, int] = {}
+    for code, pattern, cls in errors.NAMED_ERRORS:
+        patterns.setdefault(cls, []).append(pattern)
+        codes[cls] = code
     rows = []
-    for code, description, cls in NAMED_ERRORS:
-        base = cls.__mro__[1].__name__
-        hint = getattr(cls, "hint", "")
-        rows.append((f"`{cls.__name__}`", f"`{base}` ({code})", f"“{_markdown(description)}”", _markdown(hint)))
+    for cls in (value for value in vars(errors).values() if isinstance(value, type) and value in patterns):
+        says = " or ".join(f"“{_markdown(pattern)}”" for pattern in patterns[cls])
+        base = f"`{cls.__mro__[1].__name__}` ({codes[cls]})"
+        rows.append((f"`{cls.__name__}`", base, says, _markdown(getattr(cls, "hint", ""))))
     return _table(("Error", "Base", "Telegram says", "What to do"), rows)
 
 

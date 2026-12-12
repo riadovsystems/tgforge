@@ -20,7 +20,10 @@ from typing import Literal, NamedTuple
 
 import msgspec
 
+from codegen.error_names import NamingError, entry_names
+from codegen.errors_catalogue import Entry, match_named, read_catalogue
 from codegen.overrides import (
+    ErrorDef,
     Fill,
     Overrides,
     OverridesError,
@@ -38,6 +41,7 @@ from codegen.spec import ArrayOf, Field, Method, OneOf, Primitive, Spec, TypeDef
 __all__ = [
     "ADDRESS_NAMES",
     "ADDRESS_SUFFIX",
+    "ERRORS_CATALOGUE",
     "ASYNC_HANDLERS_CLASS",
     "ASYNC_METHODS_CLASS",
     "ATTACH_PHRASINGS",
@@ -77,7 +81,9 @@ __all__ = [
     "UPLOAD_CLASS",
     "VERSION_NAME",
     "BaseError",
+    "CatalogueError",
     "EnumAlias",
+    "ErrorPlan",
     "ExampleCode",
     "ExampleContext",
     "GenerationError",
@@ -98,6 +104,8 @@ __all__ = [
     "docstring",
     "enum_aliases",
     "error_parent",
+    "error_plan",
+    "error_report",
     "example_call",
     "example_context",
     "example_overrides",
@@ -3380,6 +3388,8 @@ def _render_handlers(spec: Spec) -> str:
 
 RESPONSE_PARAMETERS = "ResponseParameters"
 """The spec type carried by an error answer; ``errors.py`` is rendered only when the spec has it."""
+ERRORS_CATALOGUE = "bot_api_errors.json"
+"""The error catalogue's file, next to the spec (DEC-157); the generator reads it for the named errors (DEC-185)."""
 ERROR_PARAMETERS = ("migrate_to_chat_id", "retry_after")
 """Fields of :data:`RESPONSE_PARAMETERS` copied onto every error as attributes."""
 
@@ -3471,27 +3481,151 @@ def error_parent(code: int) -> str:
     raise GenerationError(f"error_code {code} has no base class in errors.py")
 
 
-def named_errors(overrides: Overrides, spec: Spec) -> list[tuple[int, str, str]]:
+class CatalogueError(NamedTuple):
+    """A named error made from an entry of the error catalogue that has a hint in ``overrides.yaml`` (DEC-185)."""
+
+    name: str
+    entry: Entry
+    hint: str
+
+
+class ErrorPlan(NamedTuple):
+    """What ``errors.py`` holds: the named errors by hand, the ones from the catalogue, the lookup table and the
+    catalogue's count (DEC-020, DEC-185)."""
+
+    hand: tuple[ErrorDef, ...]
+    """The named errors written in ``overrides.yaml`` with ``name`` and ``description``, in file order."""
+    catalogue: tuple[CatalogueError, ...]
+    """The catalogue entries with a hint, by code and pattern."""
+    table: tuple[tuple[int, str, str], ...]
+    """``(error_code, pattern, class)`` in lookup order."""
+    covered: tuple[Entry, ...]
+    """The catalogue entries a named error by hand already matches: they get no class of their own."""
+    names: dict[Entry, str]
+    """Every other catalogue entry → its class name (``codegen.error_names``), hint or not."""
+
+    @property
+    def without_hint(self) -> tuple[Entry, ...]:
+        """The catalogue entries that have no class yet: neither covered nor given a hint."""
+        hinted = {error.entry for error in self.catalogue}
+        return tuple(entry for entry in self.names if entry not in hinted)
+
+
+def _lookup(rows: Iterable[tuple[int, str, str]], code: int, text: str) -> str | None:
+    lower = text.lower()
+    return next((name for row_code, pattern, name in rows if row_code == code and pattern in lower), None)
+
+
+def _sorted_table(rows: Iterable[tuple[int, str, str]]) -> tuple[tuple[int, str, str], ...]:
+    return tuple(sorted(rows, key=lambda row: (row[0], -len(row[1]), row[1])))
+
+
+def error_plan(
+    overrides: Overrides, spec: Spec, catalogue: Iterable[Entry] = (), taken: Iterable[str] = ()
+) -> ErrorPlan:
+    """The named errors of ``errors.py`` (DEC-020, DEC-127, DEC-185).
+
+    The named errors by hand keep their names and patterns. Every catalogue entry they do not match gets a name by the
+    rules of ``codegen.error_names`` (the hand names, the names of ``errors.py``, the Bot API types and ``taken``, the
+    public names of the other generated modules, count as taken); an entry with a hint in ``overrides.yaml`` becomes a
+    class. Fails generation when a hint names no catalogue entry or one a hand-named error matches, or when a hint's
+    pattern would take a source text from another named error: every source text of a named entry must find it.
+    """
+    hand = tuple(error for error in overrides.errors if error.name)
+    reserved = {base.name for base in BASE_ERRORS} | _ERRORS_RESERVED
+    spec_types = {t.name for t in spec.types}
+    for error in hand:
+        if error.name in spec_types:
+            raise GenerationError(f"error {error.name}: clashes with Bot API type {error.name}")
+        if error.name in reserved:
+            raise GenerationError(f"error {error.name}: the name is used by errors.py itself")
+        error_parent(error.error_code)
+    hand_rows = _sorted_table(
+        (error.error_code, pattern, error.name)
+        for error in hand
+        for pattern in (error.description, *error.also_descriptions)
+    )
+    entries = sorted(set(catalogue), key=lambda entry: (entry.error_code, entry.pattern))
+    matched = match_named(entries, [(name, code, pattern) for code, pattern, name in hand_rows])
+    covered_by = {entry: name for name, found in matched.items() for entry in found}
+    open_entries = [entry for entry in entries if entry not in covered_by]
+    for entry in open_entries:
+        error_parent(entry.error_code)
+    try:
+        names = entry_names(
+            open_entries, reserved | spec_types | {error.name for error in hand} | set(taken), error_parent
+        )
+    except NamingError as error:
+        raise GenerationError(f"error catalogue: {error}") from error
+    by_key = {(entry.error_code, entry.pattern): entry for entry in entries}
+    classes: list[CatalogueError] = []
+    for error in overrides.errors:
+        if not error.entry:
+            continue
+        entry = by_key.get((error.error_code, error.entry))
+        if entry is None:
+            raise GenerationError(
+                f"errors: no catalogue entry {error.error_code} {error.entry!r} in {ERRORS_CATALOGUE}"
+            )
+        if entry in covered_by:
+            raise GenerationError(
+                f"errors: catalogue entry {error.error_code} {error.entry!r} is named {covered_by[entry]} already"
+            )
+        classes.append(CatalogueError(names[entry], entry, error.hint))
+    classes.sort(key=lambda error: (error.entry.error_code, error.entry.pattern))
+    table = _sorted_table([*hand_rows, *((e.entry.error_code, e.entry.pattern, e.name) for e in classes)])
+    own = {error.entry: error.name for error in classes}
+    for entry in entries:
+        for text in entry.texts:
+            found = _lookup(table, entry.error_code, text)
+            expected = own.get(entry) or _lookup(hand_rows, entry.error_code, text)
+            if expected is not None and found != expected:
+                raise GenerationError(
+                    f"errors: {text!r} (error_code {entry.error_code}) would raise {found}, not {expected}: the "
+                    f"pattern of {found} takes it"
+                )
+    return ErrorPlan(hand, tuple(classes), table, tuple(covered_by), names)
+
+
+def named_errors(
+    overrides: Overrides, spec: Spec, catalogue: Iterable[Entry] = (), taken: Iterable[str] = ()
+) -> list[tuple[int, str, str]]:
     """The lookup table ``(error_code, description pattern, class)`` in lookup order (DEC-020).
 
     Per code, longer patterns come first, so a more specific pattern wins over one it contains; ties are ordered by
     pattern text, so the order never depends on the order of ``overrides.yaml``. A name used by ``errors.py`` itself
-    or by a Bot API type of the spec fails generation.
+    or by a Bot API type of the spec fails generation. The catalogue's named errors add their rows (:func:`error_plan`).
     """
-    taken = {base.name for base in BASE_ERRORS} | _ERRORS_RESERVED
-    spec_types = {t.name for t in spec.types}
-    for error in overrides.errors:
-        if error.name in spec_types:
-            raise GenerationError(f"error {error.name}: clashes with Bot API type {error.name}")
-        if error.name in taken:
-            raise GenerationError(f"error {error.name}: the name is used by errors.py itself")
-        error_parent(error.error_code)
-    table = [
-        (error.error_code, pattern, error.name)
-        for error in overrides.errors
-        for pattern in (error.description, *error.also_descriptions)
-    ]
-    return sorted(table, key=lambda row: (row[0], -len(row[1]), row[1]))
+    return list(error_plan(overrides, spec, catalogue, taken).table)
+
+
+def _string_chunks(value: str, indent: int) -> list[str]:
+    """``value`` as string literals that each fit at ``indent``, split at spaces (one literal if it fits)."""
+    pad = " " * indent
+    literal = string_literal(value)
+    if display_width(pad + literal + ",") <= LINE_LENGTH:
+        return [literal]
+    chunks: list[str] = []
+    current = ""
+    for word in value.split(" "):
+        candidate = f"{current} {word}" if current else word
+        if current and display_width(pad + string_literal(candidate + " ")) > LINE_LENGTH:
+            chunks.append(current + " ")
+            current = word
+        else:
+            current = candidate
+    chunks.append(current)
+    return [string_literal(chunk) for chunk in chunks]
+
+
+def _table_row(code: int, pattern: str, name: str) -> str:
+    """A row of ``NAMED_ERRORS`` as ruff formats it: one line, else one element per line, a long pattern split."""
+    line = f"    ({code}, {string_literal(pattern)}, {name}),\n"
+    if display_width(line.rstrip("\n")) <= LINE_LENGTH:
+        return line
+    chunks = _string_chunks(pattern, 8)
+    pattern_lines = "".join(f"        {chunk}\n" for chunk in chunks[:-1]) + f"        {chunks[-1]},\n"
+    return f"    (\n        {code},\n{pattern_lines}        {name},\n    ),\n"
 
 
 def _string_assignment(head: str, value: str, indent: int) -> str:
@@ -3578,13 +3712,16 @@ def error_for(error_code: int, description: str, parameters: ResponseParameters 
 '''
 
 
-def _render_errors(spec: Spec, overrides: Overrides) -> str:
+def _render_errors(spec: Spec, plan: ErrorPlan) -> str:
     by_name = {t.name: t for t in spec.types}
     fields = {item.name for item in by_name[RESPONSE_PARAMETERS].fields}
     if missing := [name for name in ERROR_PARAMETERS if name not in fields]:
         raise GenerationError(f"{RESPONSE_PARAMETERS} has no field(s) {missing} used by errors.py")
-    table = named_errors(overrides, spec)
-    names = [base.name for base in BASE_ERRORS] + [error.name for error in overrides.errors]
+    names = [
+        *(base.name for base in BASE_ERRORS),
+        *(error.name for error in plan.hand),
+        *(error.name for error in plan.catalogue),
+    ]
     exported = sorted([*names, "ERROR_CLASSES", "NAMED_ERRORS", "error_class", "error_for"])
     parts = [
         HEADER,
@@ -3616,20 +3753,29 @@ def _render_errors(spec: Spec, overrides: Overrides) -> str:
     for base in bases:
         parts.append("\n\n")
         parts.append(_error_class(base.name, base.parent or root.name, base.doc, base.hint))
-    for error in overrides.errors:
+    for error in plan.hand:
         patterns = " or ".join(f"“{pattern}”" for pattern in (error.description, *error.also_descriptions))
         doc = f"``error_code`` {error.error_code} with a description containing {patterns}."
         parts.append("\n\n")
         parts.append(_error_class(error.name, error_parent(error.error_code), doc, error.hint))
+    for error in plan.catalogue:
+        entry = error.entry
+        texts = " or ".join(f"“{text}”" for text in entry.texts)
+        doc = (
+            f"``error_code`` {entry.error_code} with a description containing “{entry.pattern}”: Telegram sends "
+            f"{texts} (the error catalogue, DEC-185)."
+        )
+        parts.append("\n\n")
+        parts.append(_error_class(error.name, error_parent(entry.error_code), doc, error.hint))
     parts.append("\n\n")
     parts.append("ERROR_CLASSES: Final[Mapping[int, type[TelegramError]]] = {\n")
     parts.extend(f"    {base.code}: {base.name},\n" for base in bases if base.code is not None)
     parts.append("}\n")
     parts.append(docstring(f"``error_code`` → its class; 500–599 map to ``{_SERVER_ERROR}`` in :func:`error_class`."))
     parts.append("\n")
-    if table:
+    if plan.table:
         parts.append("NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (\n")
-        parts.extend(f"    ({code}, {string_literal(pattern)}, {name}),\n" for code, pattern, name in table)
+        parts.extend(_table_row(code, pattern, name) for code, pattern, name in plan.table)
         parts.append(")\n")
     else:
         parts.append("NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = ()\n")
@@ -3689,10 +3835,14 @@ def _render_init(spec: Spec, modules: dict[str, str]) -> str:
     )
 
 
-def render(spec: Spec, overrides: Overrides | None = None) -> dict[str, bytes]:
+def render(
+    spec: Spec, overrides: Overrides | None = None, catalogue: Iterable[Entry] = (), *, report: list[str] | None = None
+) -> dict[str, bytes]:
     """Every file of the generated package: path relative to the package directory → UTF-8 bytes with LF.
 
-    ``overrides`` is ``spec/overrides.yaml`` (DEC-020); ``None`` means an empty one.
+    ``overrides`` is ``spec/overrides.yaml`` (DEC-020); ``None`` means an empty one. ``catalogue`` is the error
+    catalogue, ``spec/bot_api_errors.json`` (DEC-185); its entries with a hint become named errors. ``report``, if
+    given, gets the count of the named errors, one line.
     """
     overrides = Overrides() if overrides is None else overrides
     parts = positional_parts(spec, overrides)  # also checks the positional overrides (DEC-161)
@@ -3705,11 +3855,24 @@ def render(spec: Spec, overrides: Overrides | None = None) -> dict[str, bytes]:
         modules["updates.py"] = _render_updates(spec)
         modules["handlers.py"] = _render_handlers(spec)
     if any(t.name == RESPONSE_PARAMETERS for t in spec.types):  # likewise for ResponseParameters and errors.py
-        modules["errors.py"] = _render_errors(spec, overrides)
+        taken = {name for source in modules.values() for name in module_exports(source)}
+        plan = error_plan(overrides, spec, catalogue, taken)
+        modules["errors.py"] = _render_errors(spec, plan)
+        if report is not None:
+            report.append(error_report(plan))
     elif overrides.errors:
         raise GenerationError(f"overrides.yaml names errors, but the spec has no {RESPONSE_PARAMETERS} type")
     modules["__init__.py"] = _render_init(spec, modules)
     return {path: modules[path].encode("utf-8") for path in sorted(modules)}
+
+
+def error_report(plan: ErrorPlan) -> str:
+    """The count line of the named errors: by hand, from the catalogue, and the catalogue entries with no hint yet."""
+    return (
+        f"errors.py: {len(plan.hand)} named errors by hand (matching {len(plan.covered)} catalogue entries), "
+        f"{len(plan.catalogue)} named from the catalogue, {len(plan.without_hint)} catalogue entries without a hint "
+        "(no class yet)"
+    )
 
 
 def write_package(files: dict[str, bytes], out: Path) -> None:
@@ -3727,19 +3890,26 @@ def write_package(files: dict[str, bytes], out: Path) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """CLI: ``python -m codegen.generator --spec spec/bot_api.json --out src/tgforge/_generated [--overrides F]``."""
+    """CLI: ``python -m codegen.generator --spec spec/bot_api.json --out src/tgforge/_generated [--overrides F]
+    [--errors F]``; prints the count of the named errors to stderr (:func:`error_report`)."""
     cli = argparse.ArgumentParser(prog="codegen.generator", description="Generate tgforge code from bot_api.json.")
     cli.add_argument("--spec", type=Path, required=True, help="spec file produced by codegen.parser")
     cli.add_argument("--out", type=Path, required=True, help="package directory to write")
     cli.add_argument("--overrides", type=Path, help="overrides file (default: overrides.yaml next to the spec)")
+    cli.add_argument("--errors", type=Path, help=f"error catalogue (default: {ERRORS_CATALOGUE} next to the spec)")
     args = cli.parse_args(argv)
+    report: list[str] = []
     try:
         spec = decode(args.spec.read_bytes())
-        files = render(spec, overrides_load(args.overrides or args.spec.with_name("overrides.yaml")))
-    except (OSError, msgspec.DecodeError, GenerationError, OverridesError) as error:
+        overrides = overrides_load(args.overrides or args.spec.with_name("overrides.yaml"))
+        catalogue = read_catalogue((args.errors or args.spec.with_name(ERRORS_CATALOGUE)).read_bytes())
+        files = render(spec, overrides, catalogue, report=report)
+    except (OSError, ValueError, KeyError, msgspec.DecodeError, GenerationError, OverridesError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
     write_package(files, args.out)
+    for line in report:  # stderr: stdout of codegen.update is read by the workflow (key=value lines)
+        print(line, file=sys.stderr)
     return 0
 
 

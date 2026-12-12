@@ -50,6 +50,7 @@ __all__ = [
     "catalogue_json",
     "match_named",
     "reachable_functions",
+    "read_catalogue",
     "read_sources",
     "scan_file",
     "scan_sources",
@@ -1292,6 +1293,22 @@ def catalogue_json(catalogue: Catalogue, pin: Mapping[str, object] | None = None
         data["sources"] = pin
     data["errors"] = [entry.to_json() for entry in catalogue.entries]
     return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+
+
+def read_catalogue(data: bytes | str) -> list[Entry]:
+    """The entries of a catalogue written by :func:`catalogue_json` (``spec/bot_api_errors.json``), in file order."""
+    loaded = json.loads(data)
+    return [
+        Entry(
+            int(item["error_code"]),
+            str(item["pattern"]),
+            tuple(item["texts"]),
+            tuple(item["sources"]),
+            str(item["area"]),
+            bool(item.get("mtproto", False)),
+        )
+        for item in loaded["errors"]
+    ]
 
 
 def match_named(entries: Iterable[Entry], named: Iterable[tuple[str, int, str]]) -> dict[str, list[Entry]]:

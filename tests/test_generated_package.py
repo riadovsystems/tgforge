@@ -15,6 +15,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from codegen.errors_catalogue import read_catalogue
 from codegen.generator import (
     HAND_WRITTEN_TYPES,
     GenerationError,
@@ -52,7 +53,8 @@ def test_regenerating_into_a_temp_dir_is_byte_identical(tmp_path: Path) -> None:
     assert set(committed) == set(fresh), "rerun: uv run --group dev python -m codegen"
     for name, data in fresh.items():
         assert committed[name] == data, f"{name} is stale: rerun uv run --group dev python -m codegen"
-    assert fresh == render(SPEC, load_overrides(SPEC_PATH.with_name("overrides.yaml")))
+    catalogue = read_catalogue(SPEC_PATH.with_name("bot_api_errors.json").read_bytes())
+    assert fresh == render(SPEC, load_overrides(SPEC_PATH.with_name("overrides.yaml")), catalogue)
 
 
 def _ruff(*args: str) -> subprocess.CompletedProcess[str]:

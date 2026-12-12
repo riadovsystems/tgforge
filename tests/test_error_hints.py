@@ -10,7 +10,9 @@ from collections.abc import Callable
 from typing import Any
 
 import pytest
-from conftest import TOKEN
+from codegen.errors_catalogue import match_named, read_catalogue
+from codegen.overrides import load as load_overrides
+from conftest import ROOT, TOKEN
 
 import tgforge.errors as e
 from tgforge import AsyncBot, Bot
@@ -78,6 +80,118 @@ def test_the_general_rights_error_still_catches_other_rights() -> None:
     assert type(e.error_for(400, "Bad Request: not enough rights to restrict/unrestrict chat member")) is (
         e.NotEnoughRights
     )
+
+
+# The 46 classes named by hand before the error catalogue (DEC-020, DEC-127): names and bases are public API (DEC-185).
+HAND_NAMED = {
+    "TelegramError": "Exception",
+    "BadRequest": "TelegramError",
+    "Unauthorized": "TelegramError",
+    "Forbidden": "TelegramError",
+    "NotFound": "TelegramError",
+    "Conflict": "TelegramError",
+    "TooManyRequests": "TelegramError",
+    "ServerError": "TelegramError",
+    **dict.fromkeys(
+        [
+            "ChatNotFound",
+            "UserNotFound",
+            "ChatMigrated",
+            "MessageNotModified",
+            "MessageToEditNotFound",
+            "MessageCantBeEdited",
+            "MessageToDeleteNotFound",
+            "MessageCantBeDeleted",
+            "ReplyMessageNotFound",
+            "MessageTextIsEmpty",
+            "MessageIsTooLong",
+            "CantParseEntities",
+            "QueryIsTooOld",
+            "WrongFileIdentifier",
+            "ButtonDataInvalid",
+            "NotEnoughRights",
+            "PeerIdInvalid",
+            "MessageThreadNotFound",
+            "NotEnoughRightsToSend",
+            "NoWriteAccess",
+            "ChatAdminRequired",
+            "UserIsAdministrator",
+            "MethodForSupergroupsOnly",
+            "ButtonUrlInvalid",
+            "MessageIdInvalid",
+            "MessageCantBeForwarded",
+            "NoTextToEdit",
+            "CaptionIsTooLong",
+            "FileIsTooBig",
+            "FailedToGetUrlContent",
+        ],
+        "BadRequest",
+    ),
+    **dict.fromkeys(
+        ["BotBlocked", "BotKicked", "BotNotMember", "CantInitiateConversation", "UserDeactivated", "CantSendToBots"],
+        "Forbidden",
+    ),
+    "TerminatedByOtherGetUpdates": "Conflict",
+    "WebhookActive": "Conflict",
+}
+OVERRIDES = load_overrides(ROOT / "spec" / "overrides.yaml")
+CATALOGUE = read_catalogue((ROOT / "spec" / "bot_api_errors.json").read_bytes())
+HAND_ROWS = [
+    (error.name, error.error_code, p)
+    for error in OVERRIDES.errors
+    if error.name
+    for p in (error.description, *error.also_descriptions)
+]
+COVERED = {entry: name for name, found in match_named(CATALOGUE, HAND_ROWS).items() for entry in found}
+HAND_ORDER = sorted(HAND_ROWS, key=lambda row: (row[1], -len(row[2]), row[2]))  # DEC-020's lookup order
+CATALOGUE_TEXTS = [(entry, text) for entry in CATALOGUE for text in entry.texts]
+
+
+def test_the_46_hand_named_errors_are_unchanged() -> None:
+    assert len(HAND_NAMED) == 46
+    for name, base in HAND_NAMED.items():
+        cls = getattr(e, name)
+        assert cls.__name__ == name
+        assert cls.__bases__[0].__name__ == base
+    hand = {error.name: error for error in OVERRIDES.errors if error.name}
+    assert set(hand) == set(HAND_NAMED) - {
+        "TelegramError",
+        "BadRequest",
+        "Unauthorized",
+        "Forbidden",
+        "NotFound",
+        "Conflict",
+        "TooManyRequests",
+        "ServerError",
+    }
+    for name, error in hand.items():
+        assert getattr(e, name).hint == error.hint
+        for pattern in (error.description, *error.also_descriptions):
+            assert (error.error_code, pattern, getattr(e, name)) in e.NAMED_ERRORS
+
+
+def test_a_hand_named_error_keeps_every_text_it_matched() -> None:
+    # MessageIdInvalid ("message_id_invalid") keeps REPLY_MESSAGE_ID_INVALID: its hint fits, and a class of its own
+    # would change what the hand-named class catches (DEC-185)
+    assert type(e.error_for(400, "Bad Request: REPLY_MESSAGE_ID_INVALID")) is e.MessageIdInvalid
+    assert {entry.pattern for entry, name in COVERED.items() if name == "MessageIdInvalid"} == {
+        "message_id_invalid",
+        "reply_message_id_invalid",
+    }
+
+
+@pytest.mark.parametrize(("entry", "text"), CATALOGUE_TEXTS, ids=[text[:60] for _, text in CATALOGUE_TEXTS])
+def test_error_for_on_every_source_text(entry: Any, text: str) -> None:
+    error = e.error_for(entry.error_code, text)
+    assert isinstance(error, e.ERROR_CLASSES[entry.error_code])
+    assert error.description == text
+    hand = next((n for n, c, p in HAND_ORDER if c == entry.error_code and p in text.lower()), None)
+    if hand is not None:  # a text a hand-named error matched keeps it, whatever has a hint since
+        assert type(error).__name__ == hand
+    named_from_catalogue = [cls for c, p, cls in e.NAMED_ERRORS if c == entry.error_code and p == entry.pattern]
+    if named_from_catalogue:  # an entry with a class of its own raises it for every text
+        assert type(error) is named_from_catalogue[0]
+    assert str(error).endswith(type(error).hint)
 
 
 @pytest.mark.parametrize("mock_class", [MockBot, AsyncMockBot])

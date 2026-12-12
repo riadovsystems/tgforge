@@ -10,11 +10,14 @@ from pathlib import Path
 
 import msgspec
 import pytest
-from codegen.generator import BASE_ERRORS, GenerationError, main, named_errors, render
+from codegen.error_names import MAX_NAME_LENGTH, NamingError, entry_names
+from codegen.errors_catalogue import Entry, read_catalogue
+from codegen.generator import BASE_ERRORS, GenerationError, error_parent, error_plan, main, named_errors, render
 from codegen.overrides import ErrorDef, Overrides
 from codegen.overrides import load as load_overrides
 from codegen.spec import Field, Spec, decode
 
+import tgforge._generated as generated
 from tgforge._generated import errors as e
 from tgforge._generated.types import ResponseParameters
 
@@ -22,6 +25,9 @@ ROOT = Path(__file__).resolve().parents[1]
 SPEC_PATH = ROOT / "spec" / "bot_api.json"
 SPEC = decode(SPEC_PATH.read_bytes())
 OVERRIDES = load_overrides(ROOT / "spec" / "overrides.yaml")
+HAND = [error for error in OVERRIDES.errors if error.name]
+CATALOGUE = read_catalogue((ROOT / "spec" / "bot_api_errors.json").read_bytes())
+TAKEN = set(generated.__all__) - set(e.__all__)  # the public names of the other generated modules
 RESPONSE_PARAMETERS = next(typedef for typedef in SPEC.types if typedef.name == "ResponseParameters")
 
 
@@ -36,9 +42,9 @@ def _small_spec(*extra_fields: Field, with_parameters: bool = True) -> Spec:
     return Spec(version="1.0", release_date=SPEC.release_date, types=typedefs, methods=())
 
 
-def _module(*errors: ErrorDef) -> types.ModuleType:
+def _module(*errors: ErrorDef, catalogue: tuple[Entry, ...] = ()) -> types.ModuleType:
     """Execute ``errors.py`` rendered for ``errors`` (it imports nothing from the package at runtime)."""
-    source = render(_small_spec(), Overrides(errors=errors))["errors.py"]
+    source = render(_small_spec(), Overrides(errors=errors), catalogue)["errors.py"]
     module = types.ModuleType("errors_under_test")
     exec(compile(source, "errors.py", "exec"), module.__dict__)  # noqa: S102 - our own output
     return module
@@ -61,7 +67,7 @@ def test_hierarchy() -> None:
     }
 
 
-@pytest.mark.parametrize("error", OVERRIDES.errors, ids=lambda error: error.name)
+@pytest.mark.parametrize("error", HAND, ids=lambda error: error.name)
 def test_named_errors_follow_overrides(error: ErrorDef) -> None:
     cls = getattr(e, error.name)
     assert cls.__bases__ == (e.ERROR_CLASSES[error.error_code],)
@@ -75,9 +81,9 @@ def test_named_errors_follow_overrides(error: ErrorDef) -> None:
 
 def test_lookup_table_order() -> None:
     table = [(code, pattern, cls.__name__) for code, pattern, cls in e.NAMED_ERRORS]
-    assert table == named_errors(OVERRIDES, SPEC)
+    assert table == named_errors(OVERRIDES, SPEC, CATALOGUE, TAKEN)
     assert table == sorted(table, key=lambda row: (row[0], -len(row[1]), row[1]))
-    assert len(table) == sum(1 + len(error.also_descriptions) for error in OVERRIDES.errors)
+    assert len(table) == sum(1 + len(error.also_descriptions) if error.name else 1 for error in OVERRIDES.errors)
 
 
 def test_also_descriptions_add_rows_for_the_same_class() -> None:
@@ -316,5 +322,265 @@ def test_cli_overrides_default_to_the_spec_directory(tmp_path: Path, capsys) -> 
     assert main(["--spec", str(spec), "--out", str(out)]) == 1  # no overrides.yaml next to it
     assert "overrides.yaml" in capsys.readouterr().err
     (tmp_path / "overrides.yaml").write_bytes(b"errors:\n  - {name: A, error_code: 400, description: a, hint: B.}\n")
+    assert main(["--spec", str(spec), "--out", str(out)]) == 1  # no bot_api_errors.json next to it
+    assert "bot_api_errors.json" in capsys.readouterr().err
+    (tmp_path / "bot_api_errors.json").write_bytes(b'{"errors": []}\n')
     assert main(["--spec", str(spec), "--out", str(out)]) == 0
     assert b"class A(BadRequest):" in (out / "errors.py").read_bytes()
+    assert capsys.readouterr().err == (
+        "errors.py: 1 named errors by hand (matching 0 catalogue entries), 0 named from the catalogue, 0 catalogue "
+        "entries without a hint (no class yet)\n"
+    )
+
+
+def test_cli_counts_the_committed_catalogue(tmp_path: Path, capsys) -> None:
+    assert main(["--spec", str(SPEC_PATH), "--out", str(tmp_path / "out")]) == 0
+    plan = error_plan(OVERRIDES, SPEC, CATALOGUE, TAKEN)
+    out = capsys.readouterr().err
+    assert out.startswith(f"errors.py: {len(HAND)} named errors by hand (matching {len(plan.covered)} catalogue")
+    assert f"{len(plan.without_hint)} catalogue entries without a hint (no class yet)" in out
+    assert len(plan.covered) + len(plan.catalogue) + len(plan.without_hint) == len(CATALOGUE)
+
+
+# --- named errors from the error catalogue (DEC-185) --------------------------------------------------------------
+
+_PREFIXES = {400: "Bad Request", 403: "Forbidden", 404: "Not Found", 409: "Conflict"}
+
+
+def _entry(code: int, pattern: str, *texts: str, mtproto: bool = False) -> Entry:
+    sent = texts or (f"{_PREFIXES[code]}: {pattern.upper() if mtproto else pattern}",)
+    return Entry(code, pattern, sent, ("telegram-bot-api/Client.cpp:1",), "messages", mtproto)
+
+
+def _names(*entries: Entry, taken: tuple[str, ...] = ()) -> list[str]:
+    names = entry_names(entries, taken, error_parent)
+    return [names[entry] for entry in entries]
+
+
+@pytest.mark.parametrize(
+    ("entry", "name"),
+    [
+        # an MTProto code: its parts, never shortened
+        (_entry(400, "reply_markup_invalid", mtproto=True), "ReplyMarkupInvalid"),
+        (_entry(400, "user_is_bot", mtproto=True), "UserIsBot"),
+        # the words of the text as sent: one-case words capitalized, mixed-case words keep their capitals
+        (
+            _entry(400, "anchor name must be encoded in utf-8", "Bad Request: anchor name must be encoded in UTF-8"),
+            "AnchorNameMustBeEncodedInUtf8",
+        ),
+        (
+            _entry(400, "botcommandscope must be an object", "Bad Request: botCommandScope must be an Object"),
+            "BotCommandScopeMustBeObject",
+        ),
+        (_entry(400, "can't parse botcommand", "Bad Request: can't parse BotCommand: …"), "CantParseBotCommand"),
+        # articles dropped, "'s" dropped, the placeholder never part of the pattern
+        (
+            _entry(
+                400,
+                "animated sticker must be uploaded as an inputfile",
+                "Bad Request: animated sticker must be uploaded as an InputFile",
+            ),
+            "AnimatedStickerMustBeUploadedAsInputFile",
+        ),
+        (_entry(400, "can't use the bot's username"), "CantUseBotUsername"),
+        # the length cap: the first clause, then whole words up to MAX_NAME_LENGTH
+        (
+            _entry(400, "can't restrict members in the chat; users must be banned in the corresponding channel chat"),
+            "CantRestrictMembersInChat",
+        ),
+        (
+            _entry(
+                400,
+                "text contains invalid unicode characters after decoding html entities, check for unmatched "
+                "surrogate code units",
+            ),
+            "TextContainsInvalidUnicodeCharactersAfterDecoding",
+        ),
+        # a leading digit
+        (_entry(400, "2fa password must be set"), "Error2faPasswordMustBeSet"),
+    ],
+    ids=lambda value: value.pattern if isinstance(value, Entry) else value,
+)
+def test_entry_name(entry: Entry, name: str) -> None:
+    assert _names(entry) == [name]
+    assert len(name) <= MAX_NAME_LENGTH
+    assert name.isidentifier()
+
+
+def test_colliding_names_take_more_words() -> None:
+    base = _entry(400, "wrong remote file identifier specified")
+    longer = _entry(400, "wrong remote file identifier specified: can't unserialize it")
+    longest = _entry(400, "wrong remote file identifier specified: can't unserialize it. wrong last symbol")
+    assert _names(base, longer, longest) == [
+        "WrongRemoteFileIdentifierSpecified",
+        "WrongRemoteFileIdentifierSpecifiedCantUnserializeIt",
+        "WrongRemoteFileIdentifierSpecifiedCantUnserializeItWrong",
+    ]
+
+
+def test_colliding_names_of_other_codes_take_their_class_name() -> None:
+    assert _names(_entry(400, "user is gone"), _entry(403, "user is gone"), _entry(409, "user is gone")) == [
+        "UserIsGone",
+        "UserIsGoneForbidden",
+        "UserIsGoneConflict",
+    ]
+
+
+def test_colliding_names_of_one_code_take_their_stopwords_then_a_number() -> None:
+    assert _names(_entry(400, "chat is not a forum"), _entry(400, "the chat is not a forum")) == [
+        "ChatIsNotAForum",
+        "TheChatIsNotAForum",
+    ]
+    spaced = _entry(400, "can't parse keyboard button", "Bad Request: can't parse keyboard button: …")
+    joined = _entry(400, "can't parse keyboardbutton", "Bad Request: can't parse KeyboardButton: …")
+    assert _names(joined, spaced) == ["CantParseKeyboardButton2", "CantParseKeyboardButton"]
+
+
+def test_taken_names_get_the_suffix_and_the_hand_names_win() -> None:
+    entries = (_entry(400, "inline keyboard button", "Bad Request: inline keyboard button …"), _entry(400, "chat gone"))
+    assert _names(*entries, taken=("InlineKeyboardButton", "ChatGone")) == [
+        "InlineKeyboardButtonError",
+        "ChatGoneError",
+    ]
+    with pytest.raises(NamingError, match="'chat gone' is named ChatGoneError, which is taken"):
+        _names(*entries, taken=("ChatGone", "ChatGoneError"))
+    with pytest.raises(NamingError, match="are all named ChatGoneError"):
+        _names(_entry(400, "chat gone"), _entry(400, "chat gone error"), taken=("ChatGone",))
+
+
+def test_names_never_depend_on_the_order() -> None:
+    entries = [
+        _entry(400, "chat is not a forum"),
+        _entry(400, "the chat is not a forum"),
+        _entry(403, "chat is not a forum"),
+    ]
+    names = entry_names(entries, (), error_parent)
+    assert entry_names(list(reversed(entries)), (), error_parent) == names
+    assert sorted(names.values()) == ["ChatIsNotAForum", "ChatIsNotForumForbidden", "TheChatIsNotAForum"]
+
+
+def test_every_entry_of_the_committed_catalogue_has_a_name() -> None:
+    plan = error_plan(OVERRIDES, SPEC, CATALOGUE, TAKEN)
+    names = list(plan.names.values())
+    assert len(names) == len(set(names)) == len(CATALOGUE) - len(plan.covered)
+    assert all(name.isidentifier() and name[0].isupper() for name in names)
+    assert not set(names) & (TAKEN | set(e.__all__))
+    by_pattern = {entry.pattern: name for entry, name in plan.names.items()}
+    assert by_pattern["boosts_required"] == "BoostsRequired"
+    assert by_pattern["inline keyboard button"] == "InlineKeyboardButtonError"  # a Bot API type
+    assert by_pattern["menu button web app"] == "MenuButtonWebAppError"
+    assert by_pattern["can't parse keyboardbutton"] == "CantParseKeyboardButton2"
+    assert by_pattern["the chat is not a forum"] == "TheChatIsNotAForum"
+    assert by_pattern["not enough rights to change the user's emoji status"] == "NotEnoughRightsToChangeUserEmojiStatus"
+
+
+def test_a_hint_never_renames_another_entry() -> None:
+    plan = error_plan(OVERRIDES, SPEC, CATALOGUE, TAKEN)
+    open_entries = list(plan.names)[:3]
+    hints = tuple(ErrorDef(entry=entry.pattern, error_code=entry.error_code, hint="Fix it.") for entry in open_entries)
+    hinted = error_plan(Overrides(errors=(*OVERRIDES.errors, *hints)), SPEC, CATALOGUE, TAKEN)
+    assert hinted.names == plan.names
+    assert [error.name for error in hinted.catalogue] == [plan.names[entry] for entry in open_entries]
+    assert len(hinted.without_hint) == len(plan.without_hint) - 3
+
+
+SMALL_CATALOGUE = (
+    _entry(400, "chat not found"),
+    _entry(400, "private chat not found"),
+    _entry(400, "animation must be non-empty"),
+    _entry(400, "media_empty", mtproto=True),
+    _entry(
+        400, "file of size", "Bad Request: file of size … bytes is too big", "Bad Request: file of size … is too big"
+    ),
+    _entry(403, "the group chat was deleted"),
+)
+CHAT_NOT_FOUND = _error("ChatNotFound", 400, "chat not found")
+
+
+def _hint(pattern: str, code: int = 400, hint: str = "Do this.") -> ErrorDef:
+    return ErrorDef(entry=pattern, error_code=code, hint=hint)
+
+
+def test_an_entry_with_a_hint_becomes_a_class() -> None:
+    errors = (
+        CHAT_NOT_FOUND,
+        _hint("file of size", hint="Send a smaller file."),
+        _hint("the group chat was deleted", 403),
+    )
+    module = _module(*errors, catalogue=SMALL_CATALOGUE)
+    cls = module.FileOfSize
+    assert cls.__bases__ == (module.BadRequest,)
+    assert cls.hint == "Send a smaller file."
+    doc = " ".join((cls.__doc__ or "").split())
+    assert "containing “file of size”: Telegram sends “Bad Request: file of size … bytes is too big” or" in doc
+    assert module.GroupChatWasDeleted.__bases__ == (module.Forbidden,)
+    assert {"FileOfSize", "GroupChatWasDeleted", "ChatNotFound"} <= set(module.__all__)
+    assert [(code, pattern, cls.__name__) for code, pattern, cls in module.NAMED_ERRORS] == [
+        (400, "chat not found", "ChatNotFound"),
+        (400, "file of size", "FileOfSize"),
+        (403, "the group chat was deleted", "GroupChatWasDeleted"),
+    ]
+    for entry, expected in zip(SMALL_CATALOGUE[4:], (module.FileOfSize, module.GroupChatWasDeleted), strict=True):
+        for text in entry.texts:  # every source text raises its class
+            assert type(module.error_for(entry.error_code, text)) is expected
+    error = module.error_for(400, "Bad Request: file of size 99 bytes is too big")
+    assert str(error) == "Bad Request: file of size 99 bytes is too big (error_code 400). Send a smaller file."
+    # the entries without a hint: no class, the class of their code
+    assert type(module.error_for(400, "Bad Request: animation must be non-empty")) is module.BadRequest
+    assert type(module.error_for(400, "Bad Request: MEDIA_EMPTY")) is module.BadRequest
+    assert "AnimationMustBeNonEmpty" not in module.__all__
+
+
+def test_the_report_counts_the_catalogue() -> None:
+    report: list[str] = []
+    render(_small_spec(), Overrides(errors=(CHAT_NOT_FOUND, _hint("media_empty"))), SMALL_CATALOGUE, report=report)
+    assert report == [
+        "errors.py: 1 named errors by hand (matching 2 catalogue entries), 1 named from the catalogue, 3 catalogue "
+        "entries without a hint (no class yet)"
+    ]
+
+
+@pytest.mark.parametrize(
+    ("errors", "message"),
+    [
+        ((_hint("animation is gone"),), "no catalogue entry 400 'animation is gone' in bot_api_errors.json"),
+        ((_hint("animation must be non-empty", 403),), "no catalogue entry 403 'animation must be non-empty'"),
+        ((CHAT_NOT_FOUND, _hint("private chat not found")), "entry 400 'private chat not found' is named ChatNotFound"),
+    ],
+)
+def test_bad_hint_raises(errors: tuple[ErrorDef, ...], message: str) -> None:
+    with pytest.raises(GenerationError, match=message):
+        render(_small_spec(), Overrides(errors=errors), SMALL_CATALOGUE)
+
+
+def test_a_hint_may_not_take_a_text_from_another_named_error() -> None:
+    catalogue = (
+        _entry(400, "message not found, try later"),  # matched by the hand pattern "not found"
+        _entry(400, "found, try later"),  # its own pattern is longer and also in the text above
+        _entry(400, "message foo", "Bad Request: message foo bar baz qux"),
+        _entry(400, "foo bar baz qux"),  # longer than "message foo" and in its text
+    )
+    hand = _error("NotFoundHere", 400, "not found")
+    with pytest.raises(GenerationError, match="would raise FoundTryLater, not NotFoundHere"):
+        render(_small_spec(), Overrides(errors=(hand, _hint("found, try later"))), catalogue)
+    with pytest.raises(GenerationError, match="would raise FooBarBazQux, not MessageFoo"):
+        render(_small_spec(), Overrides(errors=(_hint("message foo"), _hint("foo bar baz qux"))), catalogue)
+    render(_small_spec(), Overrides(errors=(hand, _hint("message foo"))), catalogue)  # no conflict
+
+
+def test_long_patterns_stay_ruff_clean(tmp_path: Path) -> None:
+    long = (
+        "text contains invalid unicode characters after decoding html entities, check for unmatched surrogate code "
+        "units, and then some more words to pass the line"
+    )
+    catalogue = (_entry(400, long), _entry(400, "word " * 21 + "end"))
+    errors = (_hint(long), _hint("word " * 21 + "end"))
+    path = tmp_path / "errors.py"
+    path.write_bytes(render(_small_spec(), Overrides(errors=errors), catalogue)["errors.py"])
+    check = _ruff("format", "--check", "--diff", str(path))
+    assert check.returncode == 0, check.stdout + check.stderr
+    lint = _ruff("check", "--no-cache", str(path))
+    assert lint.returncode == 0, lint.stdout + lint.stderr
+    module = _module(*errors, catalogue=catalogue)
+    assert [row[1] for row in module.NAMED_ERRORS] == [long, "word " * 21 + "end"]
+    assert module.error_class(400, "Bad Request: " + long) is module.TextContainsInvalidUnicodeCharactersAfterDecoding

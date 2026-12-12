@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from codegen.errors_catalogue import read_catalogue
 from codegen.generator import (
     HEADER,
     LINE_LENGTH,
@@ -277,7 +278,9 @@ def test_cli_writes_package(tmp_path: Path) -> None:
     keep = out / "hand_written.py"
     keep.write_bytes(b"Y = 2\n")
     assert main(["--spec", str(SPEC), "--out", str(out)]) == 0
-    files = render(decode(SPEC.read_bytes()), load_overrides(SPEC.with_name("overrides.yaml")))
+    overrides = load_overrides(SPEC.with_name("overrides.yaml"))
+    catalogue = read_catalogue(SPEC.with_name("bot_api_errors.json").read_bytes())
+    files = render(decode(SPEC.read_bytes()), overrides, catalogue)
     assert "errors.py" in files
     for path, data in files.items():
         assert (out / path).read_bytes() == data

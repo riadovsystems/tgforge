@@ -563,6 +563,9 @@ would widen `UpdateKind` with a value no decorator can use); a kind enum class (
 
 → The `shortcuts` section and the duplicate-key check: DEC-035.
 
+→ An error may name an entry of the error catalogue instead of a pattern (`entry`), its class named from the
+catalogue; the docs' errors table has one row per class: DEC-185.
+
 **`spec/overrides.yaml`.** Schema in `codegen/overrides.py`: `msgspec` structs (`frozen`, `kw_only`,
 `forbid_unknown_fields`), decoded with `msgspec.yaml`. Every section is a field with a default, so later stages
 (shortcuts, constraints, examples) add sections without breaking older files; today there is `errors`, a list of
@@ -6347,6 +6350,9 @@ needed for five calls a day, and one more secret in CI); a branch name in the pi
 
 ## DEC-157. The error catalogue's extraction: the sending forms, the code as sent, reachability from a request — `active`
 
+→ The names of the entries and the pairs a hand-named error matches (`MessageIdInvalid` and
+`REPLY_MESSAGE_ID_INVALID`): DEC-185.
+
 Stage 11 item "Error catalogue: extraction". `codegen/errors_catalogue.py` reads the sources pinned by DEC-156 from
 `build/error_sources/` and writes the committed `spec/bot_api_errors.json`; like `codegen.parser` it runs by hand
 (`python -m codegen.errors_catalogue`, about 7 s) and later in the daily job, never in `python -m codegen` (the
@@ -7676,3 +7682,73 @@ that differs in kind (the constructors, `run_in_background`), which the check do
 redis `repr` (a subclass would change it); keeping `state` per flavour for its docstring (DEC-180's reason, since
 superseded by the docstrings written for both bots); a check by line similarity (noisy, and it would flag the `_io`
 pair's different bodies).
+
+## DEC-185. Named errors from the catalogue: names by fixed rules over every entry, a hint each, the hand names kept — `active`
+
+Stage 11 item "Error catalogue: named classes". Extends DEC-020 / DEC-127 (the hierarchy, the lookup and the 46
+hand-named classes unchanged) and DEC-157 (the catalogue it reads).
+
+**The schema.** An item of `errors:` in `spec/overrides.yaml` is one of two forms: by hand, `{name, error_code,
+description, [also_descriptions], hint}` (the 38 named errors of DEC-020 / DEC-127; DEC-020's checks kept), or a hint
+for a catalogue entry, `{entry, error_code, hint}`, where `entry` is the entry's pattern (its identity with the code,
+DEC-157) instead of a pattern repeated by hand. Both forms in one item fail; an entry given twice fails. `ErrorDef`
+keeps its fields with `""` defaults, so the code that reads hand names is unchanged; a shortcut's `ignore` /
+`fallback.errors` (DEC-086) may name hand-named errors only.
+
+**What gets a class.** The generator reads `spec/bot_api_errors.json` (`--errors`, by default next to the spec; a
+missing file fails generation). An entry a hand-named error matches (`match_named`, DEC-157: 92 entries at 10.5) is
+*covered*: it gets no class of its own, ever, and a hint for it fails generation, so what a hand-named class catches
+never shrinks. Every other entry has a name; the entries with a hint become classes (the base for the code, the hint,
+a docstring naming the pattern and the texts as sent), after the hand-named ones in `errors.py`, by code and pattern,
+with a row each in `NAMED_ERRORS` (still longest pattern first, DEC-020). The generator fails when a hint names no
+entry, and when a hinted pattern would take a source text from another named error: every source text of a hinted
+entry must find its own class, and every text a hand-named error matched must still find it. At 10.5: 1036 entries,
+92 covered, 0 with a hint, 944 without (`python -m codegen` prints the counts, on stderr: the daily job reads `codegen.update`'s stdout); the hint batches of stage 11 add the
+classes, and the item "Error catalogue complete" makes a missing hint fail.
+
+**Pairs a hand-named pattern matches.** `MessageIdInvalid` (`message_id_invalid`) also matches
+`REPLY_MESSAGE_ID_INVALID` (DEC-157), `NotEnoughRights` 24 entries ("not enough rights to change chat title", "have
+not enough rights", …), `ChatNotFound` "private chat not found". They stay covered: each hint fits (the message id of
+the reply is not a message of the chat, the right is missing), and a class of their own would change what a released
+class catches (`except MessageIdInvalid` would stop catching the reply case). A hand pattern is changed only by its
+own DEC.
+
+**The names** (`codegen/error_names.py`), computed for every uncovered entry, hint or not, so adding a hint never
+renames another class; every rule depends on the set of entries only, never on the order of a file:
+
+1. Words: an MTProto code split at `_` (`REPLY_MARKUP_INVALID` → `ReplyMarkupInvalid`, never shortened); a text taken
+   as sent (the part its pattern matches, in the first text's case), `'s` and apostrophes dropped (`can't` →
+   `Cant`), split at anything not a letter or digit; one-case words capitalized (`URL` → `Url`, `UTF-8` → `Utf8`),
+   mixed-case words keep their capitals (`botCommandScope` → `BotCommandScope`, `InputFile`). A name starting with
+   a digit starts with `Error`.
+2. Stopwords: the articles `a`, `an`, `the`, dropped from texts. The hand names keep `To`, `Is`, `Be`
+   (`MessageToEditNotFound`, `MessageIsTooLong`, `MessageCantBeEdited`), and so do these: dropping more made names
+   that read badly (`AnimationMustNonEmpty`).
+3. Length cap: over 50 characters, a name is cut at the end of its first clause (before `;`, `:`, `,`, `.` and a space)
+   if that leaves two words or more, then after the last whole word that fits (`CantRestrictMembersInChat`,
+   `TextContainsInvalidUnicodeCharactersAfterDecoding`). 24 names at 10.5.
+4. Collisions between entries, any codes: the colliding names take their next words one at a time until they differ
+   (three "wrong remote file identifier specified…" entries → `WrongRemoteFileIdentifierSpecified`,
+   `…SpecifiedCantUnserializeIt`, `…SpecifiedCantUnserializeItWrong`); then the entries of a code other than the
+   group's lowest get their code's class appended (`…Forbidden`; none at 10.5); then a group of one code takes its
+   words with the stopwords ("chat is not a forum" / "the chat is not a forum" → `ChatIsNotAForum` /
+   `TheChatIsNotAForum`, and `FailedToReuploadFile` / `FailedToReuploadTheFile`); then, by pattern, the second and
+   later get `2`, `3`, … ("can't parse keyboard button" / "can't parse KeyboardButton" → `CantParseKeyboardButton` /
+   `CantParseKeyboardButton2`, the one case at 10.5).
+5. Names taken: the 38 hand names (they win), the names `errors.py` defines, and every public name of the other
+   generated modules (the Bot API types, the enums, `Methods`, …) get `Error` appended: `InlineKeyboardButtonError`
+   ("inline keyboard button …"), `MenuButtonWebAppError`, the two cases at 10.5. A name still taken, or two entries
+   still named alike, fails generation (never at 10.5).
+
+A name can change only when the catalogue changes (a new entry that collides with it); a renamed class then shows in
+the diff of the regenerated `errors.py`.
+
+**The docs table.** The `errors` block (`codegen/docs.py`) has one row per named class, in `errors.py`'s order, its
+patterns joined by "or" (`ButtonUrlInvalid` was two rows); a generated block, so no translation changes.
+
+**Rejected.** Names from the lower-case pattern (loses `InputFile`, `BotCommand`); a wider stopword list (above);
+a hard cut at a word count (cuts in mid-clause where the first clause reads well); resolving collisions by the
+order of the catalogue or of `overrides.yaml` (a new entry or hint would rename others); names computed over the
+hinted entries only (the same); giving a covered entry its own class (narrows a released class); hand names for
+catalogue entries in `overrides.yaml` (one more rule to review per hint; the hand names are the 38 kept); an `Error`
+suffix on every name (`ChatNotFoundError` beside `ChatNotFound`; the hand names have none).
