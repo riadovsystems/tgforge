@@ -7690,10 +7690,12 @@ hand-named classes unchanged) and DEC-157 (the catalogue it reads).
 
 **The schema.** An item of `errors:` in `spec/overrides.yaml` is one of two forms: by hand, `{name, error_code,
 description, [also_descriptions], hint}` (the 38 named errors of DEC-020 / DEC-127; DEC-020's checks kept), or a hint
-for a catalogue entry, `{entry, error_code, hint}`, where `entry` is the entry's pattern (its identity with the code,
-DEC-157) instead of a pattern repeated by hand. Both forms in one item fail; an entry given twice fails. `ErrorDef`
-keeps its fields with `""` defaults, so the code that reads hand names is unchanged; a shortcut's `ignore` /
-`fallback.errors` (DEC-086) may name hand-named errors only.
+for a catalogue entry, `{entry, error_code, name, hint}`, where `entry` is the entry's pattern (its identity with the
+code, DEC-157) instead of a pattern repeated by hand, and `name` the class name the rules below gave it when the hint
+was written (a hint without one fails generation, saying `add name: X`). `entry` with `description` fails; an entry
+given twice fails; names are unique across both forms. `ErrorDef` keeps its fields with `""` defaults, so the code
+that reads hand names is unchanged; a shortcut's `ignore` / `fallback.errors` (DEC-086) may name hand-named errors
+only.
 
 **What gets a class.** The generator reads `spec/bot_api_errors.json` (`--errors`, by default next to the spec; a
 missing file fails generation). An entry a hand-named error matches (`match_named`, DEC-157: 92 entries at 10.5) is
@@ -7714,7 +7716,8 @@ class catches (`except MessageIdInvalid` would stop catching the reply case). A 
 own DEC.
 
 **The names** (`codegen/error_names.py`), computed for every uncovered entry, hint or not, so adding a hint never
-renames another class; every rule depends on the set of entries only, never on the order of a file:
+renames another class; every rule depends on the set of entries (and the kept names, rule 6) only, never on the order
+of a file:
 
 1. Words: an MTProto code split at `_` (`REPLY_MARKUP_INVALID` → `ReplyMarkupInvalid`, never shortened); a text taken
    as sent (the part its pattern matches, in the first text's case), `'s` and apostrophes dropped (`can't` →
@@ -7740,8 +7743,25 @@ renames another class; every rule depends on the set of entries only, never on t
    ("inline keyboard button …"), `MenuButtonWebAppError`, the two cases at 10.5. A name still taken, or two entries
    still named alike, fails generation (never at 10.5).
 
-A name can change only when the catalogue changes (a new entry that collides with it); a renamed class then shows in
-the diff of the regenerated `errors.py`.
+6. Names that exist never change (ROADMAP API rule 1, review round 1). Rules 1-5 alone would rename a class when
+   the catalogue changes: a new "can't parse keyboard-button" renumbers `CantParseKeyboardButton2`, a newcomer sorting
+   first takes the bare name, a newcomer of a lower code pushes `Forbidden` onto the old one, a longer newcomer or one
+   with fewer stopwords makes the old one take more words, a removed entry gives its collider the short name back, a
+   new Bot API type adds `Error`. So the name of a class is kept in its hint (`name:`) and is an input from then on:
+   in rules 4 and 5 a kept name never takes more words, a suffix, its stopwords or a number; the newcomers do (the
+   next free number, their own code's class, their own more words). The hand names were always so.
+
+**Failing loudly.** A kept name that becomes taken (a new Bot API type or generated name equal to it) fails
+generation, naming the class: renaming would break user code, so the maintainer decides (a DEC). A hinted entry that
+leaves the catalogue (the server no longer sends the text) fails too, with what to do: remove the hint, and so the
+class, with a CHANGELOG line, or point the hint at the entry that replaces it (a reworded text), keeping the name. A
+deprecated alias kept without an entry was rejected: it would catch nothing, silently.
+
+**Why in the hint.** The names already given are kept where they are reviewed, beside their hints, in a file the
+generator already reads: offline and an input, as DEC-120 wants. Rejected: reading the committed `errors.py` back
+(a derived file as its own input; deleting it would rename classes, and regenerating from a clean checkout would not
+be the same), and a separate pinned-names list (a second key for every hint, written by a tool, that could drift from
+the hints).
 
 **The docs table.** The `errors` block (`codegen/docs.py`) has one row per named class, in `errors.py`'s order, its
 patterns joined by "or" (`ButtonUrlInvalid` was two rows); a generated block, so no translation changes.
@@ -7749,6 +7769,7 @@ patterns joined by "or" (`ButtonUrlInvalid` was two rows); a generated block, so
 **Rejected.** Names from the lower-case pattern (loses `InputFile`, `BotCommand`); a wider stopword list (above);
 a hard cut at a word count (cuts in mid-clause where the first clause reads well); resolving collisions by the
 order of the catalogue or of `overrides.yaml` (a new entry or hint would rename others); names computed over the
-hinted entries only (the same); giving a covered entry its own class (narrows a released class); hand names for
-catalogue entries in `overrides.yaml` (one more rule to review per hint; the hand names are the 38 kept); an `Error`
-suffix on every name (`ChatNotFoundError` beside `ChatNotFound`; the hand names have none).
+hinted entries only (the same); accepting a rename when the catalogue changes (breaks user code, rule 6); giving a
+covered entry its own class (narrows a released class); names chosen freely for catalogue entries (the `name:` of a
+hint is what the rules gave, written down, one more thing to review otherwise); an `Error` suffix on every name
+(`ChatNotFoundError` beside `ChatNotFound`; the hand names have none).

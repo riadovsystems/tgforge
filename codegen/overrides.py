@@ -74,13 +74,14 @@ class ErrorDef(_Base, frozen=True, kw_only=True):
     """One named error: a subclass of the base class for ``error_code`` (``400`` → ``BadRequest``, …).
 
     Two forms (DEC-185). A named error by hand gives ``name`` and ``description`` (and maybe ``also_descriptions``):
-    the 46 of DEC-020 / DEC-127. A hint for an entry of the error catalogue (``spec/bot_api_errors.json``) gives
-    ``entry``, the entry's pattern, instead: the class name and the pattern come from the catalogue
-    (``codegen.error_names``).
+    the 38 named errors of DEC-020 / DEC-127 (with the 8 base classes, the 46 classes named by hand). A hint for an
+    entry of the error catalogue (``spec/bot_api_errors.json``) gives ``entry``, the entry's pattern, instead of
+    ``description``, and the class ``name`` the generator gives it by the rules of ``codegen.error_names`` (it says
+    the name when a hint has none); written down, the name never changes (ROADMAP API rule 1).
     """
 
     name: str = ""
-    """Class name, ``CamelCase`` (``ChatNotFound``); by hand only."""
+    """Class name, ``CamelCase`` (``ChatNotFound``); for an ``entry``, the name the generator gave it, kept."""
     error_code: int
     """The ``error_code`` Telegram answers with (``400``)."""
     description: str = ""
@@ -235,8 +236,8 @@ def _check_errors(errors: tuple[ErrorDef, ...]) -> None:
     entries: set[tuple[int, str]] = set()
     for index, error in enumerate(errors):
         where = f"errors[{index}] ({error.name or error.entry})"
-        if error.entry and (error.name or error.description or error.also_descriptions):
-            raise OverridesError(f"{where}: give either entry or name with description, not both")
+        if error.entry and (error.description or error.also_descriptions):
+            raise OverridesError(f"{where}: give either entry or description, not both")
         if not 100 <= error.error_code <= 599:
             raise OverridesError(f"{where}: error_code must be an HTTP status code, got {error.error_code}")
         if error.entry:
@@ -245,12 +246,13 @@ def _check_errors(errors: tuple[ErrorDef, ...]) -> None:
             if (error.error_code, error.entry) in entries:
                 raise OverridesError(f"{where}: entry {error.entry!r} given twice for error_code {error.error_code}")
             entries.add((error.error_code, error.entry))
-        else:
+        if error.name or not error.entry:
             if not _CLASS_NAME.fullmatch(error.name):
                 raise OverridesError(f"{where}: name must be a CamelCase class name")
             if error.name in names:
                 raise OverridesError(f"{where}: duplicate name")
             names.add(error.name)
+        if not error.entry:
             for pattern in (error.description, *error.also_descriptions):
                 if not _lower_text(pattern):
                     raise OverridesError(f"{where}: description must be non-empty lower-case text with single spaces")
@@ -462,7 +464,7 @@ def decode(data: bytes | str) -> Overrides:
     if root is not None:
         _check_duplicate_keys(root)
     _check_errors(overrides.errors)
-    _check_shortcuts(overrides.shortcuts, {error.name for error in overrides.errors if error.name})
+    _check_shortcuts(overrides.shortcuts, {error.name for error in overrides.errors if error.name and not error.entry})
     _check_properties(overrides.properties)
     _check_examples(overrides.examples)
     _check_positional(overrides.positional)

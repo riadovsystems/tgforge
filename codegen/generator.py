@@ -3528,10 +3528,13 @@ def error_plan(
     The named errors by hand keep their names and patterns. Every catalogue entry they do not match gets a name by the
     rules of ``codegen.error_names`` (the hand names, the names of ``errors.py``, the Bot API types and ``taken``, the
     public names of the other generated modules, count as taken); an entry with a hint in ``overrides.yaml`` becomes a
-    class. Fails generation when a hint names no catalogue entry or one a hand-named error matches, or when a hint's
-    pattern would take a source text from another named error: every source text of a named entry must find it.
+    class under the name its hint carries, which never changes (rule 6). Fails generation when a hint has no name
+    (saying the name to add), names no catalogue entry or one a hand-named error matches, when a kept name is taken,
+    or when a hint's pattern would take a source text from another named error: every source text of a named entry
+    must find it.
     """
-    hand = tuple(error for error in overrides.errors if error.name)
+    hand = tuple(error for error in overrides.errors if not error.entry)
+    hints = [error for error in overrides.errors if error.entry]
     reserved = {base.name for base in BASE_ERRORS} | _ERRORS_RESERVED
     spec_types = {t.name for t in spec.types}
     for error in hand:
@@ -3551,27 +3554,40 @@ def error_plan(
     open_entries = [entry for entry in entries if entry not in covered_by]
     for entry in open_entries:
         error_parent(entry.error_code)
-    try:
-        names = entry_names(
-            open_entries, reserved | spec_types | {error.name for error in hand} | set(taken), error_parent
-        )
-    except NamingError as error:
-        raise GenerationError(f"error catalogue: {error}") from error
     by_key = {(entry.error_code, entry.pattern): entry for entry in entries}
-    classes: list[CatalogueError] = []
-    for error in overrides.errors:
-        if not error.entry:
-            continue
+    kept: dict[Entry, str] = {}
+    for error in hints:
         entry = by_key.get((error.error_code, error.entry))
+        where = f"errors: the hint for {error.error_code} {error.entry!r}"
         if entry is None:
+            known = f" (class {error.name})" if error.name else ""
             raise GenerationError(
-                f"errors: no catalogue entry {error.error_code} {error.entry!r} in {ERRORS_CATALOGUE}"
+                f"{where}{known}: no such entry in {ERRORS_CATALOGUE}; the Bot API server no longer sends it. A class "
+                "is never renamed or dropped silently: remove the hint (and so the class) with a CHANGELOG line, or "
+                "point it at the entry that replaces it, keeping its name (DEC-185)"
             )
         if entry in covered_by:
+            raise GenerationError(f"{where}: the entry is named {covered_by[entry]} already")
+        if error.name:
+            kept[entry] = error.name
+    try:
+        names = entry_names(
+            open_entries,
+            reserved | spec_types | {error.name for error in hand} | set(taken),
+            error_parent,
+            kept,
+        )
+    except NamingError as error:
+        raise GenerationError(f"error catalogue: {error}; a class name never changes (DEC-185)") from error
+    classes: list[CatalogueError] = []
+    for error in hints:
+        entry = by_key[(error.error_code, error.entry)]
+        if not error.name:
             raise GenerationError(
-                f"errors: catalogue entry {error.error_code} {error.entry!r} is named {covered_by[entry]} already"
+                f"errors: the hint for {error.error_code} {error.entry!r} needs its class name: add "
+                f"`name: {names[entry]}` (kept from then on, DEC-185)"
             )
-        classes.append(CatalogueError(names[entry], entry, error.hint))
+        classes.append(CatalogueError(error.name, entry, error.hint))
     classes.sort(key=lambda error: (error.entry.error_code, error.entry.pattern))
     table = _sorted_table([*hand_rows, *((e.entry.error_code, e.entry.pattern, e.name) for e in classes)])
     own = {error.entry: error.name for error in classes}

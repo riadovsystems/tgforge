@@ -477,7 +477,10 @@ def test_every_entry_of_the_committed_catalogue_has_a_name() -> None:
 def test_a_hint_never_renames_another_entry() -> None:
     plan = error_plan(OVERRIDES, SPEC, CATALOGUE, TAKEN)
     open_entries = list(plan.names)[:3]
-    hints = tuple(ErrorDef(entry=entry.pattern, error_code=entry.error_code, hint="Fix it.") for entry in open_entries)
+    hints = tuple(
+        ErrorDef(entry=entry.pattern, error_code=entry.error_code, name=plan.names[entry], hint="Fix it.")
+        for entry in open_entries
+    )
     hinted = error_plan(Overrides(errors=(*OVERRIDES.errors, *hints)), SPEC, CATALOGUE, TAKEN)
     assert hinted.names == plan.names
     assert [error.name for error in hinted.catalogue] == [plan.names[entry] for entry in open_entries]
@@ -497,8 +500,10 @@ SMALL_CATALOGUE = (
 CHAT_NOT_FOUND = _error("ChatNotFound", 400, "chat not found")
 
 
-def _hint(pattern: str, code: int = 400, hint: str = "Do this.") -> ErrorDef:
-    return ErrorDef(entry=pattern, error_code=code, hint=hint)
+def _hint(pattern: str, code: int = 400, hint: str = "Do this.", name: str | None = None) -> ErrorDef:
+    """A hint for a catalogue entry, with the name its entry gets on its own unless ``name`` is given."""
+    name = _names(_entry(code, pattern))[0] if name is None else name
+    return ErrorDef(entry=pattern, error_code=code, name=name, hint=hint)
 
 
 def test_an_entry_with_a_hint_becomes_a_class() -> None:
@@ -543,9 +548,23 @@ def test_the_report_counts_the_catalogue() -> None:
 @pytest.mark.parametrize(
     ("errors", "message"),
     [
-        ((_hint("animation is gone"),), "no catalogue entry 400 'animation is gone' in bot_api_errors.json"),
-        ((_hint("animation must be non-empty", 403),), "no catalogue entry 403 'animation must be non-empty'"),
-        ((CHAT_NOT_FOUND, _hint("private chat not found")), "entry 400 'private chat not found' is named ChatNotFound"),
+        (
+            (_hint("animation is gone"),),
+            "the hint for 400 'animation is gone' \\(class AnimationIsGone\\): no such entry in bot_api_errors.json; "
+            "the Bot API server no longer sends it. A class is never renamed or dropped silently: remove the hint",
+        ),
+        (
+            (_hint("animation must be non-empty", 403),),
+            "the hint for 403 'animation must be non-empty' .*no such entry",
+        ),
+        (
+            (CHAT_NOT_FOUND, _hint("private chat not found")),
+            "'private chat not found': the entry is named ChatNotFound",
+        ),
+        (
+            (ErrorDef(entry="animation must be non-empty", error_code=400, hint="Do."),),
+            r"needs its class name: add `name: AnimationMustBeNonEmpty` \(kept from then on",
+        ),
     ],
 )
 def test_bad_hint_raises(errors: tuple[ErrorDef, ...], message: str) -> None:
@@ -584,3 +603,89 @@ def test_long_patterns_stay_ruff_clean(tmp_path: Path) -> None:
     module = _module(*errors, catalogue=catalogue)
     assert [row[1] for row in module.NAMED_ERRORS] == [long, "word " * 21 + "end"]
     assert module.error_class(400, "Bad Request: " + long) is module.TextContainsInvalidUnicodeCharactersAfterDecoding
+
+
+# --- names that exist never change (DEC-185, rule 6) --------------------------------------------------------------
+
+
+def _plan(catalogue: tuple[Entry, ...], *hints: ErrorDef, spec: Spec | None = None) -> dict[str, str]:
+    """Pattern → name of every open entry, the hinted ones with their kept names."""
+    plan = error_plan(Overrides(errors=hints), spec or _small_spec(), catalogue)
+    return {entry.pattern: name for entry, name in plan.names.items()}
+
+
+SPACED = _entry(400, "can't parse keyboard button", "Bad Request: can't parse keyboard button: …")
+JOINED = _entry(400, "can't parse keyboardbutton", "Bad Request: can't parse KeyboardButton: …")
+DASHED = _entry(400, "can't parse keyboard-button", "Bad Request: can't parse keyboard-button: …")
+KEPT = (
+    _hint("can't parse keyboard button", name="CantParseKeyboardButton"),
+    _hint("can't parse keyboardbutton", name="CantParseKeyboardButton2"),
+)
+
+
+def test_a_new_colliding_entry_takes_the_next_number() -> None:
+    assert _plan((SPACED, JOINED), *KEPT) == {
+        "can't parse keyboard button": "CantParseKeyboardButton",
+        "can't parse keyboardbutton": "CantParseKeyboardButton2",
+    }
+    names = _plan((SPACED, JOINED, DASHED), *KEPT)
+    assert (names["can't parse keyboard button"], names["can't parse keyboardbutton"]) == (
+        "CantParseKeyboardButton",
+        "CantParseKeyboardButton2",
+    )
+    assert names["can't parse keyboard-button"] == "CantParseKeyboardButton3"  # without the kept names it is the bare
+
+
+def test_a_newcomer_sorting_first_does_not_take_the_bare_name() -> None:
+    kept = _hint("can't parse keyboardbutton", name="CantParseKeyboardButton")  # hinted while it was alone
+    assert SPACED.pattern < JOINED.pattern
+    assert _plan((SPACED, JOINED))[SPACED.pattern] == "CantParseKeyboardButton"  # what the rules alone would give
+    assert _plan((SPACED, JOINED), kept) == {
+        JOINED.pattern: "CantParseKeyboardButton",
+        SPACED.pattern: "CantParseKeyboardButton2",
+    }
+
+
+def test_a_newcomer_with_more_words_lengthens_itself_only() -> None:
+    base = _entry(400, "wrong remote file identifier specified")
+    longer = _entry(400, "wrong remote file identifier specified: can't unserialize it")
+    kept = _hint(
+        "wrong remote file identifier specified: can't unserialize it", name="WrongRemoteFileIdentifierSpecified"
+    )
+    names = _plan((base, longer), kept)
+    assert names[longer.pattern] == "WrongRemoteFileIdentifierSpecified"  # kept, though the rules now give it more
+    assert names[base.pattern] == "WrongRemoteFileIdentifierSpecified2"
+
+
+def test_a_newcomer_of_a_lower_code_takes_its_class_name() -> None:
+    kept = _hint("user is gone", 403, name="UserIsGone")
+    plan = error_plan(
+        Overrides(errors=(kept,)), _small_spec(), (_entry(403, "user is gone"), _entry(400, "user is gone"))
+    )
+    by_code = {entry.error_code: name for entry, name in plan.names.items()}
+    assert by_code == {403: "UserIsGone", 400: "UserIsGoneBadRequest"}
+    assert [error.name for error in plan.catalogue] == ["UserIsGone"]
+
+
+def test_a_newcomer_with_stopwords_or_a_removed_neighbour_leaves_a_kept_name() -> None:
+    plain = _entry(400, "chat is not a forum")
+    the = _entry(400, "the chat is not a forum")
+    kept = _hint("the chat is not a forum", name="ChatIsNotForum")  # given when it was alone
+    names = _plan((plain, the), kept)
+    assert names == {"the chat is not a forum": "ChatIsNotForum", "chat is not a forum": "ChatIsNotAForum"}
+    assert _plan((the,), kept) == {"the chat is not a forum": "ChatIsNotForum"}  # its neighbour removed
+
+
+def test_a_new_bot_api_type_of_a_kept_name_fails_generation() -> None:
+    kept = _hint("inline keyboard button", name="InlineKeyboardButton")
+    catalogue = (_entry(400, "inline keyboard button"),)
+    assert _plan(catalogue, kept) == {"inline keyboard button": "InlineKeyboardButton"}
+    with pytest.raises(GenerationError, match="the class InlineKeyboardButton of .* is now taken; a class name never"):
+        error_plan(Overrides(errors=(kept,)), SPEC, catalogue)
+    # without a hint, the open entry just takes the suffix
+    assert error_plan(Overrides(), SPEC, catalogue).names == {catalogue[0]: "InlineKeyboardButtonError"}
+
+
+def test_a_kept_name_is_used_as_written() -> None:
+    module = _module(_hint("animation must be non-empty", name="EmptyAnimation"), catalogue=SMALL_CATALOGUE)
+    assert type(module.error_for(400, "Bad Request: animation must be non-empty")) is module.EmptyAnimation

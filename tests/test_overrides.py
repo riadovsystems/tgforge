@@ -104,9 +104,10 @@ def test_an_entry_names_its_catalogue_entry_instead_of_a_pattern() -> None:
 @pytest.mark.parametrize(
     ("content", "message"),
     [
-        (_hint(name="AnimationEmpty"), "errors[0] (AnimationEmpty): give either entry or name"),
-        (_hint(description='"x"'), "give either entry or name with description, not both"),
-        (_hint(also_descriptions='["x"]'), "give either entry or name with description, not both"),
+        (_hint(description='"x"'), "errors[0] (animation must be non-empty): give either entry or description"),
+        (_hint(also_descriptions='["x"]'), "give either entry or description, not both"),
+        (_hint(name="animation_empty"), "errors[0] (animation_empty): name must be a CamelCase class name"),
+        (_error() + _hint(name="ChatNotFound"), "errors[1] (ChatNotFound): duplicate name"),
         ("  - {error_code: 400, hint: Check it.}\n", "errors[0] (): name must be a CamelCase class name"),
         (_hint('"Animation must be non-empty"'), "entry must be non-empty lower-case text with single spaces"),
         (_hint('"animation  must be non-empty"'), "entry must be non-empty lower-case text with single spaces"),
@@ -121,10 +122,16 @@ def test_entry_validation_errors(content: str, message: str) -> None:
     assert message in str(caught.value)
 
 
+def test_an_entry_carries_its_kept_class_name() -> None:
+    overrides = decode("errors:\n" + _hint(name="AnimationMustBeNonEmpty"))
+    assert overrides.errors[0].name == "AnimationMustBeNonEmpty"
+    assert overrides.errors[0].entry == "animation must be non-empty"
+
+
 def test_a_shortcut_cannot_name_an_entry_hint() -> None:
-    shortcut = _shortcut(method="editMessageText", ignore="[animation must be non-empty]")
+    shortcut = _shortcut(method="editMessageText", ignore="[AnimationMustBeNonEmpty]")
     with pytest.raises(OverridesError, match="is not a name of the errors section"):
-        decode("errors:\n" + _hint() + shortcut)
+        decode("errors:\n" + _hint(name="AnimationMustBeNonEmpty") + shortcut)
 
 
 def test_same_description_under_another_code_is_allowed() -> None:

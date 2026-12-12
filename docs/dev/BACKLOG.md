@@ -1628,9 +1628,13 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     catalogue is part of the same PR (a `### Bot API changes` line per added or removed error text, DEC-144 style);
     a fetch failure of the sources fails the run like the docs fetch. `update.yml`, `scripts/update_pr.py` unchanged
     unless needed. `docs/dev/UPDATING.md` (the prompt's step 3: every new error text needs a hand-written hint,
-    every new method a hand-written example; the codegen check fails until they exist). Verified by
+    every new method a hand-written example; the codegen check fails until they exist). A new catalogue entry that
+    collides with an existing class name leaves every existing name unchanged (the newcomer takes the longer name,
+    DEC-185 rule 6); a kept name that would change or disappear (a removed entry, a new Bot API type of that name)
+    fails `python -m codegen`, and that failure blocks the PR. Verified by
     `tests/test_update.py` / `tests/test_update_end_to_end.py` on recorded sources (unchanged pin → no change; a new
-    error text → the catalogue, the body line and a failing codegen check), `tests/test_updating_doc.py`.
+    error text → the catalogue, the body line and a failing codegen check; a new entry colliding with a hinted class
+    → the existing names unchanged; a removed hinted entry → the failing check and no PR), `tests/test_updating_doc.py`.
   - [ ] Error hints, batch 1a — messages (163 entries in all, about 54 a batch): sending and formatting (text,
     entities and parse modes, reply parameters, send options, link previews, protected content): a hand-written hint for every catalogue entry of the area (what
     it means and how to fix it, from the source context; no generic text), so each gets its class; a line under
