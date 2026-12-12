@@ -2657,6 +2657,8 @@ no use the constructor option does not cover); only async storages on `AsyncBot`
 need a second implementation each).
 
 → The protocols, the record format, the key and `MemoryStorage` are in DEC-074.
+Amended by DEC-179: expiry is on by default (30 days after the last write, `DEFAULT_STATE_TTL`), `ttl=None` turns it
+off; every built-in storage takes `max_record_size=` (1 MiB by default).
 
 ## DEC-072. Updates of one state key are not interleaved: a per-key in-process lock — `active`
 
@@ -3129,6 +3131,8 @@ never connected) are told apart.
 would need a special case to avoid `EX 0`); `isinstance` checks against redis-py's classes (they would reject cluster
 clients, wrappers and the test fakes, and tie the check to class names); `fakeredis` or redis-py as dev dependencies
 (DEC-071); re-exporting the storages from `tgforge.state` (importing it would need redis-py).
+Amended by DEC-179: `ttl=` defaults to 30 days (a default write is `SET … PX 2592000000`), `ttl=None` is a plain `SET`;
+both storages take `max_record_size=`.
 
 ## DEC-081. Examples and docs name parameters in full: `message`, `callback_query`, `context` — `active`
 
@@ -7302,3 +7306,50 @@ unchanged but for the import of the lock classes. The handles' docstrings became
 eagerly on `Bot` too, so one `_get` fits both (it would change DEC-078's behaviour on `Bot`); renaming inside strings
 (a docstring naming a class would change silently, and `__all__` would need it while nothing else does); `ruff format`
 alone (the import order after a rename fails `ruff check`).
+
+## DEC-179. State limits in the storages: expiry on by default (30 days) and a record size limit (1 MiB) — `active`
+
+Maintainer decisions (2026-12-11), State limits, 1. Amends DEC-071 and DEC-080.
+
+**Expiry by default.** Every built-in storage (`MemoryStorage`, `SqliteStorage`, `RedisStorage`, `AsyncRedisStorage`)
+expires a key 30 days after its last write unless told otherwise: one constant `DEFAULT_STATE_TTL = 30 * 24 * 3600` in
+`tgforge.state._storage`, exported by `tgforge.state`; an explicit `ttl=None` turns expiry off, an explicit `ttl=` is
+kept. One meaning of "the default" whatever the storage, so a bot moved from memory to sqlite to redis keeps its
+behaviour; memory and sqlite grow without bound from abandoned dialogs of a long-running bot as redis does. State is
+dialog state, not a user database: the docs say to pass `ttl=None` for state that must live forever. DEC-071's
+objection ("a dialog would silently disappear") is answered by 30 days being far beyond any dialog.
+
+**Record size limit.** `max_record_size=` (bytes, a positive `int`; `None` for no limit) on every built-in storage,
+default `DEFAULT_MAX_RECORD_SIZE = 1024 * 1024` (exported too), a read-only property. It is enforced in one place, the
+record encoder: `dump_record(record, *, max_size, key=None)` measures the encoded bytes and raises `StateTooLarge` (a
+`ValueError` subclass exported by `tgforge.state`; the message gives the key, the size, the limit and the way to raise
+it) before anything is written. `max_size` is a required keyword, so no write path forgets the limit; `key` is only for
+the message (the bytes do not know their key). The session's copy of the record as read (`_before`, the comparison
+base) is encoded with no limit: a record stored before a limit was lowered still loads, and only a write is refused.
+The storages' `set()` stays bytes-only and never checks the size (DEC-082: tgforge owns the record), so a custom
+storage stays three methods.
+
+**Where the limit comes from.** Each bot reads it once at construction from the storage it was given, before wrapping
+it for `AsyncBot` (`DirectStorage`, `_ThreadedStorage` have no such attribute): `record_size_limit(storage)` =
+`getattr(storage, "max_record_size", DEFAULT_MAX_RECORD_SIZE)`, validated like the option, so a storage of your own
+gets the default and may declare its own limit by the attribute. The bot passes it to every `StateHandle` /
+`AsyncStateHandle` (a third positional argument) and every session (a fifth; the base `Session` keeps it). Bot options
+(`state_ttl=`, `max_state_size=`) are State limits, 2.
+
+**Unset sentinel.** The constructors' `ttl=` and `max_record_size=` default to a private `UNSET` (an enum member, typed
+`Unset`, shown as `<unset>` in signatures), not to the value: the storage records which options were left unset
+(`_unset`) so State limits, 2 can fill them from the bot. The `ttl` / `max_record_size` properties and `repr` show the
+value in force (`MemoryStorage(ttl=2592000.0, max_record_size=1048576)`).
+
+**Tests.** The conformance suite (`tests/storage_contract.py`) passes a case's options to the factory only when given,
+so a storage's own defaults are tested: the default ttl is 30 days and a key is gone at 30 days on the patched clock,
+explicit `ttl=None` never expires, explicit `ttl=` kept, the properties and `repr`, the size option's validation, and
+that a storage keeps any bytes (the limit is the encoder's). `tests/test_state_record.py`: a record of exactly the limit
+is written, one byte more raises and nothing reaches the storage, `None` writes any size.
+`tests/test_ctx_state.py` on both bots: an oversized session record reaches `on_error` and the stored record is
+unchanged, an oversized `bot.state(...)` write raises, a storage of your own gets the default limit.
+
+**Rejected.** Expiry by default only in Redis (the default would mean different things per storage); checking the size
+in each storage's `set()` (four copies, and a custom storage would have to do it too); a default of the value itself in
+the signature (the storage could not tell "not given" from "given the default", which State limits, 2 needs);
+measuring the size of the data before encoding (the encoded bytes are what the storage keeps).

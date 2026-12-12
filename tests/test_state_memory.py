@@ -13,15 +13,15 @@ from storage_contract import CASES, Case, FakeClock, run_async_case, run_sync_ca
 from tgforge.state import AsyncStorage, MemoryStorage, Storage
 
 
-def make_memory(*, ttl: Any, clock: Callable[[], float]) -> MemoryStorage:
-    return MemoryStorage(ttl=ttl, clock=clock)
+def make_memory(*, clock: Callable[[], float], **options: Any) -> MemoryStorage:
+    return MemoryStorage(clock=clock, **options)
 
 
 class AsyncMemory:
     """An ``AsyncStorage`` over ``MemoryStorage``: exercises the suite's async runner."""
 
-    def __init__(self, *, ttl: Any, clock: Callable[[], float]) -> None:
-        self._inner = MemoryStorage(ttl=ttl, clock=clock)
+    def __init__(self, *, clock: Callable[[], float], **options: Any) -> None:
+        self._inner = MemoryStorage(clock=clock, **options)
         self.closed = False
 
     async def get(self, key: str, /) -> bytes | None:
@@ -50,8 +50,8 @@ def test_async_runner_contract(case: Case) -> None:
 def test_async_runner_closes_what_it_opened() -> None:
     opened: list[AsyncMemory] = []
 
-    def make(*, ttl: Any, clock: Callable[[], float]) -> AsyncMemory:
-        opened.append(AsyncMemory(ttl=ttl, clock=clock))
+    def make(*, clock: Callable[[], float], **options: Any) -> AsyncMemory:
+        opened.append(AsyncMemory(clock=clock, **options))
         return opened[-1]
 
     run_async_case(CASES["set_get_delete"], make)
@@ -62,9 +62,12 @@ def test_memory_storage_is_a_nonblocking_sync_storage() -> None:
     storage: Storage = MemoryStorage()  # structurally a Storage (checked by type checkers)
     assert MemoryStorage.nonblocking is True
     assert getattr(storage, "nonblocking", False) is True
-    assert MemoryStorage().ttl is None
+    assert MemoryStorage().ttl == 30 * 24 * 3600
+    assert MemoryStorage(ttl=None).ttl is None
     assert MemoryStorage(ttl=30).ttl == 30.0
-    assert repr(MemoryStorage(ttl=30)) == "MemoryStorage(ttl=30.0)"
+    assert repr(MemoryStorage(ttl=30)) == "MemoryStorage(ttl=30.0, max_record_size=1048576)"
+    assert repr(MemoryStorage()) == "MemoryStorage(ttl=2592000.0, max_record_size=1048576)"
+    assert repr(MemoryStorage(ttl=None, max_record_size=None)) == "MemoryStorage(ttl=None, max_record_size=None)"
 
 
 def test_protocols_are_importable_types() -> None:

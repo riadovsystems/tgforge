@@ -132,22 +132,23 @@ within the next millisecond. The fake stays faithful to Redis (``>``), and a rea
 @pytest.mark.parametrize("case", CASES.values(), ids=CASES.keys())
 def test_redis_storage_contract(case: Case) -> None:
     run_sync_case(
-        case, lambda *, ttl, clock: RedisStorage(FakeRedis(clock=clock, read_delay=CONTRACT_READ_DELAY), ttl=ttl)
+        case,
+        lambda *, clock, **options: RedisStorage(FakeRedis(clock=clock, read_delay=CONTRACT_READ_DELAY), **options),
     )
 
 
 @pytest.mark.parametrize("case", CASES.values(), ids=CASES.keys())
 def test_async_redis_storage_contract(case: Case) -> None:
-    def make(*, ttl: Any, clock: Callable[[], float]) -> Any:
-        return AsyncRedisStorage(AsyncFakeRedis(clock=clock, read_delay=CONTRACT_READ_DELAY), ttl=ttl)
+    def make(*, clock: Callable[[], float], **options: Any) -> Any:
+        return AsyncRedisStorage(AsyncFakeRedis(clock=clock, read_delay=CONTRACT_READ_DELAY), **options)
 
     run_async_case(case, make)
 
 
 @pytest.mark.parametrize("case", CASES.values(), ids=CASES.keys())
 def test_redis_storage_contract_on_async_bot(case: Case) -> None:
-    def make(*, ttl: Any, clock: Callable[[], float]) -> Any:
-        adapted = async_storage(RedisStorage(FakeRedis(clock=clock, read_delay=CONTRACT_READ_DELAY), ttl=ttl))
+    def make(*, clock: Callable[[], float], **options: Any) -> Any:
+        adapted = async_storage(RedisStorage(FakeRedis(clock=clock, read_delay=CONTRACT_READ_DELAY), **options))
         assert isinstance(adapted, _ThreadedStorage)  # a blocking storage: called through asyncio.to_thread
         return adapted
 
@@ -173,11 +174,20 @@ def test_px_is_sent_for_a_ttl_rounded_up(ttl: float, px: int) -> None:
         assert _sets(client) == [("set", f"tgforge:{KEY}", b"x", {"ex": None, "px": px})]
 
 
-def test_no_expiry_argument_without_a_ttl() -> None:
+def test_a_default_write_expires_in_30_days() -> None:
     sync_client = FakeRedis()
     RedisStorage(sync_client).set(KEY, b"x")
     async_client = AsyncFakeRedis()
     asyncio.run(AsyncRedisStorage(async_client).set(KEY, b"x"))
+    for client in (sync_client, async_client):
+        assert _sets(client) == [("set", f"tgforge:{KEY}", b"x", {"ex": None, "px": 2_592_000_000})]
+
+
+def test_no_expiry_argument_with_ttl_none() -> None:
+    sync_client = FakeRedis()
+    RedisStorage(sync_client, ttl=None).set(KEY, b"x")
+    async_client = AsyncFakeRedis()
+    asyncio.run(AsyncRedisStorage(async_client, ttl=None).set(KEY, b"x"))
     for client in (sync_client, async_client):
         assert _sets(client) == [("set", f"tgforge:{KEY}", b"x", {"ex": None, "px": None})]
 
@@ -361,7 +371,7 @@ def test_a_dialog_over_the_redis_storage(flavor: Flavor) -> None:
     run_dialog(flavor.make(storage=RedisStorage(client, prefix="dialog:")))
     assert list(client.keys) == [f"dialog:{KEY}"]
     raw, expires = client.keys[f"dialog:{KEY}"]
-    assert expires is None
+    assert expires == client.clock() + 30 * 24 * 3600  # expiry on by default (DEC-179)
     assert msgspec.json.decode(raw) == {"v": 1, "state": "done", "data": {"name": "Taras"}}
 
 
@@ -420,11 +430,11 @@ def test_options_are_keyword_only_and_shown(storage_class: type[Any]) -> None:
     with pytest.raises(TypeError):
         storage_class(client, prefix="p:", ttl=None, clock=FakeClock())  # the client keeps the time, not the storage
     storage = storage_class(client)
-    assert (storage.prefix, storage.ttl) == ("tgforge:", None)
-    storage = storage_class(client, prefix="p:", ttl=30)
-    assert (storage.prefix, storage.ttl) == ("p:", 30.0)
+    assert (storage.prefix, storage.ttl, storage.max_record_size) == ("tgforge:", 30 * 24 * 3600, 1_048_576)
+    storage = storage_class(client, prefix="p:", ttl=30, max_record_size=None)
+    assert (storage.prefix, storage.ttl, storage.max_record_size) == ("p:", 30.0, None)
     client_name = f"{type(client).__module__}.{type(client).__qualname__}"
-    assert repr(storage) == f"{name}(<{client_name}>, prefix='p:', ttl=30.0)"
+    assert repr(storage) == f"{name}(<{client_name}>, prefix='p:', ttl=30.0, max_record_size=None)"
 
 
 def test_key_and_value_types_checked() -> None:

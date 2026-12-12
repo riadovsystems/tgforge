@@ -281,6 +281,7 @@ class ContextSlot:
                 self._bot._state_locks,
                 None if found is None else found[0],
                 None if parts is None else state_key(self._bot._bot_id, *parts),
+                self._bot._max_record_size,
             )
         return self.session
 

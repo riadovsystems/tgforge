@@ -11,7 +11,8 @@ it. Usage::
     import redis
     from tgforge.state.redis import RedisStorage
 
-    bot = Bot(TOKEN, storage=RedisStorage(redis.Redis(), ttl=7 * 24 * 3600))
+    bot = Bot(TOKEN, storage=RedisStorage(redis.Redis()))  # keys expire 30 days after their last write
+    bot = Bot(TOKEN, storage=RedisStorage(redis.Redis(), ttl=7 * 24 * 3600))  # 7 days; ttl=None: never
 
     import redis.asyncio
     from tgforge.state.redis import AsyncRedisStorage
@@ -36,7 +37,15 @@ except ImportError as error:
         'tgforge.state.redis needs redis-py, which is an optional extra of tgforge: pip install "tgforge[redis]"'
     ) from error
 
-from tgforge.state._storage import check_key, check_ttl, check_value
+from tgforge.state._storage import (
+    UNSET,
+    Unset,
+    check_key,
+    check_value,
+    resolve_max_record_size,
+    resolve_ttl,
+    unset_options,
+)
 
 __all__ = ["AsyncRedisStorage", "RedisStorage"]
 
@@ -72,7 +81,11 @@ class RedisStorage:
 
     Keys are stored as ``prefix`` + tgforge's key (``"tgforge:"`` by default, since a Redis database is often shared;
     ``""`` for none). ``ttl=`` (seconds, fractional allowed) makes a key expire that long after its last write, by
-    Redis itself (``SET … PX``, the milliseconds rounded up); the default ``None`` keeps keys until they are deleted.
+    Redis itself (``SET … PX``, the milliseconds rounded up): 30 days (``DEFAULT_STATE_TTL``) when not given,
+    ``ttl=None`` keeps keys until they are deleted (a plain ``SET``; state that must live forever).
+    ``max_record_size=`` (bytes) is the largest encoded state record tgforge writes into it: 1 MiB
+    (``DEFAULT_MAX_RECORD_SIZE``) when not given, ``None`` for no limit; a larger record raises ``StateTooLarge``
+    before anything is written.
 
     The client must return bytes (``decode_responses=False``, redis-py's default). The storage does not close the
     client: the application that made it does.
@@ -80,7 +93,14 @@ class RedisStorage:
 
     nonblocking: ClassVar[bool] = False
 
-    def __init__(self, client: _RedisClient, *, prefix: str = "tgforge:", ttl: float | None = None) -> None:
+    def __init__(
+        self,
+        client: _RedisClient,
+        *,
+        prefix: str = "tgforge:",
+        ttl: float | None | Unset = UNSET,
+        max_record_size: int | None | Unset = UNSET,
+    ) -> None:
         if _is_async_client(client, "RedisStorage"):
             raise TypeError(
                 f"RedisStorage takes a sync redis client (redis.Redis), and {_type_name(client)} is an async "
@@ -88,13 +108,20 @@ class RedisStorage:
             )
         self._client = client
         self._prefix = _check_prefix(prefix)
-        self._ttl = check_ttl(ttl)
+        self._ttl = resolve_ttl(ttl)
+        self._max_record_size = resolve_max_record_size(max_record_size)
+        self._unset = unset_options(ttl=ttl, max_record_size=max_record_size)  # left to the default
         self._px = _milliseconds(self._ttl)
 
     @property
     def ttl(self) -> float | None:
         """Seconds after the last write a key expires, or ``None`` (no expiry)."""
         return self._ttl
+
+    @property
+    def max_record_size(self) -> int | None:
+        """The largest encoded state record in bytes tgforge writes into this storage, or ``None`` (no limit)."""
+        return self._max_record_size
 
     @property
     def prefix(self) -> str:
@@ -121,17 +148,28 @@ class RedisStorage:
         self._client.delete(self._prefix + key)
 
     def __repr__(self) -> str:
-        return f"RedisStorage(<{_type_name(self._client)}>, prefix={self._prefix!r}, ttl={self._ttl!r})"
+        return (
+            f"RedisStorage(<{_type_name(self._client)}>, prefix={self._prefix!r}, ttl={self._ttl!r}, "
+            f"max_record_size={self._max_record_size!r})"
+        )
 
 
 class AsyncRedisStorage:
     """An :class:`~tgforge.state.AsyncStorage` over an async redis-py client (``redis.asyncio.Redis``); ``AsyncBot``
     only (``Bot`` rejects an async storage). A sync client here is a ``TypeError``: use :class:`RedisStorage`.
 
-    ``prefix=`` and ``ttl=`` as in :class:`RedisStorage`. The storage does not close the client.
+    ``prefix=``, ``ttl=`` (30 days when not given, ``None`` for no expiry) and ``max_record_size=`` (1 MiB when not
+    given, ``None`` for no limit) as in :class:`RedisStorage`. The storage does not close the client.
     """
 
-    def __init__(self, client: _AsyncRedisClient, *, prefix: str = "tgforge:", ttl: float | None = None) -> None:
+    def __init__(
+        self,
+        client: _AsyncRedisClient,
+        *,
+        prefix: str = "tgforge:",
+        ttl: float | None | Unset = UNSET,
+        max_record_size: int | None | Unset = UNSET,
+    ) -> None:
         if not _is_async_client(client, "AsyncRedisStorage"):
             raise TypeError(
                 f"AsyncRedisStorage takes an async redis client (redis.asyncio.Redis), and {_type_name(client)} "
@@ -139,13 +177,20 @@ class AsyncRedisStorage:
             )
         self._client = client
         self._prefix = _check_prefix(prefix)
-        self._ttl = check_ttl(ttl)
+        self._ttl = resolve_ttl(ttl)
+        self._max_record_size = resolve_max_record_size(max_record_size)
+        self._unset = unset_options(ttl=ttl, max_record_size=max_record_size)  # left to the default
         self._px = _milliseconds(self._ttl)
 
     @property
     def ttl(self) -> float | None:
         """Seconds after the last write a key expires, or ``None`` (no expiry)."""
         return self._ttl
+
+    @property
+    def max_record_size(self) -> int | None:
+        """The largest encoded state record in bytes tgforge writes into this storage, or ``None`` (no limit)."""
+        return self._max_record_size
 
     @property
     def prefix(self) -> str:
@@ -172,7 +217,10 @@ class AsyncRedisStorage:
         await self._client.delete(self._prefix + key)
 
     def __repr__(self) -> str:
-        return f"AsyncRedisStorage(<{_type_name(self._client)}>, prefix={self._prefix!r}, ttl={self._ttl!r})"
+        return (
+            f"AsyncRedisStorage(<{_type_name(self._client)}>, prefix={self._prefix!r}, ttl={self._ttl!r}, "
+            f"max_record_size={self._max_record_size!r})"
+        )
 
 
 def _is_async_client(client: object, storage: str) -> bool:

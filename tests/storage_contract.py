@@ -5,10 +5,13 @@ A storage's test module parametrizes over :data:`CASES` and runs each case with 
 
     @pytest.mark.parametrize("case", CASES.values(), ids=CASES.keys())
     def test_contract(case):
-        run_sync_case(case, lambda *, ttl, clock: MemoryStorage(ttl=ttl, clock=clock))
+        run_sync_case(case, lambda *, clock, **options: MemoryStorage(clock=clock, **options))
 
-The factory takes ``ttl=`` and ``clock=`` (a :class:`FakeClock`, so expiry is tested without waiting) and returns a
-fresh, empty storage; a storage with a ``close()`` (plain or async) is closed after the case. Records go through the
+The factory takes ``clock=`` (a :class:`FakeClock`, so expiry is tested without waiting) and the options a case gives
+(``ttl=``, ``max_record_size=``; one not given is not passed, so the storage's default is in force) and returns a
+fresh, empty storage; a storage with a ``close()`` (plain or async) is closed after the case. A factory may return a
+wrapper (as ``AsyncBot`` adapts a storage): :func:`built_in` finds the storage under it for the cases that read its
+properties. Records go through the
 real record codec (``tgforge.state._record``), so the cases check what the bots will rely on: the bytes come back
 unchanged, keys are isolated, and the format's guarantees hold over the storage.
 """
@@ -24,9 +27,20 @@ from typing import Any
 import msgspec
 import pytest
 
+from tgforge.state import DEFAULT_MAX_RECORD_SIZE, DEFAULT_STATE_TTL
 from tgforge.state._record import RECORD_VERSION, Record, dump_record, load_record, state_key
 
-Factory = Callable[..., Any]  # make(*, ttl: float | None, clock: Callable[[], float]) -> Storage | AsyncStorage
+Factory = Callable[..., Any]  # make(*, clock: Callable[[], float], **options) -> Storage | AsyncStorage
+
+_WRAPPED = ("inner", "sqlite", "_inner", "storage", "_storage")
+"""Where a wrapper of the tests or of ``AsyncBot`` keeps the storage it calls."""
+
+
+def built_in(storage: Any) -> Any:
+    """The storage under the wrappers ``storage`` may be made of (the one with ``ttl`` / ``max_record_size``)."""
+    while not hasattr(storage, "max_record_size"):
+        storage = next(getattr(storage, name) for name in _WRAPPED if hasattr(storage, name))
+    return storage
 
 
 class FakeClock:
@@ -68,7 +82,11 @@ class Ops:
         return None if raw is None else load_record(raw)
 
     async def save(self, key: str, record: Record) -> None:
-        await self.set(key, dump_record(record))
+        await self.set(key, dump_record(record, max_size=None))
+
+    @property
+    def built_in(self) -> Any:
+        return built_in(self.storage)
 
 
 class Harness:
@@ -80,14 +98,14 @@ class Harness:
         self._is_async = is_async
         self.opened: list[Any] = []
 
-    def make(self, *, ttl: Any = None) -> Any:
-        """Construct a storage (construction-time checks raise from here)."""
-        storage = self._make(ttl=ttl, clock=self.clock)
+    def make(self, **options: Any) -> Any:
+        """Construct a storage with ``options`` (construction-time checks raise from here)."""
+        storage = self._make(clock=self.clock, **options)
         self.opened.append(storage)
         return storage
 
-    def open(self, *, ttl: float | None = None) -> Ops:
-        return Ops(self.make(ttl=ttl), is_async=self._is_async)
+    def open(self, **options: Any) -> Ops:
+        return Ops(self.make(**options), is_async=self._is_async)
 
     async def close_all(self) -> None:
         for storage in self.opened:
@@ -208,8 +226,25 @@ async def future_version_rejected(h: Harness) -> None:
         await s.load(KEY)
 
 
+async def default_ttl_is_30_days(h: Harness) -> None:
+    assert DEFAULT_STATE_TTL == 30 * 24 * 3600
+    s = h.open()  # no ttl= given
+    assert s.built_in.ttl == DEFAULT_STATE_TTL
+    assert f"ttl={float(DEFAULT_STATE_TTL)!r}" in repr(s.built_in)
+    await s.set(KEY, b"dialog")
+    h.clock.advance(DEFAULT_STATE_TTL - 1)
+    assert await s.get(KEY) == b"dialog"
+    await s.set(KEY, b"refreshed")  # a write restarts the 30 days
+    h.clock.advance(DEFAULT_STATE_TTL - 1)
+    assert await s.get(KEY) == b"refreshed"
+    h.clock.advance(1)
+    assert await s.get(KEY) is None
+
+
 async def no_ttl_never_expires(h: Harness) -> None:
-    s = h.open(ttl=None)
+    s = h.open(ttl=None)  # explicit None: no expiry
+    assert s.built_in.ttl is None
+    assert "ttl=None" in repr(s.built_in)
     await s.set(KEY, b"forever")
     h.clock.advance(10 * 365 * 24 * 3600)
     assert await s.get(KEY) == b"forever"
@@ -217,6 +252,8 @@ async def no_ttl_never_expires(h: Harness) -> None:
 
 async def ttl_expires(h: Harness) -> None:
     s = h.open(ttl=60)
+    assert s.built_in.ttl == 60.0
+    assert "ttl=60.0" in repr(s.built_in)
     await s.set(KEY, b"short")
     h.clock.advance(59)
     assert await s.get(KEY) == b"short"
@@ -240,6 +277,29 @@ async def invalid_ttl_rejected(h: Harness) -> None:
     assert h.make(ttl=3600) is not None
 
 
+async def max_record_size_option(h: Harness) -> None:
+    assert DEFAULT_MAX_RECORD_SIZE == 1_048_576
+    default = h.open().built_in
+    assert default.max_record_size == DEFAULT_MAX_RECORD_SIZE
+    assert f"max_record_size={DEFAULT_MAX_RECORD_SIZE}" in repr(default)
+    assert h.open(max_record_size=10).built_in.max_record_size == 10
+    off = h.open(max_record_size=None).built_in
+    assert off.max_record_size is None
+    assert "max_record_size=None" in repr(off)
+    with pytest.raises(AttributeError):
+        default.max_record_size = 5  # read-only
+    for bad in (0, -1):
+        with pytest.raises(ValueError, match="max_record_size"):
+            h.make(max_record_size=bad)
+    for bad in (True, 1.5, "1024"):
+        with pytest.raises(TypeError, match="max_record_size"):
+            h.make(max_record_size=bad)
+    # the storage keeps any bytes it is given: the limit is the record encoder's (DEC-179)
+    s = h.open(max_record_size=10)
+    await s.set(KEY, b"x" * 100)
+    assert await s.get(KEY) == b"x" * 100
+
+
 CASES: dict[str, Case] = {
     case.__name__: case
     for case in (
@@ -250,8 +310,10 @@ CASES: dict[str, Case] = {
         data_json_cannot_carry_rejected_at_write,
         unknown_fields_kept,
         future_version_rejected,
+        default_ttl_is_30_days,
         no_ttl_never_expires,
         ttl_expires,
         invalid_ttl_rejected,
+        max_record_size_option,
     )
 }

@@ -20,7 +20,7 @@ from conftest import BOT_ID, TOKEN, Flavor
 from tgforge._generated.types import Update, dec_hook
 from tgforge.bot import AsyncBot, Bot
 from tgforge.context import Context
-from tgforge.state import MemoryStorage
+from tgforge.state import DEFAULT_MAX_RECORD_SIZE, MemoryStorage, StateTooLarge
 
 UPDATES = Path(__file__).resolve().parent / "fixtures" / "updates"
 
@@ -456,3 +456,81 @@ def test_bot_data_is_per_bot_and_cannot_be_replaced(flavor: Flavor) -> None:
         first.data = {}  # type: ignore[misc]
     flavor.close(first)
     flavor.close(second)
+
+
+# --- the record size limit (DEC-179) --------------------------------------------------------------------------------
+
+
+class SmallStorage(CountingStorage):
+    """A ``CountingStorage`` taking records of at most 100 bytes."""
+
+    def __init__(self) -> None:
+        MemoryStorage.__init__(self, max_record_size=100)
+        self.calls = []
+
+
+def _run(value: Any) -> Any:
+    return asyncio.run(value) if inspect.isawaitable(value) else value
+
+
+def test_an_oversized_session_record_reaches_on_error_and_nothing_is_written(flavor: Flavor) -> None:
+    storage = SmallStorage()
+    bot = flavor.make(storage=storage)
+    try:
+        _run(bot.state(user_id=TARAS).set("step"))
+        before = storage.peek()
+        storage.calls.clear()
+        errors = errors_of(bot)
+
+        def handler(message: Any, ctx: Context[Any]) -> None:
+            ctx.state = "next"
+            ctx.data["text"] = "x" * 200
+
+        on_message(bot, handler)
+        dispatch(bot, sample("message_private.json"))
+        assert [type(error) for error in errors] == [StateTooLarge]
+        assert f"'{KEY}'" in str(errors[0]) and "limit of 100 bytes" in str(errors[0])
+        assert storage.calls == ["get"]  # read, never written
+        assert storage.peek() == before
+    finally:
+        flavor.close(bot)
+
+
+def test_an_oversized_bot_state_write_raises_and_nothing_is_written(flavor: Flavor) -> None:
+    storage = SmallStorage()
+    bot = flavor.make(storage=storage)
+    try:
+        handle = bot.state(user_id=TARAS)
+        _run(handle.update_data(lang="uk"))
+        before = storage.peek()
+        with pytest.raises(StateTooLarge, match="max_record_size="):
+            _run(handle.update_data(text="x" * 200))
+        with pytest.raises(StateTooLarge):
+            _run(handle.set_data({"text": "x" * 200}))
+        assert storage.peek() == before
+        assert storage.calls.count("set") == 1
+    finally:
+        flavor.close(bot)
+
+
+def test_a_storage_of_your_own_gets_the_default_limit(flavor: Flavor) -> None:
+    storage = BlockingStorage()  # no max_record_size attribute
+    bot = flavor.make(storage=storage)
+    try:
+        assert bot._max_record_size == DEFAULT_MAX_RECORD_SIZE
+        handle = bot.state(user_id=TARAS)
+        with pytest.raises(StateTooLarge):
+            _run(handle.set_data({"text": "x" * DEFAULT_MAX_RECORD_SIZE}))
+        assert "set" not in storage.inner.calls
+    finally:
+        flavor.close(bot)
+
+
+def test_a_storage_with_no_limit_writes_any_size(flavor: Flavor) -> None:
+    storage = MemoryStorage(max_record_size=None)
+    bot = flavor.make(storage=storage)
+    try:
+        _run(bot.state(user_id=TARAS).set_data({"text": "x" * (2 * DEFAULT_MAX_RECORD_SIZE)}))
+        assert len(storage.get(KEY) or b"") > 2 * DEFAULT_MAX_RECORD_SIZE
+    finally:
+        flavor.close(bot)

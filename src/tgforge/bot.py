@@ -148,7 +148,7 @@ from tgforge.dispatcher import AsyncDispatcher, SyncDispatcher
 from tgforge.filters import qualified_name
 from tgforge.state._handle import AsyncStateHandle, StateHandle, async_storage, sync_storage
 from tgforge.state._memory import MemoryStorage
-from tgforge.state._storage import AsyncStorage, Storage
+from tgforge.state._storage import AsyncStorage, Storage, record_size_limit
 from tgforge.transport import TransportError, UndecodableResult
 from tgforge.utils.broadcast import BroadcastReport
 
@@ -381,7 +381,9 @@ class Bot(BotCore, SyncDispatcher, Methods, Handlers):
         protect_content: bool | None = None,
         disable_notification: bool | None = None,
     ) -> None:
-        self._storage: Storage = MemoryStorage() if storage is None else sync_storage(storage)
+        own_storage = MemoryStorage() if storage is None else sync_storage(storage)
+        self._storage: Storage = own_storage
+        self._max_record_size = record_size_limit(own_storage)  # checked by the record encoder (DEC-179)
         super().__init__(
             token,
             base_url,
@@ -688,7 +690,7 @@ class Bot(BotCore, SyncDispatcher, Methods, Handlers):
         the same chat being handled at that moment, if that session changed ``context.state`` / ``context.data`` (the
         last write wins, as between processes); a session that changed nothing writes nothing and leaves it.
         """
-        return StateHandle(self._storage, self._state_key(obj, user_id, chat_id))
+        return StateHandle(self._storage, self._state_key(obj, user_id, chat_id), self._max_record_size)
 
 
 class AsyncBot(BotCore, AsyncDispatcher, AsyncMethods, AsyncHandlers):
@@ -765,7 +767,9 @@ class AsyncBot(BotCore, AsyncDispatcher, AsyncMethods, AsyncHandlers):
         protect_content: bool | None = None,
         disable_notification: bool | None = None,
     ) -> None:
-        self._storage: AsyncStorage = async_storage(MemoryStorage() if storage is None else storage)
+        own_storage = MemoryStorage() if storage is None else storage
+        self._storage: AsyncStorage = async_storage(own_storage)
+        self._max_record_size = record_size_limit(own_storage)  # checked by the record encoder (DEC-179)
         super().__init__(
             token,
             base_url,
@@ -1018,4 +1022,4 @@ class AsyncBot(BotCore, AsyncDispatcher, AsyncMethods, AsyncHandlers):
             await bot.state(message).set("ask_name")
             name = (await bot.state(message).get_data())["name"]
         """
-        return AsyncStateHandle(self._storage, self._state_key(obj, user_id, chat_id))
+        return AsyncStateHandle(self._storage, self._state_key(obj, user_id, chat_id), self._max_record_size)

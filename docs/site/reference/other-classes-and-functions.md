@@ -175,6 +175,16 @@ AsyncStorage(*args, **kwargs)
 
 An async storage: the methods of [`Storage`](#Storage), awaited; usable by [`AsyncBot`](#AsyncBot) only.
 
+### `StateTooLarge` { #StateTooLarge }
+
+Class (tgforge.state).
+
+```python
+class StateTooLarge
+```
+
+A state record is larger than the storage's `max_record_size=`; raised before anything is written, so the stored record stays as it was.
+
 ### `Storage` { #Storage }
 
 Class (tgforge.state).
@@ -186,7 +196,7 @@ Storage(*args, **kwargs)
 
 A sync storage: three methods over opaque `bytes` records, usable by [`Bot`](#Bot) and [`AsyncBot`](#AsyncBot).
 
-tgforge owns what is inside a record and builds the key (a bare string, no prefix); a storage only keeps the bytes it was given and returns them unchanged. `get` returns `None` for a missing (or expired) key, `delete` of a missing key does nothing. Expiry, when a storage supports it, is a constructor option (`ttl=`), never a `set()` argument.
+tgforge owns what is inside a record and builds the key (a bare string, no prefix); a storage only keeps the bytes it was given and returns them unchanged. `get` returns `None` for a missing (or expired) key, `delete` of a missing key does nothing. Expiry, when a storage supports it, is a constructor option (`ttl=`), never a `set()` argument. The size of a record is checked by tgforge before `set()` is called: with a `max_record_size` attribute (bytes, or `None` for no limit) a storage sets its own limit, without one it gets `DEFAULT_MAX_RECORD_SIZE`.
 
 [`AsyncBot`](#AsyncBot) runs a sync storage's calls in a worker thread (`asyncio.to_thread`) unless the class declares itself non-blocking with a class attribute `nonblocking = True` (as [`MemoryStorage`](#MemoryStorage) does): then it calls it directly in the event loop's thread, so its methods must never wait on I/O. Without the attribute a sync storage counts as blocking.
 
@@ -196,12 +206,19 @@ Class (tgforge.state).
 
 ```python
 class MemoryStorage
-MemoryStorage(*, ttl: float | None = None, clock: Callable[[], float] = <built-in function monotonic>)
+MemoryStorage(
+    *,
+    ttl: float | None | Unset = <unset>,
+    max_record_size: int | None | Unset = <unset>,
+    clock: Callable[[], float] = <built-in function monotonic>,
+)
 ```
 
 A sync, non-blocking [`Storage`](#Storage) keeping records in memory; the default of both bots.
 
-Safe across threads (one `threading.Lock`, held only for a dict operation) and called directly by [`AsyncBot`](#AsyncBot) (`nonblocking = True`). `ttl=` (seconds) makes a key expire that long after its last write; the default `None` keeps keys until they are deleted. Expiry is checked on read, and expired keys nobody reads are swept from time to time on write, so abandoned dialogs do not pile up. `clock=` is the time source the expiry is measured with (`time.monotonic` by default; tests pass a fake one).
+Safe across threads (one `threading.Lock`, held only for a dict operation) and called directly by [`AsyncBot`](#AsyncBot) (`nonblocking = True`). `ttl=` (seconds) makes a key expire that long after its last write: 30 days (`DEFAULT_STATE_TTL`) when not given, `ttl=None` keeps keys until they are deleted (state that must live forever). Expiry is checked on read, and expired keys nobody reads are swept from time to time on write, so abandoned dialogs do not pile up. `clock=` is the time source the expiry is measured with (`time.monotonic` by default; tests pass a fake one).
+
+`max_record_size=` (bytes) is the largest encoded state record tgforge writes into it: 1 MiB (`DEFAULT_MAX_RECORD_SIZE`) when not given, `None` for no limit; a larger record raises [`StateTooLarge`](#StateTooLarge) before anything is written.
 
 ### `SqliteStorage` { #SqliteStorage }
 
@@ -212,7 +229,8 @@ class SqliteStorage
 SqliteStorage(
     path: str | os.PathLike[str],
     *,
-    ttl: float | None = None,
+    ttl: float | None | Unset = <unset>,
+    max_record_size: int | None | Unset = <unset>,
     clock: Callable[[], float] = <built-in function time>,
 )
 ```
@@ -223,7 +241,9 @@ A sync, blocking [`Storage`](#Storage) keeping records in an SQLite database (st
 
 Works with both bots: [`Bot`](#Bot) calls it in its worker threads, [`AsyncBot`](#AsyncBot) through `asyncio.to_thread` (it does not declare `nonblocking`), so the event loop never waits on the disk. One connection is shared by all threads, behind a lock held for one statement (or one write transaction).
 
-`ttl=` (seconds) makes a key expire that long after its last write; the default `None` keeps keys until they are deleted. The expiry time is stored with the row: an expired row reads as missing, and expired rows are removed on every write. `clock=` is the time source (`time.time` by default: wall-clock time, which, unlike `time.monotonic`, still means something to the next process; tests pass a fake one).
+`ttl=` (seconds) makes a key expire that long after its last write: 30 days (`DEFAULT_STATE_TTL`) when not given, `ttl=None` keeps keys until they are deleted (state that must live forever). The expiry time is stored with the row: an expired row reads as missing, and expired rows are removed on every write. `clock=` is the time source (`time.time` by default: wall-clock time, which, unlike `time.monotonic`, still means something to the next process; tests pass a fake one).
+
+`max_record_size=` (bytes) is the largest encoded state record tgforge writes into it: 1 MiB (`DEFAULT_MAX_RECORD_SIZE`) when not given, `None` for no limit; a larger record raises [`StateTooLarge`](#StateTooLarge) before anything is written.
 
 The storage is not closed by the bots: call `close` (or use it as a context manager) when the bot is done.
 
@@ -233,12 +253,12 @@ Class (tgforge.state).
 
 ```python
 class AsyncStateHandle
-AsyncStateHandle(storage: AsyncStorage, key: str, /)
+AsyncStateHandle(storage: AsyncStorage, key: str, max_size: int | None, /)
 ```
 
 The state and data of one key (a user in a chat), returned by `bot.state(...)`.
 
-Every method reads (and writes) the storage there and then; nothing is cached on the handle, so a second handle of the same key sees the values at once. A state is a `str` (a `StrEnum` member is stored as its value) or `None`; `""` is not a state, setting it clears the state. The data is a `dict` of what JSON can carry; anything else is a `TypeError` at write, and the stored values stay as they were.
+Every method reads (and writes) the storage there and then; nothing is cached on the handle, so a second handle of the same key sees the values at once. A state is a `str` (a `StrEnum` member is stored as its value) or `None`; `""` is not a state, setting it clears the state. The data is a `dict` of what JSON can carry; anything else is a `TypeError` at write, and a record larger than the storage's `max_record_size` a [`StateTooLarge`](#StateTooLarge); either way the stored values stay as they were.
 
 The handle takes no lock: a write through it races with the session of an update of the same key like a write from another process, and the session's record wins when the session saves afterwards.
 
@@ -250,12 +270,12 @@ Class (tgforge.state).
 
 ```python
 class StateHandle
-StateHandle(storage: Storage, key: str, /)
+StateHandle(storage: Storage, key: str, max_size: int | None, /)
 ```
 
 The state and data of one key (a user in a chat), returned by `bot.state(...)`.
 
-Every method reads (and writes) the storage there and then; nothing is cached on the handle, so a second handle of the same key sees the values at once. A state is a `str` (a `StrEnum` member is stored as its value) or `None`; `""` is not a state, setting it clears the state. The data is a `dict` of what JSON can carry; anything else is a `TypeError` at write, and the stored values stay as they were.
+Every method reads (and writes) the storage there and then; nothing is cached on the handle, so a second handle of the same key sees the values at once. A state is a `str` (a `StrEnum` member is stored as its value) or `None`; `""` is not a state, setting it clears the state. The data is a `dict` of what JSON can carry; anything else is a `TypeError` at write, and a record larger than the storage's `max_record_size` a [`StateTooLarge`](#StateTooLarge); either way the stored values stay as they were.
 
 The handle takes no lock: a write through it races with the session of an update of the same key like a write from another process, and the session's record wins when the session saves afterwards.
 

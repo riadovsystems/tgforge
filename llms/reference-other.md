@@ -96,6 +96,14 @@ class AsyncStorage
 AsyncStorage(*args, **kwargs)
 ```
 
+## `StateTooLarge`
+
+Class (tgforge.state). A state record is larger than the storage's `max_record_size=`; raised before anything is written, so the stored record stays as it was.
+
+```python
+class StateTooLarge
+```
+
 ## `Storage`
 
 Class (tgforge.state). A sync storage: three methods over opaque `bytes` records, usable by `Bot` and `AsyncBot`.
@@ -111,7 +119,12 @@ Class (tgforge.state). A sync, non-blocking `Storage` keeping records in memory;
 
 ```python
 class MemoryStorage
-MemoryStorage(*, ttl: float | None = None, clock: Callable[[], float] = <built-in function monotonic>)
+MemoryStorage(
+    *,
+    ttl: float | None | Unset = <unset>,
+    max_record_size: int | None | Unset = <unset>,
+    clock: Callable[[], float] = <built-in function monotonic>,
+)
 ```
 
 ## `SqliteStorage`
@@ -123,7 +136,8 @@ class SqliteStorage
 SqliteStorage(
     path: str | os.PathLike[str],
     *,
-    ttl: float | None = None,
+    ttl: float | None | Unset = <unset>,
+    max_record_size: int | None | Unset = <unset>,
     clock: Callable[[], float] = <built-in function time>,
 )
 ```
@@ -134,7 +148,7 @@ Class (tgforge.state). The state and data of one key (a user in a chat), returne
 
 ```python
 class AsyncStateHandle
-AsyncStateHandle(storage: AsyncStorage, key: str, /)
+AsyncStateHandle(storage: AsyncStorage, key: str, max_size: int | None, /)
 ```
 
 ## `StateHandle`
@@ -143,7 +157,7 @@ Class (tgforge.state). The state and data of one key (a user in a chat), returne
 
 ```python
 class StateHandle
-StateHandle(storage: Storage, key: str, /)
+StateHandle(storage: Storage, key: str, max_size: int | None, /)
 ```
 
 ## `check_secret_token`

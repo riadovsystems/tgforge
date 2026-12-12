@@ -22,6 +22,7 @@ from typing import Any, cast
 import msgspec
 
 from tgforge._checks import is_instance
+from tgforge.state._storage import StateTooLarge
 
 RECORD_VERSION = 1
 """The newest record version this tgforge reads; the one it writes."""
@@ -49,13 +50,15 @@ def state_key(bot_id: int, chat_id: int, user_id: int) -> str:
     return f"{bot_id}:{chat_id}:{user_id}"
 
 
-def dump_record(record: Record) -> bytes:
+def dump_record(record: Record, *, max_size: int | None, key: str | None = None) -> bytes:
     """Encode ``record`` for a storage.
 
     Raises ``TypeError`` when the state is not a ``str`` / ``None`` or the data holds something JSON cannot carry
     back unchanged (a ``tuple``, a ``set``, ``bytes``, a ``datetime``, a non-``str`` key, a subclass of ``str`` /
     ``int`` / ``float`` other than an enum, ``nan`` / ``inf``, a container that contains itself, …) — at write, never
-    at read (DEC-069).
+    at read (DEC-069). Raises :class:`~tgforge.state.StateTooLarge` when the encoded record is longer than
+    ``max_size`` bytes (``None``: no limit; DEC-179); ``key`` is named in its message. Either way nothing has been
+    written: the caller writes the bytes returned.
     """
     state = record.state
     if state is not None and not is_instance(state, str):
@@ -69,7 +72,14 @@ def dump_record(record: Record) -> bytes:
         payload["step"] = record.step
     for name, value in record.extra.items():
         payload.setdefault(name, value)
-    return msgspec.json.encode(payload)
+    raw = msgspec.json.encode(payload)
+    if max_size is not None and len(raw) > max_size:
+        of_key = "" if key is None else f" of the key {key!r}"
+        raise StateTooLarge(
+            f"the state record{of_key} is {len(raw)} bytes, over the storage's limit of {max_size} bytes: keep less "
+            "in the state data, or raise the limit with the storage's max_record_size= (None for no limit)"
+        )
+    return raw
 
 
 def load_record(raw: bytes) -> Record:

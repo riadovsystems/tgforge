@@ -11,7 +11,15 @@ from types import TracebackType
 from typing import ClassVar, Self
 
 from tgforge._checks import is_instance
-from tgforge.state._storage import check_key, check_ttl, check_value
+from tgforge.state._storage import (
+    UNSET,
+    Unset,
+    check_key,
+    check_value,
+    resolve_max_record_size,
+    resolve_ttl,
+    unset_options,
+)
 
 __all__ = ["SqliteStorage"]
 
@@ -43,10 +51,15 @@ class SqliteStorage:
     not declare ``nonblocking``), so the event loop never waits on the disk. One connection is shared by all threads,
     behind a lock held for one statement (or one write transaction).
 
-    ``ttl=`` (seconds) makes a key expire that long after its last write; the default ``None`` keeps keys until they
-    are deleted. The expiry time is stored with the row: an expired row reads as missing, and expired rows are removed
-    on every write. ``clock=`` is the time source (``time.time`` by default: wall-clock time, which, unlike
-    ``time.monotonic``, still means something to the next process; tests pass a fake one).
+    ``ttl=`` (seconds) makes a key expire that long after its last write: 30 days (``DEFAULT_STATE_TTL``) when not
+    given, ``ttl=None`` keeps keys until they are deleted (state that must live forever). The expiry time is stored
+    with the row: an expired row reads as missing, and expired rows are removed on every write. ``clock=`` is the time
+    source (``time.time`` by default: wall-clock time, which, unlike ``time.monotonic``, still means something to the
+    next process; tests pass a fake one).
+
+    ``max_record_size=`` (bytes) is the largest encoded state record tgforge writes into it: 1 MiB
+    (``DEFAULT_MAX_RECORD_SIZE``) when not given, ``None`` for no limit; a larger record raises ``StateTooLarge``
+    before anything is written.
 
     The storage is not closed by the bots: call :meth:`close` (or use it as a context manager) when the bot is done.
     """
@@ -57,14 +70,17 @@ class SqliteStorage:
         self,
         path: str | os.PathLike[str],
         *,
-        ttl: float | None = None,
+        ttl: float | None | Unset = UNSET,
+        max_record_size: int | None | Unset = UNSET,
         clock: Callable[[], float] = time.time,
     ) -> None:
         fspath = os.fspath(path) if isinstance(path, os.PathLike) else path
         if not is_instance(fspath, str):
             raise TypeError(f"path must be a str or an os.PathLike of str, not {type(path).__name__}")
         self._path = fspath
-        self._ttl = check_ttl(ttl)
+        self._ttl = resolve_ttl(ttl)
+        self._max_record_size = resolve_max_record_size(max_record_size)
+        self._unset = unset_options(ttl=ttl, max_record_size=max_record_size)  # left to the default
         self._clock = clock
         self._lock = threading.Lock()
         self._connection: sqlite3.Connection | None = None
@@ -74,6 +90,11 @@ class SqliteStorage:
     def ttl(self) -> float | None:
         """Seconds after the last write a key expires, or ``None`` (no expiry)."""
         return self._ttl
+
+    @property
+    def max_record_size(self) -> int | None:
+        """The largest encoded state record in bytes tgforge writes into this storage, or ``None`` (no limit)."""
+        return self._max_record_size
 
     def get(self, key: str, /) -> bytes | None:
         """Return the record under ``key``, or ``None`` when it is missing or expired."""
@@ -119,7 +140,7 @@ class SqliteStorage:
         self.close()
 
     def __repr__(self) -> str:
-        return f"SqliteStorage({self._path!r}, ttl={self._ttl!r})"
+        return f"SqliteStorage({self._path!r}, ttl={self._ttl!r}, max_record_size={self._max_record_size!r})"
 
     # --- under self._lock ------------------------------------------------------------------------------------------
 

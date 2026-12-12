@@ -76,7 +76,8 @@ class AsyncStateHandle:
     Every method reads (and writes) the storage there and then; nothing is cached on the handle, so a second handle of
     the same key sees the values at once. A state is a ``str`` (a ``StrEnum`` member is stored as its value) or
     ``None``; ``""`` is not a state, setting it clears the state (DEC-069). The data is a ``dict`` of what JSON can
-    carry; anything else is a ``TypeError`` at write, and the stored values stay as they were.
+    carry; anything else is a ``TypeError`` at write, and a record larger than the storage's ``max_record_size`` a
+    ``StateTooLarge`` (DEC-179); either way the stored values stay as they were.
 
     The handle takes no lock (DEC-072): a write through it races with the session of an update of the same key like a
     write from another process, and the session's record wins when the session saves afterwards.
@@ -86,11 +87,12 @@ class AsyncStateHandle:
     (``MemoryStorage``).
     """
 
-    __slots__ = ("_key", "_storage")
+    __slots__ = ("_key", "_max_size", "_storage")
 
-    def __init__(self, storage: AsyncStorage, key: str, /) -> None:
+    def __init__(self, storage: AsyncStorage, key: str, max_size: int | None, /) -> None:
         self._storage = storage
         self._key = key
+        self._max_size = max_size  # the storage's record size limit (DEC-179)
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}(key={self._key!r})"
@@ -103,7 +105,7 @@ class AsyncStateHandle:
         if is_empty(record):
             await self._storage.delete(self._key)
         else:
-            await self._storage.set(self._key, dump_record(record))
+            await self._storage.set(self._key, dump_record(record, max_size=self._max_size, key=self._key))
 
     async def get(self) -> str | None:
         """The current state, ``None`` when no state is set."""
@@ -153,8 +155,10 @@ class AsyncSession(Session):
 
     __slots__ = ("_direct", "_guard", "_key_locks", "_read", "_storage")
 
-    def __init__(self, storage: AsyncStorage, locks: AsyncKeyLocks, kind: str | None, key: str | None) -> None:
-        super().__init__(locks, kind, key)
+    def __init__(
+        self, storage: AsyncStorage, locks: AsyncKeyLocks, kind: str | None, key: str | None, max_size: int | None
+    ) -> None:
+        super().__init__(locks, kind, key, max_size)
         self._storage = storage
         self._key_locks = locks
         self._direct = async_direct_storage(storage)  # the storage a property can read, if any

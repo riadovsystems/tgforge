@@ -6,6 +6,14 @@ update job; fixes, conveniences and deprecations by hand.
 
 ## Unreleased
 
+- **Changed default:** every built-in state storage (`MemoryStorage`, `SqliteStorage`, `RedisStorage`,
+  `AsyncRedisStorage`) now expires a key 30 days after its last write (`tgforge.state.DEFAULT_STATE_TTL`); pass
+  `ttl=None` to keep state forever, as before.
+- State records have a size limit: `max_record_size=` on every built-in storage (bytes, 1 MiB by default,
+  `tgforge.state.DEFAULT_MAX_RECORD_SIZE`; `None` for no limit). A larger record raises the new
+  `tgforge.state.StateTooLarge` (a `ValueError`) before anything is written, from `bot.state(...)` or, for
+  `ctx.state` / `ctx.data`, in `on_error`; a storage of your own gets the 1 MiB limit unless it has a
+  `max_record_size` attribute.
 - The site is also in Polish, at `/pl/` (the language menu in the header remembers your choice), with a new About page
   (the publisher and the privacy note) and a favicon and logo in the colours of the Ukrainian flag.
 - The README is a short front page (install, a complete bot in a dozen lines, what is in the library, the links);

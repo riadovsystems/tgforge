@@ -41,19 +41,19 @@ def files(tmp_path: Path) -> Callable[[], Path]:
 @pytest.mark.parametrize("case", CASES.values(), ids=CASES.keys())
 def test_sqlite_storage_contract(case: Case, tmp_path: Path) -> None:
     new_file = files(tmp_path)
-    run_sync_case(case, lambda *, ttl, clock: SqliteStorage(new_file(), ttl=ttl, clock=clock))
+    run_sync_case(case, lambda *, clock, **options: SqliteStorage(new_file(), clock=clock, **options))
 
 
 @pytest.mark.parametrize("case", CASES.values(), ids=CASES.keys())
 def test_sqlite_storage_contract_in_memory(case: Case) -> None:
-    run_sync_case(case, lambda *, ttl, clock: SqliteStorage(":memory:", ttl=ttl, clock=clock))
+    run_sync_case(case, lambda *, clock, **options: SqliteStorage(":memory:", clock=clock, **options))
 
 
 class AsAsyncBotCallsIt:
     """A ``SqliteStorage`` adapted the way ``AsyncBot`` adapts its ``storage=`` (DEC-071): through a worker thread."""
 
-    def __init__(self, path: Path, *, ttl: Any, clock: Callable[[], float]) -> None:
-        self.sqlite = SqliteStorage(path, ttl=ttl, clock=clock)
+    def __init__(self, path: Path, *, clock: Callable[[], float], **options: Any) -> None:
+        self.sqlite = SqliteStorage(path, clock=clock, **options)
         self.adapted = async_storage(self.sqlite)
         assert isinstance(self.adapted, _ThreadedStorage)
 
@@ -73,7 +73,7 @@ class AsAsyncBotCallsIt:
 @pytest.mark.parametrize("case", CASES.values(), ids=CASES.keys())
 def test_sqlite_storage_contract_on_async_bot(case: Case, tmp_path: Path) -> None:
     new_file = files(tmp_path)
-    run_async_case(case, lambda *, ttl, clock: AsAsyncBotCallsIt(new_file(), ttl=ttl, clock=clock))
+    run_async_case(case, lambda *, clock, **options: AsAsyncBotCallsIt(new_file(), clock=clock, **options))
 
 
 # --- restart, dialog, threads ---------------------------------------------------------------------------------------
@@ -253,15 +253,24 @@ def test_a_blocking_sync_storage() -> None:
 def test_options_are_keyword_only_and_shown(tmp_path: Path) -> None:
     with pytest.raises(TypeError):
         SqliteStorage(":memory:", 60)  # type: ignore[misc]
-    assert SqliteStorage(":memory:").ttl is None
+    with pytest.raises(TypeError):
+        SqliteStorage(":memory:", 60, 1024)  # type: ignore[misc]
+    assert SqliteStorage(":memory:").ttl == 30 * 24 * 3600
+    assert SqliteStorage(":memory:", ttl=None).ttl is None
     assert SqliteStorage(":memory:", ttl=30).ttl == 30.0
-    assert repr(SqliteStorage(":memory:", ttl=30)) == "SqliteStorage(':memory:', ttl=30.0)"
+    assert repr(SqliteStorage(":memory:", ttl=30)) == "SqliteStorage(':memory:', ttl=30.0, max_record_size=1048576)"
     path = tmp_path / "bot.db"
-    assert repr(SqliteStorage(path)) == f"SqliteStorage({str(path)!r}, ttl=None)"
+    assert repr(SqliteStorage(path, ttl=None, max_record_size=2048)) == (
+        f"SqliteStorage({str(path)!r}, ttl=None, max_record_size=2048)"
+    )
+    assert repr(SqliteStorage(path)) == f"SqliteStorage({str(path)!r}, ttl=2592000.0, max_record_size=1048576)"
 
 
 def test_path_types(tmp_path: Path) -> None:
-    with SqliteStorage(str(tmp_path / "a.db")) as by_str, SqliteStorage(tmp_path / "b.db") as by_path:
+    with (
+        SqliteStorage(str(tmp_path / "a.db"), ttl=None) as by_str,
+        SqliteStorage(tmp_path / "b.db", ttl=None) as by_path,
+    ):
         by_str.set("1:1", b"x")
         by_path.set("1:1", b"y")
     assert rows(tmp_path / "a.db") == [("1:1", b"x", None)]
@@ -290,7 +299,7 @@ def test_the_applications_own_tables_are_left_alone(tmp_path: Path) -> None:
         connection.execute("CREATE TABLE orders (id INTEGER PRIMARY KEY, item TEXT)")
         connection.execute("INSERT INTO orders (item) VALUES ('tea')")
     connection.close()
-    with SqliteStorage(path) as storage:
+    with SqliteStorage(path, ttl=None) as storage:
         storage.set("1:1", b"x")
     with sqlite3.connect(path) as connection:
         assert connection.execute("SELECT item FROM orders").fetchall() == [("tea",)]
@@ -375,7 +384,7 @@ def test_a_write_and_its_sweep_are_one_transaction(tmp_path: Path) -> None:
 
 def test_a_failed_commit_leaves_no_transaction_open(tmp_path: Path) -> None:
     path = tmp_path / "bot.db"
-    with SqliteStorage(path) as storage:
+    with SqliteStorage(path, ttl=None) as storage:
         storage.set("1:1", b"before")
         storage._connect().execute("PRAGMA busy_timeout = 50")
         reader = sqlite3.connect(path, isolation_level=None)

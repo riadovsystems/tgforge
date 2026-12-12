@@ -3,9 +3,35 @@
 from __future__ import annotations
 
 import math
-from typing import Protocol
+from enum import Enum
+from typing import Final, Literal, Protocol, TypeAlias
 
-__all__ = ["AsyncStorage", "Storage"]
+__all__ = ["DEFAULT_MAX_RECORD_SIZE", "DEFAULT_STATE_TTL", "AsyncStorage", "StateTooLarge", "Storage"]
+
+DEFAULT_STATE_TTL: Final = 30 * 24 * 3600
+"""Seconds after its last write a key expires in a built-in storage given no ``ttl=``: 30 days (DEC-179)."""
+
+DEFAULT_MAX_RECORD_SIZE: Final = 1024 * 1024
+"""The largest encoded state record, in bytes, a built-in storage given no ``max_record_size=`` takes: 1 MiB
+(DEC-179)."""
+
+
+class StateTooLarge(ValueError):
+    """A state record is larger than the storage's ``max_record_size=`` (DEC-179); raised before anything is written,
+    so the stored record stays as it was."""
+
+
+class _Unset(Enum):
+    UNSET = "UNSET"
+
+    def __repr__(self) -> str:
+        return "<unset>"
+
+
+UNSET: Final = _Unset.UNSET
+"""An option of a built-in storage that was not given: its default is in force (DEC-179)."""
+
+Unset: TypeAlias = Literal[_Unset.UNSET]
 
 
 class Storage(Protocol):
@@ -14,7 +40,9 @@ class Storage(Protocol):
     tgforge owns what is inside a record and builds the key (a bare string, no prefix); a storage only keeps the bytes
     it was given and returns them unchanged. ``get`` returns ``None`` for a missing (or expired) key, ``delete`` of a
     missing key does nothing. Expiry, when a storage supports it, is a constructor option (``ttl=``), never a ``set()``
-    argument.
+    argument. The size of a record is checked by tgforge before ``set()`` is called: with a ``max_record_size``
+    attribute (bytes, or ``None`` for no limit) a storage sets its own limit, without one it gets
+    :data:`DEFAULT_MAX_RECORD_SIZE` (DEC-179).
 
     ``AsyncBot`` runs a sync storage's calls in a worker thread (``asyncio.to_thread``) unless the class declares itself
     non-blocking with a class attribute ``nonblocking = True`` (as :class:`~tgforge.state.MemoryStorage` does): then it
@@ -60,6 +88,38 @@ def check_ttl(ttl: object) -> float | None:
     if not (ttl > 0 and math.isfinite(ttl)):
         raise ValueError(f"ttl must be a positive, finite number of seconds (or None for no expiry), not {ttl!r}")
     return float(ttl)
+
+
+def resolve_ttl(ttl: object) -> float | None:
+    """A built-in storage's ``ttl=`` in force: :data:`DEFAULT_STATE_TTL` when not given, else the checked value."""
+    return float(DEFAULT_STATE_TTL) if ttl is UNSET else check_ttl(ttl)
+
+
+def check_max_record_size(size: object) -> int | None:
+    """Validate a ``max_record_size=`` option: ``None`` (no limit) or a positive number of bytes."""
+    if size is None:
+        return None
+    if isinstance(size, bool) or not isinstance(size, int):
+        raise TypeError(f"max_record_size must be a number of bytes (an int) or None, not {type(size).__name__}")
+    if size <= 0:
+        raise ValueError(f"max_record_size must be a positive number of bytes (or None for no limit), not {size!r}")
+    return size
+
+
+def resolve_max_record_size(size: object) -> int | None:
+    """A built-in storage's ``max_record_size=`` in force: :data:`DEFAULT_MAX_RECORD_SIZE` when not given."""
+    return DEFAULT_MAX_RECORD_SIZE if size is UNSET else check_max_record_size(size)
+
+
+def unset_options(**options: object) -> frozenset[str]:
+    """The names of the options of a built-in storage that were not given (their defaults in force)."""
+    return frozenset(name for name, value in options.items() if value is UNSET)
+
+
+def record_size_limit(storage: object) -> int | None:
+    """The record size limit of a bot's ``storage=``: its ``max_record_size``, or :data:`DEFAULT_MAX_RECORD_SIZE` for
+    a storage without one (a storage of your own, DEC-179)."""
+    return check_max_record_size(getattr(storage, "max_record_size", DEFAULT_MAX_RECORD_SIZE))
 
 
 def check_key(key: object) -> None:

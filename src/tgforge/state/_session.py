@@ -81,11 +81,12 @@ class KeyLocks(Protocol):
 class Session:
     """The state record of one update's author (DEC-068), loaded at most once; ``key`` is ``None`` without one."""
 
-    __slots__ = ("_before", "_done", "_locked", "_locks", "_record", "key", "kind")
+    __slots__ = ("_before", "_done", "_locked", "_locks", "_max_size", "_record", "key", "kind")
 
-    def __init__(self, locks: KeyLocks, kind: str | None, key: str | None) -> None:
+    def __init__(self, locks: KeyLocks, kind: str | None, key: str | None, max_size: int | None) -> None:
         self.kind = kind
         self.key = key
+        self._max_size = max_size  # the storage's record size limit (DEC-179)
         self._record: Record | None = None
         self._before = b""  # the record as loaded, encoded: a save compares with it
         self._locks = locks
@@ -109,7 +110,7 @@ class Session:
 
     def _loaded(self, raw: bytes | None) -> Record:
         record = self._record = Record() if raw is None else load_record(raw)
-        self._before = dump_record(record)
+        self._before = dump_record(record, max_size=None)  # as stored: whatever its size
         return record
 
     def _require_key(self, name: str) -> str:
@@ -141,12 +142,13 @@ class Session:
     def _write(self) -> tuple[str, bytes | None] | None:
         """``(key, record)`` to store, ``(key, None)`` to delete, ``None`` when nothing changed.
 
-        ``TypeError`` for data JSON cannot carry (DEC-074): the stored record stays as it was.
+        ``TypeError`` for data JSON cannot carry (DEC-074), ``StateTooLarge`` for a record over the storage's size
+        limit (DEC-179): the stored record stays as it was.
         """
         record, key = self._record, self.key
         if record is None or key is None:  # never read: nothing to save
             return None
-        after = dump_record(record)
+        after = dump_record(record, max_size=self._max_size, key=key)
         if after == self._before:
             return None
         self._before = after

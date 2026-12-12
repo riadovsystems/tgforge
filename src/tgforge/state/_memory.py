@@ -7,7 +7,15 @@ import time
 from collections.abc import Callable
 from typing import ClassVar
 
-from tgforge.state._storage import check_key, check_ttl, check_value
+from tgforge.state._storage import (
+    UNSET,
+    Unset,
+    check_key,
+    check_value,
+    resolve_max_record_size,
+    resolve_ttl,
+    unset_options,
+)
 
 __all__ = ["MemoryStorage"]
 
@@ -18,16 +26,29 @@ class MemoryStorage:
     """A sync, non-blocking :class:`~tgforge.state.Storage` keeping records in memory; the default of both bots.
 
     Safe across threads (one ``threading.Lock``, held only for a dict operation) and called directly by ``AsyncBot``
-    (``nonblocking = True``). ``ttl=`` (seconds) makes a key expire that long after its last write; the default
-    ``None`` keeps keys until they are deleted. Expiry is checked on read, and expired keys nobody reads are swept
-    from time to time on write, so abandoned dialogs do not pile up. ``clock=`` is the time source the expiry is
-    measured with (``time.monotonic`` by default; tests pass a fake one).
+    (``nonblocking = True``). ``ttl=`` (seconds) makes a key expire that long after its last write: 30 days
+    (``DEFAULT_STATE_TTL``) when not given, ``ttl=None`` keeps keys until they are deleted (state that must live
+    forever). Expiry is checked on read, and expired keys nobody reads are swept from time to time on write, so
+    abandoned dialogs do not pile up. ``clock=`` is the time source the expiry is measured with (``time.monotonic`` by
+    default; tests pass a fake one).
+
+    ``max_record_size=`` (bytes) is the largest encoded state record tgforge writes into it: 1 MiB
+    (``DEFAULT_MAX_RECORD_SIZE``) when not given, ``None`` for no limit; a larger record raises ``StateTooLarge``
+    before anything is written.
     """
 
     nonblocking: ClassVar[bool] = True
 
-    def __init__(self, *, ttl: float | None = None, clock: Callable[[], float] = time.monotonic) -> None:
-        self._ttl = check_ttl(ttl)
+    def __init__(
+        self,
+        *,
+        ttl: float | None | Unset = UNSET,
+        max_record_size: int | None | Unset = UNSET,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self._ttl = resolve_ttl(ttl)
+        self._max_record_size = resolve_max_record_size(max_record_size)
+        self._unset = unset_options(ttl=ttl, max_record_size=max_record_size)  # left to the default
         self._clock = clock
         self._lock = threading.Lock()
         self._records: dict[str, tuple[bytes, float | None]] = {}  # key -> (value, expiry time or None)
@@ -38,6 +59,11 @@ class MemoryStorage:
     def ttl(self) -> float | None:
         """Seconds after the last write a key expires, or ``None`` (no expiry)."""
         return self._ttl
+
+    @property
+    def max_record_size(self) -> int | None:
+        """The largest encoded state record in bytes tgforge writes into this storage, or ``None`` (no limit)."""
+        return self._max_record_size
 
     def get(self, key: str, /) -> bytes | None:
         """Return the record under ``key``, or ``None`` when it is missing or expired."""
@@ -78,4 +104,4 @@ class MemoryStorage:
             self._records.pop(key, None)
 
     def __repr__(self) -> str:
-        return f"MemoryStorage(ttl={self._ttl!r})"
+        return f"MemoryStorage(ttl={self._ttl!r}, max_record_size={self._max_record_size!r})"

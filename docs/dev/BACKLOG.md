@@ -1498,7 +1498,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `state/_session.py` the sans-IO base; hand-written state code (`_handle`, `_lock`, `_session`) 541 → 447 lines with
     `_async/state.py`. New `tests/test_unasync.py`; the codegen end-to-end tests copy `pyproject.toml` and edit a
     `_sync/` file.
-  - [ ] State limits, 1 — expiry on by default and a record size limit, in the storages (tgforge, the maintainer's
+  - [x] State limits, 1 — expiry on by default and a record size limit, in the storages (tgforge, the maintainer's
     decisions of 2026-12-11, moved here from the stack's plan 0017 "NEW-17"; on the state code as Sync/async, 3 left
     it: a change to a handle or a session is made in its `_async/` source and regenerated). A new DEC entry (the next
     free number) amending DEC-071 and DEC-080 (an "Amended by" pointer line under each, the old text untouched): every
