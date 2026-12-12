@@ -23,7 +23,7 @@ from test_ctx_state import (
     sample,
 )
 
-import tgforge.dispatcher
+import tgforge._core.context
 from tgforge._generated.handlers import KIND_FILTERS, USER_PATHS, AsyncHandlers, Handlers, RouterHandlers
 from tgforge.bot import AsyncBot, Bot
 from tgforge.context import Context
@@ -274,8 +274,8 @@ def test_a_filter_read_without_ctx_builds_no_context_and_writes_nothing(
     bot: Bot | AsyncBot, storage: CountingStorage, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     built: list[Any] = []
-    real = tgforge.dispatcher._build_context
-    monkeypatch.setattr(tgforge.dispatcher, "_build_context", lambda *args: built.append(args) or real(*args))
+    real = tgforge._core.context.build_context
+    monkeypatch.setattr(tgforge._core.context, "build_context", lambda *args: built.append(args) or real(*args))
     seen: list[str] = []
     bot.on_message(state="*")(of_kind(bot, lambda message: seen.append("set")))
     bot.on_message()(of_kind(bot, lambda message: seen.append("unset")))

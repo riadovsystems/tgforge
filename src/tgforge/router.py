@@ -28,9 +28,9 @@ from collections.abc import Callable
 from typing import Any, Final, NamedTuple, NoReturn
 
 from tgforge._checks import is_instance
+from tgforge._core.registry import check_arity
 from tgforge._generated.handlers import RouterHandlers
 from tgforge._generated.updates import UPDATE_KIND_TYPES, UpdateKind
-from tgforge.dispatcher import check_arity
 from tgforge.filters import Owner, build_checks
 
 __all__ = ["Router"]

@@ -6,6 +6,10 @@ at once and returns the decorator that checks the handler and appends it to the 
 registration order. An update without a kind this version knows, or without a matching handler, is skipped with a
 ``DEBUG`` record on the ``tgforge.dispatcher`` logger.
 
+The logic below that does no I/O (the registry and its checks, context building, album grouping, the update-id window,
+the polling offset and backoff, the logging) is in :mod:`tgforge._core`, shared by both flavours (DEC-162); this module
+keeps what waits or runs handlers.
+
 Filters are built by ``tgforge.filters`` (DEC-053): a handler keeps its checks in check order and runs only if all of
 them pass. Kinds of callables (DEC-052): ``Bot`` takes plain ``def`` handlers and ``func=`` filters; ``AsyncBot`` takes
 ``async def`` handlers and ``func=`` filters of either kind (an awaitable result is awaited). The wrong kind raises
@@ -105,7 +109,7 @@ No matching handler: nothing is sent. A failed auto-answer is a ``WARNING`` on t
 
 With ``collect_albums=True`` (DEC-089, DEC-109) an update whose payload is a ``message``, ``channel_post``,
 ``business_message`` or ``guest_message`` with a ``media_group_id`` (an album part) is not dispatched when it arrives:
-``_collect`` holds it per ``(kind, chat id, media_group_id)`` in the bot's ``_Albums``. An album is flushed 1 s after
+``_collect`` holds it per ``(kind, chat id, media_group_id)`` in the bot's ``Albums``. An album is flushed 1 s after
 its last part arrived (by a timer: a daemon thread on ``Bot``, a task on ``AsyncBot``, running while albums are held),
 at once when its tenth part arrives, and at the graceful shutdown of ``run_polling`` / ``run_webhook``; its parts are
 sorted by ``message_id`` and dispatched once as the first part's update, ``context.album`` holding all of them, a
@@ -113,7 +117,7 @@ handler matching only when every part passes its filters. The timer only hands t
 running ``run_polling`` / ``run_webhook``, otherwise (``process_update`` in a framework's view) to a thread or task of
 its own. An album completed by the part in hand (the tenth part, or a part arriving after its album's second was up) is
 dispatched right there, by the worker or the ``process_update`` call that received that part. The clock is
-``_album_clock``, looked up at call time so tests can replace it.
+``tgforge._core.albums.album_clock``, looked up at call time so tests can replace it.
 
 ``run_in_background(function, *args, **kwargs)`` (a plain method on both bots, DEC-094, DEC-112) runs work outside the
 update: on ``Bot`` a plain ``def`` in a daemon thread of its own (not the update workers), returning a
@@ -126,29 +130,29 @@ pending.
 from __future__ import annotations
 
 import asyncio
-import collections
 import concurrent.futures
 import contextlib
 import contextvars
 import functools
 import inspect
-import logging
-import math
 import queue
 import threading
-import time
-from collections.abc import Awaitable, Callable, Coroutine, Iterator, Sequence
+from collections.abc import Awaitable, Callable, Coroutine, Sequence
 from concurrent.futures import Future
-from typing import TYPE_CHECKING, Any, ClassVar, Final, NamedTuple, ParamSpec, TypeVar, cast
+from typing import TYPE_CHECKING, Any, ClassVar, Final, ParamSpec, TypeVar, cast
 
-import msgspec
-
-from tgforge._checks import is_instance, is_int, is_number
-from tgforge._generated.errors import ServerError, TooManyRequests
-from tgforge._generated.handlers import CHAT_PATHS, SENDER_CHAT_PATHS, USER_PATHS
-from tgforge._generated.types import BotFullInfo, ChatMember, Message, Update
-from tgforge._generated.updates import UPDATE_KIND_TYPES, UpdateKind, update_kind_payload
-from tgforge._health_server import HEALTH_HOST, AsyncHealthServer, HealthServer, check_health_options
+from tgforge._core import albums as albums_core
+from tgforge._core import context as context_core
+from tgforge._core.albums import AlbumParts, album_update, log_dropped
+from tgforge._core.checks import sync_passes, sync_result
+from tgforge._core.context import payload_state_key_parts
+from tgforge._core.dispatcher import DispatcherCore
+from tgforge._core.log import log_unmatched, logger, which
+from tgforge._core.receiving import POLLING_TIMEOUT, WEBHOOK_HOST, WEBHOOK_PORT, WORKERS, Offset
+from tgforge._core.registry import admin_answers, is_admin, usernames_of
+from tgforge._generated.types import BotFullInfo, Message, Update
+from tgforge._generated.updates import update_kind_payload
+from tgforge._health_server import HEALTH_HOST, AsyncHealthServer, HealthServer
 from tgforge._webhook_server import (
     HEAD_TIMEOUT,
     MAX_LINE,
@@ -159,26 +163,17 @@ from tgforge._webhook_server import (
     webhook_options,
 )
 from tgforge.context import Context
-from tgforge.filters import Check, Owner, Throttle, build_checks, is_async, qualified_name
-from tgforge.health import HealthStatus, PollHealth
+from tgforge.filters import Check, qualified_name
 from tgforge.state._lock import AsyncKeyLocks, SyncKeyLocks
 from tgforge.state._record import state_key
 from tgforge.state._session import AsyncSession, SyncSession
-from tgforge.transport import BadResponse, NetworkError, redact_exception, redact_token
 
 if TYPE_CHECKING:
     import ssl
-    from collections.abc import Iterable
 
     from tgforge._generated.methods import AsyncMethods, Methods
-    from tgforge.router import Router
 
 __all__ = ["UndecodableUpdate"]
-
-_logger: Final = logging.getLogger(__name__)
-
-_TRACEBACK_FORMATTER: Final = logging.Formatter()
-"""Formats tracebacks for ``exc_text`` exactly as a default ``logging.Formatter`` would (DEC-060)."""
 
 
 class UndecodableUpdate(Exception):  # noqa: N818 (the name says what the update is, DEC-044)
@@ -205,78 +200,15 @@ class UndecodableUpdate(Exception):  # noqa: N818 (the name says what the update
         self.raw = raw
         self.update = update
         self.reason = reason
-        super().__init__(f"{_which(update)} could not be decoded: {reason}. {self.hint}")
+        super().__init__(f"{which(update)} could not be decoded: {reason}. {self.hint}")
 
     def __reduce__(self) -> tuple[type[UndecodableUpdate], tuple[Any, Update | None, str]]:
         return type(self), (self.raw, self.update, self.reason)
 
 
-_POLLING_TIMEOUT: Final = 10
-"""The default long-poll ``timeout`` of ``run_polling``, in seconds (DEC-062)."""
-
-_POLLING_BACKOFF: Final = 1.0
-"""Seconds before polling again after the first failure in a row; doubled after each next one (DEC-062)."""
-
-_MAX_POLLING_DELAY: Final = 30.0
-"""The longest backoff pause of ``run_polling``; ``retry_after`` of ``TooManyRequests`` is honoured as it is."""
-
-_RETRIED_POLLING_ERRORS: Final = (NetworkError, BadResponse, ServerError, TooManyRequests)
-"""Failures of ``getUpdates`` that ``run_polling`` outlives (DEC-046); ``NetworkError`` includes ``TimedOut``."""
-
-_HEALTH_WINDOW_FACTOR: Final = 2
-"""The default window of ``bot.health()`` is this many times the long-poll ``timeout`` plus the longest backoff pause
-(DEC-152): 80 s with the default ``timeout=10``."""
-
-
-def _check_window(window: object, name: str) -> None:
-    """A health window is a finite number of seconds > 0 (DEC-152)."""
-    if not is_number(window) or not math.isfinite(cast("float", window)) or cast("float", window) <= 0:
-        raise ValueError(f"{name} must be a number of seconds > 0, not {window!r}")
-
-
-_WORKERS: Final = 2
-"""The default number of updates ``run_polling`` handles at a time (DEC-047)."""
-
-_WEBHOOK_HOST: Final = "127.0.0.1"
-"""Where ``run_webhook`` listens by default: the local reverse proxy only (DEC-065)."""
-
-_WEBHOOK_PORT: Final = 8080
-"""The default port of ``run_webhook``."""
-
 _TICK: Final = 0.5
 """Seconds between checks for Ctrl+C while ``Bot.run_polling`` waits for its workers or pauses after a failure (a bare
 lock wait may not see it on Windows); a wait ends as soon as what it waits for happens, not at the next tick."""
-
-
-_ALBUM_DELAY: Final = 1.0
-"""Seconds an album waits after its last part arrived before it is dispatched (DEC-089)."""
-
-_ALBUM_SIZE: Final = 10
-"""The most parts an album has (Telegram's limit): the tenth part flushes it at once (DEC-089)."""
-
-_SEEN_UPDATES: Final = 10_000
-"""How many update ids of the last updates ``process_update`` took are remembered, so an update Telegram sends
-again (a 200 lost on the way) is not dispatched twice (DEC-168); about 1 MB at most."""
-
-_ALBUM_KINDS: Final = frozenset(
-    kind for kind, payload in UPDATE_KIND_TYPES.items() if payload is Message and not kind.startswith("edited_")
-)
-"""The update kinds whose album parts are collected: the ``Message`` kinds that are not edits (DEC-089)."""
-
-_AlbumParts = list[tuple[Update, Message]]
-"""The parts of a flushed album, sorted by ``message_id``: each part's update and message."""
-
-
-_admin_answers: Final[contextvars.ContextVar[dict[tuple[int, int], bool] | None]] = contextvars.ContextVar(
-    "_admin_answers", default=None
-)
-"""The ``admin_only=`` answers of the dispatch whose filters are being checked, by ``(chat_id, user_id)``: the parts of
-an album share chat and sender, so they ask ``getChatMember`` once (DEC-109). ``None`` outside the filter checks."""
-
-
-def _album_clock() -> float:
-    """The clock of album collection, in seconds (DEC-089); looked up at call time so that tests can replace it."""
-    return time.monotonic()
 
 
 # The pauses of run_polling are looked up at call time: tests replace them so that nothing really waits.
@@ -298,30 +230,6 @@ async def _async_polling_wait(stop: asyncio.Event, delay: float) -> None:
         await asyncio.wait_for(stop.wait(), delay)
 
 
-_POSITIONAL: Final = (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD)
-
-_ADMIN_STATUSES: Final = frozenset({"creator", "administrator"})
-"""``ChatMember.status`` values that pass ``admin_only=`` (DEC-057)."""
-
-
-_Middleware = TypeVar(
-    "_Middleware",
-    bound=Callable[[Update, Callable[[], Any]], object] | Callable[[Update, Callable[[], Any], Context[Any]], object],
-)
-"""A middleware: ``(update, call_next)`` or ``(update, call_next, context)`` (DEC-067); ``call_next()`` returns ``None``
-on ``Bot``, an awaitable on ``AsyncBot``."""
-
-_ErrorHandler = TypeVar(
-    "_ErrorHandler",
-    bound=Callable[[Exception, "Update | None"], object]
-    | Callable[[Exception, "Update | None", "Context[Any] | None"], object],
-)
-"""An error handler: ``(error, update)`` or ``(error, update, context)`` (DEC-067); ``update`` and ``context`` are
-``None`` only for an :class:`UndecodableUpdate` without id and for an error of ``run_in_background`` work (DEC-094)."""
-
-_ThrottledHandler = TypeVar("_ThrottledHandler", bound=Callable[[Any], object] | Callable[[Any, Context[Any]], object])
-"""The ``on_throttled`` handler: ``(payload)`` or ``(payload, context)``, like a handler (DEC-067, DEC-093)."""
-
 _P = ParamSpec("_P")
 _T = TypeVar("_T")
 
@@ -330,140 +238,7 @@ _background: Final = threading.local()
 so that waiting for background work from inside it does not wait for itself (DEC-112)."""
 
 
-def _is_admin(member: ChatMember) -> bool:
-    return member.status in _ADMIN_STATUSES
-
-
-class _Handler(NamedTuple):
-    """One registered handler with the checks of its filters, in check order (DEC-053), whether it takes ``context``
-    (DEC-067) and the windows of its ``throttle=`` (DEC-093), asked after the checks."""
-
-    callback: Callable[..., Any]
-    checks: tuple[Check, ...]
-    takes_ctx: bool
-    throttle: Throttle | None = None
-
-
-def _handler(callback: Callable[..., Any], checks: tuple[Check, ...], takes_ctx: bool) -> _Handler:
-    """A :class:`_Handler` with the ``throttle=`` check taken out of ``checks`` (DEC-093)."""
-    throttle = next((check.throttle for check in checks if check.throttle is not None), None)
-    tests = tuple(check for check in checks if check.throttle is None)
-    return _Handler(callback, tests, takes_ctx, throttle)
-
-
-class _Wrapper(NamedTuple):
-    """A registered middleware and whether it takes ``context`` (DEC-067)."""
-
-    callback: Callable[..., Any]
-    takes_ctx: bool
-
-
-def check_arity(handler: Callable[..., Any], payload: str) -> bool:
-    """A handler takes the payload and, optionally, ``context`` (DEC-052, DEC-067); whether it takes ``context``."""
-    return _takes_ctx(
-        handler,
-        1,
-        f"handler {qualified_name(handler)} must take one positional argument, the {payload}, or two, the {payload} "
-        "and ctx",
-    )
-
-
-def _takes_ctx(function: Callable[..., Any], count: int, message: str) -> bool:
-    """``function`` takes ``count`` positional arguments, or ``count + 1`` with ``context`` last (DEC-067), and no
-    required keywords; ``TypeError`` otherwise. ``True`` when it takes ``context``.
-
-    ``context`` is passed by position, so the extra parameter has no default (one with a default would make "is
-    ``context`` passed?" a question the reader cannot answer); ``*args`` is refused as before. A callable without a
-    readable signature (some builtins) is accepted and gets no ``context``.
-    """
-    try:
-        signature = inspect.signature(function)
-    except (TypeError, ValueError):  # no signature to read (some builtins): accepted as it is
-        return False
-    parameters = list(signature.parameters.values())
-    positional = [p for p in parameters if p.kind in _POSITIONAL]
-    variadic = any(p.kind is inspect.Parameter.VAR_POSITIONAL for p in parameters)
-    required_keywords = [
-        p.name for p in parameters if p.kind is inspect.Parameter.KEYWORD_ONLY and p.default is inspect.Parameter.empty
-    ]
-    if variadic or required_keywords or len(positional) not in (count, count + 1):
-        raise TypeError(f"{message}; its signature is {signature}")
-    if len(positional) == count:
-        return False
-    if positional[-1].default is not inspect.Parameter.empty:
-        raise TypeError(
-            f"{message}; ctx is passed only when declared, so it takes no default; its signature is {signature}"
-        )
-    return True
-
-
-def _first(payload: object, paths: tuple[tuple[str, ...], ...]) -> Any:
-    """The first value that is not ``None`` at one of ``paths`` (attribute names) from ``payload``, or ``None``."""
-    for path in paths:
-        value: Any = payload
-        for name in path:
-            value = getattr(value, name, None)
-            if value is None:
-                break
-        if value is not None:
-            return value
-    return None
-
-
-def _build_context(bot: Any, update: Update, album: list[Message] | None = None) -> Context[Any]:
-    """The :class:`~tgforge.context.Context` of ``update``: its author and chat from the generated tables (DEC-067);
-    ``album`` the parts of a collected album, otherwise ``[message]`` for a message payload (DEC-089)."""
-    found = update_kind_payload(update)
-    if found is None:  # a kind this version does not know: nothing to read the author from
-        return Context(bot, update, None, None, None)
-    kind, payload = found
-    if album is None and isinstance(payload, Message):
-        album = [payload]
-    return Context(
-        bot, update, _first(payload, USER_PATHS.get(kind, ())), _first(payload, CHAT_PATHS.get(kind, ())), album
-    )
-
-
-def state_key_parts(update: Update) -> tuple[int, int] | None:
-    """``(chat_id, user_id)`` of the state key of ``update`` (DEC-068, DEC-073), or ``None`` when it has no state.
-
-    The author is the one of ``context.user`` (``USER_PATHS``); none, or a message sent on behalf of a chat
-    (``SENDER_CHAT_PATHS`` set: an anonymous group admin, a channel, an automatic forward, whose ``from`` is
-    Telegram's placeholder user), means no state. The chat is the one of ``context.chat`` (``CHAT_PATHS``), or the
-    user's private chat (``chat_id = user_id``) when the update has none (an inline query, a callback from an inline
-    message).
-    """
-    found = update_kind_payload(update)
-    if found is None:
-        return None
-    return payload_state_key_parts(*found)
-
-
-def payload_kind(payload: object) -> UpdateKind | None:
-    """The first update kind (docs order) whose payload type ``payload`` is, or ``None`` for any other object.
-
-    Kinds sharing a payload type (``message`` / ``edited_message`` / ``channel_post`` …) share their author, chat and
-    sender-chat paths too, since the generator reads them off the type, so the first kind stands for all of them.
-    """
-    for kind, payload_type in UPDATE_KIND_TYPES.items():
-        if isinstance(payload, payload_type):
-            return kind
-    return None
-
-
-def payload_state_key_parts(kind: UpdateKind, payload: object) -> tuple[int, int] | None:
-    """``(chat_id, user_id)`` of the state key of a ``kind`` update's ``payload``, or ``None`` (see
-    :func:`state_key_parts`, which reads the kind and the payload off an update)."""
-    if _first(payload, SENDER_CHAT_PATHS.get(kind, ())) is not None:
-        return None
-    user = _first(payload, USER_PATHS.get(kind, ()))
-    if user is None:
-        return None
-    chat = _first(payload, CHAT_PATHS.get(kind, ()))
-    return (user.id if chat is None else chat.id), user.id
-
-
-class _ContextSlot:
+class ContextSlot:
     """The ``Context`` of one update, built the first time a middleware, handler or error handler declares it and
     shared by all of them (DEC-067), with the session of its ``context.state`` / ``context.data`` (DEC-076).
 
@@ -525,7 +300,7 @@ class _ContextSlot:
 
     def get(self) -> Context[Any]:
         if self._context is None:
-            context = _build_context(self._bot, self._update, self.album)
+            context = context_core.build_context(self._bot, self._update, self.album)
             context._session = self.get_session()  # pyright: ignore[reportPrivateUsage]  # bot-only (DEC-076)
             self._context = context
         return self._context
@@ -543,7 +318,7 @@ class _ContextSlot:
             self.session.release()
 
 
-async def _async_error_context(slot: _ContextSlot | None) -> Context[Any] | None:
+async def _async_error_context(slot: ContextSlot | None) -> Context[Any] | None:
     """The ``context`` of an error handler on ``AsyncBot`` (``None`` without an update), its key's lock held and its
     session read when it can be.
 
@@ -557,680 +332,6 @@ async def _async_error_context(slot: _ContextSlot | None) -> Context[Any] | None
     with contextlib.suppress(Exception):
         await slot.session.load()
     return context
-
-
-class _PendingAlbum:
-    """The parts of one album received so far, by ``message_id``, and when it is due (DEC-089)."""
-
-    __slots__ = ("deadline", "parts")
-
-    def __init__(self) -> None:
-        self.parts: dict[int, tuple[Update, Message]] = {}
-        self.deadline = 0.0
-
-    def sorted(self) -> _AlbumParts:
-        return [self.parts[message_id] for message_id in sorted(self.parts)]
-
-
-class _Albums:
-    """The album parts a bot holds (DEC-089, DEC-109), shared by the paths that receive updates and the timer.
-
-    :attr:`condition` guards every attribute; :meth:`add`, :meth:`due` and :meth:`next_deadline` are called with it
-    held, and ``Bot``'s timer thread waits on it. ``held`` stops the timer from handing albums over during a graceful
-    shutdown, ``delivering`` counts the timer's hand-overs in progress (``Bot``), and ``timer_running`` tells whether
-    ``Bot``'s timer thread runs. Memory stays bounded by the albums of the last second or so: every album is flushed
-    1 s after its last part, or at its tenth.
-    """
-
-    __slots__ = ("condition", "delivering", "held", "pending", "timer_running")
-
-    def __init__(self) -> None:
-        self.condition = threading.Condition()
-        self.pending: dict[tuple[str, int, str], _PendingAlbum] = {}
-        self.held = False
-        self.delivering = 0
-        self.timer_running = False
-
-    def add(self, key: tuple[str, int, str], update: Update, message: Message, now: float) -> list[_AlbumParts]:
-        """Hold a part; the albums to dispatch at once: the part's album when the part makes ten, and before it the
-        album of the same key whose second was already up (the timer has not flushed it yet: the part starts a new
-        album). A part already held (the same ``message_id``: a webhook request sent again) is kept once."""
-        ready: list[_AlbumParts] = []
-        album = self.pending.get(key)
-        if album is not None and album.deadline <= now:
-            ready.append(self.pending.pop(key).sorted())
-            album = None
-        if album is None:
-            album = self.pending[key] = _PendingAlbum()
-        album.parts.setdefault(message.message_id, (update, message))
-        album.deadline = now + _ALBUM_DELAY
-        if len(album.parts) >= _ALBUM_SIZE:
-            ready.append(self.pending.pop(key).sorted())
-        return ready
-
-    def due(self, now: float) -> list[_AlbumParts]:
-        """Take the albums whose second after the last part is up, oldest first."""
-        keys = [key for key, album in self.pending.items() if album.deadline <= now]
-        return [self.pending.pop(key).sorted() for key in keys]
-
-    def next_deadline(self) -> float | None:
-        """When the next album is due, or ``None`` when none is held."""
-        return min((album.deadline for album in self.pending.values()), default=None)
-
-    def drain(self) -> list[_AlbumParts]:
-        """Take every album held, due or not (a graceful shutdown); takes :attr:`condition` itself."""
-        with self.condition:
-            albums = [album.sorted() for album in self.pending.values()]
-            self.pending.clear()
-        return albums
-
-
-class _SeenUpdates:
-    """The update ids of the last :data:`_SEEN_UPDATES` updates ``process_update`` took (DEC-168): a bounded
-    window, the oldest id forgotten first; thread-safe (``Bot.process_update`` may be called from many threads)."""
-
-    __slots__ = ("_ids", "_lock", "_order", "_size")
-
-    def __init__(self, size: int = _SEEN_UPDATES) -> None:
-        self._size = size
-        self._ids: set[int] = set()
-        self._order: collections.deque[int] = collections.deque()
-        self._lock = threading.Lock()
-
-    def __contains__(self, update_id: int) -> bool:
-        with self._lock:
-            return update_id in self._ids
-
-    def take(self, update_id: int) -> bool:
-        """Remember ``update_id``; ``False`` when it is in the window already (the update was taken before)."""
-        with self._lock:
-            if update_id in self._ids:
-                return False
-            self._ids.add(update_id)
-            self._order.append(update_id)
-            if len(self._order) > self._size:
-                self._ids.discard(self._order.popleft())
-            return True
-
-
-def _log_dropped(albums: list[_AlbumParts]) -> None:
-    """A shutdown interrupted a second time drops the albums not handed to a worker yet: a ``WARNING`` naming them."""
-    if albums:
-        _logger.warning(
-            "shutdown interrupted: %d album(s) held were not dispatched (%s)",
-            len(albums),
-            ", ".join(_which(parts[0][0]) for parts in albums),
-        )
-
-
-def _album_update(parts: _AlbumParts) -> tuple[Update, list[Message]]:
-    """The update an album is dispatched as (its first part's) and the album's messages."""
-    return parts[0][0], [message for _, message in parts]
-
-
-class _Dispatcher:
-    """The registry of handlers by kind, shared by both bots; :meth:`_dispatch` is defined per flavour."""
-
-    _is_async: ClassVar[bool]
-
-    # Set by _BotCore, which comes first in the bots' MRO (DEC-024); declared for the type checker (DEC-124).
-    _bot_id: int
-    _token: str
-    _auto_answer_callbacks: bool
-    _collect_albums: bool
-
-    if TYPE_CHECKING:  # defined by _BotCore (DEC-024), or per flavour below
-
-        def _expect_answer(self, query_id: str) -> None: ...
-
-        def _take_answer(self, query_id: str) -> bool: ...
-
-        def _decode_update(
-            self, raw: bytes | msgspec.Raw, body: object, where: str, done: str
-        ) -> tuple[Update | None, UndecodableUpdate | None]: ...
-
-        def _undecodable_update(
-            self, error: Exception, update_id: int | None, payload: Any, where: str, done: str
-        ) -> tuple[Update | None, UndecodableUpdate]: ...
-
-        def _receive(self, update: Update) -> object: ...
-
-        def _ensure_album_timer(self) -> None: ...
-
-        def _report(
-            self, error: Exception, update: Update | None, slot: _ContextSlot | None = None, source: str | None = None
-        ) -> object: ...
-
-    def __init__(self) -> None:
-        self._handlers: dict[str, list[_Handler]] = {}
-        self._routers: set[Router] = set()  # every router included, nested ones too (DEC-058)
-        self._me: BotFullInfo | None = None  # the one get_me() of _bot_me, cached (DEC-054, DEC-110)
-        self._usernames: frozenset[str] | None = None  # filled by the first _bot_usernames (DEC-054)
-        self._middlewares: list[_Wrapper] = []  # registration order, the first outermost (DEC-043)
-        self._error_handler: Callable[..., Any] | None = None  # set once by on_error (DEC-044)
-        self._error_takes_ctx = False  # the error handler declared context (DEC-067)
-        self._throttled_handler: Callable[..., Any] | None = None  # set once by on_throttled (DEC-093)
-        self._throttled_takes_ctx = False
-        self._polling = False  # run_polling is running (DEC-046)
-        # the check "neither runs" and setting _polling / _webhook, as one step (DEC-170)
-        self._receiving_lock = threading.Lock()
-        self._poll_health = PollHealth()  # where polling stands, for health() (DEC-152)
-        self._health_address: tuple[str, int] | None = None  # where the health endpoint listens (tests read it)
-        self._webhook = False  # run_webhook is running (DEC-065)
-        self._webhook_address: tuple[str, int] | None = None  # where run_webhook listens, once bound (tests read it)
-        self._albums = _Albums()  # album parts held until their flush (DEC-089)
-        self._seen_updates = _SeenUpdates()  # the update ids process_update took, for updates sent again (DEC-168)
-        # where the timer hands a flushed album: the workers' submit while run_polling / run_webhook runs, else None
-        self._album_sink: Callable[[Callable[[], Any]], Any] | None = None
-
-    def _bot_usernames(self) -> frozenset[str] | Awaitable[frozenset[str]]:
-        """The bot's lowercased usernames from one cached ``get_me()`` (DEC-054); per flavour."""
-        raise NotImplementedError
-
-    def _is_chat_admin(self, chat_id: int, user_id: int) -> bool | Awaitable[bool]:
-        """The user is the creator or an administrator of the chat (DEC-057); per flavour."""
-        raise NotImplementedError
-
-    def _filter_owner(self) -> Owner:
-        """What the filters of this bot may ask of it (DEC-124)."""
-        return Owner(type(self).__name__, self._is_async, self._bot_usernames, self._is_chat_admin)
-
-    def _check_kind(self, handler: Callable[..., Any], where: str = "", role: str = "handler") -> None:
-        """``handler`` is of the kind this bot takes (DEC-041); ``where`` names its router in the error."""
-        if self._is_async and not is_async(handler):
-            raise TypeError(
-                f"{role} {qualified_name(handler)}{where} is a plain def, but AsyncBot takes async def {role}s; "
-                "make it an async def or use Bot"
-            )
-        if not self._is_async and is_async(handler):
-            raise TypeError(
-                f"{role} {qualified_name(handler)}{where} is an async def, but Bot takes plain def {role}s; "
-                "make it a plain def or use AsyncBot"
-            )
-
-    def middleware(self, middleware: _Middleware, /) -> _Middleware:
-        """Register a middleware that wraps the handling of every update (DEC-043); use as ``@bot.middleware``.
-
-        It is called with ``(update, call_next)`` for every update, those of a kind this version does not know and
-        those no handler matches included. ``call_next()`` runs the next middleware or, after the last one, the first
-        matching handler; it takes no arguments and returns ``None``, and calling it a second time for the same update
-        is a ``RuntimeError``. Not calling it skips the update. The first registered middleware is the outermost. A
-        middleware that declares a third positional parameter gets ``context``, the :class:`~tgforge.context.Context` of
-        the update, the same object the handler and the error handler get (DEC-067). On ``Bot`` it is a plain ``def``;
-        on ``AsyncBot`` an ``async def`` that does ``await call_next()``. The wrong kind, or a function that does not
-        take two or three positional arguments (the third without a default), is a ``TypeError`` here. Returns the
-        middleware unchanged.
-        """
-        if not callable(middleware):
-            raise TypeError(f"middleware decorates a function, not {type(middleware).__name__}")
-        self._check_kind(middleware, role="middleware")
-        name = qualified_name(middleware)
-        takes_ctx = _takes_ctx(
-            middleware,
-            2,
-            f"middleware {name} must take two positional arguments, update and call_next, or three, update, "
-            "call_next and ctx",
-        )
-        self._middlewares.append(_Wrapper(middleware, takes_ctx))
-        return middleware
-
-    def on_error(self, handler: _ErrorHandler, /) -> _ErrorHandler:
-        """Register the error handler (DEC-044); use as ``@bot.on_error``.
-
-        It is called with ``(error, update)`` for an ``Exception`` escaping a middleware, a filter (such as the
-        ``get_me()`` of ``commands=`` or the ``get_chat_member()`` of ``admin_only=``) or a handler, and with an
-        :class:`~tgforge.errors.UndecodableUpdate` for an update that could not be decoded (``update`` is then the
-        kind-less ``Update(update_id=…)``, or ``None`` when its ``update_id`` could not be read either), and with
-        ``update=None`` for an ``Exception`` raised by work of :meth:`run_in_background` (DEC-094). Dispatching
-        continues with the next update afterwards. Without an error handler, the error is logged with its traceback on
-        the ``tgforge.dispatcher`` logger. An exception the error handler raises is logged and contained.
-        ``KeyboardInterrupt`` and other ``BaseException`` that are not an ``Exception`` are never caught.
-
-        A third positional parameter gets ``context``, the :class:`~tgforge.context.Context` of the update (the one its
-        middleware and handler got), or ``None`` when there is no update (DEC-067), background work included.
-
-        On ``Bot`` it is a plain ``def``, on ``AsyncBot`` an ``async def``. The wrong kind, a function that does not
-        take two or three positional arguments (the third without a default), or a second error handler on the same
-        bot is an error here. Returns the handler unchanged.
-        """
-        if not callable(handler):
-            raise TypeError(f"on_error decorates a function, not {type(handler).__name__}")
-        self._check_kind(handler, role="error handler")
-        name = qualified_name(handler)
-        takes_ctx = _takes_ctx(
-            handler,
-            2,
-            f"error handler {name} must take two positional arguments, error and update, or three, error, update "
-            "and ctx",
-        )
-        if self._error_handler is not None:
-            raise ValueError(
-                f"error handler {qualified_name(self._error_handler)} is already registered; a bot has one error "
-                f"handler, so {name} would replace it (use isinstance inside one handler to tell errors apart)"
-            )
-        self._error_handler = handler
-        self._error_takes_ctx = takes_ctx
-        return handler
-
-    def on_throttled(self, handler: _ThrottledHandler, /) -> _ThrottledHandler:
-        """Register the handler of throttled updates (DEC-093); use as ``@bot.on_throttled``.
-
-        A handler with ``throttle=N`` runs at most once per ``N`` seconds for each user in each chat; an update that
-        passed its other filters inside that window is skipped, and no other handler is tried. The first such update of
-        each window is passed here, like to a handler: the payload (a ``Message``, a ``CallbackQuery``, ...) and, when a
-        second positional parameter is declared, ``context`` (DEC-067); later ones in that window are dropped silently,
-        so a "slow down" reply is sent once, not for every message. An exception it raises goes to the error handler.
-        Without it, throttled updates are dropped silently and ``run_polling`` / ``run_webhook`` log a warning at
-        start::
-
-            @bot.on_message(commands="report", throttle=30)
-            def report(message): ...
-
-            @bot.on_throttled
-            def slow_down(message):
-                bot.reply_to(message, "Not so fast, try again in a moment")
-
-        One per bot, for every handler and kind (a router has none). On ``Bot`` it is a plain ``def``, on ``AsyncBot``
-        an ``async def``. The wrong kind, a function that does not take one or two positional arguments (the second
-        without a default), or a second one on the same bot is an error here. Returns the handler unchanged.
-        """
-        if not callable(handler):
-            raise TypeError(f"on_throttled decorates a function, not {type(handler).__name__}")
-        self._check_kind(handler, role="throttled handler")
-        name = qualified_name(handler)
-        takes_ctx = _takes_ctx(
-            handler,
-            1,
-            f"throttled handler {name} must take one positional argument, the payload, or two, the payload and ctx",
-        )
-        if self._throttled_handler is not None:
-            raise ValueError(
-                f"throttled handler {qualified_name(self._throttled_handler)} is already registered; a bot has one, so "
-                f"{name} would replace it (use isinstance on the payload inside one handler to tell kinds apart)"
-            )
-        self._throttled_handler = handler
-        self._throttled_takes_ctx = takes_ctx
-        return handler
-
-    def _throttled(self, handler: _Handler, kind: UpdateKind, payload: Any, update: Update) -> bool | None:
-        """Whether the matched ``handler`` is throttled for ``update`` (DEC-093): ``None`` when it runs, ``True`` when
-        the update goes to ``on_throttled``, ``False`` when it is dropped silently."""
-        if handler.throttle is None:
-            return None
-        parts = payload_state_key_parts(kind, payload)
-        if parts is None:  # no author in a chat: nobody to throttle
-            return None
-        verdict = handler.throttle.hit(state_key(self._bot_id, *parts))
-        if verdict == "run":
-            return None
-        _logger.debug(
-            "update %d (%s) throttled by handler %s, skipped",
-            update.update_id,
-            kind,
-            qualified_name(handler.callback),
-        )
-        return verdict == "notify" and self._throttled_handler is not None
-
-    def _warn_unhandled_throttle(self) -> None:
-        """One ``WARNING`` at the start of ``run_polling`` / ``run_webhook`` when ``throttle=`` drops updates with no
-        ``on_throttled`` to tell (DEC-093)."""
-        if self._throttled_handler is not None:
-            return
-        names = [
-            qualified_name(handler.callback)
-            for handlers in self._handlers.values()
-            for handler in handlers
-            if handler.throttle is not None
-        ]
-        if names:
-            _logger.warning(
-                "throttle= is used by %s, but the bot has no @bot.on_throttled handler: throttled updates are "
-                "dropped silently",
-                ", ".join(names),
-            )
-
-    def _log_error(self, error: Exception, update: Update | None, source: str | None = None) -> None:
-        """The default report of an error (DEC-044): its traceback at ``ERROR``, token redacted (DEC-032).
-
-        An :class:`UndecodableUpdate` is not logged again: its decoding step already wrote the ``WARNING`` of DEC-029.
-        """
-        if isinstance(error, UndecodableUpdate):
-            return
-        where = _which(update) if source is None else source
-        self._log_redacted("%s raised %s; dispatching continues", where, type(error).__name__, error=error)
-
-    def _log_failed_error_handler(
-        self, failure: Exception, error: Exception, update: Update | None, source: str | None = None
-    ) -> None:
-        """An exception raised by the error handler itself: logged with its traceback and contained (DEC-044)."""
-        redact_exception(error, self._token)
-        self._log_redacted(
-            "error handler %s raised %s while handling %s of %s; dispatching continues",
-            qualified_name(self._error_handler),
-            type(failure).__name__,
-            type(error).__name__,
-            _which(update) if source is None else source,
-            error=failure,
-        )
-
-    def _log_redacted(self, message: str, *args: object, error: BaseException) -> None:
-        """Log ``message`` at ``ERROR`` with ``error``'s traceback, the token removed from both (DEC-032, DEC-060).
-
-        The exception (its chain and groups included) is redacted in place for handlers that format it themselves;
-        ``exc_text``, which ``logging.Formatter`` uses instead of formatting ``exc_info`` again, is pre-filled with the
-        redacted traceback, which also covers what cannot be changed in place (an exception group's own message).
-        """
-        if not _logger.isEnabledFor(logging.ERROR):
-            return
-        token: str = self._token
-        redact_exception(error, token)
-        exc_info = (type(error), error, error.__traceback__)
-        filename, line, function, _ = _logger.findCaller(stacklevel=2)
-        record = _logger.makeRecord(_logger.name, logging.ERROR, filename, line, message, args, exc_info, function)
-        record.exc_text = redact_token(_TRACEBACK_FORMATTER.formatException(exc_info), token)
-        _logger.handle(record)
-
-    def _track_answer(self, update: Update, slot: _ContextSlot) -> None:
-        """With ``auto_answer_callbacks=True`` a ``callback_query`` update is tracked from the start of its dispatch,
-        before the middleware and the filters, so an answer from any of them counts (DEC-087, DEC-166)."""
-        query = update.callback_query
-        if query is not None and self._auto_answer_callbacks:
-            slot.answer_query = query.id
-            self._expect_answer(query.id)
-
-    def _unanswered(self, slot: _ContextSlot) -> str | None:
-        """The id of the update's callback query to auto-answer: tracked, matched by a handler and not answered during
-        the update; tracking stops here in every case."""
-        query_id, slot.answer_query = slot.answer_query, None
-        if query_id is None or self._take_answer(query_id) or not slot.answer_matched:
-            return None
-        return query_id
-
-    def _log_failed_answer(self, error: Exception, query_id: str, update: Update) -> None:
-        """A failed auto-answer: a ``WARNING``, token redacted; never raised or sent to the error handler (DEC-087)."""
-        _logger.warning(
-            "auto-answer of callback query %s of %s failed with %s: %s; dispatching continues",
-            query_id,
-            _which(update),
-            type(error).__name__,
-            redact_token(str(error), self._token),
-        )
-
-    def _register(self, kind: UpdateKind, /, **filters: Any) -> Callable[[Any], Any]:
-        """Build the filters of ``kind`` now; return the decorator that checks and registers a handler (DEC-041)."""
-        checks = build_checks(self._filter_owner(), kind, filters)
-        payload = UPDATE_KIND_TYPES[kind].__name__
-
-        def register(handler: Callable[..., Any]) -> Callable[..., Any]:
-            if not callable(handler):
-                raise TypeError(f"on_{kind} decorates a function, not {type(handler).__name__}")
-            self._check_kind(handler)
-            takes_ctx = check_arity(handler, payload)
-            self._handlers.setdefault(kind, []).append(_handler(handler, checks, takes_ctx))
-            return handler
-
-        return register
-
-    def include(self, router: Router, /) -> None:
-        """Add the handlers of ``router`` (and of the routers it includes) here, in their order (DEC-058).
-
-        They are tried as if they were registered at this point: after the bot's handlers registered before the call,
-        before those registered after it. Each handler and ``func=`` must be of the kind this bot takes (a ``TypeError``
-        naming it otherwise, and nothing is added); a router that is already in this bot, directly or inside another
-        router, is a ``ValueError``. The same router may be included into several bots. Once included, the router takes
-        no new handlers.
-        """
-        from tgforge.router import Router  # tgforge.router imports this module
-
-        if not is_instance(router, Router):
-            raise TypeError(f"include takes a Router, not {type(router).__name__}")
-        tree = router._tree()  # pyright: ignore[reportPrivateUsage]  # include (DEC-058)
-        if tree & self._routers:
-            raise ValueError(f"{router!r} (or a router it includes) is already included into this bot")
-        where = f" (included from {router!r})"
-        added: list[tuple[str, _Handler]] = []
-        for registration in router._registrations:  # pyright: ignore[reportPrivateUsage]  # include (DEC-058)
-            self._check_kind(registration.handler, where)
-            checks = build_checks(self._filter_owner(), registration.kind, registration.filters)
-            takes_ctx = check_arity(registration.handler, UPDATE_KIND_TYPES[registration.kind].__name__)
-            added.append((registration.kind, _handler(registration.handler, checks, takes_ctx)))
-        for kind, handler in added:
-            self._handlers.setdefault(kind, []).append(handler)
-        self._routers |= tree
-        router._close()  # pyright: ignore[reportPrivateUsage]  # include (DEC-058)
-
-    def _candidates(self, update: Update) -> tuple[UpdateKind, Any, list[_Handler]] | None:
-        """``(kind, payload, handlers of the kind)`` of ``update``, or ``None`` (logged) for a kind-less update."""
-        found = update_kind_payload(update)
-        if found is None:
-            _logger.debug("update %d has no kind known to this version, skipped", update.update_id)
-            return None
-        kind, payload = found
-        return kind, payload, self._handlers.get(kind, [])
-
-    def health(self, *, window: float | None = None) -> HealthStatus:
-        """The health of long polling now (DEC-152): a plain method on both bots, never awaited, callable from any
-        thread (a health check, a watchdog, a handler)::
-
-            status = bot.health()
-            if not status.healthy:
-                print("stale for", status.age, "s; polling:", status.running)
-
-        ``running`` is true while :meth:`run_polling` is in its loop, false after :meth:`stop_polling` or once polling
-        ends on an error (``Unauthorized``, ``Conflict``); ``last_poll_at`` (UTC) and ``age`` (seconds, monotonic) are
-        those of the last ``getUpdates`` it got an answer to, an empty batch too, ``None`` before the first; a failed or
-        retried one does not count. ``healthy`` is ``running`` and ``age`` at most ``window`` seconds. The default
-        window is twice the long-poll ``timeout`` plus the 30 s backoff cap (80 s with ``timeout=10``), so a flaky
-        network that heals within a couple of backoff pauses never reports unhealthy; a window shorter than ``timeout``
-        plus 30 s would flap. Fetching waits while every worker is busy, so handlers holding all of them make the bot
-        unhealthy too, as it takes no updates then.
-        """
-        if window is None:
-            timeout = self._poll_health.timeout
-            window = _HEALTH_WINDOW_FACTOR * ((_POLLING_TIMEOUT if timeout is None else timeout) + _MAX_POLLING_DELAY)
-        else:
-            _check_window(window, "window")
-        return self._poll_health.status(float(window))
-
-    def _health_options(self, port: int | None, host: str, window: float | None) -> Callable[[], HealthStatus] | None:
-        """Check ``run_polling``'s health endpoint options; what the endpoint answers from, ``None`` when it is off."""
-        check_health_options(port, host)
-        if window is not None:
-            _check_window(window, "health_window")
-        if port is None:
-            return None
-        return functools.partial(self.health, window=window)
-
-    def _polling_options(self, timeout: int, allowed_updates: Sequence[str] | None, workers: int) -> list[str]:
-        """Check ``run_polling``'s options; the ``allowed_updates`` to send: given, or computed (DEC-046, DEC-062).
-
-        Computed, it is every kind that has a handler (routers included), in the order of the ``Update`` fields; with no
-        handler at all it is ``[]``, which Telegram reads as its default set of kinds.
-        """
-        if not is_int(timeout) or timeout < 0:
-            raise ValueError(f"timeout must be an int number of seconds >= 0, not {timeout!r}")
-        return self._receiving_options(allowed_updates, workers)
-
-    def _receiving_options(self, allowed_updates: Sequence[str] | None, workers: int) -> list[str]:
-        """Check the options ``run_polling`` and ``run_webhook`` share; the ``allowed_updates`` to send (DEC-046).
-
-        Called once at their start, it also logs the warning of ``throttle=`` without ``on_throttled`` (DEC-093)."""
-        if not is_int(workers) or workers < 1:
-            raise ValueError(f"workers must be an int >= 1, not {workers!r}")
-        self._check_not_receiving()  # early, before the throttle warning; _start_receiving checks again under its lock
-        if allowed_updates is None:
-            kinds = [kind for kind in UPDATE_KIND_TYPES if self._handlers.get(kind)]
-        else:
-            given = None if isinstance(allowed_updates, (str, bytes)) else list(allowed_updates)  # read once
-            if given is None or not all(is_instance(kind, str) for kind in given):
-                raise TypeError(
-                    f"allowed_updates must be a list of update kinds such as ['message'], not {allowed_updates!r}"
-                )
-            kinds = given
-        self._warn_unhandled_throttle()
-        return kinds
-
-    def _check_not_receiving(self) -> None:
-        """The ``RuntimeError`` of a second ``run_polling`` / ``run_webhook`` while one runs (DEC-062, DEC-065)."""
-        if self._polling:
-            raise RuntimeError("run_polling is already running on this bot; call stop_polling() first")
-        if self._webhook:
-            raise RuntimeError("run_webhook is already running on this bot; call stop_webhook() first")
-
-    def _start_receiving(self, webhook: bool, prepare: Callable[[], None]) -> None:
-        """Mark ``run_webhook`` (``webhook``) or ``run_polling`` as running unless one runs, as one step (DEC-170).
-
-        Under ``_receiving_lock`` (two threads) and with no ``await`` (two tasks): the check, ``prepare()`` (the run's
-        stop event, so a ``stop_*()`` once the flag is seen is never lost), then the flag. Called before the health
-        server or the webhook port is bound; the caller clears the flag in a ``finally`` right after.
-        """
-        with self._receiving_lock:
-            self._check_not_receiving()
-            prepare()
-            if webhook:
-                self._webhook = True
-            else:
-                self._polling = True
-
-    def _polling_delay(self, error: Exception, failures: int) -> float | None:
-        """The pause before polling again after ``error``, the ``failures``-th in a row; ``None`` to raise it.
-
-        ``TooManyRequests`` waits exactly its ``retry_after``; the other retried failures wait 1 s doubled per failure
-        in a row, at most 30 s. Each retry is logged as a warning on ``tgforge.dispatcher``, token redacted.
-        """
-        if not isinstance(error, _RETRIED_POLLING_ERRORS):
-            return None
-        if isinstance(error, TooManyRequests) and error.retry_after is not None:
-            delay = float(error.retry_after)
-        else:
-            delay = _backoff(failures)
-        _logger.warning(
-            "getUpdates failed (%s: %s); polling again in %.1f s",
-            type(error).__name__,
-            redact_token(str(error), self._token),
-            delay,
-        )
-        return delay
-
-    @staticmethod
-    def _stalled_delay(updates: list[Update], offset: int | None, failures: int) -> float | None:
-        """The pause after a non-empty batch that did not move ``offset``, the ``failures``-th failure in a row;
-        ``None`` when the batch was empty or the offset moved (DEC-062).
-
-        Only updates whose ``update_id`` could not be read (DEC-029) leave a batch without moving the offset; polling
-        again at once would fetch them again in a tight loop, so the usual backoff pause is taken.
-        """
-        if not (updates or _undecodable(updates)) or _next_offset(updates, offset) != offset:
-            return None
-        delay = _backoff(failures)
-        _logger.warning("getUpdates returned only updates without a readable update_id; polling again in %.1f s", delay)
-        return delay
-
-    def _collect(self, update: Update) -> list[tuple[Update, list[Message] | None]]:
-        """What to dispatch now for a received ``update`` (DEC-089): ``[(update, None)]``, or for an album part
-        nothing while its album waits, else each album the part completed, as ``(first part's update, parts)``."""
-        if not self._collect_albums:
-            return [(update, None)]
-        albums = self._albums
-        found = update_kind_payload(update)
-        part: tuple[str, Message, str] | None = None  # (kind, message, media_group_id) of an album part
-        if found is not None and found[0] in _ALBUM_KINDS:
-            kind, message = found
-            if isinstance(message, Message) and message.media_group_id is not None:  # an _ALBUM_KINDS payload is one
-                part = (kind, message, message.media_group_id)
-        if part is None and not albums.pending:  # the common case: no lock taken
-            return [(update, None)]
-        with albums.condition:
-            # Albums already overdue go first: their timer may be gone with a short-lived event loop (DEC-109).
-            ready = albums.due(_album_clock())
-            if part is not None:
-                kind, message, group = part
-                ready += albums.add((kind, message.chat.id, group), update, message, _album_clock())
-                if albums.pending:
-                    self._ensure_album_timer()
-        work: list[tuple[Update, list[Message] | None]] = [_album_update(parts) for parts in ready]
-        if part is None:
-            work.append((update, None))
-        else:
-            _logger.debug("update %d is a part of album %s, held", update.update_id, part[2])
-        return work
-
-    def _batch_work(self, updates: list[Update]) -> Iterator[tuple[int | None, Callable[[], Any]]]:
-        """The work of a ``getUpdates`` batch in order: ``(update_id, dispatch)`` per update, then
-        ``(None, report)`` per undecodable update (DEC-060). Calls return ``None`` on ``Bot``, a coroutine on
-        ``AsyncBot``.
-        """
-        dispatch: Callable[[Update], Any] = self._receive
-        report: Callable[..., Any] = self._report
-        for update in updates:
-            yield update.update_id, functools.partial(dispatch, update)
-        for error in _undecodable(updates):
-            yield None, functools.partial(report, error, error.update)
-
-    def _webhook_update(
-        self, data: bytes | bytearray | str | dict[str, Any] | Update
-    ) -> tuple[Update | None, UndecodableUpdate | None]:
-        """The update of ``process_update``'s ``data`` (DEC-064): ``(update, None)``, or for a body that fails to decode
-        ``(kind-less update or None, UndecodableUpdate)``, decoded and logged like a ``getUpdates`` entry (DEC-029)."""
-        if isinstance(data, Update):
-            return data, None
-        if isinstance(data, (bytes, bytearray)):
-            raw = bytes(data)
-        elif isinstance(data, str):
-            raw = data.encode("utf-8", "surrogatepass")  # a lone surrogate fails to decode below, as invalid JSON
-        elif is_instance(data, dict):
-            try:
-                raw = msgspec.json.encode(data)
-            except (TypeError, ValueError, msgspec.EncodeError) as error:
-                # Not JSON data: an object msgspec cannot encode, a str with a lone surrogate (UnicodeEncodeError).
-                update_id = data.get("update_id")
-                if isinstance(update_id, bool) or not isinstance(update_id, int):
-                    update_id = None
-                return self._undecodable_update(error, update_id, data, "process_update", "dispatched")
-        else:
-            raise TypeError(
-                "process_update takes the request body as bytes or str, the decoded JSON as a dict, or an Update, "
-                f"not {type(data).__name__}"
-            )
-        return self._decode_update(raw, data, "process_update", "dispatched")
-
-    def _sent_again(self, update: Update | None) -> bool:
-        """``process_update`` took an update with this ``update_id`` before (DEC-168): Telegram sent it again (its 200
-        was lost, or an album part came back after its album was dispatched); a ``DEBUG`` record, nothing dispatched.
-        An update without a readable ``update_id`` is never taken for one sent again."""
-        if update is None or self._seen_updates.take(update.update_id):
-            return False
-        _logger.debug("update %d was received before, skipped (sent again)", update.update_id)
-        return True
-
-    def _confirm_failed(self, error: Exception, offset: int) -> None:
-        """The last ``getUpdates`` of a shutdown failed: a warning, nothing raised (DEC-063)."""
-        _logger.warning(
-            "could not confirm the handled updates with getUpdates(offset=%d) (%s: %s); they may be delivered again",
-            offset,
-            type(error).__name__,
-            redact_token(str(error), self._token),
-        )
-
-
-class _Offset:
-    """Where ``run_polling`` stands: ``next``, the offset after the updates handed to workers, and ``confirmed``, the
-    offset carried by the last ``getUpdates`` that succeeded (DEC-063)."""
-
-    __slots__ = ("confirmed", "next")
-
-    def __init__(self) -> None:
-        self.next: int | None = None
-        self.confirmed: int | None = None
-
-    def take(self, update_id: int | None) -> None:
-        """An update was handed to a worker: the next ``getUpdates`` confirms it."""
-        if update_id is not None:
-            self.next = update_id + 1 if self.next is None else max(self.next, update_id + 1)
-
-    def unconfirmed(self) -> int | None:
-        """The offset a last ``getUpdates`` has to send, or ``None`` when Telegram already has it."""
-        return None if self.next is None or self.next == self.confirmed else self.next
 
 
 def _acquire(lock: threading.Semaphore) -> None:
@@ -1389,39 +490,6 @@ class _AsyncWorkers:
             await asyncio.gather(*self._tasks, return_exceptions=True)
 
 
-def _usernames_of(me: BotFullInfo) -> frozenset[str]:
-    """The bot's usernames, lowercased: ``username`` and ``active_usernames`` (Telegram usernames ignore case)."""
-    names = [me.username, *(me.active_usernames or ())]
-    return frozenset(name.lower() for name in names if name)
-
-
-def _which(update: Update | None) -> str:
-    """How log records name an update: ``update 7``, or a placeholder for an undecodable one without an id."""
-    return f"update {update.update_id}" if update is not None else "an update without a readable update_id"
-
-
-def _undecodable(updates: Iterable[Update]) -> tuple[UndecodableUpdate, ...]:
-    """The updates of a ``getUpdates`` batch that failed to decode (DEC-044); a plain list has none."""
-    return tuple(getattr(updates, "undecodable", ()))
-
-
-def _backoff(failures: int) -> float:
-    """The pause of ``run_polling`` after failure number ``failures`` in a row: 1 s doubled each time, at most 30 s."""
-    # The exponent is capped: 2 ** 1024 would overflow a float, and the delay is capped anyway.
-    return min(_POLLING_BACKOFF * 2.0 ** min(failures - 1, 32), _MAX_POLLING_DELAY)
-
-
-def _next_offset(updates: list[Update], offset: int | None) -> int | None:
-    """The ``offset`` that confirms ``updates``: one more than the highest ``update_id``; unchanged for no updates."""
-    if not updates:
-        return offset
-    return max(update.update_id for update in updates) + 1
-
-
-def _unmatched(update: Update, kind: str) -> None:
-    _logger.debug("update %d (%s) matched no handler, skipped", update.update_id, kind)
-
-
 def _once(called: list[bool], middleware: Callable[..., Any]) -> None:
     """Mark a ``call_next`` as called; a second call is a ``RuntimeError`` naming the middleware it was given to."""
     if called:
@@ -1429,17 +497,7 @@ def _once(called: list[bool], middleware: Callable[..., Any]) -> None:
     called.append(True)
 
 
-def sync_result(result: Any, what: str) -> Any:
-    """``result`` of a call made by ``Bot``; an awaitable (a lambda returning a coroutine) is a ``TypeError``."""
-    if inspect.isawaitable(result):
-        close = getattr(result, "close", None)
-        if callable(close):
-            close()  # no "coroutine was never awaited" warning on top of the error
-        raise TypeError(f"{what} returned an awaitable, but Bot never awaits; use plain def functions or AsyncBot")
-    return result
-
-
-class SyncDispatcher(_Dispatcher):
+class SyncDispatcher(DispatcherCore):
     """Dispatch for :class:`tgforge.bot.Bot`: plain ``def`` handlers and filters."""
 
     _is_async: ClassVar[bool] = False
@@ -1473,16 +531,16 @@ class SyncDispatcher(_Dispatcher):
     def _bot_usernames(self) -> frozenset[str]:
         """The bot's lowercased usernames from one cached ``get_me()`` (DEC-054)."""
         if self._usernames is None:
-            self._usernames = _usernames_of(self._bot_me())
+            self._usernames = usernames_of(self._bot_me())
         return self._usernames
 
     def _is_chat_admin(self, chat_id: int, user_id: int) -> bool:
         """The user is the creator or an administrator of the chat: one ``get_chat_member()`` per dispatch (DEC-057,
         DEC-109)."""
-        answers = _admin_answers.get()
+        answers = admin_answers.get()
         if answers is not None and (chat_id, user_id) in answers:
             return answers[chat_id, user_id]
-        answer = _is_admin(self._api.get_chat_member(chat_id, user_id))
+        answer = is_admin(self._api.get_chat_member(chat_id, user_id))
         if answers is not None:
             answers[chat_id, user_id] = answer
         return answer
@@ -1490,9 +548,9 @@ class SyncDispatcher(_Dispatcher):
     def run_polling(
         self,
         *,
-        timeout: int = _POLLING_TIMEOUT,
+        timeout: int = POLLING_TIMEOUT,
         allowed_updates: Sequence[str] | None = None,
-        workers: int = _WORKERS,
+        workers: int = WORKERS,
         health_port: int | None = None,
         health_host: str = HEALTH_HOST,
         health_window: float | None = None,
@@ -1564,7 +622,7 @@ class SyncDispatcher(_Dispatcher):
     def _run_polling(self, timeout: int, kinds: list[str], workers: int) -> None:
         """:meth:`run_polling` after its options are checked, the run is marked and the health endpoint is up."""
         try:
-            offset = _Offset()
+            offset = Offset()
             pool = _WorkerPool(workers, self._polling_stop.set)
             self._album_sink = pool.submit
             interrupt: KeyboardInterrupt | None = None
@@ -1585,7 +643,7 @@ class SyncDispatcher(_Dispatcher):
         finally:
             self._release_albums()
 
-    def _poll(self, pool: _WorkerPool, offset: _Offset, timeout: int, kinds: list[str]) -> None:
+    def _poll(self, pool: _WorkerPool, offset: Offset, timeout: int, kinds: list[str]) -> None:
         """The polling loop of :meth:`run_polling`, up to a stop; every update taken is handed to ``pool``."""
         stop = self._polling_stop
         failures = 0
@@ -1616,7 +674,7 @@ class SyncDispatcher(_Dispatcher):
             if stalled is not None:
                 _polling_wait(stop, stalled)
 
-    def _confirm(self, offset: _Offset, kinds: list[str]) -> None:
+    def _confirm(self, offset: Offset, kinds: list[str]) -> None:
         """Confirm the updates handed out with a last ``getUpdates(timeout=0)`` unless Telegram has the offset."""
         unconfirmed = offset.unconfirmed()
         if unconfirmed is None:
@@ -1640,12 +698,12 @@ class SyncDispatcher(_Dispatcher):
         self,
         url: str,
         *,
-        host: str = _WEBHOOK_HOST,
-        port: int = _WEBHOOK_PORT,
+        host: str = WEBHOOK_HOST,
+        port: int = WEBHOOK_PORT,
         path: str | None = None,
         secret_token: str | None = None,
         allowed_updates: Sequence[str] | None = None,
-        workers: int = _WORKERS,
+        workers: int = WORKERS,
         ssl_context: ssl.SSLContext | None = None,
     ) -> None:
         """Receive updates with a webhook served by a built-in HTTP server until :meth:`stop_webhook` is called
@@ -1772,9 +830,9 @@ class SyncDispatcher(_Dispatcher):
         for first, album in self._collect(update):
             self._dispatch(first, album)
 
-    def _dispatch_parts(self, parts: _AlbumParts) -> None:
+    def _dispatch_parts(self, parts: AlbumParts) -> None:
         """Dispatch a flushed album as its first part's update (DEC-089)."""
-        self._dispatch(*_album_update(parts))
+        self._dispatch(*album_update(parts))
 
     def _ensure_album_timer(self) -> None:
         """Start the timer thread unless it runs; called with the albums' condition held (DEC-109)."""
@@ -1790,12 +848,12 @@ class SyncDispatcher(_Dispatcher):
         try:
             while True:
                 with condition:
-                    while not (ready := [] if albums.held else albums.due(_album_clock())):
+                    while not (ready := [] if albums.held else albums.due(albums_core.album_clock())):
                         deadline = albums.next_deadline()
                         if deadline is None:  # decided under the condition: a part added next starts a new timer
                             albums.timer_running = False
                             return
-                        condition.wait(None if albums.held else max(deadline - _album_clock(), 0.0))
+                        condition.wait(None if albums.held else max(deadline - albums_core.album_clock(), 0.0))
                     albums.delivering += 1
                 try:
                     for parts in ready:
@@ -1809,7 +867,7 @@ class SyncDispatcher(_Dispatcher):
                 albums.timer_running = False
             raise
 
-    def _deliver_album(self, parts: _AlbumParts) -> None:
+    def _deliver_album(self, parts: AlbumParts) -> None:
         """Hand a due album to the workers of ``run_polling`` / ``run_webhook``, else to a thread of its own."""
         work = functools.partial(self._dispatch_parts, parts)
         sink = self._album_sink
@@ -1819,13 +877,13 @@ class SyncDispatcher(_Dispatcher):
             else:
                 threading.Thread(target=work, name="tgforge-album", daemon=True).start()
         except Exception:
-            _logger.exception("could not hand over the album of %s; it is lost", _which(parts[0][0]))
+            logger.exception("could not hand over the album of %s; it is lost", which(parts[0][0]))
 
     def _flush_albums(self, pool: _WorkerPool) -> None:
         """Graceful shutdown (DEC-089): the timer stops handing albums over, the calls in hand finish (they may still
         add parts), then every album held is handed to the workers."""
         albums = self._albums
-        waiting: list[_AlbumParts] = []  # drained, not handed to a worker yet
+        waiting: list[AlbumParts] = []  # drained, not handed to a worker yet
         try:
             with albums.condition:
                 albums.held = True
@@ -1837,7 +895,7 @@ class SyncDispatcher(_Dispatcher):
                 pool.submit(functools.partial(self._dispatch_parts, waiting[0]))
                 del waiting[0]
         except KeyboardInterrupt:  # a second Ctrl+C stops the waiting (DEC-063): what is left is dropped, said so
-            _log_dropped(waiting + albums.drain())
+            log_dropped(waiting + albums.drain())
             raise
 
     def _release_albums(self) -> None:
@@ -1854,7 +912,7 @@ class SyncDispatcher(_Dispatcher):
         ``album`` holds the parts of a collected album, ``update`` being the first part's (DEC-089). An ``Exception``
         escaping the chain goes to the error handler, or is logged (DEC-044); ``False`` then.
         """
-        slot = _ContextSlot(self, update, SyncSession, album)
+        slot = ContextSlot(self, update, SyncSession, album)
         self._track_answer(update, slot)
         try:
             handled = self._run_chain(update, slot)
@@ -1878,7 +936,7 @@ class SyncDispatcher(_Dispatcher):
             self._log_failed_answer(error, query_id, update)
 
     def _report(
-        self, error: Exception, update: Update | None, slot: _ContextSlot | None = None, source: str | None = None
+        self, error: Exception, update: Update | None, slot: ContextSlot | None = None, source: str | None = None
     ) -> None:
         """Hand ``error`` to the error handler, or log it; an error handler's own exception is logged (DEC-044).
 
@@ -1888,9 +946,9 @@ class SyncDispatcher(_Dispatcher):
         if handler is None:
             self._log_error(error, update, source)
             return
-        own: _ContextSlot | None = None  # the slot made here, released here
+        own: ContextSlot | None = None  # the slot made here, released here
         if slot is None and update is not None and self._error_takes_ctx:
-            slot = own = _ContextSlot(self, update, SyncSession)
+            slot = own = ContextSlot(self, update, SyncSession)
         try:
             if self._error_takes_ctx:
                 result = handler(error, update, None if slot is None else slot.get())
@@ -1971,7 +1029,7 @@ class SyncDispatcher(_Dispatcher):
                 return
             concurrent.futures.wait(pending, timeout=_TICK)  # a tick at most: Ctrl+C is seen on Windows too
 
-    def _run_chain(self, update: Update, slot: _ContextSlot) -> bool:
+    def _run_chain(self, update: Update, slot: ContextSlot) -> bool:
         """The middleware chain around :meth:`_handle`; exceptions propagate."""
         middlewares = tuple(self._middlewares)
         handled = False
@@ -1994,28 +1052,23 @@ class SyncDispatcher(_Dispatcher):
         run(0)
         return handled
 
-    def _handle(self, update: Update, slot: _ContextSlot) -> bool:
+    def _handle(self, update: Update, slot: ContextSlot) -> bool:
         """Run the first matching handler of ``update`` with its payload; ``False`` if it was skipped (DEC-041)."""
         found = self._candidates(update)
         if found is None:
             return False
         kind, payload, handlers = found
         parts = (payload,) if slot.album is None else slot.album
-        answers = _admin_answers.set({})  # admin_only= asks once per dispatch (DEC-109)
+        answers = admin_answers.set({})  # admin_only= asks once per dispatch (DEC-109)
         try:
             for handler in handlers:
-                if all(
-                    sync_result(check.test(slot.get_session()), check.name)
-                    if check.takes_state
-                    else all(sync_result(check.test(part), check.name) for part in parts)
-                    for check in handler.checks
-                ):
+                if sync_passes(handler.checks, parts, slot.get_session):
                     break
             else:
-                _unmatched(update, kind)
+                log_unmatched(update, kind)
                 return False
         finally:
-            _admin_answers.reset(answers)
+            admin_answers.reset(answers)
         slot.answer_matched = True  # a handler was chosen: its callback query is auto-answered if left (DEC-087)
         throttled = self._throttled(handler, kind, payload, update)
         if throttled is not None:
@@ -2035,7 +1088,7 @@ async def _in_own_task(awaitable: Coroutine[Any, Any, None]) -> None:
     await asyncio.ensure_future(awaitable)
 
 
-async def _passes(checks: tuple[Check, ...], parts: Sequence[Any], slot: _ContextSlot) -> bool:
+async def _passes(checks: tuple[Check, ...], parts: Sequence[Any], slot: ContextSlot) -> bool:
     """All ``checks`` pass for every one of ``parts`` (the payload, or the parts of an album, DEC-089) on ``AsyncBot``:
     tried in order up to the first that fails, awaitable results awaited; a ``state=`` check gets the update's session
     once, read first when it cannot be read lazily (DEC-077)."""
@@ -2049,7 +1102,7 @@ async def _passes(checks: tuple[Check, ...], parts: Sequence[Any], slot: _Contex
     return True
 
 
-class AsyncDispatcher(_Dispatcher):
+class AsyncDispatcher(DispatcherCore):
     """Dispatch for :class:`tgforge.bot.AsyncBot`: ``async def`` handlers, ``func=`` of either kind."""
 
     _is_async: ClassVar[bool] = True
@@ -2076,7 +1129,7 @@ class AsyncDispatcher(_Dispatcher):
         self._album_task: asyncio.Task[None] | None = None  # the timer task while albums are held (DEC-109)
         self._album_wake = asyncio.Event()  # wakes the timer task; made again with each task
         self._album_delivery: asyncio.Future[None] | None = None  # the timer's hand-over in progress, done at its end
-        self._album_ready: list[_AlbumParts] = []  # albums the timer took and has not handed over yet
+        self._album_ready: list[AlbumParts] = []  # albums the timer took and has not handed over yet
         self._album_tasks: set[asyncio.Task[None]] = set()  # albums dispatched outside the workers (process_update)
         self._background_tasks: set[asyncio.Task[Any]] = set()  # run_in_background work not done yet (DEC-112)
 
@@ -2087,7 +1140,7 @@ class AsyncDispatcher(_Dispatcher):
         return self._fetch_usernames()
 
     async def _fetch_usernames(self) -> frozenset[str]:
-        self._usernames = _usernames_of(await self._bot_me())
+        self._usernames = usernames_of(await self._bot_me())
         return self._usernames
 
     async def _bot_me(self) -> BotFullInfo:
@@ -2101,10 +1154,10 @@ class AsyncDispatcher(_Dispatcher):
     async def _is_chat_admin(self, chat_id: int, user_id: int) -> bool:
         """The user is the creator or an administrator of the chat: one ``get_chat_member()`` per dispatch (DEC-057,
         DEC-109)."""
-        answers = _admin_answers.get()
+        answers = admin_answers.get()
         if answers is not None and (chat_id, user_id) in answers:
             return answers[chat_id, user_id]
-        answer = _is_admin(await self._api.get_chat_member(chat_id, user_id))
+        answer = is_admin(await self._api.get_chat_member(chat_id, user_id))
         if answers is not None:
             answers[chat_id, user_id] = answer
         return answer
@@ -2112,9 +1165,9 @@ class AsyncDispatcher(_Dispatcher):
     async def run_polling(
         self,
         *,
-        timeout: int = _POLLING_TIMEOUT,
+        timeout: int = POLLING_TIMEOUT,
         allowed_updates: Sequence[str] | None = None,
-        workers: int = _WORKERS,
+        workers: int = WORKERS,
         health_port: int | None = None,
         health_host: str = HEALTH_HOST,
         health_window: float | None = None,
@@ -2178,7 +1231,7 @@ class AsyncDispatcher(_Dispatcher):
     async def _run_polling(self, timeout: int, kinds: list[str], workers: int, stop: asyncio.Event) -> None:
         """:meth:`run_polling` after its options are checked, the run is marked and the health endpoint is up."""
         try:
-            offset = _Offset()
+            offset = Offset()
             pool = _AsyncWorkers(workers, self.stop_polling)
             self._album_sink = pool.submit
             cancelled: asyncio.CancelledError | None = None
@@ -2202,7 +1255,7 @@ class AsyncDispatcher(_Dispatcher):
             self._release_albums()
 
     async def _poll(
-        self, pool: _AsyncWorkers, offset: _Offset, timeout: int, kinds: list[str], stop: asyncio.Event
+        self, pool: _AsyncWorkers, offset: Offset, timeout: int, kinds: list[str], stop: asyncio.Event
     ) -> None:
         """The polling loop of :meth:`run_polling`, up to a stop; every update taken is handed to ``pool``."""
         stopped = asyncio.ensure_future(stop.wait())
@@ -2248,7 +1301,7 @@ class AsyncDispatcher(_Dispatcher):
         finally:
             stopped.cancel()
 
-    async def _finish(self, pool: _AsyncWorkers, offset: _Offset, kinds: list[str]) -> None:
+    async def _finish(self, pool: _AsyncWorkers, offset: Offset, kinds: list[str]) -> None:
         """Wait for the handlers in flight and the albums held, then confirm the updates handed out with a last
         ``getUpdates``."""
         await self._drain(pool)
@@ -2287,12 +1340,12 @@ class AsyncDispatcher(_Dispatcher):
         self,
         url: str,
         *,
-        host: str = _WEBHOOK_HOST,
-        port: int = _WEBHOOK_PORT,
+        host: str = WEBHOOK_HOST,
+        port: int = WEBHOOK_PORT,
         path: str | None = None,
         secret_token: str | None = None,
         allowed_updates: Sequence[str] | None = None,
-        workers: int = _WORKERS,
+        workers: int = WORKERS,
         ssl_context: ssl.SSLContext | None = None,
     ) -> None:
         """Receive updates with a webhook served by a built-in HTTP server until :meth:`stop_webhook` is called
@@ -2433,9 +1486,9 @@ class AsyncDispatcher(_Dispatcher):
         for first, album in self._collect(update):
             await self._dispatch(first, album)
 
-    async def _dispatch_parts(self, parts: _AlbumParts) -> None:
+    async def _dispatch_parts(self, parts: AlbumParts) -> None:
         """Dispatch a flushed album as its first part's update (DEC-089)."""
-        await self._dispatch(*_album_update(parts))
+        await self._dispatch(*album_update(parts))
 
     def _ensure_album_timer(self) -> None:
         """Start the timer task in the running loop unless one runs there (DEC-109)."""
@@ -2451,7 +1504,7 @@ class AsyncDispatcher(_Dispatcher):
         wake = self._album_wake
         while True:
             with albums.condition:
-                ready = [] if albums.held else albums.due(_album_clock())
+                ready = [] if albums.held else albums.due(albums_core.album_clock())
                 deadline = albums.next_deadline()
             if ready:
                 delivery = self._album_delivery = asyncio.get_running_loop().create_future()
@@ -2468,9 +1521,11 @@ class AsyncDispatcher(_Dispatcher):
                 return
             wake.clear()
             with contextlib.suppress(TimeoutError):
-                await asyncio.wait_for(wake.wait(), None if albums.held else max(deadline - _album_clock(), 0.0))
+                await asyncio.wait_for(
+                    wake.wait(), None if albums.held else max(deadline - albums_core.album_clock(), 0.0)
+                )
 
-    async def _deliver_album(self, parts: _AlbumParts) -> None:
+    async def _deliver_album(self, parts: AlbumParts) -> None:
         """Hand a due album to the workers of ``run_polling`` / ``run_webhook``, else to a task of its own."""
         work = functools.partial(self._dispatch_parts, parts)
         sink = self._album_sink
@@ -2486,7 +1541,7 @@ class AsyncDispatcher(_Dispatcher):
         still add parts), every album held is handed to the workers, and those finish too."""
         with self._albums.condition:
             self._albums.held = True
-        waiting: list[_AlbumParts] = []  # drained, not handed to a worker yet
+        waiting: list[AlbumParts] = []  # drained, not handed to a worker yet
         try:
             delivery = self._album_delivery
             if delivery is not None:
@@ -2501,7 +1556,7 @@ class AsyncDispatcher(_Dispatcher):
             await self._cancel_albums(pool, waiting)
             raise
 
-    async def _cancel_albums(self, pool: _AsyncWorkers, waiting: list[_AlbumParts]) -> None:
+    async def _cancel_albums(self, pool: _AsyncWorkers, waiting: list[AlbumParts]) -> None:
         """A shutdown cancelled a second time: the timer stops even in the middle of a hand-over (blocked in
         ``submit`` while every worker is busy, it would start a handler as soon as a slot frees), every handler task is
         cancelled and awaited until none is left, and the albums not dispatched are logged (DEC-109)."""
@@ -2514,7 +1569,7 @@ class AsyncDispatcher(_Dispatcher):
         while pool.busy():
             pool.cancel()
             await pool.join()
-        _log_dropped(undelivered + waiting + self._albums.drain())
+        log_dropped(undelivered + waiting + self._albums.drain())
 
     def _release_albums(self) -> None:
         """After ``run_polling`` / ``run_webhook``: albums go to tasks of their own again, the timer runs again."""
@@ -2532,7 +1587,7 @@ class AsyncDispatcher(_Dispatcher):
         ``album`` holds the parts of a collected album, ``update`` being the first part's (DEC-089). An ``Exception``
         escaping the chain goes to the error handler, or is logged (DEC-044); ``False`` then.
         """
-        slot = _ContextSlot(self, update, AsyncSession, album)
+        slot = ContextSlot(self, update, AsyncSession, album)
         self._track_answer(update, slot)
         try:
             handled = await self._run_chain(update, slot)
@@ -2556,7 +1611,7 @@ class AsyncDispatcher(_Dispatcher):
             self._log_failed_answer(error, query_id, update)
 
     async def _report(
-        self, error: Exception, update: Update | None, slot: _ContextSlot | None = None, source: str | None = None
+        self, error: Exception, update: Update | None, slot: ContextSlot | None = None, source: str | None = None
     ) -> None:
         """Hand ``error`` to the error handler, or log it; an error handler's own exception is logged (DEC-044).
 
@@ -2566,9 +1621,9 @@ class AsyncDispatcher(_Dispatcher):
         if handler is None:
             self._log_error(error, update, source)
             return
-        own: _ContextSlot | None = None  # the slot made here, released here
+        own: ContextSlot | None = None  # the slot made here, released here
         if slot is None and update is not None and self._error_takes_ctx:
-            slot = own = _ContextSlot(self, update, AsyncSession)
+            slot = own = ContextSlot(self, update, AsyncSession)
         try:
             if self._error_takes_ctx:
                 await handler(error, update, await _async_error_context(slot))
@@ -2657,7 +1712,7 @@ class AsyncDispatcher(_Dispatcher):
             raise
         await self._wait_background()
 
-    async def _run_chain(self, update: Update, slot: _ContextSlot) -> bool:
+    async def _run_chain(self, update: Update, slot: ContextSlot) -> bool:
         """The middleware chain around :meth:`_handle`; exceptions propagate."""
         middlewares = tuple(self._middlewares)
         handled = False
@@ -2682,23 +1737,23 @@ class AsyncDispatcher(_Dispatcher):
         await run(0)
         return handled
 
-    async def _handle(self, update: Update, slot: _ContextSlot) -> bool:
+    async def _handle(self, update: Update, slot: ContextSlot) -> bool:
         """Run the first matching handler of ``update`` with its payload; ``False`` if it was skipped (DEC-041)."""
         found = self._candidates(update)
         if found is None:
             return False
         kind, payload, handlers = found
         parts = (payload,) if slot.album is None else slot.album
-        answers = _admin_answers.set({})  # admin_only= asks once per dispatch (DEC-109)
+        answers = admin_answers.set({})  # admin_only= asks once per dispatch (DEC-109)
         try:
             for handler in handlers:
                 if await _passes(handler.checks, parts, slot):
                     break
             else:
-                _unmatched(update, kind)
+                log_unmatched(update, kind)
                 return False
         finally:
-            _admin_answers.reset(answers)
+            admin_answers.reset(answers)
         slot.answer_matched = True  # a handler was chosen: its callback query is auto-answered if left (DEC-087)
         throttled = self._throttled(handler, kind, payload, update)
         if throttled is not None:

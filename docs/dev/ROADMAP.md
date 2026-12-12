@@ -43,6 +43,8 @@ src/tgforge/
                       run_polling / stop_polling, workers, process_update, run_webhook / stop_webhook,
                       albums, throttle= / on_throttled, run_in_background (DEC-052, DEC-059, DEC-060,
                       DEC-062 … DEC-065, DEC-089, DEC-093, DEC-094)
+  _core/              the runtime logic both bots share that does no I/O (DEC-162): the dispatcher's registry and
+                      checks, context building, albums, the update-id window, polling offset and backoff
   router.py           Router — optional reusable handler set: bot.include(router) (DEC-058)
   webhook.py          webhook building blocks: SECRET_TOKEN_HEADER, check_secret_token (DEC-048, DEC-064);
                       the stdlib server of run_webhook is the internal _webhook_server.py (DEC-065, DEC-124)

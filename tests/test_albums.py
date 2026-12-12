@@ -1,6 +1,6 @@
 """Album collection on ``on_message`` (DEC-089, DEC-109) on both bots.
 
-Nothing really waits: the album clock (``tgforge.dispatcher._album_clock``) is a fake the tests move. ``advance`` moves
+Nothing really waits: the album clock (``tgforge._core.albums.album_clock``) is a fake the tests move. ``advance`` moves
 it and wakes the bot's timer (the thread of ``Bot``, the task of ``AsyncBot``), then waits until the timer has handed
 over every album that became due and those albums, dispatched outside any worker here (``process_update``), are done.
 A scenario runs ``process_update`` calls and clock moves in one thread (``Bot``) or one event loop (``AsyncBot``) and
@@ -24,7 +24,7 @@ from test_polling import Script, batch, poll
 from test_run_webhook import FakeApi, call_http, secret_header
 from test_workers import Logged
 
-import tgforge.dispatcher
+import tgforge._core.albums
 from tgforge.bot import AsyncBot, Bot
 from tgforge.context import Context
 
@@ -52,7 +52,7 @@ class Clock:
 @pytest.fixture
 def clock(monkeypatch: pytest.MonkeyPatch) -> Clock:
     fake = Clock()
-    monkeypatch.setattr(tgforge.dispatcher, "_album_clock", fake)
+    monkeypatch.setattr(tgforge._core.albums, "album_clock", fake)
     return fake
 
 
@@ -232,7 +232,7 @@ def test_collect_albums_is_on_by_default_and_takes_a_bool(flavor: Flavor) -> Non
 
 
 def test_collected_kinds_are_the_message_kinds_that_are_not_edits() -> None:
-    assert tgforge.dispatcher._ALBUM_KINDS == {"message", "channel_post", "business_message", "guest_message"}
+    assert tgforge._core.albums.ALBUM_KINDS == {"message", "channel_post", "business_message", "guest_message"}
 
 
 # --- process_update: when an album is dispatched -------------------------------------------------------------------

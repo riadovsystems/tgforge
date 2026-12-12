@@ -16,7 +16,7 @@ import pytest
 from conftest import Flavor
 from test_run_webhook import FakeApi, call_http, secret_header
 
-import tgforge.dispatcher
+import tgforge._core.updates
 from tgforge.bot import AsyncBot, Bot
 
 BODY = (Path(__file__).parent / "fixtures" / "updates" / "message_private.json").read_bytes()
@@ -84,7 +84,7 @@ def test_other_updates_still_dispatched(flavor: Flavor) -> None:
 
 def test_the_window_is_bounded_the_oldest_id_forgotten(flavor: Flavor) -> None:
     bot = flavor.make(auto_answer_callbacks=False)
-    bot._seen_updates = tgforge.dispatcher._SeenUpdates(3)
+    bot._seen_updates = tgforge._core.updates.SeenUpdates(3)
     ran = counting(flavor, bot)
     feed(flavor, bot, message(1), message(2), message(3), message(4), message(4), message(2), message(1))
     assert ran == [1, 2, 3, 4, 1]  # 1 was the oldest of four: forgotten; 2 and 4 still in the window
@@ -92,8 +92,8 @@ def test_the_window_is_bounded_the_oldest_id_forgotten(flavor: Flavor) -> None:
 
 
 def test_the_window_size() -> None:
-    assert tgforge.dispatcher._SEEN_UPDATES == 10_000
-    window = tgforge.dispatcher._SeenUpdates()
+    assert tgforge._core.updates.SEEN_UPDATES == 10_000
+    window = tgforge._core.updates.SeenUpdates()
     assert all(window.take(n) for n in range(10_001))
     assert 0 not in window and 1 in window and 10_000 in window
 

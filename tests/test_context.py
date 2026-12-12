@@ -18,13 +18,13 @@ from codegen.generator import chat_paths, sender_chat_paths, user_paths
 from codegen.spec import decode
 from conftest import Flavor
 
-import tgforge.dispatcher
+import tgforge._core.context
+from tgforge._core.context import state_key_parts
 from tgforge._generated.handlers import CHAT_PATHS, SENDER_CHAT_PATHS, USER_PATHS
 from tgforge._generated.types import Update, dec_hook
 from tgforge._generated.updates import UPDATE_KIND_TYPES, update_kind_payload
 from tgforge.bot import AsyncBot, Bot
 from tgforge.context import Context
-from tgforge.dispatcher import state_key_parts
 from tgforge.errors import UndecodableUpdate
 from tgforge.router import Router
 
@@ -293,13 +293,13 @@ def test_no_context_is_built_when_nobody_declared_it(
     flavor: Flavor, bot: Bot | AsyncBot, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     built: list[Any] = []
-    real = tgforge.dispatcher._build_context
+    real = tgforge._core.context.build_context
 
     def counting(*args: Any) -> Any:
         built.append(args)
         return real(*args)
 
-    monkeypatch.setattr(tgforge.dispatcher, "_build_context", counting)
+    monkeypatch.setattr(tgforge._core.context, "build_context", counting)
     handled: list[Any] = []
     bot.middleware(of_kind(flavor, lambda update, call_next: call_next()))
     bot.on_message()(of_kind(flavor, lambda message: handled.append(message)))

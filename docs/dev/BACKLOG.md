@@ -1453,12 +1453,16 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `maxage 30`; the vhost has no `access_log` of its own, so its requests go to `access.log` in `main` format, which
     also logs `X-Forwarded-For`); the VPS provider from the stack's `dev/backup-puller/README.md` ("основна VPS
     (Contabo)"); the transfer safeguards from Cloudflare's DPA 6.4 (Data Privacy Framework, else the EU SCCs).
-  - [ ] Sync/async, 1 — sans-IO of the dispatcher (tgforge, DEC-162): the logic of `dispatcher.py` that does no I/O
+  - [x] Sync/async, 1 — sans-IO of the dispatcher (tgforge, DEC-162): the logic of `dispatcher.py` that does no I/O
     moves into modules of `src/tgforge/_core/` (the handler registry and the registration checks, filter evaluation
     where it is synchronous, context building, album grouping, the update-id window, the polling offset, backoff and
     batch handling, the skipped-update logging), and `SyncDispatcher` / `AsyncDispatcher` keep only what waits or runs
     handlers. Behaviour unchanged. Verified by the full suite with nothing changed in what it asserts (imports of moved
     private names updated), pyright strict, and the line counts of `dispatcher.py` before and after in the report.
+    Done: `dispatcher.py` 2716 → 1771 lines; `_core/`: `log`, `context`, `registry`, `checks`, `albums`, `updates`,
+    `receiving` and `dispatcher` (`DispatcherCore`, the former `_Dispatcher`); the logger keeps the name
+    `tgforge.dispatcher`; `UndecodableUpdate`, the context slot, the polling waits, the workers and both flavours'
+    run / dispatch / timer code stay in `dispatcher.py` for Sync/async, 5 … 7.
   - [ ] Sync/async, 2 — sans-IO of the bot core and the servers (tgforge, DEC-162): from `bot.py` into `_core/`:
     building a request and its attachments, the layout and defaults, the timeouts, decoding the envelope and the result,
     the retry decision as a pure function (the answer and the attempt in; result, retry after N s, or raise out), the

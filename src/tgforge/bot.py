@@ -133,6 +133,8 @@ import httpx
 import msgspec
 
 from tgforge._checks import closest, is_instance, is_int, is_number
+from tgforge._core.checks import sync_result
+from tgforge._core.context import payload_kind, payload_state_key_parts
 from tgforge._generated import types as _types
 from tgforge._generated.errors import (
     BotBlocked,
@@ -158,14 +160,7 @@ from tgforge._generated.methods import (
 )
 from tgforge._generated.types import File, LinkPreviewOptions, Message, ResponseParameters, Update, dec_hook
 from tgforge._split import split_entities, split_html, split_text
-from tgforge.dispatcher import (
-    AsyncDispatcher,
-    SyncDispatcher,
-    UndecodableUpdate,
-    payload_kind,
-    payload_state_key_parts,
-    sync_result,
-)
+from tgforge.dispatcher import AsyncDispatcher, SyncDispatcher, UndecodableUpdate
 from tgforge.filters import qualified_name
 from tgforge.input_file import InputFile
 from tgforge.state._handle import AsyncStateHandle, StateHandle, async_storage, sync_storage

@@ -45,6 +45,7 @@ import httpx
 import msgspec
 
 from tgforge._checks import is_instance, is_int
+from tgforge._core.updates import SeenUpdates
 from tgforge._generated.errors import ERROR_CLASSES, NAMED_ERRORS, ServerError, TelegramError
 from tgforge._generated.types import BotFullInfo, LinkPreviewOptions, Message, MessageId, Update
 from tgforge.bot import (
@@ -56,7 +57,6 @@ from tgforge.bot import (
     AsyncBot,
     Bot,
 )
-from tgforge.dispatcher import _SeenUpdates  # pyright: ignore[reportPrivateUsage]  # bot-only (DEC-168)
 from tgforge.state._storage import AsyncStorage, Storage
 from tgforge.transport import UndecodableResult
 
@@ -357,7 +357,7 @@ class _MockCore:
 
     calls: list[Call]
     """Every request made, in order; a plain list (``bot.calls.clear()`` forgets them)."""
-    _seen_updates: _SeenUpdates  # set by the bot's dispatcher (DEC-168)
+    _seen_updates: SeenUpdates  # set by the bot's dispatcher (DEC-168)
 
     def _setup_mock(self) -> None:
         self.calls = []
