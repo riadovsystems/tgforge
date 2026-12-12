@@ -1600,13 +1600,18 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     connection's thread (no timer threads). Removed: `_webhook_server.py` (354 lines), `_health_server.py` (233),
     `dispatcher.py` 436 → 231. Tests: only private patch points moved (constants in `_core`, the servers' makers,
     `Bot`'s in-memory exchange over a socket pair).
-  - [ ] Sync/async, 8 — the split's end (tgforge, DEC-162): what is left of `bot.py` and `dispatcher.py` split into
+  - [x] Sync/async, 8 — the split's end (tgforge, DEC-162): what is left of `bot.py` and `dispatcher.py` split into
     cohesive modules (no hand-written runtime module over about 800 lines; `testing.py`'s mock cores on the same pattern
     if they still differ), a test listing the only hand-written parallel code allowed (`_io/aio.py` / `_io/sync.py`);
     the "Package layout" page and the repository `AGENTS.md` updated where they name modules, with translations and
     fingerprints; DEC-162 amended with the final module map. Verified by the full suite, pyright strict, `python -m
     codegen` without diff, `tests/test_i18n.py`, and a table in the report of the modules with their line counts before
     and after and the lines of runtime code written twice (none outside `_io/`).
+    Done (DEC-184): `testing.py` 862 → 172 (`_core/mock.py` `MockCore`, `_async/mock.py` `AsyncMockBase` /
+    `AsyncFakeTransport` generated into `_sync/`); `state/redis.py` 228 → 116 (`state/_redis.py` `RedisCore`,
+    `_async/redis.py` the commands); `bot.state` into `AsyncBotBase`; `tests/test_parallel_code.py` (38 twin groups,
+    577 lines, outside `_io` before stage 11; none now). `bot.py` 2085 → 442, `dispatcher.py` 2716 → 231 since 7f4cb2c;
+    the largest hand-written module `_io/sync.py` (746). The "Package layout" page names public modules only: unchanged.
   - [ ] Error catalogue: named classes (tgforge): the generator reads `spec/bot_api_errors.json` and makes a class for
     every entry that has a hint (naming rules in the DEC: CamelCase from the MTProto code or from the text's words,
     stopwords and placeholders dropped, a length cap; collisions within a code, across codes, with the module's own

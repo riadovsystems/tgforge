@@ -120,7 +120,7 @@ from tgforge._core.defaults import bot_defaults
 from tgforge._generated.handlers import AsyncHandlers, Handlers
 from tgforge._generated.types import LinkPreviewOptions
 from tgforge._sync.bot import BotBase
-from tgforge.state._handle import AsyncStateHandle, StateHandle, async_storage, sync_storage
+from tgforge.state._handle import async_storage, sync_storage
 from tgforge.state._memory import MemoryStorage
 from tgforge.state._storage import (
     DEFAULT_MAX_RECORD_SIZE,
@@ -312,7 +312,7 @@ class Bot(BotBase, Handlers):
         disable_notification: bool | None = None,
     ) -> None:
         own_storage = MemoryStorage() if storage is None else sync_storage(storage)
-        self._storage: Storage = own_storage
+        self._storage = own_storage
         # Checked now, handed to the storage once the bot is built, so a failed bot leaves it unchanged (DEC-179).
         limits = check_bot_limits(own_storage, state_ttl=state_ttl, max_state_size=max_state_size)
         super().__init__(
@@ -335,26 +335,6 @@ class Bot(BotBase, Handlers):
         # Filled into the options the storage was not given; the limit is checked by the record encoder (DEC-179).
         self._max_record_size = take_bot_limits(own_storage, limits)
         self._client = client if client is not None else httpx.Client(timeout=DEFAULT_TIMEOUT, transport=transport)
-
-    def state(self, obj: object = None, /, *, user_id: int | None = None, chat_id: int | None = None) -> StateHandle:
-        """The state and data of one user in one chat (DEC-068, DEC-070): a handle whose methods read and write the
-        bot's storage directly, usable anywhere (handlers, admin tools, schedulers, other threads).
-
-        Pass the payload of an update with an author (``bot.state(message)``, ``bot.state(callback_query)``: its
-        user in its chat; the user's private chat for an update without a chat, such as an inline query), or the ids
-        (``bot.state(user_id=…, chat_id=…)``; ``user_id`` alone means the user's private chat). A payload without a
-        user, or a message sent on behalf of a chat (``sender_chat`` set), has no state: ``ValueError``::
-
-            bot.state(message).set("ask_name")
-            bot.state(message).update_data(name="Taras")
-            bot.state(user_id=user_id).clear()
-
-        The handle takes no lock (DEC-072), so a handler may call it for its own user without waiting for itself: what
-        it writes goes straight to the storage and may be overwritten by the session of an update of the same user in
-        the same chat being handled at that moment, if that session changed ``context.state`` / ``context.data`` (the
-        last write wins, as between processes); a session that changed nothing writes nothing and leaves it.
-        """
-        return StateHandle(self._storage, self._state_key(obj, user_id, chat_id), self._max_record_size)
 
 
 class AsyncBot(AsyncBotBase, AsyncHandlers):
@@ -437,7 +417,7 @@ class AsyncBot(AsyncBotBase, AsyncHandlers):
         disable_notification: bool | None = None,
     ) -> None:
         own_storage = MemoryStorage() if storage is None else storage
-        self._storage: AsyncStorage = async_storage(own_storage)
+        self._storage = async_storage(own_storage)
         # Checked now, handed to the storage once the bot is built, so a failed bot leaves it unchanged (DEC-179).
         limits = check_bot_limits(own_storage, state_ttl=state_ttl, max_state_size=max_state_size)
         super().__init__(
@@ -460,15 +440,3 @@ class AsyncBot(AsyncBotBase, AsyncHandlers):
         # Filled into the options the storage was not given; the limit is checked by the record encoder (DEC-179).
         self._max_record_size = take_bot_limits(own_storage, limits)
         self._client = client if client is not None else httpx.AsyncClient(timeout=DEFAULT_TIMEOUT, transport=transport)
-
-    def state(
-        self, obj: object = None, /, *, user_id: int | None = None, chat_id: int | None = None
-    ) -> AsyncStateHandle:
-        """The state and data of one user in one chat: :meth:`Bot.state`, with the handle's methods awaited.
-
-        ``bot.state(...)`` itself is a plain call; its methods are coroutines::
-
-            await bot.state(message).set("ask_name")
-            name = (await bot.state(message).get_data())["name"]
-        """
-        return AsyncStateHandle(self._storage, self._state_key(obj, user_id, chat_id), self._max_record_size)

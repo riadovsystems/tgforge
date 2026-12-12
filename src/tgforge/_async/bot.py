@@ -3,9 +3,9 @@
 The request with its connect retries and flood waits (DEC-045, DEC-085), the rate limiter's wait (DEC-085, DEC-101),
 the reading of uploads (DEC-025, DEC-160), ``call`` (DEC-028), ``split=True`` (DEC-088), downloads (DEC-091,
 DEC-111, DEC-136), broadcasts (DEC-092, DEC-113), ``deep_link`` (DEC-090) and ``close_client`` with the context
-manager. What does no I/O is :class:`~tgforge._core.bot.BotCore`'s; the constructors, the class docstrings and
-``state`` are in :mod:`tgforge.bot`, which assembles ``Bot`` / ``AsyncBot`` from this class, the handler mixin and
-their options.
+manager, and ``bot.state(...)`` (DEC-068). What does no I/O is :class:`~tgforge._core.bot.BotCore`'s; the
+constructors and the class docstrings are in :mod:`tgforge.bot`, which assembles ``Bot`` / ``AsyncBot`` from this class,
+the handler mixin and their options.
 
 Written once for both bots: the docstrings here are ``Bot``'s (what the docs show), each saying what differs on
 ``AsyncBot``. Private; names here may change at any release.
@@ -22,6 +22,7 @@ from typing import IO, Any, Self, TypeVar, overload
 import httpx
 
 import tgforge._io.aio as primitives
+from tgforge._async.state import AsyncStateHandle
 from tgforge._core import limiter
 from tgforge._core.answers import DOWNLOAD
 from tgforge._core.bot import BotCore
@@ -44,6 +45,7 @@ from tgforge._generated.types import File, Message
 from tgforge._io.files import PartFile
 from tgforge.dispatcher import AsyncDispatcher
 from tgforge.filters import qualified_name
+from tgforge.state._storage import AsyncStorage
 from tgforge.transport import TransportError, UndecodableResult
 from tgforge.utils.broadcast import BroadcastReport
 
@@ -59,6 +61,11 @@ class AsyncBotBase(BotCore, AsyncDispatcher, AsyncMethods):
 
     _client: httpx.AsyncClient
     """The bot's HTTP client, its own or the one passed as ``client=`` (set by the constructor)."""
+    _storage: AsyncStorage
+    """Where ``bot.state(...)`` and the sessions keep state (set by the constructor; a sync storage adapted on
+    ``AsyncBot``)."""
+    _max_record_size: int | None
+    """The largest encoded state record, in bytes (set by the constructor, DEC-179)."""
 
     async def __aenter__(self) -> Self:
         return self
@@ -133,6 +140,34 @@ class AsyncBotBase(BotCore, AsyncDispatcher, AsyncMethods):
                 self._redact(exc)
                 raise
             await primitives.sleep(delay)
+
+    def state(
+        self, obj: object = None, /, *, user_id: int | None = None, chat_id: int | None = None
+    ) -> AsyncStateHandle:
+        """The state and data of one user in one chat (DEC-068, DEC-070): a handle whose methods read and write the
+        bot's storage directly, usable anywhere (handlers, admin tools, schedulers, other threads).
+
+        Pass the payload of an update with an author (``bot.state(message)``, ``bot.state(callback_query)``: its
+        user in its chat; the user's private chat for an update without a chat, such as an inline query), or the ids
+        (``bot.state(user_id=…, chat_id=…)``; ``user_id`` alone means the user's private chat). A payload without a
+        user, or a message sent on behalf of a chat (``sender_chat`` set), has no state: ``ValueError``::
+
+            bot.state(message).set("ask_name")
+            bot.state(message).update_data(name="Taras")
+            bot.state(user_id=user_id).clear()
+
+        The handle takes no lock (DEC-072), so a handler may call it for its own user without waiting for itself: what
+        it writes goes straight to the storage and may be overwritten by the session of an update of the same user in
+        the same chat being handled at that moment, if that session changed ``context.state`` / ``context.data`` (the
+        last write wins, as between processes); a session that changed nothing writes nothing and leaves it.
+
+        On ``AsyncBot`` ``bot.state(...)`` itself is a plain call and returns an ``AsyncStateHandle``, whose methods are
+        coroutines::
+
+            await bot.state(message).set("ask_name")
+            name = (await bot.state(message).get_data())["name"]
+        """
+        return AsyncStateHandle(self._storage, self._state_key(obj, user_id, chat_id), self._max_record_size)
 
     async def call(self, method: str, /, **params: Any) -> Any:
         """Call any Bot API method by its name from the docs, e.g. one added to Telegram after this release.

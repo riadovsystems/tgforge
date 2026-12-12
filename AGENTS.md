@@ -18,12 +18,16 @@ the package and printed by `python -m tgforge agents` (DEC-117).
   hand: change the generator, `spec/overrides.yaml`, the parser, a docstring, `codegen/docs.py`, `codegen/llms.py` or
   `codegen/site.py`, then regenerate. Regenerating without changes must produce no diff. A new derived file is one
   entry in `STEPS` of `codegen/__main__.py`; a new generated list one entry in `BLOCKS` of `codegen/docs.py`.
-- The runtime is written once (DEC-162, DEC-178): async code under `src/tgforge/_async/` (hand-written) and
+- The runtime is written once (DEC-162, DEC-178, DEC-184): async code under `src/tgforge/_async/` (hand-written:
+  the bot's requests, state, dispatch, polling and webhook, the servers, the mock bots, the redis commands) and
   `src/tgforge/_sync/`, derived from it by `codegen/unasync.py` (a step of `python -m codegen`), never edited by hand: a
   change to the sync runtime is made in its `_async/` source, then regenerate. A name the sync code needs renamed is
   one entry in `RENAMES` of `codegen/unasync.py`; a primitive that differs between the flavours is one name in both
-  `src/tgforge/_io/aio.py` and `src/tgforge/_io/sync.py`, the only runtime code written twice. Docstrings and comments
-  are copied as they are, so they are written for both bots. The sans-IO logic both use lives in `src/tgforge/_core/`.
+  `src/tgforge/_io/aio.py` and `src/tgforge/_io/sync.py`, the only runtime code written twice
+  (`tests/test_parallel_code.py` fails on any other twin). Docstrings and comments are copied as they are, so they are
+  written for both bots. The sans-IO logic both use lives in `src/tgforge/_core/` (and `src/tgforge/state/_session.py`,
+  `_redis.py`); the public modules (`bot.py`, `dispatcher.py`, `testing.py`, `state/redis.py`) keep only the class
+  docstrings, the constructors and what differs in signature.
 - The docs site (DEC-137 … DEC-139, DEC-142): every file under `docs/site/` is derived (written by `codegen/site.py`,
   the last step of `python -m codegen`, which removes any file there it did not write), never edited by hand; change the
   README (the front page, the site's index), the guide, a page of `docs/pages/`, a docstring, an example or

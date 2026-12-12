@@ -27,4 +27,9 @@ at any release.
 - ``bot``: ``BotCore``, the base of both bots: the options, the callback tracking, the state key and the above.
 - ``webhook`` / ``health``: the head parsing, the answers, the endpoint check, the limits and deadlines, ``Slots`` and
   ``client_key`` of the webhook server and the health endpoint (DEC-065, DEC-152, DEC-159, DEC-183).
+- ``mock``: ``MockCore``, the base of both mock bots: the recorded ``Call``, the answers and defaults, the made-up
+  updates, the fake transport's answer (DEC-115, DEC-125, DEC-126).
+
+The redis storages' part that does no I/O is ``tgforge.state._redis`` (``RedisCore``), beside the state layer's own
+(``tgforge.state._session``, DEC-178).
 """

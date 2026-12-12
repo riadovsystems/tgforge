@@ -16,7 +16,7 @@ from typing import Any
 import pytest
 from test_ctx_state import of_kind
 
-import tgforge.testing
+import tgforge._core.mock
 from tgforge.context import Context
 from tgforge.errors import UndecodableUpdate
 from tgforge.testing import AsyncMockBot, Call, MockBot
@@ -69,7 +69,7 @@ def test_a_fed_message_is_what_telegram_sends(bot: MockBot | AsyncMockBot) -> No
     run(bot, lambda b: b.feed_message("hi", chat_type="group"))
     run(bot, lambda b: b.feed_message("hi", user_id=3, chat_id=-1001, chat_type="supergroup", first_name="Ann"))
     first, second, group, supergroup = seen
-    first_id = tgforge.testing._FIRST_UPDATE_ID
+    first_id = tgforge._core.mock.FIRST_UPDATE_ID
     assert [update.update_id for update in seen] == [first_id, first_id + 1, first_id + 2, first_id + 3]
     message = first.message
     assert message is not None and message.from_user is not None
@@ -236,7 +236,7 @@ def test_with_on_error_the_error_goes_there(bot: MockBot | AsyncMockBot) -> None
     run(bot, lambda b: b.feed_message("hi"))
     [(error, update)] = errors
     assert (
-        isinstance(error, LookupError) and update is not None and update.update_id == tgforge.testing._FIRST_UPDATE_ID
+        isinstance(error, LookupError) and update is not None and update.update_id == tgforge._core.mock.FIRST_UPDATE_ID
     )
 
 

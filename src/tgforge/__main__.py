@@ -245,11 +245,21 @@ def _entries() -> dict[str, _Entry]:
     public = {id(entry.obj): entry.name for entry in entries.values() if inspect.isclass(entry.obj)}
     for key, entry in entries.items():
         if inspect.isclass(entry.obj):
-            entry = replace(entry, bases=tuple(public[id(base)] for base in entry.obj.__bases__ if id(base) in public))
+            entry = replace(entry, bases=_public_bases(entry.obj, public))
         if not entry.link:  # not a Bot API name: its entry on the site
             entry = replace(entry, link=_site_link(_reference_page(entry), entry.name))
         entries[key] = entry
     return entries
+
+
+def _public_bases(cls: type, public: dict[int, str]) -> tuple[str, ...]:
+    """The public classes ``cls`` is built on: its public bases, a private base standing for its own (a mock bot's
+    ``MockBase`` for ``Bot``), each once."""
+    names: list[str] = []
+    for base in cls.__bases__:
+        found = (public[id(base)],) if id(base) in public else () if base is object else _public_bases(base, public)
+        names.extend(name for name in found if name not in names)
+    return tuple(names)
 
 
 def _reference_page(entry: _Entry) -> str:

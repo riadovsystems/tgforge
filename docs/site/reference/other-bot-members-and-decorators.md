@@ -1159,6 +1159,13 @@ bot.state(user_id=user_id).clear()
 
 The handle takes no lock, so a handler may call it for its own user without waiting for itself: what it writes goes straight to the storage and may be overwritten by the session of an update of the same user in the same chat being handled at that moment, if that session changed `context.state` / `context.data` (the last write wins, as between processes); a session that changed nothing writes nothing and leaves it.
 
+On [`AsyncBot`](other-classes-and-functions.md#AsyncBot) `bot.state(...)` itself is a plain call and returns an [`AsyncStateHandle`](other-classes-and-functions.md#AsyncStateHandle), whose methods are coroutines:
+
+```python
+await bot.state(message).set("ask_name")
+name = (await bot.state(message).get_data())["name"]
+```
+
 ### `stop_polling` { #stop_polling }
 
 Bot member.

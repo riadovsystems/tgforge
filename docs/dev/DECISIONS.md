@@ -6703,6 +6703,8 @@ Amended by DEC-182: polling, its workers, the album timer, background work and t
 Amended by DEC-183: the webhook and health servers from one source over the `_io` pair's `listen` / `Server` /
 `Connection`.
 
+Amended by DEC-184: the final module map, the mock bots and the redis storages from one source, the twin check.
+
 ## DEC-163. Docs size: a short README, the reference on site pages, `llms.txt` a table of contents of per-topic files — `active`
 
 Maintainer decision (2026-12-11), from the external audit ("the README at 940 lines has become a reference; no install
@@ -7626,3 +7628,48 @@ in-memory exchange over a socket pair through `Server.handle`, `server.listener.
 would be read in it, against DEC-159's "closed at once"); a deadline watcher thread per server (a new thread the old
 servers did not have); the timers kept (two threads per connection, and the health endpoint would gain them); a flag
 telling the flavour (DEC-178).
+
+## DEC-184. The split's end: the final module map, the mock bots and the redis storages from one source, the twin check — `active`
+
+Sync/async, 8 (DEC-162). Amends DEC-162's "Modules" with the final map; DEC-162's text stays as written.
+
+**The module map.** Hand-written, written once: `tgforge.bot` (the public `Bot` / `AsyncBot`: the class docstrings and
+the constructors), `tgforge.dispatcher` (`UndecodableUpdate`, `run_in_background` per flavour, DEC-182),
+`tgforge.testing` (`MockBot` / `AsyncMockBot`: the class docstrings and the constructors), `tgforge.state.redis`
+(`RedisStorage` / `AsyncRedisStorage`: the import check, the class docstrings and the constructors with their client
+checks); `tgforge._core` the sans-IO logic (`bot`, `dispatcher`, `registry`, `context`, `albums`, `updates`,
+`receiving`, `requests`, `defaults`, `splitting`, `answers`, `retry`, `limiter`, `broadcast`, `downloads`,
+`deep_links`, `webhook`, `health`, `log`, `checks`, and now `mock`), with `tgforge.state._session` and
+`tgforge.state._redis` beside the state layer; `tgforge._async` the runtime that waits (`bot`, `state`, `dispatch`,
+`receiving`, `webhook_server`, `health_server`, and now `mock` and `redis`), generated into `tgforge._sync`; the
+`tgforge._io` pair (`aio`, `sync`) and `tgforge._io.files`. No hand-written module is over 800 lines (the largest,
+`_io/sync.py`, 746). Public names, import paths and signatures are unchanged (DEC-031).
+
+**The mock bots.** What both share that does no I/O moved from `tgforge.testing` to `tgforge._core.mock` (`MockCore`,
+the answers and defaults, the made-up updates, `Call`, the fake transport's answer; `FIRST_UPDATE_ID`, which a test
+reads, there too). `tgforge._async.mock` holds `AsyncMockBase(MockCore, AsyncBot)` once (`feed_message`,
+`feed_callback_query`, `feed_update`, `flush_albums`, `_report`, `_ensure_album_timer`, `_call`) and
+`AsyncFakeTransport`, generated as `MockBase(MockCore, Bot)` / `FakeTransport`; their docstrings are `MockBot`'s,
+ending with what differs on `AsyncMockBot` (awaited, the calling task), as DEC-180 did. The rewriter's table gains
+`AsyncMockBase`, `AsyncFakeTransport`, `AsyncRedisCommands`, `AsyncRedisClient` and httpx's `AsyncBaseTransport` →
+`BaseTransport`, `handle_async_request` → `handle_request`. `python -m tgforge doc MockBot` shows the public classes a
+class is built on through a private base (`class MockBot(Bot)`, as before), the one change of `__main__`.
+
+**The redis storages.** Their options (`prefix`, `ttl` and its `PX`, `max_record_size`, the bot's limits) and the client
+checks are `tgforge.state._redis.RedisCore`, which imports no redis-py; `get` / `set` / `delete`, the `repr` and the
+client's protocol are written once in `tgforge._async.redis` (`AsyncRedisCommands`, `AsyncRedisClient`), generated as
+`RedisCommands` / `RedisClient`; the constructors import the protocols under their old private names, so the rendered
+signatures are unchanged. `bot.state(...)` moved into `AsyncBotBase` / `BotBase` (one body, the handle class renamed),
+its docstring `Bot`'s ending with `AsyncBot`'s difference.
+
+**The twin check.** `tests/test_parallel_code.py` makes every hand-written function sync the way the rewriter does
+(on its AST) and fails on two that are then the same and differed before, or that are methods of twin classes
+(`AsyncX` / `X`, a pair of the table, or one class name in two modules); stubs are no code. The one pair allowed is
+`_io/aio.py` / `_io/sync.py`. Before stage 11 (7f4cb2c) it finds 38 groups, 577 lines, outside `_io`; now none
+(inside the pair: `Lock.acquire` / `Lock.release`, 10 lines). What stays per flavour on purpose is a public signature
+that differs in kind (the constructors, `run_in_background`), which the check does not count.
+
+**Rejected.** Leaving `testing.py` as it was (862 lines, seven methods written twice); `type(self).__name__` in the
+redis `repr` (a subclass would change it); keeping `state` per flavour for its docstring (DEC-180's reason, since
+superseded by the docstrings written for both bots); a check by line similarity (noisy, and it would flag the `_io`
+pair's different bodies).

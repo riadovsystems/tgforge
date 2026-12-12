@@ -14,6 +14,9 @@ is generated from it by ``codegen/unasync.py`` (``python -m codegen``) and never
   shutdown (DEC-046, DEC-047, DEC-063, DEC-065, DEC-094, DEC-109, DEC-182, DEC-183).
 - ``webhook_server``: ``run_webhook``'s server, a connection read and answered (DEC-065, DEC-159, DEC-183).
 - ``health_server``: the health endpoint of ``run_polling(health_port=…)`` (DEC-152, DEC-183).
+- ``mock``: the mock bots' base: feeding updates, the fed errors, the recorded call and the fake transport (DEC-115,
+  DEC-126, DEC-184).
+- ``redis``: the redis storages' commands over their client, and the client's protocol (DEC-080, DEC-184).
 
 ``tgforge.state`` is imported first: it re-exports the handles defined here, so it is loaded before them whichever of
 the two is imported first. Private; names here may change at any release.

@@ -54,11 +54,17 @@ RENAMES: Final[dict[str, str]] = {
     "AsyncDispatchChain": "DispatchChain",
     "AsyncReceiver": "Receiver",
     "AsyncHealthServer": "HealthServer",
+    "AsyncMockBase": "MockBase",
+    "AsyncFakeTransport": "FakeTransport",
+    "AsyncRedisClient": "RedisClient",
+    "AsyncRedisCommands": "RedisCommands",
     # httpx's async names
     "AsyncClient": "Client",
     "aclose": "close",
     "aread": "read",
     "aiter_bytes": "iter_bytes",
+    "AsyncBaseTransport": "BaseTransport",
+    "handle_async_request": "handle_request",
     # the protocols of the language and the standard library
     "__aenter__": "__enter__",
     "__aexit__": "__exit__",
