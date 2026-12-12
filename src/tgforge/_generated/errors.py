@@ -31,20 +31,28 @@ __all__ = [
     "ButtonUrlInvalid",
     "CantAddLocalMessageWithSpecifiedContent",
     "CantAddLocalMessageWithoutContent",
+    "CantChangeChatPhoto",
+    "CantChangePrivateChatPhoto",
     "CantCopyMessage",
     "CantCopyMessageContent",
+    "CantDownloadOrGenerateFile",
     "CantEditMessageWithoutNewContent",
     "CantFindEndOf",
     "CantFindEndOfEntityStartingAtByteOffset",
     "CantFindEndOfUrlAtByteOffset",
     "CantFindEndTagCorrespondingToStartTag",
     "CantFindMessageToCopy",
+    "CantFindPhoto",
     "CantFindRealFilePath",
     "CantForceVideoProcessing",
     "CantForwardMessagesToSpecificMessageThread",
     "CantForwardScheduledMessages",
     "CantGetStatAboutFile",
     "CantInitiateConversation",
+    "CantMergeFiles",
+    "CantMergeFilesDifferentEncryptionKeys",
+    "CantMergeFilesFirstIdentifierIsInvalid",
+    "CantMergeFilesSecondIdentifierIsInvalid",
     "CantParseEntities",
     "CantScheduleMessagesInChannelDirectMessagesChats",
     "CantSchedulePaidMessages",
@@ -57,7 +65,10 @@ __all__ = [
     "CantUnpinAllMessages",
     "CantUploadAudioFileEmptyFile",
     "CantUploadAudioFileWrongFileType",
+    "CantUseEncryptedFile",
+    "CantUseFileOfType",
     "CantUseForwardedMessage",
+    "CantUseInputChatPhotoPrevious",
     "CantUseInputFileId",
     "CantUseInputFileRemote",
     "CantUseMessageEffectsInChat",
@@ -82,6 +93,8 @@ __all__ = [
     "DataInvalid",
     "DimensionsOfPhotoAreTooBig",
     "DocumentMustBeNonEmpty",
+    "DownloadLimitMustBeNonNegative",
+    "DownloadOffsetMustBeNonNegative",
     "ERROR_CLASSES",
     "EmptyAttributeNameInTag",
     "EntityBeginningAtUtf16Offset",
@@ -89,19 +102,28 @@ __all__ = [
     "EntityBeginsInMiddleOfUtf16SymbolAtByteOffset",
     "EntityBoundsInvalid",
     "EntityMustContainTgEmojiOrTgTimeUrl",
+    "FailedToFindAnimation",
     "FailedToGetUrlContent",
+    "FailedToReuploadFile",
+    "FailedToReuploadTheFile",
     "FailedToUploadFile",
     "FailedToUploadMessageContent",
+    "FileDownloadHasFailedOrWasCanceled",
+    "FileIdInvalid",
+    "FileIdNotSpecified",
     "FileIsTooBig",
     "FileMustBeNonEmpty",
     "FileMustBeRegularFile",
     "FileMustHaveNonEmptyPath",
+    "FileNotFound",
     "FileOfSize",
     "FilePart1Missing",
     "FilePartInvalid",
     "FilePartLengthInvalid",
     "FileSizeHasChanged",
+    "FileSourceIsNotFound",
     "FileWasModified",
+    "FirstFileIdIsInvalid",
     "Forbidden",
     "GenerationHasAlreadyBeenFinished",
     "HeightOfPhotoIsTooBig",
@@ -111,6 +133,7 @@ __all__ = [
     "InvalidCountryCodeSpecified",
     "InvalidCustomEmojiIdentifierSpecified",
     "InvalidFileHttpUrlSpecified",
+    "InvalidFileId",
     "InvalidLocalPrefixSize",
     "InvalidMediaTimestampSpecified",
     "InvalidMessageContentSelfDestructTimeSpecified",
@@ -120,15 +143,19 @@ __all__ = [
     "InvalidPostSendDateSpecified",
     "InvalidPriceForPaidMessageSpecified",
     "InvalidPriceForPaidMessagesSpecified",
+    "InvalidProfilePhotoIdentifierSpecified",
     "InvalidRandomId",
     "InvalidReactionTypeSpecified",
     "InvalidReactionsSpecified",
+    "InvalidRemoteFileIdentifier",
     "InvalidRichMessageFileIdentifierSpecified",
     "InvalidSendDateSpecified",
     "InvalidTgEmojiOrTgTimeUrlSpecified",
     "InvalidUserIdentifierSpecified",
     "IsReservedAndMustBeEscapedWithPreceding",
+    "LimitMustBeNonNegative",
     "LinkPreviewUrlMustBeEncodedInUtf8",
+    "LocationInvalid",
     "MathematicalExpressionMustBeEncodedInUtf8",
     "MediaCaptionTooLong",
     "MediaEmpty",
@@ -167,9 +194,12 @@ __all__ = [
     "MessagesCanBeScheduledTillOnlineOnlyInPrivateChats",
     "MethodForSupergroupsOnly",
     "MsgIdInvalid",
+    "MtprotoClusterInvalid",
     "NAMED_ERRORS",
     "NeedFullLocalOrGenerate",
     "NewFilesCantBeUploadedUsingMethod",
+    "NewProfilePhotoMustBeNonEmpty",
+    "NoLocation",
     "NoTextToEdit",
     "NoWriteAccess",
     "NotEnoughRights",
@@ -177,6 +207,7 @@ __all__ = [
     "NotFound",
     "ParseModeMustBeNonEmpty",
     "PeerIdInvalid",
+    "PhotoCantBeDeleted",
     "PhotoExtInvalid",
     "PhotoHasUnsupportedExtension",
     "PhotoMustBeNonEmpty",
@@ -188,11 +219,13 @@ __all__ = [
     "PollOptionsLengthMustNotExceed",
     "PollQuestionLengthMustNotExceed",
     "PollTypeMustBeNonEmpty",
+    "PriorityMustBeBetween1And32",
     "QueryIsTooOld",
     "QuoteTextInvalid",
     "ReceiveEntityWithIncorrectLength",
     "ReceiveEntityWithIncorrectOffset",
     "ReferenceNameMustBeEncodedInUtf8",
+    "RemoteFileIdentifierMustBeNonEmpty",
     "RepeatedScheduledMessagesArentSupported",
     "ReplyMarkupInvalid",
     "ReplyMarkupIsTooLong",
@@ -233,10 +266,13 @@ __all__ = [
     "UnclosedEndTagAtByteOffset",
     "UnclosedStartTag",
     "UnclosedStartTagAtByteOffset",
+    "UnexpectedConversionType",
     "UnexpectedEndOfNameTokenAtByteOffset",
     "UnexpectedEndTagAtByteOffset",
     "UnknownChatIdentifierSpecified",
     "UnknownGenerationId",
+    "UnknownProfilePhotoIdSpecified",
+    "UnknownProfilePhotoIdentifierSpecified",
     "UnknownUserIdentifierSpecified",
     "UnmatchedEndTagAtByteOffset",
     "UnsupportedStartTag",
@@ -252,12 +288,17 @@ __all__ = [
     "VoiceNoteMustBeNonEmpty",
     "WebhookActive",
     "WidthOfPhotoIsTooBig",
+    "WrongFileIdOrFileIsTemporarilyUnavailable",
     "WrongFileIdentifier",
     "WrongFileType",
     "WrongHttpUrlSpecified",
+    "WrongMainFrameTimestampSpecified",
     "WrongPhoneNumberSpecified",
     "WrongPollDataSpecified",
     "WrongPollMessageSpecified",
+    "WrongRemoteFileIdentifierSpecified",
+    "WrongRemoteFileIdentifierSpecifiedCantUnserializeIt",
+    "WrongRemoteFileIdentifierSpecifiedCantUnserializeItWrong",
     "WrongVideoNoteLength",
     "error_class",
     "error_for",
@@ -988,6 +1029,34 @@ class CantAddLocalMessageWithoutContent(BadRequest):
     )
 
 
+class CantChangeChatPhoto(BadRequest):
+    """``error_code`` 400 with a description containing “can't change chat photo”: Telegram sends “Bad Request: can't
+    change chat photo” (the error catalogue, DEC-185).
+
+    Hint: tdlib does not change the photo of this kind of chat: set_chat_photo works for groups, supergroups and
+    channels (a private chat gives CantChangePrivateChatPhoto); check that chat_id names one of those.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib does not change the photo of this kind of chat: set_chat_photo works for groups, supergroups and "
+        "channels (a private chat gives CantChangePrivateChatPhoto); check that chat_id names one of those."
+    )
+
+
+class CantChangePrivateChatPhoto(BadRequest):
+    """``error_code`` 400 with a description containing “can't change private chat photo”: Telegram sends “Bad Request:
+    can't change private chat photo” (the error catalogue, DEC-185).
+
+    Hint: set_chat_photo was called for a private chat, whose photo is the user's own: the Bot API changes the photos of
+    groups, supergroups and channels only; pass the chat_id of one of those.
+    """
+
+    hint: ClassVar[str] = (
+        "set_chat_photo was called for a private chat, whose photo is the user's own: the Bot API changes the photos "
+        "of groups, supergroups and channels only; pass the chat_id of one of those."
+    )
+
+
 class CantCopyMessage(BadRequest):
     """``error_code`` 400 with a description containing “can't copy message”: Telegram sends “Bad Request: can't copy
     message” (the error catalogue, DEC-185).
@@ -1015,6 +1084,20 @@ class CantCopyMessageContent(BadRequest):
     hint: ClassVar[str] = (
         "The message was found but its content cannot be duplicated, as a quiz poll whose correct_option_ids are not "
         "known to the bot (it did not send the quiz): rebuild such a quiz with send_poll instead of copying it."
+    )
+
+
+class CantDownloadOrGenerateFile(BadRequest):
+    """``error_code`` 400 with a description containing “can't download or generate the file”: Telegram sends “Bad
+    Request: can't download or generate the file” (the error catalogue, DEC-185).
+
+    Hint: tdlib holds neither a copy of the file on Telegram's servers to download nor a way to make it, so get_file
+    can't fetch it: take the file_id anew from an update that carries the file and call get_file again.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib holds neither a copy of the file on Telegram's servers to download nor a way to make it, so get_file "
+        "can't fetch it: take the file_id anew from an update that carries the file and call get_file again."
     )
 
 
@@ -1120,6 +1203,22 @@ class CantFindRealFilePath(BadRequest):
     )
 
 
+class CantFindPhoto(BadRequest):
+    """``error_code`` 400 with a description containing “can't find the photo”: Telegram sends “Bad Request: can't find
+    the photo” (the error catalogue, DEC-185).
+
+    Hint: Only making a previous profile photo of a user account the main one again gives this (tdlib could not refresh
+    its file); the Bot API's methods only upload new profile photos, so a bot sees it only from a modified Bot API
+    server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "Only making a previous profile photo of a user account the main one again gives this (tdlib could not refresh "
+        "its file); the Bot API's methods only upload new profile photos, so a bot sees it only from a modified Bot "
+        "API server; ask its operator."
+    )
+
+
 class CantForceVideoProcessing(BadRequest):
     """``error_code`` 400 with a description containing “can't force video processing”: Telegram sends “Bad Request:
     can't force video processing” (the error catalogue, DEC-185).
@@ -1173,6 +1272,65 @@ class CantGetStatAboutFile(BadRequest):
     hint: ClassVar[str] = (
         "The Bot API server could not read the size and date of the local file it was given (a file:// URI on a local "
         "Bot API server): make the file readable by the user the server runs as, or upload it with InputFile."
+    )
+
+
+class CantMergeFiles(BadRequest):
+    """``error_code`` 400 with a description containing “can't merge files”: Telegram sends “Bad Request: can't merge
+    files …/… and …/…. Different size: … and …” (the error catalogue, DEC-185).
+
+    Hint: tdlib found two records of one file whose sizes differ (both are in the message) and could not join them: pass
+    the file_id exactly as received in an update, or upload the file again with InputFile.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib found two records of one file whose sizes differ (both are in the message) and could not join them: "
+        "pass the file_id exactly as received in an update, or upload the file again with InputFile."
+    )
+
+
+class CantMergeFilesDifferentEncryptionKeys(BadRequest):
+    """``error_code`` 400 with a description containing “can't merge files. different encryption keys”: Telegram sends
+    “Bad Request: can't merge files. Different encryption keys” (the error catalogue, DEC-185).
+
+    Hint: tdlib found two records of one file with different encryption keys and could not join them: pass the file_id
+    exactly as received in the update that carried the file, or upload the file again with InputFile.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib found two records of one file with different encryption keys and could not join them: pass the file_id "
+        "exactly as received in the update that carried the file, or upload the file again with InputFile."
+    )
+
+
+class CantMergeFilesFirstIdentifierIsInvalid(BadRequest):
+    """``error_code`` 400 with a description containing “can't merge files. first identifier is invalid”: Telegram sends
+    “Bad Request: can't merge files. First identifier is invalid: … and …” (the error catalogue, DEC-185).
+
+    Hint: tdlib, joining two records of one file, found no file for the first id (both ids are in the message), an
+    internal error of the Bot API server's tdlib: send the request again; if it repeats, upload the file with InputFile.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib, joining two records of one file, found no file for the first id (both ids are in the message), an "
+        "internal error of the Bot API server's tdlib: send the request again; if it repeats, upload the file with "
+        "InputFile."
+    )
+
+
+class CantMergeFilesSecondIdentifierIsInvalid(BadRequest):
+    """``error_code`` 400 with a description containing “can't merge files. second identifier is invalid”: Telegram
+    sends “Bad Request: can't merge files. Second identifier is invalid: … and …” (the error catalogue, DEC-185).
+
+    Hint: tdlib, joining two records of one file, found no file for the second id (both ids are in the message), an
+    internal error of the Bot API server's tdlib: send the request again; if it repeats, pass the file as InputFile
+    instead of a file_id.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib, joining two records of one file, found no file for the second id (both ids are in the message), an "
+        "internal error of the Bot API server's tdlib: send the request again; if it repeats, pass the file as "
+        "InputFile instead of a file_id."
     )
 
 
@@ -1315,6 +1473,36 @@ class CantUploadAudioFileWrongFileType(BadRequest):
     )
 
 
+class CantUseEncryptedFile(BadRequest):
+    """``error_code`` 400 with a description containing “can't use encrypted file”: Telegram sends “Bad Request: can't
+    use encrypted file” (the error catalogue, DEC-185).
+
+    Hint: The file given is an encrypted one (of a secret chat or Telegram Passport), which can't be sent this way: pass
+    the file_id of an ordinary file, or upload the decrypted file with InputFile.
+    """
+
+    hint: ClassVar[str] = (
+        "The file given is an encrypted one (of a secret chat or Telegram Passport), which can't be sent this way: "
+        "pass the file_id of an ordinary file, or upload the decrypted file with InputFile."
+    )
+
+
+class CantUseFileOfType(BadRequest):
+    """``error_code`` 400 with a description containing “can't use file of type”: Telegram sends “Bad Request: can't use
+    file of type … as …” (the error catalogue, DEC-185).
+
+    Hint: The file_id is of another kind than the parameter takes (both kinds are in the message), and a file's kind
+    can't change when it is resent by file_id (a photo can't be sent as a document, nor a video as a photo): send the
+    file_id where its kind fits, or upload the file with InputFile.
+    """
+
+    hint: ClassVar[str] = (
+        "The file_id is of another kind than the parameter takes (both kinds are in the message), and a file's kind "
+        "can't change when it is resent by file_id (a photo can't be sent as a document, nor a video as a photo): send "
+        "the file_id where its kind fits, or upload the file with InputFile."
+    )
+
+
 class CantUseForwardedMessage(BadRequest):
     """``error_code`` 400 with a description containing “can't use forwarded message”: Telegram sends “Bad Request:
     can't use forwarded message” (the error catalogue, DEC-185).
@@ -1326,6 +1514,22 @@ class CantUseForwardedMessage(BadRequest):
     hint: ClassVar[str] = (
         "tdlib got a forwarded message as content without a copy request, which the Bot API's own methods never send: "
         "send the content with copy_message or the matching send_* method."
+    )
+
+
+class CantUseInputChatPhotoPrevious(BadRequest):
+    """``error_code`` 400 with a description containing “can't use inputchatphotoprevious”: Telegram sends “Bad Request:
+    can't use inputChatPhotoPrevious” (the error catalogue, DEC-185).
+
+    Hint: tdlib got a previous photo (inputChatPhotoPrevious) where it does not take one; the Bot API's methods send
+    only new uploads as chat and profile photos, so a bot sees this only from a modified Bot API server; ask its
+    operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got a previous photo (inputChatPhotoPrevious) where it does not take one; the Bot API's methods send "
+        "only new uploads as chat and profile photos, so a bot sees this only from a modified Bot API server; ask its "
+        "operator."
     )
 
 
@@ -1599,6 +1803,34 @@ class DocumentMustBeNonEmpty(BadRequest):
     )
 
 
+class DownloadLimitMustBeNonNegative(BadRequest):
+    """``error_code`` 400 with a description containing “download limit must be non-negative”: Telegram sends “Bad
+    Request: download limit must be non-negative” (the error catalogue, DEC-185).
+
+    Hint: Only tdlib's file download with a negative limit gives this; get_file makes the Bot API server download the
+    whole file, so a bot sees it only from a modified Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "Only tdlib's file download with a negative limit gives this; get_file makes the Bot API server download the "
+        "whole file, so a bot sees it only from a modified Bot API server; ask its operator."
+    )
+
+
+class DownloadOffsetMustBeNonNegative(BadRequest):
+    """``error_code`` 400 with a description containing “download offset must be non-negative”: Telegram sends “Bad
+    Request: download offset must be non-negative” (the error catalogue, DEC-185).
+
+    Hint: Only tdlib's file download with a negative offset gives this; get_file makes the Bot API server download the
+    file from its start, so a bot sees it only from a modified Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "Only tdlib's file download with a negative offset gives this; get_file makes the Bot API server download the "
+        "file from its start, so a bot sees it only from a modified Bot API server; ask its operator."
+    )
+
+
 class EmptyAttributeNameInTag(CantParseEntities):
     """``error_code`` 400 with a description containing “can't parse entities: empty attribute name in the tag”, the
     text of ``CantParseEntities`` around “Bad Request: empty attribute name in the tag "…" at byte offset …”, or that
@@ -1676,6 +1908,49 @@ class EntityBoundsInvalid(BadRequest):
     )
 
 
+class FailedToFindAnimation(BadRequest):
+    """``error_code`` 400 with a description containing “failed to find the animation”: Telegram sends “Bad Request:
+    failed to find the animation” (the error catalogue, DEC-185).
+
+    Hint: Only saving or removing a saved animation (GIF) of a user account gives this, when tdlib could not refresh its
+    file; bots have no saved animations, so a bot sees it only from a modified Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "Only saving or removing a saved animation (GIF) of a user account gives this, when tdlib could not refresh "
+        "its file; bots have no saved animations, so a bot sees it only from a modified Bot API server; ask its "
+        "operator."
+    )
+
+
+class FailedToReuploadFile(BadRequest):
+    """``error_code`` 400 with a description containing “failed to reupload file”: Telegram sends “Bad Request: failed
+    to reupload file” (the error catalogue, DEC-185).
+
+    Hint: Telegram asked for a file of the request to be uploaded again, and tdlib had re-uploaded it shortly before, so
+    it gave up: send the request again after a while; if it repeats, upload the file anew with InputFile.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram asked for a file of the request to be uploaded again, and tdlib had re-uploaded it shortly before, "
+        "so it gave up: send the request again after a while; if it repeats, upload the file anew with InputFile."
+    )
+
+
+class FailedToReuploadTheFile(BadRequest):
+    """``error_code`` 400 with a description containing “failed to reupload the file”: Telegram sends “Bad Request:
+    failed to reupload the file” (the error catalogue, DEC-185).
+
+    Hint: Telegram asked for the new chat or profile photo to be uploaded again, and the second upload gave no new file:
+    call the method again with the photo as InputFile.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram asked for the new chat or profile photo to be uploaded again, and the second upload gave no new "
+        "file: call the method again with the photo as InputFile."
+    )
+
+
 class FailedToUploadFile(BadRequest):
     """``error_code`` 400 with a description containing “failed to upload file”: Telegram sends “Bad Request: failed to
     upload file” (the error catalogue, DEC-185).
@@ -1701,6 +1976,22 @@ class FailedToUploadMessageContent(BadRequest):
     hint: ClassVar[str] = (
         "A file of the message's content could not be uploaded to Telegram, so the message was not sent: send it "
         "again, and if it keeps failing, upload the files one by one to find the broken one."
+    )
+
+
+class FileDownloadHasFailedOrWasCanceled(BadRequest):
+    """``error_code`` 400 with a description containing “file download has failed or was canceled”: Telegram sends “Bad
+    Request: file download has failed or was canceled” (the error catalogue, DEC-185).
+
+    Hint: tdlib's synchronous file download stopped unfinished; the Bot API server downloads for get_file asynchronously
+    and reports its own failed download as WrongFileIdOrFileIsTemporarilyUnavailable, so a bot sees this only from a
+    modified Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib's synchronous file download stopped unfinished; the Bot API server downloads for get_file "
+        "asynchronously and reports its own failed download as WrongFileIdOrFileIsTemporarilyUnavailable, so a bot "
+        "sees this only from a modified Bot API server; ask its operator."
     )
 
 
@@ -1747,6 +2038,20 @@ class FileMustHaveNonEmptyPath(BadRequest):
     )
 
 
+class FileNotFound(BadRequest):
+    """``error_code`` 400 with a description containing “file not found”: Telegram sends “Bad Request: file not found”
+    (the error catalogue, DEC-185).
+
+    Hint: tdlib knows no file with the internal id it was given: send the request again, and if it repeats, take the
+    file_id anew from an update or upload the file with InputFile.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib knows no file with the internal id it was given: send the request again, and if it repeats, take the "
+        "file_id anew from an update or upload the file with InputFile."
+    )
+
+
 class FileOfSize(BadRequest):
     """``error_code`` 400 with a description containing “file of size”: Telegram sends “Bad Request: file of size …
     bytes is too big…; the maximum size is … bytes” (the error catalogue, DEC-185).
@@ -1775,6 +2080,20 @@ class FileSizeHasChanged(BadRequest):
     )
 
 
+class FileSourceIsNotFound(BadRequest):
+    """``error_code`` 400 with a description containing “file source is not found”: Telegram sends “Bad Request: file
+    source is not found” (the error catalogue, DEC-185).
+
+    Hint: tdlib had to refresh the file reference inside a file_id (it expires) and knows no message or other source the
+    file came from: use a file_id from a recent update, or upload the file again with InputFile.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib had to refresh the file reference inside a file_id (it expires) and knows no message or other source "
+        "the file came from: use a file_id from a recent update, or upload the file again with InputFile."
+    )
+
+
 class FileWasModified(BadRequest):
     """``error_code`` 400 with a description containing “file was modified”: Telegram sends “Bad Request: file was
     modified” (the error catalogue, DEC-185).
@@ -1787,6 +2106,36 @@ class FileWasModified(BadRequest):
         "The local file's modification time changed while the Bot API server was uploading it (a file:// URI on a "
         "local Bot API server): write a new file to a fresh path and pass that, rather than rewriting the one being "
         "sent."
+    )
+
+
+class FileIdNotSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “file_id not specified”: Telegram sends “Bad Request: file_id
+    not specified” (the error catalogue, DEC-185).
+
+    Hint: get_file was called with an empty file_id: pass the file_id of a file from an update, such as
+    message.document.file_id or the file_id of the last PhotoSize in message.photo.
+    """
+
+    hint: ClassVar[str] = (
+        "get_file was called with an empty file_id: pass the file_id of a file from an update, such as "
+        "message.document.file_id or the file_id of the last PhotoSize in message.photo."
+    )
+
+
+class FileIdInvalid(BadRequest):
+    """``error_code`` 400 with a description containing “file_id_invalid”: Telegram sends “Bad Request: FILE_ID_INVALID”
+    (the error catalogue, DEC-185).
+
+    Hint: Telegram's servers refused the file a file_id points to: use a file_id this bot received in an update,
+    unchanged (file_ids are per bot, and a file_unique_id can't be used to send or download a file), or upload the file
+    with InputFile.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram's servers refused the file a file_id points to: use a file_id this bot received in an update, "
+        "unchanged (file_ids are per bot, and a file_unique_id can't be used to send or download a file), or upload "
+        "the file with InputFile."
     )
 
 
@@ -1831,6 +2180,22 @@ class FilePartLengthInvalid(BadRequest):
         "Telegram refused the size of an upload part the Bot API server sent for this file (the parts are the "
         "server's, not the bot's): send the request again; if it repeats, try a smaller file or another Bot API "
         "server."
+    )
+
+
+class FirstFileIdIsInvalid(BadRequest):
+    """``error_code`` 400 with a description containing “first file_id is invalid”: Telegram sends “Bad Request: first
+    file_id is invalid” (the error catalogue, DEC-185).
+
+    Hint: tdlib was asked to join two records of one file without a valid first id, an internal error of the Bot API
+    server's tdlib: send the request again; if it keeps failing, upload the file with InputFile rather than reusing its
+    file_id.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib was asked to join two records of one file without a valid first id, an internal error of the Bot API "
+        "server's tdlib: send the request again; if it keeps failing, upload the file with InputFile rather than "
+        "reusing its file_id."
     )
 
 
@@ -1948,6 +2313,22 @@ class InvalidFileHttpUrlSpecified(BadRequest):
         "A str given as a file that is not a file_id is read as an HTTP URL, and this one could not be parsed (the "
         "text after the colon says why), often a local path passed as a str: wrap a local file in InputFile(path), or "
         "pass a full http:// or https:// URL."
+    )
+
+
+class InvalidFileId(BadRequest):
+    """``error_code`` 400 with a description containing “invalid file_id”: Telegram sends “Bad Request: invalid file_id”
+    (the error catalogue, DEC-185).
+
+    Hint: The file_id given to get_file could not be resolved to a file (get_file answers so whatever tdlib's reason
+    was): pass a file_id this bot received in an update, unchanged; file_ids are per bot, and a file_unique_id is no
+    file_id.
+    """
+
+    hint: ClassVar[str] = (
+        "The file_id given to get_file could not be resolved to a file (get_file answers so whatever tdlib's reason "
+        "was): pass a file_id this bot received in an update, unchanged; file_ids are per bot, and a file_unique_id is "
+        "no file_id."
     )
 
 
@@ -2078,6 +2459,22 @@ class InvalidPriceForPaidMessagesSpecified(BadRequest):
     )
 
 
+class InvalidProfilePhotoIdentifierSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “invalid profile photo identifier specified”: Telegram sends
+    “Bad Request: invalid profile photo identifier specified” (the error catalogue, DEC-185).
+
+    Hint: tdlib got a previous profile photo as a chat's new photo and could not use that photo's file; set_chat_photo
+    sends only a new upload, so the Bot API's methods never cause it: seen from a bot, the Bot API server in use is a
+    modified one; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got a previous profile photo as a chat's new photo and could not use that photo's file; set_chat_photo "
+        "sends only a new upload, so the Bot API's methods never cause it: seen from a bot, the Bot API server in use "
+        "is a modified one; ask its operator."
+    )
+
+
 class InvalidRandomId(BadRequest):
     """``error_code`` 400 with a description containing “invalid random_id”: Telegram sends “Bad Request: invalid
     random_id” (the error catalogue, DEC-185).
@@ -2119,6 +2516,20 @@ class InvalidReactionsSpecified(BadRequest):
     hint: ClassVar[str] = (
         "Only tdlib's setChatAvailableReactions gives this (the reactions a chat allows), and no Bot API method sets "
         "them: seen from a bot, the Bot API server in use is a modified one; ask its operator."
+    )
+
+
+class InvalidRemoteFileIdentifier(BadRequest):
+    """``error_code`` 400 with a description containing “invalid remote file identifier”: Telegram sends “Bad Request:
+    invalid remote file identifier” (the error catalogue, DEC-185).
+
+    Hint: The file_id decoded, but the file location in it is not valid: pass the file_id exactly as received in an
+    update of this bot (not cut, joined or edited), or upload the file with InputFile.
+    """
+
+    hint: ClassVar[str] = (
+        "The file_id decoded, but the file location in it is not valid: pass the file_id exactly as received in an "
+        "update of this bot (not cut, joined or edited), or upload the file with InputFile."
     )
 
 
@@ -2194,6 +2605,22 @@ class IsReservedAndMustBeEscapedWithPreceding(CantParseEntities):
     )
 
 
+class LimitMustBeNonNegative(BadRequest):
+    """``error_code`` 400 with a description containing “limit must be non-negative”: Telegram sends “Bad Request: limit
+    must be non-negative” (the error catalogue, DEC-185).
+
+    Hint: tdlib got a negative limit for a list (of Star transactions, gifts or another); the Bot API server clamps the
+    limit of its methods into the documented range itself, so a bot sees this only from a modified Bot API server; ask
+    its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got a negative limit for a list (of Star transactions, gifts or another); the Bot API server clamps the "
+        "limit of its methods into the documented range itself, so a bot sees this only from a modified Bot API "
+        "server; ask its operator."
+    )
+
+
 class LinkPreviewUrlMustBeEncodedInUtf8(BadRequest):
     """``error_code`` 400 with a description containing “link preview url must be encoded in utf-8”: Telegram sends “Bad
     Request: link preview URL must be encoded in UTF-8” (the error catalogue, DEC-185).
@@ -2207,6 +2634,20 @@ class LinkPreviewUrlMustBeEncodedInUtf8(BadRequest):
         "tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so "
         "Telegram saw invalid UTF-8 in link_preview_options.url: the request was changed after tgforge encoded it, by "
         "a proxy or a modified Bot API server in between."
+    )
+
+
+class LocationInvalid(BadRequest):
+    """``error_code`` 400 with a description containing “location_invalid”: Telegram sends “Bad Request:
+    LOCATION_INVALID” (the error catalogue, DEC-185).
+
+    Hint: Telegram's servers refused the file location a file_id holds: take the file_id anew from an update that
+    carries the file, or upload the file again with InputFile.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram's servers refused the file location a file_id holds: take the file_id anew from an update that "
+        "carries the file, or upload the file again with InputFile."
     )
 
 
@@ -2596,6 +3037,20 @@ class MsgIdInvalid(BadRequest):
     )
 
 
+class MtprotoClusterInvalid(BadRequest):
+    """``error_code`` 400 with a description containing “mtproto_cluster_invalid”: Telegram sends “Bad Request:
+    MTPROTO_CLUSTER_INVALID” (the error catalogue, DEC-185).
+
+    Hint: Telegram's servers refused the data center a file_id names for its file: pass the file_id exactly as received;
+    if it was, upload the file again with InputFile.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram's servers refused the data center a file_id names for its file: pass the file_id exactly as "
+        "received; if it was, upload the file again with InputFile."
+    )
+
+
 class NeedFullLocalOrGenerate(BadRequest):
     """``error_code`` 400 with a description containing “need full local (or generate, or inactive remote) location for
     upload”: Telegram sends “Bad Request: need full local (or generate, or inactive remote) location for upload” (the
@@ -2625,6 +3080,36 @@ class NewFilesCantBeUploadedUsingMethod(BadRequest):
     )
 
 
+class NewProfilePhotoMustBeNonEmpty(BadRequest):
+    """``error_code`` 400 with a description containing “new profile photo must be non-empty”: Telegram sends “Bad
+    Request: new profile photo must be non-empty” (the error catalogue, DEC-185).
+
+    Hint: tdlib got no new profile photo for the bot; the Bot API server rejects a set_my_profile_photo without a photo
+    itself ("photo isn't specified"), so a bot sees this only from a modified Bot API server; ask its operator. To
+    remove the photo, call remove_my_profile_photo.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got no new profile photo for the bot; the Bot API server rejects a set_my_profile_photo without a photo "
+        'itself ("photo isn\'t specified"), so a bot sees this only from a modified Bot API server; ask its operator. '
+        "To remove the photo, call remove_my_profile_photo."
+    )
+
+
+class NoLocation(BadRequest):
+    """``error_code`` 400 with a description containing “no location”: Telegram sends “Bad Request: no location” (the
+    error catalogue, DEC-185).
+
+    Hint: tdlib found no location for the file, neither a local copy nor one on Telegram's servers, where it needed one:
+    pass a file_id received in an update of this bot, or upload the file with InputFile.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib found no location for the file, neither a local copy nor one on Telegram's servers, where it needed "
+        "one: pass a file_id received in an update of this bot, or upload the file with InputFile."
+    )
+
+
 class ParseModeMustBeNonEmpty(BadRequest):
     """``error_code`` 400 with a description containing “parse mode must be non-empty”: Telegram sends “Bad Request:
     parse mode must be non-empty” (the error catalogue, DEC-185).
@@ -2636,6 +3121,20 @@ class ParseModeMustBeNonEmpty(BadRequest):
     hint: ClassVar[str] = (
         'The text reached Telegram\'s parser without a parse mode: pass parse_mode="HTML", "MarkdownV2" or "Markdown", '
         "or leave it out and give the formatting as entities instead."
+    )
+
+
+class PhotoCantBeDeleted(BadRequest):
+    """``error_code`` 400 with a description containing “photo can't be deleted”: Telegram sends “Bad Request: photo
+    can't be deleted” (the error catalogue, DEC-185).
+
+    Hint: Telegram removed no profile photo when asked to delete one: check the current photos with
+    get_user_profile_photos, and remove again only if there still is one.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram removed no profile photo when asked to delete one: check the current photos with "
+        "get_user_profile_photos, and remove again only if there still is one."
     )
 
 
@@ -2794,6 +3293,21 @@ class PollTypeMustBeNonEmpty(BadRequest):
     )
 
 
+class PriorityMustBeBetween1And32(BadRequest):
+    """``error_code`` 400 with a description containing “priority must be between 1 and 32”: Telegram sends “Bad
+    Request: priority must be between 1 and 32” (the error catalogue, DEC-185).
+
+    Hint: Only a tdlib file download or upload with a priority out of 1-32 gives this; the Bot API server sets the
+    priority itself (no method takes one), so a bot sees it only from a modified Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "Only a tdlib file download or upload with a priority out of 1-32 gives this; the Bot API server sets the "
+        "priority itself (no method takes one), so a bot sees it only from a modified Bot API server; ask its "
+        "operator."
+    )
+
+
 class QuoteTextInvalid(BadRequest):
     """``error_code`` 400 with a description containing “quote_text_invalid”: Telegram sends “Bad Request:
     QUOTE_TEXT_INVALID” (the error catalogue, DEC-185).
@@ -2850,6 +3364,20 @@ class ReferenceNameMustBeEncodedInUtf8(BadRequest):
         "Telegram saw invalid UTF-8 in a reference name (RichTextReference.name or "
         "RichTextReferenceLink.reference_name): the request was changed after tgforge encoded it, by a proxy or a "
         "modified Bot API server in between."
+    )
+
+
+class RemoteFileIdentifierMustBeNonEmpty(BadRequest):
+    """``error_code`` 400 with a description containing “remote file identifier must be non-empty”: Telegram sends “Bad
+    Request: remote file identifier must be non-empty” (the error catalogue, DEC-185).
+
+    Hint: An empty str was given as a file_id: pass the file_id of a file from an update, or upload the file with
+    InputFile.
+    """
+
+    hint: ClassVar[str] = (
+        "An empty str was given as a file_id: pass the file_id of a file from an update, or upload the file with "
+        "InputFile."
     )
 
 
@@ -3364,6 +3892,21 @@ class UnclosedStartTagAtByteOffset(CantParseEntities):
     )
 
 
+class UnexpectedConversionType(BadRequest):
+    """``error_code`` 400 with a description containing “unexpected conversion type”: Telegram sends “Bad Request:
+    unexpected conversion type” (the error catalogue, DEC-185).
+
+    Hint: The file_id is one of a thumbnail tdlib generates itself, naming a conversion tdlib does not take (only its
+    map and audio cover thumbnails): pass such a file_id exactly as received; this one was changed or made elsewhere.
+    """
+
+    hint: ClassVar[str] = (
+        "The file_id is one of a thumbnail tdlib generates itself, naming a conversion tdlib does not take (only its "
+        "map and audio cover thumbnails): pass such a file_id exactly as received; this one was changed or made "
+        "elsewhere."
+    )
+
+
 class UnexpectedEndOfNameTokenAtByteOffset(CantParseEntities):
     """``error_code`` 400 with a description containing “can't parse entities: unexpected end of name token at byte
     offset”, the text of ``CantParseEntities`` around “Bad Request: unexpected end of name token at byte offset …”, or
@@ -3415,6 +3958,36 @@ class UnknownGenerationId(BadRequest):
     hint: ClassVar[str] = (
         "Only tdlib's file generation requests (a generation_id tdlib does not know) give this, and the Bot API's "
         "methods never call them: seen from a bot, the Bot API server in use is a modified one; ask its operator."
+    )
+
+
+class UnknownProfilePhotoIdSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “unknown profile photo id specified”: Telegram sends “Bad
+    Request: unknown profile photo ID specified” (the error catalogue, DEC-185).
+
+    Hint: tdlib got, as the account's new profile photo, the id of a previous profile photo it does not know;
+    set_my_profile_photo sends only a new upload, so a bot sees this only from a modified Bot API server; ask its
+    operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got, as the account's new profile photo, the id of a previous profile photo it does not know; "
+        "set_my_profile_photo sends only a new upload, so a bot sees this only from a modified Bot API server; ask its "
+        "operator."
+    )
+
+
+class UnknownProfilePhotoIdentifierSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “unknown profile photo identifier specified”: Telegram sends
+    “Bad Request: unknown profile photo identifier specified” (the error catalogue, DEC-185).
+
+    Hint: tdlib got, as a chat's new photo, the id of a previous profile photo it does not know; set_chat_photo sends
+    only a new upload, so a bot sees this only from a modified Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got, as a chat's new photo, the id of a previous profile photo it does not know; set_chat_photo sends "
+        "only a new upload, so a bot sees this only from a modified Bot API server; ask its operator."
     )
 
 
@@ -3600,6 +4173,21 @@ class WrongFileType(BadRequest):
     )
 
 
+class WrongFileIdOrFileIsTemporarilyUnavailable(BadRequest):
+    """``error_code`` 400 with a description containing “wrong file_id or the file is temporarily unavailable”: Telegram
+    sends “Bad Request: wrong file_id or the file is temporarily unavailable” (the error catalogue, DEC-185).
+
+    Hint: The Bot API server's download of the file for get_file stopped unfinished (any failed download ends so): call
+    get_file again later; if it keeps failing, the file_id is not one this bot can download (file_ids are per bot).
+    """
+
+    hint: ClassVar[str] = (
+        "The Bot API server's download of the file for get_file stopped unfinished (any failed download ends so): call "
+        "get_file again later; if it keeps failing, the file_id is not one this bot can download (file_ids are per "
+        "bot)."
+    )
+
+
 class WrongHttpUrlSpecified(BadRequest):
     """``error_code`` 400 with a description containing “wrong http url specified”: Telegram sends “Bad Request: wrong
     HTTP URL specified” (the error catalogue, DEC-185).
@@ -3611,6 +4199,20 @@ class WrongHttpUrlSpecified(BadRequest):
     hint: ClassVar[str] = (
         "Telegram's servers refused the HTTP URL given as a file as no valid web address: pass a full http:// or "
         "https:// URL of a publicly reachable file, or download the file yourself and upload it with InputFile."
+    )
+
+
+class WrongMainFrameTimestampSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “wrong main frame timestamp specified”: Telegram sends “Bad
+    Request: wrong main frame timestamp specified” (the error catalogue, DEC-185).
+
+    Hint: main_frame_timestamp of the InputProfilePhotoAnimated is negative or beyond the length tdlib allows for a
+    profile animation: pass the second of a frame within the animation, or leave it unset (0.0).
+    """
+
+    hint: ClassVar[str] = (
+        "main_frame_timestamp of the InputProfilePhotoAnimated is negative or beyond the length tdlib allows for a "
+        "profile animation: pass the second of a frame within the animation, or leave it unset (0.0)."
     )
 
 
@@ -3656,6 +4258,51 @@ class WrongPollMessageSpecified(BadRequest):
     )
 
 
+class WrongRemoteFileIdentifierSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “wrong remote file identifier specified”: Telegram sends “Bad
+    Request: wrong remote file identifier specified: …” (the error catalogue, DEC-185).
+
+    Hint: A str given as a file is neither an HTTP URL nor a file_id: it is not valid base64url (the text after the
+    colon says what is wrong): pass the file_id exactly as received, or wrap a local file in InputFile(path).
+    """
+
+    hint: ClassVar[str] = (
+        "A str given as a file is neither an HTTP URL nor a file_id: it is not valid base64url (the text after the "
+        "colon says what is wrong): pass the file_id exactly as received, or wrap a local file in InputFile(path)."
+    )
+
+
+class WrongRemoteFileIdentifierSpecifiedCantUnserializeIt(WrongRemoteFileIdentifierSpecified):
+    """``error_code`` 400 with a description containing “wrong remote file identifier specified: can't unserialize it”,
+    the text of ``WrongRemoteFileIdentifierSpecified`` around “Bad Request: wrong remote file identifier specified:
+    can't unserialize it”, or that text alone (the error catalogue, DEC-185, DEC-187).
+
+    Hint: The str given as a file decodes as base64url but holds no file tdlib can read: pass the file_id field exactly
+    as received (not the file_unique_id, not cut or changed), or upload the file with InputFile.
+    """
+
+    hint: ClassVar[str] = (
+        "The str given as a file decodes as base64url but holds no file tdlib can read: pass the file_id field exactly "
+        "as received (not the file_unique_id, not cut or changed), or upload the file with InputFile."
+    )
+
+
+class WrongRemoteFileIdentifierSpecifiedCantUnserializeItWrong(WrongRemoteFileIdentifierSpecified):
+    """``error_code`` 400 with a description containing “wrong remote file identifier specified: can't unserialize it.
+    wrong last symbol”, the text of ``WrongRemoteFileIdentifierSpecified`` around “Bad Request: wrong remote file
+    identifier specified: can't unserialize it. Wrong last symbol”, or that text alone (the error catalogue, DEC-185,
+    DEC-187).
+
+    Hint: The str given as a file decodes as base64url but does not end in the version mark of a file_id, so it is none:
+    pass the file_id field (not the file_unique_id) exactly as received, or upload the file with InputFile.
+    """
+
+    hint: ClassVar[str] = (
+        "The str given as a file decodes as base64url but does not end in the version mark of a file_id, so it is "
+        "none: pass the file_id field (not the file_unique_id) exactly as received, or upload the file with InputFile."
+    )
+
+
 class WrongVideoNoteLength(BadRequest):
     """``error_code`` 400 with a description containing “wrong video note length”: Telegram sends “Bad Request: wrong
     video note length” (the error catalogue, DEC-185).
@@ -3689,6 +4336,11 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     ),
     (
         400,
+        "wrong remote file identifier specified: can't unserialize it. wrong last symbol",
+        WrongRemoteFileIdentifierSpecifiedCantUnserializeItWrong,
+    ),
+    (
+        400,
         'can\'t parse entities: tag "span" must have class "tg-spoiler" at byte offset',
         TagSpanMustHaveClassTgSpoilerAtByteOffset,
     ),
@@ -3712,6 +4364,11 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't parse entities: unexpected end of name token at byte offset", UnexpectedEndOfNameTokenAtByteOffset),
     (400, "can't parse entities: invalid custom emoji identifier specified", InvalidCustomEmojiIdentifierSpecified),
     (400, "can't parse entities: can't find end of a url at byte offset", CantFindEndOfUrlAtByteOffset),
+    (
+        400,
+        "wrong remote file identifier specified: can't unserialize it",
+        WrongRemoteFileIdentifierSpecifiedCantUnserializeIt,
+    ),
     (400, "can't parse entities: unclosed start tag at byte offset", UnclosedStartTagAtByteOffset),
     (400, "can't parse entities: unexpected end tag at byte offset", UnexpectedEndTagAtByteOffset),
     (400, "can't parse entities: unmatched end tag at byte offset", UnmatchedEndTagAtByteOffset),
@@ -3720,6 +4377,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't parse entities: unsupported start tag", UnsupportedStartTag),
     (400, "can't parse entities: unclosed start tag", UnclosedStartTag),
     (400, "can't parse entities: can't find end of", CantFindEndOf),
+    (400, "wrong remote file identifier specified", WrongRemoteFileIdentifierSpecified),
     (400, "invalid file http url specified", InvalidFileHttpUrlSpecified),
     (400, "can't parse entities", CantParseEntities),
     (
@@ -3771,19 +4429,23 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't add a local message with the specified content", CantAddLocalMessageWithSpecifiedContent),
     (400, "can't find end of the entity starting at byte offset", CantFindEndOfEntityStartingAtByteOffset),
     (400, "invalid message content self-destruct time specified", InvalidMessageContentSelfDestructTimeSpecified),
+    (400, "wrong file_id or the file is temporarily unavailable", WrongFileIdOrFileIsTemporarilyUnavailable),
     (400, "can't forward messages to a specific message thread", CantForwardMessagesToSpecificMessageThread),
     (400, "messageentitytexturl.url must be encoded in utf-8", MessageEntityTextUrlUrlMustBeEncodedInUtf8),
     (400, "mathematical expression must be encoded in utf-8", MathematicalExpressionMustBeEncodedInUtf8),
     (400, "rich text email address must be encoded in utf-8", RichTextEmailAddressMustBeEncodedInUtf8),
     (400, "user restricted receiving of video note messages", UserRestrictedReceivingOfVideoNoteMessages),
     (400, "user restricted receiving of voice note messages", UserRestrictedReceivingOfVoiceNoteMessages),
+    (400, "can't merge files. second identifier is invalid", CantMergeFilesSecondIdentifierIsInvalid),
     (400, "rich text phone number must be encoded in utf-8", RichTextPhoneNumberMustBeEncodedInUtf8),
     (400, "sending of internal database files is forbidden", SendingOfInternalDatabaseFilesIsForbidden),
+    (400, "can't merge files. first identifier is invalid", CantMergeFilesFirstIdentifierIsInvalid),
     (400, "can't send scheduled self-destructing messages", CantSendScheduledSelfDestructingMessages),
     (400, "invalid rich message file identifier specified", InvalidRichMessageFileIdentifierSpecified),
     (400, "message is too old to be re-sent automatically", MessageIsTooOldToBeReSentAutomatically),
     (400, "can't find end tag corresponding to start tag", CantFindEndTagCorrespondingToStartTag),
     (400, "invalid tg://emoji or tg://time url specified", InvalidTgEmojiOrTgTimeUrlSpecified),
+    (400, "can't merge files. different encryption keys", CantMergeFilesDifferentEncryptionKeys),
     (400, "group chat was upgraded to a supergroup chat", ChatMigrated),
     (400, "new files can't be uploaded using the method", NewFilesCantBeUploadedUsingMethod),
     (400, "repeated scheduled messages aren't supported", RepeatedScheduledMessagesArentSupported),
@@ -3795,15 +4457,19 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "checklist task identifier must be positive", ChecklistTaskIdentifierMustBePositive),
     (400, "checklist task text length must not exceed", ChecklistTaskTextLengthMustNotExceed),
     (400, "correct quiz option list must be non-empty", CorrectQuizOptionListMustBeNonEmpty),
+    (400, "invalid profile photo identifier specified", InvalidProfilePhotoIdentifierSpecified),
     (400, "message auto-delete time can't be negative", MessageAutoDeleteTimeCantBeNegative),
     (400, "there is no caption in the message to edit", ThereIsNoCaptionInMessageToEdit),
+    (400, "unknown profile photo identifier specified", UnknownProfilePhotoIdentifierSpecified),
     (400, "invalid custom emoji identifier specified", InvalidCustomEmojiIdentifierSpecified),
     (400, "invalid price for paid messages specified", InvalidPriceForPaidMessagesSpecified),
     (400, "link preview url must be encoded in utf-8", LinkPreviewUrlMustBeEncodedInUtf8),
     (400, "poll must have at least one answer option", PollMustHaveAtLeastOneAnswerOption),
     (400, "audio performer must be encoded in utf-8", AudioPerformerMustBeEncodedInUtf8),
     (400, "can't upload audio file: wrong file type", CantUploadAudioFileWrongFileType),
+    (400, "file download has failed or was canceled", FileDownloadHasFailedOrWasCanceled),
     (400, "invalid price for paid message specified", InvalidPriceForPaidMessageSpecified),
+    (400, "remote file identifier must be non-empty", RemoteFileIdentifierMustBeNonEmpty),
     (400, "wrong file identifier/http url specified", WrongFileIdentifier),
     (400, "can't add local message without content", CantAddLocalMessageWithoutContent),
     (400, "can't use message effects in the method", CantUseMessageEffectsInMethod),
@@ -3823,14 +4489,19 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "anchor name must be encoded in utf-8", AnchorNameMustBeEncodedInUtf8),
     (400, "audio title must be encoded in utf-8", AudioTitleMustBeEncodedInUtf8),
     (400, "can't use web photo as profile photo", CantUseWebPhotoAsProfilePhoto),
+    (400, "download offset must be non-negative", DownloadOffsetMustBeNonNegative),
     (400, "generation has already been finished", GenerationHasAlreadyBeenFinished),
     (400, "poll question length must not exceed", PollQuestionLengthMustNotExceed),
     (400, "user is an administrator of the chat", UserIsAdministrator),
+    (400, "wrong main frame timestamp specified", WrongMainFrameTimestampSpecified),
+    (400, "can't download or generate the file", CantDownloadOrGenerateFile),
     (400, "can't upload audio file: empty file", CantUploadAudioFileEmptyFile),
     (400, "checklist must have at least 1 task", ChecklistMustHaveAtLeast1Task),
     (400, "dimensions of the photo are too big", DimensionsOfPhotoAreTooBig),
+    (400, "download limit must be non-negative", DownloadLimitMustBeNonNegative),
     (400, "message can't be used in the method", MessageCantBeUsedInMethod),
     (400, "message with poll to stop not found", MessageWithPollToStopNotFound),
+    (400, "new profile photo must be non-empty", NewProfilePhotoMustBeNonEmpty),
     (400, "poll options length must not exceed", PollOptionsLengthMustNotExceed),
     (400, "state hash must be encoded in utf-8", StateHashMustBeEncodedInUtf8),
     (400, "unallowed message content specified", UnallowedMessageContentSpecified),
@@ -3838,14 +4509,17 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't send message without content", CantSendMessageWithoutContent),
     (400, "rich text must be encoded in utf-8", RichTextMustBeEncodedInUtf8),
     (400, "send date is too far in the future", SendDateIsTooFarInFuture),
+    (400, "unknown profile photo id specified", UnknownProfilePhotoIdSpecified),
     (400, "entity beginning at utf-16 offset", EntityBeginningAtUtf16Offset),
     (400, "invalid media timestamp specified", InvalidMediaTimestampSpecified),
     (400, "invalid user identifier specified", InvalidUserIdentifierSpecified),
+    (400, "priority must be between 1 and 32", PriorityMustBeBetween1And32),
     (400, "unclosed start tag at byte offset", UnclosedStartTagAtByteOffset),
     (400, "unexpected end tag at byte offset", UnexpectedEndTagAtByteOffset),
     (400, "unknown chat identifier specified", UnknownChatIdentifierSpecified),
     (400, "unknown user identifier specified", UnknownUserIdentifierSpecified),
     (400, "can't forward scheduled messages", CantForwardScheduledMessages),
+    (400, "can't use inputchatphotoprevious", CantUseInputChatPhotoPrevious),
     (400, "checklist task must be non-empty", ChecklistTaskMustBeNonEmpty),
     (400, "failed to upload message content", FailedToUploadMessageContent),
     (400, "have no write access to the chat", NoWriteAccess),
@@ -3853,6 +4527,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "message sender must be non-empty", MessageSenderMustBeNonEmpty),
     (400, "there are no messages to forward", ThereAreNoMessagesToForward),
     (400, "unmatched end tag at byte offset", UnmatchedEndTagAtByteOffset),
+    (400, "can't change private chat photo", CantChangePrivateChatPhoto),
     (400, "empty attribute name in the tag", EmptyAttributeNameInTag),
     (400, "invalid reaction type specified", InvalidReactionTypeSpecified),
     (400, "message to be replied not found", ReplyMessageNotFound),
@@ -3862,6 +4537,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "failed to get http url content", FailedToGetUrlContent),
     (400, "height of the photo is too big", HeightOfPhotoIsTooBig),
     (400, "invalid country code specified", InvalidCountryCodeSpecified),
+    (400, "invalid remote file identifier", InvalidRemoteFileIdentifier),
     (400, "can't get stat about the file", CantGetStatAboutFile),
     (400, "file must have non-empty path", FileMustHaveNonEmptyPath),
     (400, "poll option must be non-empty", PollOptionMustBeNonEmpty),
@@ -3869,6 +4545,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "width of the photo is too big", WidthOfPhotoIsTooBig),
     (400, "can't force video processing", CantForceVideoProcessing),
     (400, "can't schedule paid messages", CantSchedulePaidMessages),
+    (400, "failed to find the animation", FailedToFindAnimation),
     (400, "message to forward not found", MessageToForwardNotFound),
     (400, "parse mode must be non-empty", ParseModeMustBeNonEmpty),
     (400, "poll has already been closed", PollHasAlreadyBeenClosed),
@@ -3884,6 +4561,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't use forwarded message", CantUseForwardedMessage),
     (400, "checklist must be non-empty", ChecklistMustBeNonEmpty),
     (400, "checklist must have at most", ChecklistMustHaveAtMost),
+    (400, "failed to reupload the file", FailedToReuploadTheFile),
     (400, "file must be a regular file", FileMustBeRegularFile),
     (400, "invalid reactions specified", InvalidReactionsSpecified),
     (400, "invalid send date specified", InvalidSendDateSpecified),
@@ -3896,8 +4574,10 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "inline keyboard button url", ButtonUrlInvalid),
     (400, "inputfile is not specified", InputFileIsNotSpecified),
     (400, "invalid message identifier", InvalidMessageIdentifier),
+    (400, "limit must be non-negative", LimitMustBeNonNegative),
     (400, "message to react not found", MessageToReactNotFound),
     (400, "message to unpin not found", MessageToUnpinNotFound),
+    (400, "unexpected conversion type", UnexpectedConversionType),
     (400, "can't find real file path", CantFindRealFilePath),
     (400, "can't use inputfileremote", CantUseInputFileRemote),
     (400, "invalid local prefix size", InvalidLocalPrefixSize),
@@ -3911,33 +4591,43 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "wrong poll data specified", WrongPollDataSpecified),
     (400, "button must be non-empty", ButtonMustBeNonEmpty),
     (400, "can't unpin all messages", CantUnpinAllMessages),
+    (400, "can't use encrypted file", CantUseEncryptedFile),
+    (400, "file source is not found", FileSourceIsNotFound),
     (400, "file_part_length_invalid", FilePartLengthInvalid),
+    (400, "first file_id is invalid", FirstFileIdIsInvalid),
     (400, "message can't be deleted", MessageCantBeDeleted),
     (400, "message thread not found", MessageThreadNotFound),
     (400, "reply markup is too long", ReplyMarkupIsTooLong),
     (400, "suggested post not found", SuggestedPostNotFound),
     (400, "wrong http url specified", WrongHttpUrlSpecified),
     (400, "audio must be non-empty", AudioMustBeNonEmpty),
+    (400, "can't change chat photo", CantChangeChatPhoto),
+    (400, "failed to reupload file", FailedToReuploadFile),
     (400, "media must be non-empty", MediaMustBeNonEmpty),
     (400, "message can't be edited", MessageCantBeEdited),
     (400, "message is not modified", MessageNotModified),
+    (400, "mtproto_cluster_invalid", MtprotoClusterInvalid),
     (400, "photo must be non-empty", PhotoMustBeNonEmpty),
     (400, "video must be non-empty", VideoMustBeNonEmpty),
     (400, "wrong video note length", WrongVideoNoteLength),
+    (400, "can't use file of type", CantUseFileOfType),
     (400, "file must be non-empty", FileMustBeNonEmpty),
     (400, "media_caption_too_long", MediaCaptionTooLong),
     (400, "message poll not found", MessagePollNotFound),
+    (400, "photo can't be deleted", PhotoCantBeDeleted),
     (400, "text must be non-empty", TextMustBeNonEmpty),
     (400, "can't use inputfileid", CantUseInputFileId),
     (400, "entity_bounds_invalid", EntityBoundsInvalid),
     (400, "failed to upload file", FailedToUploadFile),
     (400, "file size has changed", FileSizeHasChanged),
+    (400, "file_id not specified", FileIdNotSpecified),
     (400, "message is not a poll", MessageIsNotPoll),
     (400, "message text is empty", MessageTextIsEmpty),
     (400, "poll can't be stopped", PollCantBeStopped),
     (400, "unknown generation_id", UnknownGenerationId),
     (400, "unsupported start tag", UnsupportedStartTag),
     (400, "block is not allowed", BlockIsNotAllowed),
+    (400, "can't find the photo", CantFindPhoto),
     (400, "message was not sent", MessageWasNotSent),
     (400, "reply_markup_invalid", ReplyMarkupInvalid),
     (400, "send_as_peer_invalid", SendAsPeerInvalid),
@@ -3955,6 +4645,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "quote_text_invalid", QuoteTextInvalid),
     (400, "unclosed start tag", UnclosedStartTag),
     (400, "can't find end of", CantFindEndOf),
+    (400, "can't merge files", CantMergeFiles),
     (400, "file was modified", FileWasModified),
     (400, "file_part_invalid", FilePartInvalid),
     (400, "invalid random_id", InvalidRandomId),
@@ -3964,18 +4655,23 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "photo_ext_invalid", PhotoExtInvalid),
     (400, "save draft failed", SaveDraftFailed),
     (400, "schedule_too_much", ScheduleTooMuch),
+    (400, "location_invalid", LocationInvalid),
     (400, "message_too_long", MessageTooLong),
     (400, "query is too old", QueryIsTooOld),
     (400, "file is too big", FileIsTooBig),
+    (400, "file_id_invalid", FileIdInvalid),
+    (400, "invalid file_id", InvalidFileId),
     (400, "peer_id_invalid", PeerIdInvalid),
     (400, "wrong file type", WrongFileType),
     (400, "chat not found", ChatNotFound),
+    (400, "file not found", FileNotFound),
     (400, "msg_id_invalid", MsgIdInvalid),
     (400, "user not found", UserNotFound),
     (400, "data_invalid", DataInvalid),
     (400, "file of size", FileOfSize),
     (400, "topic_closed", TopicClosed),
     (400, "media_empty", MediaEmpty),
+    (400, "no location", NoLocation),
     (403, "bot can't initiate conversation with a user", CantInitiateConversation),
     (403, "bot was blocked by the user", BotBlocked),
     (403, "bot can't send messages to", CantSendToBots),

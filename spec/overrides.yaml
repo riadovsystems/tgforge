@@ -1454,6 +1454,266 @@ errors:
     hint: >-
       The user's privacy settings do not let the bot send voice messages to them: send the recording with
       send_audio or send_document instead, or write the message as text.
+  - entry: "file_id not specified"
+    error_code: 400
+    name: FileIdNotSpecified
+    hint: >-
+      get_file was called with an empty file_id: pass the file_id of a file from an update, such as
+      message.document.file_id or the file_id of the last PhotoSize in message.photo.
+  - entry: "invalid file_id"
+    error_code: 400
+    name: InvalidFileId
+    hint: >-
+      The file_id given to get_file could not be resolved to a file (get_file answers so whatever tdlib's reason was):
+      pass a file_id this bot received in an update, unchanged; file_ids are per bot, and a file_unique_id is no
+      file_id.
+  - entry: "wrong file_id or the file is temporarily unavailable"
+    error_code: 400
+    name: WrongFileIdOrFileIsTemporarilyUnavailable
+    hint: >-
+      The Bot API server's download of the file for get_file stopped unfinished (any failed download ends so): call
+      get_file again later; if it keeps failing, the file_id is not one this bot can download (file_ids are per bot).
+  - entry: "can't download or generate the file"
+    error_code: 400
+    name: CantDownloadOrGenerateFile
+    hint: >-
+      tdlib holds neither a copy of the file on Telegram's servers to download nor a way to make it, so get_file can't
+      fetch it: take the file_id anew from an update that carries the file and call get_file again.
+  - entry: "file download has failed or was canceled"
+    error_code: 400
+    name: FileDownloadHasFailedOrWasCanceled
+    hint: >-
+      tdlib's synchronous file download stopped unfinished; the Bot API server downloads for get_file asynchronously
+      and reports its own failed download as WrongFileIdOrFileIsTemporarilyUnavailable, so a bot sees this only from a
+      modified Bot API server; ask its operator.
+  - entry: "download offset must be non-negative"
+    error_code: 400
+    name: DownloadOffsetMustBeNonNegative
+    hint: >-
+      Only tdlib's file download with a negative offset gives this; get_file makes the Bot API server download the
+      file from its start, so a bot sees it only from a modified Bot API server; ask its operator.
+  - entry: "download limit must be non-negative"
+    error_code: 400
+    name: DownloadLimitMustBeNonNegative
+    hint: >-
+      Only tdlib's file download with a negative limit gives this; get_file makes the Bot API server download the
+      whole file, so a bot sees it only from a modified Bot API server; ask its operator.
+  - entry: "priority must be between 1 and 32"
+    error_code: 400
+    name: PriorityMustBeBetween1And32
+    hint: >-
+      Only a tdlib file download or upload with a priority out of 1-32 gives this; the Bot API server sets the
+      priority itself (no method takes one), so a bot sees it only from a modified Bot API server; ask its operator.
+  - entry: "file_id_invalid"
+    error_code: 400
+    name: FileIdInvalid
+    hint: >-
+      Telegram's servers refused the file a file_id points to: use a file_id this bot received in an update,
+      unchanged (file_ids are per bot, and a file_unique_id can't be used to send or download a file), or upload the
+      file with InputFile.
+  - entry: "location_invalid"
+    error_code: 400
+    name: LocationInvalid
+    hint: >-
+      Telegram's servers refused the file location a file_id holds: take the file_id anew from an update that carries
+      the file, or upload the file again with InputFile.
+  - entry: "mtproto_cluster_invalid"
+    error_code: 400
+    name: MtprotoClusterInvalid
+    hint: >-
+      Telegram's servers refused the data center a file_id names for its file: pass the file_id exactly as received;
+      if it was, upload the file again with InputFile.
+  - entry: "file not found"
+    error_code: 400
+    name: FileNotFound
+    hint: >-
+      tdlib knows no file with the internal id it was given: send the request again, and if it repeats, take the
+      file_id anew from an update or upload the file with InputFile.
+  - entry: "no location"
+    error_code: 400
+    name: NoLocation
+    hint: >-
+      tdlib found no location for the file, neither a local copy nor one on Telegram's servers, where it needed one:
+      pass a file_id received in an update of this bot, or upload the file with InputFile.
+  - entry: "file source is not found"
+    error_code: 400
+    name: FileSourceIsNotFound
+    hint: >-
+      tdlib had to refresh the file reference inside a file_id (it expires) and knows no message or other source the
+      file came from: use a file_id from a recent update, or upload the file again with InputFile.
+  - entry: "failed to reupload file"
+    error_code: 400
+    name: FailedToReuploadFile
+    hint: >-
+      Telegram asked for a file of the request to be uploaded again, and tdlib had re-uploaded it shortly before, so
+      it gave up: send the request again after a while; if it repeats, upload the file anew with InputFile.
+  - entry: "first file_id is invalid"
+    error_code: 400
+    name: FirstFileIdIsInvalid
+    hint: >-
+      tdlib was asked to join two records of one file without a valid first id, an internal error of the Bot API
+      server's tdlib: send the request again; if it keeps failing, upload the file with InputFile rather than reusing
+      its file_id.
+  - entry: "can't merge files"
+    error_code: 400
+    name: CantMergeFiles
+    hint: >-
+      tdlib found two records of one file whose sizes differ (both are in the message) and could not join them: pass
+      the file_id exactly as received in an update, or upload the file again with InputFile.
+  - entry: "can't merge files. different encryption keys"
+    error_code: 400
+    name: CantMergeFilesDifferentEncryptionKeys
+    hint: >-
+      tdlib found two records of one file with different encryption keys and could not join them: pass the file_id
+      exactly as received in the update that carried the file, or upload the file again with InputFile.
+  - entry: "can't merge files. first identifier is invalid"
+    error_code: 400
+    name: CantMergeFilesFirstIdentifierIsInvalid
+    hint: >-
+      tdlib, joining two records of one file, found no file for the first id (both ids are in the message), an
+      internal error of the Bot API server's tdlib: send the request again; if it repeats, upload the file with
+      InputFile.
+  - entry: "can't merge files. second identifier is invalid"
+    error_code: 400
+    name: CantMergeFilesSecondIdentifierIsInvalid
+    hint: >-
+      tdlib, joining two records of one file, found no file for the second id (both ids are in the message), an
+      internal error of the Bot API server's tdlib: send the request again; if it repeats, pass the file as InputFile
+      instead of a file_id.
+  - entry: "remote file identifier must be non-empty"
+    error_code: 400
+    name: RemoteFileIdentifierMustBeNonEmpty
+    hint: >-
+      An empty str was given as a file_id: pass the file_id of a file from an update, or upload the file with
+      InputFile.
+  - entry: "wrong remote file identifier specified"
+    error_code: 400
+    name: WrongRemoteFileIdentifierSpecified
+    hint: >-
+      A str given as a file is neither an HTTP URL nor a file_id: it is not valid base64url (the text after the colon
+      says what is wrong): pass the file_id exactly as received, or wrap a local file in InputFile(path).
+  - entry: "wrong remote file identifier specified: can't unserialize it"
+    error_code: 400
+    name: WrongRemoteFileIdentifierSpecifiedCantUnserializeIt
+    parent: WrongRemoteFileIdentifierSpecified
+    hint: >-
+      The str given as a file decodes as base64url but holds no file tdlib can read: pass the file_id field exactly as
+      received (not the file_unique_id, not cut or changed), or upload the file with InputFile.
+  - entry: "wrong remote file identifier specified: can't unserialize it. wrong last symbol"
+    error_code: 400
+    name: WrongRemoteFileIdentifierSpecifiedCantUnserializeItWrong
+    parent: WrongRemoteFileIdentifierSpecified
+    hint: >-
+      The str given as a file decodes as base64url but does not end in the version mark of a file_id, so it is none:
+      pass the file_id field (not the file_unique_id) exactly as received, or upload the file with InputFile.
+  - entry: "invalid remote file identifier"
+    error_code: 400
+    name: InvalidRemoteFileIdentifier
+    hint: >-
+      The file_id decoded, but the file location in it is not valid: pass the file_id exactly as received in an update
+      of this bot (not cut, joined or edited), or upload the file with InputFile.
+  - entry: "unexpected conversion type"
+    error_code: 400
+    name: UnexpectedConversionType
+    hint: >-
+      The file_id is one of a thumbnail tdlib generates itself, naming a conversion tdlib does not take (only its map
+      and audio cover thumbnails): pass such a file_id exactly as received; this one was changed or made elsewhere.
+  - entry: "can't use file of type"
+    error_code: 400
+    name: CantUseFileOfType
+    hint: >-
+      The file_id is of another kind than the parameter takes (both kinds are in the message), and a file's kind can't
+      change when it is resent by file_id (a photo can't be sent as a document, nor a video as a photo): send the
+      file_id where its kind fits, or upload the file with InputFile.
+  - entry: "can't use encrypted file"
+    error_code: 400
+    name: CantUseEncryptedFile
+    hint: >-
+      The file given is an encrypted one (of a secret chat or Telegram Passport), which can't be sent this way: pass
+      the file_id of an ordinary file, or upload the decrypted file with InputFile.
+  - entry: "failed to find the animation"
+    error_code: 400
+    name: FailedToFindAnimation
+    hint: >-
+      Only saving or removing a saved animation (GIF) of a user account gives this, when tdlib could not refresh its
+      file; bots have no saved animations, so a bot sees it only from a modified Bot API server; ask its operator.
+  - entry: "can't change private chat photo"
+    error_code: 400
+    name: CantChangePrivateChatPhoto
+    hint: >-
+      set_chat_photo was called for a private chat, whose photo is the user's own: the Bot API changes the photos of
+      groups, supergroups and channels only; pass the chat_id of one of those.
+  - entry: "can't change chat photo"
+    error_code: 400
+    name: CantChangeChatPhoto
+    hint: >-
+      tdlib does not change the photo of this kind of chat: set_chat_photo works for groups, supergroups and channels
+      (a private chat gives CantChangePrivateChatPhoto); check that chat_id names one of those.
+  - entry: "failed to reupload the file"
+    error_code: 400
+    name: FailedToReuploadTheFile
+    hint: >-
+      Telegram asked for the new chat or profile photo to be uploaded again, and the second upload gave no new file:
+      call the method again with the photo as InputFile.
+  - entry: "new profile photo must be non-empty"
+    error_code: 400
+    name: NewProfilePhotoMustBeNonEmpty
+    hint: >-
+      tdlib got no new profile photo for the bot; the Bot API server rejects a set_my_profile_photo without a photo
+      itself ("photo isn't specified"), so a bot sees this only from a modified Bot API server; ask its operator. To
+      remove the photo, call remove_my_profile_photo.
+  - entry: "wrong main frame timestamp specified"
+    error_code: 400
+    name: WrongMainFrameTimestampSpecified
+    hint: >-
+      main_frame_timestamp of the InputProfilePhotoAnimated is negative or beyond the length tdlib allows for a
+      profile animation: pass the second of a frame within the animation, or leave it unset (0.0).
+  - entry: "photo can't be deleted"
+    error_code: 400
+    name: PhotoCantBeDeleted
+    hint: >-
+      Telegram removed no profile photo when asked to delete one: check the current photos with
+      get_user_profile_photos, and remove again only if there still is one.
+  - entry: "limit must be non-negative"
+    error_code: 400
+    name: LimitMustBeNonNegative
+    hint: >-
+      tdlib got a negative limit for a list (of Star transactions, gifts or another); the Bot API server clamps the
+      limit of its methods into the documented range itself, so a bot sees this only from a modified Bot API server;
+      ask its operator.
+  - entry: "can't use inputchatphotoprevious"
+    error_code: 400
+    name: CantUseInputChatPhotoPrevious
+    hint: >-
+      tdlib got a previous photo (inputChatPhotoPrevious) where it does not take one; the Bot API's methods send only
+      new uploads as chat and profile photos, so a bot sees this only from a modified Bot API server; ask its operator.
+  - entry: "can't find the photo"
+    error_code: 400
+    name: CantFindPhoto
+    hint: >-
+      Only making a previous profile photo of a user account the main one again gives this (tdlib could not refresh
+      its file); the Bot API's methods only upload new profile photos, so a bot sees it only from a modified Bot API
+      server; ask its operator.
+  - entry: "unknown profile photo id specified"
+    error_code: 400
+    name: UnknownProfilePhotoIdSpecified
+    hint: >-
+      tdlib got, as the account's new profile photo, the id of a previous profile photo it does not know;
+      set_my_profile_photo sends only a new upload, so a bot sees this only from a modified Bot API server; ask its
+      operator.
+  - entry: "unknown profile photo identifier specified"
+    error_code: 400
+    name: UnknownProfilePhotoIdentifierSpecified
+    hint: >-
+      tdlib got, as a chat's new photo, the id of a previous profile photo it does not know; set_chat_photo sends
+      only a new upload, so a bot sees this only from a modified Bot API server; ask its operator.
+  - entry: "invalid profile photo identifier specified"
+    error_code: 400
+    name: InvalidProfilePhotoIdentifierSpecified
+    hint: >-
+      tdlib got a previous profile photo as a chat's new photo and could not use that photo's file; set_chat_photo
+      sends only a new upload, so the Bot API's methods never cause it: seen from a bot, the Bot API server in use is a
+      modified one; ask its operator.
   # --- 409 Conflict ----------------------------------------------------------------------------------------------
   - name: TerminatedByOtherGetUpdates
     error_code: 409

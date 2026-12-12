@@ -1676,10 +1676,15 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     failures, file generation (tdlib only), files by URL (`InvalidFileHttpUrlSpecified` a wrapper, DEC-187, nothing
     nested yet), photo sizes and extensions, audio title and performer, video note length, captions, voice and video
     note privacy. The 84 left are split between 2b (41) and 2c (43) below.
-  - [ ] Error hints, batch 2b — media and files: `file_id` and `getFile` (file identifiers, file references,
+  - [x] Error hints, batch 2b — media and files: `file_id` and `getFile` (file identifiers, file references,
     downloads, merging, remote file identifiers), and chat and profile photos (`set_chat_photo`, profile photo
     identifiers, `main_frame_timestamp`, the photo limit of `get_user_profile_photos`), as batch 1a. Verified the same
-    way.
+    way. Done: 41 hints, with `FailedToFindAnimation` (saved GIFs, user accounts only);
+    `WrongRemoteFileIdentifierSpecified` the third wrapper, its two "…: can't unserialize it" entries nested under it
+    with their own pattern as their one row (DEC-187); `NewProfilePhotoMustBeNonEmpty` takes its text from `PhotoMustBeNonEmpty`. "limit must be
+    non-negative" is not `get_user_profile_photos`' (that one is "parameter limit must be positive", area "chats and
+    members"): Star transactions, gifts and one more list of UserManager; it takes the unhinted "parameter limit must
+    be non-negative" until batch 3 hints that. The 43 left of the area are batch 2c's.
   - [ ] Error hints, batch 2c — media and files: albums, paid media, thumbnails and covers (and the audio cover's
     title and performer), locations and live locations (their edits too), venues, contacts, and the rest of the area:
     poll media, dice, editing media, self-destructing media, video start timestamps, as batch 1a. Verified the same

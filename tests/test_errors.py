@@ -100,8 +100,15 @@ def test_lookup_table_order() -> None:
     rest = table[len(nested_first) :]
     assert rest == sorted(rest, key=lambda row: (row[0], -len(row[1]), row[1]))
     assert nested_first == sorted(nested_first, key=lambda row: -len(row[1]))
-    # a nested class has two rows: inside the wrapper's text and alone (DEC-187)
-    rows = sum(1 + len(error.also_descriptions) + bool(error.parent) for error in OVERRIDES.errors)
+    # a nested class has two rows: inside the wrapper's text and alone (DEC-187); one whose own pattern starts with the
+    # wrapper's ("wrong remote file identifier specified: can't unserialize it") has that one row
+    wrapper_of = {w.name: w.pattern for w in error_plan(OVERRIDES, SPEC, CATALOGUE, TAKEN).wrappers}
+    rows = sum(
+        1
+        + len(error.also_descriptions)
+        + bool(error.parent and not error.entry.startswith(f"{wrapper_of[error.parent]}: "))
+        for error in OVERRIDES.errors
+    )
     assert len(table) == rows
 
 
@@ -684,6 +691,7 @@ def test_a_wrapper_is_found_from_the_catalogue() -> None:
     assert sorted((w.name, w.pattern) for w in plan.wrappers) == [
         ("CantParseEntities", "can't parse entities"),
         ("InvalidFileHttpUrlSpecified", "invalid file http url specified"),  # batch 2a
+        ("WrongRemoteFileIdentifierSpecified", "wrong remote file identifier specified"),  # batch 2b
     ]
     wrapper = next(w for w in plan.wrappers if w.name == "CantParseEntities")
     assert wrapper.wrap("Unclosed start tag") == ["Bad Request: can't parse entities: Unclosed start tag"]
@@ -694,6 +702,33 @@ def test_a_text_a_wrapper_wraps_never_raises_another_class() -> None:
     catalogue = (_entry(400, "foo wrap", "Bad Request: foo wrap: …"), _entry(400, "foo bar baz qux"))
     module = _module(_error("FooWrapper", 400, "foo wrap"), _hint("foo bar baz qux"), catalogue=catalogue)
     assert type(module.error_for(400, "Bad Request: foo wrap: foo bar baz qux")) is module.FooWrapper
+
+
+def test_a_nested_entry_whose_own_text_is_wrapped_keeps_its_pattern() -> None:
+    """An entry whose pattern already starts with "<wrapper pattern>: " (td sends it whole, e.g. "Wrong remote file
+    identifier specified: can't unserialize it") nests with its own pattern as its one row, never the wrapper's prefix
+    twice; inside another wrapper's text it raises the inner class, like the inner wrapper's own text (DEC-187)."""
+    catalogue = (
+        *WRAPPER_CATALOGUE,
+        _entry(400, "wrong id specified", "Bad Request: wrong id specified: …"),
+        _entry(400, "wrong id specified: can't unserialize it, really"),
+    )
+    module = _module(
+        PARSE,
+        _hint("wrong id specified", name="WrongIdSpecified"),
+        _nested("wrong id specified: can't unserialize it, really", "Unserialize", "Do it.", "WrongIdSpecified"),
+        catalogue=catalogue,
+    )
+    rows = [(pattern, cls.__name__) for _, pattern, cls in module.NAMED_ERRORS]
+    assert ("wrong id specified: can't unserialize it, really", "Unserialize") in rows
+    assert [name for _, name in rows].count("Unserialize") == 1
+    assert module.Unserialize.__bases__ == (module.WrongIdSpecified,)
+    assert type(module.error_for(400, "Bad Request: wrong id specified: can't unserialize it, really")) is (
+        module.Unserialize
+    )
+    assert type(module.error_for(400, "Bad Request: wrong id specified: bad length")) is module.WrongIdSpecified
+    wrapped = "Bad Request: can't parse entities: wrong id specified: can't unserialize it, really"
+    assert type(module.error_for(400, wrapped)) is module.Unserialize
 
 
 def test_pattern_matches() -> None:

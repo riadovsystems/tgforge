@@ -3495,7 +3495,8 @@ class CatalogueError(NamedTuple):
     """The wrapper class it is nested under (DEC-187), ``""`` for none: the class subclasses it."""
     pattern: str = ""
     """Its row's pattern: the entry's, or under a wrapper ``"<wrapper pattern>: <entry pattern>"`` (with ``…`` before
-    the entry's pattern when its texts do not start with it)."""
+    the entry's pattern when its texts do not start with it), unless the entry's pattern already starts with
+    ``"<wrapper pattern>: "``."""
 
 
 class Wrapper(NamedTuple):
@@ -3674,9 +3675,10 @@ def error_plan(
                     f"errors: the hint for {error.error_code} {error.entry!r}: parent {error.parent} is not a named "
                     f"error of error_code {error.error_code} whose text wraps another (“…: …”, DEC-187)"
                 )
-            inner = [_inner_text(text).lower() for text in entry.texts]
-            gap = "" if all(text.startswith(entry.pattern) for text in inner) else "…"
-            pattern = f"{wrapper.pattern}: {gap}{entry.pattern}"
+            if not entry.pattern.startswith(f"{wrapper.pattern}: "):  # else its own text is already the wrapped form
+                inner = [_inner_text(text).lower() for text in entry.texts]
+                gap = "" if all(text.startswith(entry.pattern) for text in inner) else "…"
+                pattern = f"{wrapper.pattern}: {gap}{entry.pattern}"
         classes.append(CatalogueError(error.name, entry, error.hint, error.parent, pattern))
     classes.sort(key=lambda error: (error.entry.error_code, error.entry.pattern))
     table = _sorted_table(
@@ -3684,7 +3686,11 @@ def error_plan(
             *hand_rows,
             *((e.entry.error_code, e.pattern, e.name) for e in classes),
             # a nested class also takes its text unwrapped, after every wrapper's rows (DEC-187)
-            *((e.entry.error_code, e.entry.pattern, e.name) for e in classes if e.parent),
+            *(
+                (e.entry.error_code, e.entry.pattern, e.name)
+                for e in classes
+                if e.parent and e.pattern != e.entry.pattern
+            ),
         ],
         wrappers.values(),
     )
@@ -3716,11 +3722,9 @@ def _check_wrapped(
     nested = {(error.parent, error.entry): error.name for error in classes if error.parent}
     wrappers_list = list(wrappers)
     for wrapper in wrappers_list:
-        # a wrapper's own text inside another wrapper's raises one of the two (the longer pattern)
-        allowed = {
-            *(other.name for other in wrappers_list),
-            *(name for (parent, _), name in nested.items() if parent == wrapper.name),
-        }
+        # a wrapper's own text inside another wrapper's raises one of the two (the longer pattern), and so does a text
+        # of a class nested under the inner wrapper ("<inner pattern>: <entry pattern>", a subclass of it)
+        allowed = {*(other.name for other in wrappers_list), *nested.values()}
         for entry in entries:
             if entry.error_code != wrapper.error_code:
                 continue

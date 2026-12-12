@@ -43,34 +43,26 @@
 400 can't ban members in private chats
 400 can't be mixed with other media types
 400 can't change channel chat permissions
-400 can't change chat photo
 400 can't change commands in channel chats
 400 can't change media type in the album
 400 can't change owner in basic group chats
 400 can't change private chat available reactions
 400 can't change private chat description
 400 can't change private chat permissions
-400 can't change private chat photo
 400 can't change private chat title
 400 can't delete chat history without removing the chat
 400 can't delete history of
 400 can't delete the chat
-400 can't download or generate the file
 400 can't edit chat administrators
 400 can't edit chat owner
 400 can't edit live location in scheduled message
 400 can't enable self-destruction for media
-400 can't find the photo
 400 can't force quiz mode and regular poll simultaneously
 400 can't forward messages as business
 400 can't forward negative number of messages
 400 can't invite members to a private chat
 400 can't leave channel direct messages chats; leave the parent chat instead
 400 can't leave private chats
-400 can't merge files
-400 can't merge files. different encryption keys
-400 can't merge files. first identifier is invalid
-400 can't merge files. second identifier is invalid
 400 can't parse "max_tip_amount" as number
 400 can't parse accepted gift types json object
 400 can't parse added_user_ids json object
@@ -170,9 +162,6 @@
 400 can't use a web file
 400 can't use callbackwithpassword inline button
 400 can't use empty start_parameter
-400 can't use encrypted file
-400 can't use file of type
-400 can't use inputchatphotoprevious
 400 can't use specified scope in private chats
 400 can't use the action
 400 can't use the media of the specified type in the album
@@ -237,8 +226,6 @@
 400 custom_title_emoji_not_allowed
 400 custom_title_invalid
 400 dice emoji must be encoded in utf-8
-400 download limit must be non-negative
-400 download offset must be non-negative
 400 emoji list must be non-empty
 400 emoji must be a string
 400 emojis must be encoded in utf-8
@@ -274,13 +261,10 @@
 400 extended media can't be added to the invoice
 400 extended_media_invalid
 400 failed to edit story
-400 failed to find the animation
 400 failed to find the sticker
 400 failed to parse inputpollmedia
 400 failed to parse poll option media
 400 failed to repost story
-400 failed to reupload file
-400 failed to reupload the file
 400 failed to upload thumbnail without local location
 400 field "first_name" must be non-empty
 400 field "keywords" must be an array
@@ -288,12 +272,6 @@
 400 field "quote_rich_texts" must be an array
 400 field "quote_rich_texts" must not contain null
 400 field "receiver_user_id" or "callback_query_id" must be specified
-400 file download has failed or was canceled
-400 file not found
-400 file source is not found
-400 file_id not specified
-400 file_id_invalid
-400 first file_id is invalid
 400 first name must be encoded in utf-8
 400 form_submit_duplicate
 400 frozen_method_invalid
@@ -357,7 +335,6 @@
 400 invalid date format used
 400 invalid date specified
 400 invalid date-time format specified
-400 invalid file_id
 400 invalid forum topic identifier specified
 400 invalid gift identifier specified
 400 invalid horizontal alignment specified
@@ -380,12 +357,10 @@
 400 invalid paid media file specified
 400 invalid poll media content specified
 400 invalid poll option media content specified
-400 invalid profile photo identifier specified
 400 invalid profile photo type specified
 400 invalid profile tab specified for the chat
 400 invalid query result specified
 400 invalid receiver_user_id specified
-400 invalid remote file identifier
 400 invalid result received
 400 invalid rich text specified
 400 invalid section heading size specified
@@ -437,7 +412,6 @@
 400 language must be encoded in utf-8
 400 last name must be encoded in utf-8
 400 latitude is empty
-400 limit must be non-negative
 400 limit must be positive
 400 link to a user can't be used in login url buttons
 400 link to a user can't be used in the web app button
@@ -448,7 +422,6 @@
 400 live location must be non-empty
 400 location can be requested in private chats only
 400 location must be non-empty
-400 location_invalid
 400 loginurl bot username is invalid
 400 longitude is empty
 400 managed bots can be requested in private chats only
@@ -485,13 +458,10 @@
 400 method is available only in supergroup and channel chats
 400 msg_wait_failed
 400 msg_wait_timeout
-400 mtproto_cluster_invalid
 400 name must be non-empty
 400 need administrator rights in the channel chat
 400 need owner rights in the group chat
 400 new permissions must be non-empty
-400 new profile photo must be non-empty
-400 no location
 400 non-anonymous polls can't be sent to channel chats
 400 not in the chat
 400 object expected as accepted gift types
@@ -538,7 +508,6 @@
 400 persistent_timestamp_invalid
 400 phone number can be requested in private chats only
 400 phone number must be encoded in utf-8
-400 photo can't be deleted
 400 photo isn't specified
 400 photo must be uploaded as a file
 400 photo must be uploaded as an inputfile
@@ -551,10 +520,8 @@
 400 premium_account_required
 400 price part label must be encoded in utf-8
 400 price part must be non-empty
-400 priority must be between 1 and 32
 400 profile tab must be non-empty
 400 reaction sender not found
-400 remote file identifier must be non-empty
 400 result is false
 400 result isn't specified
 400 rich message must be non-empty
@@ -673,10 +640,7 @@
 400 unallowed document mime type
 400 unallowed inline message content type
 400 unallowed video mime type
-400 unexpected conversion type
 400 unexpected media type
-400 unknown profile photo id specified
-400 unknown profile photo identifier specified
 400 unsupported callback query mode specified
 400 unsupported parse_mode
 400 unsupported poll type specified
@@ -717,21 +681,16 @@
 400 wrong country code specified
 400 wrong cover timestamp specified
 400 wrong direct messages topic identifier specified
-400 wrong file_id or the file is temporarily unavailable
 400 wrong game short name specified
 400 wrong invoice information specified
 400 wrong live location heading specified
 400 wrong live location period specified
 400 wrong live location proximity alert radius specified
-400 wrong main frame timestamp specified
 400 wrong media to edit specified
 400 wrong message identifier
 400 wrong message identifier specified
 400 wrong parameter action in request
 400 wrong point specified in maskposition
-400 wrong remote file identifier specified
-400 wrong remote file identifier specified: can't unserialize it
-400 wrong remote file identifier specified: can't unserialize it. wrong last symbol
 400 wrong scheduled message identifier
 400 wrong sender user
 400 wrong source specified

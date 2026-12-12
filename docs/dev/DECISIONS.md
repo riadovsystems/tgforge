@@ -7831,6 +7831,13 @@ moving day, one otherwise).
 
 → Batch 2a adds the second wrapper, `InvalidFileHttpUrlSpecified` (td's FileManager wraps its URL parser's texts,
 none of them a catalogue entry): nothing nested under it, its rows first among the 400 rows as the rule says.
+→ Batch 2b adds the third, `WrongRemoteFileIdentifierSpecified` (td's FileManager wraps its base64url decoder's
+texts), with two entries whose own texts start with it ("Wrong remote file identifier specified: can't unserialize
+it", "…: can't unserialize it. Wrong last symbol", sent whole by td): nested under it, an entry whose pattern already
+starts with `"<wrapper pattern>: "` has that pattern as its one row (no prefix twice, no unwrapped row). Such a row
+sorts among the wrappers' rows and, longer, before another wrapper's own: a text of a class nested under wrapper B inside
+wrapper A's text raises that class, as B's own text inside A's raises B ("the longer pattern"), so the check allows
+every nested class there, not only A's.
 
 Stage 11 item "Error hints, batch 1a". Extends DEC-185 (the classes from the catalogue) and DEC-020 (the lookup order).
 

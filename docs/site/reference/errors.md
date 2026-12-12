@@ -308,6 +308,34 @@ Hint: Only tdlib's addLocalMessage gives this (a local message without content),
 
 What to do: Only tdlib's addLocalMessage gives this (a local message without content), and the Bot API's methods never call it: seen from a bot, the Bot API server in use is a modified one; ask its operator.
 
+### `CantChangeChatPhoto` { #CantChangeChatPhoto }
+
+Error (tgforge.errors).
+
+```python
+class CantChangeChatPhoto(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't change chat photo”: Telegram sends “Bad Request: can't change chat photo” (the error catalogue).
+
+Hint: tdlib does not change the photo of this kind of chat: set_chat_photo works for groups, supergroups and channels (a private chat gives CantChangePrivateChatPhoto); check that chat_id names one of those.
+
+What to do: tdlib does not change the photo of this kind of chat: set_chat_photo works for groups, supergroups and channels (a private chat gives CantChangePrivateChatPhoto); check that chat_id names one of those.
+
+### `CantChangePrivateChatPhoto` { #CantChangePrivateChatPhoto }
+
+Error (tgforge.errors).
+
+```python
+class CantChangePrivateChatPhoto(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't change private chat photo”: Telegram sends “Bad Request: can't change private chat photo” (the error catalogue).
+
+Hint: set_chat_photo was called for a private chat, whose photo is the user's own: the Bot API changes the photos of groups, supergroups and channels only; pass the chat_id of one of those.
+
+What to do: set_chat_photo was called for a private chat, whose photo is the user's own: the Bot API changes the photos of groups, supergroups and channels only; pass the chat_id of one of those.
+
 ### `CantCopyMessage` { #CantCopyMessage }
 
 Error (tgforge.errors).
@@ -335,6 +363,20 @@ class CantCopyMessageContent(BadRequest)
 Hint: The message was found but its content cannot be duplicated, as a quiz poll whose correct_option_ids are not known to the bot (it did not send the quiz): rebuild such a quiz with send_poll instead of copying it.
 
 What to do: The message was found but its content cannot be duplicated, as a quiz poll whose correct_option_ids are not known to the bot (it did not send the quiz): rebuild such a quiz with send_poll instead of copying it.
+
+### `CantDownloadOrGenerateFile` { #CantDownloadOrGenerateFile }
+
+Error (tgforge.errors).
+
+```python
+class CantDownloadOrGenerateFile(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't download or generate the file”: Telegram sends “Bad Request: can't download or generate the file” (the error catalogue).
+
+Hint: tdlib holds neither a copy of the file on Telegram's servers to download nor a way to make it, so get_file can't fetch it: take the file_id anew from an update that carries the file and call get_file again.
+
+What to do: tdlib holds neither a copy of the file on Telegram's servers to download nor a way to make it, so get_file can't fetch it: take the file_id anew from an update that carries the file and call get_file again.
 
 ### `CantEditMessageWithoutNewContent` { #CantEditMessageWithoutNewContent }
 
@@ -420,6 +462,20 @@ Hint: The message to copy was no longer there when the copy was made, most likel
 
 What to do: The message to copy was no longer there when the copy was made, most likely deleted at that moment: treat it like a deleted message and skip it, as no retry can bring it back.
 
+### `CantFindPhoto` { #CantFindPhoto }
+
+Error (tgforge.errors).
+
+```python
+class CantFindPhoto(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't find the photo”: Telegram sends “Bad Request: can't find the photo” (the error catalogue).
+
+Hint: Only making a previous profile photo of a user account the main one again gives this (tdlib could not refresh its file); the Bot API's methods only upload new profile photos, so a bot sees it only from a modified Bot API server; ask its operator.
+
+What to do: Only making a previous profile photo of a user account the main one again gives this (tdlib could not refresh its file); the Bot API's methods only upload new profile photos, so a bot sees it only from a modified Bot API server; ask its operator.
+
 ### `CantFindRealFilePath` { #CantFindRealFilePath }
 
 Error (tgforge.errors).
@@ -503,6 +559,62 @@ class CantInitiateConversation(Forbidden)
 Hint: Bots cannot write first: the user must open the bot and press Start (send /start) before the bot can message them.
 
 What to do: Bots cannot write first: the user must open the bot and press Start (send /start) before the bot can message them.
+
+### `CantMergeFiles` { #CantMergeFiles }
+
+Error (tgforge.errors).
+
+```python
+class CantMergeFiles(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't merge files”: Telegram sends “Bad Request: can't merge files …/… and …/…. Different size: … and …” (the error catalogue).
+
+Hint: tdlib found two records of one file whose sizes differ (both are in the message) and could not join them: pass the file_id exactly as received in an update, or upload the file again with InputFile.
+
+What to do: tdlib found two records of one file whose sizes differ (both are in the message) and could not join them: pass the file_id exactly as received in an update, or upload the file again with InputFile.
+
+### `CantMergeFilesDifferentEncryptionKeys` { #CantMergeFilesDifferentEncryptionKeys }
+
+Error (tgforge.errors).
+
+```python
+class CantMergeFilesDifferentEncryptionKeys(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't merge files. different encryption keys”: Telegram sends “Bad Request: can't merge files. Different encryption keys” (the error catalogue).
+
+Hint: tdlib found two records of one file with different encryption keys and could not join them: pass the file_id exactly as received in the update that carried the file, or upload the file again with InputFile.
+
+What to do: tdlib found two records of one file with different encryption keys and could not join them: pass the file_id exactly as received in the update that carried the file, or upload the file again with InputFile.
+
+### `CantMergeFilesFirstIdentifierIsInvalid` { #CantMergeFilesFirstIdentifierIsInvalid }
+
+Error (tgforge.errors).
+
+```python
+class CantMergeFilesFirstIdentifierIsInvalid(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't merge files. first identifier is invalid”: Telegram sends “Bad Request: can't merge files. First identifier is invalid: … and …” (the error catalogue).
+
+Hint: tdlib, joining two records of one file, found no file for the first id (both ids are in the message), an internal error of the Bot API server's tdlib: send the request again; if it repeats, upload the file with InputFile.
+
+What to do: tdlib, joining two records of one file, found no file for the first id (both ids are in the message), an internal error of the Bot API server's tdlib: send the request again; if it repeats, upload the file with InputFile.
+
+### `CantMergeFilesSecondIdentifierIsInvalid` { #CantMergeFilesSecondIdentifierIsInvalid }
+
+Error (tgforge.errors).
+
+```python
+class CantMergeFilesSecondIdentifierIsInvalid(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't merge files. second identifier is invalid”: Telegram sends “Bad Request: can't merge files. Second identifier is invalid: … and …” (the error catalogue).
+
+Hint: tdlib, joining two records of one file, found no file for the second id (both ids are in the message), an internal error of the Bot API server's tdlib: send the request again; if it repeats, pass the file as InputFile instead of a file_id.
+
+What to do: tdlib, joining two records of one file, found no file for the second id (both ids are in the message), an internal error of the Bot API server's tdlib: send the request again; if it repeats, pass the file as InputFile instead of a file_id.
 
 ### `CantParseEntities` { #CantParseEntities }
 
@@ -672,6 +784,34 @@ Hint: Telegram found the uploaded file not to be an audio file: send an audio fi
 
 What to do: Telegram found the uploaded file not to be an audio file: send an audio file (such as MP3 or M4A) here, and a file of another kind with send_document.
 
+### `CantUseEncryptedFile` { #CantUseEncryptedFile }
+
+Error (tgforge.errors).
+
+```python
+class CantUseEncryptedFile(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't use encrypted file”: Telegram sends “Bad Request: can't use encrypted file” (the error catalogue).
+
+Hint: The file given is an encrypted one (of a secret chat or Telegram Passport), which can't be sent this way: pass the file_id of an ordinary file, or upload the decrypted file with InputFile.
+
+What to do: The file given is an encrypted one (of a secret chat or Telegram Passport), which can't be sent this way: pass the file_id of an ordinary file, or upload the decrypted file with InputFile.
+
+### `CantUseFileOfType` { #CantUseFileOfType }
+
+Error (tgforge.errors).
+
+```python
+class CantUseFileOfType(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't use file of type”: Telegram sends “Bad Request: can't use file of type … as …” (the error catalogue).
+
+Hint: The file_id is of another kind than the parameter takes (both kinds are in the message), and a file's kind can't change when it is resent by file_id (a photo can't be sent as a document, nor a video as a photo): send the file_id where its kind fits, or upload the file with InputFile.
+
+What to do: The file_id is of another kind than the parameter takes (both kinds are in the message), and a file's kind can't change when it is resent by file_id (a photo can't be sent as a document, nor a video as a photo): send the file_id where its kind fits, or upload the file with InputFile.
+
 ### `CantUseForwardedMessage` { #CantUseForwardedMessage }
 
 Error (tgforge.errors).
@@ -685,6 +825,20 @@ class CantUseForwardedMessage(BadRequest)
 Hint: tdlib got a forwarded message as content without a copy request, which the Bot API's own methods never send: send the content with copy_message or the matching send\_\* method.
 
 What to do: tdlib got a forwarded message as content without a copy request, which the Bot API's own methods never send: send the content with copy_message or the matching send\_\* method.
+
+### `CantUseInputChatPhotoPrevious` { #CantUseInputChatPhotoPrevious }
+
+Error (tgforge.errors).
+
+```python
+class CantUseInputChatPhotoPrevious(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't use inputchatphotoprevious”: Telegram sends “Bad Request: can't use inputChatPhotoPrevious” (the error catalogue).
+
+Hint: tdlib got a previous photo (inputChatPhotoPrevious) where it does not take one; the Bot API's methods send only new uploads as chat and profile photos, so a bot sees this only from a modified Bot API server; ask its operator.
+
+What to do: tdlib got a previous photo (inputChatPhotoPrevious) where it does not take one; the Bot API's methods send only new uploads as chat and profile photos, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ### `CantUseInputFileId` { #CantUseInputFileId }
 
@@ -1022,6 +1176,34 @@ Hint: tdlib got the document with no file in it; the Bot API server rejects a mi
 
 What to do: tdlib got the document with no file in it; the Bot API server rejects a missing or empty document itself ("there is no document in the request"), also in the media of an InputMedia, so a bot sees this only from a modified Bot API server; ask its operator.
 
+### `DownloadLimitMustBeNonNegative` { #DownloadLimitMustBeNonNegative }
+
+Error (tgforge.errors).
+
+```python
+class DownloadLimitMustBeNonNegative(BadRequest)
+```
+
+`error_code` 400 with a description containing “download limit must be non-negative”: Telegram sends “Bad Request: download limit must be non-negative” (the error catalogue).
+
+Hint: Only tdlib's file download with a negative limit gives this; get_file makes the Bot API server download the whole file, so a bot sees it only from a modified Bot API server; ask its operator.
+
+What to do: Only tdlib's file download with a negative limit gives this; get_file makes the Bot API server download the whole file, so a bot sees it only from a modified Bot API server; ask its operator.
+
+### `DownloadOffsetMustBeNonNegative` { #DownloadOffsetMustBeNonNegative }
+
+Error (tgforge.errors).
+
+```python
+class DownloadOffsetMustBeNonNegative(BadRequest)
+```
+
+`error_code` 400 with a description containing “download offset must be non-negative”: Telegram sends “Bad Request: download offset must be non-negative” (the error catalogue).
+
+Hint: Only tdlib's file download with a negative offset gives this; get_file makes the Bot API server download the file from its start, so a bot sees it only from a modified Bot API server; ask its operator.
+
+What to do: Only tdlib's file download with a negative offset gives this; get_file makes the Bot API server download the file from its start, so a bot sees it only from a modified Bot API server; ask its operator.
+
 ### `EmptyAttributeNameInTag` { #EmptyAttributeNameInTag }
 
 Error (tgforge.errors).
@@ -1106,6 +1288,20 @@ Hint: An entity written as "!", \[text\] and then (url) must link to tg://emoji?
 
 What to do: An entity written as "!", \[text\] and then (url) must link to tg://emoji?id=... (a custom emoji) or tg://time?unix=... (a date): write any other link without the leading "!".
 
+### `FailedToFindAnimation` { #FailedToFindAnimation }
+
+Error (tgforge.errors).
+
+```python
+class FailedToFindAnimation(BadRequest)
+```
+
+`error_code` 400 with a description containing “failed to find the animation”: Telegram sends “Bad Request: failed to find the animation” (the error catalogue).
+
+Hint: Only saving or removing a saved animation (GIF) of a user account gives this, when tdlib could not refresh its file; bots have no saved animations, so a bot sees it only from a modified Bot API server; ask its operator.
+
+What to do: Only saving or removing a saved animation (GIF) of a user account gives this, when tdlib could not refresh its file; bots have no saved animations, so a bot sees it only from a modified Bot API server; ask its operator.
+
 ### `FailedToGetUrlContent` { #FailedToGetUrlContent }
 
 Error (tgforge.errors).
@@ -1119,6 +1315,34 @@ class FailedToGetUrlContent(BadRequest)
 Hint: Telegram could not download the URL passed as a file: make it publicly reachable over HTTP(S), or upload the file itself with InputFile.
 
 What to do: Telegram could not download the URL passed as a file: make it publicly reachable over HTTP(S), or upload the file itself with InputFile.
+
+### `FailedToReuploadFile` { #FailedToReuploadFile }
+
+Error (tgforge.errors).
+
+```python
+class FailedToReuploadFile(BadRequest)
+```
+
+`error_code` 400 with a description containing “failed to reupload file”: Telegram sends “Bad Request: failed to reupload file” (the error catalogue).
+
+Hint: Telegram asked for a file of the request to be uploaded again, and tdlib had re-uploaded it shortly before, so it gave up: send the request again after a while; if it repeats, upload the file anew with InputFile.
+
+What to do: Telegram asked for a file of the request to be uploaded again, and tdlib had re-uploaded it shortly before, so it gave up: send the request again after a while; if it repeats, upload the file anew with InputFile.
+
+### `FailedToReuploadTheFile` { #FailedToReuploadTheFile }
+
+Error (tgforge.errors).
+
+```python
+class FailedToReuploadTheFile(BadRequest)
+```
+
+`error_code` 400 with a description containing “failed to reupload the file”: Telegram sends “Bad Request: failed to reupload the file” (the error catalogue).
+
+Hint: Telegram asked for the new chat or profile photo to be uploaded again, and the second upload gave no new file: call the method again with the photo as InputFile.
+
+What to do: Telegram asked for the new chat or profile photo to be uploaded again, and the second upload gave no new file: call the method again with the photo as InputFile.
 
 ### `FailedToUploadFile` { #FailedToUploadFile }
 
@@ -1147,6 +1371,48 @@ class FailedToUploadMessageContent(BadRequest)
 Hint: A file of the message's content could not be uploaded to Telegram, so the message was not sent: send it again, and if it keeps failing, upload the files one by one to find the broken one.
 
 What to do: A file of the message's content could not be uploaded to Telegram, so the message was not sent: send it again, and if it keeps failing, upload the files one by one to find the broken one.
+
+### `FileDownloadHasFailedOrWasCanceled` { #FileDownloadHasFailedOrWasCanceled }
+
+Error (tgforge.errors).
+
+```python
+class FileDownloadHasFailedOrWasCanceled(BadRequest)
+```
+
+`error_code` 400 with a description containing “file download has failed or was canceled”: Telegram sends “Bad Request: file download has failed or was canceled” (the error catalogue).
+
+Hint: tdlib's synchronous file download stopped unfinished; the Bot API server downloads for get_file asynchronously and reports its own failed download as WrongFileIdOrFileIsTemporarilyUnavailable, so a bot sees this only from a modified Bot API server; ask its operator.
+
+What to do: tdlib's synchronous file download stopped unfinished; the Bot API server downloads for get_file asynchronously and reports its own failed download as WrongFileIdOrFileIsTemporarilyUnavailable, so a bot sees this only from a modified Bot API server; ask its operator.
+
+### `FileIdInvalid` { #FileIdInvalid }
+
+Error (tgforge.errors).
+
+```python
+class FileIdInvalid(BadRequest)
+```
+
+`error_code` 400 with a description containing “file_id_invalid”: Telegram sends “Bad Request: FILE_ID_INVALID” (the error catalogue).
+
+Hint: Telegram's servers refused the file a file_id points to: use a file_id this bot received in an update, unchanged (file_ids are per bot, and a file_unique_id can't be used to send or download a file), or upload the file with InputFile.
+
+What to do: Telegram's servers refused the file a file_id points to: use a file_id this bot received in an update, unchanged (file_ids are per bot, and a file_unique_id can't be used to send or download a file), or upload the file with InputFile.
+
+### `FileIdNotSpecified` { #FileIdNotSpecified }
+
+Error (tgforge.errors).
+
+```python
+class FileIdNotSpecified(BadRequest)
+```
+
+`error_code` 400 with a description containing “file_id not specified”: Telegram sends “Bad Request: file_id not specified” (the error catalogue).
+
+Hint: get_file was called with an empty file_id: pass the file_id of a file from an update, such as message.document.file_id or the file_id of the last PhotoSize in message.photo.
+
+What to do: get_file was called with an empty file_id: pass the file_id of a file from an update, such as message.document.file_id or the file_id of the last PhotoSize in message.photo.
 
 ### `FileIsTooBig` { #FileIsTooBig }
 
@@ -1203,6 +1469,20 @@ class FileMustHaveNonEmptyPath(BadRequest)
 Hint: A local file reached the Bot API server with an empty path, e.g. a file:// URI without one given to a local Bot API server: pass the file's absolute path on the server's machine after file://, or upload it with InputFile.
 
 What to do: A local file reached the Bot API server with an empty path, e.g. a file:// URI without one given to a local Bot API server: pass the file's absolute path on the server's machine after file://, or upload it with InputFile.
+
+### `FileNotFound` { #FileNotFound }
+
+Error (tgforge.errors).
+
+```python
+class FileNotFound(BadRequest)
+```
+
+`error_code` 400 with a description containing “file not found”: Telegram sends “Bad Request: file not found” (the error catalogue).
+
+Hint: tdlib knows no file with the internal id it was given: send the request again, and if it repeats, take the file_id anew from an update or upload the file with InputFile.
+
+What to do: tdlib knows no file with the internal id it was given: send the request again, and if it repeats, take the file_id anew from an update or upload the file with InputFile.
 
 ### `FileOfSize` { #FileOfSize }
 
@@ -1274,6 +1554,20 @@ Hint: The local file's size changed while the Bot API server was uploading it (a
 
 What to do: The local file's size changed while the Bot API server was uploading it (a file:// URI on a local Bot API server): finish writing the file before you call the method, and leave it alone until the method returns.
 
+### `FileSourceIsNotFound` { #FileSourceIsNotFound }
+
+Error (tgforge.errors).
+
+```python
+class FileSourceIsNotFound(BadRequest)
+```
+
+`error_code` 400 with a description containing “file source is not found”: Telegram sends “Bad Request: file source is not found” (the error catalogue).
+
+Hint: tdlib had to refresh the file reference inside a file_id (it expires) and knows no message or other source the file came from: use a file_id from a recent update, or upload the file again with InputFile.
+
+What to do: tdlib had to refresh the file reference inside a file_id (it expires) and knows no message or other source the file came from: use a file_id from a recent update, or upload the file again with InputFile.
+
 ### `FileWasModified` { #FileWasModified }
 
 Error (tgforge.errors).
@@ -1287,6 +1581,20 @@ class FileWasModified(BadRequest)
 Hint: The local file's modification time changed while the Bot API server was uploading it (a file:// URI on a local Bot API server): write a new file to a fresh path and pass that, rather than rewriting the one being sent.
 
 What to do: The local file's modification time changed while the Bot API server was uploading it (a file:// URI on a local Bot API server): write a new file to a fresh path and pass that, rather than rewriting the one being sent.
+
+### `FirstFileIdIsInvalid` { #FirstFileIdIsInvalid }
+
+Error (tgforge.errors).
+
+```python
+class FirstFileIdIsInvalid(BadRequest)
+```
+
+`error_code` 400 with a description containing “first file_id is invalid”: Telegram sends “Bad Request: first file_id is invalid” (the error catalogue).
+
+Hint: tdlib was asked to join two records of one file without a valid first id, an internal error of the Bot API server's tdlib: send the request again; if it keeps failing, upload the file with InputFile rather than reusing its file_id.
+
+What to do: tdlib was asked to join two records of one file without a valid first id, an internal error of the Bot API server's tdlib: send the request again; if it keeps failing, upload the file with InputFile rather than reusing its file_id.
 
 ### `Forbidden` { #Forbidden }
 
@@ -1414,6 +1722,20 @@ Hint: A str given as a file that is not a file_id is read as an HTTP URL, and th
 
 What to do: A str given as a file that is not a file_id is read as an HTTP URL, and this one could not be parsed (the text after the colon says why), often a local path passed as a str: wrap a local file in InputFile(path), or pass a full http:// or https:// URL.
 
+### `InvalidFileId` { #InvalidFileId }
+
+Error (tgforge.errors).
+
+```python
+class InvalidFileId(BadRequest)
+```
+
+`error_code` 400 with a description containing “invalid file_id”: Telegram sends “Bad Request: invalid file_id” (the error catalogue).
+
+Hint: The file_id given to get_file could not be resolved to a file (get_file answers so whatever tdlib's reason was): pass a file_id this bot received in an update, unchanged; file_ids are per bot, and a file_unique_id is no file_id.
+
+What to do: The file_id given to get_file could not be resolved to a file (get_file answers so whatever tdlib's reason was): pass a file_id this bot received in an update, unchanged; file_ids are per bot, and a file_unique_id is no file_id.
+
 ### `InvalidLocalPrefixSize` { #InvalidLocalPrefixSize }
 
 Error (tgforge.errors).
@@ -1540,6 +1862,20 @@ Hint: The Stars paid for several messages sent at once (an album, many forwards)
 
 What to do: The Stars paid for several messages sent at once (an album, many forwards) do not make a valid total for that count: send fewer messages per call.
 
+### `InvalidProfilePhotoIdentifierSpecified` { #InvalidProfilePhotoIdentifierSpecified }
+
+Error (tgforge.errors).
+
+```python
+class InvalidProfilePhotoIdentifierSpecified(BadRequest)
+```
+
+`error_code` 400 with a description containing “invalid profile photo identifier specified”: Telegram sends “Bad Request: invalid profile photo identifier specified” (the error catalogue).
+
+Hint: tdlib got a previous profile photo as a chat's new photo and could not use that photo's file; set_chat_photo sends only a new upload, so the Bot API's methods never cause it: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+
+What to do: tdlib got a previous profile photo as a chat's new photo and could not use that photo's file; set_chat_photo sends only a new upload, so the Bot API's methods never cause it: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+
 ### `InvalidRandomId` { #InvalidRandomId }
 
 Error (tgforge.errors).
@@ -1581,6 +1917,20 @@ class InvalidReactionsSpecified(BadRequest)
 Hint: Only tdlib's setChatAvailableReactions gives this (the reactions a chat allows), and no Bot API method sets them: seen from a bot, the Bot API server in use is a modified one; ask its operator.
 
 What to do: Only tdlib's setChatAvailableReactions gives this (the reactions a chat allows), and no Bot API method sets them: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+
+### `InvalidRemoteFileIdentifier` { #InvalidRemoteFileIdentifier }
+
+Error (tgforge.errors).
+
+```python
+class InvalidRemoteFileIdentifier(BadRequest)
+```
+
+`error_code` 400 with a description containing “invalid remote file identifier”: Telegram sends “Bad Request: invalid remote file identifier” (the error catalogue).
+
+Hint: The file_id decoded, but the file location in it is not valid: pass the file_id exactly as received in an update of this bot (not cut, joined or edited), or upload the file with InputFile.
+
+What to do: The file_id decoded, but the file location in it is not valid: pass the file_id exactly as received in an update of this bot (not cut, joined or edited), or upload the file with InputFile.
 
 ### `InvalidRichMessageFileIdentifierSpecified` { #InvalidRichMessageFileIdentifierSpecified }
 
@@ -1652,6 +2002,20 @@ Hint: In MarkdownV2 the characters \_\*\[\]()~`>#+-=|\{\}.! must be escaped with
 
 What to do: In MarkdownV2 the characters \_\*\[\]()~`>#+-=|\{\}.! must be escaped with "\\" when they are plain text: escape them (a helper over the text), or use parse_mode="HTML".
 
+### `LimitMustBeNonNegative` { #LimitMustBeNonNegative }
+
+Error (tgforge.errors).
+
+```python
+class LimitMustBeNonNegative(BadRequest)
+```
+
+`error_code` 400 with a description containing “limit must be non-negative”: Telegram sends “Bad Request: limit must be non-negative” (the error catalogue).
+
+Hint: tdlib got a negative limit for a list (of Star transactions, gifts or another); the Bot API server clamps the limit of its methods into the documented range itself, so a bot sees this only from a modified Bot API server; ask its operator.
+
+What to do: tdlib got a negative limit for a list (of Star transactions, gifts or another); the Bot API server clamps the limit of its methods into the documented range itself, so a bot sees this only from a modified Bot API server; ask its operator.
+
 ### `LinkPreviewUrlMustBeEncodedInUtf8` { #LinkPreviewUrlMustBeEncodedInUtf8 }
 
 Error (tgforge.errors).
@@ -1665,6 +2029,20 @@ class LinkPreviewUrlMustBeEncodedInUtf8(BadRequest)
 Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in link_preview_options.url: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
 
 What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in link_preview_options.url: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+### `LocationInvalid` { #LocationInvalid }
+
+Error (tgforge.errors).
+
+```python
+class LocationInvalid(BadRequest)
+```
+
+`error_code` 400 with a description containing “location_invalid”: Telegram sends “Bad Request: LOCATION_INVALID” (the error catalogue).
+
+Hint: Telegram's servers refused the file location a file_id holds: take the file_id anew from an update that carries the file, or upload the file again with InputFile.
+
+What to do: Telegram's servers refused the file location a file_id holds: take the file_id anew from an update that carries the file, or upload the file again with InputFile.
 
 ### `MathematicalExpressionMustBeEncodedInUtf8` { #MathematicalExpressionMustBeEncodedInUtf8 }
 
@@ -2198,6 +2576,20 @@ Hint: Telegram's servers rejected a message identifier of the request (MSG_ID_IN
 
 What to do: Telegram's servers rejected a message identifier of the request (MSG_ID_INVALID): the id names no message of that chat as the server sees it; never reuse a message_id across chats or after the message was deleted.
 
+### `MtprotoClusterInvalid` { #MtprotoClusterInvalid }
+
+Error (tgforge.errors).
+
+```python
+class MtprotoClusterInvalid(BadRequest)
+```
+
+`error_code` 400 with a description containing “mtproto_cluster_invalid”: Telegram sends “Bad Request: MTPROTO_CLUSTER_INVALID” (the error catalogue).
+
+Hint: Telegram's servers refused the data center a file_id names for its file: pass the file_id exactly as received; if it was, upload the file again with InputFile.
+
+What to do: Telegram's servers refused the data center a file_id names for its file: pass the file_id exactly as received; if it was, upload the file again with InputFile.
+
 ### `NeedFullLocalOrGenerate` { #NeedFullLocalOrGenerate }
 
 Error (tgforge.errors).
@@ -2225,6 +2617,34 @@ class NewFilesCantBeUploadedUsingMethod(BadRequest)
 Hint: This method takes only files already on Telegram, not a new upload: pass the file_id of a file sent before (from the Message that carried it) instead of an InputFile.
 
 What to do: This method takes only files already on Telegram, not a new upload: pass the file_id of a file sent before (from the Message that carried it) instead of an InputFile.
+
+### `NewProfilePhotoMustBeNonEmpty` { #NewProfilePhotoMustBeNonEmpty }
+
+Error (tgforge.errors).
+
+```python
+class NewProfilePhotoMustBeNonEmpty(BadRequest)
+```
+
+`error_code` 400 with a description containing “new profile photo must be non-empty”: Telegram sends “Bad Request: new profile photo must be non-empty” (the error catalogue).
+
+Hint: tdlib got no new profile photo for the bot; the Bot API server rejects a set_my_profile_photo without a photo itself ("photo isn't specified"), so a bot sees this only from a modified Bot API server; ask its operator. To remove the photo, call remove_my_profile_photo.
+
+What to do: tdlib got no new profile photo for the bot; the Bot API server rejects a set_my_profile_photo without a photo itself ("photo isn't specified"), so a bot sees this only from a modified Bot API server; ask its operator. To remove the photo, call remove_my_profile_photo.
+
+### `NoLocation` { #NoLocation }
+
+Error (tgforge.errors).
+
+```python
+class NoLocation(BadRequest)
+```
+
+`error_code` 400 with a description containing “no location”: Telegram sends “Bad Request: no location” (the error catalogue).
+
+Hint: tdlib found no location for the file, neither a local copy nor one on Telegram's servers, where it needed one: pass a file_id received in an update of this bot, or upload the file with InputFile.
+
+What to do: tdlib found no location for the file, neither a local copy nor one on Telegram's servers, where it needed one: pass a file_id received in an update of this bot, or upload the file with InputFile.
 
 ### `NoTextToEdit` { #NoTextToEdit }
 
@@ -2323,6 +2743,20 @@ class PeerIdInvalid(BadRequest)
 Hint: The chat_id is not a chat the bot can reach: take it from an update the bot received; a user must start the bot first, and the bot must be a member of a group or channel.
 
 What to do: The chat_id is not a chat the bot can reach: take it from an update the bot received; a user must start the bot first, and the bot must be a member of a group or channel.
+
+### `PhotoCantBeDeleted` { #PhotoCantBeDeleted }
+
+Error (tgforge.errors).
+
+```python
+class PhotoCantBeDeleted(BadRequest)
+```
+
+`error_code` 400 with a description containing “photo can't be deleted”: Telegram sends “Bad Request: photo can't be deleted” (the error catalogue).
+
+Hint: Telegram removed no profile photo when asked to delete one: check the current photos with get_user_profile_photos, and remove again only if there still is one.
+
+What to do: Telegram removed no profile photo when asked to delete one: check the current photos with get_user_profile_photos, and remove again only if there still is one.
 
 ### `PhotoExtInvalid` { #PhotoExtInvalid }
 
@@ -2478,6 +2912,20 @@ Hint: The poll reached Telegram without a type: pass type="regular" or type="qui
 
 What to do: The poll reached Telegram without a type: pass type="regular" or type="quiz" to send_poll, or leave type out for a regular poll.
 
+### `PriorityMustBeBetween1And32` { #PriorityMustBeBetween1And32 }
+
+Error (tgforge.errors).
+
+```python
+class PriorityMustBeBetween1And32(BadRequest)
+```
+
+`error_code` 400 with a description containing “priority must be between 1 and 32”: Telegram sends “Bad Request: priority must be between 1 and 32” (the error catalogue).
+
+Hint: Only a tdlib file download or upload with a priority out of 1-32 gives this; the Bot API server sets the priority itself (no method takes one), so a bot sees it only from a modified Bot API server; ask its operator.
+
+What to do: Only a tdlib file download or upload with a priority out of 1-32 gives this; the Bot API server sets the priority itself (no method takes one), so a bot sees it only from a modified Bot API server; ask its operator.
+
 ### `QueryIsTooOld` { #QueryIsTooOld }
 
 Error (tgforge.errors).
@@ -2547,6 +2995,20 @@ class ReferenceNameMustBeEncodedInUtf8(BadRequest)
 Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in a reference name (RichTextReference.name or RichTextReferenceLink.reference_name): the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
 
 What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in a reference name (RichTextReference.name or RichTextReferenceLink.reference_name): the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+### `RemoteFileIdentifierMustBeNonEmpty` { #RemoteFileIdentifierMustBeNonEmpty }
+
+Error (tgforge.errors).
+
+```python
+class RemoteFileIdentifierMustBeNonEmpty(BadRequest)
+```
+
+`error_code` 400 with a description containing “remote file identifier must be non-empty”: Telegram sends “Bad Request: remote file identifier must be non-empty” (the error catalogue).
+
+Hint: An empty str was given as a file_id: pass the file_id of a file from an update, or upload the file with InputFile.
+
+What to do: An empty str was given as a file_id: pass the file_id of a file from an update, or upload the file with InputFile.
 
 ### `RepeatedScheduledMessagesArentSupported` { #RepeatedScheduledMessagesArentSupported }
 
@@ -3108,6 +3570,20 @@ Hint: An opening HTML tag is cut off before its ">": finish it, or escape "&lt;"
 
 What to do: An opening HTML tag is cut off before its ">": finish it, or escape "&lt;" as &amp;lt; (and ">" as &amp;gt;) where the text means them literally.
 
+### `UnexpectedConversionType` { #UnexpectedConversionType }
+
+Error (tgforge.errors).
+
+```python
+class UnexpectedConversionType(BadRequest)
+```
+
+`error_code` 400 with a description containing “unexpected conversion type”: Telegram sends “Bad Request: unexpected conversion type” (the error catalogue).
+
+Hint: The file_id is one of a thumbnail tdlib generates itself, naming a conversion tdlib does not take (only its map and audio cover thumbnails): pass such a file_id exactly as received; this one was changed or made elsewhere.
+
+What to do: The file_id is one of a thumbnail tdlib generates itself, naming a conversion tdlib does not take (only its map and audio cover thumbnails): pass such a file_id exactly as received; this one was changed or made elsewhere.
+
 ### `UnexpectedEndOfNameTokenAtByteOffset` { #UnexpectedEndOfNameTokenAtByteOffset }
 
 Error (tgforge.errors).
@@ -3163,6 +3639,34 @@ class UnknownGenerationId(BadRequest)
 Hint: Only tdlib's file generation requests (a generation_id tdlib does not know) give this, and the Bot API's methods never call them: seen from a bot, the Bot API server in use is a modified one; ask its operator.
 
 What to do: Only tdlib's file generation requests (a generation_id tdlib does not know) give this, and the Bot API's methods never call them: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+
+### `UnknownProfilePhotoIdSpecified` { #UnknownProfilePhotoIdSpecified }
+
+Error (tgforge.errors).
+
+```python
+class UnknownProfilePhotoIdSpecified(BadRequest)
+```
+
+`error_code` 400 with a description containing “unknown profile photo id specified”: Telegram sends “Bad Request: unknown profile photo ID specified” (the error catalogue).
+
+Hint: tdlib got, as the account's new profile photo, the id of a previous profile photo it does not know; set_my_profile_photo sends only a new upload, so a bot sees this only from a modified Bot API server; ask its operator.
+
+What to do: tdlib got, as the account's new profile photo, the id of a previous profile photo it does not know; set_my_profile_photo sends only a new upload, so a bot sees this only from a modified Bot API server; ask its operator.
+
+### `UnknownProfilePhotoIdentifierSpecified` { #UnknownProfilePhotoIdentifierSpecified }
+
+Error (tgforge.errors).
+
+```python
+class UnknownProfilePhotoIdentifierSpecified(BadRequest)
+```
+
+`error_code` 400 with a description containing “unknown profile photo identifier specified”: Telegram sends “Bad Request: unknown profile photo identifier specified” (the error catalogue).
+
+Hint: tdlib got, as a chat's new photo, the id of a previous profile photo it does not know; set_chat_photo sends only a new upload, so a bot sees this only from a modified Bot API server; ask its operator.
+
+What to do: tdlib got, as a chat's new photo, the id of a previous profile photo it does not know; set_chat_photo sends only a new upload, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ### `UnknownUserIdentifierSpecified` { #UnknownUserIdentifierSpecified }
 
@@ -3374,6 +3878,20 @@ Hint: Telegram took the photo's width as out of range: downscale the image (the 
 
 What to do: Telegram took the photo's width as out of range: downscale the image (the Bot API documents width + height at most 10000) or send it with send_document.
 
+### `WrongFileIdOrFileIsTemporarilyUnavailable` { #WrongFileIdOrFileIsTemporarilyUnavailable }
+
+Error (tgforge.errors).
+
+```python
+class WrongFileIdOrFileIsTemporarilyUnavailable(BadRequest)
+```
+
+`error_code` 400 with a description containing “wrong file_id or the file is temporarily unavailable”: Telegram sends “Bad Request: wrong file_id or the file is temporarily unavailable” (the error catalogue).
+
+Hint: The Bot API server's download of the file for get_file stopped unfinished (any failed download ends so): call get_file again later; if it keeps failing, the file_id is not one this bot can download (file_ids are per bot).
+
+What to do: The Bot API server's download of the file for get_file stopped unfinished (any failed download ends so): call get_file again later; if it keeps failing, the file_id is not one this bot can download (file_ids are per bot).
+
 ### `WrongFileIdentifier` { #WrongFileIdentifier }
 
 Error (tgforge.errors).
@@ -3416,6 +3934,20 @@ Hint: Telegram's servers refused the HTTP URL given as a file as no valid web ad
 
 What to do: Telegram's servers refused the HTTP URL given as a file as no valid web address: pass a full http:// or https:// URL of a publicly reachable file, or download the file yourself and upload it with InputFile.
 
+### `WrongMainFrameTimestampSpecified` { #WrongMainFrameTimestampSpecified }
+
+Error (tgforge.errors).
+
+```python
+class WrongMainFrameTimestampSpecified(BadRequest)
+```
+
+`error_code` 400 with a description containing “wrong main frame timestamp specified”: Telegram sends “Bad Request: wrong main frame timestamp specified” (the error catalogue).
+
+Hint: main_frame_timestamp of the InputProfilePhotoAnimated is negative or beyond the length tdlib allows for a profile animation: pass the second of a frame within the animation, or leave it unset (0.0).
+
+What to do: main_frame_timestamp of the InputProfilePhotoAnimated is negative or beyond the length tdlib allows for a profile animation: pass the second of a frame within the animation, or leave it unset (0.0).
+
 ### `WrongPhoneNumberSpecified` { #WrongPhoneNumberSpecified }
 
 Error (tgforge.errors).
@@ -3457,6 +3989,48 @@ class WrongPollMessageSpecified(BadRequest)
 Hint: Telegram cannot stop a poll in this message: stop_poll takes only a poll message already sent, by the message_id send_poll returned, in the same chat.
 
 What to do: Telegram cannot stop a poll in this message: stop_poll takes only a poll message already sent, by the message_id send_poll returned, in the same chat.
+
+### `WrongRemoteFileIdentifierSpecified` { #WrongRemoteFileIdentifierSpecified }
+
+Error (tgforge.errors).
+
+```python
+class WrongRemoteFileIdentifierSpecified(BadRequest)
+```
+
+`error_code` 400 with a description containing “wrong remote file identifier specified”: Telegram sends “Bad Request: wrong remote file identifier specified: …” (the error catalogue).
+
+Hint: A str given as a file is neither an HTTP URL nor a file_id: it is not valid base64url (the text after the colon says what is wrong): pass the file_id exactly as received, or wrap a local file in InputFile(path).
+
+What to do: A str given as a file is neither an HTTP URL nor a file_id: it is not valid base64url (the text after the colon says what is wrong): pass the file_id exactly as received, or wrap a local file in InputFile(path).
+
+### `WrongRemoteFileIdentifierSpecifiedCantUnserializeIt` { #WrongRemoteFileIdentifierSpecifiedCantUnserializeIt }
+
+Error (tgforge.errors).
+
+```python
+class WrongRemoteFileIdentifierSpecifiedCantUnserializeIt(WrongRemoteFileIdentifierSpecified)
+```
+
+`error_code` 400 with a description containing “wrong remote file identifier specified: can't unserialize it”, the text of [`WrongRemoteFileIdentifierSpecified`](#WrongRemoteFileIdentifierSpecified) around “Bad Request: wrong remote file identifier specified: can't unserialize it”, or that text alone (the error catalogue).
+
+Hint: The str given as a file decodes as base64url but holds no file tdlib can read: pass the file_id field exactly as received (not the file_unique_id, not cut or changed), or upload the file with InputFile.
+
+What to do: The str given as a file decodes as base64url but holds no file tdlib can read: pass the file_id field exactly as received (not the file_unique_id, not cut or changed), or upload the file with InputFile.
+
+### `WrongRemoteFileIdentifierSpecifiedCantUnserializeItWrong` { #WrongRemoteFileIdentifierSpecifiedCantUnserializeItWrong }
+
+Error (tgforge.errors).
+
+```python
+class WrongRemoteFileIdentifierSpecifiedCantUnserializeItWrong(WrongRemoteFileIdentifierSpecified)
+```
+
+`error_code` 400 with a description containing “wrong remote file identifier specified: can't unserialize it. wrong last symbol”, the text of [`WrongRemoteFileIdentifierSpecified`](#WrongRemoteFileIdentifierSpecified) around “Bad Request: wrong remote file identifier specified: can't unserialize it. Wrong last symbol”, or that text alone (the error catalogue).
+
+Hint: The str given as a file decodes as base64url but does not end in the version mark of a file_id, so it is none: pass the file_id field (not the file_unique_id) exactly as received, or upload the file with InputFile.
+
+What to do: The str given as a file decodes as base64url but does not end in the version mark of a file_id, so it is none: pass the file_id field (not the file_unique_id) exactly as received, or upload the file with InputFile.
 
 ### `WrongVideoNoteLength` { #WrongVideoNoteLength }
 

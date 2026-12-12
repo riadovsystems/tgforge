@@ -6,6 +6,10 @@ update job; fixes, conveniences and deprecations by hand.
 
 ## Unreleased
 
+- 41 more named errors, each with a hint saying what to do: the errors of file_ids and `get_file` (invalid or
+  damaged file identifiers, failed downloads, file references), and of chat and profile photos, e.g.
+  `WrongRemoteFileIdentifierSpecified`, `InvalidFileId`, `WrongFileIdOrFileIsTemporarilyUnavailable`,
+  `CantUseFileOfType`, `CantChangePrivateChatPhoto`, `WrongMainFrameTimestampSpecified`; each is a `BadRequest`.
 - 51 more named errors, each with a hint saying what to do: the errors of uploading files (empty files, upload
   failures, the file:// paths of a local Bot API server), of files given by URL, and of photo sizes and extensions,
   e.g. `InvalidFileHttpUrlSpecified`, `FileMustBeNonEmpty`, `FileOfSize`, `SizeOfPhotoIsTooBig`,

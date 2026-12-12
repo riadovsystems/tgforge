@@ -403,6 +403,49 @@ HINT_BATCHES = {
         "WrongHttpUrlSpecified",
         "WrongVideoNoteLength",
     ],
+    "2b": [  # media and files: file_id and get_file, file identifiers and references, chat and profile photos
+        "CantChangeChatPhoto",
+        "CantChangePrivateChatPhoto",
+        "CantDownloadOrGenerateFile",
+        "CantFindPhoto",
+        "CantMergeFiles",
+        "CantMergeFilesDifferentEncryptionKeys",
+        "CantMergeFilesFirstIdentifierIsInvalid",
+        "CantMergeFilesSecondIdentifierIsInvalid",
+        "CantUseEncryptedFile",
+        "CantUseFileOfType",
+        "CantUseInputChatPhotoPrevious",
+        "DownloadLimitMustBeNonNegative",
+        "DownloadOffsetMustBeNonNegative",
+        "FailedToFindAnimation",
+        "FailedToReuploadFile",
+        "FailedToReuploadTheFile",
+        "FileDownloadHasFailedOrWasCanceled",
+        "FileIdInvalid",
+        "FileIdNotSpecified",
+        "FileNotFound",
+        "FileSourceIsNotFound",
+        "FirstFileIdIsInvalid",
+        "InvalidFileId",
+        "InvalidProfilePhotoIdentifierSpecified",
+        "InvalidRemoteFileIdentifier",
+        "LimitMustBeNonNegative",
+        "LocationInvalid",
+        "MtprotoClusterInvalid",
+        "NewProfilePhotoMustBeNonEmpty",
+        "NoLocation",
+        "PhotoCantBeDeleted",
+        "PriorityMustBeBetween1And32",
+        "RemoteFileIdentifierMustBeNonEmpty",
+        "UnexpectedConversionType",
+        "UnknownProfilePhotoIdSpecified",
+        "UnknownProfilePhotoIdentifierSpecified",
+        "WrongFileIdOrFileIsTemporarilyUnavailable",
+        "WrongMainFrameTimestampSpecified",
+        "WrongRemoteFileIdentifierSpecified",
+        "WrongRemoteFileIdentifierSpecifiedCantUnserializeIt",
+        "WrongRemoteFileIdentifierSpecifiedCantUnserializeItWrong",
+    ],
 }
 CATALOGUE_HINTS = {error.name: error for error in OVERRIDES.errors if error.entry}
 ENTRIES = {(entry.error_code, entry.pattern): entry for entry in CATALOGUE}
@@ -428,6 +471,7 @@ def test_every_catalogue_hint_is_in_a_batch() -> None:
     assert len(HINT_BATCHES["1b"]) == len(set(HINT_BATCHES["1b"])) == 29
     assert len(HINT_BATCHES["1c"]) == len(set(HINT_BATCHES["1c"])) == 57
     assert len(HINT_BATCHES["2a"]) == len(set(HINT_BATCHES["2a"])) == 51
+    assert len(HINT_BATCHES["2b"]) == len(set(HINT_BATCHES["2b"])) == 41
 
 
 @pytest.mark.parametrize(("batch", "name"), BATCH_ROWS, ids=[f"{batch}-{name}" for batch, name in BATCH_ROWS])
@@ -448,7 +492,7 @@ def test_a_hinted_entry_raises_its_class_on_every_source_text(batch: str, name: 
         assert str(error) == f"{text} (error_code {entry.error_code}). {hint.hint}"
 
 
-NESTED = [name for _, name in BATCH_ROWS if CATALOGUE_HINTS[name].parent]
+NESTED = [name for _, name in BATCH_ROWS if CATALOGUE_HINTS[name].parent == "CantParseEntities"]
 
 
 @pytest.mark.parametrize("name", NESTED)
@@ -484,6 +528,32 @@ def test_a_file_url_error_is_a_wrapper_of_the_url_parser_texts() -> None:
         error = e.error_for(400, f"Bad Request: invalid file HTTP URL specified: {inner}")
         assert type(error) is e.InvalidFileHttpUrlSpecified
     assert type(e.error_for(400, "Bad Request: URL must be in UTF-8")) is e.UrlMustBeInUtf8
+
+
+def test_a_file_id_error_is_a_wrapper_of_the_base64_texts() -> None:
+    """td's FileManager sends a str that is no valid base64url as "Wrong remote file identifier specified: <decoder
+    text>" (DEC-187); its two texts that start so are nested under it, so one except catches every bad file_id."""
+    for inner in ("Wrong string length", "Wrong character in the string", "message is too long"):
+        error = e.error_for(400, f"Bad Request: wrong remote file identifier specified: {inner}")
+        assert type(error) is e.WrongRemoteFileIdentifierSpecified
+    nested = [name for _, name in BATCH_ROWS if CATALOGUE_HINTS[name].parent == "WrongRemoteFileIdentifierSpecified"]
+    assert nested == [
+        "WrongRemoteFileIdentifierSpecifiedCantUnserializeIt",
+        "WrongRemoteFileIdentifierSpecifiedCantUnserializeItWrong",
+    ]
+    for name in nested:
+        cls = getattr(e, name)
+        assert issubclass(cls, e.WrongRemoteFileIdentifierSpecified)
+        # its own pattern is its one row: the wrapper's prefix is not repeated
+        assert [pattern for _, pattern, c in e.NAMED_ERRORS if c is cls] == [CATALOGUE_HINTS[name].entry]
+
+
+def test_a_new_profile_photo_has_its_own_class() -> None:
+    """ "New profile photo must be non-empty" was taken by the shorter PhotoMustBeNonEmpty until batch 2b."""
+    error = e.error_for(400, "Bad Request: new profile photo must be non-empty")
+    assert type(error) is e.NewProfilePhotoMustBeNonEmpty
+    assert not isinstance(error, e.PhotoMustBeNonEmpty)
+    assert type(e.error_for(400, "Bad Request: photo must be non-empty")) is e.PhotoMustBeNonEmpty
 
 
 def test_the_docs_table_shows_a_hint_as_written() -> None:
