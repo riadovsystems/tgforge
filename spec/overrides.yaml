@@ -1999,6 +1999,331 @@ errors:
     hint: >-
       The InputMediaLink of a poll option has an empty url: give it the HTTP URL to show, or leave the option's media
       out.
+  # --- Catalogue entries (DEC-185), batch 3a: chats and members, chat identifiers and lookup, users ------------------
+  - entry: "chat_id is empty"
+    error_code: 400
+    name: ChatIdIsEmpty
+    hint: >-
+      The request had no chat_id, or an empty one: pass the chat's id as an int, or "@username" for a public channel
+      or supergroup.
+  - entry: "invalid chat identifier specified"
+    error_code: 400
+    name: InvalidChatIdentifierSpecified
+    hint: >-
+      tdlib got a chat id that is not a valid one (such as 0): pass every chat id, a sender_chat_id included, exactly
+      as an update gave it, never one made by hand.
+  - entry: "can't access the chat"
+    error_code: 400
+    name: CantAccessChat
+    hint: >-
+      The bot has no access to this chat: it is not a member (never added, removed or banned), or the chat is private
+      or gone; have the bot added to the chat, or use the chat_id of a chat the bot is in.
+  - entry: "chat is not accessible"
+    error_code: 400
+    name: ChatIsNotAccessible
+    hint: >-
+      tdlib can't read or change this chat's messages, as the bot has no access to the chat (not a member, removed,
+      or a private chat): have the bot added to it, or drop the chat_id.
+  - entry: "have no access to the chat"
+    error_code: 400
+    name: HaveNoAccessToChat
+    hint: >-
+      The bot lost its access to this chat or never had it (not a member, or a private chat): have the bot added to the
+      chat again, or stop calling methods for it.
+  - entry: "chat to copy message from not found"
+    error_code: 400
+    name: ChatToCopyMessageFromNotFound
+    hint: >-
+      The from_chat_id of copy_message names a chat tdlib does not know: pass the chat_id of the update that brought
+      the message, not an id made by hand or taken from another bot.
+  - entry: "can't access the chat to copy message from"
+    error_code: 400
+    name: CantAccessChatToCopyMessageFrom
+    hint: >-
+      The from_chat_id of copy_message names a chat the bot can't access any more (it left or was removed, or the chat
+      is private): copy only from chats the bot is still in.
+  - entry: "chat to forward messages from not found"
+    error_code: 400
+    name: ChatToForwardMessagesFromNotFound
+    hint: >-
+      The from_chat_id of forward_message, forward_messages or copy_messages names a chat tdlib does not know: pass the
+      chat_id of the update that brought the messages.
+  - entry: "can't access the chat to forward messages from"
+    error_code: 400
+    name: CantAccessChatToForwardMessagesFrom
+    hint: >-
+      The from_chat_id of forward_message, forward_messages or copy_messages names a chat the bot can't access (it left
+      or was removed, or the chat is private): forward only from chats the bot is still in.
+  - entry: "chat to forward messages to not found"
+    error_code: 400
+    name: ChatToForwardMessagesToNotFound
+    hint: >-
+      The chat_id to forward or copy the messages to names a chat tdlib does not know: use the id of a chat the bot is
+      in, or of a user who started it, as an update gave it.
+  - entry: "group not found"
+    error_code: 400
+    name: GroupNotFound
+    hint: >-
+      tdlib did not know the basic group of the request: use the chat_id an update of that group gave, and after its
+      upgrade to a supergroup the new chat_id (migrate_to_chat_id of ChatMigrated).
+  - entry: "chat info not found"
+    error_code: 400
+    name: ChatInfoNotFound
+    hint: >-
+      tdlib had no record of the basic group the request names: take the chat_id from an update of that group; if it
+      became a supergroup, switch to the supergroup's chat_id, which ChatMigrated carries.
+  - entry: "invalid basic group identifier"
+    error_code: 400
+    name: InvalidBasicGroupIdentifier
+    hint: >-
+      tdlib got a basic group id that is not a valid one: pass a basic group's chat_id exactly as an update gave it,
+      never one made by hand, and after an upgrade the supergroup's chat_id.
+  - entry: "basic group not found"
+    error_code: 400
+    name: BasicGroupNotFound
+    hint: >-
+      tdlib did not know the basic group of a request about hiding members or aggressive anti-spam, settings only user
+      accounts change; the Bot API's methods never cause it: seen from a bot, the Bot API server in use is a modified
+      one; ask its operator.
+  - entry: "chat is deactivated"
+    error_code: 400
+    name: ChatIsDeactivated
+    hint: >-
+      The basic group is deactivated, as a group is when upgraded to a supergroup: use the supergroup's chat_id from
+      then on (the migrate_to_chat_id of the group's service message, or of ChatMigrated) and drop the old one.
+  - entry: "the group chat was deleted"
+    error_code: 403
+    name: GroupChatWasDeleted
+    hint: >-
+      The basic group was deleted (deactivated without an upgrade to a supergroup): it takes no more requests, so stop
+      sending there and drop its chat_id.
+  - entry: "supergroup not found"
+    error_code: 400
+    name: SupergroupNotFound
+    hint: >-
+      tdlib did not know the supergroup or channel of the request: take its chat_id from an update of that chat (a
+      private one is reachable only while the bot is in it), not from elsewhere.
+  - entry: "invalid supergroup identifier"
+    error_code: 400
+    name: InvalidSupergroupIdentifier
+    hint: >-
+      tdlib got a supergroup or channel id that is not a valid one: pass the chat's id exactly as an update gave it (a
+      supergroup's or channel's starts with -100), never one made by hand.
+  - entry: "channel_invalid"
+    error_code: 400
+    name: ChannelInvalid
+    hint: >-
+      Telegram's servers did not accept the channel or supergroup of the request (CHANNEL_INVALID): the bot does not
+      know it or it no longer exists; use a chat_id from an update of that chat.
+  - entry: "channel_private"
+    error_code: 400
+    name: ChannelPrivate
+    hint: >-
+      Telegram's servers say the channel or supergroup is private and the bot is not in it (CHANNEL_PRIVATE): it was
+      never added, or was removed or banned; have the bot added back before calling methods for that chat.
+  - entry: "channel_public_group_na"
+    error_code: 400
+    name: ChannelPublicGroupNa
+    hint: >-
+      Telegram's servers say this channel or supergroup is not available (CHANNEL_PUBLIC_GROUP_NA): the bot can't use
+      it, so stop calling methods for that chat.
+  - entry: "channel_monoforum_unsupported"
+    error_code: 400
+    name: ChannelMonoforumUnsupported
+    hint: >-
+      Telegram's servers refused the request for a channel direct messages chat, which does not support it
+      (CHANNEL_MONOFORUM_UNSUPPORTED): such a chat can't be used for this call.
+  - entry: "frozen_participant_missing"
+    error_code: 400
+    name: FrozenParticipantMissing
+    hint: >-
+      Telegram's servers refused the chat because the account making the request is frozen and can't access it
+      (FROZEN_PARTICIPANT_MISSING): a bot sees this only while Telegram keeps its own account frozen, which the bot's
+      code can't change.
+  - entry: "chat list not found"
+    error_code: 400
+    name: ChatListNotFound
+    hint: >-
+      tdlib got a chat list (main, archive or a folder) it does not have; chat lists belong to user accounts and the
+      Bot API's methods never name one: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+  - entry: "chat is not in the chat list"
+    error_code: 400
+    name: ChatIsNotInChatList
+    hint: >-
+      tdlib got a chat for a chat list (main, archive or a folder) that does not hold it; chat lists are a user
+      account's, never named by the Bot API's methods, so a bot sees this only from a modified Bot API server; ask its
+      operator.
+  - entry: "sender_chat_id is empty"
+    error_code: 400
+    name: SenderChatIdIsEmpty
+    hint: >-
+      ban_chat_sender_chat or unban_chat_sender_chat had no sender_chat_id, or an empty one: pass the id of the channel
+      or group to ban or unban, an int as the sender_chat of its message gave it.
+  - entry: "sender_chat_id is not a valid integer"
+    error_code: 400
+    name: SenderChatIdIsNotValidInteger
+    hint: >-
+      The sender_chat_id of ban_chat_sender_chat or unban_chat_sender_chat is not an integer: pass the channel's or
+      group's id as an int (such as message.sender_chat.id), never a "@username".
+  - entry: "invalid user identifier"
+    error_code: 400
+    name: InvalidUserIdentifier
+    hint: >-
+      tdlib got a user id that is not a valid one: pass a user's id (a positive int, the id of a User from an update),
+      never a chat's negative id or a number made by hand.
+  - entry: "have no access to the user"
+    error_code: 400
+    name: HaveNoAccessToUser
+    hint: >-
+      The bot has no access to this user: Telegram lets a bot use a user only once it has seen them (a message, a
+      callback query, a chat member update); take user_id from such an update, as for create_new_sticker_set's owner.
+  - entry: "can't access the user"
+    error_code: 400
+    name: CantAccessUser
+    hint: >-
+      tdlib can't use the user the request names: the bot has not met them (no update from them) or their account is
+      gone; take user_id from an update the bot received from that user.
+  - entry: "user is inaccessible"
+    error_code: 400
+    name: UserIsInaccessible
+    hint: >-
+      tdlib has no access to the user of the request, as the bot has not seen them in an update: take user_id from an
+      update in which that user appeared, such as a message of theirs.
+  - entry: "user is deleted"
+    error_code: 400
+    name: UserIsDeleted
+    hint: >-
+      The user the request names has deleted their Telegram account: nothing can be done with them any more; remove
+      the user_id from your records.
+  - entry: "user_deleted"
+    error_code: 400
+    name: UserDeleted
+    hint: >-
+      Telegram's servers say the user deleted their account (USER_DELETED): the bot can't reach them any more; remove
+      their user_id from your recipients.
+  - entry: "user is not a bot"
+    error_code: 400
+    name: UserIsNotBot
+    hint: >-
+      The request names a user account where tdlib needs a bot: pass the user_id of a bot there (a User whose is_bot
+      is True).
+  - entry: "user_bot_invalid"
+    error_code: 400
+    name: UserBotInvalid
+    hint: >-
+      Telegram's servers refused the request because a user it names is not a valid bot for it (USER_BOT_INVALID):
+      where a method wants a bot, pass the user_id of one (is_bot True) the request may use.
+  - entry: "user_is_bot"
+    error_code: 400
+    name: UserIsBot
+    hint: >-
+      Telegram's servers refused the request because the user it names is a bot (USER_IS_BOT): bots can't message
+      other bots, so send only to users, whose User.is_bot is False.
+  - entry: "user_permission_denied"
+    error_code: 400
+    name: UserPermissionDenied
+    hint: >-
+      Telegram's servers say the user did not give the bot the permission the request needs (USER_PERMISSION_DENIED),
+      as set_user_emoji_status needs: the user must first allow it in the bot's Mini App (requestEmojiStatusAccess).
+  - entry: "not enough rights to change the user's emoji status"
+    error_code: 403
+    name: NotEnoughRightsToChangeUserEmojiStatus
+    hint: >-
+      set_user_emoji_status works only for a user who allowed the bot to manage their emoji status: ask for that in
+      the bot's Mini App (its requestEmojiStatusAccess method), then retry once the user agreed.
+  - entry: "message sender is not accessible"
+    error_code: 400
+    name: MessageSenderIsNotAccessible
+    hint: >-
+      tdlib can't use the user or chat whose messages the request is about, as the bot has not met that sender: take
+      the sender's id from an update of their messages.
+  - entry: "reaction sender not found"
+    error_code: 400
+    name: ReactionSenderNotFound
+    hint: >-
+      The user_id or actor_chat_id of delete_message_reaction or delete_all_message_reactions names a user or chat
+      tdlib does not know: take it from the user or actor_chat of the message_reaction update that reported it.
+  - entry: "member not found"
+    error_code: 400
+    name: MemberNotFound
+    hint: >-
+      tdlib did not find the member the request names in this chat: take the user_id from an update of that member,
+      and see their current status in a chat_member update or with get_chat_member.
+  - entry: "user_not_participant"
+    error_code: 400
+    name: UserNotParticipant
+    hint: >-
+      Telegram's servers say the user, or the bot itself, is not a member of the chat (USER_NOT_PARTICIPANT): check
+      the membership with get_chat_member, and skip the call for someone who already left.
+  - entry: "not in the chat"
+    error_code: 400
+    name: NotInChat
+    hint: >-
+      The bot is not a member of this chat (it left or was removed), so it can't leave it or change its own
+      membership there: take the call as done and drop the chat_id.
+  - entry: "member list is inaccessible"
+    error_code: 400
+    name: MemberListIsInaccessible
+    hint: >-
+      The bot may not see this chat's members (in a channel only administrators can, and a supergroup may hide its
+      members): have an administrator make the bot one, then retry.
+  - entry: "administrator list is inaccessible"
+    error_code: 400
+    name: AdministratorListIsInaccessible
+    hint: >-
+      The bot may not get this chat's administrators (for a channel, only its administrators can): have the bot made
+      an administrator of the chat, then call get_chat_administrators again.
+  - entry: "invalid message identifier specified"
+    error_code: 400
+    name: InvalidMessageIdentifierSpecified
+    hint: >-
+      A message_id of the request is not a valid message identifier: pass message_id exactly as a Message the bot
+      received gave it (a positive int), never a computed one.
+  - entry: "wrong message identifier"
+    error_code: 400
+    name: WrongMessageIdentifier
+    hint: >-
+      tdlib got the id of a message that is not on Telegram's servers (a local or yet unsent one) where it needs one
+      that is: pass message_id exactly as a Message from the server gave it.
+  - entry: "wrong scheduled message identifier"
+    error_code: 400
+    name: WrongScheduledMessageIdentifier
+    hint: >-
+      tdlib got a scheduled message's id that is not one on Telegram's servers; the Bot API server turns every
+      message_id into an ordinary message's id, never a scheduled one's, so a bot sees this only from a modified Bot API
+      server; ask its operator.
+  - entry: "message has wrong type"
+    error_code: 400
+    name: MessageHasWrongType
+    hint: >-
+      tdlib got a message id of no kind it knows (neither an ordinary nor a scheduled message's): pass message_id
+      exactly as a Message gave it, a positive int.
+  - entry: "limit must be positive"
+    error_code: 400
+    name: LimitMustBePositive
+    hint: >-
+      tdlib got a limit of 0 or less: give a method's limit as 1 or more, within the range its documentation states
+      (1-20 for get_user_personal_chat_messages, for one).
+  - entry: "parameter limit must be positive"
+    error_code: 400
+    name: ParameterLimitMustBePositive
+    hint: >-
+      tdlib got a limit of 0 or less for a list of profile photos, profile audios or chat members; the Bot API server
+      keeps the limit of get_user_profile_photos and get_user_profile_audios within 1-100 itself, so a bot sees this
+      only from a modified Bot API server; ask its operator.
+  - entry: "parameter limit must be non-negative"
+    error_code: 400
+    name: ParameterLimitMustBeNonNegative
+    hint: >-
+      tdlib got a negative limit for a list of chat members or stickers; the Bot API server sets those lists' limits
+      itself and never takes them from a bot, so a bot sees this only from a modified Bot API server; ask its operator.
+  - entry: "parameter offset must be non-negative"
+    error_code: 400
+    name: ParameterOffsetMustBeNonNegative
+    hint: >-
+      The offset of a list was negative: get_user_profile_photos and get_user_profile_audios take an offset of 0 or
+      more (the number of photos or audios to skip); tdlib's lists of members and stickers get theirs from the Bot API
+      server itself.
   # --- 409 Conflict ----------------------------------------------------------------------------------------------
   - name: TerminatedByOtherGetUpdates
     error_code: 409

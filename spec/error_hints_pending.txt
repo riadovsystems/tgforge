@@ -4,7 +4,6 @@
 # error text brought by the daily job (codegen.update) needs its hint in spec/overrides.yaml, never a line here.
 400 accepted gift types aren't specified
 400 address must be non-empty
-400 administrator list is inaccessible
 400 aggressive anti-spam checks can be enabled in supergroups only
 400 aggressive anti-spam checks can't be enabled in broadcast supergroups
 400 animated sticker must be uploaded as an inputfile
@@ -12,7 +11,6 @@
 400 at least 1 sticker must be specified
 400 at least one chat type must be allowed
 400 background must be non-null
-400 basic group not found
 400 block must be non-empty
 400 boosts_required
 400 bot must be owned
@@ -28,13 +26,9 @@
 400 button row must be non-empty
 400 button type must be non-empty
 400 callback query mode must be non-empty
-400 can't access the chat
-400 can't access the chat to copy message from
-400 can't access the chat to forward messages from
 400 can't access the story
 400 can't access the story to repost
 400 can't access the topic
-400 can't access the user
 400 can't access the verified entity
 400 can't add a local message to the chat
 400 can't add another owner to the chat
@@ -166,10 +160,6 @@
 400 certificate size is too big
 400 channel direct messages topic must be specified
 400 channel post can't have user as a sender
-400 channel_invalid
-400 channel_monoforum_unsupported
-400 channel_private
-400 channel_public_group_na
 400 chat actions can't be sent to channel direct messages chats
 400 chat can't have welcome messages
 400 chat description is not modified
@@ -178,24 +168,15 @@
 400 chat history can't be deleted
 400 chat identifier is empty
 400 chat identifier must be a valid integer
-400 chat info not found
-400 chat is deactivated
 400 chat is not a forum
-400 chat is not accessible
 400 chat is not an administered channel direct messages chat
-400 chat is not in the chat list
 400 chat is not the saved messages chat
-400 chat list not found
 400 chat member status can't be changed in private chats
 400 chat member tag can't be changed in private chats
 400 chat must be a private chat
 400 chat sticker set can be set only for supergroups
-400 chat to copy message from not found
-400 chat to forward messages from not found
-400 chat to forward messages to not found
 400 chat_forwards_restricted
 400 chat_guest_send_forbidden
-400 chat_id is empty
 400 chat_not_modified
 400 chatadministratorrights must be an object
 400 chats can be requested in private chats only
@@ -263,21 +244,17 @@
 400 field "receiver_user_id" or "callback_query_id" must be specified
 400 form_submit_duplicate
 400 frozen_method_invalid
-400 frozen_participant_missing
 400 game score can't be set
 400 game short name must be encoded in utf-8
 400 game short name must be non-empty
 400 games can't be sent to channel direct messages chats
 400 gift not found
 400 group members are hidden by default in channels
-400 group not found
 400 group send failed
 400 hash isn't a valid base64-encoded string
 400 hash must be a string
-400 have no access to the chat
 400 have no access to the gift receiver
 400 have no access to the new gift owner
-400 have no access to the user
 400 have not enough telegram stars
 400 inline keyboard button
 400 inline keyboard button copied text must be encoded in utf-8
@@ -309,11 +286,9 @@
 400 invalid amount of telegram stars to transfer specified
 400 invalid audio file identifier specified
 400 invalid background color specified
-400 invalid basic group identifier
 400 invalid bot user identifier specified
 400 invalid bot_user_id specified
 400 invalid cache time specified
-400 invalid chat identifier specified
 400 invalid chat_id specified
 400 invalid community identifier
 400 invalid correct option identifier specified
@@ -333,7 +308,6 @@
 400 invalid media price specified
 400 invalid message content specified
 400 invalid message content type
-400 invalid message identifier specified
 400 invalid message thread identifier specified
 400 invalid number of colors specified
 400 invalid number of paid media specified
@@ -357,11 +331,9 @@
 400 invalid story to repost specified
 400 invalid subscription pricing specified
 400 invalid suggested post price currency specified
-400 invalid supergroup identifier
 400 invalid table cell colspan specified
 400 invalid table cell rowspan specified
 400 invalid topic identifier specified
-400 invalid user identifier
 400 invalid user_id specified
 400 invalid vertical alignment specified
 400 invalid video duration specified
@@ -392,7 +364,6 @@
 400 labeledprice must be an object
 400 language must be encoded in utf-8
 400 latitude is empty
-400 limit must be positive
 400 link to a user can't be used in login url buttons
 400 link to a user can't be used in the web app button
 400 link to a user can't be used in web app url buttons
@@ -406,8 +377,6 @@
 400 managed bots can be requested in private chats only
 400 maskposition must be an object
 400 member limit can't be specified for links requiring administrator approval
-400 member list is inaccessible
-400 member not found
 400 menu button text must be encoded in utf-8
 400 menu button text must be non-empty
 400 menu button url must be encoded in utf-8
@@ -417,12 +386,10 @@
 400 message auto-delete time in the chat can't be changed
 400 message can't be pinned
 400 message has no file
-400 message has wrong type
 400 message identifier is not specified
 400 message identifier must be a number
 400 message identifiers are not specified
 400 message is not an animated emoji message
-400 message sender is not accessible
 400 message to get game high scores not found
 400 message to pin not found
 400 message to set game score not found
@@ -440,7 +407,6 @@
 400 need owner rights in the group chat
 400 new permissions must be non-empty
 400 non-anonymous polls can't be sent to channel chats
-400 not in the chat
 400 object expected as accepted gift types
 400 object expected as ephemeralmessageparameters
 400 object expected as inputrichblocklistitem
@@ -476,9 +442,6 @@
 400 parameter "telegram_payment_charge_id" is required
 400 parameter "title" is required
 400 parameter "web_app_url" is required
-400 parameter limit must be non-negative
-400 parameter limit must be positive
-400 parameter offset must be non-negative
 400 persistent_timestamp_invalid
 400 phone number can be requested in private chats only
 400 photo isn't specified
@@ -493,7 +456,6 @@
 400 price part label must be encoded in utf-8
 400 price part must be non-empty
 400 profile tab must be non-empty
-400 reaction sender not found
 400 result is false
 400 result isn't specified
 400 rich message must be non-empty
@@ -504,8 +466,6 @@
 400 secret token contains illegal characters
 400 secret token is too long
 400 sender chat must be a supergroup or channel
-400 sender_chat_id is empty
-400 sender_chat_id is not a valid integer
 400 sent message content must be explicitly specified
 400 service messages can't be pinned
 400 shipping option identifier must be encoded in utf-8
@@ -547,7 +507,6 @@
 400 suggested tip amount can't be bigger than max_tip_amount
 400 suggested tip amount must be of type number or string
 400 suggested tip amount must be positive
-400 supergroup not found
 400 table cell must be non-empty
 400 tag_change_forbidden
 400 tag_emoji_not_allowed
@@ -619,15 +578,7 @@
 400 user identifier must be a number
 400 user identifiers are not specified
 400 user is banned from the chat
-400 user is deleted
-400 user is inaccessible
-400 user is not a bot
 400 user is not an administrator
-400 user_bot_invalid
-400 user_deleted
-400 user_is_bot
-400 user_not_participant
-400 user_permission_denied
 400 user_privacy_restricted
 400 username is invalid
 400 users can be requested in private chats only
@@ -645,11 +596,9 @@
 400 wrong game short name specified
 400 wrong invoice information specified
 400 wrong media to edit specified
-400 wrong message identifier
 400 wrong message identifier specified
 400 wrong parameter action in request
 400 wrong point specified in maskposition
-400 wrong scheduled message identifier
 400 wrong sender user
 400 wrong source specified
 400 wrong sticker file specified
@@ -661,8 +610,6 @@
 400 wrong transfer price specified
 400 wrong type of the web page content
 400 wrong upgrade price specified
-403 not enough rights to change the user's emoji status
-403 the group chat was deleted
 404 method not found
 409 terminated by other setwebhook
 409 terminated by setwebhook request

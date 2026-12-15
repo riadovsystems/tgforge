@@ -491,6 +491,61 @@ HINT_BATCHES = {
         "WrongLiveLocationProximityAlertRadiusSpecified",
         "WrongVenueLocationSpecified",
     ],
+    "3a": [  # chats and members: chat identifiers and lookup (migrated, deleted, inaccessible chats), users, lists
+        "AdministratorListIsInaccessible",
+        "BasicGroupNotFound",
+        "CantAccessChat",
+        "CantAccessChatToCopyMessageFrom",
+        "CantAccessChatToForwardMessagesFrom",
+        "CantAccessUser",
+        "ChannelInvalid",
+        "ChannelMonoforumUnsupported",
+        "ChannelPrivate",
+        "ChannelPublicGroupNa",
+        "ChatIdIsEmpty",
+        "ChatInfoNotFound",
+        "ChatIsDeactivated",
+        "ChatIsNotAccessible",
+        "ChatIsNotInChatList",
+        "ChatListNotFound",
+        "ChatToCopyMessageFromNotFound",
+        "ChatToForwardMessagesFromNotFound",
+        "ChatToForwardMessagesToNotFound",
+        "FrozenParticipantMissing",
+        "GroupChatWasDeleted",
+        "GroupNotFound",
+        "HaveNoAccessToChat",
+        "HaveNoAccessToUser",
+        "InvalidBasicGroupIdentifier",
+        "InvalidChatIdentifierSpecified",
+        "InvalidMessageIdentifierSpecified",
+        "InvalidSupergroupIdentifier",
+        "InvalidUserIdentifier",
+        "LimitMustBePositive",
+        "MemberListIsInaccessible",
+        "MemberNotFound",
+        "MessageHasWrongType",
+        "MessageSenderIsNotAccessible",
+        "NotEnoughRightsToChangeUserEmojiStatus",
+        "NotInChat",
+        "ParameterLimitMustBeNonNegative",
+        "ParameterLimitMustBePositive",
+        "ParameterOffsetMustBeNonNegative",
+        "ReactionSenderNotFound",
+        "SenderChatIdIsEmpty",
+        "SenderChatIdIsNotValidInteger",
+        "SupergroupNotFound",
+        "UserBotInvalid",
+        "UserDeleted",
+        "UserIsBot",
+        "UserIsDeleted",
+        "UserIsInaccessible",
+        "UserIsNotBot",
+        "UserNotParticipant",
+        "UserPermissionDenied",
+        "WrongMessageIdentifier",
+        "WrongScheduledMessageIdentifier",
+    ],
 }
 CATALOGUE_HINTS = {error.name: error for error in OVERRIDES.errors if error.entry}
 ENTRIES = {(entry.error_code, entry.pattern): entry for entry in CATALOGUE}
@@ -518,6 +573,7 @@ def test_every_catalogue_hint_is_in_a_batch() -> None:
     assert len(HINT_BATCHES["2a"]) == len(set(HINT_BATCHES["2a"])) == 51
     assert len(HINT_BATCHES["2b"]) == len(set(HINT_BATCHES["2b"])) == 41
     assert len(HINT_BATCHES["2c"]) == len(set(HINT_BATCHES["2c"])) == 43
+    assert len(HINT_BATCHES["3a"]) == len(set(HINT_BATCHES["3a"])) == 53
 
 
 @pytest.mark.parametrize(("batch", "name"), BATCH_ROWS, ids=[f"{batch}-{name}" for batch, name in BATCH_ROWS])
@@ -528,6 +584,8 @@ def test_a_hinted_entry_raises_its_class_on_every_source_text(batch: str, name: 
         assert entry.area == "messages"
     if batch.startswith("2"):
         assert entry.area == "media and files"
+    if batch.startswith("3"):
+        assert entry.area in ("chats and members", "forum topics")
     cls = getattr(e, name)
     assert cls.hint == hint.hint
     assert cls.__bases__ == (getattr(e, hint.parent) if hint.parent else e.ERROR_CLASSES[hint.error_code],)
@@ -600,6 +658,18 @@ def test_a_new_profile_photo_has_its_own_class() -> None:
     assert type(error) is e.NewProfilePhotoMustBeNonEmpty
     assert not isinstance(error, e.PhotoMustBeNonEmpty)
     assert type(e.error_for(400, "Bad Request: photo must be non-empty")) is e.PhotoMustBeNonEmpty
+
+
+def test_the_member_list_limit_has_its_own_class() -> None:
+    """ "Parameter limit must be non-negative" was taken by the shorter LimitMustBeNonNegative until batch 3a, both
+    unreleased (DEC-185); "wrong message identifier specified" (batch 8) is WrongMessageIdentifier's until then."""
+    error = e.error_for(400, "Bad Request: parameter limit must be non-negative")
+    assert type(error) is e.ParameterLimitMustBeNonNegative
+    assert not isinstance(error, e.LimitMustBeNonNegative)
+    assert type(e.error_for(400, "Bad Request: limit must be non-negative")) is e.LimitMustBeNonNegative
+    assert type(e.error_for(400, "Bad Request: sender_chat_id is empty")) is e.SenderChatIdIsEmpty
+    assert type(e.error_for(400, "Bad Request: chat is not in the chat list")) is e.ChatIsNotInChatList
+    assert type(e.error_for(400, "Bad Request: wrong message identifier specified")) is e.WrongMessageIdentifier
 
 
 def test_the_docs_table_shows_a_hint_as_written() -> None:

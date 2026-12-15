@@ -6,6 +6,11 @@ update job; fixes, conveniences and deprecations by hand.
 
 ## Unreleased
 
+- 53 more named errors, each with a hint saying what to do: the errors of chat and user identifiers, of chats and
+  users the bot can't reach (unknown, private, upgraded or deleted groups, deleted users), of chat members and of
+  list limits and offsets, e.g. `ChatIdIsEmpty`, `CantAccessChat`, `ChatIsDeactivated`, `ChannelPrivate`,
+  `HaveNoAccessToUser`, `UserIsBot`, `MemberNotFound`, `ParameterOffsetMustBeNonNegative`; each is a `BadRequest`
+  but `GroupChatWasDeleted` and `NotEnoughRightsToChangeUserEmojiStatus`, `Forbidden`.
 - 43 more named errors, each with a hint saying what to do: the errors of albums, editing media, paid media,
   thumbnails, locations and live locations, venues, contacts, dice and poll media, e.g.
   `TooManyMessagesToSendAsAlbum`, `CantBeMixedWithOtherMediaTypes`, `MessageMediaCantBeEdited`,

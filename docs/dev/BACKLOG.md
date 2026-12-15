@@ -1694,18 +1694,29 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     and cover texts are hinted as seen only from a modified Bot API server. `TitleMustBeEncodedInUtf8` (the audio
     cover's title) takes the unhinted "invoice title …" and "shipping option title must be encoded in UTF-8" until
     batch 5 hints them, so batch 5 must land before the next release (DEC-185).
-  - [ ] Error hints, batch 3a — chats and members (180) with forum topics (23; about 51 a batch): chat identifiers
+  - [x] Error hints, batch 3a — chats and members (180) with forum topics (23; about 51 a batch): chat identifiers
     and lookup (migrated, deleted, inaccessible chats), users, as batch 1a. Verified the same way. It also hints
     "parameter limit must be non-negative" (DialogParticipantManager, StickersManager), and must land before the next
     release: until then the unreleased `LimitMustBeNonNegative` (batch 2b) takes that text, and a class of its own
-    after a release would narrow `except LimitMustBeNonNegative` (DEC-185).
-  - [ ] Error hints, batch 3b — chats: chat settings (title, description, photo, permissions, slow mode) and pins, and
-    the forum topics (area `forum topics`, the topic errors the pilot matches by text today among them; batch 4 merged
-    here, DEC-157), as batch 1a. Verified the same way.
-  - [ ] Error hints, batch 3c — members: rights, promotions, administrators, custom titles and tags, as batch 1a.
-    Verified the same way.
-  - [ ] Error hints, batch 3d — members: restrictions and bans; invite links, join requests, boosts, as batch 1a.
-    Verified the same way.
+    after a release would narrow `except LimitMustBeNonNegative` (DEC-185). Done: 53 hints (141 entries of area
+    "chats and members" and 19 of "forum topics" were pending): chat ids (`chat_id`, `sender_chat_id`, basic group,
+    supergroup and user ids), unknown and inaccessible chats and users, the from and to chats of forwards and copies,
+    deactivated, deleted and upgraded groups, the MTProto `CHANNEL_…` / `USER_…` codes of the area, members and the
+    member and administrator lists, message identifiers, the limits and offsets of lists
+    (`ParameterLimitMustBeNonNegative` takes its text from `LimitMustBeNonNegative`); none nested. `WrongMessageIdentifier` takes the unhinted "wrong
+    message identifier specified" (area "business, gifts and stories") until batch 8 hints it. The 107 left: 3b (44),
+    3c (40), 3d (23) below.
+  - [ ] Error hints, batch 3b — chats: chat settings (title, description, photo, permissions, slow mode, profile tabs,
+    welcome messages, hidden members, aggressive anti-spam, auto-delete time) and pins, and the forum topics (area
+    `forum topics`, 19 left, the topic errors the pilot matches by text today among them; batch 4 merged here,
+    DEC-157), as batch 1a. Verified the same way.
+  - [ ] Error hints, batch 3c — members: rights, promotions, administrators, owners, custom titles and tags, chats as
+    members; and the rest of area "chats and members": what a chat type can't take (polls, checklists, chat actions,
+    self-destructing messages), chat history deletion, local messages (tdlib only), `CHAT_FORWARDS_RESTRICTED`,
+    `CHAT_GUEST_SEND_FORBIDDEN`, "group send failed", "there are no messages to send", "invalid message content
+    type", "at least one chat type must be allowed" (about 40), as batch 1a. Verified the same way.
+  - [ ] Error hints, batch 3d — members: restrictions and bans, leaving and joining, invite links, join requests,
+    `USER_PRIVACY_RESTRICTED`, boosts, as batch 1a. Verified the same way.
   - [ ] Error hints, batch 5 — payments and Stars (41; invoices, shipping, pre-checkout, refunds, subscriptions), as
     batch 1a. Verified the same way. It hints "invoice title must be encoded in UTF-8" and "shipping option title
     must be encoded in UTF-8", and must land before the next release: until then the unreleased
@@ -1718,7 +1729,9 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
   - [ ] Error hints, batch 7b — callback queries, reply and inline keyboards and their buttons, web apps, as batch
     1a. Verified the same way.
   - [ ] Error hints, batch 8 — business accounts and business messages, gifts, stories, verification (55; 8a and 8b
-    merged, DEC-157), as batch 1a. Verified the same way.
+    merged, DEC-157), as batch 1a. Verified the same way. It hints "wrong message identifier specified", and must
+    land before the next release: until then the unreleased `WrongMessageIdentifier` (batch 3a) takes that text, and
+    a class of its own after a release would narrow `except WrongMessageIdentifier` (DEC-185).
   - [ ] Error hints, batch 9a — the rest (area `bot settings, webhooks and misc`, 68 in all): bot settings, commands,
     menu button, webhooks, `getUpdates`, as batch 1a. Verified the same way.
   - [ ] Error hints, batch 9b — the rest: games, passport, managed bots, rich web page blocks, raw MTProto codes and

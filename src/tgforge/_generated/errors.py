@@ -15,12 +15,14 @@ if TYPE_CHECKING:
     from tgforge._generated.types import ResponseParameters
 
 __all__ = [
+    "AdministratorListIsInaccessible",
     "AnchorNameMustBeEncodedInUtf8",
     "AnimationMustBeNonEmpty",
     "AudioMustBeNonEmpty",
     "AudioPerformerMustBeEncodedInUtf8",
     "AudioTitleMustBeEncodedInUtf8",
     "BadRequest",
+    "BasicGroupNotFound",
     "BlockIsNotAllowed",
     "BotBlocked",
     "BotKicked",
@@ -29,6 +31,10 @@ __all__ = [
     "ButtonDataInvalid",
     "ButtonMustBeNonEmpty",
     "ButtonUrlInvalid",
+    "CantAccessChat",
+    "CantAccessChatToCopyMessageFrom",
+    "CantAccessChatToForwardMessagesFrom",
+    "CantAccessUser",
     "CantAddLocalMessageWithSpecifiedContent",
     "CantAddLocalMessageWithoutContent",
     "CantBeMixedWithOtherMediaTypes",
@@ -82,9 +88,22 @@ __all__ = [
     "CantUseWebFileAsAudio",
     "CantUseWebPhotoAsProfilePhoto",
     "CaptionIsTooLong",
+    "ChannelInvalid",
+    "ChannelMonoforumUnsupported",
+    "ChannelPrivate",
+    "ChannelPublicGroupNa",
     "ChatAdminRequired",
+    "ChatIdIsEmpty",
+    "ChatInfoNotFound",
+    "ChatIsDeactivated",
+    "ChatIsNotAccessible",
+    "ChatIsNotInChatList",
+    "ChatListNotFound",
     "ChatMigrated",
     "ChatNotFound",
+    "ChatToCopyMessageFromNotFound",
+    "ChatToForwardMessagesFromNotFound",
+    "ChatToForwardMessagesToNotFound",
     "ChecklistMustBeNonEmpty",
     "ChecklistMustHaveAtLeast1Task",
     "ChecklistMustHaveAtMost",
@@ -137,7 +156,12 @@ __all__ = [
     "FirstFileIdIsInvalid",
     "FirstNameMustBeEncodedInUtf8",
     "Forbidden",
+    "FrozenParticipantMissing",
     "GenerationHasAlreadyBeenFinished",
+    "GroupChatWasDeleted",
+    "GroupNotFound",
+    "HaveNoAccessToChat",
+    "HaveNoAccessToUser",
     "HeightOfPhotoIsTooBig",
     "InputFileIdIsNotSupportedForThumbnails",
     "InputFileIsNotSpecified",
@@ -145,6 +169,8 @@ __all__ = [
     "InputMessageContentMustBeNonEmpty",
     "InputMessageContentTypeMustBeInputMessageTextOr",
     "InputThumbnailNotSpecified",
+    "InvalidBasicGroupIdentifier",
+    "InvalidChatIdentifierSpecified",
     "InvalidCountryCodeSpecified",
     "InvalidCustomEmojiIdentifierSpecified",
     "InvalidFileHttpUrlSpecified",
@@ -155,6 +181,7 @@ __all__ = [
     "InvalidMediaTimestampSpecified",
     "InvalidMessageContentSelfDestructTimeSpecified",
     "InvalidMessageIdentifier",
+    "InvalidMessageIdentifierSpecified",
     "InvalidMessageRepeatPeriodSpecified",
     "InvalidMessageSpecified",
     "InvalidPollMediaContentSpecified",
@@ -169,11 +196,14 @@ __all__ = [
     "InvalidRemoteFileIdentifier",
     "InvalidRichMessageFileIdentifierSpecified",
     "InvalidSendDateSpecified",
+    "InvalidSupergroupIdentifier",
     "InvalidTgEmojiOrTgTimeUrlSpecified",
+    "InvalidUserIdentifier",
     "InvalidUserIdentifierSpecified",
     "IsReservedAndMustBeEscapedWithPreceding",
     "LastNameMustBeEncodedInUtf8",
     "LimitMustBeNonNegative",
+    "LimitMustBePositive",
     "LinkPreviewUrlMustBeEncodedInUtf8",
     "LiveLocationMustBeNonEmpty",
     "LocationInvalid",
@@ -181,6 +211,8 @@ __all__ = [
     "MediaCaptionTooLong",
     "MediaEmpty",
     "MediaMustBeNonEmpty",
+    "MemberListIsInaccessible",
+    "MemberNotFound",
     "MessageAutoDeleteTimeCantBeNegative",
     "MessageCantBeDeleted",
     "MessageCantBeEdited",
@@ -189,6 +221,7 @@ __all__ = [
     "MessageContentTypeCantBeUsedInAlbum",
     "MessageEntityPreCodeLanguageMustBeEncodedInUtf8",
     "MessageEntityTextUrlUrlMustBeEncodedInUtf8",
+    "MessageHasWrongType",
     "MessageIdInvalid",
     "MessageIdentifiersMustBeInStrictlyIncreasingOrder",
     "MessageIdsEmpty",
@@ -200,6 +233,7 @@ __all__ = [
     "MessageNotModified",
     "MessagePollNotFound",
     "MessageSendFailed",
+    "MessageSenderIsNotAccessible",
     "MessageSenderMustBeNonEmpty",
     "MessageTextIsEmpty",
     "MessageThreadNotFound",
@@ -226,9 +260,14 @@ __all__ = [
     "NoTextToEdit",
     "NoWriteAccess",
     "NotEnoughRights",
+    "NotEnoughRightsToChangeUserEmojiStatus",
     "NotEnoughRightsToSend",
     "NotFound",
+    "NotInChat",
     "PaidMediaTypeMustBeNonEmpty",
+    "ParameterLimitMustBeNonNegative",
+    "ParameterLimitMustBePositive",
+    "ParameterOffsetMustBeNonNegative",
     "ParameterShowCaptionAboveMediaMustBeSameForAll",
     "ParseModeMustBeNonEmpty",
     "PeerIdInvalid",
@@ -250,6 +289,7 @@ __all__ = [
     "PriorityMustBeBetween1And32",
     "QueryIsTooOld",
     "QuoteTextInvalid",
+    "ReactionSenderNotFound",
     "ReceiveEntityWithIncorrectLength",
     "ReceiveEntityWithIncorrectOffset",
     "ReferenceNameMustBeEncodedInUtf8",
@@ -267,6 +307,8 @@ __all__ = [
     "ScheduleTooMuch",
     "SendAsPeerInvalid",
     "SendDateIsTooFarInFuture",
+    "SenderChatIdIsEmpty",
+    "SenderChatIdIsNotValidInteger",
     "SendingOfInternalDatabaseFilesIsForbidden",
     "ServerError",
     "SizeOfPhotoIsTooBig",
@@ -274,6 +316,7 @@ __all__ = [
     "StateHashMustBeNonEmpty",
     "SuggestedPostNotFound",
     "SuggestedPostsCanBeSentOnlyToChannelDirectMessages",
+    "SupergroupNotFound",
     "TagSpanMustHaveClassTgSpoilerAtByteOffset",
     "TelegramError",
     "TerminatedByOtherGetUpdates",
@@ -310,9 +353,17 @@ __all__ = [
     "UnsupportedStartTag",
     "UrlMustBeInUtf8",
     "UseDraftMessageContentInputRichMessageInsteadOf",
+    "UserBotInvalid",
     "UserDeactivated",
+    "UserDeleted",
     "UserIsAdministrator",
+    "UserIsBot",
+    "UserIsDeleted",
+    "UserIsInaccessible",
+    "UserIsNotBot",
     "UserNotFound",
+    "UserNotParticipant",
+    "UserPermissionDenied",
     "UserRestrictedReceivingOfVideoNoteMessages",
     "UserRestrictedReceivingOfVoiceNoteMessages",
     "VCardMustBeEncodedInUtf8",
@@ -335,12 +386,14 @@ __all__ = [
     "WrongLiveLocationPeriodSpecified",
     "WrongLiveLocationProximityAlertRadiusSpecified",
     "WrongMainFrameTimestampSpecified",
+    "WrongMessageIdentifier",
     "WrongPhoneNumberSpecified",
     "WrongPollDataSpecified",
     "WrongPollMessageSpecified",
     "WrongRemoteFileIdentifierSpecified",
     "WrongRemoteFileIdentifierSpecifiedCantUnserializeIt",
     "WrongRemoteFileIdentifierSpecifiedCantUnserializeItWrong",
+    "WrongScheduledMessageIdentifier",
     "WrongVenueLocationSpecified",
     "WrongVideoNoteLength",
     "error_class",
@@ -918,6 +971,20 @@ class WebhookActive(Conflict):
     )
 
 
+class AdministratorListIsInaccessible(BadRequest):
+    """``error_code`` 400 with a description containing “administrator list is inaccessible”: Telegram sends “Bad
+    Request: administrator list is inaccessible” (the error catalogue, DEC-185).
+
+    Hint: The bot may not get this chat's administrators (for a channel, only its administrators can): have the bot made
+    an administrator of the chat, then call get_chat_administrators again.
+    """
+
+    hint: ClassVar[str] = (
+        "The bot may not get this chat's administrators (for a channel, only its administrators can): have the bot "
+        "made an administrator of the chat, then call get_chat_administrators again."
+    )
+
+
 class AnchorNameMustBeEncodedInUtf8(BadRequest):
     """``error_code`` 400 with a description containing “anchor name must be encoded in utf-8”: Telegram sends “Bad
     Request: anchor name must be encoded in UTF-8” (the error catalogue, DEC-185).
@@ -1000,6 +1067,22 @@ class AudioTitleMustBeEncodedInUtf8(BadRequest):
     )
 
 
+class BasicGroupNotFound(BadRequest):
+    """``error_code`` 400 with a description containing “basic group not found”: Telegram sends “Bad Request: basic
+    group not found” (the error catalogue, DEC-185).
+
+    Hint: tdlib did not know the basic group of a request about hiding members or aggressive anti-spam, settings only
+    user accounts change; the Bot API's methods never cause it: seen from a bot, the Bot API server in use is a modified
+    one; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib did not know the basic group of a request about hiding members or aggressive anti-spam, settings only "
+        "user accounts change; the Bot API's methods never cause it: seen from a bot, the Bot API server in use is a "
+        "modified one; ask its operator."
+    )
+
+
 class BlockIsNotAllowed(BadRequest):
     """``error_code`` 400 with a description containing “block is not allowed”: Telegram sends “Bad Request: block is
     not allowed” (the error catalogue, DEC-185).
@@ -1041,6 +1124,62 @@ class ButtonMustBeNonEmpty(BadRequest):
     hint: ClassVar[str] = (
         "A button of the rich message is missing (a RichTextButton without button, or an empty item of "
         "InputRichBlockButtons.buttons): give each a RichMessageButton with text and one action field, such as url."
+    )
+
+
+class CantAccessChat(BadRequest):
+    """``error_code`` 400 with a description containing “can't access the chat”: Telegram sends “Bad Request: can't
+    access the chat” (the error catalogue, DEC-185).
+
+    Hint: The bot has no access to this chat: it is not a member (never added, removed or banned), or the chat is
+    private or gone; have the bot added to the chat, or use the chat_id of a chat the bot is in.
+    """
+
+    hint: ClassVar[str] = (
+        "The bot has no access to this chat: it is not a member (never added, removed or banned), or the chat is "
+        "private or gone; have the bot added to the chat, or use the chat_id of a chat the bot is in."
+    )
+
+
+class CantAccessChatToCopyMessageFrom(BadRequest):
+    """``error_code`` 400 with a description containing “can't access the chat to copy message from”: Telegram sends
+    “Bad Request: can't access the chat to copy message from” (the error catalogue, DEC-185).
+
+    Hint: The from_chat_id of copy_message names a chat the bot can't access any more (it left or was removed, or the
+    chat is private): copy only from chats the bot is still in.
+    """
+
+    hint: ClassVar[str] = (
+        "The from_chat_id of copy_message names a chat the bot can't access any more (it left or was removed, or the "
+        "chat is private): copy only from chats the bot is still in."
+    )
+
+
+class CantAccessChatToForwardMessagesFrom(BadRequest):
+    """``error_code`` 400 with a description containing “can't access the chat to forward messages from”: Telegram sends
+    “Bad Request: can't access the chat to forward messages from” (the error catalogue, DEC-185).
+
+    Hint: The from_chat_id of forward_message, forward_messages or copy_messages names a chat the bot can't access (it
+    left or was removed, or the chat is private): forward only from chats the bot is still in.
+    """
+
+    hint: ClassVar[str] = (
+        "The from_chat_id of forward_message, forward_messages or copy_messages names a chat the bot can't access (it "
+        "left or was removed, or the chat is private): forward only from chats the bot is still in."
+    )
+
+
+class CantAccessUser(BadRequest):
+    """``error_code`` 400 with a description containing “can't access the user”: Telegram sends “Bad Request: can't
+    access the user” (the error catalogue, DEC-185).
+
+    Hint: tdlib can't use the user the request names: the bot has not met them (no update from them) or their account is
+    gone; take user_id from an update the bot received from that user.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib can't use the user the request names: the bot has not met them (no update from them) or their account "
+        "is gone; take user_id from an update the bot received from that user."
     )
 
 
@@ -1750,6 +1889,192 @@ class CantUseWebPhotoAsProfilePhoto(BadRequest):
     )
 
 
+class ChannelInvalid(BadRequest):
+    """``error_code`` 400 with a description containing “channel_invalid”: Telegram sends “Bad Request: CHANNEL_INVALID”
+    (the error catalogue, DEC-185).
+
+    Hint: Telegram's servers did not accept the channel or supergroup of the request (CHANNEL_INVALID): the bot does not
+    know it or it no longer exists; use a chat_id from an update of that chat.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram's servers did not accept the channel or supergroup of the request (CHANNEL_INVALID): the bot does "
+        "not know it or it no longer exists; use a chat_id from an update of that chat."
+    )
+
+
+class ChannelMonoforumUnsupported(BadRequest):
+    """``error_code`` 400 with a description containing “channel_monoforum_unsupported”: Telegram sends “Bad Request:
+    CHANNEL_MONOFORUM_UNSUPPORTED” (the error catalogue, DEC-185).
+
+    Hint: Telegram's servers refused the request for a channel direct messages chat, which does not support it
+    (CHANNEL_MONOFORUM_UNSUPPORTED): such a chat can't be used for this call.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram's servers refused the request for a channel direct messages chat, which does not support it "
+        "(CHANNEL_MONOFORUM_UNSUPPORTED): such a chat can't be used for this call."
+    )
+
+
+class ChannelPrivate(BadRequest):
+    """``error_code`` 400 with a description containing “channel_private”: Telegram sends “Bad Request: CHANNEL_PRIVATE”
+    (the error catalogue, DEC-185).
+
+    Hint: Telegram's servers say the channel or supergroup is private and the bot is not in it (CHANNEL_PRIVATE): it was
+    never added, or was removed or banned; have the bot added back before calling methods for that chat.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram's servers say the channel or supergroup is private and the bot is not in it (CHANNEL_PRIVATE): it "
+        "was never added, or was removed or banned; have the bot added back before calling methods for that chat."
+    )
+
+
+class ChannelPublicGroupNa(BadRequest):
+    """``error_code`` 400 with a description containing “channel_public_group_na”: Telegram sends “Bad Request:
+    CHANNEL_PUBLIC_GROUP_NA” (the error catalogue, DEC-185).
+
+    Hint: Telegram's servers say this channel or supergroup is not available (CHANNEL_PUBLIC_GROUP_NA): the bot can't
+    use it, so stop calling methods for that chat.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram's servers say this channel or supergroup is not available (CHANNEL_PUBLIC_GROUP_NA): the bot can't "
+        "use it, so stop calling methods for that chat."
+    )
+
+
+class ChatInfoNotFound(BadRequest):
+    """``error_code`` 400 with a description containing “chat info not found”: Telegram sends “Bad Request: chat info
+    not found” (the error catalogue, DEC-185).
+
+    Hint: tdlib had no record of the basic group the request names: take the chat_id from an update of that group; if it
+    became a supergroup, switch to the supergroup's chat_id, which ChatMigrated carries.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib had no record of the basic group the request names: take the chat_id from an update of that group; if "
+        "it became a supergroup, switch to the supergroup's chat_id, which ChatMigrated carries."
+    )
+
+
+class ChatIsDeactivated(BadRequest):
+    """``error_code`` 400 with a description containing “chat is deactivated”: Telegram sends “Bad Request: chat is
+    deactivated” (the error catalogue, DEC-185).
+
+    Hint: The basic group is deactivated, as a group is when upgraded to a supergroup: use the supergroup's chat_id from
+    then on (the migrate_to_chat_id of the group's service message, or of ChatMigrated) and drop the old one.
+    """
+
+    hint: ClassVar[str] = (
+        "The basic group is deactivated, as a group is when upgraded to a supergroup: use the supergroup's chat_id "
+        "from then on (the migrate_to_chat_id of the group's service message, or of ChatMigrated) and drop the old "
+        "one."
+    )
+
+
+class ChatIsNotAccessible(BadRequest):
+    """``error_code`` 400 with a description containing “chat is not accessible”: Telegram sends “Bad Request: chat is
+    not accessible” (the error catalogue, DEC-185).
+
+    Hint: tdlib can't read or change this chat's messages, as the bot has no access to the chat (not a member, removed,
+    or a private chat): have the bot added to it, or drop the chat_id.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib can't read or change this chat's messages, as the bot has no access to the chat (not a member, removed, "
+        "or a private chat): have the bot added to it, or drop the chat_id."
+    )
+
+
+class ChatIsNotInChatList(BadRequest):
+    """``error_code`` 400 with a description containing “chat is not in the chat list”: Telegram sends “Bad Request:
+    chat is not in the chat list” (the error catalogue, DEC-185).
+
+    Hint: tdlib got a chat for a chat list (main, archive or a folder) that does not hold it; chat lists are a user
+    account's, never named by the Bot API's methods, so a bot sees this only from a modified Bot API server; ask its
+    operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got a chat for a chat list (main, archive or a folder) that does not hold it; chat lists are a user "
+        "account's, never named by the Bot API's methods, so a bot sees this only from a modified Bot API server; ask "
+        "its operator."
+    )
+
+
+class ChatListNotFound(BadRequest):
+    """``error_code`` 400 with a description containing “chat list not found”: Telegram sends “Bad Request: chat list
+    not found” (the error catalogue, DEC-185).
+
+    Hint: tdlib got a chat list (main, archive or a folder) it does not have; chat lists belong to user accounts and the
+    Bot API's methods never name one: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got a chat list (main, archive or a folder) it does not have; chat lists belong to user accounts and "
+        "the Bot API's methods never name one: seen from a bot, the Bot API server in use is a modified one; ask its "
+        "operator."
+    )
+
+
+class ChatToCopyMessageFromNotFound(BadRequest):
+    """``error_code`` 400 with a description containing “chat to copy message from not found”: Telegram sends “Bad
+    Request: chat to copy message from not found” (the error catalogue, DEC-185).
+
+    Hint: The from_chat_id of copy_message names a chat tdlib does not know: pass the chat_id of the update that brought
+    the message, not an id made by hand or taken from another bot.
+    """
+
+    hint: ClassVar[str] = (
+        "The from_chat_id of copy_message names a chat tdlib does not know: pass the chat_id of the update that "
+        "brought the message, not an id made by hand or taken from another bot."
+    )
+
+
+class ChatToForwardMessagesFromNotFound(BadRequest):
+    """``error_code`` 400 with a description containing “chat to forward messages from not found”: Telegram sends “Bad
+    Request: chat to forward messages from not found” (the error catalogue, DEC-185).
+
+    Hint: The from_chat_id of forward_message, forward_messages or copy_messages names a chat tdlib does not know: pass
+    the chat_id of the update that brought the messages.
+    """
+
+    hint: ClassVar[str] = (
+        "The from_chat_id of forward_message, forward_messages or copy_messages names a chat tdlib does not know: pass "
+        "the chat_id of the update that brought the messages."
+    )
+
+
+class ChatToForwardMessagesToNotFound(BadRequest):
+    """``error_code`` 400 with a description containing “chat to forward messages to not found”: Telegram sends “Bad
+    Request: chat to forward messages to not found” (the error catalogue, DEC-185).
+
+    Hint: The chat_id to forward or copy the messages to names a chat tdlib does not know: use the id of a chat the bot
+    is in, or of a user who started it, as an update gave it.
+    """
+
+    hint: ClassVar[str] = (
+        "The chat_id to forward or copy the messages to names a chat tdlib does not know: use the id of a chat the bot "
+        "is in, or of a user who started it, as an update gave it."
+    )
+
+
+class ChatIdIsEmpty(BadRequest):
+    """``error_code`` 400 with a description containing “chat_id is empty”: Telegram sends “Bad Request: chat_id is
+    empty” (the error catalogue, DEC-185).
+
+    Hint: The request had no chat_id, or an empty one: pass the chat's id as an int, or "@username" for a public channel
+    or supergroup.
+    """
+
+    hint: ClassVar[str] = (
+        'The request had no chat_id, or an empty one: pass the chat\'s id as an int, or "@username" for a public '
+        "channel or supergroup."
+    )
+
+
 class ChecklistMustBeNonEmpty(BadRequest):
     """``error_code`` 400 with a description containing “checklist must be non-empty”: Telegram sends “Bad Request:
     checklist must be non-empty” (the error catalogue, DEC-185).
@@ -2422,6 +2747,22 @@ class FirstNameMustBeEncodedInUtf8(BadRequest):
     )
 
 
+class FrozenParticipantMissing(BadRequest):
+    """``error_code`` 400 with a description containing “frozen_participant_missing”: Telegram sends “Bad Request:
+    FROZEN_PARTICIPANT_MISSING” (the error catalogue, DEC-185).
+
+    Hint: Telegram's servers refused the chat because the account making the request is frozen and can't access it
+    (FROZEN_PARTICIPANT_MISSING): a bot sees this only while Telegram keeps its own account frozen, which the bot's code
+    can't change.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram's servers refused the chat because the account making the request is frozen and can't access it "
+        "(FROZEN_PARTICIPANT_MISSING): a bot sees this only while Telegram keeps its own account frozen, which the "
+        "bot's code can't change."
+    )
+
+
 class GenerationHasAlreadyBeenFinished(BadRequest):
     """``error_code`` 400 with a description containing “generation has already been finished”: Telegram sends “Bad
     Request: generation has already been finished” (the error catalogue, DEC-185).
@@ -2433,6 +2774,49 @@ class GenerationHasAlreadyBeenFinished(BadRequest):
     hint: ClassVar[str] = (
         "Only tdlib's file generation requests (a generated file already finished) give this, and the Bot API's "
         "methods never call them: seen from a bot, the Bot API server in use is a modified one; ask its operator."
+    )
+
+
+class GroupNotFound(BadRequest):
+    """``error_code`` 400 with a description containing “group not found”: Telegram sends “Bad Request: group not found”
+    (the error catalogue, DEC-185).
+
+    Hint: tdlib did not know the basic group of the request: use the chat_id an update of that group gave, and after its
+    upgrade to a supergroup the new chat_id (migrate_to_chat_id of ChatMigrated).
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib did not know the basic group of the request: use the chat_id an update of that group gave, and after "
+        "its upgrade to a supergroup the new chat_id (migrate_to_chat_id of ChatMigrated)."
+    )
+
+
+class HaveNoAccessToChat(BadRequest):
+    """``error_code`` 400 with a description containing “have no access to the chat”: Telegram sends “Bad Request: have
+    no access to the chat” (the error catalogue, DEC-185).
+
+    Hint: The bot lost its access to this chat or never had it (not a member, or a private chat): have the bot added to
+    the chat again, or stop calling methods for it.
+    """
+
+    hint: ClassVar[str] = (
+        "The bot lost its access to this chat or never had it (not a member, or a private chat): have the bot added to "
+        "the chat again, or stop calling methods for it."
+    )
+
+
+class HaveNoAccessToUser(BadRequest):
+    """``error_code`` 400 with a description containing “have no access to the user”: Telegram sends “Bad Request: have
+    no access to the user” (the error catalogue, DEC-185).
+
+    Hint: The bot has no access to this user: Telegram lets a bot use a user only once it has seen them (a message, a
+    callback query, a chat member update); take user_id from such an update, as for create_new_sticker_set's owner.
+    """
+
+    hint: ClassVar[str] = (
+        "The bot has no access to this user: Telegram lets a bot use a user only once it has seen them (a message, a "
+        "callback query, a chat member update); take user_id from such an update, as for create_new_sticker_set's "
+        "owner."
     )
 
 
@@ -2539,6 +2923,34 @@ class InputThumbnailNotSpecified(BadRequest):
         "tdlib got a thumbnail with no file in it; the Bot API server passes a thumbnail only when one was uploaded, "
         "and tdlib drops a thumbnail it can't use rather than failing, so a bot sees this only from a modified Bot API "
         "server; ask its operator."
+    )
+
+
+class InvalidBasicGroupIdentifier(BadRequest):
+    """``error_code`` 400 with a description containing “invalid basic group identifier”: Telegram sends “Bad Request:
+    invalid basic group identifier” (the error catalogue, DEC-185).
+
+    Hint: tdlib got a basic group id that is not a valid one: pass a basic group's chat_id exactly as an update gave it,
+    never one made by hand, and after an upgrade the supergroup's chat_id.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got a basic group id that is not a valid one: pass a basic group's chat_id exactly as an update gave "
+        "it, never one made by hand, and after an upgrade the supergroup's chat_id."
+    )
+
+
+class InvalidChatIdentifierSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “invalid chat identifier specified”: Telegram sends “Bad
+    Request: invalid chat identifier specified” (the error catalogue, DEC-185).
+
+    Hint: tdlib got a chat id that is not a valid one (such as 0): pass every chat id, a sender_chat_id included,
+    exactly as an update gave it, never one made by hand.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got a chat id that is not a valid one (such as 0): pass every chat id, a sender_chat_id included, "
+        "exactly as an update gave it, never one made by hand."
     )
 
 
@@ -2687,6 +3099,20 @@ class InvalidMessageIdentifier(BadRequest):
     hint: ClassVar[str] = (
         "message_id is not an identifier any sent message can have (zero, negative, or out of range): pass the int "
         "Message.message_id of a message of that chat, never an update_id or a value computed by hand."
+    )
+
+
+class InvalidMessageIdentifierSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “invalid message identifier specified”: Telegram sends “Bad
+    Request: invalid message identifier specified” (the error catalogue, DEC-185).
+
+    Hint: A message_id of the request is not a valid message identifier: pass message_id exactly as a Message the bot
+    received gave it (a positive int), never a computed one.
+    """
+
+    hint: ClassVar[str] = (
+        "A message_id of the request is not a valid message identifier: pass message_id exactly as a Message the bot "
+        "received gave it (a positive int), never a computed one."
     )
 
 
@@ -2894,6 +3320,20 @@ class InvalidSendDateSpecified(BadRequest):
     )
 
 
+class InvalidSupergroupIdentifier(BadRequest):
+    """``error_code`` 400 with a description containing “invalid supergroup identifier”: Telegram sends “Bad Request:
+    invalid supergroup identifier” (the error catalogue, DEC-185).
+
+    Hint: tdlib got a supergroup or channel id that is not a valid one: pass the chat's id exactly as an update gave it
+    (a supergroup's or channel's starts with -100), never one made by hand.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got a supergroup or channel id that is not a valid one: pass the chat's id exactly as an update gave it "
+        "(a supergroup's or channel's starts with -100), never one made by hand."
+    )
+
+
 class InvalidTgEmojiOrTgTimeUrlSpecified(CantParseEntities):
     """``error_code`` 400 with a description containing “can't parse entities: invalid tg://emoji or tg://time url
     specified”, the text of ``CantParseEntities`` around “Bad Request: invalid tg://emoji or tg://time URL specified”,
@@ -2906,6 +3346,20 @@ class InvalidTgEmojiOrTgTimeUrlSpecified(CantParseEntities):
     hint: ClassVar[str] = (
         'A tg://emoji or tg://time link is malformed: after "!", [text] and "(", write tg://emoji?id= and the '
         "custom_emoji_id, or tg://time?unix= and a Unix time (with &format= and a format if needed), as valid numbers."
+    )
+
+
+class InvalidUserIdentifier(BadRequest):
+    """``error_code`` 400 with a description containing “invalid user identifier”: Telegram sends “Bad Request: invalid
+    user identifier” (the error catalogue, DEC-185).
+
+    Hint: tdlib got a user id that is not a valid one: pass a user's id (a positive int, the id of a User from an
+    update), never a chat's negative id or a number made by hand.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got a user id that is not a valid one: pass a user's id (a positive int, the id of a User from an "
+        "update), never a chat's negative id or a number made by hand."
     )
 
 
@@ -2967,6 +3421,20 @@ class LimitMustBeNonNegative(BadRequest):
         "tdlib got a negative limit for a list (of Star transactions, gifts or another); the Bot API server clamps the "
         "limit of its methods into the documented range itself, so a bot sees this only from a modified Bot API "
         "server; ask its operator."
+    )
+
+
+class LimitMustBePositive(BadRequest):
+    """``error_code`` 400 with a description containing “limit must be positive”: Telegram sends “Bad Request: limit
+    must be positive” (the error catalogue, DEC-185).
+
+    Hint: tdlib got a limit of 0 or less: give a method's limit as 1 or more, within the range its documentation states
+    (1-20 for get_user_personal_chat_messages, for one).
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got a limit of 0 or less: give a method's limit as 1 or more, within the range its documentation states "
+        "(1-20 for get_user_personal_chat_messages, for one)."
     )
 
 
@@ -3074,6 +3542,34 @@ class MediaEmpty(BadRequest):
     )
 
 
+class MemberListIsInaccessible(BadRequest):
+    """``error_code`` 400 with a description containing “member list is inaccessible”: Telegram sends “Bad Request:
+    member list is inaccessible” (the error catalogue, DEC-185).
+
+    Hint: The bot may not see this chat's members (in a channel only administrators can, and a supergroup may hide its
+    members): have an administrator make the bot one, then retry.
+    """
+
+    hint: ClassVar[str] = (
+        "The bot may not see this chat's members (in a channel only administrators can, and a supergroup may hide its "
+        "members): have an administrator make the bot one, then retry."
+    )
+
+
+class MemberNotFound(BadRequest):
+    """``error_code`` 400 with a description containing “member not found”: Telegram sends “Bad Request: member not
+    found” (the error catalogue, DEC-185).
+
+    Hint: tdlib did not find the member the request names in this chat: take the user_id from an update of that member,
+    and see their current status in a chat_member update or with get_chat_member.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib did not find the member the request names in this chat: take the user_id from an update of that member, "
+        "and see their current status in a chat_member update or with get_chat_member."
+    )
+
+
 class MessageAutoDeleteTimeCantBeNegative(BadRequest):
     """``error_code`` 400 with a description containing “message auto-delete time can't be negative”: Telegram sends
     “Bad Request: message auto-delete time can't be negative” (the error catalogue, DEC-185).
@@ -3113,6 +3609,20 @@ class MessageContentTypeCantBeUsedInAlbum(BadRequest):
     hint: ClassVar[str] = (
         "edit_message_media would turn an item of an album into an animation, which albums can't hold: give the item a "
         "photo, live photo or video, an audio in an audio album, or a document in a document album."
+    )
+
+
+class MessageHasWrongType(BadRequest):
+    """``error_code`` 400 with a description containing “message has wrong type”: Telegram sends “Bad Request: message
+    has wrong type” (the error catalogue, DEC-185).
+
+    Hint: tdlib got a message id of no kind it knows (neither an ordinary nor a scheduled message's): pass message_id
+    exactly as a Message gave it, a positive int.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got a message id of no kind it knows (neither an ordinary nor a scheduled message's): pass message_id "
+        "exactly as a Message gave it, a positive int."
     )
 
 
@@ -3213,6 +3723,20 @@ class MessageSendFailed(BadRequest):
     """
 
     hint: ClassVar[str] = "Telegram failed to send the message and gave no more precise reason: send it again."
+
+
+class MessageSenderIsNotAccessible(BadRequest):
+    """``error_code`` 400 with a description containing “message sender is not accessible”: Telegram sends “Bad Request:
+    message sender is not accessible” (the error catalogue, DEC-185).
+
+    Hint: tdlib can't use the user or chat whose messages the request is about, as the bot has not met that sender: take
+    the sender's id from an update of their messages.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib can't use the user or chat whose messages the request is about, as the bot has not met that sender: "
+        "take the sender's id from an update of their messages."
+    )
 
 
 class MessageSenderMustBeNonEmpty(BadRequest):
@@ -3506,6 +4030,20 @@ class NoLocation(BadRequest):
     )
 
 
+class NotInChat(BadRequest):
+    """``error_code`` 400 with a description containing “not in the chat”: Telegram sends “Bad Request: not in the chat”
+    (the error catalogue, DEC-185).
+
+    Hint: The bot is not a member of this chat (it left or was removed), so it can't leave it or change its own
+    membership there: take the call as done and drop the chat_id.
+    """
+
+    hint: ClassVar[str] = (
+        "The bot is not a member of this chat (it left or was removed), so it can't leave it or change its own "
+        "membership there: take the call as done and drop the chat_id."
+    )
+
+
 class PaidMediaTypeMustBeNonEmpty(BadRequest):
     """``error_code`` 400 with a description containing “paid media type must be non-empty”: Telegram sends “Bad
     Request: paid media type must be non-empty” (the error catalogue, DEC-185).
@@ -3519,6 +4057,53 @@ class PaidMediaTypeMustBeNonEmpty(BadRequest):
         "tdlib got a paid media item without its kind; the Bot API server always sets it from the type of the "
         "InputPaidMediaPhoto, InputPaidMediaLivePhoto or InputPaidMediaVideo item, so a bot sees this only from a "
         "modified Bot API server; ask its operator."
+    )
+
+
+class ParameterLimitMustBeNonNegative(BadRequest):
+    """``error_code`` 400 with a description containing “parameter limit must be non-negative”: Telegram sends “Bad
+    Request: parameter limit must be non-negative” (the error catalogue, DEC-185).
+
+    Hint: tdlib got a negative limit for a list of chat members or stickers; the Bot API server sets those lists' limits
+    itself and never takes them from a bot, so a bot sees this only from a modified Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got a negative limit for a list of chat members or stickers; the Bot API server sets those lists' "
+        "limits itself and never takes them from a bot, so a bot sees this only from a modified Bot API server; ask "
+        "its operator."
+    )
+
+
+class ParameterLimitMustBePositive(BadRequest):
+    """``error_code`` 400 with a description containing “parameter limit must be positive”: Telegram sends “Bad Request:
+    parameter limit must be positive” (the error catalogue, DEC-185).
+
+    Hint: tdlib got a limit of 0 or less for a list of profile photos, profile audios or chat members; the Bot API
+    server keeps the limit of get_user_profile_photos and get_user_profile_audios within 1-100 itself, so a bot sees
+    this only from a modified Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got a limit of 0 or less for a list of profile photos, profile audios or chat members; the Bot API "
+        "server keeps the limit of get_user_profile_photos and get_user_profile_audios within 1-100 itself, so a bot "
+        "sees this only from a modified Bot API server; ask its operator."
+    )
+
+
+class ParameterOffsetMustBeNonNegative(BadRequest):
+    """``error_code`` 400 with a description containing “parameter offset must be non-negative”: Telegram sends “Bad
+    Request: parameter offset must be non-negative” (the error catalogue, DEC-185).
+
+    Hint: The offset of a list was negative: get_user_profile_photos and get_user_profile_audios take an offset of 0 or
+    more (the number of photos or audios to skip); tdlib's lists of members and stickers get theirs from the Bot API
+    server itself.
+    """
+
+    hint: ClassVar[str] = (
+        "The offset of a list was negative: get_user_profile_photos and get_user_profile_audios take an offset of 0 or "
+        "more (the number of photos or audios to skip); tdlib's lists of members and stickers get theirs from the Bot "
+        "API server itself."
     )
 
 
@@ -3795,6 +4380,20 @@ class QuoteTextInvalid(BadRequest):
     )
 
 
+class ReactionSenderNotFound(BadRequest):
+    """``error_code`` 400 with a description containing “reaction sender not found”: Telegram sends “Bad Request:
+    reaction sender not found” (the error catalogue, DEC-185).
+
+    Hint: The user_id or actor_chat_id of delete_message_reaction or delete_all_message_reactions names a user or chat
+    tdlib does not know: take it from the user or actor_chat of the message_reaction update that reported it.
+    """
+
+    hint: ClassVar[str] = (
+        "The user_id or actor_chat_id of delete_message_reaction or delete_all_message_reactions names a user or chat "
+        "tdlib does not know: take it from the user or actor_chat of the message_reaction update that reported it."
+    )
+
+
 class ReceiveEntityWithIncorrectLength(BadRequest):
     """``error_code`` 400 with a description containing “receive an entity with incorrect length”: Telegram sends “Bad
     Request: receive an entity with incorrect length …” (the error catalogue, DEC-185).
@@ -4031,6 +4630,34 @@ class SendAsPeerInvalid(BadRequest):
     )
 
 
+class SenderChatIdIsEmpty(BadRequest):
+    """``error_code`` 400 with a description containing “sender_chat_id is empty”: Telegram sends “Bad Request:
+    sender_chat_id is empty” (the error catalogue, DEC-185).
+
+    Hint: ban_chat_sender_chat or unban_chat_sender_chat had no sender_chat_id, or an empty one: pass the id of the
+    channel or group to ban or unban, an int as the sender_chat of its message gave it.
+    """
+
+    hint: ClassVar[str] = (
+        "ban_chat_sender_chat or unban_chat_sender_chat had no sender_chat_id, or an empty one: pass the id of the "
+        "channel or group to ban or unban, an int as the sender_chat of its message gave it."
+    )
+
+
+class SenderChatIdIsNotValidInteger(BadRequest):
+    """``error_code`` 400 with a description containing “sender_chat_id is not a valid integer”: Telegram sends “Bad
+    Request: sender_chat_id is not a valid Integer” (the error catalogue, DEC-185).
+
+    Hint: The sender_chat_id of ban_chat_sender_chat or unban_chat_sender_chat is not an integer: pass the channel's or
+    group's id as an int (such as message.sender_chat.id), never a "@username".
+    """
+
+    hint: ClassVar[str] = (
+        "The sender_chat_id of ban_chat_sender_chat or unban_chat_sender_chat is not an integer: pass the channel's or "
+        'group\'s id as an int (such as message.sender_chat.id), never a "@username".'
+    )
+
+
 class SendingOfInternalDatabaseFilesIsForbidden(BadRequest):
     """``error_code`` 400 with a description containing “sending of internal database files is forbidden”: Telegram
     sends “Bad Request: sending of internal database files is forbidden” (the error catalogue, DEC-185).
@@ -4114,6 +4741,20 @@ class SuggestedPostsCanBeSentOnlyToChannelDirectMessages(BadRequest):
     hint: ClassVar[str] = (
         "suggested_post_parameters works only in the direct messages chat of a channel (Chat.is_direct_messages): "
         "leave it out when sending to any other chat."
+    )
+
+
+class SupergroupNotFound(BadRequest):
+    """``error_code`` 400 with a description containing “supergroup not found”: Telegram sends “Bad Request: supergroup
+    not found” (the error catalogue, DEC-185).
+
+    Hint: tdlib did not know the supergroup or channel of the request: take its chat_id from an update of that chat (a
+    private one is reachable only while the bot is in it), not from elsewhere.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib did not know the supergroup or channel of the request: take its chat_id from an update of that chat (a "
+        "private one is reachable only while the bot is in it), not from elsewhere."
     )
 
 
@@ -4599,6 +5240,48 @@ class UseDraftMessageContentInputRichMessageInsteadOf(BadRequest):
     )
 
 
+class UserIsDeleted(BadRequest):
+    """``error_code`` 400 with a description containing “user is deleted”: Telegram sends “Bad Request: user is deleted”
+    (the error catalogue, DEC-185).
+
+    Hint: The user the request names has deleted their Telegram account: nothing can be done with them any more; remove
+    the user_id from your records.
+    """
+
+    hint: ClassVar[str] = (
+        "The user the request names has deleted their Telegram account: nothing can be done with them any more; remove "
+        "the user_id from your records."
+    )
+
+
+class UserIsInaccessible(BadRequest):
+    """``error_code`` 400 with a description containing “user is inaccessible”: Telegram sends “Bad Request: user is
+    inaccessible” (the error catalogue, DEC-185).
+
+    Hint: tdlib has no access to the user of the request, as the bot has not seen them in an update: take user_id from
+    an update in which that user appeared, such as a message of theirs.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib has no access to the user of the request, as the bot has not seen them in an update: take user_id from "
+        "an update in which that user appeared, such as a message of theirs."
+    )
+
+
+class UserIsNotBot(BadRequest):
+    """``error_code`` 400 with a description containing “user is not a bot”: Telegram sends “Bad Request: user is not a
+    bot” (the error catalogue, DEC-185).
+
+    Hint: The request names a user account where tdlib needs a bot: pass the user_id of a bot there (a User whose is_bot
+    is True).
+    """
+
+    hint: ClassVar[str] = (
+        "The request names a user account where tdlib needs a bot: pass the user_id of a bot there (a User whose "
+        "is_bot is True)."
+    )
+
+
 class UserRestrictedReceivingOfVideoNoteMessages(BadRequest):
     """``error_code`` 400 with a description containing “user restricted receiving of video note messages”: Telegram
     sends “Bad Request: user restricted receiving of video note messages” (the error catalogue, DEC-185).
@@ -4624,6 +5307,78 @@ class UserRestrictedReceivingOfVoiceNoteMessages(BadRequest):
     hint: ClassVar[str] = (
         "The user's privacy settings do not let the bot send voice messages to them: send the recording with "
         "send_audio or send_document instead, or write the message as text."
+    )
+
+
+class UserBotInvalid(BadRequest):
+    """``error_code`` 400 with a description containing “user_bot_invalid”: Telegram sends “Bad Request:
+    USER_BOT_INVALID” (the error catalogue, DEC-185).
+
+    Hint: Telegram's servers refused the request because a user it names is not a valid bot for it (USER_BOT_INVALID):
+    where a method wants a bot, pass the user_id of one (is_bot True) the request may use.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram's servers refused the request because a user it names is not a valid bot for it (USER_BOT_INVALID): "
+        "where a method wants a bot, pass the user_id of one (is_bot True) the request may use."
+    )
+
+
+class UserDeleted(BadRequest):
+    """``error_code`` 400 with a description containing “user_deleted”: Telegram sends “Bad Request: USER_DELETED” (the
+    error catalogue, DEC-185).
+
+    Hint: Telegram's servers say the user deleted their account (USER_DELETED): the bot can't reach them any more;
+    remove their user_id from your recipients.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram's servers say the user deleted their account (USER_DELETED): the bot can't reach them any more; "
+        "remove their user_id from your recipients."
+    )
+
+
+class UserIsBot(BadRequest):
+    """``error_code`` 400 with a description containing “user_is_bot”: Telegram sends “Bad Request: USER_IS_BOT” (the
+    error catalogue, DEC-185).
+
+    Hint: Telegram's servers refused the request because the user it names is a bot (USER_IS_BOT): bots can't message
+    other bots, so send only to users, whose User.is_bot is False.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram's servers refused the request because the user it names is a bot (USER_IS_BOT): bots can't message "
+        "other bots, so send only to users, whose User.is_bot is False."
+    )
+
+
+class UserNotParticipant(BadRequest):
+    """``error_code`` 400 with a description containing “user_not_participant”: Telegram sends “Bad Request:
+    USER_NOT_PARTICIPANT” (the error catalogue, DEC-185).
+
+    Hint: Telegram's servers say the user, or the bot itself, is not a member of the chat (USER_NOT_PARTICIPANT): check
+    the membership with get_chat_member, and skip the call for someone who already left.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram's servers say the user, or the bot itself, is not a member of the chat (USER_NOT_PARTICIPANT): check "
+        "the membership with get_chat_member, and skip the call for someone who already left."
+    )
+
+
+class UserPermissionDenied(BadRequest):
+    """``error_code`` 400 with a description containing “user_permission_denied”: Telegram sends “Bad Request:
+    USER_PERMISSION_DENIED” (the error catalogue, DEC-185).
+
+    Hint: Telegram's servers say the user did not give the bot the permission the request needs
+    (USER_PERMISSION_DENIED), as set_user_emoji_status needs: the user must first allow it in the bot's Mini App
+    (requestEmojiStatusAccess).
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram's servers say the user did not give the bot the permission the request needs "
+        "(USER_PERMISSION_DENIED), as set_user_emoji_status needs: the user must first allow it in the bot's Mini App "
+        "(requestEmojiStatusAccess)."
     )
 
 
@@ -4900,6 +5655,20 @@ class WrongMainFrameTimestampSpecified(BadRequest):
     )
 
 
+class WrongMessageIdentifier(BadRequest):
+    """``error_code`` 400 with a description containing “wrong message identifier”: Telegram sends “Bad Request: wrong
+    message identifier” (the error catalogue, DEC-185).
+
+    Hint: tdlib got the id of a message that is not on Telegram's servers (a local or yet unsent one) where it needs one
+    that is: pass message_id exactly as a Message from the server gave it.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got the id of a message that is not on Telegram's servers (a local or yet unsent one) where it needs "
+        "one that is: pass message_id exactly as a Message from the server gave it."
+    )
+
+
 class WrongPhoneNumberSpecified(BadRequest):
     """``error_code`` 400 with a description containing “wrong phone number specified”: Telegram sends “Bad Request:
     wrong phone number specified” (the error catalogue, DEC-185).
@@ -4987,6 +5756,22 @@ class WrongRemoteFileIdentifierSpecifiedCantUnserializeItWrong(WrongRemoteFileId
     )
 
 
+class WrongScheduledMessageIdentifier(BadRequest):
+    """``error_code`` 400 with a description containing “wrong scheduled message identifier”: Telegram sends “Bad
+    Request: wrong scheduled message identifier” (the error catalogue, DEC-185).
+
+    Hint: tdlib got a scheduled message's id that is not one on Telegram's servers; the Bot API server turns every
+    message_id into an ordinary message's id, never a scheduled one's, so a bot sees this only from a modified Bot API
+    server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got a scheduled message's id that is not one on Telegram's servers; the Bot API server turns every "
+        "message_id into an ordinary message's id, never a scheduled one's, so a bot sees this only from a modified "
+        "Bot API server; ask its operator."
+    )
+
+
 class WrongVenueLocationSpecified(BadRequest):
     """``error_code`` 400 with a description containing “wrong venue location specified”: Telegram sends “Bad Request:
     wrong venue location specified” (the error catalogue, DEC-185).
@@ -5012,6 +5797,34 @@ class WrongVideoNoteLength(BadRequest):
     hint: ClassVar[str] = (
         "send_video_note's length (the side of the square video in pixels) is out of the range Telegram accepts, e.g. "
         "negative: leave length unset, or pass the real side of the video."
+    )
+
+
+class NotEnoughRightsToChangeUserEmojiStatus(Forbidden):
+    """``error_code`` 403 with a description containing “not enough rights to change the user's emoji status”: Telegram
+    sends “Forbidden: not enough rights to change the user's emoji status” (the error catalogue, DEC-185).
+
+    Hint: set_user_emoji_status works only for a user who allowed the bot to manage their emoji status: ask for that in
+    the bot's Mini App (its requestEmojiStatusAccess method), then retry once the user agreed.
+    """
+
+    hint: ClassVar[str] = (
+        "set_user_emoji_status works only for a user who allowed the bot to manage their emoji status: ask for that in "
+        "the bot's Mini App (its requestEmojiStatusAccess method), then retry once the user agreed."
+    )
+
+
+class GroupChatWasDeleted(Forbidden):
+    """``error_code`` 403 with a description containing “the group chat was deleted”: Telegram sends “Forbidden: the
+    group chat was deleted” (the error catalogue, DEC-185).
+
+    Hint: The basic group was deleted (deactivated without an upgrade to a supergroup): it takes no more requests, so
+    stop sending there and drop its chat_id.
+    """
+
+    hint: ClassVar[str] = (
+        "The basic group was deleted (deactivated without an upgrade to a supergroup): it takes no more requests, so "
+        "stop sending there and drop its chat_id."
     )
 
 
@@ -5147,6 +5960,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "inputfileremote is not supported for thumbnails", InputFileRemoteIsNotSupportedForThumbnails),
     (400, "rich text phone number must be encoded in utf-8", RichTextPhoneNumberMustBeEncodedInUtf8),
     (400, "sending of internal database files is forbidden", SendingOfInternalDatabaseFilesIsForbidden),
+    (400, "can't access the chat to forward messages from", CantAccessChatToForwardMessagesFrom),
     (400, "can't merge files. first identifier is invalid", CantMergeFilesFirstIdentifierIsInvalid),
     (400, "can't send scheduled self-destructing messages", CantSendScheduledSelfDestructingMessages),
     (400, "invalid rich message file identifier specified", InvalidRichMessageFileIdentifierSpecified),
@@ -5166,6 +5980,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "inputfileid is not supported for thumbnails", InputFileIdIsNotSupportedForThumbnails),
     (400, "invalid poll option media content specified", InvalidPollOptionMediaContentSpecified),
     (400, "unexpected end of name token at byte offset", UnexpectedEndOfNameTokenAtByteOffset),
+    (400, "can't access the chat to copy message from", CantAccessChatToCopyMessageFrom),
     (400, "can't send suggested posts with the method", CantSendSuggestedPostsWithMethod),
     (400, "checklist task identifier must be positive", ChecklistTaskIdentifierMustBePositive),
     (400, "checklist task text length must not exceed", ChecklistTaskTextLengthMustNotExceed),
@@ -5188,6 +6003,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't add local message without content", CantAddLocalMessageWithoutContent),
     (400, "can't enable self-destruction for media", CantEnableSelfDestructionForMedia),
     (400, "can't use message effects in the method", CantUseMessageEffectsInMethod),
+    (400, "chat to forward messages from not found", ChatToForwardMessagesFromNotFound),
     (400, "input message content must be non-empty", InputMessageContentMustBeNonEmpty),
     (400, "invalid message repeat period specified", InvalidMessageRepeatPeriodSpecified),
     (400, "method is available only in supergroups", MethodForSupergroupsOnly),
@@ -5203,8 +6019,11 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "venue address must be encoded in utf-8", VenueAddressMustBeEncodedInUtf8),
     (400, "can't be mixed with other media types", CantBeMixedWithOtherMediaTypes),
     (400, "can't use message effects in the chat", CantUseMessageEffectsInChat),
+    (400, "chat to forward messages to not found", ChatToForwardMessagesToNotFound),
     (400, "message to delete reactions not found", MessageToDeleteReactionsNotFound),
+    (400, "parameter offset must be non-negative", ParameterOffsetMustBeNonNegative),
     (400, "phone number must be encoded in utf-8", PhoneNumberMustBeEncodedInUtf8),
+    (400, "sender_chat_id is not a valid integer", SenderChatIdIsNotValidInteger),
     (400, "too many messages to send as an album", TooManyMessagesToSendAsAlbum),
     (400, "wrong live location heading specified", WrongLiveLocationHeadingSpecified),
     (400, "anchor name must be encoded in utf-8", AnchorNameMustBeEncodedInUtf8),
@@ -5213,7 +6032,9 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't use web photo as profile photo", CantUseWebPhotoAsProfilePhoto),
     (400, "download offset must be non-negative", DownloadOffsetMustBeNonNegative),
     (400, "generation has already been finished", GenerationHasAlreadyBeenFinished),
+    (400, "invalid message identifier specified", InvalidMessageIdentifierSpecified),
     (400, "invalid poll media content specified", InvalidPollMediaContentSpecified),
+    (400, "parameter limit must be non-negative", ParameterLimitMustBeNonNegative),
     (400, "poll question length must not exceed", PollQuestionLengthMustNotExceed),
     (400, "title or performer must be non-empty", TitleOrPerformerMustBeNonEmpty),
     (400, "user is an administrator of the chat", UserIsAdministrator),
@@ -5223,6 +6044,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't download or generate the file", CantDownloadOrGenerateFile),
     (400, "can't replace video start timestamp", CantReplaceVideoStartTimestamp),
     (400, "can't upload audio file: empty file", CantUploadAudioFileEmptyFile),
+    (400, "chat to copy message from not found", ChatToCopyMessageFromNotFound),
     (400, "checklist must have at least 1 task", ChecklistMustHaveAtLeast1Task),
     (400, "dice emoji must be encoded in utf-8", DiceEmojiMustBeEncodedInUtf8),
     (400, "dimensions of the photo are too big", DimensionsOfPhotoAreTooBig),
@@ -5235,6 +6057,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "state hash must be encoded in utf-8", StateHashMustBeEncodedInUtf8),
     (400, "unallowed message content specified", UnallowedMessageContentSpecified),
     (400, "venue type must be encoded in utf-8", VenueTypeMustBeEncodedInUtf8),
+    (400, "administrator list is inaccessible", AdministratorListIsInaccessible),
     (400, "bots can't send scheduled messages", BotsCantSendScheduledMessages),
     (400, "can't send message without content", CantSendMessageWithoutContent),
     (400, "last name must be encoded in utf-8", LastNameMustBeEncodedInUtf8),
@@ -5243,7 +6066,9 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "rich text must be encoded in utf-8", RichTextMustBeEncodedInUtf8),
     (400, "send date is too far in the future", SendDateIsTooFarInFuture),
     (400, "unknown profile photo id specified", UnknownProfilePhotoIdSpecified),
+    (400, "wrong scheduled message identifier", WrongScheduledMessageIdentifier),
     (400, "entity beginning at utf-16 offset", EntityBeginningAtUtf16Offset),
+    (400, "invalid chat identifier specified", InvalidChatIdentifierSpecified),
     (400, "invalid media timestamp specified", InvalidMediaTimestampSpecified),
     (400, "invalid user identifier specified", InvalidUserIdentifierSpecified),
     (400, "paid media type must be non-empty", PaidMediaTypeMustBeNonEmpty),
@@ -5258,7 +6083,9 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "failed to upload message content", FailedToUploadMessageContent),
     (400, "have no write access to the chat", NoWriteAccess),
     (400, "invalid post send date specified", InvalidPostSendDateSpecified),
+    (400, "message sender is not accessible", MessageSenderIsNotAccessible),
     (400, "message sender must be non-empty", MessageSenderMustBeNonEmpty),
+    (400, "parameter limit must be positive", ParameterLimitMustBePositive),
     (400, "there are no messages to forward", ThereAreNoMessagesToForward),
     (400, "unmatched end tag at byte offset", UnmatchedEndTagAtByteOffset),
     (400, "can't change private chat photo", CantChangePrivateChatPhoto),
@@ -5272,19 +6099,23 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't use web file as an audio", CantUseWebFileAsAudio),
     (400, "failed to get http url content", FailedToGetUrlContent),
     (400, "height of the photo is too big", HeightOfPhotoIsTooBig),
+    (400, "invalid basic group identifier", InvalidBasicGroupIdentifier),
     (400, "invalid country code specified", InvalidCountryCodeSpecified),
     (400, "invalid remote file identifier", InvalidRemoteFileIdentifier),
     (400, "title must be encoded in utf-8", TitleMustBeEncodedInUtf8),
     (400, "vcard must be encoded in utf-8", VCardMustBeEncodedInUtf8),
     (400, "wrong venue location specified", WrongVenueLocationSpecified),
     (400, "can't get stat about the file", CantGetStatAboutFile),
+    (400, "channel_monoforum_unsupported", ChannelMonoforumUnsupported),
     (400, "file must have non-empty path", FileMustHaveNonEmptyPath),
+    (400, "invalid supergroup identifier", InvalidSupergroupIdentifier),
     (400, "message media can't be edited", MessageMediaCantBeEdited),
     (400, "poll option must be non-empty", PollOptionMustBeNonEmpty),
     (400, "text must be encoded in utf-8", TextMustBeEncodedInUtf8),
     (400, "width of the photo is too big", WidthOfPhotoIsTooBig),
     (400, "can't force video processing", CantForceVideoProcessing),
     (400, "can't schedule paid messages", CantSchedulePaidMessages),
+    (400, "chat is not in the chat list", ChatIsNotInChatList),
     (400, "failed to find the animation", FailedToFindAnimation),
     (400, "inputthumbnail not specified", InputThumbnailNotSpecified),
     (400, "message to forward not found", MessageToForwardNotFound),
@@ -5306,12 +6137,16 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "file must be a regular file", FileMustBeRegularFile),
     (400, "invalid reactions specified", InvalidReactionsSpecified),
     (400, "invalid send date specified", InvalidSendDateSpecified),
+    (400, "member list is inaccessible", MemberListIsInaccessible),
     (400, "message caption is too long", CaptionIsTooLong),
     (400, "message to delete not found", MessageToDeleteNotFound),
     (400, "poll type must be non-empty", PollTypeMustBeNonEmpty),
     (400, "can't copy message content", CantCopyMessageContent),
     (400, "can't find message to copy", CantFindMessageToCopy),
     (400, "document must be non-empty", DocumentMustBeNonEmpty),
+    (400, "frozen_participant_missing", FrozenParticipantMissing),
+    (400, "have no access to the chat", HaveNoAccessToChat),
+    (400, "have no access to the user", HaveNoAccessToUser),
     (400, "inline keyboard button url", ButtonUrlInvalid),
     (400, "inputfile is not specified", InputFileIsNotSpecified),
     (400, "invalid location specified", InvalidLocationSpecified),
@@ -5330,6 +6165,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "message was not forwarded", MessageWasNotForwarded),
     (400, "not enough rights to send", NotEnoughRightsToSend),
     (400, "poll can't have more than", PollCantHaveMoreThan),
+    (400, "reaction sender not found", ReactionSenderNotFound),
     (400, "unallowed media specified", UnallowedMediaSpecified),
     (400, "wrong poll data specified", WrongPollDataSpecified),
     (400, "button must be non-empty", ButtonMustBeNonEmpty),
@@ -5343,24 +6179,35 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "reply markup is too long", ReplyMarkupIsTooLong),
     (400, "suggested post not found", SuggestedPostNotFound),
     (400, "wrong http url specified", WrongHttpUrlSpecified),
+    (400, "wrong message identifier", WrongMessageIdentifier),
     (400, "audio must be non-empty", AudioMustBeNonEmpty),
     (400, "can't change chat photo", CantChangeChatPhoto),
+    (400, "channel_public_group_na", ChannelPublicGroupNa),
     (400, "failed to reupload file", FailedToReuploadFile),
+    (400, "invalid user identifier", InvalidUserIdentifier),
     (400, "media must be non-empty", MediaMustBeNonEmpty),
     (400, "message can't be edited", MessageCantBeEdited),
     (400, "message is not modified", MessageNotModified),
     (400, "mtproto_cluster_invalid", MtprotoClusterInvalid),
     (400, "photo must be non-empty", PhotoMustBeNonEmpty),
+    (400, "sender_chat_id is empty", SenderChatIdIsEmpty),
     (400, "venue must be non-empty", VenueMustBeNonEmpty),
     (400, "video must be non-empty", VideoMustBeNonEmpty),
     (400, "wrong video note length", WrongVideoNoteLength),
     (400, "can't use file of type", CantUseFileOfType),
+    (400, "chat is not accessible", ChatIsNotAccessible),
     (400, "extended_media_invalid", ExtendedMediaInvalid),
     (400, "file must be non-empty", FileMustBeNonEmpty),
+    (400, "limit must be positive", LimitMustBePositive),
     (400, "media_caption_too_long", MediaCaptionTooLong),
+    (400, "message has wrong type", MessageHasWrongType),
     (400, "message poll not found", MessagePollNotFound),
     (400, "photo can't be deleted", PhotoCantBeDeleted),
     (400, "text must be non-empty", TextMustBeNonEmpty),
+    (400, "user_permission_denied", UserPermissionDenied),
+    (400, "basic group not found", BasicGroupNotFound),
+    (400, "can't access the chat", CantAccessChat),
+    (400, "can't access the user", CantAccessUser),
     (400, "can't use inputfileid", CantUseInputFileId),
     (400, "entity_bounds_invalid", EntityBoundsInvalid),
     (400, "failed to upload file", FailedToUploadFile),
@@ -5376,8 +6223,14 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "message was not sent", MessageWasNotSent),
     (400, "reply_markup_invalid", ReplyMarkupInvalid),
     (400, "send_as_peer_invalid", SendAsPeerInvalid),
+    (400, "supergroup not found", SupergroupNotFound),
     (400, "url must be in utf-8", UrlMustBeInUtf8),
+    (400, "user is inaccessible", UserIsInaccessible),
+    (400, "user_not_participant", UserNotParticipant),
     (400, "button_data_invalid", ButtonDataInvalid),
+    (400, "chat info not found", ChatInfoNotFound),
+    (400, "chat is deactivated", ChatIsDeactivated),
+    (400, "chat list not found", ChatListNotFound),
     (400, "chat_admin_required", ChatAdminRequired),
     (400, "file_part_1_missing", FilePart1Missing),
     (400, "message is too long", MessageIsTooLong),
@@ -5400,13 +6253,22 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "photo_ext_invalid", PhotoExtInvalid),
     (400, "save draft failed", SaveDraftFailed),
     (400, "schedule_too_much", ScheduleTooMuch),
+    (400, "user is not a bot", UserIsNotBot),
+    (400, "chat_id is empty", ChatIdIsEmpty),
     (400, "location_invalid", LocationInvalid),
+    (400, "member not found", MemberNotFound),
     (400, "message_too_long", MessageTooLong),
     (400, "query is too old", QueryIsTooOld),
+    (400, "user_bot_invalid", UserBotInvalid),
+    (400, "channel_invalid", ChannelInvalid),
+    (400, "channel_private", ChannelPrivate),
     (400, "file is too big", FileIsTooBig),
     (400, "file_id_invalid", FileIdInvalid),
+    (400, "group not found", GroupNotFound),
     (400, "invalid file_id", InvalidFileId),
+    (400, "not in the chat", NotInChat),
     (400, "peer_id_invalid", PeerIdInvalid),
+    (400, "user is deleted", UserIsDeleted),
     (400, "wrong file type", WrongFileType),
     (400, "chat not found", ChatNotFound),
     (400, "file not found", FileNotFound),
@@ -5415,11 +6277,15 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "data_invalid", DataInvalid),
     (400, "file of size", FileOfSize),
     (400, "topic_closed", TopicClosed),
+    (400, "user_deleted", UserDeleted),
     (400, "media_empty", MediaEmpty),
     (400, "no location", NoLocation),
+    (400, "user_is_bot", UserIsBot),
+    (403, "not enough rights to change the user's emoji status", NotEnoughRightsToChangeUserEmojiStatus),
     (403, "bot can't initiate conversation with a user", CantInitiateConversation),
     (403, "bot was blocked by the user", BotBlocked),
     (403, "bot can't send messages to", CantSendToBots),
+    (403, "the group chat was deleted", GroupChatWasDeleted),
     (403, "bot is not a member of", BotNotMember),
     (403, "bot was kicked from", BotKicked),
     (403, "user is deactivated", UserDeactivated),
