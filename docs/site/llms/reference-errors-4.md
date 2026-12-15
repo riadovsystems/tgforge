@@ -84,7 +84,7 @@ class NeedFullLocalOrGenerate(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “need owner rights in the group chat”: Telegram sends “Bad Request: need owner rights in the group chat” (the error catalogue).
 
-What to do: Changing an administrator of a basic group needs its creator's rights, which a bot never has (bots don't create groups): manage administrators in a supergroup, where an administrator with can_promote_members may.
+What to do: tdlib needs a basic group's creator rights to change its administrators, which a bot never has; the Bot API server answers every basic-group request that would get here itself first, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ```python
 class NeedOwnerRightsInGroupChat(BadRequest)
@@ -154,7 +154,7 @@ class NoWriteAccess(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “non-anonymous polls can't be sent to channel chats”: Telegram sends “Bad Request: non-anonymous polls can't be sent to channel chats” (the error catalogue).
 
-What to do: send_poll got is_anonymous=False for a channel: polls in channels are always anonymous, so leave is_anonymous out (or pass True) there.
+What to do: Polls in channels are always anonymous: send_poll got is_anonymous=False for a channel (leave it out or pass True there), or forward_message(s) or copy_message(s) would put a non-anonymous poll into a channel.
 
 ```python
 class NonAnonymousPollsCantBeSentToChannelChats(BadRequest)
@@ -444,7 +444,7 @@ class PollVotersCanBeRestrictedOnlyInChannelChats(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “polls can't be sent to channel direct messages chats”: Telegram sends “Bad Request: polls can't be sent to channel direct messages chats” (the error catalogue).
 
-What to do: send_poll got the chat_id of a channel's direct messages chat (Chat.is_direct_messages), which takes no polls: send the poll to another chat.
+What to do: A channel's direct messages chat (Chat.is_direct_messages) takes no polls: send_poll got its chat_id, or forward_message(s) or copy_message(s) would put a poll there; send the poll to another chat.
 
 ```python
 class PollsCantBeSentToChannelDirectMessagesChats(BadRequest)
@@ -998,14 +998,4 @@ What to do: message_ids of forward_messages / copy_messages holds more than 100 
 
 ```python
 class TooManyMessagesToForward(BadRequest)
-```
-
-## `TooManyMessagesToSendAsAlbum`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “too many messages to send as an album”: Telegram sends “Bad Request: too many messages to send as an album” (the error catalogue).
-
-What to do: send_media_group got more than 10 items: an album holds 2-10 of them, so send the rest with another call.
-
-```python
-class TooManyMessagesToSendAsAlbum(BadRequest)
 ```

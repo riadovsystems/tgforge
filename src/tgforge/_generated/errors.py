@@ -1624,15 +1624,15 @@ class CantEditChatAdministrators(BadRequest):
     """``error_code`` 400 with a description containing “can't edit chat administrators”: Telegram sends “Bad Request:
     can't edit chat administrators” (the error catalogue, DEC-185).
 
-    Hint: Telegram's servers did not change the administrators of the basic group; only its creator, never a bot,
-    appoints administrators there: manage administrators in a supergroup (promote_chat_member works in supergroups and
-    channels).
+    Hint: Telegram's servers did not confirm a change of a basic group's administrators; the Bot API server answers
+    basic-group promotions itself first, and only the group's creator, never a bot, gets this far, so a bot sees this
+    only from a modified Bot API server; ask its operator.
     """
 
     hint: ClassVar[str] = (
-        "Telegram's servers did not change the administrators of the basic group; only its creator, never a bot, "
-        "appoints administrators there: manage administrators in a supergroup (promote_chat_member works in "
-        "supergroups and channels)."
+        "Telegram's servers did not confirm a change of a basic group's administrators; the Bot API server answers "
+        "basic-group promotions itself first, and only the group's creator, never a bot, gets this far, so a bot sees "
+        "this only from a modified Bot API server; ask its operator."
     )
 
 
@@ -1640,13 +1640,13 @@ class CantEditChatOwner(BadRequest):
     """``error_code`` 400 with a description containing “can't edit chat owner”: Telegram sends “Bad Request: can't edit
     chat owner” (the error catalogue, DEC-185).
 
-    Hint: The request would change the status of the chat's owner (user_id is the owner's, a ChatMemberOwner in
-    get_chat_administrators): a bot can't promote, restrict, ban or remove the owner, so leave the owner out.
+    Hint: tdlib refused to change the member record of the chat's owner, which a bot can't change: leave the user whose
+    status is ChatMemberOwner out of the member methods.
     """
 
     hint: ClassVar[str] = (
-        "The request would change the status of the chat's owner (user_id is the owner's, a ChatMemberOwner in "
-        "get_chat_administrators): a bot can't promote, restrict, ban or remove the owner, so leave the owner out."
+        "tdlib refused to change the member record of the chat's owner, which a bot can't change: leave the user whose "
+        "status is ChatMemberOwner out of the member methods."
     )
 
 
@@ -1945,14 +1945,15 @@ class CantPromoteOrDemoteSelf(BadRequest):
     """``error_code`` 400 with a description containing “can't promote or demote self”: Telegram sends “Bad Request:
     can't promote or demote self” (the error catalogue, DEC-185).
 
-    Hint: The request would change the bot's own administrator status in a basic group, which no account can do to
-    itself: pass another member's user_id (in a basic group only its creator, never a bot, changes administrators).
+    Hint: tdlib was asked to change the bot's own administrator status in a basic group; the Bot API server stops such
+    requests itself first, and tdlib checks for the group creator's rights, which a bot never has, before this, so a bot
+    sees this only from a modified Bot API server; ask its operator.
     """
 
     hint: ClassVar[str] = (
-        "The request would change the bot's own administrator status in a basic group, which no account can do to "
-        "itself: pass another member's user_id (in a basic group only its creator, never a bot, changes "
-        "administrators)."
+        "tdlib was asked to change the bot's own administrator status in a basic group; the Bot API server stops such "
+        "requests itself first, and tdlib checks for the group creator's rights, which a bot never has, before this, "
+        "so a bot sees this only from a modified Bot API server; ask its operator."
     )
 
 
@@ -2612,13 +2613,13 @@ class ChatMemberStatusCantBeChangedInPrivateChats(BadRequest):
     """``error_code`` 400 with a description containing “chat member status can't be changed in private chats”: Telegram
     sends “Bad Request: chat member status can't be changed in private chats” (the error catalogue, DEC-185).
 
-    Hint: unban_chat_member (or unban_chat_sender_chat) got a private chat's chat_id: a private chat has no members to
-    unban; call the member methods for groups, supergroups and channels only.
+    Hint: unban_chat_sender_chat got a private chat's chat_id: a private chat has no sender chats to ban or unban; call
+    it for supergroups and channels only.
     """
 
     hint: ClassVar[str] = (
-        "unban_chat_member (or unban_chat_sender_chat) got a private chat's chat_id: a private chat has no members to "
-        "unban; call the member methods for groups, supergroups and channels only."
+        "unban_chat_sender_chat got a private chat's chat_id: a private chat has no sender chats to ban or unban; call "
+        "it for supergroups and channels only."
     )
 
 
@@ -2742,13 +2743,15 @@ class ChatsCantBeMembersOfBasicGroups(BadRequest):
     """``error_code`` 400 with a description containing “chats can't be members of basic groups”: Telegram sends “Bad
     Request: chats can't be members of basic groups” (the error catalogue, DEC-185).
 
-    Hint: unban_chat_sender_chat got a basic group's chat_id: sender chats are banned and unbanned in supergroups and
-    channels only, so leave basic groups out.
+    Hint: tdlib was asked to give a chat (a channel) a member status in a basic group; unban_chat_sender_chat asks for
+    one tdlib accepts there and ban_chat_sender_chat gets its own error, so a bot sees this only from a modified Bot API
+    server; ask its operator.
     """
 
     hint: ClassVar[str] = (
-        "unban_chat_sender_chat got a basic group's chat_id: sender chats are banned and unbanned in supergroups and "
-        "channels only, so leave basic groups out."
+        "tdlib was asked to give a chat (a channel) a member status in a basic group; unban_chat_sender_chat asks for "
+        "one tdlib accepts there and ban_chat_sender_chat gets its own error, so a bot sees this only from a modified "
+        "Bot API server; ask its operator."
     )
 
 
@@ -2854,13 +2857,13 @@ class ChecklistsCantBeSentToChannelChats(BadRequest):
     """``error_code`` 400 with a description containing “checklists can't be sent to channel chats”: Telegram sends “Bad
     Request: checklists can't be sent to channel chats” (the error catalogue, DEC-185).
 
-    Hint: send_checklist got a channel's chat_id: a channel takes no checklists, so send it to another chat or post the
-    list as text.
+    Hint: A channel takes no checklists: send_checklist (with business_connection_id) got a channel's chat_id, or
+    forward_message(s) or copy_message(s) would put a checklist message there; send the list as text instead.
     """
 
     hint: ClassVar[str] = (
-        "send_checklist got a channel's chat_id: a channel takes no checklists, so send it to another chat or post the "
-        "list as text."
+        "A channel takes no checklists: send_checklist (with business_connection_id) got a channel's chat_id, or "
+        "forward_message(s) or copy_message(s) would put a checklist message there; send the list as text instead."
     )
 
 
@@ -2869,13 +2872,15 @@ class ChecklistsCantBeSentToChannelDirectMessagesChats(BadRequest):
     Telegram sends “Bad Request: checklists can't be sent to channel direct messages chats” (the error catalogue,
     DEC-185).
 
-    Hint: send_checklist got the chat_id of a channel's direct messages chat (Chat.is_direct_messages), which takes no
-    checklists: send it to another chat, or the list as text.
+    Hint: A channel's direct messages chat (Chat.is_direct_messages) takes no checklists: send_checklist got its
+    chat_id, or forward_message(s) or copy_message(s) would put a checklist message there; send the list as text
+    instead.
     """
 
     hint: ClassVar[str] = (
-        "send_checklist got the chat_id of a channel's direct messages chat (Chat.is_direct_messages), which takes no "
-        "checklists: send it to another chat, or the list as text."
+        "A channel's direct messages chat (Chat.is_direct_messages) takes no checklists: send_checklist got its "
+        "chat_id, or forward_message(s) or copy_message(s) would put a checklist message there; send the list as text "
+        "instead."
     )
 
 
@@ -2941,15 +2946,14 @@ class CustomTitleChangeForbidden(BadRequest):
     """``error_code`` 400 with a description containing “custom_title_change_forbidden”: Telegram sends “Bad Request:
     CUSTOM_TITLE_CHANGE_FORBIDDEN” (the error catalogue, DEC-185).
 
-    Hint: Telegram's servers did not let the bot change this administrator's custom title
-    (CUSTOM_TITLE_CHANGE_FORBIDDEN): set_chat_administrator_custom_title is for administrators the bot promoted itself,
-    so leave the title of others as it is.
+    Hint: Telegram's servers refused the change of the custom title with CUSTOM_TITLE_CHANGE_FORBIDDEN, after the Bot
+    API server's own check of the bot's rights over this administrator (set_chat_administrator_custom_title) had passed.
     """
 
     hint: ClassVar[str] = (
-        "Telegram's servers did not let the bot change this administrator's custom title "
-        "(CUSTOM_TITLE_CHANGE_FORBIDDEN): set_chat_administrator_custom_title is for administrators the bot promoted "
-        "itself, so leave the title of others as it is."
+        "Telegram's servers refused the change of the custom title with CUSTOM_TITLE_CHANGE_FORBIDDEN, after the Bot "
+        "API server's own check of the bot's rights over this administrator (set_chat_administrator_custom_title) had "
+        "passed."
     )
 
 
@@ -4984,13 +4988,15 @@ class NeedOwnerRightsInGroupChat(BadRequest):
     """``error_code`` 400 with a description containing “need owner rights in the group chat”: Telegram sends “Bad
     Request: need owner rights in the group chat” (the error catalogue, DEC-185).
 
-    Hint: Changing an administrator of a basic group needs its creator's rights, which a bot never has (bots don't
-    create groups): manage administrators in a supergroup, where an administrator with can_promote_members may.
+    Hint: tdlib needs a basic group's creator rights to change its administrators, which a bot never has; the Bot API
+    server answers every basic-group request that would get here itself first, so a bot sees this only from a modified
+    Bot API server; ask its operator.
     """
 
     hint: ClassVar[str] = (
-        "Changing an administrator of a basic group needs its creator's rights, which a bot never has (bots don't "
-        "create groups): manage administrators in a supergroup, where an administrator with can_promote_members may."
+        "tdlib needs a basic group's creator rights to change its administrators, which a bot never has; the Bot API "
+        "server answers every basic-group request that would get here itself first, so a bot sees this only from a "
+        "modified Bot API server; ask its operator."
     )
 
 
@@ -5059,13 +5065,13 @@ class NonAnonymousPollsCantBeSentToChannelChats(BadRequest):
     """``error_code`` 400 with a description containing “non-anonymous polls can't be sent to channel chats”: Telegram
     sends “Bad Request: non-anonymous polls can't be sent to channel chats” (the error catalogue, DEC-185).
 
-    Hint: send_poll got is_anonymous=False for a channel: polls in channels are always anonymous, so leave is_anonymous
-    out (or pass True) there.
+    Hint: Polls in channels are always anonymous: send_poll got is_anonymous=False for a channel (leave it out or pass
+    True there), or forward_message(s) or copy_message(s) would put a non-anonymous poll into a channel.
     """
 
     hint: ClassVar[str] = (
-        "send_poll got is_anonymous=False for a channel: polls in channels are always anonymous, so leave is_anonymous "
-        "out (or pass True) there."
+        "Polls in channels are always anonymous: send_poll got is_anonymous=False for a channel (leave it out or pass "
+        "True there), or forward_message(s) or copy_message(s) would put a non-anonymous poll into a channel."
     )
 
 
@@ -5408,13 +5414,13 @@ class PollsCantBeSentToChannelDirectMessagesChats(BadRequest):
     """``error_code`` 400 with a description containing “polls can't be sent to channel direct messages chats”: Telegram
     sends “Bad Request: polls can't be sent to channel direct messages chats” (the error catalogue, DEC-185).
 
-    Hint: send_poll got the chat_id of a channel's direct messages chat (Chat.is_direct_messages), which takes no polls:
-    send the poll to another chat.
+    Hint: A channel's direct messages chat (Chat.is_direct_messages) takes no polls: send_poll got its chat_id, or
+    forward_message(s) or copy_message(s) would put a poll there; send the poll to another chat.
     """
 
     hint: ClassVar[str] = (
-        "send_poll got the chat_id of a channel's direct messages chat (Chat.is_direct_messages), which takes no "
-        "polls: send the poll to another chat."
+        "A channel's direct messages chat (Chat.is_direct_messages) takes no polls: send_poll got its chat_id, or "
+        "forward_message(s) or copy_message(s) would put a poll there; send the poll to another chat."
     )
 
 

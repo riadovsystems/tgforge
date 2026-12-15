@@ -274,7 +274,7 @@ class ChatListNotFound(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “chat member status can't be changed in private chats”: Telegram sends “Bad Request: chat member status can't be changed in private chats” (the error catalogue).
 
-What to do: unban_chat_member (or unban_chat_sender_chat) got a private chat's chat_id: a private chat has no members to unban; call the member methods for groups, supergroups and channels only.
+What to do: unban_chat_sender_chat got a private chat's chat_id: a private chat has no sender chats to ban or unban; call it for supergroups and channels only.
 
 ```python
 class ChatMemberStatusCantBeChangedInPrivateChats(BadRequest)
@@ -354,7 +354,7 @@ class ChatToForwardMessagesToNotFound(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “chats can't be members of basic groups”: Telegram sends “Bad Request: chats can't be members of basic groups” (the error catalogue).
 
-What to do: unban_chat_sender_chat got a basic group's chat_id: sender chats are banned and unbanned in supergroups and channels only, so leave basic groups out.
+What to do: tdlib was asked to give a chat (a channel) a member status in a basic group; unban_chat_sender_chat asks for one tdlib accepts there and ban_chat_sender_chat gets its own error, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ```python
 class ChatsCantBeMembersOfBasicGroups(BadRequest)
@@ -434,7 +434,7 @@ class ChecklistTitleLengthMustNotExceed(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “checklists can't be sent to channel chats”: Telegram sends “Bad Request: checklists can't be sent to channel chats” (the error catalogue).
 
-What to do: send_checklist got a channel's chat_id: a channel takes no checklists, so send it to another chat or post the list as text.
+What to do: A channel takes no checklists: send_checklist (with business_connection_id) got a channel's chat_id, or forward_message(s) or copy_message(s) would put a checklist message there; send the list as text instead.
 
 ```python
 class ChecklistsCantBeSentToChannelChats(BadRequest)
@@ -444,7 +444,7 @@ class ChecklistsCantBeSentToChannelChats(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “checklists can't be sent to channel direct messages chats”: Telegram sends “Bad Request: checklists can't be sent to channel direct messages chats” (the error catalogue).
 
-What to do: send_checklist got the chat_id of a channel's direct messages chat (Chat.is_direct_messages), which takes no checklists: send it to another chat, or the list as text.
+What to do: A channel's direct messages chat (Chat.is_direct_messages) takes no checklists: send_checklist got its chat_id, or forward_message(s) or copy_message(s) would put a checklist message there; send the list as text instead.
 
 ```python
 class ChecklistsCantBeSentToChannelDirectMessagesChats(BadRequest)
@@ -504,7 +504,7 @@ class CustomEmojiAlternativeTextMustBeEncodedInUtf8(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “custom_title_change_forbidden”: Telegram sends “Bad Request: CUSTOM_TITLE_CHANGE_FORBIDDEN” (the error catalogue).
 
-What to do: Telegram's servers did not let the bot change this administrator's custom title (CUSTOM_TITLE_CHANGE_FORBIDDEN): set_chat_administrator_custom_title is for administrators the bot promoted itself, so leave the title of others as it is.
+What to do: Telegram's servers refused the change of the custom title with CUSTOM_TITLE_CHANGE_FORBIDDEN, after the Bot API server's own check of the bot's rights over this administrator (set_chat_administrator_custom_title) had passed.
 
 ```python
 class CustomTitleChangeForbidden(BadRequest)

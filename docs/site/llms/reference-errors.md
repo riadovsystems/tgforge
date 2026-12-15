@@ -516,7 +516,7 @@ class CantDownloadOrGenerateFile(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't edit chat administrators”: Telegram sends “Bad Request: can't edit chat administrators” (the error catalogue).
 
-What to do: Telegram's servers did not change the administrators of the basic group; only its creator, never a bot, appoints administrators there: manage administrators in a supergroup (promote_chat_member works in supergroups and channels).
+What to do: Telegram's servers did not confirm a change of a basic group's administrators; the Bot API server answers basic-group promotions itself first, and only the group's creator, never a bot, gets this far, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ```python
 class CantEditChatAdministrators(BadRequest)
@@ -526,7 +526,7 @@ class CantEditChatAdministrators(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't edit chat owner”: Telegram sends “Bad Request: can't edit chat owner” (the error catalogue).
 
-What to do: The request would change the status of the chat's owner (user_id is the owner's, a ChatMemberOwner in get_chat_administrators): a bot can't promote, restrict, ban or remove the owner, so leave the owner out.
+What to do: tdlib refused to change the member record of the chat's owner, which a bot can't change: leave the user whose status is ChatMemberOwner out of the member methods.
 
 ```python
 class CantEditChatOwner(BadRequest)
@@ -756,7 +756,7 @@ class CantPromoteMembersInChat(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't promote or demote self”: Telegram sends “Bad Request: can't promote or demote self” (the error catalogue).
 
-What to do: The request would change the bot's own administrator status in a basic group, which no account can do to itself: pass another member's user_id (in a basic group only its creator, never a bot, changes administrators).
+What to do: tdlib was asked to change the bot's own administrator status in a basic group; the Bot API server stops such requests itself first, and tdlib checks for the group creator's rights, which a bot never has, before this, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ```python
 class CantPromoteOrDemoteSelf(BadRequest)

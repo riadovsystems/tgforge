@@ -1,5 +1,15 @@
 # Errors (5)
 
+## `TooManyMessagesToSendAsAlbum`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “too many messages to send as an album”: Telegram sends “Bad Request: too many messages to send as an album” (the error catalogue).
+
+What to do: send_media_group got more than 10 items: an album holds 2-10 of them, so send the rest with another call.
+
+```python
+class TooManyMessagesToSendAsAlbum(BadRequest)
+```
+
 ## `TooManyRequests`
 
 Error (tgforge.errors). `error_code` 429: flood control; `retry_after` says how many seconds to wait.
