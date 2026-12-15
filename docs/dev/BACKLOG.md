@@ -1811,6 +1811,13 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     the parenthesis "(and, once 'Hand example for every method' is done, the example)", the example now enforced too. Verified by a
     generator test (a method without an example → the failure naming it), `python -m codegen` without diff, the full
     tests, `tests/test_i18n.py`.
+  - [ ] Error hints checked against the sources (tgforge; maintainer 2026-12-16): the hints were written without the
+    server sources, so a fresh Opus executor clones telegram-bot-api (`Client.cpp`) and tdlib at the commits pinned for
+    the current Bot API version into a scratch folder (never into the repository) and checks every `errors:` hint of
+    `spec/overrides.yaml` against them: the cause, the methods named, the limits, and whether the Bot API server checks
+    first (then "only from a modified Bot API server"). Wrong hints are fixed, with one CHANGELOG `## Unreleased` line
+    if any changed; the commits used are named in the commit message. Verified by `python -m codegen` without diff and
+    the full tests (offline, as always).
   - [ ] Release 10.5.1 prepared (tgforge): the `## Unreleased` lines checked against the items above (one per
     user-visible change, DEC-145), then `uv run --group dev python -m codegen.changelog release 10.5.1` and `uv lock`
     in one commit "Release 10.5.1 prepared" (if the daily job has meanwhile brought a new Bot API version, the
