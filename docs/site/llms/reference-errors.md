@@ -286,7 +286,7 @@ class CantAccessChatToForwardMessagesFrom(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't access the topic”: Telegram sends “Bad Request: can't access the topic” (the error catalogue).
 
-What to do: tdlib could not reach the topic the request names, as it can't access the chat it belongs to: check that the bot is still in the chat and that the topic's id came from an update of that chat.
+What to do: tdlib could not reach a topic to mark it (or its chat) as unread, a user account's action which no Bot API method does: seen from a bot, the Bot API server in use is a modified one; ask its operator.
 
 ```python
 class CantAccessTopic(BadRequest)
@@ -956,7 +956,7 @@ class ChatAdminRequired(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “chat can't have welcome messages”: Telegram sends “Bad Request: chat can't have welcome messages” (the error catalogue).
 
-What to do: tdlib refused welcome messages for a chat that can't have them; no Bot API method manages a chat's welcome messages (promote_chat_member's can_send_welcome_messages only grants the right), so a bot sees this only from a modified Bot API server; ask its operator.
+What to do: This chat can't have welcome messages (its type doesn't allow them), so a bot can't manage or send them there, whatever its can_send_welcome_messages right: leave welcome messages out for this chat.
 
 ```python
 class ChatCantHaveWelcomeMessages(BadRequest)
@@ -976,7 +976,7 @@ class ChatDescriptionIsNotModified(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “chat doesn't have threads”: Telegram sends “Bad Request: chat doesn't have threads” (the error catalogue).
 
-What to do: message_thread_id was given for a chat that has no message threads (a basic group, a channel, or a private chat without topics): send without it there.
+What to do: tdlib got a message thread for a chat that has no threads; the Bot API server picks the kind of topic of message_thread_id from the chat itself and checks it first (MessageThreadNotFound), so a bot sees this only from a modified Bot API server; ask its operator.
 
 ```python
 class ChatDoesntHaveThreads(BadRequest)
@@ -1020,14 +1020,4 @@ What to do: tdlib found the basic group deactivated, as a group becomes when upg
 
 ```python
 class ChatIsDeactivated(BadRequest)
-```
-
-## `ChatIsNotAForum`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “chat is not a forum”: Telegram sends “Bad Request: chat is not a forum” (the error catalogue).
-
-What to do: message_thread_id was given for a chat without forum topics (a supergroup with Chat.is_forum not set, or a private chat while the bot's topics are off): leave it out for such a chat.
-
-```python
-class ChatIsNotAForum(BadRequest)
 ```

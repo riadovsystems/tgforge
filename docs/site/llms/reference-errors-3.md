@@ -1,5 +1,15 @@
 # Errors (3)
 
+## `InvalidPostSendDateSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invalid post send date specified”: Telegram sends “Bad Request: invalid post send date specified” (the error catalogue).
+
+What to do: SuggestedPostParameters.send_date is out of range: give a Unix timestamp in seconds between 300 seconds and 30 days ahead, or leave it out so that the approver picks the time.
+
+```python
+class InvalidPostSendDateSpecified(BadRequest)
+```
+
 ## `InvalidPriceForPaidMessageSpecified`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “invalid price for paid message specified”: Telegram sends “Bad Request: invalid price for paid message specified” (the error catalogue).
@@ -134,7 +144,7 @@ class InvalidTgEmojiOrTgTimeUrlSpecified(CantParseEntities)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “invalid topic identifier specified”: Telegram sends “Bad Request: invalid topic identifier specified” (the error catalogue).
 
-What to do: message_thread_id is not a valid forum topic id of this chat: take it from Message.message_thread_id of a topic message, or from the ForumTopic that create_forum_topic returned.
+What to do: tdlib got a forum topic id that is not valid for the message's topic; the Bot API server checks message_thread_id itself first (MessageThreadNotFound) and passes only valid ids, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ```python
 class InvalidTopicIdentifierSpecified(BadRequest)
@@ -1008,14 +1018,4 @@ What to do: send_poll's options list is longer than the limit in the message (th
 
 ```python
 class PollCantHaveMoreThan(BadRequest)
-```
-
-## `PollHasAlreadyBeenClosed`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “poll has already been closed”: Telegram sends “Bad Request: poll has already been closed” (the error catalogue).
-
-What to do: The poll is closed already (stopped before, closed by open_period or close_date, or sent with is_closed=True): nothing is left to stop, so this can be ignored.
-
-```python
-class PollHasAlreadyBeenClosed(BadRequest)
 ```

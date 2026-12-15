@@ -402,9 +402,9 @@ class CantAccessTopic(BadRequest)
 
 `error_code` 400 with a description containing “can't access the topic”: Telegram sends “Bad Request: can't access the topic” (the error catalogue).
 
-Hint: tdlib could not reach the topic the request names, as it can't access the chat it belongs to: check that the bot is still in the chat and that the topic's id came from an update of that chat.
+Hint: tdlib could not reach a topic to mark it (or its chat) as unread, a user account's action which no Bot API method does: seen from a bot, the Bot API server in use is a modified one; ask its operator.
 
-What to do: tdlib could not reach the topic the request names, as it can't access the chat it belongs to: check that the bot is still in the chat and that the topic's id came from an update of that chat.
+What to do: tdlib could not reach a topic to mark it (or its chat) as unread, a user account's action which no Bot API method does: seen from a bot, the Bot API server in use is a modified one; ask its operator.
 
 ### `CantAccessUser` { #CantAccessUser }
 
@@ -1340,9 +1340,9 @@ class ChatCantHaveWelcomeMessages(BadRequest)
 
 `error_code` 400 with a description containing “chat can't have welcome messages”: Telegram sends “Bad Request: chat can't have welcome messages” (the error catalogue).
 
-Hint: tdlib refused welcome messages for a chat that can't have them; no Bot API method manages a chat's welcome messages (promote_chat_member's can_send_welcome_messages only grants the right), so a bot sees this only from a modified Bot API server; ask its operator.
+Hint: This chat can't have welcome messages (its type doesn't allow them), so a bot can't manage or send them there, whatever its can_send_welcome_messages right: leave welcome messages out for this chat.
 
-What to do: tdlib refused welcome messages for a chat that can't have them; no Bot API method manages a chat's welcome messages (promote_chat_member's can_send_welcome_messages only grants the right), so a bot sees this only from a modified Bot API server; ask its operator.
+What to do: This chat can't have welcome messages (its type doesn't allow them), so a bot can't manage or send them there, whatever its can_send_welcome_messages right: leave welcome messages out for this chat.
 
 ### `ChatDescriptionIsNotModified` { #ChatDescriptionIsNotModified }
 
@@ -1368,9 +1368,9 @@ class ChatDoesntHaveThreads(BadRequest)
 
 `error_code` 400 with a description containing “chat doesn't have threads”: Telegram sends “Bad Request: chat doesn't have threads” (the error catalogue).
 
-Hint: message_thread_id was given for a chat that has no message threads (a basic group, a channel, or a private chat without topics): send without it there.
+Hint: tdlib got a message thread for a chat that has no threads; the Bot API server picks the kind of topic of message_thread_id from the chat itself and checks it first (MessageThreadNotFound), so a bot sees this only from a modified Bot API server; ask its operator.
 
-What to do: message_thread_id was given for a chat that has no message threads (a basic group, a channel, or a private chat without topics): send without it there.
+What to do: tdlib got a message thread for a chat that has no threads; the Bot API server picks the kind of topic of message_thread_id from the chat itself and checks it first (MessageThreadNotFound), so a bot sees this only from a modified Bot API server; ask its operator.
 
 ### `ChatDoesntHaveTopics` { #ChatDoesntHaveTopics }
 
@@ -1438,9 +1438,9 @@ class ChatIsNotAForum(BadRequest)
 
 `error_code` 400 with a description containing “chat is not a forum”: Telegram sends “Bad Request: chat is not a forum” (the error catalogue).
 
-Hint: message_thread_id was given for a chat without forum topics (a supergroup with Chat.is_forum not set, or a private chat while the bot's topics are off): leave it out for such a chat.
+Hint: tdlib got a forum topic for a chat without topics; the Bot API server picks the kind of topic from the chat itself (a forum topic only in a forum) and answers a wrong message_thread_id with MessageThreadNotFound, so a bot sees this only from a modified Bot API server; ask its operator.
 
-What to do: message_thread_id was given for a chat without forum topics (a supergroup with Chat.is_forum not set, or a private chat while the bot's topics are off): leave it out for such a chat.
+What to do: tdlib got a forum topic for a chat without topics; the Bot API server picks the kind of topic from the chat itself (a forum topic only in a forum) and answers a wrong message_thread_id with MessageThreadNotFound, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ### `ChatIsNotAccessible` { #ChatIsNotAccessible }
 
@@ -2768,9 +2768,9 @@ class InvalidMessageThreadIdentifierSpecified(BadRequest)
 
 `error_code` 400 with a description containing “invalid message thread identifier specified”: Telegram sends “Bad Request: invalid message thread identifier specified” (the error catalogue).
 
-Hint: message_thread_id is not a valid thread id for this chat: take it from the message_thread_id of a message of the thread in an update, or leave it out.
+Hint: tdlib got a message thread id that is not valid; the Bot API server checks message_thread_id first (a wrong one gets MessageThreadNotFound) and passes only valid ids, so a bot sees this only from a modified Bot API server; ask its operator.
 
-What to do: message_thread_id is not a valid thread id for this chat: take it from the message_thread_id of a message of the thread in an update, or leave it out.
+What to do: tdlib got a message thread id that is not valid; the Bot API server checks message_thread_id first (a wrong one gets MessageThreadNotFound) and passes only valid ids, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ### `InvalidPollMediaContentSpecified` { #InvalidPollMediaContentSpecified }
 
@@ -3006,9 +3006,9 @@ class InvalidTopicIdentifierSpecified(BadRequest)
 
 `error_code` 400 with a description containing “invalid topic identifier specified”: Telegram sends “Bad Request: invalid topic identifier specified” (the error catalogue).
 
-Hint: message_thread_id is not a valid forum topic id of this chat: take it from Message.message_thread_id of a topic message, or from the ForumTopic that create_forum_topic returned.
+Hint: tdlib got a forum topic id that is not valid for the message's topic; the Bot API server checks message_thread_id itself first (MessageThreadNotFound) and passes only valid ids, so a bot sees this only from a modified Bot API server; ask its operator.
 
-What to do: message_thread_id is not a valid forum topic id of this chat: take it from Message.message_thread_id of a topic message, or from the ForumTopic that create_forum_topic returned.
+What to do: tdlib got a forum topic id that is not valid for the message's topic; the Bot API server checks message_thread_id itself first (MessageThreadNotFound) and passes only valid ids, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ### `InvalidUserIdentifier` { #InvalidUserIdentifier }
 

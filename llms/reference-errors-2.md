@@ -1,5 +1,15 @@
 # Errors (2)
 
+## `ChatIsNotAForum`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “chat is not a forum”: Telegram sends “Bad Request: chat is not a forum” (the error catalogue).
+
+What to do: tdlib got a forum topic for a chat without topics; the Bot API server picks the kind of topic from the chat itself (a forum topic only in a forum) and answers a wrong message_thread_id with MessageThreadNotFound, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class ChatIsNotAForum(BadRequest)
+```
+
 ## `ChatIsNotAccessible`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “chat is not accessible”: Telegram sends “Bad Request: chat is not accessible” (the error catalogue).
@@ -944,7 +954,7 @@ class InvalidMessageSpecified(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “invalid message thread identifier specified”: Telegram sends “Bad Request: invalid message thread identifier specified” (the error catalogue).
 
-What to do: message_thread_id is not a valid thread id for this chat: take it from the message_thread_id of a message of the thread in an update, or leave it out.
+What to do: tdlib got a message thread id that is not valid; the Bot API server checks message_thread_id first (a wrong one gets MessageThreadNotFound) and passes only valid ids, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ```python
 class InvalidMessageThreadIdentifierSpecified(BadRequest)
@@ -968,14 +978,4 @@ What to do: tdlib got media of a kind a poll option can't carry as the media of 
 
 ```python
 class InvalidPollOptionMediaContentSpecified(BadRequest)
-```
-
-## `InvalidPostSendDateSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “invalid post send date specified”: Telegram sends “Bad Request: invalid post send date specified” (the error catalogue).
-
-What to do: SuggestedPostParameters.send_date is out of range: give a Unix timestamp in seconds between 300 seconds and 30 days ahead, or leave it out so that the approver picks the time.
-
-```python
-class InvalidPostSendDateSpecified(BadRequest)
 ```
