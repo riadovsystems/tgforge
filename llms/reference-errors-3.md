@@ -1,5 +1,15 @@
 # Errors (3)
 
+## `MediaMustBeNonEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “media must be non-empty”: Telegram sends “Bad Request: media must be non-empty” (the error catalogue).
+
+What to do: An InputRichMessageMedia reached Telegram without its media: give each one an InputMediaPhoto, InputMediaVideo, InputMediaAnimation, InputMediaAudio, InputMediaDocument or InputMediaVoiceNote.
+
+```python
+class MediaMustBeNonEmpty(BadRequest)
+```
+
 ## `MemberListIsInaccessible`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “member list is inaccessible”: Telegram sends “Bad Request: member list is inaccessible” (the error catalogue).
@@ -514,7 +524,7 @@ class NotFound(TelegramError)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “not in the chat”: Telegram sends “Bad Request: not in the chat” (the error catalogue).
 
-What to do: The bot is not a member of this chat (it left or was removed), so it can't leave it or change its own membership there: take the call as done and drop the chat_id.
+What to do: The bot is no longer a member of this basic group (it left or was removed), so it can't change the status of other members there: have it added back as an administrator, or drop the call.
 
 ```python
 class NotInChat(BadRequest)
@@ -1038,14 +1048,4 @@ What to do: suggested_post_parameters works only in the direct messages chat of 
 
 ```python
 class SuggestedPostsCanBeSentOnlyToChannelDirectMessages(BadRequest)
-```
-
-## `SupergroupNotFound`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “supergroup not found”: Telegram sends “Bad Request: supergroup not found” (the error catalogue).
-
-What to do: tdlib did not know the supergroup or channel of the request: take its chat_id from an update of that chat (a private one is reachable only while the bot is in it), not from elsewhere.
-
-```python
-class SupergroupNotFound(BadRequest)
 ```

@@ -1,5 +1,15 @@
 # Errors (4)
 
+## `SupergroupNotFound`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “supergroup not found”: Telegram sends “Bad Request: supergroup not found” (the error catalogue).
+
+What to do: tdlib did not know the supergroup or channel of the request: take its chat_id from an update of that chat (a private one is reachable only while the bot is in it), not from elsewhere.
+
+```python
+class SupergroupNotFound(BadRequest)
+```
+
 ## `TagSpanMustHaveClassTgSpoilerAtByteOffset`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse entities: tag "span" must have class "tg-spoiler" at byte offset”, the text of `CantParseEntities` around “Bad Request: tag "span" must have class "tg-spoiler" at byte offset …”, or that text alone (the error catalogue).
@@ -364,7 +374,7 @@ class UseDraftMessageContentInputRichMessageInsteadOf(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “user_bot_invalid”: Telegram sends “Bad Request: USER_BOT_INVALID” (the error catalogue).
 
-What to do: Telegram's servers refused the request because a user it names is not a valid bot for it (USER_BOT_INVALID): where a method wants a bot, pass the user_id of one (is_bot True) the request may use.
+What to do: Telegram's servers refused the request with USER_BOT_INVALID, a code about the user or bot account the request names: check the user_id the call passed.
 
 ```python
 class UserBotInvalid(BadRequest)
@@ -694,7 +704,7 @@ class WrongMainFrameTimestampSpecified(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “wrong message identifier”: Telegram sends “Bad Request: wrong message identifier” (the error catalogue).
 
-What to do: tdlib got the id of a message that is not on Telegram's servers (a local or yet unsent one) where it needs one that is: pass message_id exactly as a Message from the server gave it.
+What to do: tdlib got a message identifier that is not one of a message on Telegram's servers; the Bot API server turns every message_id into such an identifier, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ```python
 class WrongMessageIdentifier(BadRequest)

@@ -884,7 +884,7 @@ class LimitMustBeNonNegative(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “limit must be positive”: Telegram sends “Bad Request: limit must be positive” (the error catalogue).
 
-What to do: tdlib got a limit of 0 or less: give a method's limit as 1 or more, within the range its documentation states (1-20 for get_user_personal_chat_messages, for one).
+What to do: tdlib got a limit of 0 or less for a list of its message queries; the Bot API server sets or clamps the limits it passes there itself, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ```python
 class LimitMustBePositive(BadRequest)
@@ -948,14 +948,4 @@ What to do: Telegram's servers found the media of the request empty or unusable:
 
 ```python
 class MediaEmpty(BadRequest)
-```
-
-## `MediaMustBeNonEmpty`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “media must be non-empty”: Telegram sends “Bad Request: media must be non-empty” (the error catalogue).
-
-What to do: An InputRichMessageMedia reached Telegram without its media: give each one an InputMediaPhoto, InputMediaVideo, InputMediaAnimation, InputMediaAudio, InputMediaDocument or InputMediaVoiceNote.
-
-```python
-class MediaMustBeNonEmpty(BadRequest)
 ```

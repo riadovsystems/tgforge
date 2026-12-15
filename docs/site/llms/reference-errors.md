@@ -866,7 +866,7 @@ class ChatInfoNotFound(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “chat is deactivated”: Telegram sends “Bad Request: chat is deactivated” (the error catalogue).
 
-What to do: The basic group is deactivated, as a group is when upgraded to a supergroup: use the supergroup's chat_id from then on (the migrate_to_chat_id of the group's service message, or of ChatMigrated) and drop the old one.
+What to do: tdlib found the basic group deactivated, as a group becomes when upgraded to a supergroup or deleted; the Bot API server answers such a group itself first (ChatMigrated, GroupChatWasDeleted), so a bot sees this only right after the upgrade or deletion, or from a modified Bot API server: after an upgrade use the supergroup's chat_id (migrate_to_chat_id), after a deletion drop the chat_id.
 
 ```python
 class ChatIsDeactivated(BadRequest)

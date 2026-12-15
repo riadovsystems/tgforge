@@ -1963,14 +1963,17 @@ class ChatIsDeactivated(BadRequest):
     """``error_code`` 400 with a description containing “chat is deactivated”: Telegram sends “Bad Request: chat is
     deactivated” (the error catalogue, DEC-185).
 
-    Hint: The basic group is deactivated, as a group is when upgraded to a supergroup: use the supergroup's chat_id from
-    then on (the migrate_to_chat_id of the group's service message, or of ChatMigrated) and drop the old one.
+    Hint: tdlib found the basic group deactivated, as a group becomes when upgraded to a supergroup or deleted; the Bot
+    API server answers such a group itself first (ChatMigrated, GroupChatWasDeleted), so a bot sees this only right
+    after the upgrade or deletion, or from a modified Bot API server: after an upgrade use the supergroup's chat_id
+    (migrate_to_chat_id), after a deletion drop the chat_id.
     """
 
     hint: ClassVar[str] = (
-        "The basic group is deactivated, as a group is when upgraded to a supergroup: use the supergroup's chat_id "
-        "from then on (the migrate_to_chat_id of the group's service message, or of ChatMigrated) and drop the old "
-        "one."
+        "tdlib found the basic group deactivated, as a group becomes when upgraded to a supergroup or deleted; the Bot "
+        "API server answers such a group itself first (ChatMigrated, GroupChatWasDeleted), so a bot sees this only "
+        "right after the upgrade or deletion, or from a modified Bot API server: after an upgrade use the supergroup's "
+        "chat_id (migrate_to_chat_id), after a deletion drop the chat_id."
     )
 
 
@@ -3428,13 +3431,13 @@ class LimitMustBePositive(BadRequest):
     """``error_code`` 400 with a description containing “limit must be positive”: Telegram sends “Bad Request: limit
     must be positive” (the error catalogue, DEC-185).
 
-    Hint: tdlib got a limit of 0 or less: give a method's limit as 1 or more, within the range its documentation states
-    (1-20 for get_user_personal_chat_messages, for one).
+    Hint: tdlib got a limit of 0 or less for a list of its message queries; the Bot API server sets or clamps the limits
+    it passes there itself, so a bot sees this only from a modified Bot API server; ask its operator.
     """
 
     hint: ClassVar[str] = (
-        "tdlib got a limit of 0 or less: give a method's limit as 1 or more, within the range its documentation states "
-        "(1-20 for get_user_personal_chat_messages, for one)."
+        "tdlib got a limit of 0 or less for a list of its message queries; the Bot API server sets or clamps the "
+        "limits it passes there itself, so a bot sees this only from a modified Bot API server; ask its operator."
     )
 
 
@@ -4034,13 +4037,13 @@ class NotInChat(BadRequest):
     """``error_code`` 400 with a description containing “not in the chat”: Telegram sends “Bad Request: not in the chat”
     (the error catalogue, DEC-185).
 
-    Hint: The bot is not a member of this chat (it left or was removed), so it can't leave it or change its own
-    membership there: take the call as done and drop the chat_id.
+    Hint: The bot is no longer a member of this basic group (it left or was removed), so it can't change the status of
+    other members there: have it added back as an administrator, or drop the call.
     """
 
     hint: ClassVar[str] = (
-        "The bot is not a member of this chat (it left or was removed), so it can't leave it or change its own "
-        "membership there: take the call as done and drop the chat_id."
+        "The bot is no longer a member of this basic group (it left or was removed), so it can't change the status of "
+        "other members there: have it added back as an administrator, or drop the call."
     )
 
 
@@ -5314,13 +5317,13 @@ class UserBotInvalid(BadRequest):
     """``error_code`` 400 with a description containing “user_bot_invalid”: Telegram sends “Bad Request:
     USER_BOT_INVALID” (the error catalogue, DEC-185).
 
-    Hint: Telegram's servers refused the request because a user it names is not a valid bot for it (USER_BOT_INVALID):
-    where a method wants a bot, pass the user_id of one (is_bot True) the request may use.
+    Hint: Telegram's servers refused the request with USER_BOT_INVALID, a code about the user or bot account the request
+    names: check the user_id the call passed.
     """
 
     hint: ClassVar[str] = (
-        "Telegram's servers refused the request because a user it names is not a valid bot for it (USER_BOT_INVALID): "
-        "where a method wants a bot, pass the user_id of one (is_bot True) the request may use."
+        "Telegram's servers refused the request with USER_BOT_INVALID, a code about the user or bot account the "
+        "request names: check the user_id the call passed."
     )
 
 
@@ -5659,13 +5662,14 @@ class WrongMessageIdentifier(BadRequest):
     """``error_code`` 400 with a description containing “wrong message identifier”: Telegram sends “Bad Request: wrong
     message identifier” (the error catalogue, DEC-185).
 
-    Hint: tdlib got the id of a message that is not on Telegram's servers (a local or yet unsent one) where it needs one
-    that is: pass message_id exactly as a Message from the server gave it.
+    Hint: tdlib got a message identifier that is not one of a message on Telegram's servers; the Bot API server turns
+    every message_id into such an identifier, so a bot sees this only from a modified Bot API server; ask its operator.
     """
 
     hint: ClassVar[str] = (
-        "tdlib got the id of a message that is not on Telegram's servers (a local or yet unsent one) where it needs "
-        "one that is: pass message_id exactly as a Message from the server gave it."
+        "tdlib got a message identifier that is not one of a message on Telegram's servers; the Bot API server turns "
+        "every message_id into such an identifier, so a bot sees this only from a modified Bot API server; ask its "
+        "operator."
     )
 
 
