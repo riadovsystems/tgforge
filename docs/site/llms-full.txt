@@ -258,7 +258,7 @@ def register_errors(bot: Bot) -> None:
 | `TerminatedByOtherGetUpdates` | `Conflict` (409) | “terminated by other getupdates request” | Another process is polling with the same token: run exactly one instance of the bot, or revoke the token in @BotFather if you do not know where the other one runs. |
 | `WebhookActive` | `Conflict` (409) | “can't use getupdates method while webhook is active” | A webhook is set for this bot: call delete_webhook before long polling, or keep receiving updates through the webhook. |
 
-The other 377 named errors, from Telegram's error catalogue, are in the [errors
+The other 417 named errors, from Telegram's error catalogue, are in the [errors
 reference](https://tgforge.riadov.app/reference/errors/), each with what to do.
 
 Tell the failures of a call apart by class: `TelegramError`, Telegram refused and nothing was done; `NetworkError` /
@@ -902,7 +902,7 @@ answers bots meet most have a class of their own, and its message ends with what
 | `TerminatedByOtherGetUpdates` | `Conflict` (409) | “terminated by other getupdates request” | Another process is polling with the same token: run exactly one instance of the bot, or revoke the token in @BotFather if you do not know where the other one runs. |
 | `WebhookActive` | `Conflict` (409) | “can't use getupdates method while webhook is active” | A webhook is set for this bot: call delete_webhook before long polling, or keep receiving updates through the webhook. |
 
-The other 377 named errors, from Telegram's error catalogue, are in the [errors
+The other 417 named errors, from Telegram's error catalogue, are in the [errors
 reference](https://tgforge.riadov.app/reference/errors/), each with what to do.
 
 Tell the failures of a call apart by class: `TelegramError`, Telegram refused and nothing was done; `NetworkError` /
@@ -11384,6 +11384,16 @@ What to do: tdlib got the animation with no file in it; the Bot API server rejec
 class AnimationMustBeNonEmpty(BadRequest)
 ```
 
+## `AtLeastOneChatTypeMustBeAllowed`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “at least one chat type must be allowed”: Telegram sends “Bad Request: at least one chat type must be allowed” (the error catalogue).
+
+What to do: No chat type is allowed: SwitchInlineQueryChosenChat and save_prepared_inline_message need at least one of allow_user_chats, allow_bot_chats, allow_group_chats and allow_channel_chats set to True.
+
+```python
+class AtLeastOneChatTypeMustBeAllowed(BadRequest)
+```
+
 ## `AudioMustBeNonEmpty`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “audio must be non-empty”: Telegram sends “Bad Request: audio must be non-empty” (the error catalogue).
@@ -11574,6 +11584,36 @@ What to do: tdlib can't use the user the request names: the bot has not met them
 class CantAccessUser(BadRequest)
 ```
 
+## `CantAddAnotherOwnerToChat`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't add another owner to the chat”: Telegram sends “Bad Request: can't add another owner to the chat” (the error catalogue).
+
+What to do: tdlib was asked to make a member the chat's owner, which only an ownership transfer does; the Bot API server never asks for the owner status (promote_chat_member makes administrators), so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class CantAddAnotherOwnerToChat(BadRequest)
+```
+
+## `CantAddChatsAsChatMembers`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't add chats as chat members”: Telegram sends “Bad Request: can't add chats as chat members” (the error catalogue).
+
+What to do: tdlib was asked to make a chat (a channel) a member of the chat; the Bot API's methods only ban and unban sender chats (ban_chat_sender_chat, unban_chat_sender_chat): seen from a bot, the Bot API server in use is a modified one; ask its operator.
+
+```python
+class CantAddChatsAsChatMembers(BadRequest)
+```
+
+## `CantAddLocalMessageToChat`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't add a local message to the chat”: Telegram sends “Bad Request: can't add a local message to the chat” (the error catalogue).
+
+What to do: tdlib was asked to add a local message (one kept on this device only) to a chat that can't take it; no Bot API method adds local messages, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class CantAddLocalMessageToChat(BadRequest)
+```
+
 ## `CantAddLocalMessageWithSpecifiedContent`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't add a local message with the specified content”: Telegram sends “Bad Request: can't add a local message with the specified content” (the error catalogue).
@@ -11632,6 +11672,16 @@ What to do: edit_message_media would change an item of an album from or to an au
 
 ```python
 class CantChangeMediaTypeInAlbum(BadRequest)
+```
+
+## `CantChangeOwnerInBasicGroupChats`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't change owner in basic group chats”: Telegram sends “Bad Request: can't change owner in basic group chats” (the error catalogue).
+
+What to do: tdlib was asked to give a member of a basic group the owner status; the Bot API server never asks for it (promote_chat_member makes administrators, in supergroups and channels only), so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class CantChangeOwnerInBasicGroupChats(BadRequest)
 ```
 
 ## `CantChangePrivateChatAvailableReactions`
@@ -11704,6 +11754,26 @@ What to do: The message was found but its content cannot be duplicated, as a qui
 class CantCopyMessageContent(BadRequest)
 ```
 
+## `CantDeleteChat`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't delete the chat”: Telegram sends “Bad Request: can't delete the chat” (the error catalogue).
+
+What to do: tdlib was asked to delete a chat that can't be deleted; no Bot API method deletes chats or their history (leave_chat leaves a group or channel), so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class CantDeleteChat(BadRequest)
+```
+
+## `CantDeleteChatHistoryWithoutRemovingChat`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't delete chat history without removing the chat”: Telegram sends “Bad Request: can't delete chat history without removing the chat” (the error catalogue).
+
+What to do: tdlib was asked to clear the history of a chat while keeping it in the chat list, which this chat doesn't allow; no Bot API method clears a chat's history, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class CantDeleteChatHistoryWithoutRemovingChat(BadRequest)
+```
+
 ## `CantDownloadOrGenerateFile`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't download or generate the file”: Telegram sends “Bad Request: can't download or generate the file” (the error catalogue).
@@ -11712,6 +11782,26 @@ What to do: tdlib holds neither a copy of the file on Telegram's servers to down
 
 ```python
 class CantDownloadOrGenerateFile(BadRequest)
+```
+
+## `CantEditChatAdministrators`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't edit chat administrators”: Telegram sends “Bad Request: can't edit chat administrators” (the error catalogue).
+
+What to do: Telegram's servers did not change the administrators of the basic group; only its creator, never a bot, appoints administrators there: manage administrators in a supergroup (promote_chat_member works in supergroups and channels).
+
+```python
+class CantEditChatAdministrators(BadRequest)
+```
+
+## `CantEditChatOwner`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't edit chat owner”: Telegram sends “Bad Request: can't edit chat owner” (the error catalogue).
+
+What to do: The request would change the status of the chat's owner (user_id is the owner's, a ChatMemberOwner in get_chat_administrators): a bot can't promote, restrict, ban or remove the owner, so leave the owner out.
+
+```python
+class CantEditChatOwner(BadRequest)
 ```
 
 ## `CantEditLiveLocationInScheduledMessage`
@@ -11912,6 +12002,56 @@ What to do: The text is not valid for parse_mode: escape <, > and & in HTML (spe
 
 ```python
 class CantParseEntities(BadRequest)
+```
+
+## `CantPromoteChatsToChatAdministrators`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't promote chats to chat administrators”: Telegram sends “Bad Request: can't promote chats to chat administrators” (the error catalogue).
+
+What to do: tdlib was asked to make a chat (a channel) an administrator; promote_chat_member takes a user_id only, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class CantPromoteChatsToChatAdministrators(BadRequest)
+```
+
+## `CantPromoteMembersInChat`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't promote members in the chat”: Telegram sends “Bad Request: can't promote members in the chat” (the error catalogue).
+
+What to do: Telegram doesn't let members of this chat be promoted, whatever the bot's rights: promote_chat_member works in supergroups and channels; a channel's direct messages chat (Chat.is_direct_messages) takes its administrators from its parent channel.
+
+```python
+class CantPromoteMembersInChat(BadRequest)
+```
+
+## `CantPromoteOrDemoteSelf`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't promote or demote self”: Telegram sends “Bad Request: can't promote or demote self” (the error catalogue).
+
+What to do: The request would change the bot's own administrator status in a basic group, which no account can do to itself: pass another member's user_id (in a basic group only its creator, never a bot, changes administrators).
+
+```python
+class CantPromoteOrDemoteSelf(BadRequest)
+```
+
+## `CantPromoteSelf`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't promote self”: Telegram sends “Bad Request: can't promote self” (the error catalogue).
+
+What to do: promote_chat_member got the bot's own user_id with a right set: a bot can't promote itself; the chat's owner, or an administrator with can_promote_members, gives the bot its rights.
+
+```python
+class CantPromoteSelf(BadRequest)
+```
+
+## `CantRemoveChatOwner`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't remove chat owner”: Telegram sends “Bad Request: can't remove chat owner” (the error catalogue).
+
+What to do: The request would take the owner status away (promote_chat_member, restrict_chat_member, ban_chat_member or unban_chat_member got the owner's user_id): the owner stays the owner; skip a user whose get_chat_member status is ChatMemberOwner.
+
+```python
+class CantRemoveChatOwner(BadRequest)
 ```
 
 ## `CantReplaceVideoStartTimestamp`
@@ -12144,6 +12284,8 @@ What to do: An HTTP URL was given as an audio file where Telegram needs one stor
 class CantUseWebFileAsAudio(BadRequest)
 ```
 
+# Errors (2)
+
 ## `CantUseWebPhotoAsProfilePhoto`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't use web photo as profile photo”: Telegram sends “Bad Request: can't use web photo as profile photo” (the error catalogue).
@@ -12194,6 +12336,16 @@ What to do: Telegram's servers refused the request for a channel direct messages
 class ChannelMonoforumUnsupported(BadRequest)
 ```
 
+## `ChannelPostCantHaveUserAsSender`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “channel post can't have user as a sender”: Telegram sends “Bad Request: channel post can't have user as a sender” (the error catalogue).
+
+What to do: tdlib got a local channel post with a user as its sender; the Bot API's methods never add local messages: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+
+```python
+class ChannelPostCantHaveUserAsSender(BadRequest)
+```
+
 ## `ChannelPrivate`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “channel_private”: Telegram sends “Bad Request: CHANNEL_PRIVATE” (the error catalogue).
@@ -12212,6 +12364,16 @@ What to do: Telegram's servers say this channel or supergroup is not available (
 
 ```python
 class ChannelPublicGroupNa(BadRequest)
+```
+
+## `ChatActionsCantBeSentToChannelDirectMessagesChats`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “chat actions can't be sent to channel direct messages chats”: Telegram sends “Bad Request: chat actions can't be sent to channel direct messages chats” (the error catalogue).
+
+What to do: send_chat_action got the chat_id of a channel's direct messages chat (Chat.is_direct_messages), which takes no chat actions: skip the call for such a chat.
+
+```python
+class ChatActionsCantBeSentToChannelDirectMessagesChats(BadRequest)
 ```
 
 ## `ChatAdminRequired`
@@ -12264,6 +12426,36 @@ What to do: The request named a topic (message_thread_id) in a chat that has non
 class ChatDoesntHaveTopics(BadRequest)
 ```
 
+## `ChatForwardsRestricted`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “chat_forwards_restricted”: Telegram sends “Bad Request: CHAT_FORWARDS_RESTRICTED” (the error catalogue).
+
+What to do: Telegram's servers refused the request as the source chat protects its content (CHAT_FORWARDS_RESTRICTED): its messages can't be forwarded or copied, so send the content as a new message instead.
+
+```python
+class ChatForwardsRestricted(BadRequest)
+```
+
+## `ChatGuestSendForbidden`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “chat_guest_send_forbidden”: Telegram sends “Bad Request: CHAT_GUEST_SEND_FORBIDDEN” (the error catalogue).
+
+What to do: Telegram's servers refused the message as the sender is not a member of this group (CHAT_GUEST_SEND_FORBIDDEN), where only members may write (ChatFullInfo.join_to_send_messages): add the bot to the group first.
+
+```python
+class ChatGuestSendForbidden(BadRequest)
+```
+
+## `ChatHistoryCantBeDeleted`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “chat history can't be deleted”: Telegram sends “Bad Request: chat history can't be deleted” (the error catalogue).
+
+What to do: tdlib was asked to delete the history of a chat whose history can't be deleted; no Bot API method deletes a chat's history (delete_messages deletes the messages given), so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class ChatHistoryCantBeDeleted(BadRequest)
+```
+
 ## `ChatIdIsEmpty`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “chat_id is empty”: Telegram sends “Bad Request: chat_id is empty” (the error catalogue).
@@ -12293,8 +12485,6 @@ What to do: tdlib found the basic group deactivated, as a group becomes when upg
 ```python
 class ChatIsDeactivated(BadRequest)
 ```
-
-# Errors (2)
 
 ## `ChatIsNotAForum`
 
@@ -12366,6 +12556,26 @@ What to do: tdlib got a chat list (main, archive or a folder) it does not have; 
 class ChatListNotFound(BadRequest)
 ```
 
+## `ChatMemberStatusCantBeChangedInPrivateChats`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “chat member status can't be changed in private chats”: Telegram sends “Bad Request: chat member status can't be changed in private chats” (the error catalogue).
+
+What to do: unban_chat_member (or unban_chat_sender_chat) got a private chat's chat_id: a private chat has no members to unban; call the member methods for groups, supergroups and channels only.
+
+```python
+class ChatMemberStatusCantBeChangedInPrivateChats(BadRequest)
+```
+
+## `ChatMemberTagCantBeChangedInPrivateChats`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “chat member tag can't be changed in private chats”: Telegram sends “Bad Request: chat member tag can't be changed in private chats” (the error catalogue).
+
+What to do: tdlib was asked to set a member tag in a private chat; set_chat_member_tag works in groups and supergroups, and the Bot API server answers a private chat itself first, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class ChatMemberTagCantBeChangedInPrivateChats(BadRequest)
+```
+
 ## `ChatMigrated`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “group chat was upgraded to a supergroup chat”.
@@ -12424,6 +12634,16 @@ What to do: The chat_id to forward or copy the messages to names a chat tdlib do
 
 ```python
 class ChatToForwardMessagesToNotFound(BadRequest)
+```
+
+## `ChatsCantBeMembersOfBasicGroups`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “chats can't be members of basic groups”: Telegram sends “Bad Request: chats can't be members of basic groups” (the error catalogue).
+
+What to do: unban_chat_sender_chat got a basic group's chat_id: sender chats are banned and unbanned in supergroups and channels only, so leave basic groups out.
+
+```python
+class ChatsCantBeMembersOfBasicGroups(BadRequest)
 ```
 
 ## `ChecklistMustBeNonEmpty`
@@ -12496,6 +12716,26 @@ What to do: InputChecklist.title is longer than the limit in the message (1-255 
 class ChecklistTitleLengthMustNotExceed(BadRequest)
 ```
 
+## `ChecklistsCantBeSentToChannelChats`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “checklists can't be sent to channel chats”: Telegram sends “Bad Request: checklists can't be sent to channel chats” (the error catalogue).
+
+What to do: send_checklist got a channel's chat_id: a channel takes no checklists, so send it to another chat or post the list as text.
+
+```python
+class ChecklistsCantBeSentToChannelChats(BadRequest)
+```
+
+## `ChecklistsCantBeSentToChannelDirectMessagesChats`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “checklists can't be sent to channel direct messages chats”: Telegram sends “Bad Request: checklists can't be sent to channel direct messages chats” (the error catalogue).
+
+What to do: send_checklist got the chat_id of a channel's direct messages chat (Chat.is_direct_messages), which takes no checklists: send it to another chat, or the list as text.
+
+```python
+class ChecklistsCantBeSentToChannelDirectMessagesChats(BadRequest)
+```
+
 ## `Conflict`
 
 Error (tgforge.errors). `error_code` 409: another way of receiving updates is active for this bot.
@@ -12544,6 +12784,36 @@ What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises Unicod
 
 ```python
 class CustomEmojiAlternativeTextMustBeEncodedInUtf8(BadRequest)
+```
+
+## `CustomTitleChangeForbidden`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “custom_title_change_forbidden”: Telegram sends “Bad Request: CUSTOM_TITLE_CHANGE_FORBIDDEN” (the error catalogue).
+
+What to do: Telegram's servers did not let the bot change this administrator's custom title (CUSTOM_TITLE_CHANGE_FORBIDDEN): set_chat_administrator_custom_title is for administrators the bot promoted itself, so leave the title of others as it is.
+
+```python
+class CustomTitleChangeForbidden(BadRequest)
+```
+
+## `CustomTitleEmojiNotAllowed`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “custom_title_emoji_not_allowed”: Telegram sends “Bad Request: CUSTOM_TITLE_EMOJI_NOT_ALLOWED” (the error catalogue).
+
+What to do: custom_title of set_chat_administrator_custom_title contains an emoji (CUSTOM_TITLE_EMOJI_NOT_ALLOWED), which a custom title can't have: pass it without emoji.
+
+```python
+class CustomTitleEmojiNotAllowed(BadRequest)
+```
+
+## `CustomTitleInvalid`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “custom_title_invalid”: Telegram sends “Bad Request: CUSTOM_TITLE_INVALID” (the error catalogue).
+
+What to do: Telegram's servers refused custom_title of set_chat_administrator_custom_title (CUSTOM_TITLE_INVALID): pass 0-16 characters without emoji.
+
+```python
+class CustomTitleInvalid(BadRequest)
 ```
 
 ## `DataInvalid`
@@ -12986,6 +13256,16 @@ What to do: tdlib did not know the basic group of the request: use the chat_id a
 class GroupNotFound(BadRequest)
 ```
 
+## `GroupSendFailed`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “group send failed”: Telegram sends “Bad Request: group send failed” (the error catalogue).
+
+What to do: send_media_group failed as a whole because another item of the album could not be sent: check every item's media (the file, file_id or URL) and send the album again.
+
+```python
+class GroupSendFailed(BadRequest)
+```
+
 ## `HaveNoAccessToChat`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “have no access to the chat”: Telegram sends “Bad Request: have no access to the chat” (the error catalogue).
@@ -13005,6 +13285,8 @@ What to do: The bot has no access to this user: Telegram lets a bot use a user o
 ```python
 class HaveNoAccessToUser(BadRequest)
 ```
+
+# Errors (3)
 
 ## `HeightOfPhotoIsTooBig`
 
@@ -13206,6 +13488,16 @@ What to do: The self-destruct timer of the media is outside what Telegram accept
 class InvalidMessageContentSelfDestructTimeSpecified(BadRequest)
 ```
 
+## `InvalidMessageContentType`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invalid message content type”: Telegram sends “Bad Request: invalid message content type” (the error catalogue).
+
+What to do: An item of the send_media_group album is of a kind an album can't hold: pass only InputMediaAudio, InputMediaDocument, InputMediaLivePhoto, InputMediaPhoto and InputMediaVideo items.
+
+```python
+class InvalidMessageContentType(BadRequest)
+```
+
 ## `InvalidMessageIdentifier`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “invalid message identifier”: Telegram sends “Bad Request: invalid message identifier” (the error catalogue).
@@ -13275,8 +13567,6 @@ What to do: tdlib got media of a kind a poll option can't carry as the media of 
 ```python
 class InvalidPollOptionMediaContentSpecified(BadRequest)
 ```
-
-# Errors (3)
 
 ## `InvalidPostSendDateSpecified`
 
@@ -13758,6 +14048,16 @@ What to do: edit_message_media can't replace this message's media: it works on a
 class MessageMediaCantBeEdited(BadRequest)
 ```
 
+## `MessageMustHaveSender`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “the message must have a sender”: Telegram sends “Bad Request: the message must have a sender” (the error catalogue).
+
+What to do: tdlib got a local message without a sender; no Bot API method adds local messages, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class MessageMustHaveSender(BadRequest)
+```
+
 ## `MessageNotFound`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “message not found”: Telegram sends “Bad Request: message not found” (the error catalogue).
@@ -13968,6 +14268,18 @@ What to do: "Send when online" waits for one user, so it exists in private chats
 class MessagesCanBeScheduledTillOnlineOnlyInPrivateChats(BadRequest)
 ```
 
+## `MessagesCanSelfDestructOnlyInPrivateChats`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “messages can self-destruct only in private chats”: Telegram sends “Bad Request: messages can self-destruct only in private chats” (the error catalogue).
+
+What to do: tdlib got media set to self-destruct for a chat that is not a private one; the Bot API server never marks media so, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class MessagesCanSelfDestructOnlyInPrivateChats(BadRequest)
+```
+
+# Errors (4)
+
 ## `MessagesCantBeExplicitlySentToSavedMessagesTopic`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “messages can't be explicitly sent to a saved messages topic”: Telegram sends “Bad Request: messages can't be explicitly sent to a Saved Messages topic” (the error catalogue).
@@ -14028,6 +14340,16 @@ What to do: The topic name is empty, or only spaces once Telegram trims it: crea
 class NameMustBeNonEmpty(BadRequest)
 ```
 
+## `NeedAdministratorRightsInChannelChat`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “need administrator rights in the channel chat”: Telegram sends “Bad Request: need administrator rights in the channel chat” (the error catalogue).
+
+What to do: The bot may not post in this channel: make it an administrator with the can_post_messages right.
+
+```python
+class NeedAdministratorRightsInChannelChat(BadRequest)
+```
+
 ## `NeedFullLocalOrGenerate`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “need full local (or generate, or inactive remote) location for upload”: Telegram sends “Bad Request: need full local (or generate, or inactive remote) location for upload” (the error catalogue).
@@ -14036,6 +14358,16 @@ What to do: Telegram had to upload a file anew but holds neither its contents no
 
 ```python
 class NeedFullLocalOrGenerate(BadRequest)
+```
+
+## `NeedOwnerRightsInGroupChat`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “need owner rights in the group chat”: Telegram sends “Bad Request: need owner rights in the group chat” (the error catalogue).
+
+What to do: Changing an administrator of a basic group needs its creator's rights, which a bot never has (bots don't create groups): manage administrators in a supergroup, where an administrator with can_promote_members may.
+
+```python
+class NeedOwnerRightsInGroupChat(BadRequest)
 ```
 
 ## `NewFilesCantBeUploadedUsingMethod`
@@ -14096,6 +14428,16 @@ What to do: The bot may not write in this chat (it is restricted, or only admini
 
 ```python
 class NoWriteAccess(BadRequest)
+```
+
+## `NonAnonymousPollsCantBeSentToChannelChats`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “non-anonymous polls can't be sent to channel chats”: Telegram sends “Bad Request: non-anonymous polls can't be sent to channel chats” (the error catalogue).
+
+What to do: send_poll got is_anonymous=False for a channel: polls in channels are always anonymous, so leave is_anonymous out (or pass True) there.
+
+```python
+class NonAnonymousPollsCantBeSentToChannelChats(BadRequest)
 ```
 
 ## `NotEnoughRights`
@@ -14298,8 +14640,6 @@ What to do: send_poll's options list is longer than the limit in the message (th
 class PollCantHaveMoreThan(BadRequest)
 ```
 
-# Errors (4)
-
 ## `PollHasAlreadyBeenClosed`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “poll has already been closed”: Telegram sends “Bad Request: poll has already been closed” (the error catalogue).
@@ -14368,6 +14708,36 @@ What to do: The poll reached Telegram without a type: pass type="regular" or typ
 
 ```python
 class PollTypeMustBeNonEmpty(BadRequest)
+```
+
+## `PollVotersCanBeRestrictedOnlyInChannelChats`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “poll voters can be restricted only in channel chats”: Telegram sends “Bad Request: poll voters can be restricted only in channel chats” (the error catalogue).
+
+What to do: send_poll got country_codes for a chat that is not a channel: voters can be limited by country in channel chats only, so leave country_codes out elsewhere.
+
+```python
+class PollVotersCanBeRestrictedOnlyInChannelChats(BadRequest)
+```
+
+## `PollsCantBeSentToChannelDirectMessagesChats`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “polls can't be sent to channel direct messages chats”: Telegram sends “Bad Request: polls can't be sent to channel direct messages chats” (the error catalogue).
+
+What to do: send_poll got the chat_id of a channel's direct messages chat (Chat.is_direct_messages), which takes no polls: send the poll to another chat.
+
+```python
+class PollsCantBeSentToChannelDirectMessagesChats(BadRequest)
+```
+
+## `PollsCantBeSentToPrivateChat`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “polls can't be sent to the private chat”: Telegram sends “Bad Request: polls can't be sent to the private chat” (the error catalogue).
+
+What to do: tdlib refuses polls a user account sends to another user's private chat; bots may send polls to private chats, so a bot doesn't get this from the standard Bot API server; ask the operator of the one in use.
+
+```python
+class PollsCantBeSentToPrivateChat(BadRequest)
 ```
 
 ## `PriorityMustBeBetween1And32`
@@ -14620,6 +14990,16 @@ What to do: The sender_chat_id of ban_chat_sender_chat or unban_chat_sender_chat
 class SenderChatIdIsNotValidInteger(BadRequest)
 ```
 
+## `SenderChatMustBeSupergroupOrChannel`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “sender chat must be a supergroup or channel”: Telegram sends “Bad Request: sender chat must be a supergroup or channel” (the error catalogue).
+
+What to do: tdlib got a local message whose sender chat is neither a supergroup nor a channel; the Bot API's methods never add local messages: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+
+```python
+class SenderChatMustBeSupergroupOrChannel(BadRequest)
+```
+
 ## `SendingOfInternalDatabaseFilesIsForbidden`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “sending of internal database files is forbidden”: Telegram sends “Bad Request: sending of internal database files is forbidden” (the error catalogue).
@@ -14800,6 +15180,16 @@ What to do: forward_messages / copy_messages got an empty message_ids: pass 1 to
 class ThereAreNoMessagesToForward(BadRequest)
 ```
 
+## `ThereAreNoMessagesToSend`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “there are no messages to send”: Telegram sends “Bad Request: there are no messages to send” (the error catalogue).
+
+What to do: tdlib was given no message to send (an empty album or list of messages): send_media_group takes 2-10 items, forward_messages and copy_messages at least one message_id.
+
+```python
+class ThereAreNoMessagesToSend(BadRequest)
+```
+
 ## `ThereIsNoCaptionInMessageToEdit`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “there is no caption in the message to edit”: Telegram sends “Bad Request: there is no caption in the message to edit” (the error catalogue).
@@ -14899,6 +15289,8 @@ What to do: send_media_group got more than 10 items: an album holds 2-10 of them
 ```python
 class TooManyMessagesToSendAsAlbum(BadRequest)
 ```
+
+# Errors (5)
 
 ## `TooManyRequests`
 
@@ -15310,8 +15702,6 @@ What to do: The Bot API server sets a venue's provider itself ("foursquare" or "
 class VenueProviderMustBeEncodedInUtf8(BadRequest)
 ```
 
-# Errors (5)
-
 ## `VenueTitleMustBeEncodedInUtf8`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “venue title must be encoded in utf-8”: Telegram sends “Bad Request: venue title must be encoded in UTF-8” (the error catalogue).
@@ -15550,6 +15940,16 @@ What to do: tdlib got a scheduled message's id that is not one on Telegram's ser
 
 ```python
 class WrongScheduledMessageIdentifier(BadRequest)
+```
+
+## `WrongSenderUser`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “wrong sender user”: Telegram sends “Bad Request: wrong sender user” (the error catalogue).
+
+What to do: tdlib refused the sender user given for a local message; no Bot API method adds local messages, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class WrongSenderUser(BadRequest)
 ```
 
 ## `WrongVenueLocationSpecified`

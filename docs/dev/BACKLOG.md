@@ -1718,11 +1718,17 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `TitleMustBeNonEmpty` (chat titles) the unhinted "sticker set title …" (batch 6) and "shippingOption title must be
     non-empty" (batch 10d), so those batches must land before the next release (DEC-185). The 63 left of area "chats
     and members": 3c (40), 3d (23) below.
-  - [ ] Error hints, batch 3c — members: rights, promotions, administrators, owners, custom titles and tags, chats as
+  - [x] Error hints, batch 3c — members: rights, promotions, administrators, owners, custom titles and tags, chats as
     members; and the rest of area "chats and members": what a chat type can't take (polls, checklists, chat actions,
     self-destructing messages), chat history deletion, local messages (tdlib only), `CHAT_FORWARDS_RESTRICTED`,
     `CHAT_GUEST_SEND_FORBIDDEN`, "group send failed", "there are no messages to send", "invalid message content
-    type", "at least one chat type must be allowed" (about 40), as batch 1a. Verified the same way.
+    type", "at least one chat type must be allowed" (about 40), as batch 1a. Verified the same way. Done: 40 hints of
+    area "chats and members": promotions (self, chats, basic groups, the chat owner), custom titles (`CUSTOM_TITLE_…`),
+    member statuses and tags in private chats and basic groups, posting rights in channels,
+    `CHAT_FORWARDS_RESTRICTED`, `CHAT_GUEST_SEND_FORBIDDEN`, polls, checklists and chat actions by chat type, albums
+    ("group send failed", "there are no messages to send", "invalid message content type"), "at least one chat type
+    must be allowed", chat history deletion and local messages (both seen only from a modified Bot API server); none
+    nested. The 23 left of area "chats and members" are 3d's below.
   - [ ] Error hints, batch 3d — members: restrictions and bans, leaving and joining, invite links, join requests,
     `USER_PRIVACY_RESTRICTED`, boosts, as batch 1a. Verified the same way.
   - [ ] Error hints, batch 5 — payments and Stars (41; invoices, shipping, pre-checkout, refunds, subscriptions), as

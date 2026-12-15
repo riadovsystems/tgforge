@@ -2600,6 +2600,256 @@ errors:
     hint: >-
       tdlib was asked to send into a Saved Messages topic, which takes no message sent to it directly; the Bot API
       server never sends there, so a bot sees this only from a modified Bot API server; ask its operator.
+  # --- Catalogue entries (DEC-185), batch 3c: administrators, owners, custom titles, what a chat type can't take ----
+  - entry: "can't promote self"
+    error_code: 400
+    name: CantPromoteSelf
+    hint: >-
+      promote_chat_member got the bot's own user_id with a right set: a bot can't promote itself; the chat's owner, or
+      an administrator with can_promote_members, gives the bot its rights.
+  - entry: "can't promote members in the chat"
+    error_code: 400
+    name: CantPromoteMembersInChat
+    hint: >-
+      Telegram doesn't let members of this chat be promoted, whatever the bot's rights: promote_chat_member works in
+      supergroups and channels; a channel's direct messages chat (Chat.is_direct_messages) takes its administrators
+      from its parent channel.
+  - entry: "can't promote chats to chat administrators"
+    error_code: 400
+    name: CantPromoteChatsToChatAdministrators
+    hint: >-
+      tdlib was asked to make a chat (a channel) an administrator; promote_chat_member takes a user_id only, so a bot
+      sees this only from a modified Bot API server; ask its operator.
+  - entry: "can't add chats as chat members"
+    error_code: 400
+    name: CantAddChatsAsChatMembers
+    hint: >-
+      tdlib was asked to make a chat (a channel) a member of the chat; the Bot API's methods only ban and unban sender
+      chats (ban_chat_sender_chat, unban_chat_sender_chat): seen from a bot, the Bot API server in use is a modified
+      one; ask its operator.
+  - entry: "can't edit chat administrators"
+    error_code: 400
+    name: CantEditChatAdministrators
+    hint: >-
+      Telegram's servers did not change the administrators of the basic group; only its creator, never a bot, appoints
+      administrators there: manage administrators in a supergroup (promote_chat_member works in supergroups and
+      channels).
+  - entry: "need owner rights in the group chat"
+    error_code: 400
+    name: NeedOwnerRightsInGroupChat
+    hint: >-
+      Changing an administrator of a basic group needs its creator's rights, which a bot never has (bots don't create
+      groups): manage administrators in a supergroup, where an administrator with can_promote_members may.
+  - entry: "can't promote or demote self"
+    error_code: 400
+    name: CantPromoteOrDemoteSelf
+    hint: >-
+      The request would change the bot's own administrator status in a basic group, which no account can do to
+      itself: pass another member's user_id (in a basic group only its creator, never a bot, changes administrators).
+  - entry: "can't change owner in basic group chats"
+    error_code: 400
+    name: CantChangeOwnerInBasicGroupChats
+    hint: >-
+      tdlib was asked to give a member of a basic group the owner status; the Bot API server never asks for it
+      (promote_chat_member makes administrators, in supergroups and channels only), so a bot sees this only from a
+      modified Bot API server; ask its operator.
+  - entry: "can't edit chat owner"
+    error_code: 400
+    name: CantEditChatOwner
+    hint: >-
+      The request would change the status of the chat's owner (user_id is the owner's, a ChatMemberOwner in
+      get_chat_administrators): a bot can't promote, restrict, ban or remove the owner, so leave the owner out.
+  - entry: "can't add another owner to the chat"
+    error_code: 400
+    name: CantAddAnotherOwnerToChat
+    hint: >-
+      tdlib was asked to make a member the chat's owner, which only an ownership transfer does; the Bot API server
+      never asks for the owner status (promote_chat_member makes administrators), so a bot sees this only from a
+      modified Bot API server; ask its operator.
+  - entry: "can't remove chat owner"
+    error_code: 400
+    name: CantRemoveChatOwner
+    hint: >-
+      The request would take the owner status away (promote_chat_member, restrict_chat_member, ban_chat_member or
+      unban_chat_member got the owner's user_id): the owner stays the owner; skip a user whose get_chat_member status
+      is ChatMemberOwner.
+  - entry: "chat member status can't be changed in private chats"
+    error_code: 400
+    name: ChatMemberStatusCantBeChangedInPrivateChats
+    hint: >-
+      unban_chat_member (or unban_chat_sender_chat) got a private chat's chat_id: a private chat has no members to
+      unban; call the member methods for groups, supergroups and channels only.
+  - entry: "chats can't be members of basic groups"
+    error_code: 400
+    name: ChatsCantBeMembersOfBasicGroups
+    hint: >-
+      unban_chat_sender_chat got a basic group's chat_id: sender chats are banned and unbanned in supergroups and
+      channels only, so leave basic groups out.
+  - entry: "chat member tag can't be changed in private chats"
+    error_code: 400
+    name: ChatMemberTagCantBeChangedInPrivateChats
+    hint: >-
+      tdlib was asked to set a member tag in a private chat; set_chat_member_tag works in groups and supergroups, and
+      the Bot API server answers a private chat itself first, so a bot sees this only from a modified Bot API server;
+      ask its operator.
+  - entry: "custom_title_invalid"
+    error_code: 400
+    name: CustomTitleInvalid
+    hint: >-
+      Telegram's servers refused custom_title of set_chat_administrator_custom_title (CUSTOM_TITLE_INVALID): pass 0-16
+      characters without emoji.
+  - entry: "custom_title_emoji_not_allowed"
+    error_code: 400
+    name: CustomTitleEmojiNotAllowed
+    hint: >-
+      custom_title of set_chat_administrator_custom_title contains an emoji (CUSTOM_TITLE_EMOJI_NOT_ALLOWED), which a
+      custom title can't have: pass it without emoji.
+  - entry: "custom_title_change_forbidden"
+    error_code: 400
+    name: CustomTitleChangeForbidden
+    hint: >-
+      Telegram's servers did not let the bot change this administrator's custom title (CUSTOM_TITLE_CHANGE_FORBIDDEN):
+      set_chat_administrator_custom_title is for administrators the bot promoted itself, so leave the title of others
+      as it is.
+  - entry: "need administrator rights in the channel chat"
+    error_code: 400
+    name: NeedAdministratorRightsInChannelChat
+    hint: >-
+      The bot may not post in this channel: make it an administrator with the can_post_messages right.
+  - entry: "chat_forwards_restricted"
+    error_code: 400
+    name: ChatForwardsRestricted
+    hint: >-
+      Telegram's servers refused the request as the source chat protects its content (CHAT_FORWARDS_RESTRICTED): its
+      messages can't be forwarded or copied, so send the content as a new message instead.
+  - entry: "chat_guest_send_forbidden"
+    error_code: 400
+    name: ChatGuestSendForbidden
+    hint: >-
+      Telegram's servers refused the message as the sender is not a member of this group (CHAT_GUEST_SEND_FORBIDDEN),
+      where only members may write (ChatFullInfo.join_to_send_messages): add the bot to the group first.
+  - entry: "chat actions can't be sent to channel direct messages chats"
+    error_code: 400
+    name: ChatActionsCantBeSentToChannelDirectMessagesChats
+    hint: >-
+      send_chat_action got the chat_id of a channel's direct messages chat (Chat.is_direct_messages), which takes no
+      chat actions: skip the call for such a chat.
+  - entry: "non-anonymous polls can't be sent to channel chats"
+    error_code: 400
+    name: NonAnonymousPollsCantBeSentToChannelChats
+    hint: >-
+      send_poll got is_anonymous=False for a channel: polls in channels are always anonymous, so leave is_anonymous
+      out (or pass True) there.
+  - entry: "poll voters can be restricted only in channel chats"
+    error_code: 400
+    name: PollVotersCanBeRestrictedOnlyInChannelChats
+    hint: >-
+      send_poll got country_codes for a chat that is not a channel: voters can be limited by country in channel chats
+      only, so leave country_codes out elsewhere.
+  - entry: "polls can't be sent to channel direct messages chats"
+    error_code: 400
+    name: PollsCantBeSentToChannelDirectMessagesChats
+    hint: >-
+      send_poll got the chat_id of a channel's direct messages chat (Chat.is_direct_messages), which takes no polls:
+      send the poll to another chat.
+  - entry: "polls can't be sent to the private chat"
+    error_code: 400
+    name: PollsCantBeSentToPrivateChat
+    hint: >-
+      tdlib refuses polls a user account sends to another user's private chat; bots may send polls to private chats,
+      so a bot doesn't get this from the standard Bot API server; ask the operator of the one in use.
+  - entry: "checklists can't be sent to channel chats"
+    error_code: 400
+    name: ChecklistsCantBeSentToChannelChats
+    hint: >-
+      send_checklist got a channel's chat_id: a channel takes no checklists, so send it to another chat or post the
+      list as text.
+  - entry: "checklists can't be sent to channel direct messages chats"
+    error_code: 400
+    name: ChecklistsCantBeSentToChannelDirectMessagesChats
+    hint: >-
+      send_checklist got the chat_id of a channel's direct messages chat (Chat.is_direct_messages), which takes no
+      checklists: send it to another chat, or the list as text.
+  - entry: "messages can self-destruct only in private chats"
+    error_code: 400
+    name: MessagesCanSelfDestructOnlyInPrivateChats
+    hint: >-
+      tdlib got media set to self-destruct for a chat that is not a private one; the Bot API server never marks media
+      so, so a bot sees this only from a modified Bot API server; ask its operator.
+  - entry: "there are no messages to send"
+    error_code: 400
+    name: ThereAreNoMessagesToSend
+    hint: >-
+      tdlib was given no message to send (an empty album or list of messages): send_media_group takes 2-10 items,
+      forward_messages and copy_messages at least one message_id.
+  - entry: "invalid message content type"
+    error_code: 400
+    name: InvalidMessageContentType
+    hint: >-
+      An item of the send_media_group album is of a kind an album can't hold: pass only InputMediaAudio,
+      InputMediaDocument, InputMediaLivePhoto, InputMediaPhoto and InputMediaVideo items.
+  - entry: "group send failed"
+    error_code: 400
+    name: GroupSendFailed
+    hint: >-
+      send_media_group failed as a whole because another item of the album could not be sent: check every item's
+      media (the file, file_id or URL) and send the album again.
+  - entry: "at least one chat type must be allowed"
+    error_code: 400
+    name: AtLeastOneChatTypeMustBeAllowed
+    hint: >-
+      No chat type is allowed: SwitchInlineQueryChosenChat and save_prepared_inline_message need at least one of
+      allow_user_chats, allow_bot_chats, allow_group_chats and allow_channel_chats set to True.
+  - entry: "can't delete the chat"
+    error_code: 400
+    name: CantDeleteChat
+    hint: >-
+      tdlib was asked to delete a chat that can't be deleted; no Bot API method deletes chats or their history
+      (leave_chat leaves a group or channel), so a bot sees this only from a modified Bot API server; ask its operator.
+  - entry: "can't delete chat history without removing the chat"
+    error_code: 400
+    name: CantDeleteChatHistoryWithoutRemovingChat
+    hint: >-
+      tdlib was asked to clear the history of a chat while keeping it in the chat list, which this chat doesn't allow;
+      no Bot API method clears a chat's history, so a bot sees this only from a modified Bot API server; ask its
+      operator.
+  - entry: "chat history can't be deleted"
+    error_code: 400
+    name: ChatHistoryCantBeDeleted
+    hint: >-
+      tdlib was asked to delete the history of a chat whose history can't be deleted; no Bot API method deletes a
+      chat's history (delete_messages deletes the messages given), so a bot sees this only from a modified Bot API
+      server; ask its operator.
+  - entry: "can't add a local message to the chat"
+    error_code: 400
+    name: CantAddLocalMessageToChat
+    hint: >-
+      tdlib was asked to add a local message (one kept on this device only) to a chat that can't take it; no Bot API
+      method adds local messages, so a bot sees this only from a modified Bot API server; ask its operator.
+  - entry: "sender chat must be a supergroup or channel"
+    error_code: 400
+    name: SenderChatMustBeSupergroupOrChannel
+    hint: >-
+      tdlib got a local message whose sender chat is neither a supergroup nor a channel; the Bot API's methods never
+      add local messages: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+  - entry: "the message must have a sender"
+    error_code: 400
+    name: MessageMustHaveSender
+    hint: >-
+      tdlib got a local message without a sender; no Bot API method adds local messages, so a bot sees this only from
+      a modified Bot API server; ask its operator.
+  - entry: "channel post can't have user as a sender"
+    error_code: 400
+    name: ChannelPostCantHaveUserAsSender
+    hint: >-
+      tdlib got a local channel post with a user as its sender; the Bot API's methods never add local messages: seen
+      from a bot, the Bot API server in use is a modified one; ask its operator.
+  - entry: "wrong sender user"
+    error_code: 400
+    name: WrongSenderUser
+    hint: >-
+      tdlib refused the sender user given for a local message; no Bot API method adds local messages, so a bot sees
+      this only from a modified Bot API server; ask its operator.
   # --- 409 Conflict ----------------------------------------------------------------------------------------------
   - name: TerminatedByOtherGetUpdates
     error_code: 409

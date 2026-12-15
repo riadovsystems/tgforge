@@ -592,6 +592,48 @@ HINT_BATCHES = {
         "TopicNotModified",
         "WrongDirectMessagesTopicIdentifierSpecified",
     ],
+    "3c": [  # members: administrators, owners, custom titles; what a chat type can't take; local messages
+        "AtLeastOneChatTypeMustBeAllowed",
+        "CantAddAnotherOwnerToChat",
+        "CantAddChatsAsChatMembers",
+        "CantAddLocalMessageToChat",
+        "CantChangeOwnerInBasicGroupChats",
+        "CantDeleteChat",
+        "CantDeleteChatHistoryWithoutRemovingChat",
+        "CantEditChatAdministrators",
+        "CantEditChatOwner",
+        "CantPromoteChatsToChatAdministrators",
+        "CantPromoteMembersInChat",
+        "CantPromoteOrDemoteSelf",
+        "CantPromoteSelf",
+        "CantRemoveChatOwner",
+        "ChannelPostCantHaveUserAsSender",
+        "ChatActionsCantBeSentToChannelDirectMessagesChats",
+        "ChatForwardsRestricted",
+        "ChatGuestSendForbidden",
+        "ChatHistoryCantBeDeleted",
+        "ChatMemberStatusCantBeChangedInPrivateChats",
+        "ChatMemberTagCantBeChangedInPrivateChats",
+        "ChatsCantBeMembersOfBasicGroups",
+        "ChecklistsCantBeSentToChannelChats",
+        "ChecklistsCantBeSentToChannelDirectMessagesChats",
+        "CustomTitleChangeForbidden",
+        "CustomTitleEmojiNotAllowed",
+        "CustomTitleInvalid",
+        "GroupSendFailed",
+        "InvalidMessageContentType",
+        "MessageMustHaveSender",
+        "MessagesCanSelfDestructOnlyInPrivateChats",
+        "NeedAdministratorRightsInChannelChat",
+        "NeedOwnerRightsInGroupChat",
+        "NonAnonymousPollsCantBeSentToChannelChats",
+        "PollVotersCanBeRestrictedOnlyInChannelChats",
+        "PollsCantBeSentToChannelDirectMessagesChats",
+        "PollsCantBeSentToPrivateChat",
+        "SenderChatMustBeSupergroupOrChannel",
+        "ThereAreNoMessagesToSend",
+        "WrongSenderUser",
+    ],
 }
 CATALOGUE_HINTS = {error.name: error for error in OVERRIDES.errors if error.entry}
 ENTRIES = {(entry.error_code, entry.pattern): entry for entry in CATALOGUE}
@@ -621,6 +663,7 @@ def test_every_catalogue_hint_is_in_a_batch() -> None:
     assert len(HINT_BATCHES["2c"]) == len(set(HINT_BATCHES["2c"])) == 43
     assert len(HINT_BATCHES["3a"]) == len(set(HINT_BATCHES["3a"])) == 53
     assert len(HINT_BATCHES["3b"]) == len(set(HINT_BATCHES["3b"])) == 44
+    assert len(HINT_BATCHES["3c"]) == len(set(HINT_BATCHES["3c"])) == 40
 
 
 @pytest.mark.parametrize(("batch", "name"), BATCH_ROWS, ids=[f"{batch}-{name}" for batch, name in BATCH_ROWS])

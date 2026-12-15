@@ -7,7 +7,6 @@
 400 animated sticker must be uploaded as an inputfile
 400 animated stickers can't be uploaded by url
 400 at least 1 sticker must be specified
-400 at least one chat type must be allowed
 400 background must be non-null
 400 block must be non-empty
 400 boosts_required
@@ -27,18 +26,10 @@
 400 can't access the story
 400 can't access the story to repost
 400 can't access the verified entity
-400 can't add a local message to the chat
-400 can't add another owner to the chat
-400 can't add chats as chat members
 400 can't ban chats in basic groups
 400 can't ban members in private chats
 400 can't change commands in channel chats
-400 can't change owner in basic group chats
-400 can't delete chat history without removing the chat
 400 can't delete history of
-400 can't delete the chat
-400 can't edit chat administrators
-400 can't edit chat owner
 400 can't force quiz mode and regular poll simultaneously
 400 can't forward messages as business
 400 can't forward negative number of messages
@@ -121,11 +112,6 @@
 400 can't parse suggested tip amount as number
 400 can't parse suggested_tip_amounts json object
 400 can't parse user identifier as a number
-400 can't promote chats to chat administrators
-400 can't promote members in the chat
-400 can't promote or demote self
-400 can't promote self
-400 can't remove chat owner
 400 can't restrict members in the chat; users must be banned in the corresponding channel chat
 400 can't restrict self
 400 can't restrict the chat
@@ -149,22 +135,12 @@
 400 can't use web photo as a preview
 400 can't use web photo as a story
 400 certificate size is too big
-400 channel post can't have user as a sender
-400 chat actions can't be sent to channel direct messages chats
-400 chat history can't be deleted
 400 chat identifier is empty
 400 chat identifier must be a valid integer
-400 chat member status can't be changed in private chats
-400 chat member tag can't be changed in private chats
 400 chat must be a private chat
 400 chat sticker set can be set only for supergroups
-400 chat_forwards_restricted
-400 chat_guest_send_forbidden
 400 chatadministratorrights must be an object
 400 chats can be requested in private chats only
-400 chats can't be members of basic groups
-400 checklists can't be sent to channel chats
-400 checklists can't be sent to channel direct messages chats
 400 city must be encoded in utf-8
 400 command description length must not exceed
 400 command description must be encoded in utf-8
@@ -178,9 +154,6 @@
 400 country code must be encoded in utf-8
 400 custom emoji identifier must be of type string
 400 custom emoji not found
-400 custom_title_change_forbidden
-400 custom_title_emoji_not_allowed
-400 custom_title_invalid
 400 emoji list must be non-empty
 400 emoji must be a string
 400 emojis must be encoded in utf-8
@@ -231,7 +204,6 @@
 400 game short name must be non-empty
 400 games can't be sent to channel direct messages chats
 400 gift not found
-400 group send failed
 400 hash isn't a valid base64-encoded string
 400 hash must be a string
 400 have no access to the gift receiver
@@ -286,7 +258,6 @@
 400 invalid max_tip_amount of the currency specified
 400 invalid media price specified
 400 invalid message content specified
-400 invalid message content type
 400 invalid number of colors specified
 400 invalid number of paid media specified
 400 invalid paid media file specified
@@ -366,15 +337,11 @@
 400 message to get game high scores not found
 400 message to set game score not found
 400 message with widget to edit not found
-400 messages can self-destruct only in private chats
 400 messages must not be sent to self
 400 method is available only in groups and supergroups
 400 method is available only in supergroup and channel chats
 400 msg_wait_failed
 400 msg_wait_timeout
-400 need administrator rights in the channel chat
-400 need owner rights in the group chat
-400 non-anonymous polls can't be sent to channel chats
 400 object expected as accepted gift types
 400 object expected as ephemeralmessageparameters
 400 object expected as inputrichblocklistitem
@@ -416,9 +383,6 @@
 400 photo must be uploaded as a file
 400 photo must be uploaded as an inputfile
 400 poll can be requested in private chats only
-400 poll voters can be restricted only in channel chats
-400 polls can't be sent to channel direct messages chats
-400 polls can't be sent to the private chat
 400 postal code must be encoded in utf-8
 400 premium_account_required
 400 price part label must be encoded in utf-8
@@ -431,7 +395,6 @@
 400 rights_not_modified
 400 secret token contains illegal characters
 400 secret token is too long
-400 sender chat must be a supergroup or channel
 400 sent message content must be explicitly specified
 400 shipping option identifier must be encoded in utf-8
 400 shipping option must be non-empty
@@ -483,12 +446,10 @@
 400 the bot isn't owned
 400 the chat can't be joined explicitly; send a message instead
 400 the chat can't have join requests
-400 the message must have a sender
 400 the method can be used to set thumbnail only for custom emoji sticker sets
 400 the method can't be used to set thumbnail of custom emoji sticker sets
 400 the payload must be encoded in utf-8
 400 there are no administrators in the private chat
-400 there are no messages to send
 400 there can be at most 4 suggested tip amounts
 400 there is no animation in the request
 400 there is no audio in the request
@@ -555,7 +516,6 @@
 400 wrong message identifier specified
 400 wrong parameter action in request
 400 wrong point specified in maskposition
-400 wrong sender user
 400 wrong source specified
 400 wrong sticker file specified
 400 wrong sticker position specified

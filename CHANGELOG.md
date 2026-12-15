@@ -6,6 +6,11 @@ update job; fixes, conveniences and deprecations by hand.
 
 ## Unreleased
 
+- 40 more named errors, each with a hint saying what to do: the errors of promoting members, of chat owners and
+  administrators' custom titles, of what a chat type can't take (polls, checklists, chat actions) and of albums, e.g.
+  `CantPromoteSelf`, `CantRemoveChatOwner`, `NeedOwnerRightsInGroupChat`, `CustomTitleInvalid`,
+  `NeedAdministratorRightsInChannelChat`, `NonAnonymousPollsCantBeSentToChannelChats`, `GroupSendFailed`; each is a
+  `BadRequest`.
 - 44 more named errors, each with a hint saying what to do: the errors of chat titles, descriptions and permissions,
   of pinning messages, of forum topics and of the topics of channel direct messages chats, e.g.
   `TitleMustBeNonEmpty`, `ChatNotModified`, `MessageToPinNotFound`, `ServiceMessagesCantBePinned`,
