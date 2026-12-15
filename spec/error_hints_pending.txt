@@ -4,8 +4,6 @@
 # error text brought by the daily job (codegen.update) needs its hint in spec/overrides.yaml, never a line here.
 400 accepted gift types aren't specified
 400 address must be non-empty
-400 aggressive anti-spam checks can be enabled in supergroups only
-400 aggressive anti-spam checks can't be enabled in broadcast supergroups
 400 animated sticker must be uploaded as an inputfile
 400 animated stickers can't be uploaded by url
 400 at least 1 sticker must be specified
@@ -28,20 +26,14 @@
 400 callback query mode must be non-empty
 400 can't access the story
 400 can't access the story to repost
-400 can't access the topic
 400 can't access the verified entity
 400 can't add a local message to the chat
 400 can't add another owner to the chat
 400 can't add chats as chat members
 400 can't ban chats in basic groups
 400 can't ban members in private chats
-400 can't change channel chat permissions
 400 can't change commands in channel chats
 400 can't change owner in basic group chats
-400 can't change private chat available reactions
-400 can't change private chat description
-400 can't change private chat permissions
-400 can't change private chat title
 400 can't delete chat history without removing the chat
 400 can't delete history of
 400 can't delete the chat
@@ -145,7 +137,6 @@
 400 can't send widgets as business
 400 can't set supergroup sticker set
 400 can't unrestrict self
-400 can't update pinned message
 400 can't upload sticker file: empty file
 400 can't upload sticker file: wrong file type
 400 can't use a web file
@@ -158,26 +149,17 @@
 400 can't use web photo as a preview
 400 can't use web photo as a story
 400 certificate size is too big
-400 channel direct messages topic must be specified
 400 channel post can't have user as a sender
 400 chat actions can't be sent to channel direct messages chats
-400 chat can't have welcome messages
-400 chat description is not modified
-400 chat doesn't have threads
-400 chat doesn't have topics
 400 chat history can't be deleted
 400 chat identifier is empty
 400 chat identifier must be a valid integer
-400 chat is not a forum
-400 chat is not an administered channel direct messages chat
-400 chat is not the saved messages chat
 400 chat member status can't be changed in private chats
 400 chat member tag can't be changed in private chats
 400 chat must be a private chat
 400 chat sticker set can be set only for supergroups
 400 chat_forwards_restricted
 400 chat_guest_send_forbidden
-400 chat_not_modified
 400 chatadministratorrights must be an object
 400 chats can be requested in private chats only
 400 chats can't be members of basic groups
@@ -249,7 +231,6 @@
 400 game short name must be non-empty
 400 games can't be sent to channel direct messages chats
 400 gift not found
-400 group members are hidden by default in channels
 400 group send failed
 400 hash isn't a valid base64-encoded string
 400 hash must be a string
@@ -295,10 +276,8 @@
 400 invalid date format used
 400 invalid date specified
 400 invalid date-time format specified
-400 invalid forum topic identifier specified
 400 invalid gift identifier specified
 400 invalid horizontal alignment specified
-400 invalid icon color specified
 400 invalid inline message content specified
 400 invalid inline message identifier specified
 400 invalid language code specified
@@ -308,15 +287,12 @@
 400 invalid media price specified
 400 invalid message content specified
 400 invalid message content type
-400 invalid message thread identifier specified
 400 invalid number of colors specified
 400 invalid number of paid media specified
 400 invalid paid media file specified
 400 invalid profile photo type specified
-400 invalid profile tab specified for the chat
 400 invalid query result specified
 400 invalid receiver_user_id specified
-400 invalid result received
 400 invalid rich text specified
 400 invalid section heading size specified
 400 invalid share denominator specified
@@ -333,7 +309,6 @@
 400 invalid suggested post price currency specified
 400 invalid table cell colspan specified
 400 invalid table cell rowspan specified
-400 invalid topic identifier specified
 400 invalid user_id specified
 400 invalid vertical alignment specified
 400 invalid video duration specified
@@ -383,29 +358,22 @@
 400 menu button web app
 400 menubutton has unsupported type
 400 menubutton must be an object
-400 message auto-delete time in the chat can't be changed
-400 message can't be pinned
 400 message has no file
 400 message identifier is not specified
 400 message identifier must be a number
 400 message identifiers are not specified
 400 message is not an animated emoji message
 400 message to get game high scores not found
-400 message to pin not found
 400 message to set game score not found
 400 message with widget to edit not found
 400 messages can self-destruct only in private chats
-400 messages can't be explicitly sent to a saved messages topic
-400 messages can't be pinned only for self in the chat
 400 messages must not be sent to self
 400 method is available only in groups and supergroups
 400 method is available only in supergroup and channel chats
 400 msg_wait_failed
 400 msg_wait_timeout
-400 name must be non-empty
 400 need administrator rights in the channel chat
 400 need owner rights in the group chat
-400 new permissions must be non-empty
 400 non-anonymous polls can't be sent to channel chats
 400 object expected as accepted gift types
 400 object expected as ephemeralmessageparameters
@@ -455,19 +423,16 @@
 400 premium_account_required
 400 price part label must be encoded in utf-8
 400 price part must be non-empty
-400 profile tab must be non-empty
 400 result is false
 400 result isn't specified
 400 rich message must be non-empty
 400 richblockcaption must be an object
 400 richblocktablecell must be an object
 400 rights_not_modified
-400 scheduled message can't be pinned
 400 secret token contains illegal characters
 400 secret token is too long
 400 sender chat must be a supergroup or channel
 400 sent message content must be explicitly specified
-400 service messages can't be pinned
 400 shipping option identifier must be encoded in utf-8
 400 shipping option must be non-empty
 400 shipping option title must be encoded in utf-8
@@ -514,18 +479,14 @@
 400 target chat must be non-empty
 400 text buttons are not allowed in the inline keyboard
 400 text is too long
-400 the basic group is too small
 400 the bot can't be edited
 400 the bot isn't owned
 400 the chat can't be joined explicitly; send a message instead
 400 the chat can't have join requests
-400 the chat is not a forum
-400 the chat is not a supergroup forum
 400 the message must have a sender
 400 the method can be used to set thumbnail only for custom emoji sticker sets
 400 the method can't be used to set thumbnail of custom emoji sticker sets
 400 the payload must be encoded in utf-8
-400 the supergroup is too small
 400 there are no administrators in the private chat
 400 there are no messages to send
 400 there can be at most 4 suggested tip amounts
@@ -541,9 +502,7 @@
 400 there is no voice in the request
 400 there must be at least one price part
 400 there must be at least one shipping option
-400 title must be non-empty
 400 toggle dialog mark failed
-400 toggle dialog pin failed
 400 toggle dialog translations failed
 400 too big amount of the currency specified
 400 too big offset specified; trending sticker sets can be received only consequently
@@ -555,8 +514,6 @@
 400 too many message identifiers specified
 400 too many messages identifiers specified
 400 too many user identifiers specified
-400 topic not found
-400 topic_not_modified
 400 total price is too big
 400 total price must be positive
 400 trending sticker sets were updated
@@ -592,7 +549,6 @@
 400 wrong animation mime type specified
 400 wrong country code specified
 400 wrong cover timestamp specified
-400 wrong direct messages topic identifier specified
 400 wrong game short name specified
 400 wrong invoice information specified
 400 wrong media to edit specified

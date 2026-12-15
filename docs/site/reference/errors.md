@@ -98,6 +98,34 @@ Hint: The bot may not get this chat's administrators (for a channel, only its ad
 
 What to do: The bot may not get this chat's administrators (for a channel, only its administrators can): have the bot made an administrator of the chat, then call get_chat_administrators again.
 
+### `AggressiveAntiSpamChecksCanBeEnabledInSupergroups` { #AggressiveAntiSpamChecksCanBeEnabledInSupergroups }
+
+Error (tgforge.errors).
+
+```python
+class AggressiveAntiSpamChecksCanBeEnabledInSupergroups(BadRequest)
+```
+
+`error_code` 400 with a description containing “aggressive anti-spam checks can be enabled in supergroups only”: Telegram sends “Bad Request: aggressive anti-spam checks can be enabled in supergroups only” (the error catalogue).
+
+Hint: tdlib was asked to turn on aggressive anti-spam checks outside a supergroup; no Bot API method turns them on, so a bot sees this only from a modified Bot API server; ask its operator.
+
+What to do: tdlib was asked to turn on aggressive anti-spam checks outside a supergroup; no Bot API method turns them on, so a bot sees this only from a modified Bot API server; ask its operator.
+
+### `AggressiveAntiSpamChecksCantBeEnabledInBroadcast` { #AggressiveAntiSpamChecksCantBeEnabledInBroadcast }
+
+Error (tgforge.errors).
+
+```python
+class AggressiveAntiSpamChecksCantBeEnabledInBroadcast(BadRequest)
+```
+
+`error_code` 400 with a description containing “aggressive anti-spam checks can't be enabled in broadcast supergroups”: Telegram sends “Bad Request: aggressive anti-spam checks can't be enabled in broadcast supergroups” (the error catalogue).
+
+Hint: tdlib was asked to turn on aggressive anti-spam checks in a channel, which can't have them; no Bot API method turns them on, so a bot sees this only from a modified Bot API server; ask its operator.
+
+What to do: tdlib was asked to turn on aggressive anti-spam checks in a channel, which can't have them; no Bot API method turns them on, so a bot sees this only from a modified Bot API server; ask its operator.
+
 ### `AnchorNameMustBeEncodedInUtf8` { #AnchorNameMustBeEncodedInUtf8 }
 
 Error (tgforge.errors).
@@ -181,6 +209,20 @@ class BadRequest(TelegramError)
 Hint: Check the parameters and the bot's rights against the docs of the method.
 
 What to do: Check the parameters and the bot's rights against the docs of the method.
+
+### `BasicGroupIsTooSmall` { #BasicGroupIsTooSmall }
+
+Error (tgforge.errors).
+
+```python
+class BasicGroupIsTooSmall(BadRequest)
+```
+
+`error_code` 400 with a description containing “the basic group is too small”: Telegram sends “Bad Request: the basic group is too small” (the error catalogue).
+
+Hint: tdlib refused to hide the members of a basic group or turn on its aggressive anti-spam checks, as the group is too small for it; no Bot API method changes those settings, so a bot sees this only from a modified Bot API server; ask its operator.
+
+What to do: tdlib refused to hide the members of a basic group or turn on its aggressive anti-spam checks, as the group is too small for it; no Bot API method changes those settings, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ### `BasicGroupNotFound` { #BasicGroupNotFound }
 
@@ -350,6 +392,20 @@ Hint: The from_chat_id of forward_message, forward_messages or copy_messages nam
 
 What to do: The from_chat_id of forward_message, forward_messages or copy_messages names a chat the bot can't access (it left or was removed, or the chat is private): forward only from chats the bot is still in.
 
+### `CantAccessTopic` { #CantAccessTopic }
+
+Error (tgforge.errors).
+
+```python
+class CantAccessTopic(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't access the topic”: Telegram sends “Bad Request: can't access the topic” (the error catalogue).
+
+Hint: tdlib could not reach the topic the request names, as it can't access the chat it belongs to: check that the bot is still in the chat and that the topic's id came from an update of that chat.
+
+What to do: tdlib could not reach the topic the request names, as it can't access the chat it belongs to: check that the bot is still in the chat and that the topic's id came from an update of that chat.
+
 ### `CantAccessUser` { #CantAccessUser }
 
 Error (tgforge.errors).
@@ -406,6 +462,20 @@ Hint: The album of send_media_group mixes audio files or documents (the first wo
 
 What to do: The album of send_media_group mixes audio files or documents (the first word says which) with another kind: group audio files only with audio files, documents only with documents, and photos, live photos and videos together; send the rest as another album or message.
 
+### `CantChangeChannelChatPermissions` { #CantChangeChannelChatPermissions }
+
+Error (tgforge.errors).
+
+```python
+class CantChangeChannelChatPermissions(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't change channel chat permissions”: Telegram sends “Bad Request: can't change channel chat permissions” (the error catalogue).
+
+Hint: set_chat_permissions got a channel's chat_id: a channel has no default member permissions (only administrators post there); call it for groups and supergroups only.
+
+What to do: set_chat_permissions got a channel's chat_id: a channel has no default member permissions (only administrators post there); call it for groups and supergroups only.
+
 ### `CantChangeChatPhoto` { #CantChangeChatPhoto }
 
 Error (tgforge.errors).
@@ -434,6 +504,48 @@ Hint: edit_message_media would change an item of an album from or to an audio or
 
 What to do: edit_message_media would change an item of an album from or to an audio or a document: an item of an audio album can become only another audio, one of a document album only another document, and a photo, live photo or video only one of those three.
 
+### `CantChangePrivateChatAvailableReactions` { #CantChangePrivateChatAvailableReactions }
+
+Error (tgforge.errors).
+
+```python
+class CantChangePrivateChatAvailableReactions(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't change private chat available reactions”: Telegram sends “Bad Request: can't change private chat available reactions” (the error catalogue).
+
+Hint: tdlib was asked to change the reactions allowed in a private chat; no Bot API method sets a chat's available reactions, so a bot sees this only from a modified Bot API server; ask its operator.
+
+What to do: tdlib was asked to change the reactions allowed in a private chat; no Bot API method sets a chat's available reactions, so a bot sees this only from a modified Bot API server; ask its operator.
+
+### `CantChangePrivateChatDescription` { #CantChangePrivateChatDescription }
+
+Error (tgforge.errors).
+
+```python
+class CantChangePrivateChatDescription(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't change private chat description”: Telegram sends “Bad Request: can't change private chat description” (the error catalogue).
+
+Hint: set_chat_description got a private chat's chat_id: it sets the description of a group, supergroup or channel only; the bot's own description is set with set_my_description.
+
+What to do: set_chat_description got a private chat's chat_id: it sets the description of a group, supergroup or channel only; the bot's own description is set with set_my_description.
+
+### `CantChangePrivateChatPermissions` { #CantChangePrivateChatPermissions }
+
+Error (tgforge.errors).
+
+```python
+class CantChangePrivateChatPermissions(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't change private chat permissions”: Telegram sends “Bad Request: can't change private chat permissions” (the error catalogue).
+
+Hint: set_chat_permissions got a private chat's chat_id: default member permissions exist in groups and supergroups only, so leave private chats out.
+
+What to do: set_chat_permissions got a private chat's chat_id: default member permissions exist in groups and supergroups only, so leave private chats out.
+
 ### `CantChangePrivateChatPhoto` { #CantChangePrivateChatPhoto }
 
 Error (tgforge.errors).
@@ -447,6 +559,20 @@ class CantChangePrivateChatPhoto(BadRequest)
 Hint: set_chat_photo was called for a private chat, whose photo is the user's own: the Bot API changes the photos of groups, supergroups and channels only; pass the chat_id of one of those.
 
 What to do: set_chat_photo was called for a private chat, whose photo is the user's own: the Bot API changes the photos of groups, supergroups and channels only; pass the chat_id of one of those.
+
+### `CantChangePrivateChatTitle` { #CantChangePrivateChatTitle }
+
+Error (tgforge.errors).
+
+```python
+class CantChangePrivateChatTitle(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't change private chat title”: Telegram sends “Bad Request: can't change private chat title” (the error catalogue).
+
+Hint: set_chat_title got a private chat's chat_id: only a group, supergroup or channel has a title a bot can set; a private chat shows the user's name.
+
+What to do: set_chat_title got a private chat's chat_id: only a group, supergroup or channel has a title a bot can set; a private chat shows the user's name.
 
 ### `CantCopyMessage` { #CantCopyMessage }
 
@@ -910,6 +1036,20 @@ Hint: Telegram refused to unpin every message of this chat or topic at once: unp
 
 What to do: Telegram refused to unpin every message of this chat or topic at once: unpin them one by one with unpin_chat_message and a message_id, after checking that the bot may pin messages there.
 
+### `CantUpdatePinnedMessage` { #CantUpdatePinnedMessage }
+
+Error (tgforge.errors).
+
+```python
+class CantUpdatePinnedMessage(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't update pinned message”: Telegram sends “Bad Request: can't update pinned message” (the error catalogue).
+
+Hint: tdlib could not reach chat_id when pinning or unpinning the message (the bot was removed, or the chat became inaccessible meanwhile): check that the bot is still in the chat, then retry.
+
+What to do: tdlib could not reach chat_id when pinning or unpinning the message (the bot was removed, or the chat became inaccessible meanwhile): check that the bot is still in the chat, then retry.
+
 ### `CantUploadAudioFileEmptyFile` { #CantUploadAudioFileEmptyFile }
 
 Error (tgforge.errors).
@@ -1106,6 +1246,20 @@ Hint: A caption is limited to 1024 characters after entity parsing: shorten it, 
 
 What to do: A caption is limited to 1024 characters after entity parsing: shorten it, or send the rest as a separate text message.
 
+### `ChannelDirectMessagesTopicMustBeSpecified` { #ChannelDirectMessagesTopicMustBeSpecified }
+
+Error (tgforge.errors).
+
+```python
+class ChannelDirectMessagesTopicMustBeSpecified(BadRequest)
+```
+
+`error_code` 400 with a description containing “channel direct messages topic must be specified”: Telegram sends “Bad Request: channel direct messages topic must be specified” (the error catalogue).
+
+Hint: A message to a channel's direct messages chat needs direct_messages_topic_id, the topic (user) it goes to: take it from Message.direct_messages_topic.topic_id of that user's message.
+
+What to do: A message to a channel's direct messages chat needs direct_messages_topic_id, the topic (user) it goes to: take it from Message.direct_messages_topic.topic_id of that user's message.
+
 ### `ChannelInvalid` { #ChannelInvalid }
 
 Error (tgforge.errors).
@@ -1176,6 +1330,62 @@ Hint: This call needs the bot to be an administrator of the chat: promote it wit
 
 What to do: This call needs the bot to be an administrator of the chat: promote it with the right the method's docs name.
 
+### `ChatCantHaveWelcomeMessages` { #ChatCantHaveWelcomeMessages }
+
+Error (tgforge.errors).
+
+```python
+class ChatCantHaveWelcomeMessages(BadRequest)
+```
+
+`error_code` 400 with a description containing “chat can't have welcome messages”: Telegram sends “Bad Request: chat can't have welcome messages” (the error catalogue).
+
+Hint: tdlib refused welcome messages for a chat that can't have them; no Bot API method manages a chat's welcome messages (promote_chat_member's can_send_welcome_messages only grants the right), so a bot sees this only from a modified Bot API server; ask its operator.
+
+What to do: tdlib refused welcome messages for a chat that can't have them; no Bot API method manages a chat's welcome messages (promote_chat_member's can_send_welcome_messages only grants the right), so a bot sees this only from a modified Bot API server; ask its operator.
+
+### `ChatDescriptionIsNotModified` { #ChatDescriptionIsNotModified }
+
+Error (tgforge.errors).
+
+```python
+class ChatDescriptionIsNotModified(BadRequest)
+```
+
+`error_code` 400 with a description containing “chat description is not modified”: Telegram sends “Bad Request: chat description is not modified” (the error catalogue).
+
+Hint: set_chat_description got the description the chat already has (CHAT_ABOUT_NOT_MODIFIED): skip a call that would change nothing, or ignore this error.
+
+What to do: set_chat_description got the description the chat already has (CHAT_ABOUT_NOT_MODIFIED): skip a call that would change nothing, or ignore this error.
+
+### `ChatDoesntHaveThreads` { #ChatDoesntHaveThreads }
+
+Error (tgforge.errors).
+
+```python
+class ChatDoesntHaveThreads(BadRequest)
+```
+
+`error_code` 400 with a description containing “chat doesn't have threads”: Telegram sends “Bad Request: chat doesn't have threads” (the error catalogue).
+
+Hint: message_thread_id was given for a chat that has no message threads (a basic group, a channel, or a private chat without topics): send without it there.
+
+What to do: message_thread_id was given for a chat that has no message threads (a basic group, a channel, or a private chat without topics): send without it there.
+
+### `ChatDoesntHaveTopics` { #ChatDoesntHaveTopics }
+
+Error (tgforge.errors).
+
+```python
+class ChatDoesntHaveTopics(BadRequest)
+```
+
+`error_code` 400 with a description containing “chat doesn't have topics”: Telegram sends “Bad Request: chat doesn't have topics” (the error catalogue).
+
+Hint: The request named a topic (message_thread_id) in a chat that has none: pass it only for a forum supergroup or a private chat with the bot's topics on, and leave it out for any other chat.
+
+What to do: The request named a topic (message_thread_id) in a chat that has none: pass it only for a forum supergroup or a private chat with the bot's topics on, and leave it out for any other chat.
+
 ### `ChatIdIsEmpty` { #ChatIdIsEmpty }
 
 Error (tgforge.errors).
@@ -1218,6 +1428,20 @@ Hint: tdlib found the basic group deactivated, as a group becomes when upgraded 
 
 What to do: tdlib found the basic group deactivated, as a group becomes when upgraded to a supergroup or deleted; the Bot API server answers such a group itself first (ChatMigrated, GroupChatWasDeleted), so a bot sees this only right after the upgrade or deletion, or from a modified Bot API server: after an upgrade use the supergroup's chat_id (migrate_to_chat_id), after a deletion drop the chat_id.
 
+### `ChatIsNotAForum` { #ChatIsNotAForum }
+
+Error (tgforge.errors).
+
+```python
+class ChatIsNotAForum(BadRequest)
+```
+
+`error_code` 400 with a description containing “chat is not a forum”: Telegram sends “Bad Request: chat is not a forum” (the error catalogue).
+
+Hint: message_thread_id was given for a chat without forum topics (a supergroup with Chat.is_forum not set, or a private chat while the bot's topics are off): leave it out for such a chat.
+
+What to do: message_thread_id was given for a chat without forum topics (a supergroup with Chat.is_forum not set, or a private chat while the bot's topics are off): leave it out for such a chat.
+
 ### `ChatIsNotAccessible` { #ChatIsNotAccessible }
 
 Error (tgforge.errors).
@@ -1232,6 +1456,20 @@ Hint: tdlib can't read or change this chat's messages, as the bot has no access 
 
 What to do: tdlib can't read or change this chat's messages, as the bot has no access to the chat (not a member, removed, or a private chat): have the bot added to it, or drop the chat_id.
 
+### `ChatIsNotAdministeredChannelDirectMessagesChat` { #ChatIsNotAdministeredChannelDirectMessagesChat }
+
+Error (tgforge.errors).
+
+```python
+class ChatIsNotAdministeredChannelDirectMessagesChat(BadRequest)
+```
+
+`error_code` 400 with a description containing “chat is not an administered channel direct messages chat”: Telegram sends “Bad Request: chat is not an administered channel direct messages chat” (the error catalogue).
+
+Hint: direct_messages_topic_id was given for a channel's direct messages chat the bot does not manage: only an administrator of the parent channel sends to its topics; make the bot one, or send without the topic.
+
+What to do: direct_messages_topic_id was given for a channel's direct messages chat the bot does not manage: only an administrator of the parent channel sends to its topics; make the bot one, or send without the topic.
+
 ### `ChatIsNotInChatList` { #ChatIsNotInChatList }
 
 Error (tgforge.errors).
@@ -1245,6 +1483,34 @@ class ChatIsNotInChatList(BadRequest)
 Hint: tdlib got a chat for a chat list (main, archive or a folder) that does not hold it; chat lists are a user account's, never named by the Bot API's methods, so a bot sees this only from a modified Bot API server; ask its operator.
 
 What to do: tdlib got a chat for a chat list (main, archive or a folder) that does not hold it; chat lists are a user account's, never named by the Bot API's methods, so a bot sees this only from a modified Bot API server; ask its operator.
+
+### `ChatIsNotSavedMessagesChat` { #ChatIsNotSavedMessagesChat }
+
+Error (tgforge.errors).
+
+```python
+class ChatIsNotSavedMessagesChat(BadRequest)
+```
+
+`error_code` 400 with a description containing “chat is not the saved messages chat”: Telegram sends “Bad Request: chat is not the Saved Messages chat” (the error catalogue).
+
+Hint: tdlib got a Saved Messages topic for another chat; bots have no Saved Messages and the Bot API server never passes such a topic, so a bot sees this only from a modified Bot API server; ask its operator.
+
+What to do: tdlib got a Saved Messages topic for another chat; bots have no Saved Messages and the Bot API server never passes such a topic, so a bot sees this only from a modified Bot API server; ask its operator.
+
+### `ChatIsNotSupergroupForum` { #ChatIsNotSupergroupForum }
+
+Error (tgforge.errors).
+
+```python
+class ChatIsNotSupergroupForum(BadRequest)
+```
+
+`error_code` 400 with a description containing “the chat is not a supergroup forum”: Telegram sends “Bad Request: the chat is not a supergroup forum” (the error catalogue).
+
+Hint: chat_id of the forum topic method is not a forum supergroup (it is a basic group, a channel, or a private chat where this method does not apply): pass the chat_id of a supergroup with Chat.is_forum set.
+
+What to do: chat_id of the forum topic method is not a forum supergroup (it is a basic group, a channel, or a private chat where this method does not apply): pass the chat_id of a supergroup with Chat.is_forum set.
 
 ### `ChatListNotFound` { #ChatListNotFound }
 
@@ -1287,6 +1553,20 @@ class ChatNotFound(BadRequest)
 Hint: The chat_id is wrong, or the bot is not in that chat (never added or removed); a user must start the bot before it can write to them.
 
 What to do: The chat_id is wrong, or the bot is not in that chat (never added or removed); a user must start the bot before it can write to them.
+
+### `ChatNotModified` { #ChatNotModified }
+
+Error (tgforge.errors).
+
+```python
+class ChatNotModified(BadRequest)
+```
+
+`error_code` 400 with a description containing “chat_not_modified”: Telegram sends “Bad Request: CHAT_NOT_MODIFIED” (the error catalogue).
+
+Hint: The chat already has what the request sets (CHAT_NOT_MODIFIED), as when set_chat_permissions gets the permissions the chat has: skip a call that would change nothing, or ignore this error.
+
+What to do: The chat already has what the request sets (CHAT_NOT_MODIFIED), as when set_chat_permissions gets the permissions the chat has: skip a call that would change nothing, or ignore this error.
 
 ### `ChatToCopyMessageFromNotFound` { #ChatToCopyMessageFromNotFound }
 
@@ -2086,6 +2366,20 @@ Hint: The basic group was deleted (deactivated without an upgrade to a supergrou
 
 What to do: The basic group was deleted (deactivated without an upgrade to a supergroup): it takes no more requests, so stop sending there and drop its chat_id.
 
+### `GroupMembersAreHiddenByDefaultInChannels` { #GroupMembersAreHiddenByDefaultInChannels }
+
+Error (tgforge.errors).
+
+```python
+class GroupMembersAreHiddenByDefaultInChannels(BadRequest)
+```
+
+`error_code` 400 with a description containing “group members are hidden by default in channels”: Telegram sends “Bad Request: group members are hidden by default in channels” (the error catalogue).
+
+Hint: tdlib was asked to hide the member list of a channel, whose subscribers are hidden anyway; no Bot API method hides members, so a bot sees this only from a modified Bot API server; ask its operator.
+
+What to do: tdlib was asked to hide the member list of a channel, whose subscribers are hidden anyway; no Bot API method hides members, so a bot sees this only from a modified Bot API server; ask its operator.
+
 ### `GroupNotFound` { #GroupNotFound }
 
 Error (tgforge.errors).
@@ -2310,6 +2604,34 @@ Hint: The file_id given to get_file could not be resolved to a file (get_file an
 
 What to do: The file_id given to get_file could not be resolved to a file (get_file answers so whatever tdlib's reason was): pass a file_id this bot received in an update, unchanged; file_ids are per bot, and a file_unique_id is no file_id.
 
+### `InvalidForumTopicIdentifierSpecified` { #InvalidForumTopicIdentifierSpecified }
+
+Error (tgforge.errors).
+
+```python
+class InvalidForumTopicIdentifierSpecified(BadRequest)
+```
+
+`error_code` 400 with a description containing “invalid forum topic identifier specified”: Telegram sends “Bad Request: invalid forum topic identifier specified” (the error catalogue).
+
+Hint: tdlib got a forum topic id that is no valid one: pass message_thread_id exactly as ForumTopic.message_thread_id or a topic message gave it, never one made by hand.
+
+What to do: tdlib got a forum topic id that is no valid one: pass message_thread_id exactly as ForumTopic.message_thread_id or a topic message gave it, never one made by hand.
+
+### `InvalidIconColorSpecified` { #InvalidIconColorSpecified }
+
+Error (tgforge.errors).
+
+```python
+class InvalidIconColorSpecified(BadRequest)
+```
+
+`error_code` 400 with a description containing “invalid icon color specified”: Telegram sends “Bad Request: invalid icon color specified” (the error catalogue).
+
+Hint: create_forum_topic got an icon_color Telegram does not offer: pass one of 7322096 (0x6FB9F0), 16766590 (0xFFD67E), 13338331 (0xCB86DB), 9367192 (0x8EEE98), 16749490 (0xFF93B2) or 16478047 (0xFB6F5F), or leave it out.
+
+What to do: create_forum_topic got an icon_color Telegram does not offer: pass one of 7322096 (0x6FB9F0), 16766590 (0xFFD67E), 13338331 (0xCB86DB), 9367192 (0x8EEE98), 16749490 (0xFF93B2) or 16478047 (0xFB6F5F), or leave it out.
+
 ### `InvalidLiveLocationSpecified` { #InvalidLiveLocationSpecified }
 
 Error (tgforge.errors).
@@ -2436,6 +2758,20 @@ Hint: The message named cannot be used for this request in that chat: check that
 
 What to do: The message named cannot be used for this request in that chat: check that message_id names a message already sent in chat_id, and not one of another chat.
 
+### `InvalidMessageThreadIdentifierSpecified` { #InvalidMessageThreadIdentifierSpecified }
+
+Error (tgforge.errors).
+
+```python
+class InvalidMessageThreadIdentifierSpecified(BadRequest)
+```
+
+`error_code` 400 with a description containing “invalid message thread identifier specified”: Telegram sends “Bad Request: invalid message thread identifier specified” (the error catalogue).
+
+Hint: message_thread_id is not a valid thread id for this chat: take it from the message_thread_id of a message of the thread in an update, or leave it out.
+
+What to do: message_thread_id is not a valid thread id for this chat: take it from the message_thread_id of a message of the thread in an update, or leave it out.
+
 ### `InvalidPollMediaContentSpecified` { #InvalidPollMediaContentSpecified }
 
 Error (tgforge.errors).
@@ -2520,6 +2856,20 @@ Hint: tdlib got a previous profile photo as a chat's new photo and could not use
 
 What to do: tdlib got a previous profile photo as a chat's new photo and could not use that photo's file; set_chat_photo sends only a new upload, so the Bot API's methods never cause it: seen from a bot, the Bot API server in use is a modified one; ask its operator.
 
+### `InvalidProfileTabSpecifiedForChat` { #InvalidProfileTabSpecifiedForChat }
+
+Error (tgforge.errors).
+
+```python
+class InvalidProfileTabSpecifiedForChat(BadRequest)
+```
+
+`error_code` 400 with a description containing “invalid profile tab specified for the chat”: Telegram sends “Bad Request: invalid profile tab specified for the chat” (the error catalogue).
+
+Hint: tdlib got a profile tab this chat can't show; no Bot API method chooses the tabs of a chat's profile, so a bot sees this only from a modified Bot API server; ask its operator.
+
+What to do: tdlib got a profile tab this chat can't show; no Bot API method chooses the tabs of a chat's profile, so a bot sees this only from a modified Bot API server; ask its operator.
+
 ### `InvalidRandomId` { #InvalidRandomId }
 
 Error (tgforge.errors).
@@ -2576,6 +2926,20 @@ Hint: The file_id decoded, but the file location in it is not valid: pass the fi
 
 What to do: The file_id decoded, but the file location in it is not valid: pass the file_id exactly as received in an update of this bot (not cut, joined or edited), or upload the file with InputFile.
 
+### `InvalidResultReceived` { #InvalidResultReceived }
+
+Error (tgforge.errors).
+
+```python
+class InvalidResultReceived(BadRequest)
+```
+
+`error_code` 400 with a description containing “invalid result received”: Telegram sends “Bad Request: invalid result received” (the error catalogue).
+
+Hint: tdlib could not find the new topic in Telegram's answer to create_forum_topic, yet the topic may exist: before creating it again, check for its forum_topic_created service message, so as not to make it twice.
+
+What to do: tdlib could not find the new topic in Telegram's answer to create_forum_topic, yet the topic may exist: before creating it again, check for its forum_topic_created service message, so as not to make it twice.
+
 ### `InvalidRichMessageFileIdentifierSpecified` { #InvalidRichMessageFileIdentifierSpecified }
 
 Error (tgforge.errors).
@@ -2631,6 +2995,20 @@ class InvalidTgEmojiOrTgTimeUrlSpecified(CantParseEntities)
 Hint: A tg://emoji or tg://time link is malformed: after "!", \[text\] and "(", write tg://emoji?id= and the custom_emoji_id, or tg://time?unix= and a Unix time (with &format= and a format if needed), as valid numbers.
 
 What to do: A tg://emoji or tg://time link is malformed: after "!", \[text\] and "(", write tg://emoji?id= and the custom_emoji_id, or tg://time?unix= and a Unix time (with &format= and a format if needed), as valid numbers.
+
+### `InvalidTopicIdentifierSpecified` { #InvalidTopicIdentifierSpecified }
+
+Error (tgforge.errors).
+
+```python
+class InvalidTopicIdentifierSpecified(BadRequest)
+```
+
+`error_code` 400 with a description containing “invalid topic identifier specified”: Telegram sends “Bad Request: invalid topic identifier specified” (the error catalogue).
+
+Hint: message_thread_id is not a valid forum topic id of this chat: take it from Message.message_thread_id of a topic message, or from the ForumTopic that create_forum_topic returned.
+
+What to do: message_thread_id is not a valid forum topic id of this chat: take it from Message.message_thread_id of a topic message, or from the ForumTopic that create_forum_topic returned.
 
 ### `InvalidUserIdentifier` { #InvalidUserIdentifier }
 
@@ -2856,6 +3234,20 @@ Hint: Only tdlib's setChatMessageAutoDeleteTime gives this (a negative auto-dele
 
 What to do: Only tdlib's setChatMessageAutoDeleteTime gives this (a negative auto-delete timer), and no Bot API method sets a chat's timer: seen from a bot, the Bot API server in use is a modified one; ask its operator.
 
+### `MessageAutoDeleteTimeInChatCantBeChanged` { #MessageAutoDeleteTimeInChatCantBeChanged }
+
+Error (tgforge.errors).
+
+```python
+class MessageAutoDeleteTimeInChatCantBeChanged(BadRequest)
+```
+
+`error_code` 400 with a description containing “message auto-delete time in the chat can't be changed”: Telegram sends “Bad Request: message auto-delete time in the chat can't be changed” (the error catalogue).
+
+Hint: tdlib was asked to change the message auto-delete time of a chat where it can't be changed; no Bot API method sets it (ChatFullInfo.message_auto_delete_time only shows it), so a bot sees this only from a modified Bot API server; ask its operator.
+
+What to do: tdlib was asked to change the message auto-delete time of a chat where it can't be changed; no Bot API method sets it (ChatFullInfo.message_auto_delete_time only shows it), so a bot sees this only from a modified Bot API server; ask its operator.
+
 ### `MessageCantBeDeleted` { #MessageCantBeDeleted }
 
 Error (tgforge.errors).
@@ -2897,6 +3289,20 @@ class MessageCantBeForwarded(BadRequest)
 Hint: The message has protected content or is a service message, so it cannot be forwarded or copied: send its content as a new message instead.
 
 What to do: The message has protected content or is a service message, so it cannot be forwarded or copied: send its content as a new message instead.
+
+### `MessageCantBePinned` { #MessageCantBePinned }
+
+Error (tgforge.errors).
+
+```python
+class MessageCantBePinned(BadRequest)
+```
+
+`error_code` 400 with a description containing “message can't be pinned”: Telegram sends “Bad Request: message can't be pinned” (the error catalogue).
+
+Hint: tdlib can't pin a message that is not yet on Telegram's servers (unsent or local); pin_chat_message finds the sent message first, so a bot sees this only from a modified Bot API server; ask its operator.
+
+What to do: tdlib can't pin a message that is not yet on Telegram's servers (unsent or local); pin_chat_message finds the sent message first, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ### `MessageCantBeUsedInMethod` { #MessageCantBeUsedInMethod }
 
@@ -3248,6 +3654,20 @@ Hint: forward_message / forward_messages found no message_id in from_chat_id: ta
 
 What to do: forward_message / forward_messages found no message_id in from_chat_id: take the id and from_chat_id from the same Message (message.chat.id, message.message_id); in a private chat the user may have deleted it.
 
+### `MessageToPinNotFound` { #MessageToPinNotFound }
+
+Error (tgforge.errors).
+
+```python
+class MessageToPinNotFound(BadRequest)
+```
+
+`error_code` 400 with a description containing “message to pin not found”: Telegram sends “Bad Request: message to pin not found” (the error catalogue).
+
+Hint: pin_chat_message got a message_id that is no message of chat_id (deleted, or of another chat): pin only a message of that chat the bot got in an update or sent itself.
+
+What to do: pin_chat_message got a message_id that is no message of chat_id (deleted, or of another chat): pin only a message of that chat the bot got in an update or sent itself.
+
 ### `MessageToReactNotFound` { #MessageToReactNotFound }
 
 Error (tgforge.errors).
@@ -3346,6 +3766,34 @@ Hint: "Send when online" waits for one user, so it exists in private chats only:
 
 What to do: "Send when online" waits for one user, so it exists in private chats only: send to groups and channels immediately.
 
+### `MessagesCantBeExplicitlySentToSavedMessagesTopic` { #MessagesCantBeExplicitlySentToSavedMessagesTopic }
+
+Error (tgforge.errors).
+
+```python
+class MessagesCantBeExplicitlySentToSavedMessagesTopic(BadRequest)
+```
+
+`error_code` 400 with a description containing “messages can't be explicitly sent to a saved messages topic”: Telegram sends “Bad Request: messages can't be explicitly sent to a Saved Messages topic” (the error catalogue).
+
+Hint: tdlib was asked to send into a Saved Messages topic, which takes no message sent to it directly; the Bot API server never sends there, so a bot sees this only from a modified Bot API server; ask its operator.
+
+What to do: tdlib was asked to send into a Saved Messages topic, which takes no message sent to it directly; the Bot API server never sends there, so a bot sees this only from a modified Bot API server; ask its operator.
+
+### `MessagesCantBePinnedOnlyForSelfInChat` { #MessagesCantBePinnedOnlyForSelfInChat }
+
+Error (tgforge.errors).
+
+```python
+class MessagesCantBePinnedOnlyForSelfInChat(BadRequest)
+```
+
+`error_code` 400 with a description containing “messages can't be pinned only for self in the chat”: Telegram sends “Bad Request: messages can't be pinned only for self in the chat” (the error catalogue).
+
+Hint: tdlib was asked to pin a message for the bot alone, which only a private chat allows; pin_chat_message always pins for everyone, so a bot sees this only from a modified Bot API server; ask its operator.
+
+What to do: tdlib was asked to pin a message for the bot alone, which only a private chat allows; pin_chat_message always pins for everyone, so a bot sees this only from a modified Bot API server; ask its operator.
+
 ### `MethodForSupergroupsOnly` { #MethodForSupergroupsOnly }
 
 Error (tgforge.errors).
@@ -3388,6 +3836,20 @@ Hint: Telegram's servers refused the data center a file_id names for its file: p
 
 What to do: Telegram's servers refused the data center a file_id names for its file: pass the file_id exactly as received; if it was, upload the file again with InputFile.
 
+### `NameMustBeNonEmpty` { #NameMustBeNonEmpty }
+
+Error (tgforge.errors).
+
+```python
+class NameMustBeNonEmpty(BadRequest)
+```
+
+`error_code` 400 with a description containing “name must be non-empty”: Telegram sends “Bad Request: name must be non-empty” (the error catalogue).
+
+Hint: The topic name is empty, or only spaces once Telegram trims it: create_forum_topic and edit_general_forum_topic take 1-128 characters; edit_forum_topic keeps the current name when name is left out.
+
+What to do: The topic name is empty, or only spaces once Telegram trims it: create_forum_topic and edit_general_forum_topic take 1-128 characters; edit_forum_topic keeps the current name when name is left out.
+
 ### `NeedFullLocalOrGenerate` { #NeedFullLocalOrGenerate }
 
 Error (tgforge.errors).
@@ -3415,6 +3877,20 @@ class NewFilesCantBeUploadedUsingMethod(BadRequest)
 Hint: This method takes only files already on Telegram, not a new upload: pass the file_id of a file sent before (from the Message that carried it) instead of an InputFile.
 
 What to do: This method takes only files already on Telegram, not a new upload: pass the file_id of a file sent before (from the Message that carried it) instead of an InputFile.
+
+### `NewPermissionsMustBeNonEmpty` { #NewPermissionsMustBeNonEmpty }
+
+Error (tgforge.errors).
+
+```python
+class NewPermissionsMustBeNonEmpty(BadRequest)
+```
+
+`error_code` 400 with a description containing “new permissions must be non-empty”: Telegram sends “Bad Request: new permissions must be non-empty” (the error catalogue).
+
+Hint: tdlib got no permissions object for the chat; the Bot API server builds one from the permissions of set_chat_permissions, or fails first when it can't parse them, so a bot sees this only from a modified Bot API server; ask its operator.
+
+What to do: tdlib got no permissions object for the chat; the Bot API server builds one from the permissions of set_chat_permissions, or fails first when it can't parse them, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ### `NewProfilePhotoMustBeNonEmpty` { #NewProfilePhotoMustBeNonEmpty }
 
@@ -3864,6 +4340,20 @@ Hint: Only a tdlib file download or upload with a priority out of 1-32 gives thi
 
 What to do: Only a tdlib file download or upload with a priority out of 1-32 gives this; the Bot API server sets the priority itself (no method takes one), so a bot sees it only from a modified Bot API server; ask its operator.
 
+### `ProfileTabMustBeNonEmpty` { #ProfileTabMustBeNonEmpty }
+
+Error (tgforge.errors).
+
+```python
+class ProfileTabMustBeNonEmpty(BadRequest)
+```
+
+`error_code` 400 with a description containing “profile tab must be non-empty”: Telegram sends “Bad Request: profile tab must be non-empty” (the error catalogue).
+
+Hint: tdlib got no profile tab where it needs one; the Bot API's methods never set a chat's profile tabs: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+
+What to do: tdlib got no profile tab where it needs one; the Bot API's methods never set a chat's profile tabs: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+
 ### `QueryIsTooOld` { #QueryIsTooOld }
 
 Error (tgforge.errors).
@@ -4116,6 +4606,20 @@ Hint: The chat already holds as many scheduled messages as Telegram allows (SCHE
 
 What to do: The chat already holds as many scheduled messages as Telegram allows (SCHEDULE_TOO_MUCH): let some go out or delete them before scheduling more.
 
+### `ScheduledMessageCantBePinned` { #ScheduledMessageCantBePinned }
+
+Error (tgforge.errors).
+
+```python
+class ScheduledMessageCantBePinned(BadRequest)
+```
+
+`error_code` 400 with a description containing “scheduled message can't be pinned”: Telegram sends “Bad Request: scheduled message can't be pinned” (the error catalogue).
+
+Hint: tdlib got a scheduled message's id to pin; the Bot API server passes every message_id of pin_chat_message as a sent message's id, so a bot sees this only from a modified Bot API server; ask its operator.
+
+What to do: tdlib got a scheduled message's id to pin; the Bot API server passes every message_id of pin_chat_message as a sent message's id, so a bot sees this only from a modified Bot API server; ask its operator.
+
 ### `SendAsPeerInvalid` { #SendAsPeerInvalid }
 
 Error (tgforge.errors).
@@ -4200,6 +4704,20 @@ Hint: Retry later with a backoff; the request itself may be fine.
 
 What to do: Retry later with a backoff; the request itself may be fine.
 
+### `ServiceMessagesCantBePinned` { #ServiceMessagesCantBePinned }
+
+Error (tgforge.errors).
+
+```python
+class ServiceMessagesCantBePinned(BadRequest)
+```
+
+`error_code` 400 with a description containing “service messages can't be pinned”: Telegram sends “Bad Request: service messages can't be pinned” (the error catalogue).
+
+Hint: pin_chat_message got the message_id of a service message (a member joined, the title changed, a message was pinned, ...), which can't be pinned: pin an ordinary message of the chat.
+
+What to do: pin_chat_message got the message_id of a service message (a member joined, the title changed, a message was pinned, ...), which can't be pinned: pin an ordinary message of the chat.
+
 ### `SizeOfPhotoIsTooBig` { #SizeOfPhotoIsTooBig }
 
 Error (tgforge.errors).
@@ -4269,6 +4787,20 @@ class SuggestedPostsCanBeSentOnlyToChannelDirectMessages(BadRequest)
 Hint: suggested_post_parameters works only in the direct messages chat of a channel (Chat.is_direct_messages): leave it out when sending to any other chat.
 
 What to do: suggested_post_parameters works only in the direct messages chat of a channel (Chat.is_direct_messages): leave it out when sending to any other chat.
+
+### `SupergroupIsTooSmall` { #SupergroupIsTooSmall }
+
+Error (tgforge.errors).
+
+```python
+class SupergroupIsTooSmall(BadRequest)
+```
+
+`error_code` 400 with a description containing “the supergroup is too small”: Telegram sends “Bad Request: the supergroup is too small” (the error catalogue).
+
+Hint: tdlib refused a supergroup's hidden members or aggressive anti-spam checks, as it has fewer members than Telegram requires for them; the Bot API's methods never change those settings: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+
+What to do: tdlib refused a supergroup's hidden members or aggressive anti-spam checks, as it has fewer members than Telegram requires for them; the Bot API's methods never change those settings: seen from a bot, the Bot API server in use is a modified one; ask its operator.
 
 ### `SupergroupNotFound` { #SupergroupNotFound }
 
@@ -4368,6 +4900,20 @@ Hint: Nothing visible is left of the text once Telegram strips the whitespace an
 
 What to do: Nothing visible is left of the text once Telegram strips the whitespace and invisible characters around it: put at least one visible character into it, or leave the optional text out.
 
+### `TheChatIsNotAForum` { #TheChatIsNotAForum }
+
+Error (tgforge.errors).
+
+```python
+class TheChatIsNotAForum(BadRequest)
+```
+
+`error_code` 400 with a description containing “the chat is not a forum”: Telegram sends “Bad Request: the chat is not a forum” (the error catalogue).
+
+Hint: The forum topic method got a chat without topics: a supergroup with its topics off (Chat.is_forum not set; its administrators turn them on), or a private chat while the bot's topics are off (set_my_settings with has_topics_enabled=True turns them on).
+
+What to do: The forum topic method got a chat without topics: a supergroup with its topics off (Chat.is_forum not set; its administrators turn them on), or a private chat while the bot's topics are off (set_my_settings with has_topics_enabled=True turns them on).
+
 ### `ThereAreNoMessagesToForward` { #ThereAreNoMessagesToForward }
 
 Error (tgforge.errors).
@@ -4438,6 +4984,20 @@ Hint: Only tdlib's album covers of audio files (made from their title and perfor
 
 What to do: Only tdlib's album covers of audio files (made from their title and performer, for user accounts only) give this, and tdlib skips a cover it can't make, so the Bot API's methods never return it: seen from a bot, the Bot API server in use is a modified one; ask its operator.
 
+### `TitleMustBeNonEmpty` { #TitleMustBeNonEmpty }
+
+Error (tgforge.errors).
+
+```python
+class TitleMustBeNonEmpty(BadRequest)
+```
+
+`error_code` 400 with a description containing “title must be non-empty”: Telegram sends “Bad Request: title must be non-empty” (the error catalogue).
+
+Hint: set_chat_title got a title that is empty, or only spaces once Telegram trims it: pass 1-128 characters of visible text.
+
+What to do: set_chat_title got a title that is empty, or only spaces once Telegram trims it: pass 1-128 characters of visible text.
+
 ### `TitleOrPerformerMustBeNonEmpty` { #TitleOrPerformerMustBeNonEmpty }
 
 Error (tgforge.errors).
@@ -4451,6 +5011,20 @@ class TitleOrPerformerMustBeNonEmpty(BadRequest)
 Hint: Only tdlib's album covers of audio files give this, for an audio with neither a title nor a performer; tdlib makes them for user accounts only and then just shows no cover, so the Bot API's methods never return it: seen from a bot, the Bot API server in use is a modified one; ask its operator.
 
 What to do: Only tdlib's album covers of audio files give this, for an audio with neither a title nor a performer; tdlib makes them for user accounts only and then just shows no cover, so the Bot API's methods never return it: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+
+### `ToggleDialogPinFailed` { #ToggleDialogPinFailed }
+
+Error (tgforge.errors).
+
+```python
+class ToggleDialogPinFailed(BadRequest)
+```
+
+`error_code` 400 with a description containing “toggle dialog pin failed”: Telegram sends “Bad Request: toggle dialog pin failed” (the error catalogue).
+
+Hint: Pinning a chat in the chat list failed; that is a user account's action, which no Bot API method does: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+
+What to do: Pinning a chat in the chat list failed; that is a user account's action, which no Bot API method does: seen from a bot, the Bot API server in use is a modified one; ask its operator.
 
 ### `TooManyCountriesSpecified` { #TooManyCountriesSpecified }
 
@@ -4535,6 +5109,34 @@ class TopicHasNoDrafts(BadRequest)
 Hint: The topic the draft was meant for cannot hold drafts: if this comes from send_message_draft or send_rich_message_draft with message_thread_id, leave the draft out and send the final message directly.
 
 What to do: The topic the draft was meant for cannot hold drafts: if this comes from send_message_draft or send_rich_message_draft with message_thread_id, leave the draft out and send the final message directly.
+
+### `TopicNotFound` { #TopicNotFound }
+
+Error (tgforge.errors).
+
+```python
+class TopicNotFound(BadRequest)
+```
+
+`error_code` 400 with a description containing “topic not found”: Telegram sends “Bad Request: topic not found” (the error catalogue).
+
+Hint: direct_messages_topic_id names no topic of this channel's direct messages chat (gone, or of another chat): take it from Message.direct_messages_topic.topic_id of a message in that chat.
+
+What to do: direct_messages_topic_id names no topic of this channel's direct messages chat (gone, or of another chat): take it from Message.direct_messages_topic.topic_id of a message in that chat.
+
+### `TopicNotModified` { #TopicNotModified }
+
+Error (tgforge.errors).
+
+```python
+class TopicNotModified(BadRequest)
+```
+
+`error_code` 400 with a description containing “topic_not_modified”: Telegram sends “Bad Request: TOPIC_NOT_MODIFIED” (the error catalogue).
+
+Hint: The topic already is as the request asks (TOPIC_NOT_MODIFIED), as when edit_forum_topic gets the topic's current name and icon: skip a call that would change nothing, or ignore this error.
+
+What to do: The topic already is as the request asks (TOPIC_NOT_MODIFIED), as when edit_forum_topic gets the topic's current name and icon: skip a call that would change nothing, or ignore this error.
 
 ### `UnallowedMediaSpecified` { #UnallowedMediaSpecified }
 
@@ -5137,6 +5739,20 @@ class WidthOfPhotoIsTooBig(BadRequest)
 Hint: Telegram took the photo's width as out of range: downscale the image (the Bot API documents width + height at most 10000) or send it with send_document.
 
 What to do: Telegram took the photo's width as out of range: downscale the image (the Bot API documents width + height at most 10000) or send it with send_document.
+
+### `WrongDirectMessagesTopicIdentifierSpecified` { #WrongDirectMessagesTopicIdentifierSpecified }
+
+Error (tgforge.errors).
+
+```python
+class WrongDirectMessagesTopicIdentifierSpecified(BadRequest)
+```
+
+`error_code` 400 with a description containing “wrong direct messages topic identifier specified”: Telegram sends “Bad Request: wrong direct messages topic identifier specified” (the error catalogue).
+
+Hint: Telegram's servers refused direct_messages_topic_id (REPLY_TO_MONOFORUM_PEER_INVALID): it names no user of the channel's direct messages chat; pass the topic_id of a DirectMessagesTopic from a message of that chat.
+
+What to do: Telegram's servers refused direct_messages_topic_id (REPLY_TO_MONOFORUM_PEER_INVALID): it names no user of the channel's direct messages chat; pass the topic_id of a DirectMessagesTopic from a message of that chat.
 
 ### `WrongFileIdOrFileIsTemporarilyUnavailable` { #WrongFileIdOrFileIsTemporarilyUnavailable }
 

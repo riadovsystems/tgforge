@@ -546,6 +546,52 @@ HINT_BATCHES = {
         "WrongMessageIdentifier",
         "WrongScheduledMessageIdentifier",
     ],
+    "3b": [  # chats: chat settings, pins, forum topics and direct messages topics
+        "AggressiveAntiSpamChecksCanBeEnabledInSupergroups",
+        "AggressiveAntiSpamChecksCantBeEnabledInBroadcast",
+        "BasicGroupIsTooSmall",
+        "CantAccessTopic",
+        "CantChangeChannelChatPermissions",
+        "CantChangePrivateChatAvailableReactions",
+        "CantChangePrivateChatDescription",
+        "CantChangePrivateChatPermissions",
+        "CantChangePrivateChatTitle",
+        "CantUpdatePinnedMessage",
+        "ChannelDirectMessagesTopicMustBeSpecified",
+        "ChatCantHaveWelcomeMessages",
+        "ChatDescriptionIsNotModified",
+        "ChatDoesntHaveThreads",
+        "ChatDoesntHaveTopics",
+        "ChatIsNotAForum",
+        "ChatIsNotAdministeredChannelDirectMessagesChat",
+        "ChatIsNotSavedMessagesChat",
+        "ChatIsNotSupergroupForum",
+        "ChatNotModified",
+        "GroupMembersAreHiddenByDefaultInChannels",
+        "InvalidForumTopicIdentifierSpecified",
+        "InvalidIconColorSpecified",
+        "InvalidMessageThreadIdentifierSpecified",
+        "InvalidProfileTabSpecifiedForChat",
+        "InvalidResultReceived",
+        "InvalidTopicIdentifierSpecified",
+        "MessageAutoDeleteTimeInChatCantBeChanged",
+        "MessageCantBePinned",
+        "MessageToPinNotFound",
+        "MessagesCantBeExplicitlySentToSavedMessagesTopic",
+        "MessagesCantBePinnedOnlyForSelfInChat",
+        "NameMustBeNonEmpty",
+        "NewPermissionsMustBeNonEmpty",
+        "ProfileTabMustBeNonEmpty",
+        "ScheduledMessageCantBePinned",
+        "ServiceMessagesCantBePinned",
+        "SupergroupIsTooSmall",
+        "TheChatIsNotAForum",
+        "TitleMustBeNonEmpty",
+        "ToggleDialogPinFailed",
+        "TopicNotFound",
+        "TopicNotModified",
+        "WrongDirectMessagesTopicIdentifierSpecified",
+    ],
 }
 CATALOGUE_HINTS = {error.name: error for error in OVERRIDES.errors if error.entry}
 ENTRIES = {(entry.error_code, entry.pattern): entry for entry in CATALOGUE}
@@ -574,6 +620,7 @@ def test_every_catalogue_hint_is_in_a_batch() -> None:
     assert len(HINT_BATCHES["2b"]) == len(set(HINT_BATCHES["2b"])) == 41
     assert len(HINT_BATCHES["2c"]) == len(set(HINT_BATCHES["2c"])) == 43
     assert len(HINT_BATCHES["3a"]) == len(set(HINT_BATCHES["3a"])) == 53
+    assert len(HINT_BATCHES["3b"]) == len(set(HINT_BATCHES["3b"])) == 44
 
 
 @pytest.mark.parametrize(("batch", "name"), BATCH_ROWS, ids=[f"{batch}-{name}" for batch, name in BATCH_ROWS])
@@ -670,6 +717,23 @@ def test_the_member_list_limit_has_its_own_class() -> None:
     assert type(e.error_for(400, "Bad Request: sender_chat_id is empty")) is e.SenderChatIdIsEmpty
     assert type(e.error_for(400, "Bad Request: chat is not in the chat list")) is e.ChatIsNotInChatList
     assert type(e.error_for(400, "Bad Request: wrong message identifier specified")) is e.WrongMessageIdentifier
+
+
+def test_the_shorter_topic_and_chat_texts_keep_their_own_classes() -> None:
+    """The longer texts of batch 3b win over the shorter ones they contain; until batches 6, 9b and 10d hint them, the
+    sticker set, game and shipping option texts are taken by NameMustBeNonEmpty / TitleMustBeNonEmpty (DEC-185)."""
+    assert type(e.error_for(400, "Bad Request: the chat is not a forum")) is e.TheChatIsNotAForum
+    assert type(e.error_for(400, "Bad Request: chat is not a forum")) is e.ChatIsNotAForum
+    assert type(e.error_for(400, "Bad Request: scheduled message can't be pinned")) is e.ScheduledMessageCantBePinned
+    assert type(e.error_for(400, "Bad Request: message can't be pinned")) is e.MessageCantBePinned
+    assert type(e.error_for(400, "Bad Request: message to pin not found")) is e.MessageToPinNotFound
+    assert type(e.error_for(400, "Bad Request: message to unpin not found")) is e.MessageToUnpinNotFound
+    assert type(e.error_for(400, "Bad Request: CHAT_NOT_MODIFIED")) is e.ChatNotModified
+    assert type(e.error_for(400, "Bad Request: chat description is not modified")) is e.ChatDescriptionIsNotModified
+    assert type(e.error_for(400, "Bad Request: sticker set name must be non-empty")) is e.NameMustBeNonEmpty
+    assert type(e.error_for(400, "Bad Request: game short name must be non-empty")) is e.NameMustBeNonEmpty
+    assert type(e.error_for(400, "Bad Request: sticker set title must be non-empty")) is e.TitleMustBeNonEmpty
+    assert type(e.error_for(400, "Bad Request: shippingOption title must be non-empty")) is e.TitleMustBeNonEmpty
 
 
 def test_the_docs_table_shows_a_hint_as_written() -> None:

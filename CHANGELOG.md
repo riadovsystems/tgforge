@@ -6,6 +6,11 @@ update job; fixes, conveniences and deprecations by hand.
 
 ## Unreleased
 
+- 44 more named errors, each with a hint saying what to do: the errors of chat titles, descriptions and permissions,
+  of pinning messages, of forum topics and of the topics of channel direct messages chats, e.g.
+  `TitleMustBeNonEmpty`, `ChatNotModified`, `MessageToPinNotFound`, `ServiceMessagesCantBePinned`,
+  `TheChatIsNotAForum`, `TopicNotModified`, `InvalidIconColorSpecified`, `ChannelDirectMessagesTopicMustBeSpecified`;
+  each is a `BadRequest`.
 - 53 more named errors, each with a hint saying what to do: the errors of chat and user identifiers, of chats and
   users the bot can't reach (unknown, private, upgraded or deleted groups, deleted users), of chat members and of
   list limits and offsets, e.g. `ChatIdIsEmpty`, `CantAccessChat`, `ChatIsDeactivated`, `ChannelPrivate`,

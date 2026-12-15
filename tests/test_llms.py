@@ -229,7 +229,7 @@ def test_methods_by_their_docs_section(topics: list[llms.Topic], reference: str)
     assert by_name["answer_inline_query"].name == "reference-methods-inline-mode.md"
     assert by_name["send_invoice"].name == "reference-methods-payments.md"
     assert by_name["reply_to"].name == "reference-shortcuts.md"
-    assert by_name["ChatNotFound"].name == "reference-errors.md"
+    assert by_name["ChatNotFound"].name.startswith("reference-errors")  # its part moves as the classes grow
     assert by_name["html.bold"].name == "reference-conveniences.md"
     # The methods in spec order across their files, then the shortcuts in overrides.yaml order.
     names = reference_names(reference)

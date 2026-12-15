@@ -2326,6 +2326,277 @@ errors:
       The offset of a list was negative: get_user_profile_photos and get_user_profile_audios take an offset of 0 or
       more (the number of photos or audios to skip); tdlib's lists of members and stickers get theirs from the Bot API
       server itself.
+  # --- Catalogue entries (DEC-185), batch 3b: chats, chat settings and pins, forum and direct messages topics -------
+  - entry: "title must be non-empty"
+    error_code: 400
+    name: TitleMustBeNonEmpty
+    hint: >-
+      set_chat_title got a title that is empty, or only spaces once Telegram trims it: pass 1-128 characters of
+      visible text.
+  - entry: "can't change private chat title"
+    error_code: 400
+    name: CantChangePrivateChatTitle
+    hint: >-
+      set_chat_title got a private chat's chat_id: only a group, supergroup or channel has a title a bot can set; a
+      private chat shows the user's name.
+  - entry: "can't change private chat description"
+    error_code: 400
+    name: CantChangePrivateChatDescription
+    hint: >-
+      set_chat_description got a private chat's chat_id: it sets the description of a group, supergroup or channel
+      only; the bot's own description is set with set_my_description.
+  - entry: "chat description is not modified"
+    error_code: 400
+    name: ChatDescriptionIsNotModified
+    hint: >-
+      set_chat_description got the description the chat already has (CHAT_ABOUT_NOT_MODIFIED): skip a call that would
+      change nothing, or ignore this error.
+  - entry: "can't change private chat permissions"
+    error_code: 400
+    name: CantChangePrivateChatPermissions
+    hint: >-
+      set_chat_permissions got a private chat's chat_id: default member permissions exist in groups and supergroups
+      only, so leave private chats out.
+  - entry: "can't change channel chat permissions"
+    error_code: 400
+    name: CantChangeChannelChatPermissions
+    hint: >-
+      set_chat_permissions got a channel's chat_id: a channel has no default member permissions (only administrators
+      post there); call it for groups and supergroups only.
+  - entry: "new permissions must be non-empty"
+    error_code: 400
+    name: NewPermissionsMustBeNonEmpty
+    hint: >-
+      tdlib got no permissions object for the chat; the Bot API server builds one from the permissions of
+      set_chat_permissions, or fails first when it can't parse them, so a bot sees this only from a modified Bot API
+      server; ask its operator.
+  - entry: "chat_not_modified"
+    error_code: 400
+    name: ChatNotModified
+    hint: >-
+      The chat already has what the request sets (CHAT_NOT_MODIFIED), as when set_chat_permissions gets the
+      permissions the chat has: skip a call that would change nothing, or ignore this error.
+  - entry: "can't change private chat available reactions"
+    error_code: 400
+    name: CantChangePrivateChatAvailableReactions
+    hint: >-
+      tdlib was asked to change the reactions allowed in a private chat; no Bot API method sets a chat's available
+      reactions, so a bot sees this only from a modified Bot API server; ask its operator.
+  - entry: "message auto-delete time in the chat can't be changed"
+    error_code: 400
+    name: MessageAutoDeleteTimeInChatCantBeChanged
+    hint: >-
+      tdlib was asked to change the message auto-delete time of a chat where it can't be changed; no Bot API method
+      sets it (ChatFullInfo.message_auto_delete_time only shows it), so a bot sees this only from a modified Bot API
+      server; ask its operator.
+  - entry: "aggressive anti-spam checks can be enabled in supergroups only"
+    error_code: 400
+    name: AggressiveAntiSpamChecksCanBeEnabledInSupergroups
+    hint: >-
+      tdlib was asked to turn on aggressive anti-spam checks outside a supergroup; no Bot API method turns them on,
+      so a bot sees this only from a modified Bot API server; ask its operator.
+  - entry: "aggressive anti-spam checks can't be enabled in broadcast supergroups"
+    error_code: 400
+    name: AggressiveAntiSpamChecksCantBeEnabledInBroadcast
+    hint: >-
+      tdlib was asked to turn on aggressive anti-spam checks in a channel, which can't have them; no Bot API method
+      turns them on, so a bot sees this only from a modified Bot API server; ask its operator.
+  - entry: "group members are hidden by default in channels"
+    error_code: 400
+    name: GroupMembersAreHiddenByDefaultInChannels
+    hint: >-
+      tdlib was asked to hide the member list of a channel, whose subscribers are hidden anyway; no Bot API method
+      hides members, so a bot sees this only from a modified Bot API server; ask its operator.
+  - entry: "the basic group is too small"
+    error_code: 400
+    name: BasicGroupIsTooSmall
+    hint: >-
+      tdlib refused to hide the members of a basic group or turn on its aggressive anti-spam checks, as the group is
+      too small for it; no Bot API method changes those settings, so a bot sees this only from a modified Bot API
+      server; ask its operator.
+  - entry: "the supergroup is too small"
+    error_code: 400
+    name: SupergroupIsTooSmall
+    hint: >-
+      tdlib refused a supergroup's hidden members or aggressive anti-spam checks, as it has fewer members than
+      Telegram requires for them; the Bot API's methods never change those settings: seen from a bot, the Bot API
+      server in use is a modified one; ask its operator.
+  - entry: "chat can't have welcome messages"
+    error_code: 400
+    name: ChatCantHaveWelcomeMessages
+    hint: >-
+      tdlib refused welcome messages for a chat that can't have them; no Bot API method manages a chat's welcome
+      messages (promote_chat_member's can_send_welcome_messages only grants the right), so a bot sees this only from
+      a modified Bot API server; ask its operator.
+  - entry: "invalid profile tab specified for the chat"
+    error_code: 400
+    name: InvalidProfileTabSpecifiedForChat
+    hint: >-
+      tdlib got a profile tab this chat can't show; no Bot API method chooses the tabs of a chat's profile, so a bot
+      sees this only from a modified Bot API server; ask its operator.
+  - entry: "profile tab must be non-empty"
+    error_code: 400
+    name: ProfileTabMustBeNonEmpty
+    hint: >-
+      tdlib got no profile tab where it needs one; the Bot API's methods never set a chat's profile tabs: seen from a
+      bot, the Bot API server in use is a modified one; ask its operator.
+  - entry: "message to pin not found"
+    error_code: 400
+    name: MessageToPinNotFound
+    hint: >-
+      pin_chat_message got a message_id that is no message of chat_id (deleted, or of another chat): pin only a
+      message of that chat the bot got in an update or sent itself.
+  - entry: "service messages can't be pinned"
+    error_code: 400
+    name: ServiceMessagesCantBePinned
+    hint: >-
+      pin_chat_message got the message_id of a service message (a member joined, the title changed, a message was
+      pinned, ...), which can't be pinned: pin an ordinary message of the chat.
+  - entry: "scheduled message can't be pinned"
+    error_code: 400
+    name: ScheduledMessageCantBePinned
+    hint: >-
+      tdlib got a scheduled message's id to pin; the Bot API server passes every message_id of pin_chat_message as a
+      sent message's id, so a bot sees this only from a modified Bot API server; ask its operator.
+  - entry: "message can't be pinned"
+    error_code: 400
+    name: MessageCantBePinned
+    hint: >-
+      tdlib can't pin a message that is not yet on Telegram's servers (unsent or local); pin_chat_message finds the
+      sent message first, so a bot sees this only from a modified Bot API server; ask its operator.
+  - entry: "messages can't be pinned only for self in the chat"
+    error_code: 400
+    name: MessagesCantBePinnedOnlyForSelfInChat
+    hint: >-
+      tdlib was asked to pin a message for the bot alone, which only a private chat allows; pin_chat_message always
+      pins for everyone, so a bot sees this only from a modified Bot API server; ask its operator.
+  - entry: "can't update pinned message"
+    error_code: 400
+    name: CantUpdatePinnedMessage
+    hint: >-
+      tdlib could not reach chat_id when pinning or unpinning the message (the bot was removed, or the chat became
+      inaccessible meanwhile): check that the bot is still in the chat, then retry.
+  - entry: "toggle dialog pin failed"
+    error_code: 400
+    name: ToggleDialogPinFailed
+    hint: >-
+      Pinning a chat in the chat list failed; that is a user account's action, which no Bot API method does: seen from
+      a bot, the Bot API server in use is a modified one; ask its operator.
+  - entry: "the chat is not a forum"
+    error_code: 400
+    name: TheChatIsNotAForum
+    hint: >-
+      The forum topic method got a chat without topics: a supergroup with its topics off (Chat.is_forum not set; its
+      administrators turn them on), or a private chat while the bot's topics are off (set_my_settings with
+      has_topics_enabled=True turns them on).
+  - entry: "the chat is not a supergroup forum"
+    error_code: 400
+    name: ChatIsNotSupergroupForum
+    hint: >-
+      chat_id of the forum topic method is not a forum supergroup (it is a basic group, a channel, or a private chat
+      where this method does not apply): pass the chat_id of a supergroup with Chat.is_forum set.
+  - entry: "chat is not a forum"
+    error_code: 400
+    name: ChatIsNotAForum
+    hint: >-
+      message_thread_id was given for a chat without forum topics (a supergroup with Chat.is_forum not set, or a
+      private chat while the bot's topics are off): leave it out for such a chat.
+  - entry: "chat doesn't have topics"
+    error_code: 400
+    name: ChatDoesntHaveTopics
+    hint: >-
+      The request named a topic (message_thread_id) in a chat that has none: pass it only for a forum supergroup or a
+      private chat with the bot's topics on, and leave it out for any other chat.
+  - entry: "chat doesn't have threads"
+    error_code: 400
+    name: ChatDoesntHaveThreads
+    hint: >-
+      message_thread_id was given for a chat that has no message threads (a basic group, a channel, or a private chat
+      without topics): send without it there.
+  - entry: "invalid message thread identifier specified"
+    error_code: 400
+    name: InvalidMessageThreadIdentifierSpecified
+    hint: >-
+      message_thread_id is not a valid thread id for this chat: take it from the message_thread_id of a message of the
+      thread in an update, or leave it out.
+  - entry: "invalid topic identifier specified"
+    error_code: 400
+    name: InvalidTopicIdentifierSpecified
+    hint: >-
+      message_thread_id is not a valid forum topic id of this chat: take it from Message.message_thread_id of a topic
+      message, or from the ForumTopic that create_forum_topic returned.
+  - entry: "invalid forum topic identifier specified"
+    error_code: 400
+    name: InvalidForumTopicIdentifierSpecified
+    hint: >-
+      tdlib got a forum topic id that is no valid one: pass message_thread_id exactly as ForumTopic.message_thread_id
+      or a topic message gave it, never one made by hand.
+  - entry: "can't access the topic"
+    error_code: 400
+    name: CantAccessTopic
+    hint: >-
+      tdlib could not reach the topic the request names, as it can't access the chat it belongs to: check that the bot
+      is still in the chat and that the topic's id came from an update of that chat.
+  - entry: "invalid icon color specified"
+    error_code: 400
+    name: InvalidIconColorSpecified
+    hint: >-
+      create_forum_topic got an icon_color Telegram does not offer: pass one of 7322096 (0x6FB9F0), 16766590
+      (0xFFD67E), 13338331 (0xCB86DB), 9367192 (0x8EEE98), 16749490 (0xFF93B2) or 16478047 (0xFB6F5F), or leave it out.
+  - entry: "name must be non-empty"
+    error_code: 400
+    name: NameMustBeNonEmpty
+    hint: >-
+      The topic name is empty, or only spaces once Telegram trims it: create_forum_topic and edit_general_forum_topic
+      take 1-128 characters; edit_forum_topic keeps the current name when name is left out.
+  - entry: "invalid result received"
+    error_code: 400
+    name: InvalidResultReceived
+    hint: >-
+      tdlib could not find the new topic in Telegram's answer to create_forum_topic, yet the topic may exist: before
+      creating it again, check for its forum_topic_created service message, so as not to make it twice.
+  - entry: "topic_not_modified"
+    error_code: 400
+    name: TopicNotModified
+    hint: >-
+      The topic already is as the request asks (TOPIC_NOT_MODIFIED), as when edit_forum_topic gets the topic's
+      current name and icon: skip a call that would change nothing, or ignore this error.
+  - entry: "channel direct messages topic must be specified"
+    error_code: 400
+    name: ChannelDirectMessagesTopicMustBeSpecified
+    hint: >-
+      A message to a channel's direct messages chat needs direct_messages_topic_id, the topic (user) it goes to: take
+      it from Message.direct_messages_topic.topic_id of that user's message.
+  - entry: "chat is not an administered channel direct messages chat"
+    error_code: 400
+    name: ChatIsNotAdministeredChannelDirectMessagesChat
+    hint: >-
+      direct_messages_topic_id was given for a channel's direct messages chat the bot does not manage: only an
+      administrator of the parent channel sends to its topics; make the bot one, or send without the topic.
+  - entry: "topic not found"
+    error_code: 400
+    name: TopicNotFound
+    hint: >-
+      direct_messages_topic_id names no topic of this channel's direct messages chat (gone, or of another chat): take
+      it from Message.direct_messages_topic.topic_id of a message in that chat.
+  - entry: "wrong direct messages topic identifier specified"
+    error_code: 400
+    name: WrongDirectMessagesTopicIdentifierSpecified
+    hint: >-
+      Telegram's servers refused direct_messages_topic_id (REPLY_TO_MONOFORUM_PEER_INVALID): it names no user of the
+      channel's direct messages chat; pass the topic_id of a DirectMessagesTopic from a message of that chat.
+  - entry: "chat is not the saved messages chat"
+    error_code: 400
+    name: ChatIsNotSavedMessagesChat
+    hint: >-
+      tdlib got a Saved Messages topic for another chat; bots have no Saved Messages and the Bot API server never
+      passes such a topic, so a bot sees this only from a modified Bot API server; ask its operator.
+  - entry: "messages can't be explicitly sent to a saved messages topic"
+    error_code: 400
+    name: MessagesCantBeExplicitlySentToSavedMessagesTopic
+    hint: >-
+      tdlib was asked to send into a Saved Messages topic, which takes no message sent to it directly; the Bot API
+      server never sends there, so a bot sees this only from a modified Bot API server; ask its operator.
   # --- 409 Conflict ----------------------------------------------------------------------------------------------
   - name: TerminatedByOtherGetUpdates
     error_code: 409

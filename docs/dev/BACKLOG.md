@@ -1706,10 +1706,18 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     (`ParameterLimitMustBeNonNegative` takes its text from `LimitMustBeNonNegative`); none nested. `WrongMessageIdentifier` takes the unhinted "wrong
     message identifier specified" (area "business, gifts and stories") until batch 8 hints it. The 107 left: 3b (44),
     3c (40), 3d (23) below.
-  - [ ] Error hints, batch 3b — chats: chat settings (title, description, photo, permissions, slow mode, profile tabs,
+  - [x] Error hints, batch 3b — chats: chat settings (title, description, photo, permissions, slow mode, profile tabs,
     welcome messages, hidden members, aggressive anti-spam, auto-delete time) and pins, and the forum topics (area
     `forum topics`, 19 left, the topic errors the pilot matches by text today among them; batch 4 merged here,
-    DEC-157), as batch 1a. Verified the same way.
+    DEC-157), as batch 1a. Verified the same way. Done: 44 hints, 25 of area "chats and members" (chat title,
+    description and permissions, `CHAT_NOT_MODIFIED`, the settings no Bot API method changes: available reactions,
+    auto-delete time, hidden members, aggressive anti-spam, welcome messages, profile tabs; pins) and the 19 of area
+    "forum topics", which is done (forum topics, message threads, the topics of channel direct messages chats, Saved
+    Messages topics); none nested. No photo or slow mode entry was pending. `NameMustBeNonEmpty` (topic names) takes
+    the unhinted "sticker set name …" (batch 6) and "game short name must be non-empty" (batch 9b),
+    `TitleMustBeNonEmpty` (chat titles) the unhinted "sticker set title …" (batch 6) and "shippingOption title must be
+    non-empty" (batch 10d), so those batches must land before the next release (DEC-185). The 63 left of area "chats
+    and members": 3c (40), 3d (23) below.
   - [ ] Error hints, batch 3c — members: rights, promotions, administrators, owners, custom titles and tags, chats as
     members; and the rest of area "chats and members": what a chat type can't take (polls, checklists, chat actions,
     self-destructing messages), chat history deletion, local messages (tdlib only), `CHAT_FORWARDS_RESTRICTED`,
@@ -1724,6 +1732,10 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `except TitleMustBeEncodedInUtf8` (DEC-185).
   - [ ] Error hints, batch 6 — stickers (41; 6a and 6b merged, DEC-157): sticker sets (create, add, delete, reorder,
     set thumbnails and titles), sticker files and formats, emoji and custom emoji, as batch 1a. Verified the same way.
+    It hints "sticker set name must be non-empty" and "sticker set title must be non-empty", and must land before the
+    next release: until then the unreleased `NameMustBeNonEmpty` and `TitleMustBeNonEmpty` (batch 3b) take those
+    texts, and a class of their own after a release would narrow `except NameMustBeNonEmpty` / `except
+    TitleMustBeNonEmpty` (DEC-185).
   - [ ] Error hints, batch 7a — inline mode and prepared messages (area `inline, callbacks and web apps`, 69 in all),
     as batch 1a. Verified the same way.
   - [ ] Error hints, batch 7b — callback queries, reply and inline keyboards and their buttons, web apps, as batch
@@ -1735,7 +1747,9 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
   - [ ] Error hints, batch 9a — the rest (area `bot settings, webhooks and misc`, 68 in all): bot settings, commands,
     menu button, webhooks, `getUpdates`, as batch 1a. Verified the same way.
   - [ ] Error hints, batch 9b — the rest: games, passport, managed bots, rich web page blocks, raw MTProto codes and
-    texts not covered above, as batch 1a. Verified the same way.
+    texts not covered above, as batch 1a. Verified the same way. It hints "game short name must be non-empty", and
+    must land before the next release: until then the unreleased `NameMustBeNonEmpty` (batch 3b) takes that text, and
+    a class of its own after a release would narrow `except NameMustBeNonEmpty` (DEC-185).
   - [ ] Error hints, batch 10a — request parsing of Client.cpp (area `request parsing`, 246 in all, about 49 a batch,
     DEC-157): the "Can't parse … JSON object" / "Failed to parse …" texts (a JSON object or array of a parameter that
     is not valid), as batch 1a. Verified the same way.
@@ -1746,7 +1760,9 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     an Object"), as batch 1a. Verified the same way.
   - [ ] Error hints, batch 10d — request parsing of Client.cpp: missing, empty and invalid values ("… is empty", "… is
     not specified", "… must be non-empty", "invalid … specified", "unsupported …"), as batch 1a. Verified the same
-    way.
+    way. It hints "shippingOption title must be non-empty", and must land before the next release: until then the
+    unreleased `TitleMustBeNonEmpty` (batch 3b) takes that text, and a class of its own after a release would narrow
+    `except TitleMustBeNonEmpty` (DEC-185).
   - [ ] Error hints, batch 10e — request parsing of Client.cpp: the rest (files that must be uploaded as `InputFile`,
     encodings, field combinations, limits), as batch 1a. Verified the same way.
   - [ ] Error catalogue complete (tgforge): the generator fails when any catalogue entry lacks a hint, naming each
