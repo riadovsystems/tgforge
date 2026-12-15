@@ -1714,6 +1714,291 @@ errors:
       tdlib got a previous profile photo as a chat's new photo and could not use that photo's file; set_chat_photo
       sends only a new upload, so the Bot API's methods never cause it: seen from a bot, the Bot API server in use is a
       modified one; ask its operator.
+  # --- Catalogue entries (DEC-185), batch 2c: media and files, albums, paid media, thumbnails, locations, venues ----
+  - entry: "too many messages to send as an album"
+    error_code: 400
+    name: TooManyMessagesToSendAsAlbum
+    hint: >-
+      send_media_group got more than 10 items: an album holds 2-10 of them, so send the rest with another call.
+  - entry: "can't be mixed with other media types"
+    error_code: 400
+    name: CantBeMixedWithOtherMediaTypes
+    hint: >-
+      The album of send_media_group mixes audio files or documents (the first word says which) with another kind:
+      group audio files only with audio files, documents only with documents, and photos, live photos and videos
+      together; send the rest as another album or message.
+  - entry: "parameter show_caption_above_media must be the same for all messages"
+    error_code: 400
+    name: ParameterShowCaptionAboveMediaMustBeSameForAll
+    hint: >-
+      The items of the send_media_group album disagree on show_caption_above_media: give every InputMedia item of
+      the album the same value, or leave it out of all of them.
+  - entry: "can't use the media of the specified type in the album"
+    error_code: 400
+    name: CantUseMediaOfSpecifiedTypeInAlbum
+    hint: >-
+      Telegram's servers refused one of the media as an item of an album: group photos, live photos and videos
+      together, audio files only with audio files and documents only with documents, and send a file Telegram will
+      not group as a message of its own.
+  - entry: "message media can't be edited"
+    error_code: 400
+    name: MessageMediaCantBeEdited
+    hint: >-
+      edit_message_media can't replace this message's media: it works on a message the bot may edit (one it sent, or
+      a channel post with the can_edit_messages right; not a forwarded one) that holds an animation, audio, document,
+      photo, live photo or video, or a text or rich message; not on a sticker, voice, video note, location, poll or
+      the like.
+  - entry: "message content type can't be used in an album"
+    error_code: 400
+    name: MessageContentTypeCantBeUsedInAlbum
+    hint: >-
+      edit_message_media would turn an item of an album into an animation, which albums can't hold: give the item a
+      photo, live photo or video, an audio in an audio album, or a document in a document album.
+  - entry: "can't change media type in the album"
+    error_code: 400
+    name: CantChangeMediaTypeInAlbum
+    hint: >-
+      edit_message_media would change an item of an album from or to an audio or a document: an item of an audio
+      album can become only another audio, one of a document album only another document, and a photo, live photo or
+      video only one of those three.
+  - entry: "can't enable self-destruction for media"
+    error_code: 400
+    name: CantEnableSelfDestructionForMedia
+    hint: >-
+      tdlib got media marked to self-destruct where it does not take that (the new media of an edit); the Bot API
+      server never marks media so, so a bot sees this only from a modified Bot API server; ask its operator.
+  - entry: "can't replace video start timestamp"
+    error_code: 400
+    name: CantReplaceVideoStartTimestamp
+    hint: >-
+      tdlib got a copied message with a new video start timestamp as an album item or as the new media of an edit;
+      the Bot API server sends the video_start_timestamp of copy_message and forward_message only with a single
+      message, so a bot sees this only from a modified Bot API server; ask its operator.
+  - entry: "extended media can't be added to the invoice"
+    error_code: 400
+    name: ExtendedMediaCantBeAddedToInvoice
+    hint: >-
+      tdlib got paid media for an invoice that belongs to no chat (one of create_invoice_link); the Bot API server
+      never adds paid media to an invoice, so a bot sees this only from a modified Bot API server; ask its operator.
+      To sell media, use send_paid_media.
+  - entry: "paid media type must be non-empty"
+    error_code: 400
+    name: PaidMediaTypeMustBeNonEmpty
+    hint: >-
+      tdlib got a paid media item without its kind; the Bot API server always sets it from the type of the
+      InputPaidMediaPhoto, InputPaidMediaLivePhoto or InputPaidMediaVideo item, so a bot sees this only from a
+      modified Bot API server; ask its operator.
+  - entry: "extended_media_invalid"
+    error_code: 400
+    name: ExtendedMediaInvalid
+    hint: >-
+      Telegram's servers refused a paid media item as unusable: give send_paid_media only InputPaidMediaPhoto,
+      InputPaidMediaLivePhoto and InputPaidMediaVideo items whose media is a photo or a video of that kind.
+  - entry: "inputthumbnail not specified"
+    error_code: 400
+    name: InputThumbnailNotSpecified
+    hint: >-
+      tdlib got a thumbnail with no file in it; the Bot API server passes a thumbnail only when one was uploaded, and
+      tdlib drops a thumbnail it can't use rather than failing, so a bot sees this only from a modified Bot API
+      server; ask its operator.
+  - entry: "inputfileid is not supported for thumbnails"
+    error_code: 400
+    name: InputFileIdIsNotSupportedForThumbnails
+    hint: >-
+      tdlib got a thumbnail given by its local file id, which the Bot API server never sends (it passes a thumbnail
+      only as a new upload), and tdlib drops such a thumbnail rather than failing: seen from a bot, the Bot API server
+      in use is a modified one; ask its operator.
+  - entry: "inputfileremote is not supported for thumbnails"
+    error_code: 400
+    name: InputFileRemoteIsNotSupportedForThumbnails
+    hint: >-
+      tdlib got a thumbnail given as a file_id or URL; the Bot API server ignores a thumbnail that is not a new upload
+      (pass thumbnail=InputFile(...)), and tdlib drops such a thumbnail rather than failing, so a bot sees this only
+      from a modified Bot API server; ask its operator.
+  - entry: "failed to upload thumbnail without local location"
+    error_code: 400
+    name: FailedToUploadThumbnailWithoutLocalLocation
+    hint: >-
+      tdlib had to upload a thumbnail it holds only on Telegram's servers, not as a file of its own, which it can't
+      do: send the media again with its thumbnail as a new upload (thumbnail=InputFile(...)), or without one.
+  - entry: "title must be encoded in utf-8"
+    error_code: 400
+    name: TitleMustBeEncodedInUtf8
+    hint: >-
+      Only tdlib's album covers of audio files (made from their title and performer, for user accounts only) give
+      this, and tdlib skips a cover it can't make, so the Bot API's methods never return it: seen from a bot, the Bot
+      API server in use is a modified one; ask its operator.
+  - entry: "performer must be encoded in utf-8"
+    error_code: 400
+    name: PerformerMustBeEncodedInUtf8
+    hint: >-
+      Only tdlib's album covers of audio files give this, when an audio's performer is not valid UTF-8; tdlib makes
+      them for user accounts only and skips one it can't make, so the Bot API's methods never return it: seen from a
+      bot, the Bot API server in use is a modified one; ask its operator.
+  - entry: "title or performer must be non-empty"
+    error_code: 400
+    name: TitleOrPerformerMustBeNonEmpty
+    hint: >-
+      Only tdlib's album covers of audio files give this, for an audio with neither a title nor a performer; tdlib
+      makes them for user accounts only and then just shows no cover, so the Bot API's methods never return it: seen
+      from a bot, the Bot API server in use is a modified one; ask its operator.
+  - entry: "invalid location specified"
+    error_code: 400
+    name: InvalidLocationSpecified
+    hint: >-
+      The location's latitude or longitude is out of range: give latitude within -90..90 and longitude within
+      -180..180 (in send_location, InputLocationMessageContent, InputMediaLocation, or the location of an
+      InputRichBlockMap).
+  - entry: "invalid live location specified"
+    error_code: 400
+    name: InvalidLiveLocationSpecified
+    hint: >-
+      The live location's latitude or longitude is out of range: give latitude within -90..90 and longitude within
+      -180..180 (in send_location or InputLocationMessageContent with a live_period).
+  - entry: "live location must be non-empty"
+    error_code: 400
+    name: LiveLocationMustBeNonEmpty
+    hint: >-
+      tdlib got a live location with no point in it; the Bot API server always builds one from latitude and
+      longitude, so a bot sees this only from a modified Bot API server; ask its operator.
+  - entry: "wrong live location period specified"
+    error_code: 400
+    name: WrongLiveLocationPeriodSpecified
+    hint: >-
+      A live location's live_period must be 60-86400 seconds, or 0x7FFFFFFF (2147483647) for one that can be edited
+      indefinitely: fix the live_period of send_location or InputLocationMessageContent, or leave it out for a plain
+      location.
+  - entry: "wrong live location heading specified"
+    error_code: 400
+    name: WrongLiveLocationHeadingSpecified
+    hint: >-
+      A live location's heading must be 1-360 degrees: fix the heading of send_location or
+      InputLocationMessageContent, or leave it out when there is no direction.
+  - entry: "wrong live location proximity alert radius specified"
+    error_code: 400
+    name: WrongLiveLocationProximityAlertRadiusSpecified
+    hint: >-
+      tdlib refused the proximity_alert_radius of a live location: give 1-100000 meters, the range the Bot API
+      documents, in send_location or InputLocationMessageContent, or leave it out for no proximity alerts.
+  - entry: "there is no live location in the message to edit"
+    error_code: 400
+    name: ThereIsNoLiveLocationInMessageToEdit
+    hint: >-
+      edit_message_live_location and stop_message_live_location work only on a live location (one sent with a
+      live_period), and this message is not one: check chat_id and message_id.
+  - entry: "can't edit live location in scheduled message"
+    error_code: 400
+    name: CantEditLiveLocationInScheduledMessage
+    hint: >-
+      Only a scheduled live location message gives this, and bots can't schedule messages, so the Bot API's methods
+      never cause it: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+  - entry: "venue must be non-empty"
+    error_code: 400
+    name: VenueMustBeNonEmpty
+    hint: >-
+      tdlib got a venue with no data at all; the Bot API server always builds one from the latitude, longitude, title
+      and address given, so a bot sees this only from a modified Bot API server; ask its operator.
+  - entry: "wrong venue location specified"
+    error_code: 400
+    name: WrongVenueLocationSpecified
+    hint: >-
+      The venue's latitude or longitude is out of range: give latitude within -90..90 and longitude within -180..180
+      (in send_venue, InputVenueMessageContent or InputMediaVenue).
+  - entry: "venue title must be encoded in utf-8"
+    error_code: 400
+    name: VenueTitleMustBeEncodedInUtf8
+    hint: >-
+      tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram
+      saw invalid UTF-8 in the title of a venue: the request was changed after tgforge encoded it, by a proxy or a
+      modified Bot API server in between.
+  - entry: "venue address must be encoded in utf-8"
+    error_code: 400
+    name: VenueAddressMustBeEncodedInUtf8
+    hint: >-
+      tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram
+      saw invalid UTF-8 in the address of a venue: the request was changed after tgforge encoded it, by a proxy or a
+      modified Bot API server in between.
+  - entry: "venue identifier must be encoded in utf-8"
+    error_code: 400
+    name: VenueIdentifierMustBeEncodedInUtf8
+    hint: >-
+      tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram
+      saw invalid UTF-8 in the foursquare_id or google_place_id of a venue: the request was changed after tgforge
+      encoded it, by a proxy or a modified Bot API server in between.
+  - entry: "venue type must be encoded in utf-8"
+    error_code: 400
+    name: VenueTypeMustBeEncodedInUtf8
+    hint: >-
+      tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram
+      saw invalid UTF-8 in the foursquare_type or google_place_type of a venue: the request was changed after tgforge
+      encoded it, by a proxy or a modified Bot API server in between.
+  - entry: "venue provider must be encoded in utf-8"
+    error_code: 400
+    name: VenueProviderMustBeEncodedInUtf8
+    hint: >-
+      The Bot API server sets a venue's provider itself ("foursquare" or "gplaces", from the fields given), so
+      invalid UTF-8 in it comes only from a modified Bot API server; ask its operator.
+  - entry: "contact must be non-empty"
+    error_code: 400
+    name: ContactMustBeNonEmpty
+    hint: >-
+      tdlib got a contact with no data at all; the Bot API server always builds one from the phone_number and
+      first_name given, so a bot sees this only from a modified Bot API server; ask its operator.
+  - entry: "phone number must be encoded in utf-8"
+    error_code: 400
+    name: PhoneNumberMustBeEncodedInUtf8
+    hint: >-
+      tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram
+      saw invalid UTF-8 in the phone_number of a contact: the request was changed after tgforge encoded it, by a proxy
+      or a modified Bot API server in between.
+  - entry: "first name must be encoded in utf-8"
+    error_code: 400
+    name: FirstNameMustBeEncodedInUtf8
+    hint: >-
+      tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram
+      saw invalid UTF-8 in the first_name of a contact: the request was changed after tgforge encoded it, by a proxy
+      or a modified Bot API server in between.
+  - entry: "last name must be encoded in utf-8"
+    error_code: 400
+    name: LastNameMustBeEncodedInUtf8
+    hint: >-
+      tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram
+      saw invalid UTF-8 in the last_name of a contact: the request was changed after tgforge encoded it, by a proxy
+      or a modified Bot API server in between.
+  - entry: "vcard must be encoded in utf-8"
+    error_code: 400
+    name: VCardMustBeEncodedInUtf8
+    hint: >-
+      tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram
+      saw invalid UTF-8 in the vcard of a contact: the request was changed after tgforge encoded it, by a proxy or a
+      modified Bot API server in between.
+  - entry: "dice emoji must be encoded in utf-8"
+    error_code: 400
+    name: DiceEmojiMustBeEncodedInUtf8
+    hint: >-
+      tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram
+      saw invalid UTF-8 in the emoji of send_dice: the request was changed after tgforge encoded it, by a proxy or a
+      modified Bot API server in between.
+  - entry: "invalid poll media content specified"
+    error_code: 400
+    name: InvalidPollMediaContentSpecified
+    hint: >-
+      tdlib got media of a kind a poll can't carry as the media or explanation_media of send_poll; the Bot API server
+      rejects such types itself ("Failed to parse InputPollMedia: …"), so a bot sees this only from a modified Bot API
+      server; ask its operator.
+  - entry: "invalid poll option media content specified"
+    error_code: 400
+    name: InvalidPollOptionMediaContentSpecified
+    hint: >-
+      tdlib got media of a kind a poll option can't carry as the media of an InputPollOption; the Bot API server
+      rejects such types itself ("Failed to parse poll option media: …"), so a bot sees this only from a modified Bot
+      API server; ask its operator.
+  - entry: "poll option link must be non-empty"
+    error_code: 400
+    name: PollOptionLinkMustBeNonEmpty
+    hint: >-
+      The InputMediaLink of a poll option has an empty url: give it the HTTP URL to show, or leave the option's media
+      out.
   # --- 409 Conflict ----------------------------------------------------------------------------------------------
   - name: TerminatedByOtherGetUpdates
     error_code: 409

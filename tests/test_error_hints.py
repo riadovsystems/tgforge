@@ -446,6 +446,51 @@ HINT_BATCHES = {
         "WrongRemoteFileIdentifierSpecifiedCantUnserializeIt",
         "WrongRemoteFileIdentifierSpecifiedCantUnserializeItWrong",
     ],
+    "2c": [  # media and files: albums, paid media, thumbnails, audio covers, locations, venues, contacts, dice, polls
+        "CantBeMixedWithOtherMediaTypes",
+        "CantChangeMediaTypeInAlbum",
+        "CantEditLiveLocationInScheduledMessage",
+        "CantEnableSelfDestructionForMedia",
+        "CantReplaceVideoStartTimestamp",
+        "CantUseMediaOfSpecifiedTypeInAlbum",
+        "ContactMustBeNonEmpty",
+        "DiceEmojiMustBeEncodedInUtf8",
+        "ExtendedMediaCantBeAddedToInvoice",
+        "ExtendedMediaInvalid",
+        "FailedToUploadThumbnailWithoutLocalLocation",
+        "FirstNameMustBeEncodedInUtf8",
+        "InputFileIdIsNotSupportedForThumbnails",
+        "InputFileRemoteIsNotSupportedForThumbnails",
+        "InputThumbnailNotSpecified",
+        "InvalidLiveLocationSpecified",
+        "InvalidLocationSpecified",
+        "InvalidPollMediaContentSpecified",
+        "InvalidPollOptionMediaContentSpecified",
+        "LastNameMustBeEncodedInUtf8",
+        "LiveLocationMustBeNonEmpty",
+        "MessageContentTypeCantBeUsedInAlbum",
+        "MessageMediaCantBeEdited",
+        "PaidMediaTypeMustBeNonEmpty",
+        "ParameterShowCaptionAboveMediaMustBeSameForAll",
+        "PerformerMustBeEncodedInUtf8",
+        "PhoneNumberMustBeEncodedInUtf8",
+        "PollOptionLinkMustBeNonEmpty",
+        "ThereIsNoLiveLocationInMessageToEdit",
+        "TitleMustBeEncodedInUtf8",
+        "TitleOrPerformerMustBeNonEmpty",
+        "TooManyMessagesToSendAsAlbum",
+        "VCardMustBeEncodedInUtf8",
+        "VenueAddressMustBeEncodedInUtf8",
+        "VenueIdentifierMustBeEncodedInUtf8",
+        "VenueMustBeNonEmpty",
+        "VenueProviderMustBeEncodedInUtf8",
+        "VenueTitleMustBeEncodedInUtf8",
+        "VenueTypeMustBeEncodedInUtf8",
+        "WrongLiveLocationHeadingSpecified",
+        "WrongLiveLocationPeriodSpecified",
+        "WrongLiveLocationProximityAlertRadiusSpecified",
+        "WrongVenueLocationSpecified",
+    ],
 }
 CATALOGUE_HINTS = {error.name: error for error in OVERRIDES.errors if error.entry}
 ENTRIES = {(entry.error_code, entry.pattern): entry for entry in CATALOGUE}
@@ -472,6 +517,7 @@ def test_every_catalogue_hint_is_in_a_batch() -> None:
     assert len(HINT_BATCHES["1c"]) == len(set(HINT_BATCHES["1c"])) == 57
     assert len(HINT_BATCHES["2a"]) == len(set(HINT_BATCHES["2a"])) == 51
     assert len(HINT_BATCHES["2b"]) == len(set(HINT_BATCHES["2b"])) == 41
+    assert len(HINT_BATCHES["2c"]) == len(set(HINT_BATCHES["2c"])) == 43
 
 
 @pytest.mark.parametrize(("batch", "name"), BATCH_ROWS, ids=[f"{batch}-{name}" for batch, name in BATCH_ROWS])
@@ -606,11 +652,19 @@ def test_the_docs_errors_section_stays_under_the_cap_with_every_entry_hinted(mon
         assert _size(section) <= CAP
 
 
-# The UTF-8 errors of fields a bot sends (StateHashMustBeEncodedInUtf8: content no Bot API method builds).
+# The UTF-8 errors of fields a bot sends. Not sent by a bot: StateHashMustBeEncodedInUtf8 (content no Bot API method
+# builds), VenueProviderMustBeEncodedInUtf8 (set by the Bot API server), TitleMustBeEncodedInUtf8 and
+# PerformerMustBeEncodedInUtf8 (tdlib's audio covers, made for user accounts only).
+NOT_SENT_UTF8 = {
+    "StateHashMustBeEncodedInUtf8",
+    "VenueProviderMustBeEncodedInUtf8",
+    "TitleMustBeEncodedInUtf8",
+    "PerformerMustBeEncodedInUtf8",
+}
 UTF8_HINTS = [
     name
     for name, hint in CATALOGUE_HINTS.items()
-    if hint.entry.endswith("must be encoded in utf-8") and name != "StateHashMustBeEncodedInUtf8"
+    if hint.entry.endswith("must be encoded in utf-8") and name not in NOT_SENT_UTF8
 ]
 
 
@@ -631,7 +685,7 @@ def test_a_str_that_is_not_utf8_never_reaches_the_server(photo: InputFile | None
             else:
                 bot.send_photo(1, photo, caption="a\udc80b", parse_mode="HTML")
     assert requests == []
-    assert len(UTF8_HINTS) == 14
+    assert len(UTF8_HINTS) == 23
     for name in UTF8_HINTS:
         assert "UnicodeEncodeError" in CATALOGUE_HINTS[name].hint, name
         assert "surrogate" not in CATALOGUE_HINTS[name].hint, name

@@ -6,6 +6,11 @@ update job; fixes, conveniences and deprecations by hand.
 
 ## Unreleased
 
+- 43 more named errors, each with a hint saying what to do: the errors of albums, editing media, paid media,
+  thumbnails, locations and live locations, venues, contacts, dice and poll media, e.g.
+  `TooManyMessagesToSendAsAlbum`, `CantBeMixedWithOtherMediaTypes`, `MessageMediaCantBeEdited`,
+  `InvalidLocationSpecified`, `WrongLiveLocationPeriodSpecified`, `ThereIsNoLiveLocationInMessageToEdit`,
+  `WrongVenueLocationSpecified`; each is a `BadRequest`.
 - 41 more named errors, each with a hint saying what to do: the errors of file_ids and `get_file` (invalid or
   damaged file identifiers, failed downloads, file references), and of chat and profile photos, e.g.
   `WrongRemoteFileIdentifierSpecified`, `InvalidFileId`, `WrongFileIdOrFileIsTemporarilyUnavailable`,

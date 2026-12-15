@@ -31,12 +31,16 @@ __all__ = [
     "ButtonUrlInvalid",
     "CantAddLocalMessageWithSpecifiedContent",
     "CantAddLocalMessageWithoutContent",
+    "CantBeMixedWithOtherMediaTypes",
     "CantChangeChatPhoto",
+    "CantChangeMediaTypeInAlbum",
     "CantChangePrivateChatPhoto",
     "CantCopyMessage",
     "CantCopyMessageContent",
     "CantDownloadOrGenerateFile",
+    "CantEditLiveLocationInScheduledMessage",
     "CantEditMessageWithoutNewContent",
+    "CantEnableSelfDestructionForMedia",
     "CantFindEndOf",
     "CantFindEndOfEntityStartingAtByteOffset",
     "CantFindEndOfUrlAtByteOffset",
@@ -54,6 +58,7 @@ __all__ = [
     "CantMergeFilesFirstIdentifierIsInvalid",
     "CantMergeFilesSecondIdentifierIsInvalid",
     "CantParseEntities",
+    "CantReplaceVideoStartTimestamp",
     "CantScheduleMessagesInChannelDirectMessagesChats",
     "CantSchedulePaidMessages",
     "CantScheduledTillOnlineMessagesInChatWithSelf",
@@ -71,6 +76,7 @@ __all__ = [
     "CantUseInputChatPhotoPrevious",
     "CantUseInputFileId",
     "CantUseInputFileRemote",
+    "CantUseMediaOfSpecifiedTypeInAlbum",
     "CantUseMessageEffectsInChat",
     "CantUseMessageEffectsInMethod",
     "CantUseWebFileAsAudio",
@@ -87,10 +93,12 @@ __all__ = [
     "ChecklistTaskTextLengthMustNotExceed",
     "ChecklistTitleLengthMustNotExceed",
     "Conflict",
+    "ContactMustBeNonEmpty",
     "CorrectQuizOptionListMustBeIncreasing",
     "CorrectQuizOptionListMustBeNonEmpty",
     "CustomEmojiAlternativeTextMustBeEncodedInUtf8",
     "DataInvalid",
+    "DiceEmojiMustBeEncodedInUtf8",
     "DimensionsOfPhotoAreTooBig",
     "DocumentMustBeNonEmpty",
     "DownloadLimitMustBeNonNegative",
@@ -102,12 +110,15 @@ __all__ = [
     "EntityBeginsInMiddleOfUtf16SymbolAtByteOffset",
     "EntityBoundsInvalid",
     "EntityMustContainTgEmojiOrTgTimeUrl",
+    "ExtendedMediaCantBeAddedToInvoice",
+    "ExtendedMediaInvalid",
     "FailedToFindAnimation",
     "FailedToGetUrlContent",
     "FailedToReuploadFile",
     "FailedToReuploadTheFile",
     "FailedToUploadFile",
     "FailedToUploadMessageContent",
+    "FailedToUploadThumbnailWithoutLocalLocation",
     "FileDownloadHasFailedOrWasCanceled",
     "FileIdInvalid",
     "FileIdNotSpecified",
@@ -124,22 +135,30 @@ __all__ = [
     "FileSourceIsNotFound",
     "FileWasModified",
     "FirstFileIdIsInvalid",
+    "FirstNameMustBeEncodedInUtf8",
     "Forbidden",
     "GenerationHasAlreadyBeenFinished",
     "HeightOfPhotoIsTooBig",
+    "InputFileIdIsNotSupportedForThumbnails",
     "InputFileIsNotSpecified",
+    "InputFileRemoteIsNotSupportedForThumbnails",
     "InputMessageContentMustBeNonEmpty",
     "InputMessageContentTypeMustBeInputMessageTextOr",
+    "InputThumbnailNotSpecified",
     "InvalidCountryCodeSpecified",
     "InvalidCustomEmojiIdentifierSpecified",
     "InvalidFileHttpUrlSpecified",
     "InvalidFileId",
+    "InvalidLiveLocationSpecified",
     "InvalidLocalPrefixSize",
+    "InvalidLocationSpecified",
     "InvalidMediaTimestampSpecified",
     "InvalidMessageContentSelfDestructTimeSpecified",
     "InvalidMessageIdentifier",
     "InvalidMessageRepeatPeriodSpecified",
     "InvalidMessageSpecified",
+    "InvalidPollMediaContentSpecified",
+    "InvalidPollOptionMediaContentSpecified",
     "InvalidPostSendDateSpecified",
     "InvalidPriceForPaidMessageSpecified",
     "InvalidPriceForPaidMessagesSpecified",
@@ -153,8 +172,10 @@ __all__ = [
     "InvalidTgEmojiOrTgTimeUrlSpecified",
     "InvalidUserIdentifierSpecified",
     "IsReservedAndMustBeEscapedWithPreceding",
+    "LastNameMustBeEncodedInUtf8",
     "LimitMustBeNonNegative",
     "LinkPreviewUrlMustBeEncodedInUtf8",
+    "LiveLocationMustBeNonEmpty",
     "LocationInvalid",
     "MathematicalExpressionMustBeEncodedInUtf8",
     "MediaCaptionTooLong",
@@ -165,6 +186,7 @@ __all__ = [
     "MessageCantBeEdited",
     "MessageCantBeForwarded",
     "MessageCantBeUsedInMethod",
+    "MessageContentTypeCantBeUsedInAlbum",
     "MessageEntityPreCodeLanguageMustBeEncodedInUtf8",
     "MessageEntityTextUrlUrlMustBeEncodedInUtf8",
     "MessageIdInvalid",
@@ -173,6 +195,7 @@ __all__ = [
     "MessageIsNotPoll",
     "MessageIsTooLong",
     "MessageIsTooOldToBeReSentAutomatically",
+    "MessageMediaCantBeEdited",
     "MessageNotFound",
     "MessageNotModified",
     "MessagePollNotFound",
@@ -205,8 +228,12 @@ __all__ = [
     "NotEnoughRights",
     "NotEnoughRightsToSend",
     "NotFound",
+    "PaidMediaTypeMustBeNonEmpty",
+    "ParameterShowCaptionAboveMediaMustBeSameForAll",
     "ParseModeMustBeNonEmpty",
     "PeerIdInvalid",
+    "PerformerMustBeEncodedInUtf8",
+    "PhoneNumberMustBeEncodedInUtf8",
     "PhotoCantBeDeleted",
     "PhotoExtInvalid",
     "PhotoHasUnsupportedExtension",
@@ -215,6 +242,7 @@ __all__ = [
     "PollCantHaveMoreThan",
     "PollHasAlreadyBeenClosed",
     "PollMustHaveAtLeastOneAnswerOption",
+    "PollOptionLinkMustBeNonEmpty",
     "PollOptionMustBeNonEmpty",
     "PollOptionsLengthMustNotExceed",
     "PollQuestionLengthMustNotExceed",
@@ -255,8 +283,12 @@ __all__ = [
     "ThereAreNoMessagesToForward",
     "ThereIsNoCaptionInMessageToEdit",
     "ThereIsNoChecklistInMessageToEdit",
+    "ThereIsNoLiveLocationInMessageToEdit",
+    "TitleMustBeEncodedInUtf8",
+    "TitleOrPerformerMustBeNonEmpty",
     "TooManyCountriesSpecified",
     "TooManyMessagesToForward",
+    "TooManyMessagesToSendAsAlbum",
     "TooManyRequests",
     "TopicClosed",
     "TopicHasNoDrafts",
@@ -283,6 +315,13 @@ __all__ = [
     "UserNotFound",
     "UserRestrictedReceivingOfVideoNoteMessages",
     "UserRestrictedReceivingOfVoiceNoteMessages",
+    "VCardMustBeEncodedInUtf8",
+    "VenueAddressMustBeEncodedInUtf8",
+    "VenueIdentifierMustBeEncodedInUtf8",
+    "VenueMustBeNonEmpty",
+    "VenueProviderMustBeEncodedInUtf8",
+    "VenueTitleMustBeEncodedInUtf8",
+    "VenueTypeMustBeEncodedInUtf8",
     "VideoMustBeNonEmpty",
     "VideoNoteMustBeNonEmpty",
     "VoiceNoteMustBeNonEmpty",
@@ -292,6 +331,9 @@ __all__ = [
     "WrongFileIdentifier",
     "WrongFileType",
     "WrongHttpUrlSpecified",
+    "WrongLiveLocationHeadingSpecified",
+    "WrongLiveLocationPeriodSpecified",
+    "WrongLiveLocationProximityAlertRadiusSpecified",
     "WrongMainFrameTimestampSpecified",
     "WrongPhoneNumberSpecified",
     "WrongPollDataSpecified",
@@ -299,6 +341,7 @@ __all__ = [
     "WrongRemoteFileIdentifierSpecified",
     "WrongRemoteFileIdentifierSpecifiedCantUnserializeIt",
     "WrongRemoteFileIdentifierSpecifiedCantUnserializeItWrong",
+    "WrongVenueLocationSpecified",
     "WrongVideoNoteLength",
     "error_class",
     "error_for",
@@ -1029,6 +1072,22 @@ class CantAddLocalMessageWithoutContent(BadRequest):
     )
 
 
+class CantBeMixedWithOtherMediaTypes(BadRequest):
+    """``error_code`` 400 with a description containing “can't be mixed with other media types”: Telegram sends “Bad
+    Request: … can't be mixed with other media types” (the error catalogue, DEC-185).
+
+    Hint: The album of send_media_group mixes audio files or documents (the first word says which) with another kind:
+    group audio files only with audio files, documents only with documents, and photos, live photos and videos together;
+    send the rest as another album or message.
+    """
+
+    hint: ClassVar[str] = (
+        "The album of send_media_group mixes audio files or documents (the first word says which) with another kind: "
+        "group audio files only with audio files, documents only with documents, and photos, live photos and videos "
+        "together; send the rest as another album or message."
+    )
+
+
 class CantChangeChatPhoto(BadRequest):
     """``error_code`` 400 with a description containing “can't change chat photo”: Telegram sends “Bad Request: can't
     change chat photo” (the error catalogue, DEC-185).
@@ -1040,6 +1099,22 @@ class CantChangeChatPhoto(BadRequest):
     hint: ClassVar[str] = (
         "tdlib does not change the photo of this kind of chat: set_chat_photo works for groups, supergroups and "
         "channels (a private chat gives CantChangePrivateChatPhoto); check that chat_id names one of those."
+    )
+
+
+class CantChangeMediaTypeInAlbum(BadRequest):
+    """``error_code`` 400 with a description containing “can't change media type in the album”: Telegram sends “Bad
+    Request: can't change media type in the album” (the error catalogue, DEC-185).
+
+    Hint: edit_message_media would change an item of an album from or to an audio or a document: an item of an audio
+    album can become only another audio, one of a document album only another document, and a photo, live photo or video
+    only one of those three.
+    """
+
+    hint: ClassVar[str] = (
+        "edit_message_media would change an item of an album from or to an audio or a document: an item of an audio "
+        "album can become only another audio, one of a document album only another document, and a photo, live photo "
+        "or video only one of those three."
     )
 
 
@@ -1101,6 +1176,20 @@ class CantDownloadOrGenerateFile(BadRequest):
     )
 
 
+class CantEditLiveLocationInScheduledMessage(BadRequest):
+    """``error_code`` 400 with a description containing “can't edit live location in scheduled message”: Telegram sends
+    “Bad Request: can't edit live location in scheduled message” (the error catalogue, DEC-185).
+
+    Hint: Only a scheduled live location message gives this, and bots can't schedule messages, so the Bot API's methods
+    never cause it: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "Only a scheduled live location message gives this, and bots can't schedule messages, so the Bot API's methods "
+        "never cause it: seen from a bot, the Bot API server in use is a modified one; ask its operator."
+    )
+
+
 class CantEditMessageWithoutNewContent(BadRequest):
     """``error_code`` 400 with a description containing “can't edit message without new content”: Telegram sends “Bad
     Request: can't edit message without new content” (the error catalogue, DEC-185).
@@ -1112,6 +1201,20 @@ class CantEditMessageWithoutNewContent(BadRequest):
     hint: ClassVar[str] = (
         "An edit carried no new content: edit_message_text needs the new text; to change only the keyboard, call "
         "edit_message_reply_markup instead."
+    )
+
+
+class CantEnableSelfDestructionForMedia(BadRequest):
+    """``error_code`` 400 with a description containing “can't enable self-destruction for media”: Telegram sends “Bad
+    Request: can't enable self-destruction for media” (the error catalogue, DEC-185).
+
+    Hint: tdlib got media marked to self-destruct where it does not take that (the new media of an edit); the Bot API
+    server never marks media so, so a bot sees this only from a modified Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got media marked to self-destruct where it does not take that (the new media of an edit); the Bot API "
+        "server never marks media so, so a bot sees this only from a modified Bot API server; ask its operator."
     )
 
 
@@ -1331,6 +1434,22 @@ class CantMergeFilesSecondIdentifierIsInvalid(BadRequest):
         "tdlib, joining two records of one file, found no file for the second id (both ids are in the message), an "
         "internal error of the Bot API server's tdlib: send the request again; if it repeats, pass the file as "
         "InputFile instead of a file_id."
+    )
+
+
+class CantReplaceVideoStartTimestamp(BadRequest):
+    """``error_code`` 400 with a description containing “can't replace video start timestamp”: Telegram sends “Bad
+    Request: can't replace video start timestamp” (the error catalogue, DEC-185).
+
+    Hint: tdlib got a copied message with a new video start timestamp as an album item or as the new media of an edit;
+    the Bot API server sends the video_start_timestamp of copy_message and forward_message only with a single message,
+    so a bot sees this only from a modified Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got a copied message with a new video start timestamp as an album item or as the new media of an edit; "
+        "the Bot API server sends the video_start_timestamp of copy_message and forward_message only with a single "
+        "message, so a bot sees this only from a modified Bot API server; ask its operator."
     )
 
 
@@ -1585,6 +1704,22 @@ class CantUseMessageEffectsInMethod(BadRequest):
     )
 
 
+class CantUseMediaOfSpecifiedTypeInAlbum(BadRequest):
+    """``error_code`` 400 with a description containing “can't use the media of the specified type in the album”:
+    Telegram sends “Bad Request: can't use the media of the specified type in the album” (the error catalogue, DEC-185).
+
+    Hint: Telegram's servers refused one of the media as an item of an album: group photos, live photos and videos
+    together, audio files only with audio files and documents only with documents, and send a file Telegram will not
+    group as a message of its own.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram's servers refused one of the media as an item of an album: group photos, live photos and videos "
+        "together, audio files only with audio files and documents only with documents, and send a file Telegram will "
+        "not group as a message of its own."
+    )
+
+
 class CantUseWebFileAsAudio(BadRequest):
     """``error_code`` 400 with a description containing “can't use web file as an audio”: Telegram sends “Bad Request:
     can't use web file as an audio” (the error catalogue, DEC-185).
@@ -1713,6 +1848,20 @@ class ChecklistTitleLengthMustNotExceed(BadRequest):
     )
 
 
+class ContactMustBeNonEmpty(BadRequest):
+    """``error_code`` 400 with a description containing “contact must be non-empty”: Telegram sends “Bad Request:
+    contact must be non-empty” (the error catalogue, DEC-185).
+
+    Hint: tdlib got a contact with no data at all; the Bot API server always builds one from the phone_number and
+    first_name given, so a bot sees this only from a modified Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got a contact with no data at all; the Bot API server always builds one from the phone_number and "
+        "first_name given, so a bot sees this only from a modified Bot API server; ask its operator."
+    )
+
+
 class CorrectQuizOptionListMustBeIncreasing(BadRequest):
     """``error_code`` 400 with a description containing “correct quiz option list must be increasing”: Telegram sends
     “Bad Request: correct quiz option list must be increasing” (the error catalogue, DEC-185).
@@ -1768,6 +1917,22 @@ class DataInvalid(BadRequest):
     hint: ClassVar[str] = (
         "Telegram's servers rejected data the request refers to (DATA_INVALID), on a request about a message: check "
         "that chat_id and message_id still name an existing message of that chat."
+    )
+
+
+class DiceEmojiMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “dice emoji must be encoded in utf-8”: Telegram sends “Bad
+    Request: dice emoji must be encoded in UTF-8” (the error catalogue, DEC-185).
+
+    Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so
+    Telegram saw invalid UTF-8 in the emoji of send_dice: the request was changed after tgforge encoded it, by a proxy
+    or a modified Bot API server in between.
+    """
+
+    hint: ClassVar[str] = (
+        "tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so "
+        "Telegram saw invalid UTF-8 in the emoji of send_dice: the request was changed after tgforge encoded it, by a "
+        "proxy or a modified Bot API server in between."
     )
 
 
@@ -1906,6 +2071,36 @@ class EntityBoundsInvalid(BadRequest):
     )
 
 
+class ExtendedMediaCantBeAddedToInvoice(BadRequest):
+    """``error_code`` 400 with a description containing “extended media can't be added to the invoice”: Telegram sends
+    “Bad Request: extended media can't be added to the invoice” (the error catalogue, DEC-185).
+
+    Hint: tdlib got paid media for an invoice that belongs to no chat (one of create_invoice_link); the Bot API server
+    never adds paid media to an invoice, so a bot sees this only from a modified Bot API server; ask its operator. To
+    sell media, use send_paid_media.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got paid media for an invoice that belongs to no chat (one of create_invoice_link); the Bot API server "
+        "never adds paid media to an invoice, so a bot sees this only from a modified Bot API server; ask its "
+        "operator. To sell media, use send_paid_media."
+    )
+
+
+class ExtendedMediaInvalid(BadRequest):
+    """``error_code`` 400 with a description containing “extended_media_invalid”: Telegram sends “Bad Request:
+    EXTENDED_MEDIA_INVALID” (the error catalogue, DEC-185).
+
+    Hint: Telegram's servers refused a paid media item as unusable: give send_paid_media only InputPaidMediaPhoto,
+    InputPaidMediaLivePhoto and InputPaidMediaVideo items whose media is a photo or a video of that kind.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram's servers refused a paid media item as unusable: give send_paid_media only InputPaidMediaPhoto, "
+        "InputPaidMediaLivePhoto and InputPaidMediaVideo items whose media is a photo or a video of that kind."
+    )
+
+
 class FailedToFindAnimation(BadRequest):
     """``error_code`` 400 with a description containing “failed to find the animation”: Telegram sends “Bad Request:
     failed to find the animation” (the error catalogue, DEC-185).
@@ -1974,6 +2169,20 @@ class FailedToUploadMessageContent(BadRequest):
     hint: ClassVar[str] = (
         "A file of the message's content could not be uploaded to Telegram, so the message was not sent: send it "
         "again, and if it keeps failing, upload the files one by one to find the broken one."
+    )
+
+
+class FailedToUploadThumbnailWithoutLocalLocation(BadRequest):
+    """``error_code`` 400 with a description containing “failed to upload thumbnail without local location”: Telegram
+    sends “Bad Request: failed to upload thumbnail without local location” (the error catalogue, DEC-185).
+
+    Hint: tdlib had to upload a thumbnail it holds only on Telegram's servers, not as a file of its own, which it can't
+    do: send the media again with its thumbnail as a new upload (thumbnail=InputFile(...)), or without one.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib had to upload a thumbnail it holds only on Telegram's servers, not as a file of its own, which it can't "
+        "do: send the media again with its thumbnail as a new upload (thumbnail=InputFile(...)), or without one."
     )
 
 
@@ -2197,6 +2406,22 @@ class FirstFileIdIsInvalid(BadRequest):
     )
 
 
+class FirstNameMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “first name must be encoded in utf-8”: Telegram sends “Bad
+    Request: first name must be encoded in UTF-8” (the error catalogue, DEC-185).
+
+    Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so
+    Telegram saw invalid UTF-8 in the first_name of a contact: the request was changed after tgforge encoded it, by a
+    proxy or a modified Bot API server in between.
+    """
+
+    hint: ClassVar[str] = (
+        "tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so "
+        "Telegram saw invalid UTF-8 in the first_name of a contact: the request was changed after tgforge encoded it, "
+        "by a proxy or a modified Bot API server in between."
+    )
+
+
 class GenerationHasAlreadyBeenFinished(BadRequest):
     """``error_code`` 400 with a description containing “generation has already been finished”: Telegram sends “Bad
     Request: generation has already been finished” (the error catalogue, DEC-185).
@@ -2269,6 +2494,54 @@ class InputFileIsNotSpecified(BadRequest):
     )
 
 
+class InputFileIdIsNotSupportedForThumbnails(BadRequest):
+    """``error_code`` 400 with a description containing “inputfileid is not supported for thumbnails”: Telegram sends
+    “Bad Request: inputFileId is not supported for thumbnails” (the error catalogue, DEC-185).
+
+    Hint: tdlib got a thumbnail given by its local file id, which the Bot API server never sends (it passes a thumbnail
+    only as a new upload), and tdlib drops such a thumbnail rather than failing: seen from a bot, the Bot API server in
+    use is a modified one; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got a thumbnail given by its local file id, which the Bot API server never sends (it passes a thumbnail "
+        "only as a new upload), and tdlib drops such a thumbnail rather than failing: seen from a bot, the Bot API "
+        "server in use is a modified one; ask its operator."
+    )
+
+
+class InputFileRemoteIsNotSupportedForThumbnails(BadRequest):
+    """``error_code`` 400 with a description containing “inputfileremote is not supported for thumbnails”: Telegram
+    sends “Bad Request: inputFileRemote is not supported for thumbnails” (the error catalogue, DEC-185).
+
+    Hint: tdlib got a thumbnail given as a file_id or URL; the Bot API server ignores a thumbnail that is not a new
+    upload (pass thumbnail=InputFile(...)), and tdlib drops such a thumbnail rather than failing, so a bot sees this
+    only from a modified Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got a thumbnail given as a file_id or URL; the Bot API server ignores a thumbnail that is not a new "
+        "upload (pass thumbnail=InputFile(...)), and tdlib drops such a thumbnail rather than failing, so a bot sees "
+        "this only from a modified Bot API server; ask its operator."
+    )
+
+
+class InputThumbnailNotSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “inputthumbnail not specified”: Telegram sends “Bad Request:
+    inputThumbnail not specified” (the error catalogue, DEC-185).
+
+    Hint: tdlib got a thumbnail with no file in it; the Bot API server passes a thumbnail only when one was uploaded,
+    and tdlib drops a thumbnail it can't use rather than failing, so a bot sees this only from a modified Bot API
+    server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got a thumbnail with no file in it; the Bot API server passes a thumbnail only when one was uploaded, "
+        "and tdlib drops a thumbnail it can't use rather than failing, so a bot sees this only from a modified Bot API "
+        "server; ask its operator."
+    )
+
+
 class InvalidCountryCodeSpecified(BadRequest):
     """``error_code`` 400 with a description containing “invalid country code specified”: Telegram sends “Bad Request:
     invalid country code specified” (the error catalogue, DEC-185).
@@ -2330,6 +2603,20 @@ class InvalidFileId(BadRequest):
     )
 
 
+class InvalidLiveLocationSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “invalid live location specified”: Telegram sends “Bad Request:
+    invalid live location specified” (the error catalogue, DEC-185).
+
+    Hint: The live location's latitude or longitude is out of range: give latitude within -90..90 and longitude within
+    -180..180 (in send_location or InputLocationMessageContent with a live_period).
+    """
+
+    hint: ClassVar[str] = (
+        "The live location's latitude or longitude is out of range: give latitude within -90..90 and longitude within "
+        "-180..180 (in send_location or InputLocationMessageContent with a live_period)."
+    )
+
+
 class InvalidLocalPrefixSize(BadRequest):
     """``error_code`` 400 with a description containing “invalid local prefix size”: Telegram sends “Bad Request:
     invalid local prefix size” (the error catalogue, DEC-185).
@@ -2341,6 +2628,22 @@ class InvalidLocalPrefixSize(BadRequest):
     hint: ClassVar[str] = (
         "Only tdlib's file generation requests (a generated part's size out of range) give this, and the Bot API's "
         "methods never call them: seen from a bot, the Bot API server in use is a modified one; ask its operator."
+    )
+
+
+class InvalidLocationSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “invalid location specified”: Telegram sends “Bad Request:
+    invalid location specified” (the error catalogue, DEC-185).
+
+    Hint: The location's latitude or longitude is out of range: give latitude within -90..90 and longitude within
+    -180..180 (in send_location, InputLocationMessageContent, InputMediaLocation, or the location of an
+    InputRichBlockMap).
+    """
+
+    hint: ClassVar[str] = (
+        "The location's latitude or longitude is out of range: give latitude within -90..90 and longitude within "
+        "-180..180 (in send_location, InputLocationMessageContent, InputMediaLocation, or the location of an "
+        "InputRichBlockMap)."
     )
 
 
@@ -2412,6 +2715,38 @@ class InvalidMessageSpecified(BadRequest):
     hint: ClassVar[str] = (
         "The message named cannot be used for this request in that chat: check that message_id names a message already "
         "sent in chat_id, and not one of another chat."
+    )
+
+
+class InvalidPollMediaContentSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “invalid poll media content specified”: Telegram sends “Bad
+    Request: invalid poll media content specified” (the error catalogue, DEC-185).
+
+    Hint: tdlib got media of a kind a poll can't carry as the media or explanation_media of send_poll; the Bot API
+    server rejects such types itself ("Failed to parse InputPollMedia: …"), so a bot sees this only from a modified Bot
+    API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got media of a kind a poll can't carry as the media or explanation_media of send_poll; the Bot API "
+        'server rejects such types itself ("Failed to parse InputPollMedia: …"), so a bot sees this only from a '
+        "modified Bot API server; ask its operator."
+    )
+
+
+class InvalidPollOptionMediaContentSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “invalid poll option media content specified”: Telegram sends
+    “Bad Request: invalid poll option media content specified” (the error catalogue, DEC-185).
+
+    Hint: tdlib got media of a kind a poll option can't carry as the media of an InputPollOption; the Bot API server
+    rejects such types itself ("Failed to parse poll option media: …"), so a bot sees this only from a modified Bot API
+    server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got media of a kind a poll option can't carry as the media of an InputPollOption; the Bot API server "
+        'rejects such types itself ("Failed to parse poll option media: …"), so a bot sees this only from a modified '
+        "Bot API server; ask its operator."
     )
 
 
@@ -2603,6 +2938,22 @@ class IsReservedAndMustBeEscapedWithPreceding(CantParseEntities):
     )
 
 
+class LastNameMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “last name must be encoded in utf-8”: Telegram sends “Bad
+    Request: last name must be encoded in UTF-8” (the error catalogue, DEC-185).
+
+    Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so
+    Telegram saw invalid UTF-8 in the last_name of a contact: the request was changed after tgforge encoded it, by a
+    proxy or a modified Bot API server in between.
+    """
+
+    hint: ClassVar[str] = (
+        "tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so "
+        "Telegram saw invalid UTF-8 in the last_name of a contact: the request was changed after tgforge encoded it, "
+        "by a proxy or a modified Bot API server in between."
+    )
+
+
 class LimitMustBeNonNegative(BadRequest):
     """``error_code`` 400 with a description containing “limit must be non-negative”: Telegram sends “Bad Request: limit
     must be non-negative” (the error catalogue, DEC-185).
@@ -2632,6 +2983,20 @@ class LinkPreviewUrlMustBeEncodedInUtf8(BadRequest):
         "tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so "
         "Telegram saw invalid UTF-8 in link_preview_options.url: the request was changed after tgforge encoded it, by "
         "a proxy or a modified Bot API server in between."
+    )
+
+
+class LiveLocationMustBeNonEmpty(BadRequest):
+    """``error_code`` 400 with a description containing “live location must be non-empty”: Telegram sends “Bad Request:
+    live location must be non-empty” (the error catalogue, DEC-185).
+
+    Hint: tdlib got a live location with no point in it; the Bot API server always builds one from latitude and
+    longitude, so a bot sees this only from a modified Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got a live location with no point in it; the Bot API server always builds one from latitude and "
+        "longitude, so a bot sees this only from a modified Bot API server; ask its operator."
     )
 
 
@@ -2737,6 +3102,20 @@ class MessageCantBeUsedInMethod(BadRequest):
     )
 
 
+class MessageContentTypeCantBeUsedInAlbum(BadRequest):
+    """``error_code`` 400 with a description containing “message content type can't be used in an album”: Telegram sends
+    “Bad Request: message content type can't be used in an album” (the error catalogue, DEC-185).
+
+    Hint: edit_message_media would turn an item of an album into an animation, which albums can't hold: give the item a
+    photo, live photo or video, an audio in an audio album, or a document in a document album.
+    """
+
+    hint: ClassVar[str] = (
+        "edit_message_media would turn an item of an album into an animation, which albums can't hold: give the item a "
+        "photo, live photo or video, an audio in an audio album, or a document in a document album."
+    )
+
+
 class MessageIdentifiersMustBeInStrictlyIncreasingOrder(BadRequest):
     """``error_code`` 400 with a description containing “message identifiers must be in a strictly increasing order”:
     Telegram sends “Bad Request: message identifiers must be in a strictly increasing order” (the error catalogue,
@@ -2777,6 +3156,24 @@ class MessageIsTooOldToBeReSentAutomatically(BadRequest):
     hint: ClassVar[str] = (
         "tdlib refused to re-send a failed message because it failed too long ago: send the content anew with the "
         "matching send_* method rather than relying on an automatic resend."
+    )
+
+
+class MessageMediaCantBeEdited(BadRequest):
+    """``error_code`` 400 with a description containing “message media can't be edited”: Telegram sends “Bad Request:
+    message media can't be edited” (the error catalogue, DEC-185).
+
+    Hint: edit_message_media can't replace this message's media: it works on a message the bot may edit (one it sent, or
+    a channel post with the can_edit_messages right; not a forwarded one) that holds an animation, audio, document,
+    photo, live photo or video, or a text or rich message; not on a sticker, voice, video note, location, poll or the
+    like.
+    """
+
+    hint: ClassVar[str] = (
+        "edit_message_media can't replace this message's media: it works on a message the bot may edit (one it sent, "
+        "or a channel post with the can_edit_messages right; not a forwarded one) that holds an animation, audio, "
+        "document, photo, live photo or video, or a text or rich message; not on a sticker, voice, video note, "
+        "location, poll or the like."
     )
 
 
@@ -3109,6 +3506,37 @@ class NoLocation(BadRequest):
     )
 
 
+class PaidMediaTypeMustBeNonEmpty(BadRequest):
+    """``error_code`` 400 with a description containing “paid media type must be non-empty”: Telegram sends “Bad
+    Request: paid media type must be non-empty” (the error catalogue, DEC-185).
+
+    Hint: tdlib got a paid media item without its kind; the Bot API server always sets it from the type of the
+    InputPaidMediaPhoto, InputPaidMediaLivePhoto or InputPaidMediaVideo item, so a bot sees this only from a modified
+    Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got a paid media item without its kind; the Bot API server always sets it from the type of the "
+        "InputPaidMediaPhoto, InputPaidMediaLivePhoto or InputPaidMediaVideo item, so a bot sees this only from a "
+        "modified Bot API server; ask its operator."
+    )
+
+
+class ParameterShowCaptionAboveMediaMustBeSameForAll(BadRequest):
+    """``error_code`` 400 with a description containing “parameter show_caption_above_media must be the same for all
+    messages”: Telegram sends “Bad Request: parameter show_caption_above_media must be the same for all messages” (the
+    error catalogue, DEC-185).
+
+    Hint: The items of the send_media_group album disagree on show_caption_above_media: give every InputMedia item of
+    the album the same value, or leave it out of all of them.
+    """
+
+    hint: ClassVar[str] = (
+        "The items of the send_media_group album disagree on show_caption_above_media: give every InputMedia item of "
+        "the album the same value, or leave it out of all of them."
+    )
+
+
 class ParseModeMustBeNonEmpty(BadRequest):
     """``error_code`` 400 with a description containing “parse mode must be non-empty”: Telegram sends “Bad Request:
     parse mode must be non-empty” (the error catalogue, DEC-185).
@@ -3120,6 +3548,38 @@ class ParseModeMustBeNonEmpty(BadRequest):
     hint: ClassVar[str] = (
         'The text reached Telegram\'s parser without a parse mode: pass parse_mode="HTML", "MarkdownV2" or "Markdown", '
         "or leave it out and give the formatting as entities instead."
+    )
+
+
+class PerformerMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “performer must be encoded in utf-8”: Telegram sends “Bad
+    Request: performer must be encoded in UTF-8” (the error catalogue, DEC-185).
+
+    Hint: Only tdlib's album covers of audio files give this, when an audio's performer is not valid UTF-8; tdlib makes
+    them for user accounts only and skips one it can't make, so the Bot API's methods never return it: seen from a bot,
+    the Bot API server in use is a modified one; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "Only tdlib's album covers of audio files give this, when an audio's performer is not valid UTF-8; tdlib makes "
+        "them for user accounts only and skips one it can't make, so the Bot API's methods never return it: seen from "
+        "a bot, the Bot API server in use is a modified one; ask its operator."
+    )
+
+
+class PhoneNumberMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “phone number must be encoded in utf-8”: Telegram sends “Bad
+    Request: phone number must be encoded in UTF-8” (the error catalogue, DEC-185).
+
+    Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so
+    Telegram saw invalid UTF-8 in the phone_number of a contact: the request was changed after tgforge encoded it, by a
+    proxy or a modified Bot API server in between.
+    """
+
+    hint: ClassVar[str] = (
+        "tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so "
+        "Telegram saw invalid UTF-8 in the phone_number of a contact: the request was changed after tgforge encoded "
+        "it, by a proxy or a modified Bot API server in between."
     )
 
 
@@ -3233,6 +3693,20 @@ class PollMustHaveAtLeastOneAnswerOption(BadRequest):
 
     hint: ClassVar[str] = (
         "send_poll's options is empty: give 1-12 InputPollOption items, each with a text of 1-100 characters."
+    )
+
+
+class PollOptionLinkMustBeNonEmpty(BadRequest):
+    """``error_code`` 400 with a description containing “poll option link must be non-empty”: Telegram sends “Bad
+    Request: poll option link must be non-empty” (the error catalogue, DEC-185).
+
+    Hint: The InputMediaLink of a poll option has an empty url: give it the HTTP URL to show, or leave the option's
+    media out.
+    """
+
+    hint: ClassVar[str] = (
+        "The InputMediaLink of a poll option has an empty url: give it the HTTP URL to show, or leave the option's "
+        "media out."
     )
 
 
@@ -3763,6 +4237,52 @@ class ThereIsNoChecklistInMessageToEdit(BadRequest):
     )
 
 
+class ThereIsNoLiveLocationInMessageToEdit(BadRequest):
+    """``error_code`` 400 with a description containing “there is no live location in the message to edit”: Telegram
+    sends “Bad Request: there is no live location in the message to edit” (the error catalogue, DEC-185).
+
+    Hint: edit_message_live_location and stop_message_live_location work only on a live location (one sent with a
+    live_period), and this message is not one: check chat_id and message_id.
+    """
+
+    hint: ClassVar[str] = (
+        "edit_message_live_location and stop_message_live_location work only on a live location (one sent with a "
+        "live_period), and this message is not one: check chat_id and message_id."
+    )
+
+
+class TitleMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “title must be encoded in utf-8”: Telegram sends “Bad Request:
+    title must be encoded in UTF-8” (the error catalogue, DEC-185).
+
+    Hint: Only tdlib's album covers of audio files (made from their title and performer, for user accounts only) give
+    this, and tdlib skips a cover it can't make, so the Bot API's methods never return it: seen from a bot, the Bot API
+    server in use is a modified one; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "Only tdlib's album covers of audio files (made from their title and performer, for user accounts only) give "
+        "this, and tdlib skips a cover it can't make, so the Bot API's methods never return it: seen from a bot, the "
+        "Bot API server in use is a modified one; ask its operator."
+    )
+
+
+class TitleOrPerformerMustBeNonEmpty(BadRequest):
+    """``error_code`` 400 with a description containing “title or performer must be non-empty”: Telegram sends “Bad
+    Request: title or performer must be non-empty” (the error catalogue, DEC-185).
+
+    Hint: Only tdlib's album covers of audio files give this, for an audio with neither a title nor a performer; tdlib
+    makes them for user accounts only and then just shows no cover, so the Bot API's methods never return it: seen from
+    a bot, the Bot API server in use is a modified one; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "Only tdlib's album covers of audio files give this, for an audio with neither a title nor a performer; tdlib "
+        "makes them for user accounts only and then just shows no cover, so the Bot API's methods never return it: "
+        "seen from a bot, the Bot API server in use is a modified one; ask its operator."
+    )
+
+
 class TooManyCountriesSpecified(BadRequest):
     """``error_code`` 400 with a description containing “too many countries specified”: Telegram sends “Bad Request: too
     many countries specified” (the error catalogue, DEC-185).
@@ -3788,6 +4308,18 @@ class TooManyMessagesToForward(BadRequest):
     hint: ClassVar[str] = (
         "message_ids of forward_messages / copy_messages holds more than 100 identifiers: send them in chunks of at "
         "most 100, e.g. ids[i:i + 100] for i in range(0, len(ids), 100)."
+    )
+
+
+class TooManyMessagesToSendAsAlbum(BadRequest):
+    """``error_code`` 400 with a description containing “too many messages to send as an album”: Telegram sends “Bad
+    Request: too many messages to send as an album” (the error catalogue, DEC-185).
+
+    Hint: send_media_group got more than 10 items: an album holds 2-10 of them, so send the rest with another call.
+    """
+
+    hint: ClassVar[str] = (
+        "send_media_group got more than 10 items: an album holds 2-10 of them, so send the rest with another call."
     )
 
 
@@ -4095,6 +4627,114 @@ class UserRestrictedReceivingOfVoiceNoteMessages(BadRequest):
     )
 
 
+class VCardMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “vcard must be encoded in utf-8”: Telegram sends “Bad Request:
+    vCard must be encoded in UTF-8” (the error catalogue, DEC-185).
+
+    Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so
+    Telegram saw invalid UTF-8 in the vcard of a contact: the request was changed after tgforge encoded it, by a proxy
+    or a modified Bot API server in between.
+    """
+
+    hint: ClassVar[str] = (
+        "tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so "
+        "Telegram saw invalid UTF-8 in the vcard of a contact: the request was changed after tgforge encoded it, by a "
+        "proxy or a modified Bot API server in between."
+    )
+
+
+class VenueAddressMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “venue address must be encoded in utf-8”: Telegram sends “Bad
+    Request: venue address must be encoded in UTF-8” (the error catalogue, DEC-185).
+
+    Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so
+    Telegram saw invalid UTF-8 in the address of a venue: the request was changed after tgforge encoded it, by a proxy
+    or a modified Bot API server in between.
+    """
+
+    hint: ClassVar[str] = (
+        "tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so "
+        "Telegram saw invalid UTF-8 in the address of a venue: the request was changed after tgforge encoded it, by a "
+        "proxy or a modified Bot API server in between."
+    )
+
+
+class VenueIdentifierMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “venue identifier must be encoded in utf-8”: Telegram sends “Bad
+    Request: venue identifier must be encoded in UTF-8” (the error catalogue, DEC-185).
+
+    Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so
+    Telegram saw invalid UTF-8 in the foursquare_id or google_place_id of a venue: the request was changed after tgforge
+    encoded it, by a proxy or a modified Bot API server in between.
+    """
+
+    hint: ClassVar[str] = (
+        "tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so "
+        "Telegram saw invalid UTF-8 in the foursquare_id or google_place_id of a venue: the request was changed after "
+        "tgforge encoded it, by a proxy or a modified Bot API server in between."
+    )
+
+
+class VenueMustBeNonEmpty(BadRequest):
+    """``error_code`` 400 with a description containing “venue must be non-empty”: Telegram sends “Bad Request: venue
+    must be non-empty” (the error catalogue, DEC-185).
+
+    Hint: tdlib got a venue with no data at all; the Bot API server always builds one from the latitude, longitude,
+    title and address given, so a bot sees this only from a modified Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got a venue with no data at all; the Bot API server always builds one from the latitude, longitude, "
+        "title and address given, so a bot sees this only from a modified Bot API server; ask its operator."
+    )
+
+
+class VenueProviderMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “venue provider must be encoded in utf-8”: Telegram sends “Bad
+    Request: venue provider must be encoded in UTF-8” (the error catalogue, DEC-185).
+
+    Hint: The Bot API server sets a venue's provider itself ("foursquare" or "gplaces", from the fields given), so
+    invalid UTF-8 in it comes only from a modified Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        'The Bot API server sets a venue\'s provider itself ("foursquare" or "gplaces", from the fields given), so '
+        "invalid UTF-8 in it comes only from a modified Bot API server; ask its operator."
+    )
+
+
+class VenueTitleMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “venue title must be encoded in utf-8”: Telegram sends “Bad
+    Request: venue title must be encoded in UTF-8” (the error catalogue, DEC-185).
+
+    Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so
+    Telegram saw invalid UTF-8 in the title of a venue: the request was changed after tgforge encoded it, by a proxy or
+    a modified Bot API server in between.
+    """
+
+    hint: ClassVar[str] = (
+        "tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so "
+        "Telegram saw invalid UTF-8 in the title of a venue: the request was changed after tgforge encoded it, by a "
+        "proxy or a modified Bot API server in between."
+    )
+
+
+class VenueTypeMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “venue type must be encoded in utf-8”: Telegram sends “Bad
+    Request: venue type must be encoded in UTF-8” (the error catalogue, DEC-185).
+
+    Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so
+    Telegram saw invalid UTF-8 in the foursquare_type or google_place_type of a venue: the request was changed after
+    tgforge encoded it, by a proxy or a modified Bot API server in between.
+    """
+
+    hint: ClassVar[str] = (
+        "tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so "
+        "Telegram saw invalid UTF-8 in the foursquare_type or google_place_type of a venue: the request was changed "
+        "after tgforge encoded it, by a proxy or a modified Bot API server in between."
+    )
+
+
 class VideoMustBeNonEmpty(BadRequest):
     """``error_code`` 400 with a description containing “video must be non-empty”: Telegram sends “Bad Request: video
     must be non-empty” (the error catalogue, DEC-185).
@@ -4202,6 +4842,50 @@ class WrongHttpUrlSpecified(BadRequest):
     )
 
 
+class WrongLiveLocationHeadingSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “wrong live location heading specified”: Telegram sends “Bad
+    Request: wrong live location heading specified” (the error catalogue, DEC-185).
+
+    Hint: A live location's heading must be 1-360 degrees: fix the heading of send_location or
+    InputLocationMessageContent, or leave it out when there is no direction.
+    """
+
+    hint: ClassVar[str] = (
+        "A live location's heading must be 1-360 degrees: fix the heading of send_location or "
+        "InputLocationMessageContent, or leave it out when there is no direction."
+    )
+
+
+class WrongLiveLocationPeriodSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “wrong live location period specified”: Telegram sends “Bad
+    Request: wrong live location period specified” (the error catalogue, DEC-185).
+
+    Hint: A live location's live_period must be 60-86400 seconds, or 0x7FFFFFFF (2147483647) for one that can be edited
+    indefinitely: fix the live_period of send_location or InputLocationMessageContent, or leave it out for a plain
+    location.
+    """
+
+    hint: ClassVar[str] = (
+        "A live location's live_period must be 60-86400 seconds, or 0x7FFFFFFF (2147483647) for one that can be edited "
+        "indefinitely: fix the live_period of send_location or InputLocationMessageContent, or leave it out for a "
+        "plain location."
+    )
+
+
+class WrongLiveLocationProximityAlertRadiusSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “wrong live location proximity alert radius specified”: Telegram
+    sends “Bad Request: wrong live location proximity alert radius specified” (the error catalogue, DEC-185).
+
+    Hint: tdlib refused the proximity_alert_radius of a live location: give 1-100000 meters, the range the Bot API
+    documents, in send_location or InputLocationMessageContent, or leave it out for no proximity alerts.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib refused the proximity_alert_radius of a live location: give 1-100000 meters, the range the Bot API "
+        "documents, in send_location or InputLocationMessageContent, or leave it out for no proximity alerts."
+    )
+
+
 class WrongMainFrameTimestampSpecified(BadRequest):
     """``error_code`` 400 with a description containing “wrong main frame timestamp specified”: Telegram sends “Bad
     Request: wrong main frame timestamp specified” (the error catalogue, DEC-185).
@@ -4300,6 +4984,20 @@ class WrongRemoteFileIdentifierSpecifiedCantUnserializeItWrong(WrongRemoteFileId
     hint: ClassVar[str] = (
         "The str given as a file decodes as base64url but does not end in the version mark of a file_id, so it is "
         "none: pass the file_id field (not the file_unique_id) exactly as received, or upload the file with InputFile."
+    )
+
+
+class WrongVenueLocationSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “wrong venue location specified”: Telegram sends “Bad Request:
+    wrong venue location specified” (the error catalogue, DEC-185).
+
+    Hint: The venue's latitude or longitude is out of range: give latitude within -90..90 and longitude within -180..180
+    (in send_venue, InputVenueMessageContent or InputMediaVenue).
+    """
+
+    hint: ClassVar[str] = (
+        "The venue's latitude or longitude is out of range: give latitude within -90..90 and longitude within "
+        "-180..180 (in send_venue, InputVenueMessageContent or InputMediaVenue)."
     )
 
 
@@ -4402,6 +5100,11 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
         InputMessageContentTypeMustBeInputMessageTextOr,
     ),
     (400, "need full local (or generate, or inactive remote) location for upload", NeedFullLocalOrGenerate),
+    (
+        400,
+        "parameter show_caption_above_media must be the same for all messages",
+        ParameterShowCaptionAboveMediaMustBeSameForAll,
+    ),
     (400, "entity begins in a middle of a utf-16 symbol at byte offset", EntityBeginsInMiddleOfUtf16SymbolAtByteOffset),
     (
         400,
@@ -4421,6 +5124,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't schedule messages in channel direct messages chats", CantScheduleMessagesInChannelDirectMessagesChats),
     (400, "entity begins after the end of the text at utf-16 offset", EntityBeginsAfterEndOfTextAtUtf16Offset),
     (400, "can't scheduled till online messages in chat with self", CantScheduledTillOnlineMessagesInChatWithSelf),
+    (400, "can't use the media of the specified type in the album", CantUseMediaOfSpecifiedTypeInAlbum),
     (400, "custom emoji alternative text must be encoded in utf-8", CustomEmojiAlternativeTextMustBeEncodedInUtf8),
     (400, "messageentityprecode.language must be encoded in utf-8", MessageEntityPreCodeLanguageMustBeEncodedInUtf8),
     (400, 'tag "span" must have class "tg-spoiler" at byte offset', TagSpanMustHaveClassTgSpoilerAtByteOffset),
@@ -4430,28 +5134,37 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't find end of the entity starting at byte offset", CantFindEndOfEntityStartingAtByteOffset),
     (400, "invalid message content self-destruct time specified", InvalidMessageContentSelfDestructTimeSpecified),
     (400, "wrong file_id or the file is temporarily unavailable", WrongFileIdOrFileIsTemporarilyUnavailable),
+    (400, "wrong live location proximity alert radius specified", WrongLiveLocationProximityAlertRadiusSpecified),
     (400, "can't forward messages to a specific message thread", CantForwardMessagesToSpecificMessageThread),
+    (400, "failed to upload thumbnail without local location", FailedToUploadThumbnailWithoutLocalLocation),
     (400, "messageentitytexturl.url must be encoded in utf-8", MessageEntityTextUrlUrlMustBeEncodedInUtf8),
     (400, "mathematical expression must be encoded in utf-8", MathematicalExpressionMustBeEncodedInUtf8),
     (400, "rich text email address must be encoded in utf-8", RichTextEmailAddressMustBeEncodedInUtf8),
+    (400, "there is no live location in the message to edit", ThereIsNoLiveLocationInMessageToEdit),
     (400, "user restricted receiving of video note messages", UserRestrictedReceivingOfVideoNoteMessages),
     (400, "user restricted receiving of voice note messages", UserRestrictedReceivingOfVoiceNoteMessages),
     (400, "can't merge files. second identifier is invalid", CantMergeFilesSecondIdentifierIsInvalid),
+    (400, "inputfileremote is not supported for thumbnails", InputFileRemoteIsNotSupportedForThumbnails),
     (400, "rich text phone number must be encoded in utf-8", RichTextPhoneNumberMustBeEncodedInUtf8),
     (400, "sending of internal database files is forbidden", SendingOfInternalDatabaseFilesIsForbidden),
     (400, "can't merge files. first identifier is invalid", CantMergeFilesFirstIdentifierIsInvalid),
     (400, "can't send scheduled self-destructing messages", CantSendScheduledSelfDestructingMessages),
     (400, "invalid rich message file identifier specified", InvalidRichMessageFileIdentifierSpecified),
+    (400, "message content type can't be used in an album", MessageContentTypeCantBeUsedInAlbum),
     (400, "message is too old to be re-sent automatically", MessageIsTooOldToBeReSentAutomatically),
+    (400, "can't edit live location in scheduled message", CantEditLiveLocationInScheduledMessage),
     (400, "can't find end tag corresponding to start tag", CantFindEndTagCorrespondingToStartTag),
     (400, "invalid tg://emoji or tg://time url specified", InvalidTgEmojiOrTgTimeUrlSpecified),
     (400, "can't merge files. different encryption keys", CantMergeFilesDifferentEncryptionKeys),
+    (400, "extended media can't be added to the invoice", ExtendedMediaCantBeAddedToInvoice),
     (400, "group chat was upgraded to a supergroup chat", ChatMigrated),
     (400, "new files can't be uploaded using the method", NewFilesCantBeUploadedUsingMethod),
     (400, "repeated scheduled messages aren't supported", RepeatedScheduledMessagesArentSupported),
     (400, "there is no checklist in the message to edit", ThereIsNoChecklistInMessageToEdit),
     (400, "can't send scheduled live location messages", CantSendScheduledLiveLocationMessages),
     (400, "correct quiz option list must be increasing", CorrectQuizOptionListMustBeIncreasing),
+    (400, "inputfileid is not supported for thumbnails", InputFileIdIsNotSupportedForThumbnails),
+    (400, "invalid poll option media content specified", InvalidPollOptionMediaContentSpecified),
     (400, "unexpected end of name token at byte offset", UnexpectedEndOfNameTokenAtByteOffset),
     (400, "can't send suggested posts with the method", CantSendSuggestedPostsWithMethod),
     (400, "checklist task identifier must be positive", ChecklistTaskIdentifierMustBePositive),
@@ -4465,6 +5178,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "invalid price for paid messages specified", InvalidPriceForPaidMessagesSpecified),
     (400, "link preview url must be encoded in utf-8", LinkPreviewUrlMustBeEncodedInUtf8),
     (400, "poll must have at least one answer option", PollMustHaveAtLeastOneAnswerOption),
+    (400, "venue identifier must be encoded in utf-8", VenueIdentifierMustBeEncodedInUtf8),
     (400, "audio performer must be encoded in utf-8", AudioPerformerMustBeEncodedInUtf8),
     (400, "can't upload audio file: wrong file type", CantUploadAudioFileWrongFileType),
     (400, "file download has failed or was canceled", FileDownloadHasFailedOrWasCanceled),
@@ -4472,6 +5186,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "remote file identifier must be non-empty", RemoteFileIdentifierMustBeNonEmpty),
     (400, "wrong file identifier/http url specified", WrongFileIdentifier),
     (400, "can't add local message without content", CantAddLocalMessageWithoutContent),
+    (400, "can't enable self-destruction for media", CantEnableSelfDestructionForMedia),
     (400, "can't use message effects in the method", CantUseMessageEffectsInMethod),
     (400, "input message content must be non-empty", InputMessageContentMustBeNonEmpty),
     (400, "invalid message repeat period specified", InvalidMessageRepeatPeriodSpecified),
@@ -4480,39 +5195,58 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "receive an entity with incorrect offset", ReceiveEntityWithIncorrectOffset),
     (400, "reference name must be encoded in utf-8", ReferenceNameMustBeEncodedInUtf8),
     (400, "there is no text in the message to edit", NoTextToEdit),
+    (400, "venue provider must be encoded in utf-8", VenueProviderMustBeEncodedInUtf8),
     (400, "can't edit message without new content", CantEditMessageWithoutNewContent),
     (400, "can't find end of a url at byte offset", CantFindEndOfUrlAtByteOffset),
     (400, "checklist title length must not exceed", ChecklistTitleLengthMustNotExceed),
     (400, "rich text url must be encoded in utf-8", RichTextUrlMustBeEncodedInUtf8),
+    (400, "venue address must be encoded in utf-8", VenueAddressMustBeEncodedInUtf8),
+    (400, "can't be mixed with other media types", CantBeMixedWithOtherMediaTypes),
     (400, "can't use message effects in the chat", CantUseMessageEffectsInChat),
     (400, "message to delete reactions not found", MessageToDeleteReactionsNotFound),
+    (400, "phone number must be encoded in utf-8", PhoneNumberMustBeEncodedInUtf8),
+    (400, "too many messages to send as an album", TooManyMessagesToSendAsAlbum),
+    (400, "wrong live location heading specified", WrongLiveLocationHeadingSpecified),
     (400, "anchor name must be encoded in utf-8", AnchorNameMustBeEncodedInUtf8),
     (400, "audio title must be encoded in utf-8", AudioTitleMustBeEncodedInUtf8),
+    (400, "can't change media type in the album", CantChangeMediaTypeInAlbum),
     (400, "can't use web photo as profile photo", CantUseWebPhotoAsProfilePhoto),
     (400, "download offset must be non-negative", DownloadOffsetMustBeNonNegative),
     (400, "generation has already been finished", GenerationHasAlreadyBeenFinished),
+    (400, "invalid poll media content specified", InvalidPollMediaContentSpecified),
     (400, "poll question length must not exceed", PollQuestionLengthMustNotExceed),
+    (400, "title or performer must be non-empty", TitleOrPerformerMustBeNonEmpty),
     (400, "user is an administrator of the chat", UserIsAdministrator),
+    (400, "venue title must be encoded in utf-8", VenueTitleMustBeEncodedInUtf8),
+    (400, "wrong live location period specified", WrongLiveLocationPeriodSpecified),
     (400, "wrong main frame timestamp specified", WrongMainFrameTimestampSpecified),
     (400, "can't download or generate the file", CantDownloadOrGenerateFile),
+    (400, "can't replace video start timestamp", CantReplaceVideoStartTimestamp),
     (400, "can't upload audio file: empty file", CantUploadAudioFileEmptyFile),
     (400, "checklist must have at least 1 task", ChecklistMustHaveAtLeast1Task),
+    (400, "dice emoji must be encoded in utf-8", DiceEmojiMustBeEncodedInUtf8),
     (400, "dimensions of the photo are too big", DimensionsOfPhotoAreTooBig),
     (400, "download limit must be non-negative", DownloadLimitMustBeNonNegative),
+    (400, "first name must be encoded in utf-8", FirstNameMustBeEncodedInUtf8),
     (400, "message can't be used in the method", MessageCantBeUsedInMethod),
     (400, "message with poll to stop not found", MessageWithPollToStopNotFound),
     (400, "new profile photo must be non-empty", NewProfilePhotoMustBeNonEmpty),
     (400, "poll options length must not exceed", PollOptionsLengthMustNotExceed),
     (400, "state hash must be encoded in utf-8", StateHashMustBeEncodedInUtf8),
     (400, "unallowed message content specified", UnallowedMessageContentSpecified),
+    (400, "venue type must be encoded in utf-8", VenueTypeMustBeEncodedInUtf8),
     (400, "bots can't send scheduled messages", BotsCantSendScheduledMessages),
     (400, "can't send message without content", CantSendMessageWithoutContent),
+    (400, "last name must be encoded in utf-8", LastNameMustBeEncodedInUtf8),
+    (400, "performer must be encoded in utf-8", PerformerMustBeEncodedInUtf8),
+    (400, "poll option link must be non-empty", PollOptionLinkMustBeNonEmpty),
     (400, "rich text must be encoded in utf-8", RichTextMustBeEncodedInUtf8),
     (400, "send date is too far in the future", SendDateIsTooFarInFuture),
     (400, "unknown profile photo id specified", UnknownProfilePhotoIdSpecified),
     (400, "entity beginning at utf-16 offset", EntityBeginningAtUtf16Offset),
     (400, "invalid media timestamp specified", InvalidMediaTimestampSpecified),
     (400, "invalid user identifier specified", InvalidUserIdentifierSpecified),
+    (400, "paid media type must be non-empty", PaidMediaTypeMustBeNonEmpty),
     (400, "priority must be between 1 and 32", PriorityMustBeBetween1And32),
     (400, "unclosed start tag at byte offset", UnclosedStartTagAtByteOffset),
     (400, "unexpected end tag at byte offset", UnexpectedEndTagAtByteOffset),
@@ -4529,7 +5263,9 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "unmatched end tag at byte offset", UnmatchedEndTagAtByteOffset),
     (400, "can't change private chat photo", CantChangePrivateChatPhoto),
     (400, "empty attribute name in the tag", EmptyAttributeNameInTag),
+    (400, "invalid live location specified", InvalidLiveLocationSpecified),
     (400, "invalid reaction type specified", InvalidReactionTypeSpecified),
+    (400, "live location must be non-empty", LiveLocationMustBeNonEmpty),
     (400, "message to be replied not found", ReplyMessageNotFound),
     (400, "reply_to_monoforum_peer_invalid", ReplyToMonoforumPeerInvalid),
     (400, "unclosed end tag at byte offset", UnclosedEndTagAtByteOffset),
@@ -4538,14 +5274,19 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "height of the photo is too big", HeightOfPhotoIsTooBig),
     (400, "invalid country code specified", InvalidCountryCodeSpecified),
     (400, "invalid remote file identifier", InvalidRemoteFileIdentifier),
+    (400, "title must be encoded in utf-8", TitleMustBeEncodedInUtf8),
+    (400, "vcard must be encoded in utf-8", VCardMustBeEncodedInUtf8),
+    (400, "wrong venue location specified", WrongVenueLocationSpecified),
     (400, "can't get stat about the file", CantGetStatAboutFile),
     (400, "file must have non-empty path", FileMustHaveNonEmptyPath),
+    (400, "message media can't be edited", MessageMediaCantBeEdited),
     (400, "poll option must be non-empty", PollOptionMustBeNonEmpty),
     (400, "text must be encoded in utf-8", TextMustBeEncodedInUtf8),
     (400, "width of the photo is too big", WidthOfPhotoIsTooBig),
     (400, "can't force video processing", CantForceVideoProcessing),
     (400, "can't schedule paid messages", CantSchedulePaidMessages),
     (400, "failed to find the animation", FailedToFindAnimation),
+    (400, "inputthumbnail not specified", InputThumbnailNotSpecified),
     (400, "message to forward not found", MessageToForwardNotFound),
     (400, "parse mode must be non-empty", ParseModeMustBeNonEmpty),
     (400, "poll has already been closed", PollHasAlreadyBeenClosed),
@@ -4573,6 +5314,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "document must be non-empty", DocumentMustBeNonEmpty),
     (400, "inline keyboard button url", ButtonUrlInvalid),
     (400, "inputfile is not specified", InputFileIsNotSpecified),
+    (400, "invalid location specified", InvalidLocationSpecified),
     (400, "invalid message identifier", InvalidMessageIdentifier),
     (400, "limit must be non-negative", LimitMustBeNonNegative),
     (400, "message to react not found", MessageToReactNotFound),
@@ -4580,6 +5322,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "unexpected conversion type", UnexpectedConversionType),
     (400, "can't find real file path", CantFindRealFilePath),
     (400, "can't use inputfileremote", CantUseInputFileRemote),
+    (400, "contact must be non-empty", ContactMustBeNonEmpty),
     (400, "invalid local prefix size", InvalidLocalPrefixSize),
     (400, "invalid message specified", InvalidMessageSpecified),
     (400, "message to copy not found", MessageToCopyNotFound),
@@ -4608,9 +5351,11 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "message is not modified", MessageNotModified),
     (400, "mtproto_cluster_invalid", MtprotoClusterInvalid),
     (400, "photo must be non-empty", PhotoMustBeNonEmpty),
+    (400, "venue must be non-empty", VenueMustBeNonEmpty),
     (400, "video must be non-empty", VideoMustBeNonEmpty),
     (400, "wrong video note length", WrongVideoNoteLength),
     (400, "can't use file of type", CantUseFileOfType),
+    (400, "extended_media_invalid", ExtendedMediaInvalid),
     (400, "file must be non-empty", FileMustBeNonEmpty),
     (400, "media_caption_too_long", MediaCaptionTooLong),
     (400, "message poll not found", MessagePollNotFound),

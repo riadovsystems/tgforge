@@ -222,6 +222,16 @@ What to do: Only tdlib's addLocalMessage gives this (a local message without con
 class CantAddLocalMessageWithoutContent(BadRequest)
 ```
 
+## `CantBeMixedWithOtherMediaTypes`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't be mixed with other media types”: Telegram sends “Bad Request: … can't be mixed with other media types” (the error catalogue).
+
+What to do: The album of send_media_group mixes audio files or documents (the first word says which) with another kind: group audio files only with audio files, documents only with documents, and photos, live photos and videos together; send the rest as another album or message.
+
+```python
+class CantBeMixedWithOtherMediaTypes(BadRequest)
+```
+
 ## `CantChangeChatPhoto`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't change chat photo”: Telegram sends “Bad Request: can't change chat photo” (the error catalogue).
@@ -230,6 +240,16 @@ What to do: tdlib does not change the photo of this kind of chat: set_chat_photo
 
 ```python
 class CantChangeChatPhoto(BadRequest)
+```
+
+## `CantChangeMediaTypeInAlbum`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't change media type in the album”: Telegram sends “Bad Request: can't change media type in the album” (the error catalogue).
+
+What to do: edit_message_media would change an item of an album from or to an audio or a document: an item of an audio album can become only another audio, one of a document album only another document, and a photo, live photo or video only one of those three.
+
+```python
+class CantChangeMediaTypeInAlbum(BadRequest)
 ```
 
 ## `CantChangePrivateChatPhoto`
@@ -272,6 +292,16 @@ What to do: tdlib holds neither a copy of the file on Telegram's servers to down
 class CantDownloadOrGenerateFile(BadRequest)
 ```
 
+## `CantEditLiveLocationInScheduledMessage`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't edit live location in scheduled message”: Telegram sends “Bad Request: can't edit live location in scheduled message” (the error catalogue).
+
+What to do: Only a scheduled live location message gives this, and bots can't schedule messages, so the Bot API's methods never cause it: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+
+```python
+class CantEditLiveLocationInScheduledMessage(BadRequest)
+```
+
 ## `CantEditMessageWithoutNewContent`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't edit message without new content”: Telegram sends “Bad Request: can't edit message without new content” (the error catalogue).
@@ -280,6 +310,16 @@ What to do: An edit carried no new content: edit_message_text needs the new text
 
 ```python
 class CantEditMessageWithoutNewContent(BadRequest)
+```
+
+## `CantEnableSelfDestructionForMedia`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't enable self-destruction for media”: Telegram sends “Bad Request: can't enable self-destruction for media” (the error catalogue).
+
+What to do: tdlib got media marked to self-destruct where it does not take that (the new media of an edit); the Bot API server never marks media so, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class CantEnableSelfDestructionForMedia(BadRequest)
 ```
 
 ## `CantFindEndOf`
@@ -452,6 +492,16 @@ What to do: The text is not valid for parse_mode: escape <, > and & in HTML (spe
 class CantParseEntities(BadRequest)
 ```
 
+## `CantReplaceVideoStartTimestamp`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't replace video start timestamp”: Telegram sends “Bad Request: can't replace video start timestamp” (the error catalogue).
+
+What to do: tdlib got a copied message with a new video start timestamp as an album item or as the new media of an edit; the Bot API server sends the video_start_timestamp of copy_message and forward_message only with a single message, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class CantReplaceVideoStartTimestamp(BadRequest)
+```
+
 ## `CantScheduleMessagesInChannelDirectMessagesChats`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't schedule messages in channel direct messages chats”: Telegram sends “Bad Request: can't schedule messages in channel direct messages chats” (the error catalogue).
@@ -622,6 +672,16 @@ What to do: Telegram needs a new upload here and was given a file_id or an HTTP 
 class CantUseInputFileRemote(BadRequest)
 ```
 
+## `CantUseMediaOfSpecifiedTypeInAlbum`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't use the media of the specified type in the album”: Telegram sends “Bad Request: can't use the media of the specified type in the album” (the error catalogue).
+
+What to do: Telegram's servers refused one of the media as an item of an album: group photos, live photos and videos together, audio files only with audio files and documents only with documents, and send a file Telegram will not group as a message of its own.
+
+```python
+class CantUseMediaOfSpecifiedTypeInAlbum(BadRequest)
+```
+
 ## `CantUseMessageEffectsInChat`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't use message effects in the chat”: Telegram sends “Bad Request: can't use message effects in the chat” (the error catalogue).
@@ -782,6 +842,16 @@ What to do: Run one bot instance, and use either long polling or a webhook, not 
 class Conflict(TelegramError)
 ```
 
+## `ContactMustBeNonEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “contact must be non-empty”: Telegram sends “Bad Request: contact must be non-empty” (the error catalogue).
+
+What to do: tdlib got a contact with no data at all; the Bot API server always builds one from the phone_number and first_name given, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class ContactMustBeNonEmpty(BadRequest)
+```
+
 ## `CorrectQuizOptionListMustBeIncreasing`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “correct quiz option list must be increasing”: Telegram sends “Bad Request: correct quiz option list must be increasing” (the error catalogue).
@@ -820,6 +890,16 @@ What to do: Telegram's servers rejected data the request refers to (DATA_INVALID
 
 ```python
 class DataInvalid(BadRequest)
+```
+
+## `DiceEmojiMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “dice emoji must be encoded in utf-8”: Telegram sends “Bad Request: dice emoji must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the emoji of send_dice: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class DiceEmojiMustBeEncodedInUtf8(BadRequest)
 ```
 
 ## `DimensionsOfPhotoAreTooBig`
@@ -922,6 +1002,26 @@ What to do: An entity written as "!", [text] and then (url) must link to tg://em
 class EntityMustContainTgEmojiOrTgTimeUrl(CantParseEntities)
 ```
 
+## `ExtendedMediaCantBeAddedToInvoice`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “extended media can't be added to the invoice”: Telegram sends “Bad Request: extended media can't be added to the invoice” (the error catalogue).
+
+What to do: tdlib got paid media for an invoice that belongs to no chat (one of create_invoice_link); the Bot API server never adds paid media to an invoice, so a bot sees this only from a modified Bot API server; ask its operator. To sell media, use send_paid_media.
+
+```python
+class ExtendedMediaCantBeAddedToInvoice(BadRequest)
+```
+
+## `ExtendedMediaInvalid`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “extended_media_invalid”: Telegram sends “Bad Request: EXTENDED_MEDIA_INVALID” (the error catalogue).
+
+What to do: Telegram's servers refused a paid media item as unusable: give send_paid_media only InputPaidMediaPhoto, InputPaidMediaLivePhoto and InputPaidMediaVideo items whose media is a photo or a video of that kind.
+
+```python
+class ExtendedMediaInvalid(BadRequest)
+```
+
 ## `FailedToFindAnimation`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “failed to find the animation”: Telegram sends “Bad Request: failed to find the animation” (the error catalogue).
@@ -930,124 +1030,4 @@ What to do: Only saving or removing a saved animation (GIF) of a user account gi
 
 ```python
 class FailedToFindAnimation(BadRequest)
-```
-
-## `FailedToGetUrlContent`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “failed to get http url content”.
-
-What to do: Telegram could not download the URL passed as a file: make it publicly reachable over HTTP(S), or upload the file itself with InputFile.
-
-```python
-class FailedToGetUrlContent(BadRequest)
-```
-
-## `FailedToReuploadFile`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “failed to reupload file”: Telegram sends “Bad Request: failed to reupload file” (the error catalogue).
-
-What to do: Telegram asked for a file of the request to be uploaded again, and tdlib had re-uploaded it shortly before, so it gave up: send the request again after a while; if it repeats, upload the file anew with InputFile.
-
-```python
-class FailedToReuploadFile(BadRequest)
-```
-
-## `FailedToReuploadTheFile`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “failed to reupload the file”: Telegram sends “Bad Request: failed to reupload the file” (the error catalogue).
-
-What to do: Telegram asked for the new chat or profile photo to be uploaded again, and the second upload gave no new file: call the method again with the photo as InputFile.
-
-```python
-class FailedToReuploadTheFile(BadRequest)
-```
-
-## `FailedToUploadFile`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “failed to upload file”: Telegram sends “Bad Request: failed to upload file” (the error catalogue).
-
-What to do: The Bot API server could not finish uploading a file of the request to Telegram: send the request again, and if the same file fails every time, check it opens locally and is not empty, or send it in another format.
-
-```python
-class FailedToUploadFile(BadRequest)
-```
-
-## `FailedToUploadMessageContent`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “failed to upload message content”: Telegram sends “Bad Request: failed to upload message content” (the error catalogue).
-
-What to do: A file of the message's content could not be uploaded to Telegram, so the message was not sent: send it again, and if it keeps failing, upload the files one by one to find the broken one.
-
-```python
-class FailedToUploadMessageContent(BadRequest)
-```
-
-## `FileDownloadHasFailedOrWasCanceled`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “file download has failed or was canceled”: Telegram sends “Bad Request: file download has failed or was canceled” (the error catalogue).
-
-What to do: tdlib's synchronous file download stopped unfinished; the Bot API server downloads for get_file asynchronously and reports its own failed download as WrongFileIdOrFileIsTemporarilyUnavailable, so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class FileDownloadHasFailedOrWasCanceled(BadRequest)
-```
-
-## `FileIdInvalid`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “file_id_invalid”: Telegram sends “Bad Request: FILE_ID_INVALID” (the error catalogue).
-
-What to do: Telegram's servers refused the file a file_id points to: use a file_id this bot received in an update, unchanged (file_ids are per bot, and a file_unique_id can't be used to send or download a file), or upload the file with InputFile.
-
-```python
-class FileIdInvalid(BadRequest)
-```
-
-## `FileIdNotSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “file_id not specified”: Telegram sends “Bad Request: file_id not specified” (the error catalogue).
-
-What to do: get_file was called with an empty file_id: pass the file_id of a file from an update, such as message.document.file_id or the file_id of the last PhotoSize in message.photo.
-
-```python
-class FileIdNotSpecified(BadRequest)
-```
-
-## `FileIsTooBig`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “file is too big”.
-
-What to do: getFile serves files up to 20 MB, so the bot cannot download this one from Telegram's servers: a local Bot API server (base_url=) has no such limit.
-
-```python
-class FileIsTooBig(BadRequest)
-```
-
-## `FileMustBeNonEmpty`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “file must be non-empty”: Telegram sends “Bad Request: file must be non-empty” (the error catalogue).
-
-What to do: The file to upload is 0 bytes: check the bytes you pass, and for a stream seek(0) after reading it, because an InputFile reads a stream from its current position, so a stream already read to its end uploads nothing.
-
-```python
-class FileMustBeNonEmpty(BadRequest)
-```
-
-## `FileMustBeRegularFile`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “file must be a regular file”: Telegram sends “Bad Request: file must be a regular file” (the error catalogue).
-
-What to do: The local path the Bot API server was given (a file:// URI on a local Bot API server) is a directory or a special file, not a regular file: give the path of the file itself.
-
-```python
-class FileMustBeRegularFile(BadRequest)
-```
-
-## `FileMustHaveNonEmptyPath`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “file must have non-empty path”: Telegram sends “Bad Request: file must have non-empty path” (the error catalogue).
-
-What to do: A local file reached the Bot API server with an empty path, e.g. a file:// URI without one given to a local Bot API server: pass the file's absolute path on the server's machine after file://, or upload it with InputFile.
-
-```python
-class FileMustHaveNonEmptyPath(BadRequest)
 ```

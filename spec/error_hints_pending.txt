@@ -41,10 +41,8 @@
 400 can't add chats as chat members
 400 can't ban chats in basic groups
 400 can't ban members in private chats
-400 can't be mixed with other media types
 400 can't change channel chat permissions
 400 can't change commands in channel chats
-400 can't change media type in the album
 400 can't change owner in basic group chats
 400 can't change private chat available reactions
 400 can't change private chat description
@@ -55,8 +53,6 @@
 400 can't delete the chat
 400 can't edit chat administrators
 400 can't edit chat owner
-400 can't edit live location in scheduled message
-400 can't enable self-destruction for media
 400 can't force quiz mode and regular poll simultaneously
 400 can't forward messages as business
 400 can't forward negative number of messages
@@ -144,7 +140,6 @@
 400 can't promote or demote self
 400 can't promote self
 400 can't remove chat owner
-400 can't replace video start timestamp
 400 can't restrict members in the chat; users must be banned in the corresponding channel chat
 400 can't restrict self
 400 can't restrict the chat
@@ -164,7 +159,6 @@
 400 can't use empty start_parameter
 400 can't use specified scope in private chats
 400 can't use the action
-400 can't use the media of the specified type in the album
 400 can't use the story
 400 can't use web file to create a sticker
 400 can't use web photo as a preview
@@ -217,7 +211,6 @@
 400 command must be non-empty
 400 community not found
 400 connection iedntifier must be non-empty
-400 contact must be non-empty
 400 correct option identifier must be of type number
 400 country code must be encoded in utf-8
 400 custom emoji identifier must be of type string
@@ -225,7 +218,6 @@
 400 custom_title_change_forbidden
 400 custom_title_emoji_not_allowed
 400 custom_title_invalid
-400 dice emoji must be encoded in utf-8
 400 emoji list must be non-empty
 400 emoji must be a string
 400 emojis must be encoded in utf-8
@@ -258,21 +250,17 @@
 400 expected an array of user identifiers
 400 expected an object
 400 expected inputpolloption to be an object
-400 extended media can't be added to the invoice
-400 extended_media_invalid
 400 failed to edit story
 400 failed to find the sticker
 400 failed to parse inputpollmedia
 400 failed to parse poll option media
 400 failed to repost story
-400 failed to upload thumbnail without local location
 400 field "first_name" must be non-empty
 400 field "keywords" must be an array
 400 field "phone_number" must contain a valid phone number
 400 field "quote_rich_texts" must be an array
 400 field "quote_rich_texts" must not contain null
 400 field "receiver_user_id" or "callback_query_id" must be specified
-400 first name must be encoded in utf-8
 400 form_submit_duplicate
 400 frozen_method_invalid
 400 frozen_participant_missing
@@ -314,11 +302,8 @@
 400 input message content is not specified
 400 input sticker must be non-empty
 400 input story content must be non-empty
-400 inputfileid is not supported for thumbnails
-400 inputfileremote is not supported for thumbnails
 400 inputinvoicemessagecontent payload must be encoded in utf-8
 400 inputsticker must be an object
-400 inputthumbnail not specified
 400 invalid amount of gram cents specified
 400 invalid amount of telegram stars specified
 400 invalid amount of telegram stars to transfer specified
@@ -343,8 +328,6 @@
 400 invalid inline message identifier specified
 400 invalid language code specified
 400 invalid list item type specified
-400 invalid live location specified
-400 invalid location specified
 400 invalid map properties specified
 400 invalid max_tip_amount of the currency specified
 400 invalid media price specified
@@ -355,8 +338,6 @@
 400 invalid number of colors specified
 400 invalid number of paid media specified
 400 invalid paid media file specified
-400 invalid poll media content specified
-400 invalid poll option media content specified
 400 invalid profile photo type specified
 400 invalid profile tab specified for the chat
 400 invalid query result specified
@@ -410,7 +391,6 @@
 400 labeledprice label must be non-empty
 400 labeledprice must be an object
 400 language must be encoded in utf-8
-400 last name must be encoded in utf-8
 400 latitude is empty
 400 limit must be positive
 400 link to a user can't be used in login url buttons
@@ -419,7 +399,6 @@
 400 list item must be non-empty
 400 list must be either ordered or unordered
 400 list must be non-empty
-400 live location must be non-empty
 400 location can be requested in private chats only
 400 location must be non-empty
 400 loginurl bot username is invalid
@@ -437,14 +416,12 @@
 400 menubutton must be an object
 400 message auto-delete time in the chat can't be changed
 400 message can't be pinned
-400 message content type can't be used in an album
 400 message has no file
 400 message has wrong type
 400 message identifier is not specified
 400 message identifier must be a number
 400 message identifiers are not specified
 400 message is not an animated emoji message
-400 message media can't be edited
 400 message sender is not accessible
 400 message to get game high scores not found
 400 message to pin not found
@@ -483,7 +460,6 @@
 400 other chats can only be banned or unbanned
 400 paid media can be sent only in channel chats
 400 paid media must be non-empty
-400 paid media type must be non-empty
 400 parameter "currency" is required
 400 parameter "custom_emoji_ids" is required
 400 parameter "description" is required
@@ -503,16 +479,12 @@
 400 parameter limit must be non-negative
 400 parameter limit must be positive
 400 parameter offset must be non-negative
-400 parameter show_caption_above_media must be the same for all messages
-400 performer must be encoded in utf-8
 400 persistent_timestamp_invalid
 400 phone number can be requested in private chats only
-400 phone number must be encoded in utf-8
 400 photo isn't specified
 400 photo must be uploaded as a file
 400 photo must be uploaded as an inputfile
 400 poll can be requested in private chats only
-400 poll option link must be non-empty
 400 poll voters can be restricted only in channel chats
 400 polls can't be sent to channel direct messages chats
 400 polls can't be sent to the private chat
@@ -601,7 +573,6 @@
 400 there is no animation in the request
 400 there is no audio in the request
 400 there is no document in the request
-400 there is no live location in the message to edit
 400 there is no live photo in the request
 400 there is no photo in the request
 400 there is no sticker file in the request
@@ -611,9 +582,7 @@
 400 there is no voice in the request
 400 there must be at least one price part
 400 there must be at least one shipping option
-400 title must be encoded in utf-8
 400 title must be non-empty
-400 title or performer must be non-empty
 400 toggle dialog mark failed
 400 toggle dialog pin failed
 400 toggle dialog translations failed
@@ -626,7 +595,6 @@
 400 too many items specified
 400 too many message identifiers specified
 400 too many messages identifiers specified
-400 too many messages to send as an album
 400 too many user identifiers specified
 400 topic not found
 400 topic_not_modified
@@ -663,13 +631,6 @@
 400 user_privacy_restricted
 400 username is invalid
 400 users can be requested in private chats only
-400 vcard must be encoded in utf-8
-400 venue address must be encoded in utf-8
-400 venue identifier must be encoded in utf-8
-400 venue must be non-empty
-400 venue provider must be encoded in utf-8
-400 venue title must be encoded in utf-8
-400 venue type must be encoded in utf-8
 400 video sticker must be uploaded as an inputfile
 400 video stickers can't be uploaded by url
 400 web app buttons can be used in private chats only
@@ -683,9 +644,6 @@
 400 wrong direct messages topic identifier specified
 400 wrong game short name specified
 400 wrong invoice information specified
-400 wrong live location heading specified
-400 wrong live location period specified
-400 wrong live location proximity alert radius specified
 400 wrong media to edit specified
 400 wrong message identifier
 400 wrong message identifier specified
@@ -703,7 +661,6 @@
 400 wrong transfer price specified
 400 wrong type of the web page content
 400 wrong upgrade price specified
-400 wrong venue location specified
 403 not enough rights to change the user's emoji status
 403 the group chat was deleted
 404 method not found

@@ -1686,10 +1686,14 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     limit must be positive", area "chats and members"): Star transactions, gifts and one more list of UserManager;
     `LimitMustBeNonNegative` takes the unhinted "parameter limit must be non-negative" until batch 3a hints that, so
     batch 3a must land before the next release (DEC-185). The 43 left of the area are batch 2c's.
-  - [ ] Error hints, batch 2c — media and files: albums, paid media, thumbnails and covers (and the audio cover's
+  - [x] Error hints, batch 2c — media and files: albums, paid media, thumbnails and covers (and the audio cover's
     title and performer), locations and live locations (their edits too), venues, contacts, and the rest of the area:
     poll media, dice, editing media, self-destructing media, video start timestamps, as batch 1a. Verified the same
-    way.
+    way. Done: 43 hints, the last pending entries of area "media and files"; none nested (no wrapper wraps a td text
+    of them). tdlib drops a thumbnail it can't use and makes audio covers for user accounts only, so the thumbnail
+    and cover texts are hinted as seen only from a modified Bot API server. `TitleMustBeEncodedInUtf8` (the audio
+    cover's title) takes the unhinted "invoice title …" and "shipping option title must be encoded in UTF-8" until
+    batch 5 hints them, so batch 5 must land before the next release (DEC-185).
   - [ ] Error hints, batch 3a — chats and members (180) with forum topics (23; about 51 a batch): chat identifiers
     and lookup (migrated, deleted, inaccessible chats), users, as batch 1a. Verified the same way. It also hints
     "parameter limit must be non-negative" (DialogParticipantManager, StickersManager), and must land before the next
@@ -1703,7 +1707,10 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
   - [ ] Error hints, batch 3d — members: restrictions and bans; invite links, join requests, boosts, as batch 1a.
     Verified the same way.
   - [ ] Error hints, batch 5 — payments and Stars (41; invoices, shipping, pre-checkout, refunds, subscriptions), as
-    batch 1a. Verified the same way.
+    batch 1a. Verified the same way. It hints "invoice title must be encoded in UTF-8" and "shipping option title
+    must be encoded in UTF-8", and must land before the next release: until then the unreleased
+    `TitleMustBeEncodedInUtf8` (batch 2c) takes those texts, and a class of their own after a release would narrow
+    `except TitleMustBeEncodedInUtf8` (DEC-185).
   - [ ] Error hints, batch 6 — stickers (41; 6a and 6b merged, DEC-157): sticker sets (create, add, delete, reorder,
     set thumbnails and titles), sticker files and formats, emoji and custom emoji, as batch 1a. Verified the same way.
   - [ ] Error hints, batch 7a — inline mode and prepared messages (area `inline, callbacks and web apps`, 69 in all),
