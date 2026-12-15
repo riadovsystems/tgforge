@@ -2783,8 +2783,7 @@ errors:
     error_code: 400
     name: ThereAreNoMessagesToSend
     hint: >-
-      tdlib was given no message to send (an empty album or list of messages): send_media_group takes 2-10 items,
-      forward_messages and copy_messages at least one message_id.
+      send_media_group got an empty media list: an album holds 2-10 items, so pass at least two.
   - entry: "invalid message content type"
     error_code: 400
     name: InvalidMessageContentType

@@ -904,7 +904,7 @@ class ThereAreNoMessagesToForward(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “there are no messages to send”: Telegram sends “Bad Request: there are no messages to send” (the error catalogue).
 
-What to do: tdlib was given no message to send (an empty album or list of messages): send_media_group takes 2-10 items, forward_messages and copy_messages at least one message_id.
+What to do: send_media_group got an empty media list: an album holds 2-10 items, so pass at least two.
 
 ```python
 class ThereAreNoMessagesToSend(BadRequest)
@@ -998,4 +998,14 @@ What to do: message_ids of forward_messages / copy_messages holds more than 100 
 
 ```python
 class TooManyMessagesToForward(BadRequest)
+```
+
+## `TooManyMessagesToSendAsAlbum`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “too many messages to send as an album”: Telegram sends “Bad Request: too many messages to send as an album” (the error catalogue).
+
+What to do: send_media_group got more than 10 items: an album holds 2-10 of them, so send the rest with another call.
+
+```python
+class TooManyMessagesToSendAsAlbum(BadRequest)
 ```
