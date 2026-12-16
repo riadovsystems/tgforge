@@ -8181,6 +8181,7 @@ of Zensical, Markdown or redis-py (the tests exist to check the real packages); 
 
 → A reason read from a method's own parameter, and inside wrappers only as a field of their objects, or sent bare
 where no wrapper names it, gets a plain class, not a parent ("Unsupported parse_mode"): DEC-195.
+→ `InvalidUserIdSpecified`, nested under `CantParseBotCommandScope` here, is a plain class since DEC-197.
 
 Stage 11 item "Error hints, batch 10c". Amends DEC-187 (the rows of a nested entry); extends DEC-189 (one parent for
 a text several wrappers send); keeps DEC-191 (the outermost wrapper wins) and DEC-192.
