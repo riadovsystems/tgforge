@@ -6,6 +6,10 @@ update job; fixes, conveniences and deprecations by hand.
 
 ## Unreleased
 
+- 41 more named errors, each with a hint saying what to do: a parameter the Bot API server could not read as JSON
+  (a str passed where tgforge expects one of its types or a list), e.g. `CantParseReplyKeyboardMarkupJsonObject`,
+  `CantParseReplyParametersJsonObject`, `CantParseEmojiListJsonArray`, `CantParseStickerJsonObject`,
+  `CantParseJsonEncodedInlineQueryResults`, `FailedToParseInputPollMedia`, a `BadRequest` each.
 - 36 more named errors, each with a hint saying what to do: the errors of games, rich message blocks, dates in
   formatted text, member tags and a few raw Telegram codes, e.g. `WrongGameShortNameSpecified`, `GameScoreCantBeSet`,
   `InvalidSectionHeadingSizeSpecified`, `InvalidMapPropertiesSpecified`, `InvalidDateSpecified`, `TagInvalid`,

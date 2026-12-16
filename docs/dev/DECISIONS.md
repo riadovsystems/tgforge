@@ -7839,6 +7839,12 @@ sorts among the wrappers' rows and, longer, before another wrapper's own: a text
 wrapper A's text raises that class, as B's own text inside A's raises B ("the longer pattern"). So the check allows a
 class nested under B for a text A wraps only when B's text (`"<B pattern>: "`) is in that inner text; any other text
 A wraps still raises A or a class nested under A (review round 1: allowing every nested class let one take A's text).
+→ Batch 10a adds two more, found from the catalogue as the rule says: `CantParseJsonEncodedInlineQueryResults`
+(Client.cpp wraps the JSON parser's reason for `results` of answerInlineQuery) and `FailedToParseInputPollMedia` (the
+reason a `media` / `explanation_media` of sendPoll is no InputPollMedia); nothing nested under them, since their inner
+texts are the JSON parser's (no catalogue entries) or shared with other paths. "Can't parse JSON encoded web view
+query results <reason>" has no `": "` and stays a plain class (batch 7a's rule). "Failed to parse poll option media:
+…" reaches a bot only inside "Can't parse InputPollOption: …", so it waits for batch 10b and its wrapper.
 
 Stage 11 item "Error hints, batch 1a". Extends DEC-185 (the classes from the catalogue) and DEC-020 (the lookup order).
 

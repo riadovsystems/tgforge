@@ -690,6 +690,8 @@ def test_a_wrapper_is_found_from_the_catalogue() -> None:
     plan = error_plan(OVERRIDES, SPEC, CATALOGUE, TAKEN)
     assert sorted((w.name, w.pattern) for w in plan.wrappers) == [
         ("CantParseEntities", "can't parse entities"),
+        ("CantParseJsonEncodedInlineQueryResults", "can't parse json encoded inline query results"),  # batch 10a
+        ("FailedToParseInputPollMedia", "failed to parse inputpollmedia"),  # batch 10a
         ("InvalidFileHttpUrlSpecified", "invalid file http url specified"),  # batch 2a
         ("WrongRemoteFileIdentifierSpecified", "wrong remote file identifier specified"),  # batch 2b
     ]

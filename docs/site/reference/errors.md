@@ -1456,6 +1456,132 @@ Hint: tdlib, joining two records of one file, found no file for the second id (b
 
 What to do: tdlib, joining two records of one file, found no file for the second id (both ids are in the message), an internal error of the Bot API server's tdlib: send the request again; if it repeats, pass the file as InputFile instead of a file_id.
 
+### `CantParseAcceptedGiftTypesJsonObject` { #CantParseAcceptedGiftTypesJsonObject }
+
+Error (tgforge.errors).
+
+```python
+class CantParseAcceptedGiftTypesJsonObject(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't parse accepted gift types json object”: Telegram sends “Bad Request: can't parse accepted gift types JSON object” (the error catalogue).
+
+Hint: accepted_gift_types of set_business_account_gift_settings is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass an AcceptedGiftTypes.
+
+What to do: accepted_gift_types of set_business_account_gift_settings is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass an AcceptedGiftTypes.
+
+### `CantParseAddedUserIdsJsonObject` { #CantParseAddedUserIdsJsonObject }
+
+Error (tgforge.errors).
+
+```python
+class CantParseAddedUserIdsJsonObject(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't parse added_user_ids json object”: Telegram sends “Bad Request: can't parse added_user_ids JSON object” (the error catalogue).
+
+Hint: added_user_ids of set_managed_bot_access_settings is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of int user ids (up to 10), not a str such as "1,2".
+
+What to do: added_user_ids of set_managed_bot_access_settings is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of int user ids (up to 10), not a str such as "1,2".
+
+### `CantParseBotCommandScopeJsonObject` { #CantParseBotCommandScopeJsonObject }
+
+Error (tgforge.errors).
+
+```python
+class CantParseBotCommandScopeJsonObject(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't parse botcommandscope json object”: Telegram sends “Bad Request: can't parse BotCommandScope JSON object” (the error catalogue).
+
+Hint: scope of set_my_commands, get_my_commands or delete_my_commands is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass one of the BotCommandScope types (BotCommandScopeChat, BotCommandScopeAllPrivateChats, …) or leave scope out for the default scope.
+
+What to do: scope of set_my_commands, get_my_commands or delete_my_commands is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass one of the BotCommandScope types (BotCommandScopeChat, BotCommandScopeAllPrivateChats, …) or leave scope out for the default scope.
+
+### `CantParseChatAdministratorRightsJsonObject` { #CantParseChatAdministratorRightsJsonObject }
+
+Error (tgforge.errors).
+
+```python
+class CantParseChatAdministratorRightsJsonObject(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't parse chatadministratorrights json object”: Telegram sends “Bad Request: can't parse ChatAdministratorRights JSON object” (the error catalogue).
+
+Hint: rights of set_my_default_administrator_rights is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a ChatAdministratorRights, or leave rights out to clear the default rights.
+
+What to do: rights of set_my_default_administrator_rights is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a ChatAdministratorRights, or leave rights out to clear the default rights.
+
+### `CantParseCommandsJsonObject` { #CantParseCommandsJsonObject }
+
+Error (tgforge.errors).
+
+```python
+class CantParseCommandsJsonObject(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't parse commands json object”: Telegram sends “Bad Request: can't parse commands JSON object” (the error catalogue).
+
+Hint: commands of set_my_commands is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of BotCommand objects.
+
+What to do: commands of set_my_commands is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of BotCommand objects.
+
+### `CantParseCorrectOptionIdentifiersJsonObject` { #CantParseCorrectOptionIdentifiersJsonObject }
+
+Error (tgforge.errors).
+
+```python
+class CantParseCorrectOptionIdentifiersJsonObject(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't parse correct option identifiers json object”: Telegram sends “Bad Request: can't parse correct option identifiers JSON object” (the error catalogue).
+
+Hint: correct_option_ids of a quiz sent with send_poll is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of the 0-based indexes of the correct options, such as \[0\].
+
+What to do: correct_option_ids of a quiz sent with send_poll is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of the 0-based indexes of the correct options, such as \[0\].
+
+### `CantParseCountryCodesJsonObject` { #CantParseCountryCodesJsonObject }
+
+Error (tgforge.errors).
+
+```python
+class CantParseCountryCodesJsonObject(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't parse country_codes json object”: Telegram sends “Bad Request: can't parse country_codes JSON object” (the error catalogue).
+
+Hint: country_codes of send_poll is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of two-letter country codes, such as \["US"\], not a bare "US".
+
+What to do: country_codes of send_poll is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of two-letter country codes, such as \["US"\], not a bare "US".
+
+### `CantParseCustomEmojiIdentifiersJsonObject` { #CantParseCustomEmojiIdentifiersJsonObject }
+
+Error (tgforge.errors).
+
+```python
+class CantParseCustomEmojiIdentifiersJsonObject(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't parse custom emoji identifiers json object”: Telegram sends “Bad Request: can't parse custom emoji identifiers JSON object” (the error catalogue).
+
+Hint: custom_emoji_ids of get_custom_emoji_stickers is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of custom_emoji_id str values, even for one, not a bare str.
+
+What to do: custom_emoji_ids of get_custom_emoji_stickers is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of custom_emoji_id str values, even for one, not a bare str.
+
+### `CantParseEmojiListJsonArray` { #CantParseEmojiListJsonArray }
+
+Error (tgforge.errors).
+
+```python
+class CantParseEmojiListJsonArray(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't parse emoji list json array”: Telegram sends “Bad Request: can't parse emoji list JSON array” (the error catalogue).
+
+Hint: emoji_list of set_sticker_emoji_list is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of 1-20 emoji, even for one, not a bare str holding an emoji.
+
+What to do: emoji_list of set_sticker_emoji_list is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of 1-20 emoji, even for one, not a bare str holding an emoji.
+
 ### `CantParseEntities` { #CantParseEntities }
 
 Error (tgforge.errors).
@@ -1469,6 +1595,440 @@ class CantParseEntities(BadRequest)
 Hint: The text is not valid for parse_mode: escape &lt;, > and & in HTML (special characters in MarkdownV2) and close every tag; the description names the byte offset.
 
 What to do: The text is not valid for parse_mode: escape &lt;, > and & in HTML (special characters in MarkdownV2) and close every tag; the description names the byte offset.
+
+### `CantParseEphemeralMessageParametersJsonObject` { #CantParseEphemeralMessageParametersJsonObject }
+
+Error (tgforge.errors).
+
+```python
+class CantParseEphemeralMessageParametersJsonObject(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't parse ephemeralmessageparameters json object”: Telegram sends “Bad Request: can't parse EphemeralMessageParameters JSON object” (the error catalogue).
+
+Hint: ephemeral_message_parameters of a send method is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass an EphemeralMessageParameters.
+
+What to do: ephemeral_message_parameters of a send method is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass an EphemeralMessageParameters.
+
+### `CantParseErrorsJsonObject` { #CantParseErrorsJsonObject }
+
+Error (tgforge.errors).
+
+```python
+class CantParseErrorsJsonObject(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't parse errors json object”: Telegram sends “Bad Request: can't parse errors JSON object” (the error catalogue).
+
+Hint: errors of set_passport_data_errors is missing (only bot.call() can leave it out) or not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of PassportElementError objects (PassportElementErrorDataField, …).
+
+What to do: errors of set_passport_data_errors is missing (only bot.call() can leave it out) or not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of PassportElementError objects (PassportElementErrorDataField, …).
+
+### `CantParseInlineQueryResultsButtonJsonObject` { #CantParseInlineQueryResultsButtonJsonObject }
+
+Error (tgforge.errors).
+
+```python
+class CantParseInlineQueryResultsButtonJsonObject(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't parse inline query results button json object”: Telegram sends “Bad Request: can't parse inline query results button JSON object” (the error catalogue).
+
+Hint: button of answer_inline_query is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass an InlineQueryResultsButton.
+
+What to do: button of answer_inline_query is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass an InlineQueryResultsButton.
+
+### `CantParseInputChecklistJsonObject` { #CantParseInputChecklistJsonObject }
+
+Error (tgforge.errors).
+
+```python
+class CantParseInputChecklistJsonObject(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't parse inputchecklist json object”: Telegram sends “Bad Request: can't parse InputChecklist JSON object” (the error catalogue).
+
+Hint: checklist of send_checklist or edit_message_checklist is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass an InputChecklist.
+
+What to do: checklist of send_checklist or edit_message_checklist is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass an InputChecklist.
+
+### `CantParseInputMediaJsonObject` { #CantParseInputMediaJsonObject }
+
+Error (tgforge.errors).
+
+```python
+class CantParseInputMediaJsonObject(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't parse input media json object”: Telegram sends “Bad Request: can't parse input media JSON object” (the error catalogue).
+
+Hint: media of edit_message_media or edit_ephemeral_message_media is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass one InputMedia object (InputMediaPhoto, InputMediaVideo, …).
+
+What to do: media of edit_message_media or edit_ephemeral_message_media is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass one InputMedia object (InputMediaPhoto, InputMediaVideo, …).
+
+### `CantParseInputPaidMediaJsonObject` { #CantParseInputPaidMediaJsonObject }
+
+Error (tgforge.errors).
+
+```python
+class CantParseInputPaidMediaJsonObject(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't parse input paid media json object”: Telegram sends “Bad Request: can't parse input paid media JSON object” (the error catalogue).
+
+Hint: paid_media (or extended_media) of sendInvoice or createInvoiceLink, parameters the Bot API server reads though its docs don't list them (tgforge's send_invoice and create_invoice_link don't take them; only bot.call() sends them), is not valid JSON: pass one InputPaidMedia object there, not a str that is not JSON text.
+
+What to do: paid_media (or extended_media) of sendInvoice or createInvoiceLink, parameters the Bot API server reads though its docs don't list them (tgforge's send_invoice and create_invoice_link don't take them; only bot.call() sends them), is not valid JSON: pass one InputPaidMedia object there, not a str that is not JSON text.
+
+### `CantParseInputPollMediaJsonObject` { #CantParseInputPollMediaJsonObject }
+
+Error (tgforge.errors).
+
+```python
+class CantParseInputPollMediaJsonObject(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't parse inputpollmedia json object”: Telegram sends “Bad Request: can't parse InputPollMedia JSON object” (the error catalogue).
+
+Hint: media or explanation_media of send_poll is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass one InputPollMedia object (InputMediaPhoto, InputMediaLocation, …).
+
+What to do: media or explanation_media of send_poll is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass one InputPollMedia object (InputMediaPhoto, InputMediaLocation, …).
+
+### `CantParseJsonEncodedInlineQueryResults` { #CantParseJsonEncodedInlineQueryResults }
+
+Error (tgforge.errors).
+
+```python
+class CantParseJsonEncodedInlineQueryResults(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't parse json encoded inline query results”: Telegram sends “Bad Request: can't parse JSON encoded inline query results: …” (the error catalogue).
+
+Hint: results of answer_inline_query is not valid JSON (the text after the colon is the JSON parser's reason); tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of InlineQueryResult objects (InlineQueryResultArticle, InlineQueryResultPhoto, …).
+
+What to do: results of answer_inline_query is not valid JSON (the text after the colon is the JSON parser's reason); tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of InlineQueryResult objects (InlineQueryResultArticle, InlineQueryResultPhoto, …).
+
+### `CantParseJsonEncodedWebViewQueryResults` { #CantParseJsonEncodedWebViewQueryResults }
+
+Error (tgforge.errors).
+
+```python
+class CantParseJsonEncodedWebViewQueryResults(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't parse json encoded web view query results”: Telegram sends “Bad Request: can't parse JSON encoded web view query results …” (the error catalogue).
+
+Hint: result of answer_web_app_query, answer_guest_query or save_prepared_inline_message is not valid JSON (the JSON parser's reason follows); tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass one InlineQueryResult object.
+
+What to do: result of answer_web_app_query, answer_guest_query or save_prepared_inline_message is not valid JSON (the JSON parser's reason follows); tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass one InlineQueryResult object.
+
+### `CantParseKeyboardButtonJsonObject` { #CantParseKeyboardButtonJsonObject }
+
+Error (tgforge.errors).
+
+```python
+class CantParseKeyboardButtonJsonObject(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't parse keyboard button json object”: Telegram sends “Bad Request: can't parse keyboard button JSON object” (the error catalogue).
+
+Hint: button of save_prepared_keyboard_button is missing (only bot.call() can leave it out) or not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a KeyboardButton with request_users, request_chat or request_managed_bot.
+
+What to do: button of save_prepared_keyboard_button is missing (only bot.call() can leave it out) or not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a KeyboardButton with request_users, request_chat or request_managed_bot.
+
+### `CantParseKeywordsJsonObject` { #CantParseKeywordsJsonObject }
+
+Error (tgforge.errors).
+
+```python
+class CantParseKeywordsJsonObject(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't parse keywords json object”: Telegram sends “Bad Request: can't parse keywords JSON object” (the error catalogue).
+
+Hint: keywords of set_sticker_keywords is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of str, even for one keyword, not a bare str.
+
+What to do: keywords of set_sticker_keywords is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of str, even for one keyword, not a bare str.
+
+### `CantParseLinkPreviewOptionsJsonObject` { #CantParseLinkPreviewOptionsJsonObject }
+
+Error (tgforge.errors).
+
+```python
+class CantParseLinkPreviewOptionsJsonObject(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't parse link preview options json object”: Telegram sends “Bad Request: can't parse link preview options JSON object” (the error catalogue).
+
+Hint: link_preview_options of send_message, edit_message_text or edit_ephemeral_message_text is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a LinkPreviewOptions.
+
+What to do: link_preview_options of send_message, edit_message_text or edit_ephemeral_message_text is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a LinkPreviewOptions.
+
+### `CantParseMaskPositionJsonObject` { #CantParseMaskPositionJsonObject }
+
+Error (tgforge.errors).
+
+```python
+class CantParseMaskPositionJsonObject(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't parse mask position json object”: Telegram sends “Bad Request: can't parse mask position JSON object” (the error catalogue).
+
+Hint: mask_position of set_sticker_mask_position (or of the old png_sticker form of add_sticker_to_set and create_new_sticker_set, which only bot.call() sends) is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a MaskPosition, or leave it out to remove the mask position.
+
+What to do: mask_position of set_sticker_mask_position (or of the old png_sticker form of add_sticker_to_set and create_new_sticker_set, which only bot.call() sends) is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a MaskPosition, or leave it out to remove the mask position.
+
+### `CantParseMediaJsonObject` { #CantParseMediaJsonObject }
+
+Error (tgforge.errors).
+
+```python
+class CantParseMediaJsonObject(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't parse media json object”: Telegram sends “Bad Request: can't parse media JSON object” (the error catalogue).
+
+Hint: media of send_media_group is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of 2-10 InputMedia objects (InputMediaPhoto, InputMediaVideo, …).
+
+What to do: media of send_media_group is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of 2-10 InputMedia objects (InputMediaPhoto, InputMediaVideo, …).
+
+### `CantParseMenuButtonJsonObject` { #CantParseMenuButtonJsonObject }
+
+Error (tgforge.errors).
+
+```python
+class CantParseMenuButtonJsonObject(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't parse menu button json object”: Telegram sends “Bad Request: can't parse menu button JSON object” (the error catalogue).
+
+Hint: menu_button of set_chat_menu_button is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass MenuButtonCommands, MenuButtonWebApp or MenuButtonDefault, or leave it out for the default button.
+
+What to do: menu_button of set_chat_menu_button is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass MenuButtonCommands, MenuButtonWebApp or MenuButtonDefault, or leave it out for the default button.
+
+### `CantParseOptionsJsonObject` { #CantParseOptionsJsonObject }
+
+Error (tgforge.errors).
+
+```python
+class CantParseOptionsJsonObject(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't parse options json object”: Telegram sends “Bad Request: can't parse options JSON object” (the error catalogue).
+
+Hint: options of send_poll is missing (only bot.call() can leave it out) or not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of InputPollOption objects.
+
+What to do: options of send_poll is missing (only bot.call() can leave it out) or not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of InputPollOption objects.
+
+### `CantParsePaidMediaJsonObject` { #CantParsePaidMediaJsonObject }
+
+Error (tgforge.errors).
+
+```python
+class CantParsePaidMediaJsonObject(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't parse paid media json object”: Telegram sends “Bad Request: can't parse paid media JSON object” (the error catalogue).
+
+Hint: media of send_paid_media is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of InputPaidMedia objects (InputPaidMediaPhoto, InputPaidMediaVideo, …).
+
+What to do: media of send_paid_media is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of InputPaidMedia objects (InputPaidMediaPhoto, InputPaidMediaVideo, …).
+
+### `CantParsePermissionsJsonObject` { #CantParsePermissionsJsonObject }
+
+Error (tgforge.errors).
+
+```python
+class CantParsePermissionsJsonObject(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't parse permissions json object”: Telegram sends “Bad Request: can't parse permissions JSON object” (the error catalogue).
+
+Hint: permissions of set_chat_permissions or restrict_chat_member is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a ChatPermissions.
+
+What to do: permissions of set_chat_permissions or restrict_chat_member is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a ChatPermissions.
+
+### `CantParsePhotoJsonObject` { #CantParsePhotoJsonObject }
+
+Error (tgforge.errors).
+
+```python
+class CantParsePhotoJsonObject(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't parse photo json object”: Telegram sends “Bad Request: can't parse photo JSON object” (the error catalogue).
+
+Hint: photo of set_my_profile_photo or set_business_account_profile_photo is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass InputProfilePhotoStatic or InputProfilePhotoAnimated, with the file inside it.
+
+What to do: photo of set_my_profile_photo or set_business_account_profile_photo is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass InputProfilePhotoStatic or InputProfilePhotoAnimated, with the file inside it.
+
+### `CantParsePricesJsonObject` { #CantParsePricesJsonObject }
+
+Error (tgforge.errors).
+
+```python
+class CantParsePricesJsonObject(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't parse prices json object”: Telegram sends “Bad Request: can't parse prices JSON object” (the error catalogue).
+
+Hint: prices of send_invoice or create_invoice_link is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of LabeledPrice objects.
+
+What to do: prices of send_invoice or create_invoice_link is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of LabeledPrice objects.
+
+### `CantParseReactionTypesJsonObject` { #CantParseReactionTypesJsonObject }
+
+Error (tgforge.errors).
+
+```python
+class CantParseReactionTypesJsonObject(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't parse reaction types json object”: Telegram sends “Bad Request: can't parse reaction types JSON object” (the error catalogue).
+
+Hint: reaction of set_message_reaction is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of ReactionType objects (ReactionTypeEmoji, ReactionTypeCustomEmoji, …), not a bare emoji str.
+
+What to do: reaction of set_message_reaction is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of ReactionType objects (ReactionTypeEmoji, ReactionTypeCustomEmoji, …), not a bare emoji str.
+
+### `CantParseReplyKeyboardMarkupJsonObject` { #CantParseReplyKeyboardMarkupJsonObject }
+
+Error (tgforge.errors).
+
+```python
+class CantParseReplyKeyboardMarkupJsonObject(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't parse reply keyboard markup json object”: Telegram sends “Bad Request: can't parse reply keyboard markup JSON object” (the error catalogue).
+
+Hint: reply_markup is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass InlineKeyboardMarkup, ReplyKeyboardMarkup, ReplyKeyboardRemove or ForceReply (tgforge.utils.keyboards builds the keyboards).
+
+What to do: reply_markup is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass InlineKeyboardMarkup, ReplyKeyboardMarkup, ReplyKeyboardRemove or ForceReply (tgforge.utils.keyboards builds the keyboards).
+
+### `CantParseReplyParametersJsonObject` { #CantParseReplyParametersJsonObject }
+
+Error (tgforge.errors).
+
+```python
+class CantParseReplyParametersJsonObject(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't parse reply parameters json object”: Telegram sends “Bad Request: can't parse reply parameters JSON object” (the error catalogue).
+
+Hint: reply_parameters is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a ReplyParameters.
+
+What to do: reply_parameters is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a ReplyParameters.
+
+### `CantParseRichMessageJsonObject` { #CantParseRichMessageJsonObject }
+
+Error (tgforge.errors).
+
+```python
+class CantParseRichMessageJsonObject(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't parse rich message json object”: Telegram sends “Bad Request: can't parse rich message JSON object” (the error catalogue).
+
+Hint: rich_message of send_rich_message, send_rich_message_draft, edit_message_text or edit_ephemeral_message_text is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass an InputRichMessage.
+
+What to do: rich_message of send_rich_message, send_rich_message_draft, edit_message_text or edit_ephemeral_message_text is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass an InputRichMessage.
+
+### `CantParseShippingOptionsJsonObject` { #CantParseShippingOptionsJsonObject }
+
+Error (tgforge.errors).
+
+```python
+class CantParseShippingOptionsJsonObject(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't parse shipping options json object”: Telegram sends “Bad Request: can't parse shipping options JSON object” (the error catalogue).
+
+Hint: shipping_options of answer_shipping_query is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of ShippingOption objects.
+
+What to do: shipping_options of answer_shipping_query is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of ShippingOption objects.
+
+### `CantParseStickerJsonObject` { #CantParseStickerJsonObject }
+
+Error (tgforge.errors).
+
+```python
+class CantParseStickerJsonObject(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't parse sticker json object”: Telegram sends “Bad Request: can't parse sticker JSON object” (the error catalogue).
+
+Hint: sticker of add_sticker_to_set or replace_sticker_in_set is empty or not valid JSON: pass an InputSticker with the file inside it. An InputFile passed as sticker itself is sent as a file part, leaving the parameter empty, and a str is sent as it is, so it would have to be JSON text.
+
+What to do: sticker of add_sticker_to_set or replace_sticker_in_set is empty or not valid JSON: pass an InputSticker with the file inside it. An InputFile passed as sticker itself is sent as a file part, leaving the parameter empty, and a str is sent as it is, so it would have to be JSON text.
+
+### `CantParseStickersJsonObject` { #CantParseStickersJsonObject }
+
+Error (tgforge.errors).
+
+```python
+class CantParseStickersJsonObject(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't parse stickers json object”: Telegram sends “Bad Request: can't parse stickers JSON object” (the error catalogue).
+
+Hint: stickers of create_new_sticker_set is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of InputSticker objects.
+
+What to do: stickers of create_new_sticker_set is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of InputSticker objects.
+
+### `CantParseStoryAreasJsonObject` { #CantParseStoryAreasJsonObject }
+
+Error (tgforge.errors).
+
+```python
+class CantParseStoryAreasJsonObject(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't parse story areas json object”: Telegram sends “Bad Request: can't parse story areas JSON object” (the error catalogue).
+
+Hint: areas of post_story or edit_story is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of StoryArea objects.
+
+What to do: areas of post_story or edit_story is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of StoryArea objects.
+
+### `CantParseStoryContentJsonObject` { #CantParseStoryContentJsonObject }
+
+Error (tgforge.errors).
+
+```python
+class CantParseStoryContentJsonObject(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't parse story content json object”: Telegram sends “Bad Request: can't parse story content JSON object” (the error catalogue).
+
+Hint: content of post_story or edit_story is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass InputStoryContentPhoto or InputStoryContentVideo, with the file inside it.
+
+What to do: content of post_story or edit_story is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass InputStoryContentPhoto or InputStoryContentVideo, with the file inside it.
+
+### `CantParseSuggestedPostParametersJsonObject` { #CantParseSuggestedPostParametersJsonObject }
+
+Error (tgforge.errors).
+
+```python
+class CantParseSuggestedPostParametersJsonObject(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't parse suggested post parameters json object”: Telegram sends “Bad Request: can't parse suggested post parameters JSON object” (the error catalogue).
+
+Hint: suggested_post_parameters of a send, copy or forward method is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a SuggestedPostParameters.
+
+What to do: suggested_post_parameters of a send, copy or forward method is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a SuggestedPostParameters.
+
+### `CantParseSuggestedTipAmountsJsonObject` { #CantParseSuggestedTipAmountsJsonObject }
+
+Error (tgforge.errors).
+
+```python
+class CantParseSuggestedTipAmountsJsonObject(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't parse suggested_tip_amounts json object”: Telegram sends “Bad Request: can't parse suggested_tip_amounts JSON object” (the error catalogue).
+
+Hint: suggested_tip_amounts of send_invoice or create_invoice_link is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of int amounts in the smallest units of the currency.
+
+What to do: suggested_tip_amounts of send_invoice or create_invoice_link is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of int amounts in the smallest units of the currency.
 
 ### `CantPromoteChatsToChatAdministrators` { #CantPromoteChatsToChatAdministrators }
 
@@ -3415,6 +3975,20 @@ class FailedToGetUrlContent(BadRequest)
 Hint: Telegram could not download the URL passed as a file: make it publicly reachable over HTTP(S), or upload the file itself with InputFile.
 
 What to do: Telegram could not download the URL passed as a file: make it publicly reachable over HTTP(S), or upload the file itself with InputFile.
+
+### `FailedToParseInputPollMedia` { #FailedToParseInputPollMedia }
+
+Error (tgforge.errors).
+
+```python
+class FailedToParseInputPollMedia(BadRequest)
+```
+
+`error_code` 400 with a description containing “failed to parse inputpollmedia”: Telegram sends “Bad Request: failed to parse InputPollMedia: …” (the error catalogue).
+
+Hint: media or explanation_media of send_poll is JSON but no valid InputPollMedia; the text after the colon says what is wrong ("media not found": media is empty or names an attach:// part missing from the request). Pass one of the InputPollMedia types with its media set; a link or a sticker is media of an InputPollOption only.
+
+What to do: media or explanation_media of send_poll is JSON but no valid InputPollMedia; the text after the colon says what is wrong ("media not found": media is empty or names an attach:// part missing from the request). Pass one of the InputPollMedia types with its media set; a link or a sticker is media of an InputPollOption only.
 
 ### `FailedToRepostStory` { #FailedToRepostStory }
 

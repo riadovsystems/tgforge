@@ -10,6 +10,7 @@ from collections.abc import Callable
 from typing import Any
 
 import httpx
+import msgspec
 import pytest
 from codegen.docs import _plain  # pyright: ignore[reportPrivateUsage]
 from codegen.errors_catalogue import match_named, read_catalogue
@@ -20,6 +21,7 @@ import tgforge.errors as e
 from tgforge import AsyncBot, Bot, InputFile
 from tgforge.filters import Owner, build_checks
 from tgforge.testing import AsyncMockBot, MockBot
+from tgforge.types import ReplyParameters
 from tgforge.utils.keyboards import button
 
 # (error_code, a description as the Bot API server sends it, the class it raises)
@@ -933,6 +935,49 @@ HINT_BATCHES = {
         "WrongGameShortNameSpecified",
         "WrongTypeOfWebPageContent",
     ],
+    "10a": [  # request parsing: JSON objects and arrays that can't be parsed
+        "CantParseAcceptedGiftTypesJsonObject",
+        "CantParseAddedUserIdsJsonObject",
+        "CantParseBotCommandScopeJsonObject",
+        "CantParseChatAdministratorRightsJsonObject",
+        "CantParseCommandsJsonObject",
+        "CantParseCorrectOptionIdentifiersJsonObject",
+        "CantParseCountryCodesJsonObject",
+        "CantParseCustomEmojiIdentifiersJsonObject",
+        "CantParseEmojiListJsonArray",
+        "CantParseEphemeralMessageParametersJsonObject",
+        "CantParseErrorsJsonObject",
+        "CantParseInlineQueryResultsButtonJsonObject",
+        "CantParseInputChecklistJsonObject",
+        "CantParseInputMediaJsonObject",
+        "CantParseInputPaidMediaJsonObject",
+        "CantParseInputPollMediaJsonObject",
+        "CantParseJsonEncodedInlineQueryResults",
+        "CantParseJsonEncodedWebViewQueryResults",
+        "CantParseKeyboardButtonJsonObject",
+        "CantParseKeywordsJsonObject",
+        "CantParseLinkPreviewOptionsJsonObject",
+        "CantParseMaskPositionJsonObject",
+        "CantParseMediaJsonObject",
+        "CantParseMenuButtonJsonObject",
+        "CantParseOptionsJsonObject",
+        "CantParsePaidMediaJsonObject",
+        "CantParsePermissionsJsonObject",
+        "CantParsePhotoJsonObject",
+        "CantParsePricesJsonObject",
+        "CantParseReactionTypesJsonObject",
+        "CantParseReplyKeyboardMarkupJsonObject",
+        "CantParseReplyParametersJsonObject",
+        "CantParseRichMessageJsonObject",
+        "CantParseShippingOptionsJsonObject",
+        "CantParseStickerJsonObject",
+        "CantParseStickersJsonObject",
+        "CantParseStoryAreasJsonObject",
+        "CantParseStoryContentJsonObject",
+        "CantParseSuggestedPostParametersJsonObject",
+        "CantParseSuggestedTipAmountsJsonObject",
+        "FailedToParseInputPollMedia",
+    ],
 }
 CATALOGUE_HINTS = {error.name: error for error in OVERRIDES.errors if error.entry}
 ENTRIES = {(entry.error_code, entry.pattern): entry for entry in CATALOGUE}
@@ -971,28 +1016,32 @@ def test_every_catalogue_hint_is_in_a_batch() -> None:
     assert len(HINT_BATCHES["8"]) == len(set(HINT_BATCHES["8"])) == 52
     assert len(HINT_BATCHES["9a"]) == len(set(HINT_BATCHES["9a"])) == 30
     assert len(HINT_BATCHES["9b"]) == len(set(HINT_BATCHES["9b"])) == 36
+    assert len(HINT_BATCHES["10a"]) == len(set(HINT_BATCHES["10a"])) == 41
 
 
 @pytest.mark.parametrize(("batch", "name"), BATCH_ROWS, ids=[f"{batch}-{name}" for batch, name in BATCH_ROWS])
 def test_a_hinted_entry_raises_its_class_on_every_source_text(batch: str, name: str) -> None:
     hint = CATALOGUE_HINTS[name]
     entry = ENTRIES[(hint.error_code, hint.entry)]
-    if batch.startswith("1"):
+    stage = batch.rstrip("abcdefgh")
+    if stage == "1":
         assert entry.area == "messages"
-    if batch.startswith("2"):
+    if stage == "2":
         assert entry.area == "media and files"
-    if batch.startswith("3"):
+    if stage == "3":
         assert entry.area in ("chats and members", "forum topics")
-    if batch.startswith("5"):
+    if stage == "5":
         assert entry.area == "payments and stars"
-    if batch.startswith("6"):
+    if stage == "6":
         assert entry.area == "stickers"
-    if batch.startswith("7"):
+    if stage == "7":
         assert entry.area == "inline, callbacks and web apps"
-    if batch.startswith("8"):
+    if stage == "8":
         assert entry.area == "business, gifts and stories"
-    if batch.startswith("9"):
+    if stage == "9":
         assert entry.area == "bot settings, webhooks and misc"
+    if stage == "10":
+        assert entry.area == "request parsing"
     cls = getattr(e, name)
     assert cls.hint == hint.hint
     assert cls.__bases__ == (getattr(e, hint.parent) if hint.parent else e.ERROR_CLASSES[hint.error_code],)
@@ -1466,3 +1515,55 @@ def test_the_game_and_rich_block_texts_keep_their_own_classes() -> None:
     tag = e.error_for(400, "Bad Request: TAG_INVALID")
     assert type(tag) is e.TagInvalid
     assert not isinstance(tag, e.CustomTitleInvalid)
+
+
+def test_the_json_parameter_texts_keep_their_own_classes() -> None:
+    """Batch 10a: the two texts that wrap a reason are wrappers (DEC-187), so a reason inside them never raises another
+    class; "failed to parse poll option media" reaches a bot only inside "Can't parse InputPollOption: …" and waits for
+    batch 10b, which nests it under that wrapper."""
+    results = e.error_for(400, "Bad Request: Can't parse JSON encoded inline query results: Unexpected symbol 'x'")
+    assert type(results) is e.CantParseJsonEncodedInlineQueryResults
+    web_view = e.error_for(400, "Bad Request: Can't parse JSON encoded web view query results Unexpected string end")
+    assert type(web_view) is e.CantParseJsonEncodedWebViewQueryResults
+    poll_media = e.error_for(400, 'Bad Request: Failed to parse InputPollMedia: Field "type" must be non-empty')
+    assert type(poll_media) is e.FailedToParseInputPollMedia
+    poll_json = e.error_for(400, "Bad Request: Can't parse InputPollMedia JSON object")
+    assert type(poll_json) is e.CantParseInputPollMediaJsonObject
+    sticker = e.error_for(400, "Bad Request: Can't parse sticker JSON object")
+    assert type(sticker) is e.CantParseStickerJsonObject
+    assert type(e.error_for(400, "Bad Request: Can't parse stickers JSON object")) is e.CantParseStickersJsonObject
+    option = "Bad Request: Can't parse InputPollOption: Failed to parse poll option media: media not found"
+    assert type(e.error_for(400, option)) is e.BadRequest
+
+
+def _form_field(request: httpx.Request, name: str) -> bytes | None:
+    match = re.search(rb'name="' + name.encode() + rb'"\r\n\r\n(.*?)\r\n--', request.content, re.S)
+    return match.group(1) if match else None
+
+
+@pytest.mark.parametrize("photo", [None, InputFile(b"x", filename="x.jpg")], ids=["json", "multipart"])
+def test_a_json_parameter_is_json_from_a_type_and_a_str_as_it_is(photo: InputFile | None) -> None:
+    """The batch 10a hints say tgforge encodes its types as valid JSON but sends a str as it is (so only a str that is
+    no JSON text gets "Can't parse … JSON object"), and that an InputFile passed as sticker itself is a file part,
+    leaving the sticker parameter empty."""
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(200, json={"ok": True, "result": True})
+
+    with Bot(TOKEN, transport=httpx.MockTransport(handler)) as bot:
+        files = {} if photo is None else {"photo": photo}
+        method = "sendMessage" if photo is None else "sendPhoto"
+        bot.call(method, chat_id=1, text="a", reply_parameters=ReplyParameters(message_id=5), **files)
+        bot.call(method, chat_id=1, text="a", reply_parameters="5,", **files)
+        bot.call("addStickerToSet", user_id=1, name="s", sticker=InputFile(b"x", filename="x.webp"))
+    typed, raw, sticker = requests
+    if photo is None:
+        assert msgspec.json.decode(typed.content)["reply_parameters"] == {"message_id": 5}
+        assert msgspec.json.decode(raw.content)["reply_parameters"] == "5,"  # the server reads the str's content
+    else:
+        assert _form_field(typed, "reply_parameters") == b'{"message_id":5}'
+        assert _form_field(raw, "reply_parameters") == b"5,"
+    assert b'name="sticker"; filename="x.webp"' in sticker.content
+    assert b'name="sticker"\r\n' not in sticker.content

@@ -1842,25 +1842,44 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `CantDeleteChat`, `CantDeleteChatHistoryWithoutRemovingChat`, `ChatHistoryCantBeDeleted`) no longer send the
     reader to a modified server's operator: tdlib refuses those requests to any bot (CHECK_IS_USER). Checked against
     telegram-bot-api 5df614c and tdlib f10611e.
-  - [ ] Error hints, batch 10a — request parsing of Client.cpp (area `request parsing`, 246 in all, about 49 a batch,
-    DEC-157): the "Can't parse … JSON object" / "Failed to parse …" texts (a JSON object or array of a parameter that
-    is not valid), as batch 1a. Verified the same way.
-  - [ ] Error hints, batch 10b — request parsing of Client.cpp: an item of an array that is not valid ("Can't parse
-    BotCommand: …", "Can't parse KeyboardButton: …", "Expected an Array of …", one per class), as batch 1a. Verified
-    the same way. It also hints "sticker not found" (area "stickers", left by batch 6):
-    the text of an `InputSticker` whose sticker names no file (an `attach://` name with no file attached, or empty),
-    reached by a bot only inside "Can't parse sticker: …" (add_sticker_to_set, replace_sticker_in_set) and "Can't
-    parse InputSticker: …" (create_new_sticker_set); nested under one of them (DEC-187), or a decision how a class
-    nested under two wrappers is caught.
-    It also hints "invalid user_id specified" (area "inline, callbacks and web apps", left by batch 7b), reached by a
-    bot only inside "Can't parse BotCommandScope: …" (a `BotCommandScopeChatMember` whose user_id is 0 or negative, in
-    set_my_commands, delete_my_commands, get_my_commands): nested under it (DEC-187).
-    It must land before the next release: until then the unreleased `UsernameIsInvalid` (batch 8) takes "Can't parse
-    InlineKeyboardButton: LoginUrl bot username is invalid" (the entry "loginUrl bot username is invalid", reached by
-    a bot only inside that wrapper), and the wrapper's class after a release would narrow `except UsernameIsInvalid`
-    (DEC-185, DEC-187); the same holds for the unreleased `ListMustBeNonEmpty` (batch 9b), which takes "Can't parse
-    emoji list: emoji list must be non-empty" and the same text under "Can't parse sticker: …" and "Can't parse
-    InputSticker: …".
+  - [x] Error hints, batch 10a — request parsing of Client.cpp (area `request parsing`, 246 in all, about 49 a batch,
+    DEC-157): the "Can't parse … JSON object" / "Failed to parse …" texts (a JSON object or array of a parameter that is
+    not valid), as batch 1a. Verified the same way. Done: 41 hints, every "Can't parse <parameter> JSON object" / "JSON
+    array" text (the parameter and its methods named, from the caller of each Client.cpp line), the two "Can't parse
+    JSON encoded … query results" texts and "Failed to parse InputPollMedia: …". The cause they share: the Bot API
+    server could not `json_decode` the parameter, and tgforge encodes its types as valid JSON while it sends a str as it
+    is (a str's content also in a JSON body, `HttpReader::parse_json_parameters`), so only a str that is no JSON text
+    gets them (a bare str for a list such as `emoji_list`, a hand-built str, `bot.call()`); "Can't parse sticker JSON
+    object" also comes from an `InputFile` passed as `sticker` itself (a file part, the parameter empty). Two new
+    wrappers found from the catalogue (DEC-187): `CantParseJsonEncodedInlineQueryResults`,
+    `FailedToParseInputPollMedia`, nothing nested ("… web view query results <reason>" has no ": ", a plain class).
+    "Failed to parse poll option media: …" left to batch 10b: it reaches a bot only inside "Can't parse InputPollOption:
+    …". No class narrowed. Checked against telegram-bot-api 5df614c and tdlib f10611e (tdutils' `JsonBuilder.h` and
+    tdnet's `HttpReader.cpp` fetched at the pinned commit, not in `spec/error_sources.json`).
+  - [ ] Error hints, batch 10b — request parsing of Client.cpp: an item of an array or an object that is not valid
+    ("Can't parse BotCommand: …", "Can't parse KeyboardButton: …", "Can't parse sticker: …", the 32 "Can't parse <X>"
+    wrappers of the area, one per class, without the four "Can't parse … as (a) Number", which go to batch 10f), as
+    batch 1a. Verified the same way. Split by batch 10a: the area left 201 entries, and the 62 "Can't parse …" /
+    "Expected an Array of …" ones with this item's nested entries are over 60; the "Expected an Array of …" texts are
+    batch 10f. It nests "failed to parse poll option media" (left by batch 10a) under "Can't parse InputPollOption: …",
+    the only text that carries it. Most of these wrapper patterns are substrings of batch 10a's "… JSON object" classes
+    ("can't parse sticker" of `CantParseStickerJsonObject` and `CantParseStickersJsonObject`, "can't parse botcommand"
+    and "can't parse botcommandscope" of `CantParseBotCommandScopeJsonObject`, and the ChatAdministratorRights, emoji
+    list, inline query results button, InputChecklist, keyboard button, mask position and menu button ones): wrapper
+    rows come first (DEC-187), so the generator fails until such a wrapper row no longer takes the longer text (a
+    generator change and its DEC, e.g. a wrapper row matching "<pattern>: " only). It also hints "sticker not found"
+    (area "stickers", left by batch 6): the text of an `InputSticker` whose sticker names no file (an `attach://` name
+    with no file attached, or empty), reached by a bot only inside "Can't parse sticker: …" (add_sticker_to_set,
+    replace_sticker_in_set) and "Can't parse InputSticker: …" (create_new_sticker_set); nested under one of them
+    (DEC-187), or a decision how a class nested under two wrappers is caught. It also hints "invalid user_id specified"
+    (area "inline, callbacks and web apps", left by batch 7b), reached by a bot only inside "Can't parse
+    BotCommandScope: …" (a `BotCommandScopeChatMember` whose user_id is 0 or negative, in set_my_commands,
+    delete_my_commands, get_my_commands): nested under it (DEC-187). It must land before the next release: until then
+    the unreleased `UsernameIsInvalid` (batch 8) takes "Can't parse InlineKeyboardButton: LoginUrl bot username is
+    invalid" (the entry "loginUrl bot username is invalid", reached by a bot only inside that wrapper), and the
+    wrapper's class after a release would narrow `except UsernameIsInvalid` (DEC-185, DEC-187); the same holds for the
+    unreleased `ListMustBeNonEmpty` (batch 9b), which takes "Can't parse emoji list: emoji list must be non-empty" and
+    the same text under "Can't parse sticker: …" and "Can't parse InputSticker: …".
   - [ ] Error hints, batch 10c — request parsing of Client.cpp: mistyped parameters ("… must be of type …", "… must be
     an Object"), as batch 1a. Verified the same way.
   - [ ] Error hints, batch 10d — request parsing of Client.cpp: missing, empty and invalid values ("… is empty", "… is
@@ -1872,6 +1891,10 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     wrapped ("Can't parse emoji list: …", "Can't parse sticker: …", "Can't parse InputSticker: …").
   - [ ] Error hints, batch 10e — request parsing of Client.cpp: the rest (files that must be uploaded as `InputFile`,
     encodings, field combinations, limits), as batch 1a. Verified the same way.
+  - [ ] Error hints, batch 10f — request parsing of Client.cpp, split from batch 10b by batch 10a: the "Expected an
+    Array of …" texts (26: an array parameter or field that is no JSON array, e.g. a single value where a list is
+    expected) and the four "Can't parse … as (a) Number" texts (`max_tip_amount`, message and user identifiers,
+    suggested tip amounts), as batch 1a. Verified the same way.
   - [ ] Error catalogue complete (tgforge): the generator fails when any catalogue entry lacks a hint, naming each
     one (DEC-186: `spec/error_hints_pending.txt` is empty by then; the file and `--pending` go); the guide's errors section (every Telegram error has a named class; catch the class, never the text) and its
     translations; DEC-020 / DEC-127 cross-referenced to the new DEC; a line under `## Unreleased`. Verified by a

@@ -7,80 +7,40 @@
 400 bot username must be empty for login_url buttons in rich messages
 400 botcommandscope must be an object
 400 can't parse "max_tip_amount" as number
-400 can't parse accepted gift types json object
-400 can't parse added_user_ids json object
 400 can't parse botcommand
 400 can't parse botcommandscope
-400 can't parse botcommandscope json object
 400 can't parse chat permissions
 400 can't parse chatadministratorrights
-400 can't parse chatadministratorrights json object
-400 can't parse commands json object
-400 can't parse correct option identifiers json object
-400 can't parse country_codes json object
-400 can't parse custom emoji identifiers json object
 400 can't parse emoji list
-400 can't parse emoji list json array
-400 can't parse ephemeralmessageparameters json object
-400 can't parse errors json object
 400 can't parse inline query results button
-400 can't parse inline query results button json object
 400 can't parse inlinekeyboardbutton
 400 can't parse inlinequeryresult
-400 can't parse input media json object
-400 can't parse input paid media json object
 400 can't parse inputchecklist
-400 can't parse inputchecklist json object
 400 can't parse inputchecklisttask
 400 can't parse inputmedia
 400 can't parse inputpaidmedia
-400 can't parse inputpollmedia json object
 400 can't parse inputpolloption
 400 can't parse inputrichblock
 400 can't parse inputrichblocklistitem
 400 can't parse inputrichmessagemedia
 400 can't parse inputsticker
 400 can't parse inputstoryarea
-400 can't parse json encoded inline query results
-400 can't parse json encoded web view query results
 400 can't parse keyboard button
-400 can't parse keyboard button json object
 400 can't parse keyboardbutton
-400 can't parse keywords json object
 400 can't parse labeledprice
-400 can't parse link preview options json object
 400 can't parse mask position
-400 can't parse mask position json object
-400 can't parse media json object
 400 can't parse menu button
-400 can't parse menu button json object
 400 can't parse message identifier as a number
 400 can't parse messageentity
-400 can't parse options json object
 400 can't parse pageblocktablecell
-400 can't parse paid media json object
 400 can't parse passportelementerror
-400 can't parse permissions json object
-400 can't parse photo json object
-400 can't parse prices json object
-400 can't parse reaction types json object
 400 can't parse reactiontype
-400 can't parse reply keyboard markup json object
-400 can't parse reply parameters json object
-400 can't parse rich message json object
 400 can't parse richmessagebutton
 400 can't parse shipping option prices
-400 can't parse shipping options json object
 400 can't parse shippingoption
 400 can't parse sticker
-400 can't parse sticker json object
-400 can't parse stickers json object
-400 can't parse story areas json object
-400 can't parse story content json object
-400 can't parse suggested post parameters json object
 400 can't parse suggested tip amount
 400 can't parse suggested tip amount as number
-400 can't parse suggested_tip_amounts json object
 400 can't parse user identifier as a number
 400 chat identifier is empty
 400 chat identifier must be a valid integer
@@ -118,7 +78,6 @@
 400 expected an array of user identifiers
 400 expected an object
 400 expected inputpolloption to be an object
-400 failed to parse inputpollmedia
 400 failed to parse poll option media
 400 field "keywords" must be an array
 400 field "quote_rich_texts" must be an array

@@ -4723,6 +4723,281 @@ errors:
       Telegram's servers found no usable media at the HTTP URL passed as a file (WEBPAGE_MEDIA_EMPTY): check that the
       URL serves the file itself, in a format the method accepts for URLs, or download it and upload it with
       InputFile.
+  # --- Catalogue entries (DEC-185), batch 10a: request parsing, JSON objects and arrays that can't be parsed ------
+  - entry: "can't parse accepted gift types json object"
+    error_code: 400
+    name: CantParseAcceptedGiftTypesJsonObject
+    hint: >-
+      accepted_gift_types of set_business_account_gift_settings is not valid JSON; tgforge encodes its types as valid
+      JSON but sends a str as it is, so a str that is no JSON text was passed: pass an AcceptedGiftTypes.
+  - entry: "can't parse added_user_ids json object"
+    error_code: 400
+    name: CantParseAddedUserIdsJsonObject
+    hint: >-
+      added_user_ids of set_managed_bot_access_settings is not valid JSON; tgforge encodes its types as valid JSON but
+      sends a str as it is, so a str that is no JSON text was passed: pass a list of int user ids (up to 10), not a str
+      such as "1,2".
+  - entry: "can't parse botcommandscope json object"
+    error_code: 400
+    name: CantParseBotCommandScopeJsonObject
+    hint: >-
+      scope of set_my_commands, get_my_commands or delete_my_commands is not valid JSON; tgforge encodes its types as
+      valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass one of the BotCommandScope
+      types (BotCommandScopeChat, BotCommandScopeAllPrivateChats, …) or leave scope out for the default scope.
+  - entry: "can't parse chatadministratorrights json object"
+    error_code: 400
+    name: CantParseChatAdministratorRightsJsonObject
+    hint: >-
+      rights of set_my_default_administrator_rights is not valid JSON; tgforge encodes its types as valid JSON but sends
+      a str as it is, so a str that is no JSON text was passed: pass a ChatAdministratorRights, or leave rights out to
+      clear the default rights.
+  - entry: "can't parse commands json object"
+    error_code: 400
+    name: CantParseCommandsJsonObject
+    hint: >-
+      commands of set_my_commands is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is,
+      so a str that is no JSON text was passed: pass a list of BotCommand objects.
+  - entry: "can't parse correct option identifiers json object"
+    error_code: 400
+    name: CantParseCorrectOptionIdentifiersJsonObject
+    hint: >-
+      correct_option_ids of a quiz sent with send_poll is not valid JSON; tgforge encodes its types as valid JSON but
+      sends a str as it is, so a str that is no JSON text was passed: pass a list of the 0-based indexes of the correct
+      options, such as [0].
+  - entry: "can't parse country_codes json object"
+    error_code: 400
+    name: CantParseCountryCodesJsonObject
+    hint: >-
+      country_codes of send_poll is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so
+      a str that is no JSON text was passed: pass a list of two-letter country codes, such as ["US"], not a bare "US".
+  - entry: "can't parse custom emoji identifiers json object"
+    error_code: 400
+    name: CantParseCustomEmojiIdentifiersJsonObject
+    hint: >-
+      custom_emoji_ids of get_custom_emoji_stickers is not valid JSON; tgforge encodes its types as valid JSON but sends
+      a str as it is, so a str that is no JSON text was passed: pass a list of custom_emoji_id str values, even for one,
+      not a bare str.
+  - entry: "can't parse emoji list json array"
+    error_code: 400
+    name: CantParseEmojiListJsonArray
+    hint: >-
+      emoji_list of set_sticker_emoji_list is not valid JSON; tgforge encodes its types as valid JSON but sends a str as
+      it is, so a str that is no JSON text was passed: pass a list of 1-20 emoji, even for one, not a bare str holding
+      an emoji.
+  - entry: "can't parse ephemeralmessageparameters json object"
+    error_code: 400
+    name: CantParseEphemeralMessageParametersJsonObject
+    hint: >-
+      ephemeral_message_parameters of a send method is not valid JSON; tgforge encodes its types as valid JSON but sends
+      a str as it is, so a str that is no JSON text was passed: pass an EphemeralMessageParameters.
+  - entry: "can't parse errors json object"
+    error_code: 400
+    name: CantParseErrorsJsonObject
+    hint: >-
+      errors of set_passport_data_errors is missing (only bot.call() can leave it out) or not valid JSON; tgforge
+      encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of
+      PassportElementError objects (PassportElementErrorDataField, …).
+  - entry: "can't parse inline query results button json object"
+    error_code: 400
+    name: CantParseInlineQueryResultsButtonJsonObject
+    hint: >-
+      button of answer_inline_query is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is,
+      so a str that is no JSON text was passed: pass an InlineQueryResultsButton.
+  - entry: "can't parse input media json object"
+    error_code: 400
+    name: CantParseInputMediaJsonObject
+    hint: >-
+      media of edit_message_media or edit_ephemeral_message_media is not valid JSON; tgforge encodes its types as valid
+      JSON but sends a str as it is, so a str that is no JSON text was passed: pass one InputMedia object
+      (InputMediaPhoto, InputMediaVideo, …).
+  - entry: "can't parse input paid media json object"
+    error_code: 400
+    name: CantParseInputPaidMediaJsonObject
+    hint: >-
+      paid_media (or extended_media) of sendInvoice or createInvoiceLink, parameters the Bot API server reads though its
+      docs don't list them (tgforge's send_invoice and create_invoice_link don't take them; only bot.call() sends them),
+      is not valid JSON: pass one InputPaidMedia object there, not a str that is not JSON text.
+  - entry: "can't parse inputchecklist json object"
+    error_code: 400
+    name: CantParseInputChecklistJsonObject
+    hint: >-
+      checklist of send_checklist or edit_message_checklist is not valid JSON; tgforge encodes its types as valid JSON
+      but sends a str as it is, so a str that is no JSON text was passed: pass an InputChecklist.
+  - entry: "can't parse inputpollmedia json object"
+    error_code: 400
+    name: CantParseInputPollMediaJsonObject
+    hint: >-
+      media or explanation_media of send_poll is not valid JSON; tgforge encodes its types as valid JSON but sends a str
+      as it is, so a str that is no JSON text was passed: pass one InputPollMedia object (InputMediaPhoto,
+      InputMediaLocation, …).
+  - entry: "can't parse json encoded inline query results"
+    error_code: 400
+    name: CantParseJsonEncodedInlineQueryResults
+    hint: >-
+      results of answer_inline_query is not valid JSON (the text after the colon is the JSON parser's reason); tgforge
+      encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of
+      InlineQueryResult objects (InlineQueryResultArticle, InlineQueryResultPhoto, …).
+  - entry: "can't parse json encoded web view query results"
+    error_code: 400
+    name: CantParseJsonEncodedWebViewQueryResults
+    hint: >-
+      result of answer_web_app_query, answer_guest_query or save_prepared_inline_message is not valid JSON (the JSON
+      parser's reason follows); tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no
+      JSON text was passed: pass one InlineQueryResult object.
+  - entry: "can't parse keyboard button json object"
+    error_code: 400
+    name: CantParseKeyboardButtonJsonObject
+    hint: >-
+      button of save_prepared_keyboard_button is missing (only bot.call() can leave it out) or not valid JSON; tgforge
+      encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a
+      KeyboardButton with request_users, request_chat or request_managed_bot.
+  - entry: "can't parse keywords json object"
+    error_code: 400
+    name: CantParseKeywordsJsonObject
+    hint: >-
+      keywords of set_sticker_keywords is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it
+      is, so a str that is no JSON text was passed: pass a list of str, even for one keyword, not a bare str.
+  - entry: "can't parse link preview options json object"
+    error_code: 400
+    name: CantParseLinkPreviewOptionsJsonObject
+    hint: >-
+      link_preview_options of send_message, edit_message_text or edit_ephemeral_message_text is not valid JSON; tgforge
+      encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a
+      LinkPreviewOptions.
+  - entry: "can't parse mask position json object"
+    error_code: 400
+    name: CantParseMaskPositionJsonObject
+    hint: >-
+      mask_position of set_sticker_mask_position (or of the old png_sticker form of add_sticker_to_set and
+      create_new_sticker_set, which only bot.call() sends) is not valid JSON; tgforge encodes its types as valid JSON
+      but sends a str as it is, so a str that is no JSON text was passed: pass a MaskPosition, or leave it out to remove
+      the mask position.
+  - entry: "can't parse media json object"
+    error_code: 400
+    name: CantParseMediaJsonObject
+    hint: >-
+      media of send_media_group is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so
+      a str that is no JSON text was passed: pass a list of 2-10 InputMedia objects (InputMediaPhoto, InputMediaVideo,
+      …).
+  - entry: "can't parse menu button json object"
+    error_code: 400
+    name: CantParseMenuButtonJsonObject
+    hint: >-
+      menu_button of set_chat_menu_button is not valid JSON; tgforge encodes its types as valid JSON but sends a str as
+      it is, so a str that is no JSON text was passed: pass MenuButtonCommands, MenuButtonWebApp or MenuButtonDefault,
+      or leave it out for the default button.
+  - entry: "can't parse options json object"
+    error_code: 400
+    name: CantParseOptionsJsonObject
+    hint: >-
+      options of send_poll is missing (only bot.call() can leave it out) or not valid JSON; tgforge encodes its types as
+      valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of InputPollOption
+      objects.
+  - entry: "can't parse paid media json object"
+    error_code: 400
+    name: CantParsePaidMediaJsonObject
+    hint: >-
+      media of send_paid_media is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a
+      str that is no JSON text was passed: pass a list of InputPaidMedia objects (InputPaidMediaPhoto,
+      InputPaidMediaVideo, …).
+  - entry: "can't parse permissions json object"
+    error_code: 400
+    name: CantParsePermissionsJsonObject
+    hint: >-
+      permissions of set_chat_permissions or restrict_chat_member is not valid JSON; tgforge encodes its types as valid
+      JSON but sends a str as it is, so a str that is no JSON text was passed: pass a ChatPermissions.
+  - entry: "can't parse photo json object"
+    error_code: 400
+    name: CantParsePhotoJsonObject
+    hint: >-
+      photo of set_my_profile_photo or set_business_account_profile_photo is not valid JSON; tgforge encodes its types
+      as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass InputProfilePhotoStatic or
+      InputProfilePhotoAnimated, with the file inside it.
+  - entry: "can't parse prices json object"
+    error_code: 400
+    name: CantParsePricesJsonObject
+    hint: >-
+      prices of send_invoice or create_invoice_link is not valid JSON; tgforge encodes its types as valid JSON but sends
+      a str as it is, so a str that is no JSON text was passed: pass a list of LabeledPrice objects.
+  - entry: "can't parse reaction types json object"
+    error_code: 400
+    name: CantParseReactionTypesJsonObject
+    hint: >-
+      reaction of set_message_reaction is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it
+      is, so a str that is no JSON text was passed: pass a list of ReactionType objects (ReactionTypeEmoji,
+      ReactionTypeCustomEmoji, …), not a bare emoji str.
+  - entry: "can't parse reply keyboard markup json object"
+    error_code: 400
+    name: CantParseReplyKeyboardMarkupJsonObject
+    hint: >-
+      reply_markup is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is
+      no JSON text was passed: pass InlineKeyboardMarkup, ReplyKeyboardMarkup, ReplyKeyboardRemove or ForceReply
+      (tgforge.utils.keyboards builds the keyboards).
+  - entry: "can't parse reply parameters json object"
+    error_code: 400
+    name: CantParseReplyParametersJsonObject
+    hint: >-
+      reply_parameters is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str
+      that is no JSON text was passed: pass a ReplyParameters.
+  - entry: "can't parse rich message json object"
+    error_code: 400
+    name: CantParseRichMessageJsonObject
+    hint: >-
+      rich_message of send_rich_message, send_rich_message_draft, edit_message_text or edit_ephemeral_message_text is
+      not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text
+      was passed: pass an InputRichMessage.
+  - entry: "can't parse shipping options json object"
+    error_code: 400
+    name: CantParseShippingOptionsJsonObject
+    hint: >-
+      shipping_options of answer_shipping_query is not valid JSON; tgforge encodes its types as valid JSON but sends a
+      str as it is, so a str that is no JSON text was passed: pass a list of ShippingOption objects.
+  - entry: "can't parse sticker json object"
+    error_code: 400
+    name: CantParseStickerJsonObject
+    hint: >-
+      sticker of add_sticker_to_set or replace_sticker_in_set is empty or not valid JSON: pass an InputSticker with the
+      file inside it. An InputFile passed as sticker itself is sent as a file part, leaving the parameter empty, and a
+      str is sent as it is, so it would have to be JSON text.
+  - entry: "can't parse stickers json object"
+    error_code: 400
+    name: CantParseStickersJsonObject
+    hint: >-
+      stickers of create_new_sticker_set is not valid JSON; tgforge encodes its types as valid JSON but sends a str as
+      it is, so a str that is no JSON text was passed: pass a list of InputSticker objects.
+  - entry: "can't parse story areas json object"
+    error_code: 400
+    name: CantParseStoryAreasJsonObject
+    hint: >-
+      areas of post_story or edit_story is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it
+      is, so a str that is no JSON text was passed: pass a list of StoryArea objects.
+  - entry: "can't parse story content json object"
+    error_code: 400
+    name: CantParseStoryContentJsonObject
+    hint: >-
+      content of post_story or edit_story is not valid JSON; tgforge encodes its types as valid JSON but sends a str as
+      it is, so a str that is no JSON text was passed: pass InputStoryContentPhoto or InputStoryContentVideo, with the
+      file inside it.
+  - entry: "can't parse suggested post parameters json object"
+    error_code: 400
+    name: CantParseSuggestedPostParametersJsonObject
+    hint: >-
+      suggested_post_parameters of a send, copy or forward method is not valid JSON; tgforge encodes its types as valid
+      JSON but sends a str as it is, so a str that is no JSON text was passed: pass a SuggestedPostParameters.
+  - entry: "can't parse suggested_tip_amounts json object"
+    error_code: 400
+    name: CantParseSuggestedTipAmountsJsonObject
+    hint: >-
+      suggested_tip_amounts of send_invoice or create_invoice_link is not valid JSON; tgforge encodes its types as valid
+      JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of int amounts in the
+      smallest units of the currency.
+  - entry: "failed to parse inputpollmedia"
+    error_code: 400
+    name: FailedToParseInputPollMedia
+    hint: >-
+      media or explanation_media of send_poll is JSON but no valid InputPollMedia; the text after the colon says what is
+      wrong ("media not found": media is empty or names an attach:// part missing from the request). Pass one of the
+      InputPollMedia types with its media set; a link or a sticker is media of an InputPollOption only.
   # --- 409 Conflict ----------------------------------------------------------------------------------------------
   - name: TerminatedByOtherGetUpdates
     error_code: 409

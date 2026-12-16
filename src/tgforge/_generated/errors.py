@@ -113,7 +113,47 @@ __all__ = [
     "CantMergeFilesDifferentEncryptionKeys",
     "CantMergeFilesFirstIdentifierIsInvalid",
     "CantMergeFilesSecondIdentifierIsInvalid",
+    "CantParseAcceptedGiftTypesJsonObject",
+    "CantParseAddedUserIdsJsonObject",
+    "CantParseBotCommandScopeJsonObject",
+    "CantParseChatAdministratorRightsJsonObject",
+    "CantParseCommandsJsonObject",
+    "CantParseCorrectOptionIdentifiersJsonObject",
+    "CantParseCountryCodesJsonObject",
+    "CantParseCustomEmojiIdentifiersJsonObject",
+    "CantParseEmojiListJsonArray",
     "CantParseEntities",
+    "CantParseEphemeralMessageParametersJsonObject",
+    "CantParseErrorsJsonObject",
+    "CantParseInlineQueryResultsButtonJsonObject",
+    "CantParseInputChecklistJsonObject",
+    "CantParseInputMediaJsonObject",
+    "CantParseInputPaidMediaJsonObject",
+    "CantParseInputPollMediaJsonObject",
+    "CantParseJsonEncodedInlineQueryResults",
+    "CantParseJsonEncodedWebViewQueryResults",
+    "CantParseKeyboardButtonJsonObject",
+    "CantParseKeywordsJsonObject",
+    "CantParseLinkPreviewOptionsJsonObject",
+    "CantParseMaskPositionJsonObject",
+    "CantParseMediaJsonObject",
+    "CantParseMenuButtonJsonObject",
+    "CantParseOptionsJsonObject",
+    "CantParsePaidMediaJsonObject",
+    "CantParsePermissionsJsonObject",
+    "CantParsePhotoJsonObject",
+    "CantParsePricesJsonObject",
+    "CantParseReactionTypesJsonObject",
+    "CantParseReplyKeyboardMarkupJsonObject",
+    "CantParseReplyParametersJsonObject",
+    "CantParseRichMessageJsonObject",
+    "CantParseShippingOptionsJsonObject",
+    "CantParseStickerJsonObject",
+    "CantParseStickersJsonObject",
+    "CantParseStoryAreasJsonObject",
+    "CantParseStoryContentJsonObject",
+    "CantParseSuggestedPostParametersJsonObject",
+    "CantParseSuggestedTipAmountsJsonObject",
     "CantPromoteChatsToChatAdministrators",
     "CantPromoteMembersInChat",
     "CantPromoteOrDemoteSelf",
@@ -254,6 +294,7 @@ __all__ = [
     "FailedToFindAnimation",
     "FailedToFindSticker",
     "FailedToGetUrlContent",
+    "FailedToParseInputPollMedia",
     "FailedToRepostStory",
     "FailedToReuploadFile",
     "FailedToReuploadTheFile",
@@ -2663,6 +2704,625 @@ class CantMergeFilesSecondIdentifierIsInvalid(BadRequest):
     )
 
 
+class CantParseAcceptedGiftTypesJsonObject(BadRequest):
+    """``error_code`` 400 with a description containing “can't parse accepted gift types json object”: Telegram sends
+    “Bad Request: can't parse accepted gift types JSON object” (the error catalogue, DEC-185).
+
+    Hint: accepted_gift_types of set_business_account_gift_settings is not valid JSON; tgforge encodes its types as
+    valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass an AcceptedGiftTypes.
+    """
+
+    hint: ClassVar[str] = (
+        "accepted_gift_types of set_business_account_gift_settings is not valid JSON; tgforge encodes its types as "
+        "valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass an AcceptedGiftTypes."
+    )
+
+
+class CantParseAddedUserIdsJsonObject(BadRequest):
+    """``error_code`` 400 with a description containing “can't parse added_user_ids json object”: Telegram sends “Bad
+    Request: can't parse added_user_ids JSON object” (the error catalogue, DEC-185).
+
+    Hint: added_user_ids of set_managed_bot_access_settings is not valid JSON; tgforge encodes its types as valid JSON
+    but sends a str as it is, so a str that is no JSON text was passed: pass a list of int user ids (up to 10), not a
+    str such as "1,2".
+    """
+
+    hint: ClassVar[str] = (
+        "added_user_ids of set_managed_bot_access_settings is not valid JSON; tgforge encodes its types as valid JSON "
+        "but sends a str as it is, so a str that is no JSON text was passed: pass a list of int user ids (up to 10), "
+        'not a str such as "1,2".'
+    )
+
+
+class CantParseBotCommandScopeJsonObject(BadRequest):
+    """``error_code`` 400 with a description containing “can't parse botcommandscope json object”: Telegram sends “Bad
+    Request: can't parse BotCommandScope JSON object” (the error catalogue, DEC-185).
+
+    Hint: scope of set_my_commands, get_my_commands or delete_my_commands is not valid JSON; tgforge encodes its types
+    as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass one of the BotCommandScope
+    types (BotCommandScopeChat, BotCommandScopeAllPrivateChats, …) or leave scope out for the default scope.
+    """
+
+    hint: ClassVar[str] = (
+        "scope of set_my_commands, get_my_commands or delete_my_commands is not valid JSON; tgforge encodes its types "
+        "as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass one of the "
+        "BotCommandScope types (BotCommandScopeChat, BotCommandScopeAllPrivateChats, …) or leave scope out for the "
+        "default scope."
+    )
+
+
+class CantParseChatAdministratorRightsJsonObject(BadRequest):
+    """``error_code`` 400 with a description containing “can't parse chatadministratorrights json object”: Telegram
+    sends “Bad Request: can't parse ChatAdministratorRights JSON object” (the error catalogue, DEC-185).
+
+    Hint: rights of set_my_default_administrator_rights is not valid JSON; tgforge encodes its types as valid JSON but
+    sends a str as it is, so a str that is no JSON text was passed: pass a ChatAdministratorRights, or leave rights out
+    to clear the default rights.
+    """
+
+    hint: ClassVar[str] = (
+        "rights of set_my_default_administrator_rights is not valid JSON; tgforge encodes its types as valid JSON but "
+        "sends a str as it is, so a str that is no JSON text was passed: pass a ChatAdministratorRights, or leave "
+        "rights out to clear the default rights."
+    )
+
+
+class CantParseCommandsJsonObject(BadRequest):
+    """``error_code`` 400 with a description containing “can't parse commands json object”: Telegram sends “Bad Request:
+    can't parse commands JSON object” (the error catalogue, DEC-185).
+
+    Hint: commands of set_my_commands is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it
+    is, so a str that is no JSON text was passed: pass a list of BotCommand objects.
+    """
+
+    hint: ClassVar[str] = (
+        "commands of set_my_commands is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it "
+        "is, so a str that is no JSON text was passed: pass a list of BotCommand objects."
+    )
+
+
+class CantParseCorrectOptionIdentifiersJsonObject(BadRequest):
+    """``error_code`` 400 with a description containing “can't parse correct option identifiers json object”: Telegram
+    sends “Bad Request: can't parse correct option identifiers JSON object” (the error catalogue, DEC-185).
+
+    Hint: correct_option_ids of a quiz sent with send_poll is not valid JSON; tgforge encodes its types as valid JSON
+    but sends a str as it is, so a str that is no JSON text was passed: pass a list of the 0-based indexes of the
+    correct options, such as [0].
+    """
+
+    hint: ClassVar[str] = (
+        "correct_option_ids of a quiz sent with send_poll is not valid JSON; tgforge encodes its types as valid JSON "
+        "but sends a str as it is, so a str that is no JSON text was passed: pass a list of the 0-based indexes of the "
+        "correct options, such as [0]."
+    )
+
+
+class CantParseCountryCodesJsonObject(BadRequest):
+    """``error_code`` 400 with a description containing “can't parse country_codes json object”: Telegram sends “Bad
+    Request: can't parse country_codes JSON object” (the error catalogue, DEC-185).
+
+    Hint: country_codes of send_poll is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it
+    is, so a str that is no JSON text was passed: pass a list of two-letter country codes, such as ["US"], not a bare
+    "US".
+    """
+
+    hint: ClassVar[str] = (
+        "country_codes of send_poll is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it "
+        'is, so a str that is no JSON text was passed: pass a list of two-letter country codes, such as ["US"], not a '
+        'bare "US".'
+    )
+
+
+class CantParseCustomEmojiIdentifiersJsonObject(BadRequest):
+    """``error_code`` 400 with a description containing “can't parse custom emoji identifiers json object”: Telegram
+    sends “Bad Request: can't parse custom emoji identifiers JSON object” (the error catalogue, DEC-185).
+
+    Hint: custom_emoji_ids of get_custom_emoji_stickers is not valid JSON; tgforge encodes its types as valid JSON but
+    sends a str as it is, so a str that is no JSON text was passed: pass a list of custom_emoji_id str values, even for
+    one, not a bare str.
+    """
+
+    hint: ClassVar[str] = (
+        "custom_emoji_ids of get_custom_emoji_stickers is not valid JSON; tgforge encodes its types as valid JSON but "
+        "sends a str as it is, so a str that is no JSON text was passed: pass a list of custom_emoji_id str values, "
+        "even for one, not a bare str."
+    )
+
+
+class CantParseEmojiListJsonArray(BadRequest):
+    """``error_code`` 400 with a description containing “can't parse emoji list json array”: Telegram sends “Bad
+    Request: can't parse emoji list JSON array” (the error catalogue, DEC-185).
+
+    Hint: emoji_list of set_sticker_emoji_list is not valid JSON; tgforge encodes its types as valid JSON but sends a
+    str as it is, so a str that is no JSON text was passed: pass a list of 1-20 emoji, even for one, not a bare str
+    holding an emoji.
+    """
+
+    hint: ClassVar[str] = (
+        "emoji_list of set_sticker_emoji_list is not valid JSON; tgforge encodes its types as valid JSON but sends a "
+        "str as it is, so a str that is no JSON text was passed: pass a list of 1-20 emoji, even for one, not a bare "
+        "str holding an emoji."
+    )
+
+
+class CantParseEphemeralMessageParametersJsonObject(BadRequest):
+    """``error_code`` 400 with a description containing “can't parse ephemeralmessageparameters json object”: Telegram
+    sends “Bad Request: can't parse EphemeralMessageParameters JSON object” (the error catalogue, DEC-185).
+
+    Hint: ephemeral_message_parameters of a send method is not valid JSON; tgforge encodes its types as valid JSON but
+    sends a str as it is, so a str that is no JSON text was passed: pass an EphemeralMessageParameters.
+    """
+
+    hint: ClassVar[str] = (
+        "ephemeral_message_parameters of a send method is not valid JSON; tgforge encodes its types as valid JSON but "
+        "sends a str as it is, so a str that is no JSON text was passed: pass an EphemeralMessageParameters."
+    )
+
+
+class CantParseErrorsJsonObject(BadRequest):
+    """``error_code`` 400 with a description containing “can't parse errors json object”: Telegram sends “Bad Request:
+    can't parse errors JSON object” (the error catalogue, DEC-185).
+
+    Hint: errors of set_passport_data_errors is missing (only bot.call() can leave it out) or not valid JSON; tgforge
+    encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of
+    PassportElementError objects (PassportElementErrorDataField, …).
+    """
+
+    hint: ClassVar[str] = (
+        "errors of set_passport_data_errors is missing (only bot.call() can leave it out) or not valid JSON; tgforge "
+        "encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a "
+        "list of PassportElementError objects (PassportElementErrorDataField, …)."
+    )
+
+
+class CantParseInlineQueryResultsButtonJsonObject(BadRequest):
+    """``error_code`` 400 with a description containing “can't parse inline query results button json object”: Telegram
+    sends “Bad Request: can't parse inline query results button JSON object” (the error catalogue, DEC-185).
+
+    Hint: button of answer_inline_query is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it
+    is, so a str that is no JSON text was passed: pass an InlineQueryResultsButton.
+    """
+
+    hint: ClassVar[str] = (
+        "button of answer_inline_query is not valid JSON; tgforge encodes its types as valid JSON but sends a str as "
+        "it is, so a str that is no JSON text was passed: pass an InlineQueryResultsButton."
+    )
+
+
+class CantParseInputMediaJsonObject(BadRequest):
+    """``error_code`` 400 with a description containing “can't parse input media json object”: Telegram sends “Bad
+    Request: can't parse input media JSON object” (the error catalogue, DEC-185).
+
+    Hint: media of edit_message_media or edit_ephemeral_message_media is not valid JSON; tgforge encodes its types as
+    valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass one InputMedia object
+    (InputMediaPhoto, InputMediaVideo, …).
+    """
+
+    hint: ClassVar[str] = (
+        "media of edit_message_media or edit_ephemeral_message_media is not valid JSON; tgforge encodes its types as "
+        "valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass one InputMedia object "
+        "(InputMediaPhoto, InputMediaVideo, …)."
+    )
+
+
+class CantParseInputPaidMediaJsonObject(BadRequest):
+    """``error_code`` 400 with a description containing “can't parse input paid media json object”: Telegram sends “Bad
+    Request: can't parse input paid media JSON object” (the error catalogue, DEC-185).
+
+    Hint: paid_media (or extended_media) of sendInvoice or createInvoiceLink, parameters the Bot API server reads though
+    its docs don't list them (tgforge's send_invoice and create_invoice_link don't take them; only bot.call() sends
+    them), is not valid JSON: pass one InputPaidMedia object there, not a str that is not JSON text.
+    """
+
+    hint: ClassVar[str] = (
+        "paid_media (or extended_media) of sendInvoice or createInvoiceLink, parameters the Bot API server reads "
+        "though its docs don't list them (tgforge's send_invoice and create_invoice_link don't take them; only "
+        "bot.call() sends them), is not valid JSON: pass one InputPaidMedia object there, not a str that is not JSON "
+        "text."
+    )
+
+
+class CantParseInputChecklistJsonObject(BadRequest):
+    """``error_code`` 400 with a description containing “can't parse inputchecklist json object”: Telegram sends “Bad
+    Request: can't parse InputChecklist JSON object” (the error catalogue, DEC-185).
+
+    Hint: checklist of send_checklist or edit_message_checklist is not valid JSON; tgforge encodes its types as valid
+    JSON but sends a str as it is, so a str that is no JSON text was passed: pass an InputChecklist.
+    """
+
+    hint: ClassVar[str] = (
+        "checklist of send_checklist or edit_message_checklist is not valid JSON; tgforge encodes its types as valid "
+        "JSON but sends a str as it is, so a str that is no JSON text was passed: pass an InputChecklist."
+    )
+
+
+class CantParseInputPollMediaJsonObject(BadRequest):
+    """``error_code`` 400 with a description containing “can't parse inputpollmedia json object”: Telegram sends “Bad
+    Request: can't parse InputPollMedia JSON object” (the error catalogue, DEC-185).
+
+    Hint: media or explanation_media of send_poll is not valid JSON; tgforge encodes its types as valid JSON but sends a
+    str as it is, so a str that is no JSON text was passed: pass one InputPollMedia object (InputMediaPhoto,
+    InputMediaLocation, …).
+    """
+
+    hint: ClassVar[str] = (
+        "media or explanation_media of send_poll is not valid JSON; tgforge encodes its types as valid JSON but sends "
+        "a str as it is, so a str that is no JSON text was passed: pass one InputPollMedia object (InputMediaPhoto, "
+        "InputMediaLocation, …)."
+    )
+
+
+class CantParseJsonEncodedInlineQueryResults(BadRequest):
+    """``error_code`` 400 with a description containing “can't parse json encoded inline query results”: Telegram sends
+    “Bad Request: can't parse JSON encoded inline query results: …” (the error catalogue, DEC-185).
+
+    Hint: results of answer_inline_query is not valid JSON (the text after the colon is the JSON parser's reason);
+    tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a
+    list of InlineQueryResult objects (InlineQueryResultArticle, InlineQueryResultPhoto, …).
+    """
+
+    hint: ClassVar[str] = (
+        "results of answer_inline_query is not valid JSON (the text after the colon is the JSON parser's reason); "
+        "tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: "
+        "pass a list of InlineQueryResult objects (InlineQueryResultArticle, InlineQueryResultPhoto, …)."
+    )
+
+
+class CantParseJsonEncodedWebViewQueryResults(BadRequest):
+    """``error_code`` 400 with a description containing “can't parse json encoded web view query results”: Telegram
+    sends “Bad Request: can't parse JSON encoded web view query results …” (the error catalogue, DEC-185).
+
+    Hint: result of answer_web_app_query, answer_guest_query or save_prepared_inline_message is not valid JSON (the JSON
+    parser's reason follows); tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON
+    text was passed: pass one InlineQueryResult object.
+    """
+
+    hint: ClassVar[str] = (
+        "result of answer_web_app_query, answer_guest_query or save_prepared_inline_message is not valid JSON (the "
+        "JSON parser's reason follows); tgforge encodes its types as valid JSON but sends a str as it is, so a str "
+        "that is no JSON text was passed: pass one InlineQueryResult object."
+    )
+
+
+class CantParseKeyboardButtonJsonObject(BadRequest):
+    """``error_code`` 400 with a description containing “can't parse keyboard button json object”: Telegram sends “Bad
+    Request: can't parse keyboard button JSON object” (the error catalogue, DEC-185).
+
+    Hint: button of save_prepared_keyboard_button is missing (only bot.call() can leave it out) or not valid JSON;
+    tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a
+    KeyboardButton with request_users, request_chat or request_managed_bot.
+    """
+
+    hint: ClassVar[str] = (
+        "button of save_prepared_keyboard_button is missing (only bot.call() can leave it out) or not valid JSON; "
+        "tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: "
+        "pass a KeyboardButton with request_users, request_chat or request_managed_bot."
+    )
+
+
+class CantParseKeywordsJsonObject(BadRequest):
+    """``error_code`` 400 with a description containing “can't parse keywords json object”: Telegram sends “Bad Request:
+    can't parse keywords JSON object” (the error catalogue, DEC-185).
+
+    Hint: keywords of set_sticker_keywords is not valid JSON; tgforge encodes its types as valid JSON but sends a str as
+    it is, so a str that is no JSON text was passed: pass a list of str, even for one keyword, not a bare str.
+    """
+
+    hint: ClassVar[str] = (
+        "keywords of set_sticker_keywords is not valid JSON; tgforge encodes its types as valid JSON but sends a str "
+        "as it is, so a str that is no JSON text was passed: pass a list of str, even for one keyword, not a bare str."
+    )
+
+
+class CantParseLinkPreviewOptionsJsonObject(BadRequest):
+    """``error_code`` 400 with a description containing “can't parse link preview options json object”: Telegram sends
+    “Bad Request: can't parse link preview options JSON object” (the error catalogue, DEC-185).
+
+    Hint: link_preview_options of send_message, edit_message_text or edit_ephemeral_message_text is not valid JSON;
+    tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a
+    LinkPreviewOptions.
+    """
+
+    hint: ClassVar[str] = (
+        "link_preview_options of send_message, edit_message_text or edit_ephemeral_message_text is not valid JSON; "
+        "tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: "
+        "pass a LinkPreviewOptions."
+    )
+
+
+class CantParseMaskPositionJsonObject(BadRequest):
+    """``error_code`` 400 with a description containing “can't parse mask position json object”: Telegram sends “Bad
+    Request: can't parse mask position JSON object” (the error catalogue, DEC-185).
+
+    Hint: mask_position of set_sticker_mask_position (or of the old png_sticker form of add_sticker_to_set and
+    create_new_sticker_set, which only bot.call() sends) is not valid JSON; tgforge encodes its types as valid JSON but
+    sends a str as it is, so a str that is no JSON text was passed: pass a MaskPosition, or leave it out to remove the
+    mask position.
+    """
+
+    hint: ClassVar[str] = (
+        "mask_position of set_sticker_mask_position (or of the old png_sticker form of add_sticker_to_set and "
+        "create_new_sticker_set, which only bot.call() sends) is not valid JSON; tgforge encodes its types as valid "
+        "JSON but sends a str as it is, so a str that is no JSON text was passed: pass a MaskPosition, or leave it out "
+        "to remove the mask position."
+    )
+
+
+class CantParseMediaJsonObject(BadRequest):
+    """``error_code`` 400 with a description containing “can't parse media json object”: Telegram sends “Bad Request:
+    can't parse media JSON object” (the error catalogue, DEC-185).
+
+    Hint: media of send_media_group is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is,
+    so a str that is no JSON text was passed: pass a list of 2-10 InputMedia objects (InputMediaPhoto, InputMediaVideo,
+    …).
+    """
+
+    hint: ClassVar[str] = (
+        "media of send_media_group is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it "
+        "is, so a str that is no JSON text was passed: pass a list of 2-10 InputMedia objects (InputMediaPhoto, "
+        "InputMediaVideo, …)."
+    )
+
+
+class CantParseMenuButtonJsonObject(BadRequest):
+    """``error_code`` 400 with a description containing “can't parse menu button json object”: Telegram sends “Bad
+    Request: can't parse menu button JSON object” (the error catalogue, DEC-185).
+
+    Hint: menu_button of set_chat_menu_button is not valid JSON; tgforge encodes its types as valid JSON but sends a str
+    as it is, so a str that is no JSON text was passed: pass MenuButtonCommands, MenuButtonWebApp or MenuButtonDefault,
+    or leave it out for the default button.
+    """
+
+    hint: ClassVar[str] = (
+        "menu_button of set_chat_menu_button is not valid JSON; tgforge encodes its types as valid JSON but sends a "
+        "str as it is, so a str that is no JSON text was passed: pass MenuButtonCommands, MenuButtonWebApp or "
+        "MenuButtonDefault, or leave it out for the default button."
+    )
+
+
+class CantParseOptionsJsonObject(BadRequest):
+    """``error_code`` 400 with a description containing “can't parse options json object”: Telegram sends “Bad Request:
+    can't parse options JSON object” (the error catalogue, DEC-185).
+
+    Hint: options of send_poll is missing (only bot.call() can leave it out) or not valid JSON; tgforge encodes its
+    types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of
+    InputPollOption objects.
+    """
+
+    hint: ClassVar[str] = (
+        "options of send_poll is missing (only bot.call() can leave it out) or not valid JSON; tgforge encodes its "
+        "types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of "
+        "InputPollOption objects."
+    )
+
+
+class CantParsePaidMediaJsonObject(BadRequest):
+    """``error_code`` 400 with a description containing “can't parse paid media json object”: Telegram sends “Bad
+    Request: can't parse paid media JSON object” (the error catalogue, DEC-185).
+
+    Hint: media of send_paid_media is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is,
+    so a str that is no JSON text was passed: pass a list of InputPaidMedia objects (InputPaidMediaPhoto,
+    InputPaidMediaVideo, …).
+    """
+
+    hint: ClassVar[str] = (
+        "media of send_paid_media is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, "
+        "so a str that is no JSON text was passed: pass a list of InputPaidMedia objects (InputPaidMediaPhoto, "
+        "InputPaidMediaVideo, …)."
+    )
+
+
+class CantParsePermissionsJsonObject(BadRequest):
+    """``error_code`` 400 with a description containing “can't parse permissions json object”: Telegram sends “Bad
+    Request: can't parse permissions JSON object” (the error catalogue, DEC-185).
+
+    Hint: permissions of set_chat_permissions or restrict_chat_member is not valid JSON; tgforge encodes its types as
+    valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a ChatPermissions.
+    """
+
+    hint: ClassVar[str] = (
+        "permissions of set_chat_permissions or restrict_chat_member is not valid JSON; tgforge encodes its types as "
+        "valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a ChatPermissions."
+    )
+
+
+class CantParsePhotoJsonObject(BadRequest):
+    """``error_code`` 400 with a description containing “can't parse photo json object”: Telegram sends “Bad Request:
+    can't parse photo JSON object” (the error catalogue, DEC-185).
+
+    Hint: photo of set_my_profile_photo or set_business_account_profile_photo is not valid JSON; tgforge encodes its
+    types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass InputProfilePhotoStatic
+    or InputProfilePhotoAnimated, with the file inside it.
+    """
+
+    hint: ClassVar[str] = (
+        "photo of set_my_profile_photo or set_business_account_profile_photo is not valid JSON; tgforge encodes its "
+        "types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass "
+        "InputProfilePhotoStatic or InputProfilePhotoAnimated, with the file inside it."
+    )
+
+
+class CantParsePricesJsonObject(BadRequest):
+    """``error_code`` 400 with a description containing “can't parse prices json object”: Telegram sends “Bad Request:
+    can't parse prices JSON object” (the error catalogue, DEC-185).
+
+    Hint: prices of send_invoice or create_invoice_link is not valid JSON; tgforge encodes its types as valid JSON but
+    sends a str as it is, so a str that is no JSON text was passed: pass a list of LabeledPrice objects.
+    """
+
+    hint: ClassVar[str] = (
+        "prices of send_invoice or create_invoice_link is not valid JSON; tgforge encodes its types as valid JSON but "
+        "sends a str as it is, so a str that is no JSON text was passed: pass a list of LabeledPrice objects."
+    )
+
+
+class CantParseReactionTypesJsonObject(BadRequest):
+    """``error_code`` 400 with a description containing “can't parse reaction types json object”: Telegram sends “Bad
+    Request: can't parse reaction types JSON object” (the error catalogue, DEC-185).
+
+    Hint: reaction of set_message_reaction is not valid JSON; tgforge encodes its types as valid JSON but sends a str as
+    it is, so a str that is no JSON text was passed: pass a list of ReactionType objects (ReactionTypeEmoji,
+    ReactionTypeCustomEmoji, …), not a bare emoji str.
+    """
+
+    hint: ClassVar[str] = (
+        "reaction of set_message_reaction is not valid JSON; tgforge encodes its types as valid JSON but sends a str "
+        "as it is, so a str that is no JSON text was passed: pass a list of ReactionType objects (ReactionTypeEmoji, "
+        "ReactionTypeCustomEmoji, …), not a bare emoji str."
+    )
+
+
+class CantParseReplyKeyboardMarkupJsonObject(BadRequest):
+    """``error_code`` 400 with a description containing “can't parse reply keyboard markup json object”: Telegram sends
+    “Bad Request: can't parse reply keyboard markup JSON object” (the error catalogue, DEC-185).
+
+    Hint: reply_markup is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str
+    that is no JSON text was passed: pass InlineKeyboardMarkup, ReplyKeyboardMarkup, ReplyKeyboardRemove or ForceReply
+    (tgforge.utils.keyboards builds the keyboards).
+    """
+
+    hint: ClassVar[str] = (
+        "reply_markup is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str "
+        "that is no JSON text was passed: pass InlineKeyboardMarkup, ReplyKeyboardMarkup, ReplyKeyboardRemove or "
+        "ForceReply (tgforge.utils.keyboards builds the keyboards)."
+    )
+
+
+class CantParseReplyParametersJsonObject(BadRequest):
+    """``error_code`` 400 with a description containing “can't parse reply parameters json object”: Telegram sends “Bad
+    Request: can't parse reply parameters JSON object” (the error catalogue, DEC-185).
+
+    Hint: reply_parameters is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str
+    that is no JSON text was passed: pass a ReplyParameters.
+    """
+
+    hint: ClassVar[str] = (
+        "reply_parameters is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a "
+        "str that is no JSON text was passed: pass a ReplyParameters."
+    )
+
+
+class CantParseRichMessageJsonObject(BadRequest):
+    """``error_code`` 400 with a description containing “can't parse rich message json object”: Telegram sends “Bad
+    Request: can't parse rich message JSON object” (the error catalogue, DEC-185).
+
+    Hint: rich_message of send_rich_message, send_rich_message_draft, edit_message_text or edit_ephemeral_message_text
+    is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text
+    was passed: pass an InputRichMessage.
+    """
+
+    hint: ClassVar[str] = (
+        "rich_message of send_rich_message, send_rich_message_draft, edit_message_text or edit_ephemeral_message_text "
+        "is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON "
+        "text was passed: pass an InputRichMessage."
+    )
+
+
+class CantParseShippingOptionsJsonObject(BadRequest):
+    """``error_code`` 400 with a description containing “can't parse shipping options json object”: Telegram sends “Bad
+    Request: can't parse shipping options JSON object” (the error catalogue, DEC-185).
+
+    Hint: shipping_options of answer_shipping_query is not valid JSON; tgforge encodes its types as valid JSON but sends
+    a str as it is, so a str that is no JSON text was passed: pass a list of ShippingOption objects.
+    """
+
+    hint: ClassVar[str] = (
+        "shipping_options of answer_shipping_query is not valid JSON; tgforge encodes its types as valid JSON but "
+        "sends a str as it is, so a str that is no JSON text was passed: pass a list of ShippingOption objects."
+    )
+
+
+class CantParseStickerJsonObject(BadRequest):
+    """``error_code`` 400 with a description containing “can't parse sticker json object”: Telegram sends “Bad Request:
+    can't parse sticker JSON object” (the error catalogue, DEC-185).
+
+    Hint: sticker of add_sticker_to_set or replace_sticker_in_set is empty or not valid JSON: pass an InputSticker with
+    the file inside it. An InputFile passed as sticker itself is sent as a file part, leaving the parameter empty, and a
+    str is sent as it is, so it would have to be JSON text.
+    """
+
+    hint: ClassVar[str] = (
+        "sticker of add_sticker_to_set or replace_sticker_in_set is empty or not valid JSON: pass an InputSticker with "
+        "the file inside it. An InputFile passed as sticker itself is sent as a file part, leaving the parameter "
+        "empty, and a str is sent as it is, so it would have to be JSON text."
+    )
+
+
+class CantParseStickersJsonObject(BadRequest):
+    """``error_code`` 400 with a description containing “can't parse stickers json object”: Telegram sends “Bad Request:
+    can't parse stickers JSON object” (the error catalogue, DEC-185).
+
+    Hint: stickers of create_new_sticker_set is not valid JSON; tgforge encodes its types as valid JSON but sends a str
+    as it is, so a str that is no JSON text was passed: pass a list of InputSticker objects.
+    """
+
+    hint: ClassVar[str] = (
+        "stickers of create_new_sticker_set is not valid JSON; tgforge encodes its types as valid JSON but sends a str "
+        "as it is, so a str that is no JSON text was passed: pass a list of InputSticker objects."
+    )
+
+
+class CantParseStoryAreasJsonObject(BadRequest):
+    """``error_code`` 400 with a description containing “can't parse story areas json object”: Telegram sends “Bad
+    Request: can't parse story areas JSON object” (the error catalogue, DEC-185).
+
+    Hint: areas of post_story or edit_story is not valid JSON; tgforge encodes its types as valid JSON but sends a str
+    as it is, so a str that is no JSON text was passed: pass a list of StoryArea objects.
+    """
+
+    hint: ClassVar[str] = (
+        "areas of post_story or edit_story is not valid JSON; tgforge encodes its types as valid JSON but sends a str "
+        "as it is, so a str that is no JSON text was passed: pass a list of StoryArea objects."
+    )
+
+
+class CantParseStoryContentJsonObject(BadRequest):
+    """``error_code`` 400 with a description containing “can't parse story content json object”: Telegram sends “Bad
+    Request: can't parse story content JSON object” (the error catalogue, DEC-185).
+
+    Hint: content of post_story or edit_story is not valid JSON; tgforge encodes its types as valid JSON but sends a str
+    as it is, so a str that is no JSON text was passed: pass InputStoryContentPhoto or InputStoryContentVideo, with the
+    file inside it.
+    """
+
+    hint: ClassVar[str] = (
+        "content of post_story or edit_story is not valid JSON; tgforge encodes its types as valid JSON but sends a "
+        "str as it is, so a str that is no JSON text was passed: pass InputStoryContentPhoto or "
+        "InputStoryContentVideo, with the file inside it."
+    )
+
+
+class CantParseSuggestedPostParametersJsonObject(BadRequest):
+    """``error_code`` 400 with a description containing “can't parse suggested post parameters json object”: Telegram
+    sends “Bad Request: can't parse suggested post parameters JSON object” (the error catalogue, DEC-185).
+
+    Hint: suggested_post_parameters of a send, copy or forward method is not valid JSON; tgforge encodes its types as
+    valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a SuggestedPostParameters.
+    """
+
+    hint: ClassVar[str] = (
+        "suggested_post_parameters of a send, copy or forward method is not valid JSON; tgforge encodes its types as "
+        "valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a "
+        "SuggestedPostParameters."
+    )
+
+
+class CantParseSuggestedTipAmountsJsonObject(BadRequest):
+    """``error_code`` 400 with a description containing “can't parse suggested_tip_amounts json object”: Telegram sends
+    “Bad Request: can't parse suggested_tip_amounts JSON object” (the error catalogue, DEC-185).
+
+    Hint: suggested_tip_amounts of send_invoice or create_invoice_link is not valid JSON; tgforge encodes its types as
+    valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of int amounts in the
+    smallest units of the currency.
+    """
+
+    hint: ClassVar[str] = (
+        "suggested_tip_amounts of send_invoice or create_invoice_link is not valid JSON; tgforge encodes its types as "
+        "valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of int amounts in "
+        "the smallest units of the currency."
+    )
+
+
 class CantPromoteChatsToChatAdministrators(BadRequest):
     """``error_code`` 400 with a description containing “can't promote chats to chat administrators”: Telegram sends
     “Bad Request: can't promote chats to chat administrators” (the error catalogue, DEC-185).
@@ -4552,6 +5212,22 @@ class FailedToFindSticker(BadRequest):
     hint: ClassVar[str] = (
         "Only saving a recent sticker of a user account gives this, when tdlib could not refresh the sticker's file; "
         "tdlib never does that for a bot account, so the Bot API never returns it."
+    )
+
+
+class FailedToParseInputPollMedia(BadRequest):
+    """``error_code`` 400 with a description containing “failed to parse inputpollmedia”: Telegram sends “Bad Request:
+    failed to parse InputPollMedia: …” (the error catalogue, DEC-185).
+
+    Hint: media or explanation_media of send_poll is JSON but no valid InputPollMedia; the text after the colon says
+    what is wrong ("media not found": media is empty or names an attach:// part missing from the request). Pass one of
+    the InputPollMedia types with its media set; a link or a sticker is media of an InputPollOption only.
+    """
+
+    hint: ClassVar[str] = (
+        "media or explanation_media of send_poll is JSON but no valid InputPollMedia; the text after the colon says "
+        'what is wrong ("media not found": media is empty or names an attach:// part missing from the request). Pass '
+        "one of the InputPollMedia types with its media set; a link or a sticker is media of an InputPollOption only."
     )
 
 
@@ -11820,11 +12496,13 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't parse entities: empty attribute name in the tag", EmptyAttributeNameInTag),
     (400, "can't parse entities: unclosed end tag at byte offset", UnclosedEndTagAtByteOffset),
     (400, "can't parse entities: invalid date format used", InvalidDateFormatUsed),
+    (400, "can't parse json encoded inline query results", CantParseJsonEncodedInlineQueryResults),
     (400, "can't parse entities: unsupported start tag", UnsupportedStartTag),
     (400, "can't parse entities: unclosed start tag", UnclosedStartTag),
     (400, "can't parse entities: can't find end of", CantFindEndOf),
     (400, "wrong remote file identifier specified", WrongRemoteFileIdentifierSpecified),
     (400, "invalid file http url specified", InvalidFileHttpUrlSpecified),
+    (400, "failed to parse inputpollmedia", FailedToParseInputPollMedia),
     (400, "can't parse entities", CantParseEntities),
     (
         400,
@@ -11980,20 +12658,25 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "wrong live location proximity alert radius specified", WrongLiveLocationProximityAlertRadiusSpecified),
     (400, "can't delete chat history without removing the chat", CantDeleteChatHistoryWithoutRemovingChat),
     (400, "can't forward messages to a specific message thread", CantForwardMessagesToSpecificMessageThread),
+    (400, "can't parse inline query results button json object", CantParseInlineQueryResultsButtonJsonObject),
     (400, "link to a user can't be used in web app url buttons", LinkToUserCantBeUsedInWebAppUrlButtons),
     (400, "managed bots can be requested in private chats only", ManagedBotsCanBeRequestedInPrivateChatsOnly),
     (400, "phone number can be requested in private chats only", PhoneNumberCanBeRequestedInPrivateChatsOnly),
     (400, "poll voters can be restricted only in channel chats", PollVotersCanBeRestrictedOnlyInChannelChats),
     (400, "shipping option identifier must be encoded in utf-8", ShippingOptionIdentifierMustBeEncodedInUtf8),
+    (400, "can't parse correct option identifiers json object", CantParseCorrectOptionIdentifiersJsonObject),
+    (400, "can't parse ephemeralmessageparameters json object", CantParseEphemeralMessageParametersJsonObject),
     (400, "link to a user can't be used in the web app button", LinkToUserCantBeUsedInWebAppButton),
     (400, "messages can't be pinned only for self in the chat", MessagesCantBePinnedOnlyForSelfInChat),
     (400, "non-anonymous polls can't be sent to channel chats", NonAnonymousPollsCantBeSentToChannelChats),
+    (400, "can't parse suggested post parameters json object", CantParseSuggestedPostParametersJsonObject),
     (400, "chat member tag can't be changed in private chats", ChatMemberTagCantBeChangedInPrivateChats),
     (400, "failed to upload thumbnail without local location", FailedToUploadThumbnailWithoutLocalLocation),
     (400, "link to a user can't be used in login url buttons", LinkToUserCantBeUsedInLoginUrlButtons),
     (400, "messageentitytexturl.url must be encoded in utf-8", MessageEntityTextUrlUrlMustBeEncodedInUtf8),
     (400, "sent message content must be explicitly specified", SentMessageContentMustBeExplicitlySpecified),
     (400, "web app buttons can be used in private chats only", WebAppButtonsCanBeUsedInPrivateChatsOnly),
+    (400, "can't parse custom emoji identifiers json object", CantParseCustomEmojiIdentifiersJsonObject),
     (400, "chat sticker set can be set only for supergroups", ChatStickerSetCanBeSetOnlyForSupergroups),
     (400, "invalid max_tip_amount of the currency specified", InvalidMaxTipAmountOfCurrencySpecified),
     (400, "mathematical expression must be encoded in utf-8", MathematicalExpressionMustBeEncodedInUtf8),
@@ -12006,6 +12689,8 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "user restricted receiving of voice note messages", UserRestrictedReceivingOfVoiceNoteMessages),
     (400, "wrong direct messages topic identifier specified", WrongDirectMessagesTopicIdentifierSpecified),
     (400, "can't merge files. second identifier is invalid", CantMergeFilesSecondIdentifierIsInvalid),
+    (400, "can't parse chatadministratorrights json object", CantParseChatAdministratorRightsJsonObject),
+    (400, "can't parse json encoded web view query results", CantParseJsonEncodedWebViewQueryResults),
     (400, "channel direct messages topic must be specified", ChannelDirectMessagesTopicMustBeSpecified),
     (400, "group members are hidden by default in channels", GroupMembersAreHiddenByDefaultInChannels),
     (400, "inputfileremote is not supported for thumbnails", InputFileRemoteIsNotSupportedForThumbnails),
@@ -12024,6 +12709,8 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't change private chat available reactions", CantChangePrivateChatAvailableReactions),
     (400, "can't edit live location in scheduled message", CantEditLiveLocationInScheduledMessage),
     (400, "can't find end tag corresponding to start tag", CantFindEndTagCorrespondingToStartTag),
+    (400, "can't parse reply keyboard markup json object", CantParseReplyKeyboardMarkupJsonObject),
+    (400, "can't parse suggested_tip_amounts json object", CantParseSuggestedTipAmountsJsonObject),
     (400, "inline keyboard button text must be non-empty", InlineKeyboardButtonTextMustBeNonEmpty),
     (400, "inline keyboard button type must be non-empty", InlineKeyboardButtonTypeMustBeNonEmpty),
     (400, "invalid tg://emoji or tg://time url specified", InvalidTgEmojiOrTgTimeUrlSpecified),
@@ -12031,6 +12718,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "need administrator rights in the channel chat", NeedAdministratorRightsInChannelChat),
     (400, "only custom emoji stickers support repainting", OnlyCustomEmojiStickersSupportRepainting),
     (400, "can't merge files. different encryption keys", CantMergeFilesDifferentEncryptionKeys),
+    (400, "can't parse link preview options json object", CantParseLinkPreviewOptionsJsonObject),
     (400, "can't use callbackwithpassword inline button", CantUseCallbackWithPasswordInlineButton),
     (400, "chats can be requested in private chats only", ChatsCanBeRequestedInPrivateChatsOnly),
     (400, "command description must be encoded in utf-8", CommandDescriptionMustBeEncodedInUtf8),
@@ -12043,6 +12731,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "there can be at most 4 suggested tip amounts", ThereCanBeAtMost4SuggestedTipAmounts),
     (400, "there is no checklist in the message to edit", ThereIsNoChecklistInMessageToEdit),
     (400, "users can be requested in private chats only", UsersCanBeRequestedInPrivateChatsOnly),
+    (400, "can't parse accepted gift types json object", CantParseAcceptedGiftTypesJsonObject),
     (400, "can't send scheduled live location messages", CantSendScheduledLiveLocationMessages),
     (400, "correct quiz option list must be increasing", CorrectQuizOptionListMustBeIncreasing),
     (400, "inputfileid is not supported for thumbnails", InputFileIdIsNotSupportedForThumbnails),
@@ -12088,6 +12777,9 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "widget chat data must be encoded in utf-8", WidgetChatDataMustBeEncodedInUtf8),
     (400, "widget html code must be encoded in utf-8", WidgetHtmlCodeMustBeEncodedInUtf8),
     (400, "audio performer must be encoded in utf-8", AudioPerformerMustBeEncodedInUtf8),
+    (400, "can't parse input paid media json object", CantParseInputPaidMediaJsonObject),
+    (400, "can't parse reply parameters json object", CantParseReplyParametersJsonObject),
+    (400, "can't parse shipping options json object", CantParseShippingOptionsJsonObject),
     (400, "can't upload audio file: wrong file type", CantUploadAudioFileWrongFileType),
     (400, "channel post can't have user as a sender", ChannelPostCantHaveUserAsSender),
     (400, "file download has failed or was canceled", FileDownloadHasFailedOrWasCanceled),
@@ -12106,6 +12798,8 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't add local message without content", CantAddLocalMessageWithoutContent),
     (400, "can't change owner in basic group chats", CantChangeOwnerInBasicGroupChats),
     (400, "can't enable self-destruction for media", CantEnableSelfDestructionForMedia),
+    (400, "can't parse botcommandscope json object", CantParseBotCommandScopeJsonObject),
+    (400, "can't parse keyboard button json object", CantParseKeyboardButtonJsonObject),
     (400, "can't use message effects in the method", CantUseMessageEffectsInMethod),
     (400, "chat to forward messages from not found", ChatToForwardMessagesFromNotFound),
     (400, "connection iedntifier must be non-empty", ConnectionIedntifierMustBeNonEmpty),
@@ -12128,6 +12822,10 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't edit message without new content", CantEditMessageWithoutNewContent),
     (400, "can't find end of a url at byte offset", CantFindEndOfUrlAtByteOffset),
     (400, "can't invite members to a private chat", CantInviteMembersToPrivateChat),
+    (400, "can't parse added_user_ids json object", CantParseAddedUserIdsJsonObject),
+    (400, "can't parse inputchecklist json object", CantParseInputChecklistJsonObject),
+    (400, "can't parse inputpollmedia json object", CantParseInputPollMediaJsonObject),
+    (400, "can't parse reaction types json object", CantParseReactionTypesJsonObject),
     (400, "can't use web file to create a sticker", CantUseWebFileToCreateSticker),
     (400, "chats can't be members of basic groups", ChatsCantBeMembersOfBasicGroups),
     (400, "checklist title length must not exceed", ChecklistTitleLengthMustNotExceed),
@@ -12145,6 +12843,9 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't change channel chat permissions", CantChangeChannelChatPermissions),
     (400, "can't change private chat description", CantChangePrivateChatDescription),
     (400, "can't change private chat permissions", CantChangePrivateChatPermissions),
+    (400, "can't parse country_codes json object", CantParseCountryCodesJsonObject),
+    (400, "can't parse mask position json object", CantParseMaskPositionJsonObject),
+    (400, "can't parse story content json object", CantParseStoryContentJsonObject),
     (400, "can't send emoji stickers in messages", CantSendEmojiStickersInMessages),
     (400, "can't upload sticker file: empty file", CantUploadStickerFileEmptyFile),
     (400, "can't use message effects in the chat", CantUseMessageEffectsInChat),
@@ -12170,6 +12871,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "at least 1 sticker must be specified", AtLeast1StickerMustBeSpecified),
     (400, "audio title must be encoded in utf-8", AudioTitleMustBeEncodedInUtf8),
     (400, "can't change media type in the album", CantChangeMediaTypeInAlbum),
+    (400, "can't parse rich message json object", CantParseRichMessageJsonObject),
     (400, "can't use web photo as profile photo", CantUseWebPhotoAsProfilePhoto),
     (400, "download offset must be non-negative", DownloadOffsetMustBeNonNegative),
     (400, 'field "first_name" must be non-empty', FieldFirstNameMustBeNonEmpty),
@@ -12191,6 +12893,10 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "wrong main frame timestamp specified", WrongMainFrameTimestampSpecified),
     (400, "can't add another owner to the chat", CantAddAnotherOwnerToChat),
     (400, "can't download or generate the file", CantDownloadOrGenerateFile),
+    (400, "can't parse input media json object", CantParseInputMediaJsonObject),
+    (400, "can't parse menu button json object", CantParseMenuButtonJsonObject),
+    (400, "can't parse permissions json object", CantParsePermissionsJsonObject),
+    (400, "can't parse story areas json object", CantParseStoryAreasJsonObject),
     (400, "can't replace video start timestamp", CantReplaceVideoStartTimestamp),
     (400, "can't upload audio file: empty file", CantUploadAudioFileEmptyFile),
     (400, "chat is not the saved messages chat", ChatIsNotSavedMessagesChat),
@@ -12219,6 +12925,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "bots can't send scheduled messages", BotsCantSendScheduledMessages),
     (400, "can't ban members in private chats", CantBanMembersInPrivateChats),
     (400, "can't forward messages as business", CantForwardMessagesAsBusiness),
+    (400, "can't parse paid media json object", CantParsePaidMediaJsonObject),
     (400, "can't send message without content", CantSendMessageWithoutContent),
     (400, "invalid number of colors specified", InvalidNumberOfColorsSpecified),
     (400, "invalid story identifier specified", InvalidStoryIdentifierSpecified),
@@ -12238,6 +12945,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "wrong message identifier specified", WrongMessageIdentifierSpecified),
     (400, "wrong scheduled message identifier", WrongScheduledMessageIdentifier),
     (400, "wrong type of the web page content", WrongTypeOfWebPageContent),
+    (400, "can't parse emoji list json array", CantParseEmojiListJsonArray),
     (400, "can't promote members in the chat", CantPromoteMembersInChat),
     (400, "entity beginning at utf-16 offset", EntityBeginningAtUtf16Offset),
     (400, "game short name must be non-empty", GameShortNameMustBeNonEmpty),
@@ -12266,6 +12974,9 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't access the story to repost", CantAccessStoryToRepost),
     (400, "can't access the verified entity", CantAccessVerifiedEntity),
     (400, "can't forward scheduled messages", CantForwardScheduledMessages),
+    (400, "can't parse commands json object", CantParseCommandsJsonObject),
+    (400, "can't parse keywords json object", CantParseKeywordsJsonObject),
+    (400, "can't parse stickers json object", CantParseStickersJsonObject),
     (400, "can't return to kicked from chat", CantReturnToKickedFromChat),
     (400, "can't set supergroup sticker set", CantSetSupergroupStickerSet),
     (400, "can't use inputchatphotoprevious", CantUseInputChatPhotoPrevious),
@@ -12296,6 +13007,8 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't ban chats in basic groups", CantBanChatsInBasicGroups),
     (400, "can't change private chat photo", CantChangePrivateChatPhoto),
     (400, "can't change private chat title", CantChangePrivateChatTitle),
+    (400, "can't parse options json object", CantParseOptionsJsonObject),
+    (400, "can't parse sticker json object", CantParseStickerJsonObject),
     (400, "can't use empty start_parameter", CantUseEmptyStartParameter),
     (400, "emojis must be encoded in utf-8", EmojisMustBeEncodedInUtf8),
     (400, "empty attribute name in the tag", EmptyAttributeNameInTag),
@@ -12311,6 +13024,8 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "wrong game short name specified", WrongGameShortNameSpecified),
     (400, "wrong sticker_file_id specified", WrongStickerFileIdSpecified),
     (400, "can't edit chat administrators", CantEditChatAdministrators),
+    (400, "can't parse errors json object", CantParseErrorsJsonObject),
+    (400, "can't parse prices json object", CantParsePricesJsonObject),
     (400, "can't send widgets as business", CantSendWidgetsAsBusiness),
     (400, "can't use web file as an audio", CantUseWebFileAsAudio),
     (400, "can't use web photo as a story", CantUseWebPhotoAsStory),
@@ -12334,6 +13049,8 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "business connection not found", BusinessConnectionNotFound),
     (400, "button type must be non-empty", ButtonTypeMustBeNonEmpty),
     (400, "can't get stat about the file", CantGetStatAboutFile),
+    (400, "can't parse media json object", CantParseMediaJsonObject),
+    (400, "can't parse photo json object", CantParsePhotoJsonObject),
     (400, "channel_monoforum_unsupported", ChannelMonoforumUnsupported),
     (400, "chat history can't be deleted", ChatHistoryCantBeDeleted),
     (400, "city must be encoded in utf-8", CityMustBeEncodedInUtf8),
