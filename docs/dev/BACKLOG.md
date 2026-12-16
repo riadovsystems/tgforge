@@ -1916,11 +1916,16 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     (DEC-191): `errors.py`'s `_OUTERMOST` and `error_class` (the earliest match among the catalogue wrappers' rows,
     `NAMED_ERRORS` unchanged), the generator's lookup and `_check_wrapped` the same; `CantParseKeyboardButton` /
     `CantParseKeyboardButton2` renamed `CantParsePreparedKeyboardButton` / `CantParseReplyKeyboardButton` (both
-    unreleased); 19 hints rewritten. `CantParseInputChecklistTask`, `CantParseShippingOptionPrices`,
-    `CantParseInputRichBlockListItem`, `CantParsePageBlockTableCell` and `CantParseRichMessageButton` are reached by no
-    Bot API path at the pinned commit (their objects are parsed only inside another wrapper's), kept, their hints say
-    which class the text raises. Batches 10c-10f: a text reached only inside nested wrappers raises the outermost one,
-    so an entry is nested under the wrapper whose text comes first.
+    unreleased); 19 hints rewritten. Then (the maintainer, after review round 1; DEC-192): the five classes no Bot
+    API path raises under outermost-wins (`CantParseInputChecklistTask`, `CantParseShippingOptionPrices`,
+    `CantParseInputRichBlockListItem`, `CantParsePageBlockTableCell`, `CantParseRichMessageButton`; their objects are
+    parsed only inside another wrapper's) are dropped, their entries hinted with `inside: <outer class>` (no class,
+    the hint in the outer class's docstring); and the rows by hand keep 10.5.0's order among themselves
+    (`CantParseEntities` and its nested rows no longer before a longer pattern by hand), closing DEC-189's synthetic
+    gap ("Can't parse entities: … group chat was upgraded …" raised `CantParseEntities`, `ChatMigrated` at 10.5.0),
+    with a test of every catalogue text, bare, wrapped once and twice, against the 10.5.0 table (a fixture).
+    Batches 10c-10f: a text reached only inside nested wrappers raises the outermost one, so an entry is nested under
+    the wrapper whose text comes first; a wrapper's text sent only inside another's is hinted with `inside:`.
   - [ ] Error hints, batch 10c — request parsing of Client.cpp: mistyped parameters ("… must be of type …", "… must be
     an Object"), as batch 1a. Verified the same way. An entry a bot gets only inside a batch 10b wrapper (the item
     parsers of Client.cpp: "BotCommandScope must be an Object", "LabeledPrice must be an Object", …) is nested under

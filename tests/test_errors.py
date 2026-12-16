@@ -96,8 +96,8 @@ def test_named_errors_follow_overrides(error: ErrorDef) -> None:
 def test_lookup_table_order() -> None:
     table = [(code, pattern, cls.__name__) for code, pattern, cls in e.NAMED_ERRORS]
     assert table == named_errors(OVERRIDES, SPEC, CATALOGUE, TAKEN)
-    # per code (DEC-187, DEC-189): a wrapper by hand's rows and those nested under it, the other rows by hand, the
-    # wrappers from the catalogue and their nested rows, then the rest; longer patterns first in each group
+    # per code (DEC-187, DEC-189, DEC-192): the rows by hand in 10.5.0's order, a wrapper by hand's nested rows right
+    # before its own; the wrappers from the catalogue and their nested rows; then the rest; longer patterns first
     plan = error_plan(OVERRIDES, SPEC, CATALOGUE, TAKEN)
     hand = {error.name for error in plan.hand}
 
@@ -109,7 +109,23 @@ def test_lookup_table_order() -> None:
     def group(row: tuple[int, str, str]) -> int:
         return 0 if family(row, True) else 1 if row[2] in hand else 2 if family(row, False) else 3
 
-    assert table == sorted(table, key=lambda row: (row[0], group(row), -len(row[1]), row[1]))
+    def anchor(row: tuple[int, str, str]) -> str:
+        """A row by hand sorts by its own pattern, a wrapper by hand's nested row by the wrapper's (DEC-192)."""
+        return next((w.pattern for w in plan.wrappers if w.by_hand and row[1].startswith(f"{w.pattern}: ")), row[1])
+
+    def key(row: tuple[int, str, str]) -> tuple[int, int, int, str, bool, int, str]:
+        if group(row) > 1:
+            return (row[0], group(row), 0, "", False, -len(row[1]), row[1])
+        return (row[0], 0, -len(anchor(row)), anchor(row), row[1] == anchor(row), -len(row[1]), row[1])
+
+    assert table == sorted(table, key=key)
+    # 10.5.0's order among the rows by hand: a longer one comes before "can't parse entities" and its nested rows
+    patterns = [row[1] for row in table]
+    assert patterns.index("group chat was upgraded to a supergroup chat") < patterns.index(
+        "can't parse entities: unclosed start tag"
+    )
+    assert patterns.index("can't parse entities: unclosed start tag") < patterns.index("can't parse entities")
+    assert patterns.index("can't parse entities") < patterns.index("message is too long")
     assert group((400, "can't parse entities", "CantParseEntities")) == 0
     assert group((400, "message text is empty", "MessageTextIsEmpty")) == 1
     assert (400, "invalid file http url specified: ", "InvalidFileHttpUrlSpecified") in table
@@ -123,6 +139,7 @@ def test_lookup_table_order() -> None:
         + len(error.also_descriptions)
         + bool(error.parent and not error.entry.startswith(f"{wrapper_of[error.parent]}: "))
         for error in OVERRIDES.errors
+        if not error.inside  # no class, no row (DEC-192)
     )
     assert len(table) == rows
 
@@ -381,7 +398,7 @@ def test_cli_counts_the_committed_catalogue(tmp_path: Path, capsys) -> None:
     out = capsys.readouterr().err
     assert out.startswith(f"errors.py: {len(HAND)} named errors by hand (matching {len(plan.covered)} catalogue")
     assert f"{len(plan.without_hint)} catalogue entries without a hint (no class yet)" in out
-    assert len(plan.covered) + len(plan.catalogue) + len(plan.without_hint) == len(CATALOGUE)
+    assert len(plan.covered) + len(plan.catalogue) + len(plan.absorbed) + len(plan.without_hint) == len(CATALOGUE)
 
 
 # --- named errors from the error catalogue (DEC-185) --------------------------------------------------------------
@@ -727,8 +744,8 @@ def test_a_wrapper_is_found_from_the_catalogue() -> None:
         ("WrongRemoteFileIdentifierSpecified", "wrong remote file identifier specified"),  # batch 2b
     }
     assert earlier <= found
-    # batch 10b: the 32 "Can't parse <X>: …" of Client.cpp's request parsing
-    assert len(found - earlier) == 32
+    # batch 10b: the 32 "Can't parse <X>: …" of Client.cpp's request parsing, 5 of them with no class (DEC-192)
+    assert len(found - earlier) == 27
     assert all(pattern.startswith("can't parse ") for _, pattern in found - earlier)
     assert ("CantParseSticker", "can't parse sticker") in found
     assert [w.name for w in plan.wrappers if w.by_hand] == ["CantParseEntities"]
@@ -1148,3 +1165,54 @@ def test_the_check_fails_when_a_wrapper_takes_a_text_by_hand() -> None:
     with pytest.raises(GenerationError, match="would raise CantParseFoo, not MessageTextIsEmpty"):
         _check_wrapped(wrong, entries, (), (foo,), hand_rows)
     _check_wrapped([*hand_rows, (400, "can't parse foo: ", "CantParseFoo")], entries, (), (foo,), hand_rows)
+
+
+INSIDE_CATALOGUE = (
+    *WRAPPER_CATALOGUE,
+    _entry(400, "can't parse a", "Bad Request: can't parse A: …"),
+    _entry(400, "can't parse b", "Bad Request: can't parse B: …"),
+)
+
+
+def _inside(outer: str, pattern: str = "can't parse b") -> ErrorDef:
+    return ErrorDef(entry=pattern, error_code=400, inside=outer, hint="B is read only inside A: fix B.")
+
+
+def test_an_entry_inside_another_wrapper_gets_no_class() -> None:
+    """DEC-192: ``inside:`` gives a hinted entry no class; its hint goes into the outer class's docstring, its text
+    inside the outer one raises that one, alone its code's class; it counts as hinted, not pending."""
+    errors = (PARSE, _hint("can't parse a", name="CantParseA"), _inside("CantParseA"))
+    module = _module(*errors, catalogue=INSIDE_CATALOGUE)
+    assert not hasattr(module, "CantParseB")
+    assert "“can't parse B: …” only inside this text" in " ".join(module.CantParseA.__doc__.split())
+    assert "B is read only inside A: fix B." in module.CantParseA.__doc__
+    assert type(module.error_for(400, "Bad Request: can't parse A: can't parse B: x")) is module.CantParseA
+    assert type(module.error_for(400, "Bad Request: can't parse B: x")) is module.BadRequest
+    plan = error_plan(Overrides(errors=errors), _small_spec(), INSIDE_CATALOGUE)
+    assert [(entry.pattern, outer) for entry, outer, _ in plan.absorbed] == [("can't parse b", "CantParseA")]
+    assert all(entry.pattern != "can't parse b" for entry in plan.without_hint)
+
+
+@pytest.mark.parametrize(
+    ("errors", "message"),
+    [
+        ((_inside("CantParseA"),), "inside CantParseA is not a wrapper from the catalogue"),
+        ((_hint("can't parse a", name="CantParseA"), _inside("CantParseEntities")), "is not a wrapper from the"),
+        (
+            (_hint("can't parse a", name="CantParseA"), _inside("CantParseA", "unclosed start tag at byte offset")),
+            "inside: is for a text that wraps another",
+        ),
+        (
+            (
+                _hint("can't parse a", name="CantParseA"),
+                _hint("parse b", name="ParseB"),
+                _inside("CantParseA"),
+            ),
+            "would raise ParseB on its own",
+        ),
+    ],
+)
+def test_inside_must_name_a_wrapper_from_the_catalogue(errors: tuple[ErrorDef, ...], message: str) -> None:
+    catalogue = (*INSIDE_CATALOGUE, _entry(400, "parse b"))
+    with pytest.raises(GenerationError, match=message):
+        render(_small_spec(), Overrides(errors=(PARSE, *errors)), catalogue)

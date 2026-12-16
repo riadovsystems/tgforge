@@ -1758,7 +1758,7 @@ Error (tgforge.errors).
 class CantParseInputChecklist(BadRequest)
 ```
 
-`error_code` 400 with a description containing “can't parse inputchecklist: ”: Telegram sends “Bad Request: can't parse InputChecklist: …” (the error catalogue).
+`error_code` 400 with a description containing “can't parse inputchecklist: ”: Telegram sends “Bad Request: can't parse InputChecklist: …” (the error catalogue). Telegram sends “can't parse InputChecklistTask: …” only inside this text, and it has no class of its own: An item of tasks of an InputChecklist is no valid InputChecklistTask (no JSON object, no id or text, or a text_entities item that can't be parsed). The Bot API server reads tasks only inside checklist of send_checklist and edit_message_checklist, so this text comes only after "Can't parse InputChecklist: ": give each InputChecklistTask an id and a text.
 
 Hint: checklist of send_checklist or edit_message_checklist is JSON but no valid InputChecklist; the text after the colon says why: no JSON object, no title or tasks, a title_entities item that can't be parsed, or a task ("Can't parse InputChecklistTask: …" follows: no JSON object, no id or text, or a text_entities item that can't be parsed); a parse_mode error raises CantParseEntities. Pass an InputChecklist with a title and a list of InputChecklistTask objects, each with an id and a text.
 
@@ -1777,20 +1777,6 @@ class CantParseInputChecklistJsonObject(BadRequest)
 Hint: checklist of send_checklist or edit_message_checklist is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass an InputChecklist.
 
 What to do: checklist of send_checklist or edit_message_checklist is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass an InputChecklist.
-
-### `CantParseInputChecklistTask` { #CantParseInputChecklistTask }
-
-Error (tgforge.errors).
-
-```python
-class CantParseInputChecklistTask(BadRequest)
-```
-
-`error_code` 400 with a description containing “can't parse inputchecklisttask: ”: Telegram sends “Bad Request: can't parse InputChecklistTask: …” (the error catalogue).
-
-Hint: An item of tasks of an InputChecklist is no valid InputChecklistTask. The Bot API server reads tasks only inside checklist of send_checklist and edit_message_checklist, so the text always comes inside "Can't parse InputChecklist: …" and raises CantParseInputChecklist, the outermost wrapper, whose hint says what to fix: this class takes the text only if the server ever sends it on its own.
-
-What to do: An item of tasks of an InputChecklist is no valid InputChecklistTask. The Bot API server reads tasks only inside checklist of send_checklist and edit_message_checklist, so the text always comes inside "Can't parse InputChecklist: …" and raises CantParseInputChecklist, the outermost wrapper, whose hint says what to fix: this class takes the text only if the server ever sends it on its own.
 
 ### `CantParseInputMedia` { #CantParseInputMedia }
 
@@ -1884,25 +1870,11 @@ Error (tgforge.errors).
 class CantParseInputRichBlock(BadRequest)
 ```
 
-`error_code` 400 with a description containing “can't parse inputrichblock: ”: Telegram sends “Bad Request: can't parse InputRichBlock: …” (the error catalogue).
+`error_code` 400 with a description containing “can't parse inputrichblock: ”: Telegram sends “Bad Request: can't parse InputRichBlock: …” (the error catalogue). Telegram sends “can't parse InputRichBlockListItem: …” only inside this text, and it has no class of its own: An item of items of an InputRichBlockList is no valid InputRichBlockListItem (no JSON object, or one of its blocks). The Bot API server reads list items only inside a block of an InputRichMessage, so this text comes only after "Can't parse InputRichBlock: " (in a result of answer_inline_query that text comes inside "Can't parse InlineQueryResult: …" in turn): give each InputRichBlockListItem its blocks. Telegram sends “can't parse PageBlockTableCell: …” only inside this text, and it has no class of its own: A cell of cells of an InputRichBlockTable is no valid RichBlockTableCell (no JSON object, its text, an align other than left, center and right, or a valign other than top, middle and bottom). The Bot API server reads table cells only inside a block of an InputRichMessage, so this text comes only after "Can't parse InputRichBlock: " (in a result of answer_inline_query that text comes inside "Can't parse InlineQueryResult: …" in turn): pass RichBlockTableCell objects. Telegram sends “can't parse RichMessageButton: …” only inside this text, and it has no class of its own: A button of buttons of an InputRichBlockButtons is no valid RichMessageButton (no JSON object, its text, an unknown style, a bot_username in a login_url, or a button with no action field). The Bot API server reads these buttons only inside a block of an InputRichMessage, so this text comes only after "Can't parse InputRichBlock: " (in a result of answer_inline_query that text comes inside "Can't parse InlineQueryResult: …" in turn): give each RichMessageButton text and exactly one action field.
 
 Hint: A block of an InputRichMessage (rich_message of send_rich_message, send_rich_message_draft, edit_message_text, edit_ephemeral_message_text, or an InputRichMessageContent of the one result of save_prepared_inline_message, answer_web_app_query or answer_guest_query), or a block nested in one, is no valid InputRichBlock; the text after the colon says which field and why, also for a list item, a table cell or a button of a block ("Can't parse InputRichBlockListItem: …", "Can't parse PageBlockTableCell: …" or "Can't parse RichMessageButton: …" follows): they all raise this class, the outermost wrapper. Pass InputRichBlock objects with their required fields set: each InputRichBlockListItem with its blocks, each RichBlockTableCell with an align of left, center or right and a valign of top, middle or bottom, each RichMessageButton with text and exactly one action field (no bot_username in a login_url). A block inside answer_inline_query's results raises CantParseInlineQueryResult.
 
 What to do: A block of an InputRichMessage (rich_message of send_rich_message, send_rich_message_draft, edit_message_text, edit_ephemeral_message_text, or an InputRichMessageContent of the one result of save_prepared_inline_message, answer_web_app_query or answer_guest_query), or a block nested in one, is no valid InputRichBlock; the text after the colon says which field and why, also for a list item, a table cell or a button of a block ("Can't parse InputRichBlockListItem: …", "Can't parse PageBlockTableCell: …" or "Can't parse RichMessageButton: …" follows): they all raise this class, the outermost wrapper. Pass InputRichBlock objects with their required fields set: each InputRichBlockListItem with its blocks, each RichBlockTableCell with an align of left, center or right and a valign of top, middle or bottom, each RichMessageButton with text and exactly one action field (no bot_username in a login_url). A block inside answer_inline_query's results raises CantParseInlineQueryResult.
-
-### `CantParseInputRichBlockListItem` { #CantParseInputRichBlockListItem }
-
-Error (tgforge.errors).
-
-```python
-class CantParseInputRichBlockListItem(BadRequest)
-```
-
-`error_code` 400 with a description containing “can't parse inputrichblocklistitem: ”: Telegram sends “Bad Request: can't parse InputRichBlockListItem: …” (the error catalogue).
-
-Hint: An item of items of an InputRichBlockList is no valid InputRichBlockListItem. The Bot API server reads list items only inside a block of an InputRichMessage, so the text always comes inside "Can't parse InputRichBlock: …" and raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix; in a rich_message of an input_message_content of a result of answer_inline_query it comes inside "Can't parse InlineQueryResult: …" too and raises CantParseInlineQueryResult. This class takes the text only if the server ever sends it on its own.
-
-What to do: An item of items of an InputRichBlockList is no valid InputRichBlockListItem. The Bot API server reads list items only inside a block of an InputRichMessage, so the text always comes inside "Can't parse InputRichBlock: …" and raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix; in a rich_message of an input_message_content of a result of answer_inline_query it comes inside "Can't parse InlineQueryResult: …" too and raises CantParseInlineQueryResult. This class takes the text only if the server ever sends it on its own.
 
 ### `CantParseInputRichMessageMedia` { #CantParseInputRichMessageMedia }
 
@@ -2128,20 +2100,6 @@ Hint: options of send_poll is missing (only bot.call() can leave it out) or not 
 
 What to do: options of send_poll is missing (only bot.call() can leave it out) or not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of InputPollOption objects.
 
-### `CantParsePageBlockTableCell` { #CantParsePageBlockTableCell }
-
-Error (tgforge.errors).
-
-```python
-class CantParsePageBlockTableCell(BadRequest)
-```
-
-`error_code` 400 with a description containing “can't parse pageblocktablecell: ”: Telegram sends “Bad Request: can't parse PageBlockTableCell: …” (the error catalogue).
-
-Hint: A cell of cells of an InputRichBlockTable is no valid RichBlockTableCell. The Bot API server reads table cells only inside a block of an InputRichMessage, so the text always comes inside "Can't parse InputRichBlock: …" and raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix; in a rich_message of an input_message_content of a result of answer_inline_query it comes inside "Can't parse InlineQueryResult: …" too and raises CantParseInlineQueryResult. This class takes the text only if the server ever sends it on its own.
-
-What to do: A cell of cells of an InputRichBlockTable is no valid RichBlockTableCell. The Bot API server reads table cells only inside a block of an InputRichMessage, so the text always comes inside "Can't parse InputRichBlock: …" and raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix; in a rich_message of an input_message_content of a result of answer_inline_query it comes inside "Can't parse InlineQueryResult: …" too and raises CantParseInlineQueryResult. This class takes the text only if the server ever sends it on its own.
-
 ### `CantParsePaidMediaJsonObject` { #CantParsePaidMediaJsonObject }
 
 Error (tgforge.errors).
@@ -2296,20 +2254,6 @@ Hint: reply_parameters is not valid JSON; tgforge encodes its types as valid JSO
 
 What to do: reply_parameters is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a ReplyParameters.
 
-### `CantParseRichMessageButton` { #CantParseRichMessageButton }
-
-Error (tgforge.errors).
-
-```python
-class CantParseRichMessageButton(BadRequest)
-```
-
-`error_code` 400 with a description containing “can't parse richmessagebutton: ”: Telegram sends “Bad Request: can't parse RichMessageButton: …” (the error catalogue).
-
-Hint: A button of buttons of an InputRichBlockButtons is no valid RichMessageButton. The Bot API server reads these buttons only inside a block of an InputRichMessage, so the text always comes inside "Can't parse InputRichBlock: …" and raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix; in a rich_message of an input_message_content of a result of answer_inline_query it comes inside "Can't parse InlineQueryResult: …" too and raises CantParseInlineQueryResult. This class takes the text only if the server ever sends it on its own.
-
-What to do: A button of buttons of an InputRichBlockButtons is no valid RichMessageButton. The Bot API server reads these buttons only inside a block of an InputRichMessage, so the text always comes inside "Can't parse InputRichBlock: …" and raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix; in a rich_message of an input_message_content of a result of answer_inline_query it comes inside "Can't parse InlineQueryResult: …" too and raises CantParseInlineQueryResult. This class takes the text only if the server ever sends it on its own.
-
 ### `CantParseRichMessageJsonObject` { #CantParseRichMessageJsonObject }
 
 Error (tgforge.errors).
@@ -2332,25 +2276,11 @@ Error (tgforge.errors).
 class CantParseShippingOption(BadRequest)
 ```
 
-`error_code` 400 with a description containing “can't parse shippingoption: ”: Telegram sends “Bad Request: can't parse ShippingOption: …” (the error catalogue).
+`error_code` 400 with a description containing “can't parse shippingoption: ”: Telegram sends “Bad Request: can't parse ShippingOption: …” (the error catalogue). Telegram sends “can't parse shipping option prices: …” only inside this text, and it has no class of its own: prices of a ShippingOption is not a valid list of LabeledPrice (an item that is no JSON object, an empty label, or no amount). The Bot API server reads a ShippingOption only inside shipping_options of answer_shipping_query, so this text comes only after "Can't parse ShippingOption: ": pass LabeledPrice objects with a non-empty label and an int amount.
 
 Hint: An item of shipping_options of answer_shipping_query is no valid ShippingOption; the text after the colon says why: no JSON object, an empty or missing id or title, prices missing or not a list, or an item of prices that is not valid ("Can't parse shipping option prices: Can't parse LabeledPrice: …" follows: no JSON object, an empty label, or no amount). Pass ShippingOption objects with a non-empty id and title and a list of LabeledPrice, each with a non-empty label and an int amount.
 
 What to do: An item of shipping_options of answer_shipping_query is no valid ShippingOption; the text after the colon says why: no JSON object, an empty or missing id or title, prices missing or not a list, or an item of prices that is not valid ("Can't parse shipping option prices: Can't parse LabeledPrice: …" follows: no JSON object, an empty label, or no amount). Pass ShippingOption objects with a non-empty id and title and a list of LabeledPrice, each with a non-empty label and an int amount.
-
-### `CantParseShippingOptionPrices` { #CantParseShippingOptionPrices }
-
-Error (tgforge.errors).
-
-```python
-class CantParseShippingOptionPrices(BadRequest)
-```
-
-`error_code` 400 with a description containing “can't parse shipping option prices: ”: Telegram sends “Bad Request: can't parse shipping option prices: …” (the error catalogue).
-
-Hint: prices of a ShippingOption is not a valid list of LabeledPrice. The Bot API server reads a ShippingOption only inside shipping_options of answer_shipping_query, so the text always comes inside "Can't parse ShippingOption: …" and raises CantParseShippingOption, the outermost wrapper, whose hint says what to fix: this class takes the text only if the server ever sends it on its own.
-
-What to do: prices of a ShippingOption is not a valid list of LabeledPrice. The Bot API server reads a ShippingOption only inside shipping_options of answer_shipping_query, so the text always comes inside "Can't parse ShippingOption: …" and raises CantParseShippingOption, the outermost wrapper, whose hint says what to fix: this class takes the text only if the server ever sends it on its own.
 
 ### `CantParseShippingOptionsJsonObject` { #CantParseShippingOptionsJsonObject }
 

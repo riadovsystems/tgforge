@@ -3589,11 +3589,14 @@ class ErrorPlan(NamedTuple):
     """The named errors whose text wraps another error's text (DEC-187)."""
     outermost: frozenset[tuple[int, str]] = frozenset()
     """The rows of the wrappers from the catalogue and those nested under them: the outermost wins (DEC-191)."""
+    absorbed: tuple[tuple[Entry, str, str], ...] = ()
+    """``(entry, outer wrapper, hint)`` of the hinted entries sent only inside another wrapper's text: no class of
+    their own, the hint in the outer class's docstring (``inside:``, DEC-192)."""
 
     @property
     def without_hint(self) -> tuple[Entry, ...]:
         """The catalogue entries that have no class yet: neither covered nor given a hint."""
-        hinted = {error.entry for error in self.catalogue}
+        hinted = {error.entry for error in self.catalogue} | {entry for entry, _, _ in self.absorbed}
         return tuple(entry for entry in self.names if entry not in hinted)
 
 
@@ -3661,14 +3664,26 @@ def _row_group(wrappers: Iterable[Wrapper] = (), hand: Iterable[str] = ()) -> Ca
 def _sorted_table(
     rows: Iterable[tuple[int, str, str]], wrappers: Iterable[Wrapper] = (), hand: Iterable[str] = ()
 ) -> tuple[tuple[int, str, str], ...]:
-    """Per code, longer patterns first; a wrapper's row and its nested rows before every other row of their code
-    (DEC-187), so no other class takes a text the wrapper wraps. A named error by hand (``hand``, the class names) keeps
-    every text it caught (DEC-185, DEC-189): a wrapper by hand's rows and those nested under it come first, then the
-    other rows by hand, then the wrappers from the catalogue and their nested rows, then the rest; so a text by hand
-    inside a wrapper from the catalogue (“Can't parse InputMedia: Can't parse entities: …”) still raises its class.
-    Among the wrappers from the catalogue the outermost one wins (``outermost_rows``, DEC-191)."""
+    """Per code: the rows by hand first, in 10.5.0's order (longer patterns first), a wrapper by hand's nested rows
+    right before its own row; then the wrappers from the catalogue and their nested rows (DEC-187); then the rest,
+    longer patterns first in each group. So every text a named error by hand caught at 10.5.0 still raises it or a
+    class nested under it (DEC-185, DEC-189, DEC-192), whatever wraps it (“Can't parse InputMedia: Can't parse
+    entities: …”, “Can't parse entities: … message is too long”), and a wrapper from the catalogue takes every other
+    text it wraps. Among the wrappers from the catalogue the outermost one wins (``outermost_rows``, DEC-191)."""
     group = _row_group(wrappers, hand)
-    return tuple(sorted(rows, key=lambda row: (row[0], group(*row), -len(row[1]), row[1])))
+    by_hand = [(wrapper.error_code, wrapper.pattern) for wrapper in wrappers if wrapper.by_hand]
+
+    def key(row: tuple[int, str, str]) -> tuple[int, int, int, str, bool, int, str]:
+        code, pattern, _ = row
+        rank = group(*row)
+        if rank > 1:
+            return (code, rank, 0, "", False, -len(pattern), pattern)
+        anchor = pattern
+        if rank == 0:  # a wrapper by hand's family sorts where its own row does, nested rows first
+            anchor = next(p for c, p in by_hand if c == code and (pattern == p or pattern.startswith(f"{p}: ")))
+        return (code, 0, -len(anchor), anchor, pattern == anchor, -len(pattern), pattern)
+
+    return tuple(sorted(rows, key=key))
 
 
 def outermost_rows(
@@ -3748,6 +3763,8 @@ def error_plan(
         )
     except NamingError as error:
         raise GenerationError(f"error catalogue: {error}; a class name never changes (DEC-185)") from error
+    inside = [error for error in hints if error.inside]  # no class of their own (DEC-192)
+    hints = [error for error in hints if not error.inside]
     # a named error whose catalogue entry is "<pattern>: …", its pattern a row of its own: a wrapper (DEC-187)
     rows = {(code, pattern, name) for code, pattern, name in hand_rows}
     rows |= {(error.error_code, error.entry, error.name) for error in hints if not error.parent}
@@ -3758,6 +3775,7 @@ def error_plan(
         for entry, name in sorted(class_of.items(), key=lambda item: (item[0].error_code, item[0].pattern))
         if _is_wrapper(entry) and (entry.error_code, entry.pattern, name) in rows
     }
+    absorbed = _absorbed(inside, by_key, wrappers)
     classes: list[CatalogueError] = []
     for error in hints:
         entry = by_key[(error.error_code, error.entry)]
@@ -3802,6 +3820,14 @@ def error_plan(
     )
     outermost = outermost_rows(table, wrappers.values(), hand_names)
     own = {error.entry: error.name for error in classes}
+    for entry, outer, _ in absorbed:
+        for text in entry.texts:
+            found = _lookup(table, entry.error_code, text, outermost)
+            if found is not None:
+                raise GenerationError(
+                    f"errors: {text!r} (error_code {entry.error_code}), sent only inside {outer}'s text (inside:, "
+                    f"DEC-192), would raise {found} on its own: a text with no class of its own raises its code's class"
+                )
     for entry in entries:
         for text in entry.texts:
             found = _lookup(table, entry.error_code, text, outermost)
@@ -3814,10 +3840,34 @@ def error_plan(
     _check_wrapped(
         table, entries, classes, wrappers.values(), _sorted_table(hand_rows, wrappers.values(), hand_names), outermost
     )
-    plan = ErrorPlan(hand, tuple(classes), table, tuple(covered_by), names, tuple(wrappers.values()), outermost)
+    plan = ErrorPlan(
+        hand, tuple(classes), table, tuple(covered_by), names, tuple(wrappers.values()), outermost, absorbed
+    )
     if pending is not None:
         _check_pending(plan, pending)
     return plan
+
+
+def _absorbed(
+    inside: Iterable[ErrorDef], by_key: dict[tuple[int, str], Entry], wrappers: dict[str, Wrapper]
+) -> tuple[tuple[Entry, str, str], ...]:
+    """The hinted entries with ``inside:`` (DEC-192), ``(entry, outer wrapper, hint)`` by code and pattern: each is a
+    wrapper's text that the Bot API server sends only inside another wrapper's text, so the outer one always wins
+    (DEC-191) and it gets no class; the decision is explicit per entry, as no generator can see the call paths."""
+    result: list[tuple[Entry, str, str]] = []
+    for error in inside:
+        entry = by_key[(error.error_code, error.entry)]
+        where = f"errors: the hint for {error.error_code} {error.entry!r}"
+        if not _is_wrapper(entry):
+            raise GenerationError(f"{where}: inside: is for a text that wraps another (“…: …”, DEC-192)")
+        outer = wrappers.get(error.inside)
+        if outer is None or outer.by_hand or outer.error_code != entry.error_code:
+            raise GenerationError(
+                f"{where}: inside {error.inside} is not a wrapper from the catalogue of error_code {error.error_code} "
+                "(DEC-192)"
+            )
+        result.append((entry, error.inside, error.hint))
+    return tuple(sorted(result, key=lambda item: (item[0].error_code, item[0].pattern)))
 
 
 def _parents_first(classes: list[CatalogueError]) -> list[CatalogueError]:
@@ -4135,6 +4185,13 @@ def _render_errors(spec: Spec, plan: ErrorPlan) -> str:
                 f"``error_code`` {entry.error_code} with a description containing “{error.pattern}”: Telegram sends "
                 f"{texts} (the error catalogue, DEC-185)."
             )
+        for inner, outer, hint in plan.absorbed:
+            if outer == error.name:
+                inner_texts = " or ".join(f"“{_inner_text(text)}”" for text in inner.texts)
+                doc += (
+                    f" Telegram sends {inner_texts} only inside this text, and it has no class of its own (DEC-192): "
+                    f"{hint}"
+                )
         parts.append("\n\n")
         parts.append(_error_class(error.name, error.parent or error_parent(entry.error_code), doc, error.hint))
     parts.append("\n\n")

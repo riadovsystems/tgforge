@@ -83,7 +83,8 @@ class ErrorDef(_Base, frozen=True, kw_only=True):
     the 38 named errors of DEC-020 / DEC-127 (with the 8 base classes, the 46 classes named by hand). A hint for an
     entry of the error catalogue (``spec/bot_api_errors.json``) gives ``entry``, the entry's pattern, instead of
     ``description``, and the class ``name`` the generator gives it by the rules of ``codegen.error_names`` (it says
-    the name when a hint has none); written down, the name never changes (ROADMAP API rule 1).
+    the name when a hint has none); written down, the name never changes (ROADMAP API rule 1). A hint for an entry the
+    Bot API server sends only inside another wrapper's text gives ``inside`` instead of ``name``: no class (DEC-192).
     """
 
     name: str = ""
@@ -99,6 +100,10 @@ class ErrorDef(_Base, frozen=True, kw_only=True):
     parent: str = ""
     """For an ``entry`` only: the named error whose text wraps this entry's text (``Can't parse entities: …`` around
     td's "Unclosed start tag …"): the class subclasses it and matches only inside that text (DEC-187)."""
+    inside: str = ""
+    """For an ``entry`` only, instead of ``name``: the catalogue wrapper whose text this wrapper's text always comes
+    inside, so the outer one always wins (DEC-191) and the entry gets no class of its own; its hint goes into that
+    class's docstring (DEC-192)."""
     hint: str
     """What to do about the error, one line: ends up in the class docstring and in the exception message."""
 
@@ -252,6 +257,8 @@ def _check_errors(errors: tuple[ErrorDef, ...]) -> None:
             raise OverridesError(f"{where}: give either entry or description, not both")
         if error.parent and not error.entry:
             raise OverridesError(f"{where}: parent is given with entry only (DEC-187)")
+        if error.inside and (not error.entry or error.name or error.parent):
+            raise OverridesError(f"{where}: inside is given with entry only, without name or parent (DEC-192)")
         if not 100 <= error.error_code <= 599:
             raise OverridesError(f"{where}: error_code must be an HTTP status code, got {error.error_code}")
         if error.entry:
@@ -260,7 +267,7 @@ def _check_errors(errors: tuple[ErrorDef, ...]) -> None:
             if (error.error_code, error.entry) in entries:
                 raise OverridesError(f"{where}: entry {error.entry!r} given twice for error_code {error.error_code}")
             entries.add((error.error_code, error.entry))
-        if error.name or not error.entry:
+        if (error.name or not error.entry) and not error.inside:
             if not _CLASS_NAME.fullmatch(error.name):
                 raise OverridesError(f"{where}: name must be a CamelCase class name")
             if error.name in names:

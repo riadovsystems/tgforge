@@ -258,7 +258,7 @@ def register_errors(bot: Bot) -> None:
 | `TerminatedByOtherGetUpdates` | `Conflict` (409) | “terminated by other getupdates request” | Another process is polling with the same token: run exactly one instance of the bot, or revoke the token in @BotFather if you do not know where the other one runs. |
 | `WebhookActive` | `Conflict` (409) | “can't use getupdates method while webhook is active” | A webhook is set for this bot: call delete_webhook before long polling, or keep receiving updates through the webhook. |
 
-The other 777 named errors, from Telegram's error catalogue, are in the [errors
+The other 772 named errors, from Telegram's error catalogue, are in the [errors
 reference](https://tgforge.riadov.app/reference/errors/), each with what to do.
 
 Tell the failures of a call apart by class: `TelegramError`, Telegram refused and nothing was done; `NetworkError` /
@@ -902,7 +902,7 @@ answers bots meet most have a class of their own, and its message ends with what
 | `TerminatedByOtherGetUpdates` | `Conflict` (409) | “terminated by other getupdates request” | Another process is polling with the same token: run exactly one instance of the bot, or revoke the token in @BotFather if you do not know where the other one runs. |
 | `WebhookActive` | `Conflict` (409) | “can't use getupdates method while webhook is active” | A webhook is set for this bot: call delete_webhook before long polling, or keep receiving updates through the webhook. |
 
-The other 777 named errors, from Telegram's error catalogue, are in the [errors
+The other 772 named errors, from Telegram's error catalogue, are in the [errors
 reference](https://tgforge.riadov.app/reference/errors/), each with what to do.
 
 Tell the failures of a call apart by class: `TelegramError`, Telegram refused and nothing was done; `NetworkError` /
@@ -12546,16 +12546,6 @@ What to do: checklist of send_checklist or edit_message_checklist is not valid J
 class CantParseInputChecklistJsonObject(BadRequest)
 ```
 
-## `CantParseInputChecklistTask`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inputchecklisttask: ”: Telegram sends “Bad Request: can't parse InputChecklistTask: …” (the error catalogue).
-
-What to do: An item of tasks of an InputChecklist is no valid InputChecklistTask. The Bot API server reads tasks only inside checklist of send_checklist and edit_message_checklist, so the text always comes inside "Can't parse InputChecklist: …" and raises CantParseInputChecklist, the outermost wrapper, whose hint says what to fix: this class takes the text only if the server ever sends it on its own.
-
-```python
-class CantParseInputChecklistTask(BadRequest)
-```
-
 ## `CantParseInputMedia`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inputmedia: ”: Telegram sends “Bad Request: can't parse InputMedia: …” (the error catalogue).
@@ -12624,16 +12614,6 @@ What to do: A block of an InputRichMessage (rich_message of send_rich_message, s
 
 ```python
 class CantParseInputRichBlock(BadRequest)
-```
-
-## `CantParseInputRichBlockListItem`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inputrichblocklistitem: ”: Telegram sends “Bad Request: can't parse InputRichBlockListItem: …” (the error catalogue).
-
-What to do: An item of items of an InputRichBlockList is no valid InputRichBlockListItem. The Bot API server reads list items only inside a block of an InputRichMessage, so the text always comes inside "Can't parse InputRichBlock: …" and raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix; in a rich_message of an input_message_content of a result of answer_inline_query it comes inside "Can't parse InlineQueryResult: …" too and raises CantParseInlineQueryResult. This class takes the text only if the server ever sends it on its own.
-
-```python
-class CantParseInputRichBlockListItem(BadRequest)
 ```
 
 ## `CantParseInputRichMessageMedia`
@@ -12796,16 +12776,6 @@ What to do: options of send_poll is missing (only bot.call() can leave it out) o
 class CantParseOptionsJsonObject(BadRequest)
 ```
 
-## `CantParsePageBlockTableCell`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't parse pageblocktablecell: ”: Telegram sends “Bad Request: can't parse PageBlockTableCell: …” (the error catalogue).
-
-What to do: A cell of cells of an InputRichBlockTable is no valid RichBlockTableCell. The Bot API server reads table cells only inside a block of an InputRichMessage, so the text always comes inside "Can't parse InputRichBlock: …" and raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix; in a rich_message of an input_message_content of a result of answer_inline_query it comes inside "Can't parse InlineQueryResult: …" too and raises CantParseInlineQueryResult. This class takes the text only if the server ever sends it on its own.
-
-```python
-class CantParsePageBlockTableCell(BadRequest)
-```
-
 ## `CantParsePaidMediaJsonObject`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse paid media json object”: Telegram sends “Bad Request: can't parse paid media JSON object” (the error catalogue).
@@ -12916,16 +12886,6 @@ What to do: reply_parameters is not valid JSON; tgforge encodes its types as val
 class CantParseReplyParametersJsonObject(BadRequest)
 ```
 
-## `CantParseRichMessageButton`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't parse richmessagebutton: ”: Telegram sends “Bad Request: can't parse RichMessageButton: …” (the error catalogue).
-
-What to do: A button of buttons of an InputRichBlockButtons is no valid RichMessageButton. The Bot API server reads these buttons only inside a block of an InputRichMessage, so the text always comes inside "Can't parse InputRichBlock: …" and raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix; in a rich_message of an input_message_content of a result of answer_inline_query it comes inside "Can't parse InlineQueryResult: …" too and raises CantParseInlineQueryResult. This class takes the text only if the server ever sends it on its own.
-
-```python
-class CantParseRichMessageButton(BadRequest)
-```
-
 ## `CantParseRichMessageJsonObject`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse rich message json object”: Telegram sends “Bad Request: can't parse rich message JSON object” (the error catalogue).
@@ -12944,16 +12904,6 @@ What to do: An item of shipping_options of answer_shipping_query is no valid Shi
 
 ```python
 class CantParseShippingOption(BadRequest)
-```
-
-## `CantParseShippingOptionPrices`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't parse shipping option prices: ”: Telegram sends “Bad Request: can't parse shipping option prices: …” (the error catalogue).
-
-What to do: prices of a ShippingOption is not a valid list of LabeledPrice. The Bot API server reads a ShippingOption only inside shipping_options of answer_shipping_query, so the text always comes inside "Can't parse ShippingOption: …" and raises CantParseShippingOption, the outermost wrapper, whose hint says what to fix: this class takes the text only if the server ever sends it on its own.
-
-```python
-class CantParseShippingOptionPrices(BadRequest)
 ```
 
 ## `CantParseShippingOptionsJsonObject`
@@ -13005,8 +12955,6 @@ What to do: areas of post_story or edit_story is not valid JSON; tgforge encodes
 ```python
 class CantParseStoryAreasJsonObject(BadRequest)
 ```
-
-# Errors (3)
 
 ## `CantParseStoryContentJsonObject`
 
@@ -13077,6 +13025,8 @@ What to do: tdlib was asked to change the bot's own administrator status in a ba
 ```python
 class CantPromoteOrDemoteSelf(BadRequest)
 ```
+
+# Errors (3)
 
 ## `CantPromoteSelf`
 
@@ -13958,8 +13908,6 @@ What to do: A reply keyboard button with request_chat was sent to a group, a sup
 class ChatsCanBeRequestedInPrivateChatsOnly(BadRequest)
 ```
 
-# Errors (4)
-
 ## `ChatsCantBeMembersOfBasicGroups`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “chats can't be members of basic groups”: Telegram sends “Bad Request: chats can't be members of basic groups” (the error catalogue).
@@ -14049,6 +13997,8 @@ What to do: A channel takes no checklists: send_checklist (with business_connect
 ```python
 class ChecklistsCantBeSentToChannelChats(BadRequest)
 ```
+
+# Errors (4)
 
 ## `ChecklistsCantBeSentToChannelDirectMessagesChats`
 
@@ -14920,8 +14870,6 @@ What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises Unicod
 class InlineKeyboardButtonCopiedTextMustBeEncodedInUtf8(BadRequest)
 ```
 
-# Errors (5)
-
 ## `InlineKeyboardButtonError`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “inline keyboard button”: Telegram sends “Bad Request: inline keyboard button …” (the error catalogue).
@@ -14991,6 +14939,8 @@ What to do: An inline keyboard button has an icon_custom_emoji_id but an empty t
 ```python
 class InlineKeyboardButtonTextMustBeNonEmpty(BadRequest)
 ```
+
+# Errors (5)
 
 ## `InlineKeyboardButtonTypeMustBeNonEmpty`
 
@@ -15802,8 +15752,6 @@ What to do: colspan of a RichBlockTableCell of an InputRichBlockTable is negativ
 class InvalidTableCellColspanSpecified(BadRequest)
 ```
 
-# Errors (6)
-
 ## `InvalidTableCellRowspanSpecified`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “invalid table cell rowspan specified”: Telegram sends “Bad Request: invalid table cell rowspan specified” (the error catalogue).
@@ -15883,6 +15831,8 @@ What to do: The Bot API server can't parse set_webhook's url: a scheme other tha
 ```python
 class InvalidWebhookUrlSpecified(BadRequest)
 ```
+
+# Errors (6)
 
 ## `InvalidWidgetIdentifierSpecified`
 
@@ -16744,8 +16694,6 @@ What to do: set_game_score found no message_id in chat_id (deleted, of another c
 class MessageToSetGameScoreNotFound(BadRequest)
 ```
 
-# Errors (7)
-
 ## `MessageToUnpinNotFound`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “message to unpin not found”: Telegram sends “Bad Request: message to unpin not found” (the error catalogue).
@@ -16825,6 +16773,8 @@ What to do: tdlib got media set to self-destruct for a chat that is not a privat
 ```python
 class MessagesCanSelfDestructOnlyInPrivateChats(BadRequest)
 ```
+
+# Errors (7)
 
 ## `MessagesCantBeExplicitlySentToSavedMessagesTopic`
 
@@ -17726,8 +17676,6 @@ What to do: The identity the message is sent as (SEND_AS_PEER_INVALID) may not p
 class SendAsPeerInvalid(BadRequest)
 ```
 
-# Errors (8)
-
 ## `SendDateIsTooFarInFuture`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “send date is too far in the future”: Telegram sends “Bad Request: send date is too far in the future” (the error catalogue).
@@ -17807,6 +17755,8 @@ What to do: pin_chat_message got the message_id of a service message (a member j
 ```python
 class ServiceMessagesCantBePinned(BadRequest)
 ```
+
+# Errors (8)
 
 ## `ShippingOptionIdentifierMustBeEncodedInUtf8`
 
@@ -18678,8 +18628,6 @@ What to do: tdlib got an inline query result whose message is a kind it can't se
 class UnallowedInlineMessageContentType(BadRequest)
 ```
 
-# Errors (9)
-
 ## `UnallowedMediaSpecified`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “unallowed media specified”: Telegram sends “Bad Request: unallowed media specified” (the error catalogue).
@@ -18769,6 +18717,8 @@ What to do: An HTML attribute name or value is cut off at the end of the text: c
 ```python
 class UnexpectedEndOfNameTokenAtByteOffset(CantParseEntities)
 ```
+
+# Errors (9)
 
 ## `UnexpectedEndTagAtByteOffset`
 

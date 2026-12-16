@@ -1,85 +1,5 @@
 # Errors (6)
 
-## `InvalidTableCellRowspanSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “invalid table cell rowspan specified”: Telegram sends “Bad Request: invalid table cell rowspan specified” (the error catalogue).
-
-What to do: rowspan of a RichBlockTableCell of an InputRichBlockTable is negative: pass the number of rows the cell spans, or leave it out for one.
-
-```python
-class InvalidTableCellRowspanSpecified(BadRequest)
-```
-
-## `InvalidTgEmojiOrTgTimeUrlSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't parse entities: invalid tg://emoji or tg://time url specified”, the text of `CantParseEntities` around “Bad Request: invalid tg://emoji or tg://time URL specified”, or that text alone (the error catalogue).
-
-What to do: A tg://emoji or tg://time link is malformed: after "!", [text] and "(", write tg://emoji?id= and the custom_emoji_id, or tg://time?unix= and a Unix time (with &format= and a format if needed), as valid numbers.
-
-```python
-class InvalidTgEmojiOrTgTimeUrlSpecified(CantParseEntities)
-```
-
-## `InvalidTopicIdentifierSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “invalid topic identifier specified”: Telegram sends “Bad Request: invalid topic identifier specified” (the error catalogue).
-
-What to do: tdlib got a forum topic id that is not valid for the message's topic; the Bot API server checks message_thread_id itself first (MessageThreadNotFound) and passes only valid ids, so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class InvalidTopicIdentifierSpecified(BadRequest)
-```
-
-## `InvalidUserIdSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't parse botcommandscope: invalid user_id specified”, the text of `CantParseBotCommandScope` around “Bad Request: invalid user_id specified”, or that text alone (the error catalogue).
-
-What to do: The user_id of a BotCommandScopeChatMember (scope of set_my_commands, get_my_commands or delete_my_commands) is 0 or negative: pass the positive id of the user, such as message.from_user.id.
-
-```python
-class InvalidUserIdSpecified(CantParseBotCommandScope)
-```
-
-## `InvalidUserIdentifier`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “invalid user identifier”: Telegram sends “Bad Request: invalid user identifier” (the error catalogue).
-
-What to do: tdlib got a user id that is not a valid one: pass a user's id (a positive int, the id of a User from an update), never a chat's negative id or a number made by hand.
-
-```python
-class InvalidUserIdentifier(BadRequest)
-```
-
-## `InvalidUserIdentifierSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “invalid user identifier specified”: Telegram sends “Bad Request: invalid user identifier specified” (the error catalogue).
-
-What to do: A user_id of the request is not a valid user identifier (0 or out of range), as in delete_message_reaction: pass User.id as an int, as received in an update.
-
-```python
-class InvalidUserIdentifierSpecified(BadRequest)
-```
-
-## `InvalidVideoDurationSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “invalid video duration specified”: Telegram sends “Bad Request: invalid video duration specified” (the error catalogue).
-
-What to do: The duration of an InputStoryContentVideo (post_story, edit_story) is negative or above 60 seconds: pass the video's precise duration, 0-60, or leave it out.
-
-```python
-class InvalidVideoDurationSpecified(BadRequest)
-```
-
-## `InvalidWebhookUrlSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “invalid webhook url specified”: Telegram sends “Bad Request: invalid webhook URL specified” (the error catalogue).
-
-What to do: The Bot API server can't parse set_webhook's url: a scheme other than https:// or http://, an empty host, a port outside 1-65535, or a character not allowed in the host name, such as a space. Give a full URL such as "https://example.com/webhook".
-
-```python
-class InvalidWebhookUrlSpecified(BadRequest)
-```
-
 ## `InvalidWidgetIdentifierSpecified`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “invalid widget identifier specified”: Telegram sends “Bad Request: invalid widget identifier specified” (the error catalogue).
@@ -938,4 +858,84 @@ What to do: set_game_score found no message_id in chat_id (deleted, of another c
 
 ```python
 class MessageToSetGameScoreNotFound(BadRequest)
+```
+
+## `MessageToUnpinNotFound`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message to unpin not found”: Telegram sends “Bad Request: message to unpin not found” (the error catalogue).
+
+What to do: unpin_chat_message got a message_id that is no message of chat_id (deleted, or of another chat): leave message_id out to unpin the most recent pinned message, or take it from ChatFullInfo.pinned_message (get_chat).
+
+```python
+class MessageToUnpinNotFound(BadRequest)
+```
+
+## `MessageTooLong`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message_too_long”: Telegram sends “Bad Request: MESSAGE_TOO_LONG” (the error catalogue).
+
+What to do: Telegram's servers found the text too long (MESSAGE_TOO_LONG) in a request not checked before sending, such as an album's caption: shorten it, or send the rest as a separate message.
+
+```python
+class MessageTooLong(BadRequest)
+```
+
+## `MessageWasNotForwarded`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message was not forwarded”: Telegram sends “Bad Request: message was not forwarded” (the error catalogue).
+
+What to do: Telegram's servers accepted the forward but sent back no new message for it, as when the source message was deleted or became unavailable at that moment: check that it still exists in from_chat_id before forwarding again.
+
+```python
+class MessageWasNotForwarded(BadRequest)
+```
+
+## `MessageWasNotSent`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message was not sent”: Telegram sends “Bad Request: message was not sent” (the error catalogue).
+
+What to do: Telegram answered the send without the new message, so it did not go out: retry once; if it repeats, the content is filtered in that chat (its rules, slow mode, the bot's rights).
+
+```python
+class MessageWasNotSent(BadRequest)
+```
+
+## `MessageWithPollToStopNotFound`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message with poll to stop not found”: Telegram sends “Bad Request: message with poll to stop not found” (the error catalogue).
+
+What to do: stop_poll found no message_id in chat_id: the poll message was deleted or belongs to another chat; take both from the Message that send_poll returned.
+
+```python
+class MessageWithPollToStopNotFound(BadRequest)
+```
+
+## `MessageWithWidgetToEditNotFound`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message with widget to edit not found”: Telegram sends “Bad Request: message with widget to edit not found” (the error catalogue).
+
+What to do: edit_message_widget_data found no message_id in chat_id: ids are counted per chat, the message may have been deleted, or the bot is no longer a member of the supergroup or channel; for a widget sent in inline mode, pass inline_message_id instead.
+
+```python
+class MessageWithWidgetToEditNotFound(BadRequest)
+```
+
+## `MessagesCanBeScheduledTillOnlineOnlyInPrivateChats`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “messages can be scheduled till online only in private chats”: Telegram sends “Bad Request: messages can be scheduled till online only in private chats” (the error catalogue).
+
+What to do: "Send when online" waits for one user, so it exists in private chats only: send to groups and channels immediately.
+
+```python
+class MessagesCanBeScheduledTillOnlineOnlyInPrivateChats(BadRequest)
+```
+
+## `MessagesCanSelfDestructOnlyInPrivateChats`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “messages can self-destruct only in private chats”: Telegram sends “Bad Request: messages can self-destruct only in private chats” (the error catalogue).
+
+What to do: tdlib got media set to self-destruct for a chat that is not a private one; the Bot API server never marks media so, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class MessagesCanSelfDestructOnlyInPrivateChats(BadRequest)
 ```

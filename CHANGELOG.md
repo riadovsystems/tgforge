@@ -14,8 +14,9 @@ update job; fixes, conveniences and deprecations by hand.
   `CantParseShippingOption`), whatever the lengths of the names; `CantParseEntities` and `MessageTextIsEmpty` still
   take their texts inside any of them. The two keyboard button errors are named by where the button is:
   `CantParsePreparedKeyboardButton` (`save_prepared_keyboard_button`) and `CantParseReplyKeyboardButton` (a
-  `ReplyKeyboardMarkup`).
-- 36 more named errors, each with a hint saying what to do: an item of a list or an object the Bot API server could
+  `ReplyKeyboardMarkup`). A text a named error of 10.5.0 caught raises it again wherever it comes, also inside
+  "Can't parse entities: …" (a longer pattern by hand wins there again, as in 10.5.0).
+- 31 more named errors, each with a hint saying what to do: an item of a list or an object the Bot API server could
   not read as its type ("Can't parse <X>: …"), e.g. `CantParseInputMedia`, `CantParseInlineKeyboardButton`,
   `CantParseInputSticker`, `CantParseMessageEntity`, `CantParseBotCommandScope`, a `BadRequest` each, and the classes
   nested under them, such as `StickerNotFound` (a `CantParseSticker`). A bad caption or message text inside such an

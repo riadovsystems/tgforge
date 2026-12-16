@@ -1,0 +1,208 @@
+{
+ "source": "NAMED_ERRORS and ERROR_CLASSES of src/tgforge/_generated/errors.py at the v10.5.0 tag",
+ "error_classes": {
+  "400": "BadRequest",
+  "401": "Unauthorized",
+  "403": "Forbidden",
+  "404": "NotFound",
+  "409": "Conflict",
+  "429": "TooManyRequests"
+ },
+ "named_errors": [
+  [
+   400,
+   "group chat was upgraded to a supergroup chat",
+   "ChatMigrated"
+  ],
+  [
+   400,
+   "wrong file identifier/http url specified",
+   "WrongFileIdentifier"
+  ],
+  [
+   400,
+   "method is available only in supergroups",
+   "MethodForSupergroupsOnly"
+  ],
+  [
+   400,
+   "there is no text in the message to edit",
+   "NoTextToEdit"
+  ],
+  [
+   400,
+   "user is an administrator of the chat",
+   "UserIsAdministrator"
+  ],
+  [
+   400,
+   "have no write access to the chat",
+   "NoWriteAccess"
+  ],
+  [
+   400,
+   "message to be replied not found",
+   "ReplyMessageNotFound"
+  ],
+  [
+   400,
+   "failed to get http url content",
+   "FailedToGetUrlContent"
+  ],
+  [
+   400,
+   "message caption is too long",
+   "CaptionIsTooLong"
+  ],
+  [
+   400,
+   "message to delete not found",
+   "MessageToDeleteNotFound"
+  ],
+  [
+   400,
+   "inline keyboard button url",
+   "ButtonUrlInvalid"
+  ],
+  [
+   400,
+   "message to edit not found",
+   "MessageToEditNotFound"
+  ],
+  [
+   400,
+   "not enough rights to send",
+   "NotEnoughRightsToSend"
+  ],
+  [
+   400,
+   "message can't be deleted",
+   "MessageCantBeDeleted"
+  ],
+  [
+   400,
+   "message thread not found",
+   "MessageThreadNotFound"
+  ],
+  [
+   400,
+   "message can't be edited",
+   "MessageCantBeEdited"
+  ],
+  [
+   400,
+   "message is not modified",
+   "MessageNotModified"
+  ],
+  [
+   400,
+   "message text is empty",
+   "MessageTextIsEmpty"
+  ],
+  [
+   400,
+   "can't parse entities",
+   "CantParseEntities"
+  ],
+  [
+   400,
+   "button_data_invalid",
+   "ButtonDataInvalid"
+  ],
+  [
+   400,
+   "chat_admin_required",
+   "ChatAdminRequired"
+  ],
+  [
+   400,
+   "message is too long",
+   "MessageIsTooLong"
+  ],
+  [
+   400,
+   "button_url_invalid",
+   "ButtonUrlInvalid"
+  ],
+  [
+   400,
+   "can't be forwarded",
+   "MessageCantBeForwarded"
+  ],
+  [
+   400,
+   "message_id_invalid",
+   "MessageIdInvalid"
+  ],
+  [
+   400,
+   "not enough rights",
+   "NotEnoughRights"
+  ],
+  [
+   400,
+   "query is too old",
+   "QueryIsTooOld"
+  ],
+  [
+   400,
+   "file is too big",
+   "FileIsTooBig"
+  ],
+  [
+   400,
+   "peer_id_invalid",
+   "PeerIdInvalid"
+  ],
+  [
+   400,
+   "chat not found",
+   "ChatNotFound"
+  ],
+  [
+   400,
+   "user not found",
+   "UserNotFound"
+  ],
+  [
+   403,
+   "bot can't initiate conversation with a user",
+   "CantInitiateConversation"
+  ],
+  [
+   403,
+   "bot was blocked by the user",
+   "BotBlocked"
+  ],
+  [
+   403,
+   "bot can't send messages to",
+   "CantSendToBots"
+  ],
+  [
+   403,
+   "bot is not a member of",
+   "BotNotMember"
+  ],
+  [
+   403,
+   "bot was kicked from",
+   "BotKicked"
+  ],
+  [
+   403,
+   "user is deactivated",
+   "UserDeactivated"
+  ],
+  [
+   409,
+   "can't use getupdates method while webhook is active",
+   "WebhookActive"
+  ],
+  [
+   409,
+   "terminated by other getupdates request",
+   "TerminatedByOtherGetUpdates"
+  ]
+ ]
+}

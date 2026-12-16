@@ -988,12 +988,10 @@ HINT_BATCHES = {
         "CantParseInlineQueryResult",
         "CantParseInlineQueryResultsButton",
         "CantParseInputChecklist",
-        "CantParseInputChecklistTask",
         "CantParseInputMedia",
         "CantParseInputPaidMedia",
         "CantParseInputPollOption",
         "CantParseInputRichBlock",
-        "CantParseInputRichBlockListItem",
         "CantParseInputRichMessageMedia",
         "CantParseInputSticker",
         "CantParseInputStoryArea",
@@ -1001,14 +999,11 @@ HINT_BATCHES = {
         "CantParseMaskPosition",
         "CantParseMenuButton",
         "CantParseMessageEntity",
-        "CantParsePageBlockTableCell",
         "CantParsePassportElementError",
         "CantParsePreparedKeyboardButton",
         "CantParseReactionType",
         "CantParseReplyKeyboardButton",
-        "CantParseRichMessageButton",
         "CantParseShippingOption",
-        "CantParseShippingOptionPrices",
         "CantParseSticker",
         "CantParseSuggestedTipAmount",
         "FailedToParsePollOptionMedia",
@@ -1017,7 +1012,9 @@ HINT_BATCHES = {
         "StickerNotFound",
     ],
 }
-CATALOGUE_HINTS = {error.name: error for error in OVERRIDES.errors if error.entry}
+CATALOGUE_HINTS = {error.name: error for error in OVERRIDES.errors if error.entry and not error.inside}
+# hinted entries with no class of their own: sent only inside another wrapper's text (DEC-192)
+INSIDE_HINTS = {error.entry: error for error in OVERRIDES.errors if error.inside}
 ENTRIES = {(entry.error_code, entry.pattern): entry for entry in CATALOGUE}
 BATCH_ROWS = [(batch, name) for batch, names in HINT_BATCHES.items() for name in names]
 # Generic advice that tells the developer nothing about this error: a hint never consists of it.
@@ -1055,7 +1052,14 @@ def test_every_catalogue_hint_is_in_a_batch() -> None:
     assert len(HINT_BATCHES["9a"]) == len(set(HINT_BATCHES["9a"])) == 30
     assert len(HINT_BATCHES["9b"]) == len(set(HINT_BATCHES["9b"])) == 36
     assert len(HINT_BATCHES["10a"]) == len(set(HINT_BATCHES["10a"])) == 41
-    assert len(HINT_BATCHES["10b"]) == len(set(HINT_BATCHES["10b"])) == 36
+    assert len(HINT_BATCHES["10b"]) == len(set(HINT_BATCHES["10b"])) == 31
+    assert {entry: hint.inside for entry, hint in INSIDE_HINTS.items()} == {  # and 5 of batch 10b without a class
+        "can't parse inputchecklisttask": "CantParseInputChecklist",
+        "can't parse inputrichblocklistitem": "CantParseInputRichBlock",
+        "can't parse pageblocktablecell": "CantParseInputRichBlock",
+        "can't parse richmessagebutton": "CantParseInputRichBlock",
+        "can't parse shipping option prices": "CantParseShippingOption",
+    }
 
 
 @pytest.mark.parametrize(("batch", "name"), BATCH_ROWS, ids=[f"{batch}-{name}" for batch, name in BATCH_ROWS])
@@ -1743,11 +1747,6 @@ def test_a_wrapper_inside_another_raises_the_class_its_hints_name(text: str, nam
         ("Can't parse InputMedia: Can't parse MessageEntity: expected an Object", "CantParseMessageEntity"),
         ("Can't parse InlineQueryResult: Can't parse InlineKeyboardButton: x", "CantParseInlineKeyboardButton"),
         ("Can't parse InlineQueryResult: Can't parse suggested tip amount: x", "CantParseSuggestedTipAmount"),
-        ("Can't parse InputChecklist: Can't parse InputChecklistTask: x", "CantParseInputChecklistTask"),
-        ("Can't parse InputRichBlock: Can't parse PageBlockTableCell: x", "CantParsePageBlockTableCell"),
-        ("Can't parse InputRichBlock: Can't parse RichMessageButton: x", "CantParseRichMessageButton"),
-        ("Can't parse InputRichBlock: Can't parse InputRichBlockListItem: x", "CantParseInputRichBlockListItem"),
-        ("Can't parse ShippingOption: Can't parse shipping option prices: x", "CantParseShippingOptionPrices"),
         (
             "Can't parse ShippingOption: Can't parse shipping option prices: Can't parse LabeledPrice: x",
             "CantParseLabeledPrice",
@@ -1769,3 +1768,61 @@ def test_an_inner_wrapper_never_takes_the_outer_text(text: str, never: str) -> N
     assert not isinstance(error, getattr(e, never)), text
     outer = next(name for name, hint in CATALOGUE_HINTS.items() if text.lower().startswith(f"{hint.entry}: "))
     assert type(error) is getattr(e, outer)
+
+
+@pytest.mark.parametrize("entry", sorted(INSIDE_HINTS))
+def test_an_entry_sent_only_inside_another_wrapper_has_no_class(entry: str) -> None:
+    """DEC-192: a wrapper's text the Bot API server sends only inside another wrapper's gets no class (the outer one
+    always wins, DEC-191); its hint is in the outer class's docstring, and on its own its text raises BadRequest."""
+    hint = INSIDE_HINTS[entry]
+    outer = getattr(e, hint.inside)
+    text = ENTRIES[(hint.error_code, entry)].texts[0].removeprefix("Bad Request: ").removesuffix("…")
+    assert type(e.error_for(400, f"Bad Request: {text}x")) is e.BadRequest
+    wrapped = ENTRIES[(hint.error_code, CATALOGUE_HINTS[hint.inside].entry)].texts[0].removesuffix("…")
+    assert type(e.error_for(400, f"{wrapped}{text}x")) is outer
+    assert " ".join(hint.hint.split()) in " ".join((outer.__doc__ or "").split())
+    assert not any(entry in pattern for _, pattern, _ in e.NAMED_ERRORS)
+
+
+def test_every_text_a_class_of_10_5_0_caught_still_raises_it() -> None:
+    """DEC-185, DEC-192: every catalogue text, bare, inside every wrapper's text and inside two of them, raises the
+    class the released 10.5.0 table gave it, or a subclass, so ``except <class of 10.5.0>`` still catches it. The
+    10.5.0 table is a fixture (``tests/fixtures/errors_10_5_0.json``), read offline; no exception is allowed."""
+    released = msgspec.json.decode((ROOT / "tests" / "fixtures" / "errors_10_5_0.json").read_bytes())
+    rows = [(code, pattern, name) for code, pattern, name in released["named_errors"]]
+    assert len({name for _, _, name in rows}) == 38
+
+    def released_class(code: int, text: str) -> str | None:
+        lower = text.lower()
+        return next((name for row_code, pattern, name in rows if row_code == code and pattern in lower), None)
+
+    failures: list[tuple[str, str, str]] = []
+
+    def check(code: int, text: str) -> None:
+        name = released_class(code, text)
+        if name is not None and not issubclass(e.error_class(code, text), getattr(e, name)):
+            failures.append((text, name, e.error_class(code, text).__name__))
+
+    def inner(text: str) -> str:
+        head, sep, rest = text.partition(": ")
+        return rest if sep and head in {"Bad Request", "Forbidden", "Not Found", "Conflict"} else text
+
+    texts = [(entry.error_code, text) for entry in CATALOGUE for text in entry.texts]
+    inners = [inner(text) for code, text in texts if code == 400] + [
+        pattern for code, pattern, _ in rows if code == 400
+    ]
+    wrappers = [text.removesuffix("…") for code, text in texts if code == 400 and text.endswith(": …")]
+    hand = [pattern for code, pattern, _ in rows if code == 400]
+    with_hand = [text for text in inners if any(pattern in text.lower() for pattern in hand)]
+    assert len(wrappers) == 38 and with_hand
+    for code, text in texts:
+        check(code, text)
+    for outer in wrappers:
+        for text in inners:
+            check(400, outer + text)
+        for middle in wrappers:
+            # a text no pattern of 10.5.0 is in raised the code's class there: any named class of the code is one
+            twice = inners if any(pattern in (outer + middle).lower() for pattern in hand) else with_hand
+            for text in twice:
+                check(400, outer + inner(middle) + text)
+    assert failures == []

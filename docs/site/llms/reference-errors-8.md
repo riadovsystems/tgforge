@@ -1,85 +1,5 @@
 # Errors (8)
 
-## `SendDateIsTooFarInFuture`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “send date is too far in the future”: Telegram sends “Bad Request: send date is too far in the future” (the error catalogue).
-
-What to do: The send date lies further ahead than Telegram keeps scheduled messages: choose a nearer date, or hold the message in your own queue until closer to the time.
-
-```python
-class SendDateIsTooFarInFuture(BadRequest)
-```
-
-## `SenderChatIdIsEmpty`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “sender_chat_id is empty”: Telegram sends “Bad Request: sender_chat_id is empty” (the error catalogue).
-
-What to do: ban_chat_sender_chat or unban_chat_sender_chat had no sender_chat_id, or an empty one: pass the id of the channel or group to ban or unban, an int as the sender_chat of its message gave it.
-
-```python
-class SenderChatIdIsEmpty(BadRequest)
-```
-
-## `SenderChatIdIsNotValidInteger`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “sender_chat_id is not a valid integer”: Telegram sends “Bad Request: sender_chat_id is not a valid Integer” (the error catalogue).
-
-What to do: The sender_chat_id of ban_chat_sender_chat or unban_chat_sender_chat is not an integer: pass the channel's or group's id as an int (such as message.sender_chat.id), never a "@username".
-
-```python
-class SenderChatIdIsNotValidInteger(BadRequest)
-```
-
-## `SenderChatMustBeSupergroupOrChannel`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “sender chat must be a supergroup or channel”: Telegram sends “Bad Request: sender chat must be a supergroup or channel” (the error catalogue).
-
-What to do: tdlib got a local message whose sender chat is neither a supergroup nor a channel; the Bot API's methods never add local messages: seen from a bot, the Bot API server in use is a modified one; ask its operator.
-
-```python
-class SenderChatMustBeSupergroupOrChannel(BadRequest)
-```
-
-## `SendingOfInternalDatabaseFilesIsForbidden`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “sending of internal database files is forbidden”: Telegram sends “Bad Request: sending of internal database files is forbidden” (the error catalogue).
-
-What to do: The file:// URI given to the local Bot API server names one of the server's own database files, which it never uploads: copy the file you meant to send out of the server's working directory, or upload it with InputFile.
-
-```python
-class SendingOfInternalDatabaseFilesIsForbidden(BadRequest)
-```
-
-## `SentMessageContentMustBeExplicitlySpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “sent message content must be explicitly specified”: Telegram sends “Bad Request: sent message content must be explicitly specified” (the error catalogue).
-
-What to do: tdlib raises this for an inline query result without media whose message was left to be its media, but its earlier checks never let such a result through (its message is then built only from an InputMessageContent), so the Bot API never returns it.
-
-```python
-class SentMessageContentMustBeExplicitlySpecified(BadRequest)
-```
-
-## `ServerError`
-
-Error (tgforge.errors). `error_code` 500–599: a failure on Telegram's side.
-
-What to do: Retry later with a backoff; the request itself may be fine.
-
-```python
-class ServerError(TelegramError)
-```
-
-## `ServiceMessagesCantBePinned`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “service messages can't be pinned”: Telegram sends “Bad Request: service messages can't be pinned” (the error catalogue).
-
-What to do: pin_chat_message got the message_id of a service message (a member joined, the title changed, a message was pinned, ...), which can't be pinned: pin an ordinary message of the chat.
-
-```python
-class ServiceMessagesCantBePinned(BadRequest)
-```
-
 ## `ShippingOptionIdentifierMustBeEncodedInUtf8`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “shipping option identifier must be encoded in utf-8”: Telegram sends “Bad Request: shipping option identifier must be encoded in UTF-8” (the error catalogue).
@@ -948,4 +868,94 @@ What to do: tdlib got an inline query result whose message is a kind it can't se
 
 ```python
 class UnallowedInlineMessageContentType(BadRequest)
+```
+
+## `UnallowedMediaSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “unallowed media specified”: Telegram sends “Bad Request: unallowed media specified” (the error catalogue).
+
+What to do: A media item of the rich message is of a kind or source Telegram does not allow there: use the InputMedia types InputRichMessageMedia.media lists, and in send_rich_message_draft only files already on Telegram (a file_id).
+
+```python
+class UnallowedMediaSpecified(BadRequest)
+```
+
+## `UnallowedMessageContentSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “unallowed message content specified”: Telegram sends “Bad Request: unallowed message content specified” (the error catalogue).
+
+What to do: This kind of content is not allowed where it is going (an inline or business message, an album, paid media, an edit that changes the kind of message): send it with the method made for that content.
+
+```python
+class UnallowedMessageContentSpecified(BadRequest)
+```
+
+## `UnallowedVideoMimeType`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “unallowed video mime type”: Telegram sends “Bad Request: unallowed video MIME type” (the error catalogue).
+
+What to do: An InlineQueryResultVideo given by video_url has a mime_type other than "video/mp4" or "text/html" (a page with an embedded player): fix mime_type, or send the video as an InlineQueryResultCachedVideo with the file_id of an uploaded copy.
+
+```python
+class UnallowedVideoMimeType(BadRequest)
+```
+
+## `Unauthorized`
+
+Error (tgforge.errors). `error_code` 401: the bot token is not accepted.
+
+What to do: The token is wrong or was revoked: copy the current token from @BotFather.
+
+```python
+class Unauthorized(TelegramError)
+```
+
+## `UnclosedEndTagAtByteOffset`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse entities: unclosed end tag at byte offset”, the text of `CantParseEntities` around “Bad Request: unclosed end tag at byte offset …”, or that text alone (the error catalogue).
+
+What to do: A closing HTML tag is cut off before its ">": finish it (</b>), or escape "<" as &lt; where it is plain text.
+
+```python
+class UnclosedEndTagAtByteOffset(CantParseEntities)
+```
+
+## `UnclosedStartTag`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse entities: unclosed start tag”, the text of `CantParseEntities` around “Bad Request: unclosed start tag "…" at byte offset …”, or that text alone (the error catalogue).
+
+What to do: An HTML start tag with attributes is cut off before its ">" (a missing quote or bracket): finish it, e.g. <a href="https://example.com">.
+
+```python
+class UnclosedStartTag(CantParseEntities)
+```
+
+## `UnclosedStartTagAtByteOffset`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse entities: unclosed start tag at byte offset”, the text of `CantParseEntities` around “Bad Request: unclosed start tag at byte offset …”, or that text alone (the error catalogue).
+
+What to do: An opening HTML tag is cut off before its ">": finish it, or escape "<" as &lt; (and ">" as &gt;) where the text means them literally.
+
+```python
+class UnclosedStartTagAtByteOffset(CantParseEntities)
+```
+
+## `UnexpectedConversionType`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “unexpected conversion type”: Telegram sends “Bad Request: unexpected conversion type” (the error catalogue).
+
+What to do: The file_id is one of a thumbnail tdlib generates itself, naming a conversion tdlib does not take (only its map and audio cover thumbnails): pass such a file_id exactly as received; this one was changed or made elsewhere.
+
+```python
+class UnexpectedConversionType(BadRequest)
+```
+
+## `UnexpectedEndOfNameTokenAtByteOffset`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse entities: unexpected end of name token at byte offset”, the text of `CantParseEntities` around “Bad Request: unexpected end of name token at byte offset …”, or that text alone (the error catalogue).
+
+What to do: An HTML attribute name or value is cut off at the end of the text: complete the tag and quote its attribute values.
+
+```python
+class UnexpectedEndOfNameTokenAtByteOffset(CantParseEntities)
 ```

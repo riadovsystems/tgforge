@@ -7695,6 +7695,7 @@ pair's different bodies).
 → An error whose text wraps another's ("Can't parse entities: …") and the classes nested under it: DEC-187.
 → The docs table lists the hand-named errors only, the classes from the catalogue in the errors reference: DEC-188.
 → Rule 4's last step: entries the other steps leave alike get hand names in their hints, never a number: DEC-191.
+→ A hint with `inside:` instead of `name:`: an entry sent only inside another wrapper's text, no class: DEC-192.
 
 Stage 11 item "Error catalogue: named classes". Extends DEC-020 / DEC-127 (the hierarchy, the lookup and the 46
 hand-named classes unchanged) and DEC-157 (the catalogue it reads).
@@ -7850,6 +7851,8 @@ query results <reason>" has no `": "` and stays a plain class (batch 7a's rule).
 of longer texts of other classes ("can't parse sticker" of "Can't parse sticker JSON object"): a wrapper from the
 catalogue matches `"<pattern>: "`, and the rows by hand come before the wrappers from the catalogue: DEC-189.
 → Among the wrappers from the catalogue the outermost wins, not the longer pattern: DEC-191.
+→ A wrapper by hand's rows sort where its own row does among the rows by hand (10.5.0's order), no longer first:
+DEC-192.
 
 Stage 11 item "Error hints, batch 1a". Extends DEC-185 (the classes from the catalogue) and DEC-020 (the lookup order).
 
@@ -7927,6 +7930,7 @@ table per area in the guide (the same growth, spread over sections); the most co
 
 → Among the wrappers from the catalogue the outermost wins, not the longer pattern ("Among the catalogue's wrappers
 the longer pattern still wins" below no longer holds): DEC-191.
+→ The rows by hand keep 10.5.0's order among themselves, a wrapper by hand's family included ("Order" below): DEC-192.
 
 Stage 11 item "Error hints, batch 10b". Amends DEC-187 (the order of the wrappers' rows); keeps DEC-185.
 
@@ -8013,6 +8017,8 @@ request building knows no method's parameters).
 
 ## DEC-191. The outermost wrapper from the catalogue wins; colliding catalogue names get hand names, never a number — `active`
 
+→ The five classes no Bot API path raises are dropped; their entries are hinted with `inside:`: DEC-192.
+
 Stage 11 item "Error classes: outermost wrapper wins; hand names for colliding catalogue names" (the maintainer's
 decision, 2026-12-16, after the batch 10b review). Amends DEC-187 / DEC-189 (which wrapper takes a text inside another)
 and DEC-185 rule 4 (its last step); keeps DEC-189's rows by hand first and DEC-187's nested classes.
@@ -8074,3 +8080,50 @@ pattern (DEC-187: a class by the lengths of two names); a fourth field or a seco
 wrapper comes first is in the text, not in the patterns); dropping the five unreachable classes (rule 6, and a later
 server may send their texts alone); names chosen freely for any entry (DEC-185: the rules' names stay the default; a
 hand name only where the rules cannot tell two entries apart).
+
+## DEC-192. Entries sent only inside another wrapper get no class; the rows by hand keep 10.5.0's order — `active`
+
+Stage 11 item "Error classes: outermost wrapper wins; …", second change (the maintainer's decision, 2026-12-16, after
+review round 1). Amends DEC-191 ("What it changes"), DEC-185 (the forms of a hint), DEC-187 / DEC-189 (the order of
+the rows by hand); keeps DEC-186 (every entry hinted or pending).
+
+**No class for a text that is never outermost.** Under DEC-191 five wrappers of batch 10b are raised by no Bot API path
+at the pinned telegram-bot-api (5df614c): Client.cpp parses their objects only inside another wrapper's
+(`get_input_checklist_task` only in `get_input_checklist`, `get_labeled_price_parts` of a ShippingOption only in
+`get_shipping_option`, list items, table cells and block buttons only in `get_input_page_block`), so the outer class
+always wins. A class that is never raised is noise in `errors.py` and the reference, and `except` on it would be a
+trap. They are dropped (unreleased: 10.5.0 had the hand-named errors only): `CantParseInputChecklistTask`,
+`CantParseShippingOptionPrices`, `CantParseInputRichBlockListItem`, `CantParsePageBlockTableCell`,
+`CantParseRichMessageButton`. Their entries keep a hint (DEC-185/186: every entry has one), in a third form,
+`{entry, error_code, inside: <outer wrapper class>, hint}`: no `name`, no `parent`, no class, no row; the hint goes into
+the outer class's docstring ("Telegram sends “can't parse PageBlockTableCell: …” only inside this text, and it has no
+class of its own: …"), so the reference still shows it. The entry counts as hinted, not pending. On its own its text
+raises its code's class.
+
+**Explicit per entry.** No generator can see the call paths (DEC-187, "What the generator cannot tell"), so the
+decision is written in each hint. The generator checks what it can: `inside:` goes with `entry` only, without `name`
+or `parent` (overrides check); the entry is a wrapper's text (“…: …”); the outer one is a wrapper from the catalogue
+of the same code; and the entry's own texts raise no named class (else it would have one after all). A future wrapper
+reachable only inside another is found the same way as these five, from the sources while hinting, and hinted with
+`inside:`; a wrapper hinted with `name:` keeps its class.
+
+**The rows by hand in 10.5.0's order.** DEC-187 put a wrapper by hand's rows (`CantParseEntities` and the classes
+nested under it) first among all rows of their code, and DEC-189 kept them before the other rows by hand. 10.5.0's
+table had the rows by hand longest first only, so a description holding both "can't parse entities" and a longer
+pattern by hand ("Can't parse entities: … message is too long", or the same inside a catalogue wrapper such as "Can't
+parse BotCommand: can't parse entities: group chat was upgraded to a supergroup chat") raised that longer class at
+10.5.0 and `CantParseEntities` since batch 1a: 3192 such texts in the review's cross-product, synthetic (no parser
+text holds them), but a released class losing a text, which DEC-185 forbids. Now the rows by hand sort as at 10.5.0
+(per code, longer first, then by pattern), and a wrapper by hand's nested rows sit right before its own row, so they
+take only texts it took at 10.5.0 (a subclass, still caught by `except CantParseEntities`); the wrappers from the
+catalogue and the rest come after every row by hand, as before. A test compares every catalogue text, bare, inside
+every wrapper's text and inside two of them, with the 10.5.0 table embedded as a fixture
+(`tests/fixtures/errors_10_5_0.json`, no git at test time): each raises the class 10.5.0 gave it or a subclass, no
+exception.
+
+**Rejected.** Keeping the five classes with a hint saying they are never raised (DEC-191's first version: a class to
+catch that never comes); mapping their texts to the outer class with a row of their own (a bare "Can't parse
+PageBlockTableCell: …" would raise `CantParseInputRichBlock`, which Telegram did not say); a hint for the entry that
+is shown nowhere (the hint rule is for the developer to read); detecting unreachability in the generator (the call
+paths are not in the catalogue); leaving the synthetic gap as unreachable (DEC-185's rule is about what a released
+class caught, not about what is likely).

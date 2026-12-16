@@ -136,7 +136,6 @@ __all__ = [
     "CantParseInlineQueryResultsButtonJsonObject",
     "CantParseInputChecklist",
     "CantParseInputChecklistJsonObject",
-    "CantParseInputChecklistTask",
     "CantParseInputMedia",
     "CantParseInputMediaJsonObject",
     "CantParseInputPaidMedia",
@@ -144,7 +143,6 @@ __all__ = [
     "CantParseInputPollMediaJsonObject",
     "CantParseInputPollOption",
     "CantParseInputRichBlock",
-    "CantParseInputRichBlockListItem",
     "CantParseInputRichMessageMedia",
     "CantParseInputSticker",
     "CantParseInputStoryArea",
@@ -161,7 +159,6 @@ __all__ = [
     "CantParseMenuButtonJsonObject",
     "CantParseMessageEntity",
     "CantParseOptionsJsonObject",
-    "CantParsePageBlockTableCell",
     "CantParsePaidMediaJsonObject",
     "CantParsePassportElementError",
     "CantParsePermissionsJsonObject",
@@ -173,10 +170,8 @@ __all__ = [
     "CantParseReplyKeyboardButton",
     "CantParseReplyKeyboardMarkupJsonObject",
     "CantParseReplyParametersJsonObject",
-    "CantParseRichMessageButton",
     "CantParseRichMessageJsonObject",
     "CantParseShippingOption",
-    "CantParseShippingOptionPrices",
     "CantParseShippingOptionsJsonObject",
     "CantParseSticker",
     "CantParseStickerJsonObject",
@@ -3104,7 +3099,11 @@ class CantParseInputPaidMediaJsonObject(BadRequest):
 
 class CantParseInputChecklist(BadRequest):
     """``error_code`` 400 with a description containing “can't parse inputchecklist: ”: Telegram sends “Bad Request:
-    can't parse InputChecklist: …” (the error catalogue, DEC-185).
+    can't parse InputChecklist: …” (the error catalogue, DEC-185). Telegram sends “can't parse InputChecklistTask: …”
+    only inside this text, and it has no class of its own (DEC-192): An item of tasks of an InputChecklist is no valid
+    InputChecklistTask (no JSON object, no id or text, or a text_entities item that can't be parsed). The Bot API server
+    reads tasks only inside checklist of send_checklist and edit_message_checklist, so this text comes only after "Can't
+    parse InputChecklist: ": give each InputChecklistTask an id and a text.
 
     Hint: checklist of send_checklist or edit_message_checklist is JSON but no valid InputChecklist; the text after the
     colon says why: no JSON object, no title or tasks, a title_entities item that can't be parsed, or a task ("Can't
@@ -3133,24 +3132,6 @@ class CantParseInputChecklistJsonObject(BadRequest):
     hint: ClassVar[str] = (
         "checklist of send_checklist or edit_message_checklist is not valid JSON; tgforge encodes its types as valid "
         "JSON but sends a str as it is, so a str that is no JSON text was passed: pass an InputChecklist."
-    )
-
-
-class CantParseInputChecklistTask(BadRequest):
-    """``error_code`` 400 with a description containing “can't parse inputchecklisttask: ”: Telegram sends “Bad Request:
-    can't parse InputChecklistTask: …” (the error catalogue, DEC-185).
-
-    Hint: An item of tasks of an InputChecklist is no valid InputChecklistTask. The Bot API server reads tasks only
-    inside checklist of send_checklist and edit_message_checklist, so the text always comes inside "Can't parse
-    InputChecklist: …" and raises CantParseInputChecklist, the outermost wrapper, whose hint says what to fix: this
-    class takes the text only if the server ever sends it on its own.
-    """
-
-    hint: ClassVar[str] = (
-        "An item of tasks of an InputChecklist is no valid InputChecklistTask. The Bot API server reads tasks only "
-        "inside checklist of send_checklist and edit_message_checklist, so the text always comes inside \"Can't parse "
-        'InputChecklist: …" and raises CantParseInputChecklist, the outermost wrapper, whose hint says what to fix: '
-        "this class takes the text only if the server ever sends it on its own."
     )
 
 
@@ -3231,7 +3212,22 @@ class CantParseInputPollOption(BadRequest):
 
 class CantParseInputRichBlock(BadRequest):
     """``error_code`` 400 with a description containing “can't parse inputrichblock: ”: Telegram sends “Bad Request:
-    can't parse InputRichBlock: …” (the error catalogue, DEC-185).
+    can't parse InputRichBlock: …” (the error catalogue, DEC-185). Telegram sends “can't parse InputRichBlockListItem:
+    …” only inside this text, and it has no class of its own (DEC-192): An item of items of an InputRichBlockList is no
+    valid InputRichBlockListItem (no JSON object, or one of its blocks). The Bot API server reads list items only inside
+    a block of an InputRichMessage, so this text comes only after "Can't parse InputRichBlock: " (in a result of
+    answer_inline_query that text comes inside "Can't parse InlineQueryResult: …" in turn): give each
+    InputRichBlockListItem its blocks. Telegram sends “can't parse PageBlockTableCell: …” only inside this text, and it
+    has no class of its own (DEC-192): A cell of cells of an InputRichBlockTable is no valid RichBlockTableCell (no JSON
+    object, its text, an align other than left, center and right, or a valign other than top, middle and bottom). The
+    Bot API server reads table cells only inside a block of an InputRichMessage, so this text comes only after "Can't
+    parse InputRichBlock: " (in a result of answer_inline_query that text comes inside "Can't parse InlineQueryResult:
+    …" in turn): pass RichBlockTableCell objects. Telegram sends “can't parse RichMessageButton: …” only inside this
+    text, and it has no class of its own (DEC-192): A button of buttons of an InputRichBlockButtons is no valid
+    RichMessageButton (no JSON object, its text, an unknown style, a bot_username in a login_url, or a button with no
+    action field). The Bot API server reads these buttons only inside a block of an InputRichMessage, so this text comes
+    only after "Can't parse InputRichBlock: " (in a result of answer_inline_query that text comes inside "Can't parse
+    InlineQueryResult: …" in turn): give each RichMessageButton text and exactly one action field.
 
     Hint: A block of an InputRichMessage (rich_message of send_rich_message, send_rich_message_draft, edit_message_text,
     edit_ephemeral_message_text, or an InputRichMessageContent of the one result of save_prepared_inline_message,
@@ -3255,27 +3251,6 @@ class CantParseInputRichBlock(BadRequest):
         "RichBlockTableCell with an align of left, center or right and a valign of top, middle or bottom, each "
         "RichMessageButton with text and exactly one action field (no bot_username in a login_url). A block inside "
         "answer_inline_query's results raises CantParseInlineQueryResult."
-    )
-
-
-class CantParseInputRichBlockListItem(BadRequest):
-    """``error_code`` 400 with a description containing “can't parse inputrichblocklistitem: ”: Telegram sends “Bad
-    Request: can't parse InputRichBlockListItem: …” (the error catalogue, DEC-185).
-
-    Hint: An item of items of an InputRichBlockList is no valid InputRichBlockListItem. The Bot API server reads list
-    items only inside a block of an InputRichMessage, so the text always comes inside "Can't parse InputRichBlock: …"
-    and raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix; in a rich_message of an
-    input_message_content of a result of answer_inline_query it comes inside "Can't parse InlineQueryResult: …" too and
-    raises CantParseInlineQueryResult. This class takes the text only if the server ever sends it on its own.
-    """
-
-    hint: ClassVar[str] = (
-        "An item of items of an InputRichBlockList is no valid InputRichBlockListItem. The Bot API server reads list "
-        "items only inside a block of an InputRichMessage, so the text always comes inside \"Can't parse "
-        'InputRichBlock: …" and raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix; in '
-        "a rich_message of an input_message_content of a result of answer_inline_query it comes inside \"Can't parse "
-        'InlineQueryResult: …" too and raises CantParseInlineQueryResult. This class takes the text only if the server '
-        "ever sends it on its own."
     )
 
 
@@ -3584,27 +3559,6 @@ class CantParseOptionsJsonObject(BadRequest):
     )
 
 
-class CantParsePageBlockTableCell(BadRequest):
-    """``error_code`` 400 with a description containing “can't parse pageblocktablecell: ”: Telegram sends “Bad Request:
-    can't parse PageBlockTableCell: …” (the error catalogue, DEC-185).
-
-    Hint: A cell of cells of an InputRichBlockTable is no valid RichBlockTableCell. The Bot API server reads table cells
-    only inside a block of an InputRichMessage, so the text always comes inside "Can't parse InputRichBlock: …" and
-    raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix; in a rich_message of an
-    input_message_content of a result of answer_inline_query it comes inside "Can't parse InlineQueryResult: …" too and
-    raises CantParseInlineQueryResult. This class takes the text only if the server ever sends it on its own.
-    """
-
-    hint: ClassVar[str] = (
-        "A cell of cells of an InputRichBlockTable is no valid RichBlockTableCell. The Bot API server reads table "
-        "cells only inside a block of an InputRichMessage, so the text always comes inside \"Can't parse "
-        'InputRichBlock: …" and raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix; in '
-        "a rich_message of an input_message_content of a result of answer_inline_query it comes inside \"Can't parse "
-        'InlineQueryResult: …" too and raises CantParseInlineQueryResult. This class takes the text only if the server '
-        "ever sends it on its own."
-    )
-
-
 class CantParsePaidMediaJsonObject(BadRequest):
     """``error_code`` 400 with a description containing “can't parse paid media json object”: Telegram sends “Bad
     Request: can't parse paid media JSON object” (the error catalogue, DEC-185).
@@ -3763,45 +3717,6 @@ class CantParseRichMessageJsonObject(BadRequest):
     )
 
 
-class CantParseRichMessageButton(BadRequest):
-    """``error_code`` 400 with a description containing “can't parse richmessagebutton: ”: Telegram sends “Bad Request:
-    can't parse RichMessageButton: …” (the error catalogue, DEC-185).
-
-    Hint: A button of buttons of an InputRichBlockButtons is no valid RichMessageButton. The Bot API server reads these
-    buttons only inside a block of an InputRichMessage, so the text always comes inside "Can't parse InputRichBlock: …"
-    and raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix; in a rich_message of an
-    input_message_content of a result of answer_inline_query it comes inside "Can't parse InlineQueryResult: …" too and
-    raises CantParseInlineQueryResult. This class takes the text only if the server ever sends it on its own.
-    """
-
-    hint: ClassVar[str] = (
-        "A button of buttons of an InputRichBlockButtons is no valid RichMessageButton. The Bot API server reads these "
-        "buttons only inside a block of an InputRichMessage, so the text always comes inside \"Can't parse "
-        'InputRichBlock: …" and raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix; in '
-        "a rich_message of an input_message_content of a result of answer_inline_query it comes inside \"Can't parse "
-        'InlineQueryResult: …" too and raises CantParseInlineQueryResult. This class takes the text only if the server '
-        "ever sends it on its own."
-    )
-
-
-class CantParseShippingOptionPrices(BadRequest):
-    """``error_code`` 400 with a description containing “can't parse shipping option prices: ”: Telegram sends “Bad
-    Request: can't parse shipping option prices: …” (the error catalogue, DEC-185).
-
-    Hint: prices of a ShippingOption is not a valid list of LabeledPrice. The Bot API server reads a ShippingOption only
-    inside shipping_options of answer_shipping_query, so the text always comes inside "Can't parse ShippingOption: …"
-    and raises CantParseShippingOption, the outermost wrapper, whose hint says what to fix: this class takes the text
-    only if the server ever sends it on its own.
-    """
-
-    hint: ClassVar[str] = (
-        "prices of a ShippingOption is not a valid list of LabeledPrice. The Bot API server reads a ShippingOption "
-        "only inside shipping_options of answer_shipping_query, so the text always comes inside \"Can't parse "
-        'ShippingOption: …" and raises CantParseShippingOption, the outermost wrapper, whose hint says what to fix: '
-        "this class takes the text only if the server ever sends it on its own."
-    )
-
-
 class CantParseShippingOptionsJsonObject(BadRequest):
     """``error_code`` 400 with a description containing “can't parse shipping options json object”: Telegram sends “Bad
     Request: can't parse shipping options JSON object” (the error catalogue, DEC-185).
@@ -3818,7 +3733,11 @@ class CantParseShippingOptionsJsonObject(BadRequest):
 
 class CantParseShippingOption(BadRequest):
     """``error_code`` 400 with a description containing “can't parse shippingoption: ”: Telegram sends “Bad Request:
-    can't parse ShippingOption: …” (the error catalogue, DEC-185).
+    can't parse ShippingOption: …” (the error catalogue, DEC-185). Telegram sends “can't parse shipping option prices:
+    …” only inside this text, and it has no class of its own (DEC-192): prices of a ShippingOption is not a valid list
+    of LabeledPrice (an item that is no JSON object, an empty label, or no amount). The Bot API server reads a
+    ShippingOption only inside shipping_options of answer_shipping_query, so this text comes only after "Can't parse
+    ShippingOption: ": pass LabeledPrice objects with a non-empty label and an int amount.
 
     Hint: An item of shipping_options of answer_shipping_query is no valid ShippingOption; the text after the colon says
     why: no JSON object, an empty or missing id or title, prices missing or not a list, or an item of prices that is not
@@ -13170,6 +13089,24 @@ ERROR_CLASSES: Final[Mapping[int, type[TelegramError]]] = {
 """``error_code`` → its class; 500–599 map to ``ServerError`` in :func:`error_class`."""
 
 NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
+    (400, "group chat was upgraded to a supergroup chat", ChatMigrated),
+    (400, "wrong file identifier/http url specified", WrongFileIdentifier),
+    (400, "method is available only in supergroups", MethodForSupergroupsOnly),
+    (400, "there is no text in the message to edit", NoTextToEdit),
+    (400, "user is an administrator of the chat", UserIsAdministrator),
+    (400, "have no write access to the chat", NoWriteAccess),
+    (400, "message to be replied not found", ReplyMessageNotFound),
+    (400, "failed to get http url content", FailedToGetUrlContent),
+    (400, "message caption is too long", CaptionIsTooLong),
+    (400, "message to delete not found", MessageToDeleteNotFound),
+    (400, "inline keyboard button url", ButtonUrlInvalid),
+    (400, "message to edit not found", MessageToEditNotFound),
+    (400, "not enough rights to send", NotEnoughRightsToSend),
+    (400, "message can't be deleted", MessageCantBeDeleted),
+    (400, "message thread not found", MessageThreadNotFound),
+    (400, "message can't be edited", MessageCantBeEdited),
+    (400, "message is not modified", MessageNotModified),
+    (400, "message text is empty", MessageTextIsEmpty),
     (
         400,
         "can't parse entities: text contains invalid unicode characters after decoding html entities, check for "
@@ -13211,24 +13148,6 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't parse entities: unclosed start tag", UnclosedStartTag),
     (400, "can't parse entities: can't find end of", CantFindEndOf),
     (400, "can't parse entities", CantParseEntities),
-    (400, "group chat was upgraded to a supergroup chat", ChatMigrated),
-    (400, "wrong file identifier/http url specified", WrongFileIdentifier),
-    (400, "method is available only in supergroups", MethodForSupergroupsOnly),
-    (400, "there is no text in the message to edit", NoTextToEdit),
-    (400, "user is an administrator of the chat", UserIsAdministrator),
-    (400, "have no write access to the chat", NoWriteAccess),
-    (400, "message to be replied not found", ReplyMessageNotFound),
-    (400, "failed to get http url content", FailedToGetUrlContent),
-    (400, "message caption is too long", CaptionIsTooLong),
-    (400, "message to delete not found", MessageToDeleteNotFound),
-    (400, "inline keyboard button url", ButtonUrlInvalid),
-    (400, "message to edit not found", MessageToEditNotFound),
-    (400, "not enough rights to send", NotEnoughRightsToSend),
-    (400, "message can't be deleted", MessageCantBeDeleted),
-    (400, "message thread not found", MessageThreadNotFound),
-    (400, "message can't be edited", MessageCantBeEdited),
-    (400, "message is not modified", MessageNotModified),
-    (400, "message text is empty", MessageTextIsEmpty),
     (400, "button_data_invalid", ButtonDataInvalid),
     (400, "chat_admin_required", ChatAdminRequired),
     (400, "message is too long", MessageIsTooLong),
@@ -13260,18 +13179,13 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "wrong remote file identifier specified: ", WrongRemoteFileIdentifierSpecified),
     (400, "can't parse sticker: sticker not found", StickerNotFound),
     (400, "can't parse chatadministratorrights: ", CantParseChatAdministratorRights),
-    (400, "can't parse inputrichblocklistitem: ", CantParseInputRichBlockListItem),
-    (400, "can't parse shipping option prices: ", CantParseShippingOptionPrices),
     (400, "can't parse inputrichmessagemedia: ", CantParseInputRichMessageMedia),
     (400, "can't parse inlinekeyboardbutton: ", CantParseInlineKeyboardButton),
     (400, "can't parse passportelementerror: ", CantParsePassportElementError),
     (400, "can't parse suggested tip amount: ", CantParseSuggestedTipAmount),
     (400, "invalid file http url specified: ", InvalidFileHttpUrlSpecified),
-    (400, "can't parse inputchecklisttask: ", CantParseInputChecklistTask),
-    (400, "can't parse pageblocktablecell: ", CantParsePageBlockTableCell),
     (400, "failed to parse inputpollmedia: ", FailedToParseInputPollMedia),
     (400, "can't parse inlinequeryresult: ", CantParseInlineQueryResult),
-    (400, "can't parse richmessagebutton: ", CantParseRichMessageButton),
     (400, "can't parse chat permissions: ", CantParseChatPermissions),
     (400, "can't parse botcommandscope: ", CantParseBotCommandScope),
     (400, "can't parse inputpolloption: ", CantParseInputPollOption),
@@ -14156,18 +14070,13 @@ _OUTERMOST: Final[frozenset[tuple[int, str]]] = frozenset(
         (400, "wrong remote file identifier specified: "),
         (400, "can't parse sticker: sticker not found"),
         (400, "can't parse chatadministratorrights: "),
-        (400, "can't parse inputrichblocklistitem: "),
-        (400, "can't parse shipping option prices: "),
         (400, "can't parse inputrichmessagemedia: "),
         (400, "can't parse inlinekeyboardbutton: "),
         (400, "can't parse passportelementerror: "),
         (400, "can't parse suggested tip amount: "),
         (400, "invalid file http url specified: "),
-        (400, "can't parse inputchecklisttask: "),
-        (400, "can't parse pageblocktablecell: "),
         (400, "failed to parse inputpollmedia: "),
         (400, "can't parse inlinequeryresult: "),
-        (400, "can't parse richmessagebutton: "),
         (400, "can't parse chat permissions: "),
         (400, "can't parse botcommandscope: "),
         (400, "can't parse inputpolloption: "),
