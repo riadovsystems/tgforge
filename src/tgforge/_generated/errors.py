@@ -3283,20 +3283,22 @@ class CantParseInputRichBlock(BadRequest):
     """``error_code`` 400 with a description containing “can't parse inputrichblock: ”: Telegram sends “Bad Request:
     can't parse InputRichBlock: …” (the error catalogue, DEC-185). Telegram sends “can't parse InputRichBlockListItem:
     …” only inside this text, and it has no class of its own (DEC-192): An item of items of an InputRichBlockList is no
-    valid InputRichBlockListItem (no JSON object, or one of its blocks). The Bot API server reads list items only inside
-    a block of an InputRichMessage, so this text comes only after "Can't parse InputRichBlock: " (in a result of
-    answer_inline_query that text comes inside "Can't parse InlineQueryResult: …" in turn): give each
-    InputRichBlockListItem its blocks. Telegram sends “can't parse PageBlockTableCell: …” only inside this text, and it
-    has no class of its own (DEC-192): A cell of cells of an InputRichBlockTable is no valid RichBlockTableCell (no JSON
-    object, its text, an align other than left, center and right, or a valign other than top, middle and bottom). The
-    Bot API server reads table cells only inside a block of an InputRichMessage, so this text comes only after "Can't
+    valid InputRichBlockListItem (one of its blocks; an item that is no JSON object raises the subclass
+    ObjectExpectedAsInputRichBlockListItem). The Bot API server reads list items only inside a block of an
+    InputRichMessage, so this text comes only after "Can't parse InputRichBlock: " (in a result of answer_inline_query
+    that text comes inside "Can't parse InlineQueryResult: …" in turn): give each InputRichBlockListItem its blocks.
+    Telegram sends “can't parse PageBlockTableCell: …” only inside this text, and it has no class of its own (DEC-192):
+    A cell of cells of an InputRichBlockTable is no valid RichBlockTableCell (its text, an align other than left, center
+    and right, or a valign other than top, middle and bottom; a cell that is no JSON object raises the subclass
+    RichBlockTableCellMustBeObject). The Bot API server reads table cells only inside a block of an InputRichMessage, so
+    this text comes only after "Can't parse InputRichBlock: " (in a result of answer_inline_query that text comes inside
+    "Can't parse InlineQueryResult: …" in turn): pass RichBlockTableCell objects. Telegram sends “can't parse
+    RichMessageButton: …” only inside this text, and it has no class of its own (DEC-192): A button of buttons of an
+    InputRichBlockButtons is no valid RichMessageButton (its text, an unknown style, a bot_username in a login_url, or a
+    button with no action field; a button that is no JSON object raises the subclass InlineButtonMustBeObject). The Bot
+    API server reads these buttons only inside a block of an InputRichMessage, so this text comes only after "Can't
     parse InputRichBlock: " (in a result of answer_inline_query that text comes inside "Can't parse InlineQueryResult:
-    …" in turn): pass RichBlockTableCell objects. Telegram sends “can't parse RichMessageButton: …” only inside this
-    text, and it has no class of its own (DEC-192): A button of buttons of an InputRichBlockButtons is no valid
-    RichMessageButton (no JSON object, its text, an unknown style, a bot_username in a login_url, or a button with no
-    action field). The Bot API server reads these buttons only inside a block of an InputRichMessage, so this text comes
-    only after "Can't parse InputRichBlock: " (in a result of answer_inline_query that text comes inside "Can't parse
-    InlineQueryResult: …" in turn): give each RichMessageButton text and exactly one action field.
+    …" in turn): give each RichMessageButton text and exactly one action field.
 
     Hint: A block of an InputRichMessage (rich_message of send_rich_message, send_rich_message_draft, edit_message_text,
     edit_ephemeral_message_text, or an InputRichMessageContent of the one result of save_prepared_inline_message,

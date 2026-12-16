@@ -5159,8 +5159,8 @@ errors:
     error_code: 400
     inside: CantParseInputRichBlock
     hint: >-
-      An item of items of an InputRichBlockList is no valid InputRichBlockListItem (no JSON object, or one of its
-      blocks). The Bot API server reads list items only inside a block of an InputRichMessage, so this text comes only
+      An item of items of an InputRichBlockList is no valid InputRichBlockListItem (one of its blocks; an item that is
+      no JSON object raises the subclass ObjectExpectedAsInputRichBlockListItem). The Bot API server reads list items only inside a block of an InputRichMessage, so this text comes only
       after "Can't parse InputRichBlock: " (in a result of answer_inline_query that text comes inside "Can't parse
       InlineQueryResult: …" in turn): give each InputRichBlockListItem its blocks.
   - entry: "can't parse inputrichmessagemedia"
@@ -5259,8 +5259,9 @@ errors:
     error_code: 400
     inside: CantParseInputRichBlock
     hint: >-
-      A cell of cells of an InputRichBlockTable is no valid RichBlockTableCell (no JSON object, its text, an align other
-      than left, center and right, or a valign other than top, middle and bottom). The Bot API server reads table cells
+      A cell of cells of an InputRichBlockTable is no valid RichBlockTableCell (its text, an align other than left,
+      center and right, or a valign other than top, middle and bottom; a cell that is no JSON object raises the
+      subclass RichBlockTableCellMustBeObject). The Bot API server reads table cells
       only inside a block of an InputRichMessage, so this text comes only after "Can't parse InputRichBlock: " (in a
       result of answer_inline_query that text comes inside "Can't parse InlineQueryResult: …" in turn): pass
       RichBlockTableCell objects.
@@ -5285,8 +5286,9 @@ errors:
     error_code: 400
     inside: CantParseInputRichBlock
     hint: >-
-      A button of buttons of an InputRichBlockButtons is no valid RichMessageButton (no JSON object, its text, an
-      unknown style, a bot_username in a login_url, or a button with no action field). The Bot API server reads these
+      A button of buttons of an InputRichBlockButtons is no valid RichMessageButton (its text, an unknown style, a
+      bot_username in a login_url, or a button with no action field; a button that is no JSON object raises the
+      subclass InlineButtonMustBeObject). The Bot API server reads these
       buttons only inside a block of an InputRichMessage, so this text comes only after "Can't parse InputRichBlock: "
       (in a result of answer_inline_query that text comes inside "Can't parse InlineQueryResult: …" in turn): give each
       RichMessageButton text and exactly one action field.

@@ -7937,6 +7937,8 @@ table per area in the guide (the same growth, spread over sections); the most co
 → Among the wrappers from the catalogue the outermost wins, not the longer pattern ("Among the catalogue's wrappers
 the longer pattern still wins" below no longer holds): DEC-191.
 → The rows by hand keep 10.5.0's order among themselves, a wrapper by hand's family included ("Order" below): DEC-192.
+→ The parent of a text several wrappers send (its function's own wrapper, else the first in Client.cpp), and a class
+nested under a wrapper from the catalogue taking its text behind an inner wrapper's: DEC-194.
 
 Stage 11 item "Error hints, batch 10b". Amends DEC-187 (the order of the wrappers' rows); keeps DEC-185.
 
@@ -8170,8 +8172,8 @@ of Zensical, Markdown or redis-py (the tests exist to check the real packages); 
 
 ## DEC-194. A class nested under a wrapper from the catalogue takes its text anywhere inside the wrapper's — `active`
 
-Stage 11 item "Error hints, batch 10c". Amends DEC-187 (the rows of a nested entry); keeps DEC-191 (the outermost
-wrapper wins) and DEC-192.
+Stage 11 item "Error hints, batch 10c". Amends DEC-187 (the rows of a nested entry); extends DEC-189 (one parent for
+a text several wrappers send); keeps DEC-191 (the outermost wrapper wins) and DEC-192.
 
 **The case.** Batch 10c hints the texts of a parameter or an item of the wrong JSON type ("… must be an Object",
 "Object expected as …", "… must be of type …"). Most reach a bot only inside a batch 10b wrapper, so they are nested
@@ -8195,13 +8197,13 @@ RichBlockTableCell must be an object" raises `CantParseInlineQueryResult`). The 
 wraps its parser's texts once, and those rows are released-order rows (DEC-192). An entry whose own text already
 starts with its wrapper's (`WrongRemoteFileIdentifierSpecified…`, DEC-187) keeps its text as its row.
 
-**One parent when several wrappers send a text.** As DEC-189 did for "sticker not found": an entry is nested under
-the wrapper of the function that raises it when it has one (`get_sticker_emojis` → "Can't parse emoji list",
+**One parent when several wrappers send a text.** As DEC-189 did for "sticker not found": an entry is nested under the
+wrapper of the function that raises it when it has one (`get_sticker_emojis` → "Can't parse emoji list",
 `get_mask_position` → "Can't parse mask position", `get_chat_administrator_rights` → "Can't parse
-ChatAdministratorRights", `get_new_sticker` → "Can't parse sticker"), else under the first in Client.cpp
-(`get_keyboard_button` → "Can't parse KeyboardButton", "expected an Object" → "Can't parse BotCommand", its first
-source); the other wrappers' texts raise their own classes, whose hints name the reason, and the nested class's hint
-names them.
+ChatAdministratorRights"), else under the first in Client.cpp (`get_new_sticker` → "Can't parse sticker",
+Client.cpp:12277, before "Can't parse InputSticker" of `get_new_stickers`, as `StickerNotFound`; `get_keyboard_button` →
+"Can't parse KeyboardButton"; "expected an Object" → "Can't parse BotCommand", its first source); the other wrappers'
+texts raise their own classes, whose hints name the reason, and the nested class's hint names them.
 
 **Rejected.** `inside:` for these entries (DEC-192 keeps it for a wrapper's text; a reason sent behind an inner
 wrapper is still worth its own class, as the outermost wrapper's subclass); a nested row per inner wrapper (a field
