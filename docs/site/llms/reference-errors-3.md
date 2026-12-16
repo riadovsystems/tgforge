@@ -1,5 +1,35 @@
 # Errors (3)
 
+## `CantPromoteMembersInChat`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't promote members in the chat”: Telegram sends “Bad Request: can't promote members in the chat” (the error catalogue).
+
+What to do: Telegram doesn't let members of this chat be promoted, whatever the bot's rights: promote_chat_member works in supergroups and channels; a channel's direct messages chat (Chat.is_direct_messages) takes its administrators from its parent channel.
+
+```python
+class CantPromoteMembersInChat(BadRequest)
+```
+
+## `CantPromoteOrDemoteSelf`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't promote or demote self”: Telegram sends “Bad Request: can't promote or demote self” (the error catalogue).
+
+What to do: tdlib was asked to change the bot's own administrator status in a basic group; the Bot API server stops such requests itself first, and tdlib checks for the group creator's rights, which a bot never has, before this, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class CantPromoteOrDemoteSelf(BadRequest)
+```
+
+## `CantPromoteSelf`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't promote self”: Telegram sends “Bad Request: can't promote self” (the error catalogue).
+
+What to do: promote_chat_member got the bot's own user_id with a right set: a bot can't promote itself; the chat's owner, or an administrator with can_promote_members, gives the bot its rights.
+
+```python
+class CantPromoteSelf(BadRequest)
+```
+
 ## `CantRemoveChatOwner`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't remove chat owner”: Telegram sends “Bad Request: can't remove chat owner” (the error catalogue).
@@ -938,34 +968,4 @@ What to do: The text of an InputChecklistTask is longer than the limit in the me
 
 ```python
 class ChecklistTaskTextLengthMustNotExceed(BadRequest)
-```
-
-## `ChecklistTitleLengthMustNotExceed`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “checklist title length must not exceed”: Telegram sends “Bad Request: checklist title length must not exceed …” (the error catalogue).
-
-What to do: InputChecklist.title is longer than the limit in the message (1-255 characters after entities parsing): shorten the title and move the details into the tasks.
-
-```python
-class ChecklistTitleLengthMustNotExceed(BadRequest)
-```
-
-## `ChecklistsCantBeSentToChannelChats`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “checklists can't be sent to channel chats”: Telegram sends “Bad Request: checklists can't be sent to channel chats” (the error catalogue).
-
-What to do: A channel takes no checklists: send_checklist (with business_connection_id) got a channel's chat_id, or forward_message(s) or copy_message(s) would put a checklist message there; send the list as text instead.
-
-```python
-class ChecklistsCantBeSentToChannelChats(BadRequest)
-```
-
-## `ChecklistsCantBeSentToChannelDirectMessagesChats`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “checklists can't be sent to channel direct messages chats”: Telegram sends “Bad Request: checklists can't be sent to channel direct messages chats” (the error catalogue).
-
-What to do: A channel's direct messages chat (Chat.is_direct_messages) takes no checklists: send_checklist got its chat_id, or forward_message(s) or copy_message(s) would put a checklist message there; send the list as text instead.
-
-```python
-class ChecklistsCantBeSentToChannelDirectMessagesChats(BadRequest)
 ```

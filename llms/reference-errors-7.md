@@ -1,5 +1,35 @@
 # Errors (7)
 
+## `MessagesCantBeExplicitlySentToSavedMessagesTopic`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “messages can't be explicitly sent to a saved messages topic”: Telegram sends “Bad Request: messages can't be explicitly sent to a Saved Messages topic” (the error catalogue).
+
+What to do: tdlib was asked to send into a Saved Messages topic, which takes no message sent to it directly; the Bot API server never sends there, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class MessagesCantBeExplicitlySentToSavedMessagesTopic(BadRequest)
+```
+
+## `MessagesCantBePinnedOnlyForSelfInChat`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “messages can't be pinned only for self in the chat”: Telegram sends “Bad Request: messages can't be pinned only for self in the chat” (the error catalogue).
+
+What to do: tdlib was asked to pin a message for the bot alone, which only a private chat allows; pin_chat_message always pins for everyone, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class MessagesCantBePinnedOnlyForSelfInChat(BadRequest)
+```
+
+## `MessagesMustNotBeSentToSelf`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “messages must not be sent to self”: Telegram sends “Bad Request: messages must not be sent to self” (the error catalogue).
+
+What to do: A method called with business_connection_id got the business account's own chat as chat_id (BusinessConnection.user_chat_id): business messages go to the account's chats with other users, so pass the chat.id of the business message instead.
+
+```python
+class MessagesMustNotBeSentToSelf(BadRequest)
+```
+
 ## `MethodCanBeUsedToSetThumbnailOnlyForCustomEmoji`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “the method can be used to set thumbnail only for custom emoji sticker sets”: Telegram sends “Bad Request: the method can be used to set thumbnail only for custom emoji sticker sets” (the error catalogue).
@@ -948,34 +978,4 @@ What to do: pin_chat_message got the message_id of a service message (a member j
 
 ```python
 class ServiceMessagesCantBePinned(BadRequest)
-```
-
-## `ShippingOptionIdentifierMustBeEncodedInUtf8`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “shipping option identifier must be encoded in utf-8”: Telegram sends “Bad Request: shipping option identifier must be encoded in UTF-8” (the error catalogue).
-
-What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the id of a ShippingOption: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
-
-```python
-class ShippingOptionIdentifierMustBeEncodedInUtf8(BadRequest)
-```
-
-## `ShippingOptionMustBeNonEmpty`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “shipping option must be non-empty”: Telegram sends “Bad Request: shipping option must be non-empty” (the error catalogue).
-
-What to do: tdlib got an empty item in the shipping options of answer_shipping_query; the Bot API server builds every ShippingOption it accepts (and answers a malformed one itself), so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class ShippingOptionMustBeNonEmpty(BadRequest)
-```
-
-## `ShippingOptionTitleMustBeEncodedInUtf8`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “shipping option title must be encoded in utf-8”: Telegram sends “Bad Request: shipping option title must be encoded in UTF-8” (the error catalogue).
-
-What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the title of a ShippingOption: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
-
-```python
-class ShippingOptionTitleMustBeEncodedInUtf8(BadRequest)
 ```

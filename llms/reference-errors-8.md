@@ -1,5 +1,35 @@
 # Errors (8)
 
+## `ShippingOptionIdentifierMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “shipping option identifier must be encoded in utf-8”: Telegram sends “Bad Request: shipping option identifier must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the id of a ShippingOption: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class ShippingOptionIdentifierMustBeEncodedInUtf8(BadRequest)
+```
+
+## `ShippingOptionMustBeNonEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “shipping option must be non-empty”: Telegram sends “Bad Request: shipping option must be non-empty” (the error catalogue).
+
+What to do: tdlib got an empty item in the shipping options of answer_shipping_query; the Bot API server builds every ShippingOption it accepts (and answers a malformed one itself), so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class ShippingOptionMustBeNonEmpty(BadRequest)
+```
+
+## `ShippingOptionTitleMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “shipping option title must be encoded in utf-8”: Telegram sends “Bad Request: shipping option title must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the title of a ShippingOption: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class ShippingOptionTitleMustBeEncodedInUtf8(BadRequest)
+```
+
 ## `SizeOfPhotoIsTooBig`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “size of the photo is too big”: Telegram sends “Bad Request: size of the photo is too big” (the error catalogue).
@@ -928,34 +958,4 @@ What to do: An HTML attribute name or value is cut off at the end of the text: c
 
 ```python
 class UnexpectedEndOfNameTokenAtByteOffset(CantParseEntities)
-```
-
-## `UnexpectedEndTagAtByteOffset`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't parse entities: unexpected end tag at byte offset”, the text of `CantParseEntities` around “Bad Request: unexpected end tag at byte offset …”, or that text alone (the error catalogue).
-
-What to do: A closing HTML tag has no matching opening tag: remove it, or add the opening tag before it.
-
-```python
-class UnexpectedEndTagAtByteOffset(CantParseEntities)
-```
-
-## `UnknownChatIdentifierSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “unknown chat identifier specified”: Telegram sends “Bad Request: unknown chat identifier specified” (the error catalogue).
-
-What to do: A chat given as a sender (actor_chat_id of delete_message_reaction or delete_all_message_reactions) is not a chat the bot knows: take the id from an update, e.g. MessageReactionUpdated.actor_chat.id.
-
-```python
-class UnknownChatIdentifierSpecified(BadRequest)
-```
-
-## `UnknownGenerationId`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “unknown generation_id”: Telegram sends “Bad Request: unknown generation_id” (the error catalogue).
-
-What to do: Only tdlib's file generation requests (a generation_id tdlib does not know) give this, and the Bot API's methods never call them: seen from a bot, the Bot API server in use is a modified one; ask its operator.
-
-```python
-class UnknownGenerationId(BadRequest)
 ```

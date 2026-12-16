@@ -1923,6 +1923,11 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     tests, `tests/test_i18n.py`. Note (batch 10a review): the catalogue's extractor misses texts whose field name is a default argument,
     e.g. "Can't parse message_ids JSON object" of `get_message_ids` (default `td::Slice("message_ids")`, Client.h:837;
     forward_messages, copy_messages, delete_messages, delete_business_messages): plain `BadRequest` today, no entry.
+    Note (batch 10b review): a wrapper's text inside another wrapper's raises the longer pattern (DEC-187,
+    DEC-189), so "Can't parse InputChecklist: Can't parse InputChecklistTask: …" raises the inner class and "Can't
+    parse InputStoryArea: can't parse ReactionType: …" the outer one; the maintainer decides before the release
+    whether the outermost or the innermost wrapper should win (the hints follow the length rule until then). The name
+    `CantParseKeyboardButton2` (DEC-185 rule 4) awaits the maintainer's choice of keeping it or a hand override.
   - [ ] Hand examples, batch 1 — setup and bot profile: `getUpdates`, `setWebhook`, `deleteWebhook`,
     `getWebhookInfo`, `getMe`, `logOut`, `close`, `setMySettings`, the `…MyCommands`, `…MyName`, `…MyDescription`,
     `…MyShortDescription`, `…MyProfilePhoto`, `…ChatMenuButton`, `…MyDefaultAdministratorRights` methods, the

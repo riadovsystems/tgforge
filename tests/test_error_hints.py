@@ -1671,3 +1671,37 @@ def test_the_request_item_texts_keep_their_own_classes() -> None:
         "LoginUrlBotUsernameIsInvalid": "CantParseInlineKeyboardButton",
         "StickerNotFound": "CantParseSticker",
     }
+
+
+@pytest.mark.parametrize(
+    ("text", "name"),
+    [
+        ("Can't parse InputMedia: Can't parse MessageEntity: expected an Object", "CantParseMessageEntity"),
+        ("Can't parse InputMedia: Photo not found", "CantParseInputMedia"),
+        ("Can't parse InputPollOption: Can't parse MessageEntity: expected an Object", "CantParseInputPollOption"),
+        ("Can't parse InputChecklist: Can't parse MessageEntity: expected an Object", "CantParseInputChecklist"),
+        ("Can't parse InlineQueryResult: Can't parse MessageEntity: expected an Object", "CantParseInlineQueryResult"),
+        (
+            "Can't parse InlineQueryResult: Can't parse InlineKeyboardButton: InlineKeyboardButton must be an Object",
+            "CantParseInlineKeyboardButton",
+        ),
+        ("Can't parse InlineQueryResult: Can't parse suggested tip amount: x", "CantParseSuggestedTipAmount"),
+        ("Can't parse InlineQueryResult: Can't parse LabeledPrice: x", "CantParseInlineQueryResult"),
+        ("Can't parse InlineQueryResult: Can't parse InputRichBlock: x", "CantParseInlineQueryResult"),
+        ("Can't parse InlineQueryResult: Can't parse RichMessageButton: x", "CantParseInlineQueryResult"),
+        ("Can't parse InputRichBlock: Can't parse RichMessageButton: x", "CantParseRichMessageButton"),
+        ("Can't parse InputRichBlock: Can't parse PageBlockTableCell: x", "CantParsePageBlockTableCell"),
+        (
+            "Can't parse InputRichBlock: Can't parse InputRichBlockListItem: Can't parse InputRichBlock: Can't parse "
+            "PageBlockTableCell: x",
+            "CantParseInputRichBlockListItem",
+        ),
+        ("Can't parse InputStoryArea: can't parse ReactionType: Can't find field \"emoji\"", "CantParseInputStoryArea"),
+        ("Can't parse ReactionType: Can't find field \"emoji\"", "CantParseReactionType"),
+        ("Can't parse ShippingOption: Can't parse shipping option prices: x", "CantParseShippingOptionPrices"),
+        ("Can't parse PassportElementError: hash isn't a valid base64-encoded string", "CantParsePassportElementError"),
+    ],
+)
+def test_a_wrapper_inside_another_raises_the_class_its_hints_name(text: str, name: str) -> None:
+    """Review round 1 of batch 10b: the longer wrapper pattern wins (DEC-187, DEC-189), and each hint says so."""
+    assert type(e.error_for(400, f"Bad Request: {text}")) is getattr(e, name)

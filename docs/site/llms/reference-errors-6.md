@@ -1,5 +1,35 @@
 # Errors (6)
 
+## `InvalidWebhookUrlSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invalid webhook url specified”: Telegram sends “Bad Request: invalid webhook URL specified” (the error catalogue).
+
+What to do: The Bot API server can't parse set_webhook's url: a scheme other than https:// or http://, an empty host, a port outside 1-65535, or a character not allowed in the host name, such as a space. Give a full URL such as "https://example.com/webhook".
+
+```python
+class InvalidWebhookUrlSpecified(BadRequest)
+```
+
+## `InvalidWidgetIdentifierSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invalid widget identifier specified”: Telegram sends “Bad Request: invalid widget identifier specified” (the error catalogue).
+
+What to do: The widget_id of send_shared_widget, edit_shared_widget_data or InputSharedWidgetMessageContent is empty, 0 or not a number: pass the id of a shared widget the bot created, as in Message.widget.id or the widget_id of a WidgetQuery or SharedWidgetQuery.
+
+```python
+class InvalidWidgetIdentifierSpecified(BadRequest)
+```
+
+## `InvalidWidgetSizeSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invalid widget size specified”: Telegram sends “Bad Request: invalid widget size specified” (the error catalogue).
+
+What to do: tdlib got a widget of negative width or height; the Bot API server turns a negative width or height of send_widget or InputWidgetMessageContent into 0, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class InvalidWidgetSizeSpecified(BadRequest)
+```
+
 ## `InviteLinkMustBeNonEmpty`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “invite link must be non-empty”: Telegram sends “Bad Request: invite link must be non-empty” (the error catalogue).
@@ -918,34 +948,4 @@ What to do: tdlib got media set to self-destruct for a chat that is not a privat
 
 ```python
 class MessagesCanSelfDestructOnlyInPrivateChats(BadRequest)
-```
-
-## `MessagesCantBeExplicitlySentToSavedMessagesTopic`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “messages can't be explicitly sent to a saved messages topic”: Telegram sends “Bad Request: messages can't be explicitly sent to a Saved Messages topic” (the error catalogue).
-
-What to do: tdlib was asked to send into a Saved Messages topic, which takes no message sent to it directly; the Bot API server never sends there, so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class MessagesCantBeExplicitlySentToSavedMessagesTopic(BadRequest)
-```
-
-## `MessagesCantBePinnedOnlyForSelfInChat`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “messages can't be pinned only for self in the chat”: Telegram sends “Bad Request: messages can't be pinned only for self in the chat” (the error catalogue).
-
-What to do: tdlib was asked to pin a message for the bot alone, which only a private chat allows; pin_chat_message always pins for everyone, so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class MessagesCantBePinnedOnlyForSelfInChat(BadRequest)
-```
-
-## `MessagesMustNotBeSentToSelf`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “messages must not be sent to self”: Telegram sends “Bad Request: messages must not be sent to self” (the error catalogue).
-
-What to do: A method called with business_connection_id got the business account's own chat as chat_id (BusinessConnection.user_chat_id): business messages go to the account's chats with other users, so pass the chat.id of the business message instead.
-
-```python
-class MessagesMustNotBeSentToSelf(BadRequest)
 ```
