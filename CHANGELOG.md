@@ -21,7 +21,7 @@ update job; fixes, conveniences and deprecations by hand.
   the `edit_ephemeral_message_…` methods, the suggested-post answers, `delete_messages`, `delete_ephemeral_message`
   and the reaction deletions; `edit_message_text` now says which address it uses and what it returns. The examples
   now pass what makes the call do something (the generated ones removed no reaction without a `user_id`, edited no
-  widget data and no ephemeral caption or keyboard, and sent ephemeral edits to a private chat).
+  widget data, passed no new ephemeral caption or keyboard, and sent ephemeral edits to a private chat).
 - 5 more named errors, each with a hint saying what to do: texts whose field name the Bot API server takes from a
   default argument or passes on to a helper, `CantParseMessageIdsJsonObject`, `ParameterMediaIsRequired`,
   `ParameterChecklistIsRequired`, `ParameterPaidMediaIsRequired`, `ParameterExtendedMediaIsRequired`, a

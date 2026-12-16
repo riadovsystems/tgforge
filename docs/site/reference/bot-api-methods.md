@@ -5393,7 +5393,7 @@ Example:
 
 ```python
 # a spammer's user id: up to 10000 recent reactions they added in the group are removed;
-# the bot needs the can_delete_messages right
+# the bot needs the can_delete_messages right (and can_restrict_members for the ban)
 bot.ban_chat_member(-1001234567890, 987654321)
 bot.delete_all_message_reactions(-1001234567890, 987654321)
 ```
