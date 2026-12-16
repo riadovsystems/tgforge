@@ -2139,10 +2139,15 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     as they are; `set_my_profile_photo` uploads (`InputFile("avatar.jpg")`): a profile photo can't be a file_id, which
     the generated example passed. A result's attribute is read from a variable, never from the call
     (`bot.get_my_name(...).name` awaits the attribute in the async variant).
-  - [ ] Hand examples, batch 2 — sending: forward / copy (single and many), the `send…` media and content methods
+  - [x] Hand examples, batch 2 — sending: forward / copy (single and many), the `send…` media and content methods
     (`sendLivePhoto` … `sendDice`, `sendPaidMedia`, `sendWidget`, `sendSharedWidget`, `sendRichMessage`,
     `sendMessageDraft`, `sendRichMessageDraft`, `sendChatAction`), `setMessageReaction`, `getFile` (about 25), as
     batch 1. Verified the same way.
+    Done: 25 methods; `send_document` and `send_media_group` kept their examples (DEC-129's list), `send_photo` is
+    before the range. Ids an example can't get from the mock (a business connection, a shared widget) are literals
+    with a comment naming where they come from (`BusinessConnection.id`, `Message.widget.id`), as batch 1 did: the
+    mock's answers carry only required fields, so a value read from a sent message would skip the call. The
+    `get_file` example downloads only when `file_path` is set (`bot.download(file)` then makes no second call).
   - [ ] Hand examples, batch 3 — editing and deleting: the `editMessage…` and `editEphemeralMessage…` methods,
     `editSharedWidgetData`, live location, `stopPoll`, suggested posts, `deleteMessages`, `deleteEphemeralMessage`,
     the reaction deletions (about 19), as batch 1. Verified the same way.

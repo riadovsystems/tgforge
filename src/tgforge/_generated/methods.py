@@ -730,7 +730,8 @@ class Methods:
 
         Example::
 
-            bot.forward_message(123456789, 123456789, 42)
+            # a user's question to the support group, with a link to the original (copy_message has none)
+            bot.forward_message(-1001234567890, message.chat.id, message.message_id, disable_notification=True)
 
         https://core.telegram.org/bots/api#forwardmessage
         """
@@ -779,7 +780,9 @@ class Methods:
 
         Example::
 
-            bot.forward_messages(123456789, 123456789, [42, 43])
+            # 1-100 ids in strictly increasing order; those that can't be found or forwarded are skipped
+            sent = bot.forward_messages(-1001234567890, 123456789, [101, 102, 103])
+            bot.send_message(123456789, f"Forwarded {len(sent)} of 3 messages")
 
         https://core.telegram.org/bots/api#forwardmessages
         """
@@ -855,7 +858,11 @@ class Methods:
 
         Example::
 
-            bot.copy_message(123456789, 123456789, 42)
+            # an approved post from the editors' group to the channel, without a link to the original
+            copied = bot.copy_message(
+                "@tea_news", -1001234567890, 42, caption="<b>New:</b> first flush Darjeeling", parse_mode="HTML"
+            )
+            bot.send_message(-1001234567890, f"Published in the channel as message {copied.message_id}")
 
         https://core.telegram.org/bots/api#copymessage
         """
@@ -916,7 +923,9 @@ class Methods:
 
         Example::
 
-            bot.copy_messages(123456789, 123456789, [42, 43])
+            # album grouping is kept; remove_caption=True copies the messages without their captions
+            copied = bot.copy_messages(123456789, -1001234567890, [201, 202, 203], remove_caption=True)
+            bot.send_message(123456789, f"{len(copied)} photos from the archive")
 
         https://core.telegram.org/bots/api#copymessages
         """
@@ -1253,7 +1262,8 @@ class Methods:
 
         Example::
 
-            bot.send_live_photo(123456789, "AgACAgIAAxkBAAIBOWZ", "AgACAgIAAxkBAAIBOWZ")
+            # the video part: at most 10 seconds and 10 MB; live photos can't be sent by URL
+            bot.send_live_photo(123456789, InputFile("sunset.mp4"), InputFile("sunset.jpg"), caption="Sunset")
 
         https://core.telegram.org/bots/api#sendlivephoto
         """
@@ -1441,7 +1451,15 @@ class Methods:
 
         Example::
 
-            bot.send_audio(123456789, "AgACAgIAAxkBAAIBOWZ")
+            bot.send_audio(
+                123456789,
+                InputFile("episode-12.mp3"),  # .MP3 or .M4A; for a voice message use send_voice
+                caption="Episode 12: brewing oolong",
+                performer="Tea Talk",
+                title="Brewing oolong",
+                duration=1834,
+                thumbnail=InputFile("cover.jpg"),  # a JPEG under 200 kB, at most 320x320
+            )
 
         https://core.telegram.org/bots/api#sendaudio
         """
@@ -1836,7 +1854,15 @@ class Methods:
 
         Example::
 
-            bot.send_video(123456789, "AgACAgIAAxkBAAIBOWZ")
+            bot.send_video(
+                123456789,
+                InputFile("garden-tour.mp4"),  # MPEG4
+                caption="A tour of our tea garden",
+                cover=InputFile("garden.jpg"),
+                supports_streaming=True,
+            )
+            # the file_id of a video sent before, played from 1:35
+            bot.send_video(123456789, "BAACAgIAAxkBAAIBOWZ", start_timestamp=95)
 
         https://core.telegram.org/bots/api#sendvideo
         """
@@ -2040,7 +2066,8 @@ class Methods:
 
         Example::
 
-            bot.send_animation(123456789, "AgACAgIAAxkBAAIBOWZ")
+            # a GIF or an H.264/MPEG-4 AVC video without sound
+            bot.send_animation(123456789, InputFile("shipped.gif"), caption="Your order is on its way!")
 
         https://core.telegram.org/bots/api#sendanimation
         """
@@ -2211,7 +2238,8 @@ class Methods:
 
         Example::
 
-            bot.send_voice(123456789, "AgACAgIAAxkBAAIBOWZ")
+            # an .OGG encoded with OPUS, an .MP3 or an .M4A; other formats: send_audio or send_document
+            bot.send_voice(123456789, InputFile("answer.ogg"), caption="About your order", duration=12)
 
         https://core.telegram.org/bots/api#sendvoice
         """
@@ -2299,7 +2327,8 @@ class Methods:
 
         Example::
 
-            bot.send_video_note(123456789, "AgACAgIAAxkBAAIBOWZ")
+            # a rounded square MPEG4 up to 1 minute long; video notes can't be sent by URL
+            bot.send_video_note(123456789, InputFile("hello.mp4"), length=360, duration=8)
 
         https://core.telegram.org/bots/api#sendvideonote
         """
@@ -2469,7 +2498,9 @@ class Methods:
 
         Example::
 
-            bot.send_widget(123456789, "example")
+            card = "<div style='padding:12px;font-family:sans-serif'><b>Sencha</b><br>75 °C, 2 minutes</div>"
+            # in production, widgets can be sent to private chats only
+            bot.send_widget(123456789, card, height=120, caption="Today's tea", allow_queries=True)
 
         https://core.telegram.org/bots/api#sendwidget
         """
@@ -2613,7 +2644,9 @@ class Methods:
 
         Example::
 
-            bot.send_shared_widget(123456789, "example")
+            # Message.widget.id of a widget the bot sent with send_widget(..., is_shared=True), kept by the bot
+            widget_id = "5432109876543210987"
+            bot.send_shared_widget(987654321, widget_id, chat_data="order:1042", caption="Today's tea")
 
         https://core.telegram.org/bots/api#sendsharedwidget
         """
@@ -2770,9 +2803,12 @@ class Methods:
 
         Example::
 
-            bot.send_paid_media(
-                123456789, 1, [InputPaidMediaLivePhoto(media="AgACAgIAAxkBAAIBOWZ", photo="AgACAgIAAxkBAAIBOWZ")]
-            )
+            media = [
+                InputPaidMediaPhoto(media=InputFile("recipe.jpg")),
+                InputPaidMediaVideo(media=InputFile("recipe.mp4"), supports_streaming=True),
+            ]
+            # 1-25000 Stars; sent to a channel, the proceeds go to the channel's balance
+            bot.send_paid_media(-1001234567890, 50, media, caption="The full recipe", payload="recipe-42")
 
         https://core.telegram.org/bots/api#sendpaidmedia
         """
@@ -2924,7 +2960,10 @@ class Methods:
 
         Example::
 
-            bot.send_location(123456789, 1.0, 1.0)
+            bot.send_location(123456789, 52.520008, 13.404954, horizontal_accuracy=25)  # the pickup point
+            # a live location, updated with edit_message_live_location for an hour (60-86400 s)
+            sent = bot.send_location(123456789, 52.5163, 13.3777, live_period=3600)
+            bot.edit_message_live_location(52.5170, 13.3889, 123456789, sent.message_id)
 
         https://core.telegram.org/bots/api#sendlocation
         """
@@ -3012,7 +3051,7 @@ class Methods:
 
         Example::
 
-            bot.send_venue(123456789, 1.0, 1.0, "example", "example")
+            bot.send_venue(123456789, 52.520008, 13.404954, "Tea Shop Mitte", "Alexanderplatz 1, 10178 Berlin")
 
         https://core.telegram.org/bots/api#sendvenue
         """
@@ -3093,7 +3132,7 @@ class Methods:
 
         Example::
 
-            bot.send_contact(123456789, "example", "example")
+            bot.send_contact(123456789, "+49301234567", "Tea Shop", last_name="Support")
 
         https://core.telegram.org/bots/api#sendcontact
         """
@@ -3219,7 +3258,22 @@ class Methods:
 
         Example::
 
-            bot.send_poll(123456789, "example", [InputPollOption(text="Hello")])
+            teas = [InputPollOption(text="Sencha"), InputPollOption(text="Assam"), InputPollOption(text="Rooibos")]
+            bot.send_poll(
+                -1001234567890,
+                "Which teas should we stock next?",
+                teas,
+                is_anonymous=False,
+                allows_multiple_answers=True,
+            )
+            bot.send_poll(
+                123456789,
+                "Which of these is not made from the tea plant?",
+                teas,
+                type="quiz",
+                correct_option_ids=[2],  # 0-based: Rooibos
+                explanation="Rooibos is a herbal infusion",
+            )
 
         https://core.telegram.org/bots/api#sendpoll
         """
@@ -3289,9 +3343,16 @@ class Methods:
 
         Example::
 
-            bot.send_checklist(
-                "example", 123456789, InputChecklist(title="example", tasks=[InputChecklistTask(id=1, text="Hello")])
+            checklist = InputChecklist(
+                title="Order #1042",
+                tasks=[
+                    InputChecklistTask(id=1, text="Pack 200 g of Sencha"),
+                    InputChecklistTask(id=2, text="Hand over to the courier"),
+                ],
+                others_can_mark_tasks_as_done=True,
             )
+            connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+            bot.send_checklist(connection_id, 123456789, checklist)
 
         https://core.telegram.org/bots/api#sendchecklist
         """
@@ -3354,7 +3415,9 @@ class Methods:
 
         Example::
 
-            bot.send_dice(123456789)
+            sent = bot.send_dice(123456789, emoji="🎯")  # the value is 1-6 for 🎯; the default emoji is 🎲
+            if sent.dice is not None and sent.dice.value == 6:
+                bot.send_message(123456789, "A 6! Your next tea is on us")
 
         https://core.telegram.org/bots/api#senddice
         """
@@ -3408,7 +3471,15 @@ class Methods:
 
         Example::
 
-            bot.send_message_draft(123456789, 1)
+            # a 30-second preview while the answer is generated; send_message then keeps the complete answer
+            draft_id = 1  # non-zero; changes to a draft with the same id are animated
+            bot.send_message_draft(123456789, draft_id, "")  # an empty text shows a "Thinking…" placeholder
+            answer = ""
+            for part in ["Green tea ", "is best brewed ", "at 70-80 °C."]:
+                answer += part
+                # can_stop: a button to stop; pressing it sends the bot a stopped_message_generation update
+                bot.send_message_draft(123456789, draft_id, answer, can_stop=True)
+            bot.send_message(123456789, answer)
 
         https://core.telegram.org/bots/api#sendmessagedraft
         """
@@ -3457,7 +3528,9 @@ class Methods:
 
         Example::
 
-            bot.send_chat_action(123456789, "typing")
+            # shown for 5 seconds or less, or until the bot's message arrives
+            bot.send_chat_action(123456789, "upload_document")
+            bot.send_document(123456789, InputFile("report.pdf"))
 
         https://core.telegram.org/bots/api#sendchataction
         """
@@ -3494,7 +3567,8 @@ class Methods:
 
         Example::
 
-            bot.set_message_reaction(123456789, 42)
+            like = [ReactionTypeEmoji(emoji="👍")]  # bots can set up to one reaction per message
+            bot.set_message_reaction(message.chat.id, message.message_id, like, is_big=True)
 
         https://core.telegram.org/bots/api#setmessagereaction
         """
@@ -3585,7 +3659,9 @@ class Methods:
 
         Example::
 
-            bot.get_file("example")
+            file = bot.get_file("BQACAgIAAxkBAAIBOWZ")  # e.g. message.document.file_id; files of up to 20 MB
+            if file.file_path is not None:  # the download link is valid for at least an hour
+                bot.download(file, save_to="invoice.pdf")  # uses file.file_path: no second get_file
 
         https://core.telegram.org/bots/api#getfile
         """
@@ -7328,7 +7404,15 @@ class Methods:
 
         Example::
 
-            bot.send_rich_message(123456789, InputRichMessage())
+            report = InputRichMessage(
+                markdown=(
+                    "## Order #1042\\n\\n"
+                    "| Tea | Grams |\\n|:--|--:|\\n| Sencha | 200 |\\n| Assam | 100 |\\n\\n"
+                    "![](tg://photo?id=parcel)"
+                ),
+                media=[InputRichMessageMedia(id="parcel", media=InputMediaPhoto(media=InputFile("parcel.jpg")))],
+            )
+            bot.send_rich_message(123456789, report)
 
         https://core.telegram.org/bots/api#sendrichmessage
         """
@@ -7378,7 +7462,12 @@ class Methods:
 
         Example::
 
-            bot.send_rich_message_draft(123456789, 1, InputRichMessage())
+            # a 30-second preview while the answer is generated; send_rich_message then keeps the complete one
+            thinking = InputRichMessage(html="<tg-thinking>Comparing the teas...</tg-thinking>")
+            bot.send_rich_message_draft(123456789, 1, thinking)  # draft_id: non-zero
+            answer = InputRichMessage(markdown="## Sencha or Gyokuro?\\n\\n- **Sencha**: grown in full sun")
+            bot.send_rich_message_draft(123456789, 1, answer)  # the same draft_id: the change is animated
+            bot.send_rich_message(123456789, answer)
 
         https://core.telegram.org/bots/api#sendrichmessagedraft
         """
@@ -9358,7 +9447,8 @@ class AsyncMethods:
 
         Example::
 
-            await bot.forward_message(123456789, 123456789, 42)
+            # a user's question to the support group, with a link to the original (copy_message has none)
+            await bot.forward_message(-1001234567890, message.chat.id, message.message_id, disable_notification=True)
 
         https://core.telegram.org/bots/api#forwardmessage
         """
@@ -9407,7 +9497,9 @@ class AsyncMethods:
 
         Example::
 
-            await bot.forward_messages(123456789, 123456789, [42, 43])
+            # 1-100 ids in strictly increasing order; those that can't be found or forwarded are skipped
+            sent = await bot.forward_messages(-1001234567890, 123456789, [101, 102, 103])
+            await bot.send_message(123456789, f"Forwarded {len(sent)} of 3 messages")
 
         https://core.telegram.org/bots/api#forwardmessages
         """
@@ -9483,7 +9575,11 @@ class AsyncMethods:
 
         Example::
 
-            await bot.copy_message(123456789, 123456789, 42)
+            # an approved post from the editors' group to the channel, without a link to the original
+            copied = await bot.copy_message(
+                "@tea_news", -1001234567890, 42, caption="<b>New:</b> first flush Darjeeling", parse_mode="HTML"
+            )
+            await bot.send_message(-1001234567890, f"Published in the channel as message {copied.message_id}")
 
         https://core.telegram.org/bots/api#copymessage
         """
@@ -9544,7 +9640,9 @@ class AsyncMethods:
 
         Example::
 
-            await bot.copy_messages(123456789, 123456789, [42, 43])
+            # album grouping is kept; remove_caption=True copies the messages without their captions
+            copied = await bot.copy_messages(123456789, -1001234567890, [201, 202, 203], remove_caption=True)
+            await bot.send_message(123456789, f"{len(copied)} photos from the archive")
 
         https://core.telegram.org/bots/api#copymessages
         """
@@ -9881,7 +9979,8 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_live_photo(123456789, "AgACAgIAAxkBAAIBOWZ", "AgACAgIAAxkBAAIBOWZ")
+            # the video part: at most 10 seconds and 10 MB; live photos can't be sent by URL
+            await bot.send_live_photo(123456789, InputFile("sunset.mp4"), InputFile("sunset.jpg"), caption="Sunset")
 
         https://core.telegram.org/bots/api#sendlivephoto
         """
@@ -10069,7 +10168,15 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_audio(123456789, "AgACAgIAAxkBAAIBOWZ")
+            await bot.send_audio(
+                123456789,
+                InputFile("episode-12.mp3"),  # .MP3 or .M4A; for a voice message use send_voice
+                caption="Episode 12: brewing oolong",
+                performer="Tea Talk",
+                title="Brewing oolong",
+                duration=1834,
+                thumbnail=InputFile("cover.jpg"),  # a JPEG under 200 kB, at most 320x320
+            )
 
         https://core.telegram.org/bots/api#sendaudio
         """
@@ -10464,7 +10571,15 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_video(123456789, "AgACAgIAAxkBAAIBOWZ")
+            await bot.send_video(
+                123456789,
+                InputFile("garden-tour.mp4"),  # MPEG4
+                caption="A tour of our tea garden",
+                cover=InputFile("garden.jpg"),
+                supports_streaming=True,
+            )
+            # the file_id of a video sent before, played from 1:35
+            await bot.send_video(123456789, "BAACAgIAAxkBAAIBOWZ", start_timestamp=95)
 
         https://core.telegram.org/bots/api#sendvideo
         """
@@ -10668,7 +10783,8 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_animation(123456789, "AgACAgIAAxkBAAIBOWZ")
+            # a GIF or an H.264/MPEG-4 AVC video without sound
+            await bot.send_animation(123456789, InputFile("shipped.gif"), caption="Your order is on its way!")
 
         https://core.telegram.org/bots/api#sendanimation
         """
@@ -10839,7 +10955,8 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_voice(123456789, "AgACAgIAAxkBAAIBOWZ")
+            # an .OGG encoded with OPUS, an .MP3 or an .M4A; other formats: send_audio or send_document
+            await bot.send_voice(123456789, InputFile("answer.ogg"), caption="About your order", duration=12)
 
         https://core.telegram.org/bots/api#sendvoice
         """
@@ -10927,7 +11044,8 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_video_note(123456789, "AgACAgIAAxkBAAIBOWZ")
+            # a rounded square MPEG4 up to 1 minute long; video notes can't be sent by URL
+            await bot.send_video_note(123456789, InputFile("hello.mp4"), length=360, duration=8)
 
         https://core.telegram.org/bots/api#sendvideonote
         """
@@ -11097,7 +11215,9 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_widget(123456789, "example")
+            card = "<div style='padding:12px;font-family:sans-serif'><b>Sencha</b><br>75 °C, 2 minutes</div>"
+            # in production, widgets can be sent to private chats only
+            await bot.send_widget(123456789, card, height=120, caption="Today's tea", allow_queries=True)
 
         https://core.telegram.org/bots/api#sendwidget
         """
@@ -11241,7 +11361,9 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_shared_widget(123456789, "example")
+            # Message.widget.id of a widget the bot sent with send_widget(..., is_shared=True), kept by the bot
+            widget_id = "5432109876543210987"
+            await bot.send_shared_widget(987654321, widget_id, chat_data="order:1042", caption="Today's tea")
 
         https://core.telegram.org/bots/api#sendsharedwidget
         """
@@ -11398,9 +11520,12 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_paid_media(
-                123456789, 1, [InputPaidMediaLivePhoto(media="AgACAgIAAxkBAAIBOWZ", photo="AgACAgIAAxkBAAIBOWZ")]
-            )
+            media = [
+                InputPaidMediaPhoto(media=InputFile("recipe.jpg")),
+                InputPaidMediaVideo(media=InputFile("recipe.mp4"), supports_streaming=True),
+            ]
+            # 1-25000 Stars; sent to a channel, the proceeds go to the channel's balance
+            await bot.send_paid_media(-1001234567890, 50, media, caption="The full recipe", payload="recipe-42")
 
         https://core.telegram.org/bots/api#sendpaidmedia
         """
@@ -11552,7 +11677,10 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_location(123456789, 1.0, 1.0)
+            await bot.send_location(123456789, 52.520008, 13.404954, horizontal_accuracy=25)  # the pickup point
+            # a live location, updated with edit_message_live_location for an hour (60-86400 s)
+            sent = await bot.send_location(123456789, 52.5163, 13.3777, live_period=3600)
+            await bot.edit_message_live_location(52.5170, 13.3889, 123456789, sent.message_id)
 
         https://core.telegram.org/bots/api#sendlocation
         """
@@ -11640,7 +11768,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_venue(123456789, 1.0, 1.0, "example", "example")
+            await bot.send_venue(123456789, 52.520008, 13.404954, "Tea Shop Mitte", "Alexanderplatz 1, 10178 Berlin")
 
         https://core.telegram.org/bots/api#sendvenue
         """
@@ -11721,7 +11849,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_contact(123456789, "example", "example")
+            await bot.send_contact(123456789, "+49301234567", "Tea Shop", last_name="Support")
 
         https://core.telegram.org/bots/api#sendcontact
         """
@@ -11847,7 +11975,22 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_poll(123456789, "example", [InputPollOption(text="Hello")])
+            teas = [InputPollOption(text="Sencha"), InputPollOption(text="Assam"), InputPollOption(text="Rooibos")]
+            await bot.send_poll(
+                -1001234567890,
+                "Which teas should we stock next?",
+                teas,
+                is_anonymous=False,
+                allows_multiple_answers=True,
+            )
+            await bot.send_poll(
+                123456789,
+                "Which of these is not made from the tea plant?",
+                teas,
+                type="quiz",
+                correct_option_ids=[2],  # 0-based: Rooibos
+                explanation="Rooibos is a herbal infusion",
+            )
 
         https://core.telegram.org/bots/api#sendpoll
         """
@@ -11917,9 +12060,16 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_checklist(
-                "example", 123456789, InputChecklist(title="example", tasks=[InputChecklistTask(id=1, text="Hello")])
+            checklist = InputChecklist(
+                title="Order #1042",
+                tasks=[
+                    InputChecklistTask(id=1, text="Pack 200 g of Sencha"),
+                    InputChecklistTask(id=2, text="Hand over to the courier"),
+                ],
+                others_can_mark_tasks_as_done=True,
             )
+            connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+            await bot.send_checklist(connection_id, 123456789, checklist)
 
         https://core.telegram.org/bots/api#sendchecklist
         """
@@ -11982,7 +12132,9 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_dice(123456789)
+            sent = await bot.send_dice(123456789, emoji="🎯")  # the value is 1-6 for 🎯; the default emoji is 🎲
+            if sent.dice is not None and sent.dice.value == 6:
+                await bot.send_message(123456789, "A 6! Your next tea is on us")
 
         https://core.telegram.org/bots/api#senddice
         """
@@ -12036,7 +12188,15 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_message_draft(123456789, 1)
+            # a 30-second preview while the answer is generated; send_message then keeps the complete answer
+            draft_id = 1  # non-zero; changes to a draft with the same id are animated
+            await bot.send_message_draft(123456789, draft_id, "")  # an empty text shows a "Thinking…" placeholder
+            answer = ""
+            for part in ["Green tea ", "is best brewed ", "at 70-80 °C."]:
+                answer += part
+                # can_stop: a button to stop; pressing it sends the bot a stopped_message_generation update
+                await bot.send_message_draft(123456789, draft_id, answer, can_stop=True)
+            await bot.send_message(123456789, answer)
 
         https://core.telegram.org/bots/api#sendmessagedraft
         """
@@ -12085,7 +12245,9 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_chat_action(123456789, "typing")
+            # shown for 5 seconds or less, or until the bot's message arrives
+            await bot.send_chat_action(123456789, "upload_document")
+            await bot.send_document(123456789, InputFile("report.pdf"))
 
         https://core.telegram.org/bots/api#sendchataction
         """
@@ -12122,7 +12284,8 @@ class AsyncMethods:
 
         Example::
 
-            await bot.set_message_reaction(123456789, 42)
+            like = [ReactionTypeEmoji(emoji="👍")]  # bots can set up to one reaction per message
+            await bot.set_message_reaction(message.chat.id, message.message_id, like, is_big=True)
 
         https://core.telegram.org/bots/api#setmessagereaction
         """
@@ -12213,7 +12376,9 @@ class AsyncMethods:
 
         Example::
 
-            await bot.get_file("example")
+            file = await bot.get_file("BQACAgIAAxkBAAIBOWZ")  # e.g. message.document.file_id; files of up to 20 MB
+            if file.file_path is not None:  # the download link is valid for at least an hour
+                await bot.download(file, save_to="invoice.pdf")  # uses file.file_path: no second get_file
 
         https://core.telegram.org/bots/api#getfile
         """
@@ -15974,7 +16139,15 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_rich_message(123456789, InputRichMessage())
+            report = InputRichMessage(
+                markdown=(
+                    "## Order #1042\\n\\n"
+                    "| Tea | Grams |\\n|:--|--:|\\n| Sencha | 200 |\\n| Assam | 100 |\\n\\n"
+                    "![](tg://photo?id=parcel)"
+                ),
+                media=[InputRichMessageMedia(id="parcel", media=InputMediaPhoto(media=InputFile("parcel.jpg")))],
+            )
+            await bot.send_rich_message(123456789, report)
 
         https://core.telegram.org/bots/api#sendrichmessage
         """
@@ -16024,7 +16197,12 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_rich_message_draft(123456789, 1, InputRichMessage())
+            # a 30-second preview while the answer is generated; send_rich_message then keeps the complete one
+            thinking = InputRichMessage(html="<tg-thinking>Comparing the teas...</tg-thinking>")
+            await bot.send_rich_message_draft(123456789, 1, thinking)  # draft_id: non-zero
+            answer = InputRichMessage(markdown="## Sencha or Gyokuro?\\n\\n- **Sencha**: grown in full sun")
+            await bot.send_rich_message_draft(123456789, 1, answer)  # the same draft_id: the change is animated
+            await bot.send_rich_message(123456789, answer)
 
         https://core.telegram.org/bots/api#sendrichmessagedraft
         """

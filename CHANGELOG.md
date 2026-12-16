@@ -11,6 +11,11 @@ update job; fixes, conveniences and deprecations by hand.
   commands, name, descriptions, profile photo, menu button and default administrator rights, and the managed-bot
   methods. The `set_my_profile_photo` example now uploads a new file, as Telegram requires (the generated one passed
   a file_id).
+- Hand-written usage examples of 25 sending methods: forwarding and copying one or many messages, the `send_…` media
+  and content methods from `send_live_photo` to `send_dice` (`send_paid_media`, `send_widget`, `send_shared_widget`
+  included), `send_rich_message`, `send_message_draft`, `send_rich_message_draft`, `send_chat_action`,
+  `set_message_reaction` and `get_file`. The rich-message examples now pass content (the generated ones passed an
+  empty `InputRichMessage()`, which Telegram rejects), and forwards and copies go from one chat to another.
 - 5 more named errors, each with a hint saying what to do: texts whose field name the Bot API server takes from a
   default argument or passes on to a helper, `CantParseMessageIdsJsonObject`, `ParameterMediaIsRequired`,
   `ParameterChecklistIsRequired`, `ParameterPaidMediaIsRequired`, `ParameterExtendedMediaIsRequired`, a
