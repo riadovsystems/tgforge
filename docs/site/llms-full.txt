@@ -15866,7 +15866,7 @@ class SendingOfInternalDatabaseFilesIsForbidden(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “sent message content must be explicitly specified”: Telegram sends “Bad Request: sent message content must be explicitly specified” (the error catalogue).
 
-What to do: tdlib got an inline query result without media whose message was left to be its media; the Bot API server never builds such a result, so a bot sees this only from a modified Bot API server; ask its operator.
+What to do: tdlib's check for an inline query result without media whose message was left to be its media; tdlib's earlier checks never let such a result through (its message is then built only from an InputMessageContent), so the text is unreachable at the pinned tdlib commit and the Bot API never returns it.
 
 ```python
 class SentMessageContentMustBeExplicitlySpecified(BadRequest)
@@ -16122,6 +16122,8 @@ What to do: tdlib refused a supergroup's hidden members or aggressive anti-spam 
 class SupergroupIsTooSmall(BadRequest)
 ```
 
+# Errors (6)
+
 ## `SupergroupNotFound`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “supergroup not found”: Telegram sends “Bad Request: supergroup not found” (the error catalogue).
@@ -16131,8 +16133,6 @@ What to do: tdlib did not know the supergroup or channel of the request: take it
 ```python
 class SupergroupNotFound(BadRequest)
 ```
-
-# Errors (6)
 
 ## `TagSpanMustHaveClassTgSpoilerAtByteOffset`
 
@@ -16348,7 +16348,7 @@ class TooBigOffsetSpecified(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “too long start_parameter specified”: Telegram sends “Bad Request: too long start_parameter specified” (the error catalogue).
 
-What to do: The start_parameter of answer_inline_query's InlineQueryResultsButton is longer than 64 characters: shorten it, e.g. to a key the bot maps to the longer data itself.
+What to do: The start_parameter of answer_inline_query's InlineQueryResultsButton is longer than 64 bytes (only A-Z, a-z, 0-9, _ and - are allowed anyway): shorten it, e.g. to a key the bot maps to the longer data itself.
 
 ```python
 class TooLongStartParameterSpecified(BadRequest)
@@ -17094,6 +17094,8 @@ What to do: The file_id is malformed or belongs to another bot, or Telegram coul
 class WrongFileIdentifier(BadRequest)
 ```
 
+# Errors (7)
+
 ## `WrongFileType`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “wrong file type”: Telegram sends “Bad Request: wrong file type” (the error catalogue).
@@ -17103,8 +17105,6 @@ What to do: Telegram found the file to be of another kind than the method takes 
 ```python
 class WrongFileType(BadRequest)
 ```
-
-# Errors (7)
 
 ## `WrongHttpUrlSpecified`
 

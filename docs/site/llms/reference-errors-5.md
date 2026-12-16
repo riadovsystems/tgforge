@@ -714,7 +714,7 @@ class SendingOfInternalDatabaseFilesIsForbidden(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “sent message content must be explicitly specified”: Telegram sends “Bad Request: sent message content must be explicitly specified” (the error catalogue).
 
-What to do: tdlib got an inline query result without media whose message was left to be its media; the Bot API server never builds such a result, so a bot sees this only from a modified Bot API server; ask its operator.
+What to do: tdlib's check for an inline query result without media whose message was left to be its media; tdlib's earlier checks never let such a result through (its message is then built only from an InputMessageContent), so the text is unreachable at the pinned tdlib commit and the Bot API never returns it.
 
 ```python
 class SentMessageContentMustBeExplicitlySpecified(BadRequest)
@@ -968,14 +968,4 @@ What to do: tdlib refused a supergroup's hidden members or aggressive anti-spam 
 
 ```python
 class SupergroupIsTooSmall(BadRequest)
-```
-
-## `SupergroupNotFound`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “supergroup not found”: Telegram sends “Bad Request: supergroup not found” (the error catalogue).
-
-What to do: tdlib did not know the supergroup or channel of the request: take its chat_id from an update of that chat (a private one is reachable only while the bot is in it), not from elsewhere.
-
-```python
-class SupergroupNotFound(BadRequest)
 ```

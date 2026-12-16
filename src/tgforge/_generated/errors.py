@@ -7164,13 +7164,15 @@ class SentMessageContentMustBeExplicitlySpecified(BadRequest):
     """``error_code`` 400 with a description containing “sent message content must be explicitly specified”: Telegram
     sends “Bad Request: sent message content must be explicitly specified” (the error catalogue, DEC-185).
 
-    Hint: tdlib got an inline query result without media whose message was left to be its media; the Bot API server
-    never builds such a result, so a bot sees this only from a modified Bot API server; ask its operator.
+    Hint: tdlib's check for an inline query result without media whose message was left to be its media; tdlib's earlier
+    checks never let such a result through (its message is then built only from an InputMessageContent), so the text is
+    unreachable at the pinned tdlib commit and the Bot API never returns it.
     """
 
     hint: ClassVar[str] = (
-        "tdlib got an inline query result without media whose message was left to be its media; the Bot API server "
-        "never builds such a result, so a bot sees this only from a modified Bot API server; ask its operator."
+        "tdlib's check for an inline query result without media whose message was left to be its media; tdlib's "
+        "earlier checks never let such a result through (its message is then built only from an InputMessageContent), "
+        "so the text is unreachable at the pinned tdlib commit and the Bot API never returns it."
     )
 
 
@@ -7977,13 +7979,13 @@ class TooLongStartParameterSpecified(BadRequest):
     """``error_code`` 400 with a description containing “too long start_parameter specified”: Telegram sends “Bad
     Request: too long start_parameter specified” (the error catalogue, DEC-185).
 
-    Hint: The start_parameter of answer_inline_query's InlineQueryResultsButton is longer than 64 characters: shorten
-    it, e.g. to a key the bot maps to the longer data itself.
+    Hint: The start_parameter of answer_inline_query's InlineQueryResultsButton is longer than 64 bytes (only A-Z, a-z,
+    0-9, _ and - are allowed anyway): shorten it, e.g. to a key the bot maps to the longer data itself.
     """
 
     hint: ClassVar[str] = (
-        "The start_parameter of answer_inline_query's InlineQueryResultsButton is longer than 64 characters: shorten "
-        "it, e.g. to a key the bot maps to the longer data itself."
+        "The start_parameter of answer_inline_query's InlineQueryResultsButton is longer than 64 bytes (only A-Z, a-z, "
+        "0-9, _ and - are allowed anyway): shorten it, e.g. to a key the bot maps to the longer data itself."
     )
 
 

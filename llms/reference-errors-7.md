@@ -1,5 +1,15 @@
 # Errors (7)
 
+## `WrongFileType`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “wrong file type”: Telegram sends “Bad Request: wrong file type” (the error catalogue).
+
+What to do: Telegram found the file to be of another kind than the method takes (an audio, or a sticker of the sticker_format given): send a file of the kind the parameter names, or a file of another kind with send_document.
+
+```python
+class WrongFileType(BadRequest)
+```
+
 ## `WrongHttpUrlSpecified`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “wrong http url specified”: Telegram sends “Bad Request: wrong HTTP URL specified” (the error catalogue).

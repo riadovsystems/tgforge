@@ -1,5 +1,15 @@
 # Errors (6)
 
+## `SupergroupNotFound`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “supergroup not found”: Telegram sends “Bad Request: supergroup not found” (the error catalogue).
+
+What to do: tdlib did not know the supergroup or channel of the request: take its chat_id from an update of that chat (a private one is reachable only while the bot is in it), not from elsewhere.
+
+```python
+class SupergroupNotFound(BadRequest)
+```
+
 ## `TagSpanMustHaveClassTgSpoilerAtByteOffset`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse entities: tag "span" must have class "tg-spoiler" at byte offset”, the text of `CantParseEntities` around “Bad Request: tag "span" must have class "tg-spoiler" at byte offset …”, or that text alone (the error catalogue).
@@ -214,7 +224,7 @@ class TooBigOffsetSpecified(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “too long start_parameter specified”: Telegram sends “Bad Request: too long start_parameter specified” (the error catalogue).
 
-What to do: The start_parameter of answer_inline_query's InlineQueryResultsButton is longer than 64 characters: shorten it, e.g. to a key the bot maps to the longer data itself.
+What to do: The start_parameter of answer_inline_query's InlineQueryResultsButton is longer than 64 bytes (only A-Z, a-z, 0-9, _ and - are allowed anyway): shorten it, e.g. to a key the bot maps to the longer data itself.
 
 ```python
 class TooLongStartParameterSpecified(BadRequest)
@@ -958,14 +968,4 @@ What to do: The file_id is malformed or belongs to another bot, or Telegram coul
 
 ```python
 class WrongFileIdentifier(BadRequest)
-```
-
-## `WrongFileType`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “wrong file type”: Telegram sends “Bad Request: wrong file type” (the error catalogue).
-
-What to do: Telegram found the file to be of another kind than the method takes (an audio, or a sticker of the sticker_format given): send a file of the kind the parameter names, or a file of another kind with send_document.
-
-```python
-class WrongFileType(BadRequest)
 ```

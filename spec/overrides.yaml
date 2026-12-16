@@ -3544,8 +3544,9 @@ errors:
     error_code: 400
     name: SentMessageContentMustBeExplicitlySpecified
     hint: >-
-      tdlib got an inline query result without media whose message was left to be its media; the Bot API server never
-      builds such a result, so a bot sees this only from a modified Bot API server; ask its operator.
+      tdlib's check for an inline query result without media whose message was left to be its media; tdlib's earlier
+      checks never let such a result through (its message is then built only from an InputMessageContent), so the
+      text is unreachable at the pinned tdlib commit and the Bot API never returns it.
   - entry: "invalid inline message content specified"
     error_code: 400
     name: InvalidInlineMessageContentSpecified
@@ -3627,8 +3628,8 @@ errors:
     error_code: 400
     name: TooLongStartParameterSpecified
     hint: >-
-      The start_parameter of answer_inline_query's InlineQueryResultsButton is longer than 64 characters: shorten it,
-      e.g. to a key the bot maps to the longer data itself.
+      The start_parameter of answer_inline_query's InlineQueryResultsButton is longer than 64 bytes (only A-Z, a-z,
+      0-9, _ and - are allowed anyway): shorten it, e.g. to a key the bot maps to the longer data itself.
   - entry: "unallowed characters in start_parameter are used"
     error_code: 400
     name: UnallowedCharactersInStartParameterAreUsed
