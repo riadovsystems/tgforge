@@ -3266,6 +3266,253 @@ errors:
       tdlib was asked for the Telegram Stars of a chat that is neither a user nor a channel; get_my_star_balance and
       get_star_transactions always ask for the bot's own, so a bot sees this only from a modified Bot API server; ask
       its operator.
+  # --- Catalogue entries (DEC-185), batch 6: stickers: sticker sets, sticker files and formats, emoji ---------------
+  - entry: "sticker set name must be non-empty"
+    error_code: 400
+    name: StickerSetNameMustBeNonEmpty
+    hint: >-
+      The name of the sticker set is empty, or nothing but spaces or dots (create_new_sticker_set, add_sticker_to_set,
+      replace_sticker_in_set, set_sticker_set_title, set_sticker_set_thumbnail, set_custom_emoji_sticker_set_thumbnail,
+      delete_sticker_set): pass the set's name, as in Sticker.set_name or the name of create_new_sticker_set.
+  - entry: "sticker set title must be non-empty"
+    error_code: 400
+    name: StickerSetTitleMustBeNonEmpty
+    hint: >-
+      The title of create_new_sticker_set or set_sticker_set_title is empty, or only spaces once Telegram trims it:
+      pass 1-64 characters of visible text.
+  - entry: "at least 1 sticker must be specified"
+    error_code: 400
+    name: AtLeast1StickerMustBeSpecified
+    hint: >-
+      create_new_sticker_set got an empty stickers list: pass 1-50 InputSticker objects for the new set.
+  - entry: "only custom emoji stickers support repainting"
+    error_code: 400
+    name: OnlyCustomEmojiStickersSupportRepainting
+    hint: >-
+      create_new_sticker_set got needs_repainting=True for a set whose sticker_type isn't "custom_emoji": leave
+      needs_repainting out, or create a custom emoji set.
+  - entry: "invalid sticker set name is specified"
+    error_code: 400
+    name: InvalidStickerSetNameIsSpecified
+    hint: >-
+      Telegram refused the sticker set name (PACK_SHORT_NAME_INVALID): the name of create_new_sticker_set can contain
+      only English letters, digits and underscores, must begin with a letter, can't contain consecutive underscores,
+      must end in "_by_<bot_username>" and is 1-64 characters long.
+  - entry: "sticker set name is already occupied"
+    error_code: 400
+    name: StickerSetNameIsAlreadyOccupied
+    hint: >-
+      A sticker set with this name already exists (PACK_SHORT_NAME_OCCUPIED): choose another name for
+      create_new_sticker_set, still ending in "_by_<bot_username>", or add to the existing set with
+      add_sticker_to_set if this bot created it.
+  - entry: "stickerset_invalid"
+    error_code: 400
+    name: StickersetInvalid
+    hint: >-
+      Telegram's servers refused the sticker set as invalid, which tdlib takes for a deleted set: check the name given
+      (get_sticker_set tells whether a set of that name exists); the methods that change a set work only on sets
+      created by this bot.
+  - entry: "sticker set not found"
+    error_code: 400
+    name: StickerSetNotFound
+    hint: >-
+      No sticker set was found by the name given: the sticker_set_name of set_chat_sticker_set, or the name of a
+      method that changes a set, names no existing set; check it with get_sticker_set, the set may have been deleted.
+  - entry: "sticker_set_name is empty"
+    error_code: 400
+    name: StickerSetNameIsEmpty
+    hint: >-
+      set_chat_sticker_set got an empty sticker_set_name: pass the name of the set; to remove the group sticker set,
+      call delete_chat_sticker_set.
+  - entry: "can't set supergroup sticker set"
+    error_code: 400
+    name: CantSetSupergroupStickerSet
+    hint: >-
+      Telegram doesn't let this supergroup have a group sticker set now: call set_chat_sticker_set only when
+      can_set_sticker_set of the chat's ChatFullInfo (get_chat) is True.
+  - entry: "chat sticker set can be set only for supergroups"
+    error_code: 400
+    name: ChatStickerSetCanBeSetOnlyForSupergroups
+    hint: >-
+      tdlib got a channel for a group sticker set; the Bot API server answers set_chat_sticker_set and
+      delete_chat_sticker_set itself for any chat but a supergroup ("method is available only in supergroups"), so a
+      bot sees this only from a modified Bot API server; ask its operator.
+  - entry: "the method can be used to set thumbnail only for custom emoji sticker sets"
+    error_code: 400
+    name: MethodCanBeUsedToSetThumbnailOnlyForCustomEmoji
+    hint: >-
+      set_custom_emoji_sticker_set_thumbnail was called for a regular or mask sticker set: set the thumbnail of those
+      with set_sticker_set_thumbnail.
+  - entry: "the method can't be used to set thumbnail of custom emoji sticker sets"
+    error_code: 400
+    name: MethodCantBeUsedToSetThumbnailOfCustomEmojiSticker
+    hint: >-
+      set_sticker_set_thumbnail was called for a custom emoji sticker set: use set_custom_emoji_sticker_set_thumbnail
+      with the custom_emoji_id of a sticker of the set.
+  - entry: "input sticker must be non-empty"
+    error_code: 400
+    name: InputStickerMustBeNonEmpty
+    hint: >-
+      tdlib got a sticker to add to a set without its InputSticker; the Bot API server builds one for every item of
+      create_new_sticker_set's stickers and for the sticker of add_sticker_to_set and replace_sticker_in_set, so a bot
+      sees this only from a modified Bot API server; ask its operator.
+  - entry: "emojis must be encoded in utf-8"
+    error_code: 400
+    name: EmojisMustBeEncodedInUtf8
+    hint: >-
+      tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram
+      saw invalid UTF-8 in the emoji_list of an InputSticker: the request was changed after tgforge encoded it, by a
+      proxy or a modified Bot API server in between.
+  - entry: "keywords must be encoded in utf-8"
+    error_code: 400
+    name: KeywordsMustBeEncodedInUtf8
+    hint: >-
+      tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram
+      saw invalid UTF-8 in the keywords of an InputSticker: the request was changed after tgforge encoded it, by a
+      proxy or a modified Bot API server in between.
+  - entry: "invalid sticker emojis"
+    error_code: 400
+    name: InvalidStickerEmojis
+    hint: >-
+      Telegram's servers refused an emoji of the sticker (STICKER_EMOJI_INVALID), one the Bot API server took for an
+      emoji: the emoji_list of an InputSticker or of set_sticker_emoji_list takes 1-20 items, each a single emoji.
+  - entry: "sticker format must be non-empty"
+    error_code: 400
+    name: StickerFormatMustBeNonEmpty
+    hint: >-
+      The sticker format was empty or "auto" (the format of an InputSticker or of set_sticker_set_thumbnail, the
+      sticker_format of upload_sticker_file) and tdlib could not take one from the set (a new set, or stickers of
+      different formats): pass "static", "animated" or "video".
+  - entry: "animated stickers can't be uploaded by url"
+    error_code: 400
+    name: AnimatedStickersCantBeUploadedByUrl
+    hint: >-
+      An "animated" sticker (an InputSticker, or the thumbnail of set_sticker_set_thumbnail) was given as an HTTP URL,
+      which Telegram doesn't fetch for .TGS files: upload the file as an InputFile, or pass the file_id of one already
+      on Telegram's servers.
+  - entry: "video stickers can't be uploaded by url"
+    error_code: 400
+    name: VideoStickersCantBeUploadedByUrl
+    hint: >-
+      A "video" sticker (an InputSticker, or the thumbnail of set_sticker_set_thumbnail) was given as an HTTP URL,
+      which Telegram doesn't fetch for .WEBM files: upload the file as an InputFile, or pass the file_id of one already
+      on Telegram's servers.
+  - entry: "can't use web file to create a sticker"
+    error_code: 400
+    name: CantUseWebFileToCreateSticker
+    hint: >-
+      The file_id given for a sticker (an InputSticker, or the thumbnail of set_sticker_set_thumbnail) is of a web
+      file, one Telegram keeps only as a link to another site: upload the file as an InputFile, or pass the file_id of
+      a document stored on Telegram's servers.
+  - entry: "can't upload sticker file: wrong file type"
+    error_code: 400
+    name: CantUploadStickerFileWrongFileType
+    hint: >-
+      Telegram's servers answered the upload of a sticker file (upload_sticker_file, a new file of an InputSticker or
+      a set thumbnail) with media other than a document: check that the file, or what its URL serves, is a .WEBP,
+      .PNG, .TGS or .WEBM file of the format given (https://core.telegram.org/stickers).
+  - entry: "can't upload sticker file: empty file"
+    error_code: 400
+    name: CantUploadStickerFileEmptyFile
+    hint: >-
+      Telegram's servers answered the upload of a sticker file (upload_sticker_file, a new file of an InputSticker or
+      a set thumbnail) with an empty document: check that the file, or what its URL serves, is a non-empty .WEBP,
+      .PNG, .TGS or .WEBM file of the format given (https://core.telegram.org/stickers).
+  - entry: "wrong sticker file specified"
+    error_code: 400
+    name: WrongStickerFileSpecified
+    hint: >-
+      The sticker of set_sticker_position_in_set, delete_sticker_from_set, set_sticker_emoji_list,
+      set_sticker_keywords or set_sticker_mask_position (or the old_sticker of replace_sticker_in_set) is not the
+      file_id of a document stored on Telegram's servers (an HTTP URL, for one): pass the Sticker.file_id of a sticker
+      of the set, as get_sticker_set returns it.
+  - entry: "wrong sticker position specified"
+    error_code: 400
+    name: WrongStickerPositionSpecified
+    hint: >-
+      set_sticker_position_in_set got a negative position: pass the new zero-based position of the sticker in the
+      set, 0 or more.
+  - entry: "old sticker must be non-empty"
+    error_code: 400
+    name: OldStickerMustBeNonEmpty
+    hint: >-
+      tdlib got replace_sticker_in_set without the sticker to replace; the Bot API server answers an empty old_sticker
+      itself ("Sticker is not specified"), so a bot sees this only from a modified Bot API server; ask its operator.
+  - entry: "too many custom emoji identifiers specified"
+    error_code: 400
+    name: TooManyCustomEmojiIdentifiersSpecified
+    hint: >-
+      get_custom_emoji_stickers got more than 200 custom_emoji_ids: ask for them in chunks of at most 200.
+  - entry: "can't send emoji stickers in messages"
+    error_code: 400
+    name: CantSendEmojiStickersInMessages
+    hint: >-
+      The sticker given to send_sticker is a custom emoji sticker (Sticker.type "custom_emoji"), which can't be sent
+      as a message of its own: send a regular or mask sticker instead.
+  - entry: "sticker must be non-empty"
+    error_code: 400
+    name: StickerMustBeNonEmpty
+    hint: >-
+      tdlib got a sticker message without its sticker; the Bot API server always builds one for send_sticker (and
+      takes an inline query result's sticker from its sticker_file_id), so a bot sees this only from a modified Bot API
+      server; ask its operator.
+  - entry: "sticker must not be null"
+    error_code: 400
+    name: StickerMustNotBeNull
+    hint: >-
+      tdlib got a chat or profile photo made from a sticker, without the sticker; no Bot API method sets such a photo,
+      so a bot sees this only from a modified Bot API server; ask its operator.
+  - entry: "type must be non-null"
+    error_code: 400
+    name: TypeMustBeNonNull
+    hint: >-
+      tdlib got a chat or profile photo made from a sticker, without the type of that sticker; no Bot API method sets
+      such a photo, so a bot sees this only from a modified Bot API server; ask its operator.
+  - entry: "background must be non-null"
+    error_code: 400
+    name: BackgroundMustBeNonNull
+    hint: >-
+      tdlib got a chat or profile photo made from a sticker, without its background fill; no Bot API method sets such
+      a photo, so a bot sees this only from a modified Bot API server; ask its operator.
+  - entry: "custom emoji not found"
+    error_code: 400
+    name: CustomEmojiNotFound
+    hint: >-
+      tdlib doesn't know the custom emoji of a chat or profile photo made from a custom emoji sticker; no Bot API
+      method sets such a photo, so a bot sees this only from a modified Bot API server; ask its operator.
+  - entry: "invalid number of colors specified"
+    error_code: 400
+    name: InvalidNumberOfColorsSpecified
+    hint: >-
+      tdlib got a chat or profile photo made from a sticker, on a freeform gradient of other than 3 or 4 colors; no
+      Bot API method sets such a photo, so a bot sees this only from a modified Bot API server; ask its operator.
+  - entry: "too big offset specified; trending sticker sets can be received only consequently"
+    error_code: 400
+    name: TooBigOffsetSpecified
+    hint: >-
+      tdlib was asked for trending sticker sets (a list for user accounts) at an offset past the sets loaded so far; no
+      Bot API method asks for trending sticker sets, so a bot sees this only from a modified Bot API server; ask its
+      operator.
+  - entry: "trending sticker sets were updated"
+    error_code: 400
+    name: TrendingStickerSetsWereUpdated
+    hint: >-
+      tdlib's list of trending sticker sets (a list for user accounts) changed while more of it was being loaded; no
+      Bot API method asks for trending sticker sets, so a bot sees this only from a modified Bot API server; ask its
+      operator.
+  - entry: "message is not an animated emoji message"
+    error_code: 400
+    name: MessageIsNotAnimatedEmojiMessage
+    hint: >-
+      Only clicking an animated emoji in a message (a user account's action) gives this, for a message that is no
+      animated emoji; no Bot API method does it, so a bot sees this only from a modified Bot API server; ask its
+      operator.
+  - entry: "failed to find the sticker"
+    error_code: 400
+    name: FailedToFindSticker
+    hint: >-
+      Only saving a recent sticker of a user account gives this, when tdlib could not refresh the sticker's file;
+      tdlib never does that for a bot account, so the Bot API never returns it.
   # --- 409 Conflict ----------------------------------------------------------------------------------------------
   - name: TerminatedByOtherGetUpdates
     error_code: 409

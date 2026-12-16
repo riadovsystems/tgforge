@@ -112,6 +112,16 @@ What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises Unicod
 class AnchorNameMustBeEncodedInUtf8(BadRequest)
 ```
 
+## `AnimatedStickersCantBeUploadedByUrl`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “animated stickers can't be uploaded by url”: Telegram sends “Bad Request: animated stickers can't be uploaded by URL” (the error catalogue).
+
+What to do: An "animated" sticker (an InputSticker, or the thumbnail of set_sticker_set_thumbnail) was given as an HTTP URL, which Telegram doesn't fetch for .TGS files: upload the file as an InputFile, or pass the file_id of one already on Telegram's servers.
+
+```python
+class AnimatedStickersCantBeUploadedByUrl(BadRequest)
+```
+
 ## `AnimationMustBeNonEmpty`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “animation must be non-empty”: Telegram sends “Bad Request: animation must be non-empty” (the error catalogue).
@@ -120,6 +130,16 @@ What to do: tdlib got the animation with no file in it; the Bot API server rejec
 
 ```python
 class AnimationMustBeNonEmpty(BadRequest)
+```
+
+## `AtLeast1StickerMustBeSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “at least 1 sticker must be specified”: Telegram sends “Bad Request: at least 1 sticker must be specified” (the error catalogue).
+
+What to do: create_new_sticker_set got an empty stickers list: pass 1-50 InputSticker objects for the new set.
+
+```python
+class AtLeast1StickerMustBeSpecified(BadRequest)
 ```
 
 ## `AtLeastOneChatTypeMustBeAllowed`
@@ -160,6 +180,16 @@ What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises Unicod
 
 ```python
 class AudioTitleMustBeEncodedInUtf8(BadRequest)
+```
+
+## `BackgroundMustBeNonNull`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “background must be non-null”: Telegram sends “Bad Request: background must be non-null” (the error catalogue).
+
+What to do: tdlib got a chat or profile photo made from a sticker, without its background fill; no Bot API method sets such a photo, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class BackgroundMustBeNonNull(BadRequest)
 ```
 
 ## `BadRequest`
@@ -950,34 +980,4 @@ What to do: "Send when online" has no meaning in a chat with oneself, and bots c
 
 ```python
 class CantScheduledTillOnlineMessagesInChatWithSelf(BadRequest)
-```
-
-## `CantSendMessageWithoutContent`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't send message without content”: Telegram sends “Bad Request: can't send message without content” (the error catalogue).
-
-What to do: The send request carried no content at all: fill the method's content parameter (the text of send_message, the file of send_photo, ...) with a real value, not None.
-
-```python
-class CantSendMessageWithoutContent(BadRequest)
-```
-
-## `CantSendScheduledLiveLocationMessages`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't send scheduled live location messages”: Telegram sends “Bad Request: can't send scheduled live location messages” (the error catalogue).
-
-What to do: A live location cannot be scheduled: send it when sharing should start, with live_period, then move it with edit_message_live_location.
-
-```python
-class CantSendScheduledLiveLocationMessages(BadRequest)
-```
-
-## `CantSendScheduledSelfDestructingMessages`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't send scheduled self-destructing messages”: Telegram sends “Bad Request: can't send scheduled self-destructing messages” (the error catalogue).
-
-What to do: A self-destructing (view-once or timed) message cannot be scheduled: send it at the moment it is meant to be viewed.
-
-```python
-class CantSendScheduledSelfDestructingMessages(BadRequest)
 ```

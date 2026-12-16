@@ -1749,12 +1749,23 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `PaidMediaMustBeNonEmpty` instead of the unreleased `MediaMustBeNonEmpty` (batch 1c), before any release. No
     entry of the area was about pre-checkout queries, refunds or subscriptions. Checked against telegram-bot-api
     5df614c and tdlib f10611e.
-  - [ ] Error hints, batch 6 — stickers (41; 6a and 6b merged, DEC-157): sticker sets (create, add, delete, reorder,
+  - [x] Error hints, batch 6 — stickers (41; 6a and 6b merged, DEC-157): sticker sets (create, add, delete, reorder,
     set thumbnails and titles), sticker files and formats, emoji and custom emoji, as batch 1a. Verified the same way.
     It hints "sticker set name must be non-empty" and "sticker set title must be non-empty", and must land before the
     next release: until then the unreleased `NameMustBeNonEmpty` and `TitleMustBeNonEmpty` (batch 3b) take those
     texts, and a class of their own after a release would narrow `except NameMustBeNonEmpty` / `except
-    TitleMustBeNonEmpty` (DEC-185).
+    TitleMustBeNonEmpty` (DEC-185). Done: 38 hints of
+    the 39 pending of area "stickers" (the other 2 are covered by the hand-named `NotEnoughRights` and
+    `NotEnoughRightsToSend`): set names and titles, `PACK_SHORT_NAME_*`, `STICKERSET_INVALID`, group sticker sets,
+    thumbnails, `InputSticker` checks, sticker emoji, formats and uploads, sticker file identifiers and positions,
+    custom emoji lookups, emoji stickers in messages; seen only from a modified Bot API server: an empty
+    `InputSticker`, old sticker or sticker message, a channel's group sticker set, and chat photos made from a sticker
+    (`StickerPhotoSize`), trending sticker sets and animated emoji clicks (user-only); none nested.
+    "can't upload sticker file: wrong file type" now raises its own class instead of the unreleased `WrongFileType`
+    (batch 2a). Left: "sticker not found", which a bot gets only wrapped ("Can't parse sticker: …", "Can't parse
+    InputSticker: …", Client.cpp's `get_new_sticker`; its bare text comes from chat photos made from a sticker, never
+    sent by the Bot API server): batch 10b hints it with those wrappers. Checked against telegram-bot-api 5df614c and
+    tdlib f10611e.
   - [ ] Error hints, batch 7a — inline mode and prepared messages (area `inline, callbacks and web apps`, 69 in all),
     as batch 1a. Verified the same way.
   - [ ] Error hints, batch 7b — callback queries, reply and inline keyboards and their buttons, web apps, as batch
@@ -1774,7 +1785,11 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     is not valid), as batch 1a. Verified the same way.
   - [ ] Error hints, batch 10b — request parsing of Client.cpp: an item of an array that is not valid ("Can't parse
     BotCommand: …", "Can't parse KeyboardButton: …", "Expected an Array of …", one per class), as batch 1a. Verified
-    the same way.
+    the same way. It also hints "sticker not found" (area "stickers", left by batch 6):
+    the text of an `InputSticker` whose sticker names no file (an `attach://` name with no file attached, or empty),
+    reached by a bot only inside "Can't parse sticker: …" (add_sticker_to_set, replace_sticker_in_set) and "Can't
+    parse InputSticker: …" (create_new_sticker_set); nested under one of them (DEC-187), or a decision how a class
+    nested under two wrappers is caught.
   - [ ] Error hints, batch 10c — request parsing of Client.cpp: mistyped parameters ("… must be of type …", "… must be
     an Object"), as batch 1a. Verified the same way.
   - [ ] Error hints, batch 10d — request parsing of Client.cpp: missing, empty and invalid values ("… is empty", "… is

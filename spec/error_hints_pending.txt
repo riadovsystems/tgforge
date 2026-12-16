@@ -4,9 +4,6 @@
 # error text brought by the daily job (codegen.update) needs its hint in spec/overrides.yaml, never a line here.
 400 accepted gift types aren't specified
 400 animated sticker must be uploaded as an inputfile
-400 animated stickers can't be uploaded by url
-400 at least 1 sticker must be specified
-400 background must be non-null
 400 block must be non-empty
 400 boosts_required
 400 bot must be owned
@@ -105,27 +102,21 @@
 400 can't parse suggested tip amount as number
 400 can't parse suggested_tip_amounts json object
 400 can't parse user identifier as a number
-400 can't send emoji stickers in messages
 400 can't send encrypted file
 400 can't send web file
 400 can't send widgets as business
-400 can't set supergroup sticker set
-400 can't upload sticker file: empty file
-400 can't upload sticker file: wrong file type
 400 can't use a web file
 400 can't use callbackwithpassword inline button
 400 can't use empty start_parameter
 400 can't use specified scope in private chats
 400 can't use the action
 400 can't use the story
-400 can't use web file to create a sticker
 400 can't use web photo as a preview
 400 can't use web photo as a story
 400 certificate size is too big
 400 chat identifier is empty
 400 chat identifier must be a valid integer
 400 chat must be a private chat
-400 chat sticker set can be set only for supergroups
 400 chatadministratorrights must be an object
 400 chats can be requested in private chats only
 400 command description length must not exceed
@@ -138,10 +129,8 @@
 400 connection iedntifier must be non-empty
 400 correct option identifier must be of type number
 400 custom emoji identifier must be of type string
-400 custom emoji not found
 400 emoji list must be non-empty
 400 emoji must be a string
-400 emojis must be encoded in utf-8
 400 empty chat_id specified
 400 expected a unicode emoji
 400 expected an array of botcommand
@@ -172,7 +161,6 @@
 400 expected an object
 400 expected inputpolloption to be an object
 400 failed to edit story
-400 failed to find the sticker
 400 failed to parse inputpollmedia
 400 failed to parse poll option media
 400 failed to repost story
@@ -215,7 +203,6 @@
 400 inlinequeryresultsbutton must be an object
 400 inlinequeryresultsbutton must have exactly one optional field
 400 input message content is not specified
-400 input sticker must be non-empty
 400 input story content must be non-empty
 400 inputinvoicemessagecontent payload must be encoded in utf-8
 400 inputsticker must be an object
@@ -240,16 +227,13 @@
 400 invalid list item type specified
 400 invalid map properties specified
 400 invalid message content specified
-400 invalid number of colors specified
 400 invalid profile photo type specified
 400 invalid query result specified
 400 invalid receiver_user_id specified
 400 invalid rich text specified
 400 invalid section heading size specified
 400 invalid share denominator specified
-400 invalid sticker emojis
 400 invalid sticker format specified
-400 invalid sticker set name is specified
 400 invalid story active period specified
 400 invalid story album identifier specified
 400 invalid story area type specified
@@ -271,7 +255,6 @@
 400 keyboard button web app
 400 keyboardbutton must be a string or an object
 400 keyword must be a string
-400 keywords must be encoded in utf-8
 400 labeledprice label must be non-empty
 400 labeledprice must be an object
 400 language must be encoded in utf-8
@@ -298,7 +281,6 @@
 400 message identifier is not specified
 400 message identifier must be a number
 400 message identifiers are not specified
-400 message is not an animated emoji message
 400 message to get game high scores not found
 400 message to set game score not found
 400 message with widget to edit not found
@@ -320,8 +302,6 @@
 400 object expected as story content
 400 object expected as suggested post parameters
 400 object expected as suggested post price
-400 old sticker must be non-empty
-400 only custom emoji stickers support repainting
 400 only the owner can edit their custom title
 400 parameter "currency" is required
 400 parameter "custom_emoji_ids" is required
@@ -358,17 +338,8 @@
 400 shippingoption identifier must be non-empty
 400 shippingoption must be an object
 400 shippingoption title must be non-empty
-400 sticker format must be non-empty
 400 sticker is not specified
-400 sticker must be non-empty
-400 sticker must not be null
 400 sticker not found
-400 sticker set name is already occupied
-400 sticker set name must be non-empty
-400 sticker set not found
-400 sticker set title must be non-empty
-400 sticker_set_name is empty
-400 stickerset_invalid
 400 stories_too_much
 400 story can't be deleted
 400 story can't be edited
@@ -395,8 +366,6 @@
 400 text buttons are not allowed in the inline keyboard
 400 text is too long
 400 the bot can't be edited
-400 the method can be used to set thumbnail only for custom emoji sticker sets
-400 the method can't be used to set thumbnail of custom emoji sticker sets
 400 the payload must be encoded in utf-8
 400 there are no administrators in the private chat
 400 there is no animation in the request
@@ -411,18 +380,14 @@
 400 there is no voice in the request
 400 toggle dialog mark failed
 400 toggle dialog translations failed
-400 too big offset specified; trending sticker sets can be received only consequently
 400 too long start_parameter specified
-400 too many custom emoji identifiers specified
 400 too many emoji specified
 400 too many inline query results specified
 400 too many items specified
 400 too many message identifiers specified
 400 too many messages identifiers specified
 400 too many user identifiers specified
-400 trending sticker sets were updated
 400 tried to send too many stories above daily limit
-400 type must be non-null
 400 unallowed characters in start_parameter are used
 400 unallowed document mime type
 400 unallowed inline message content type
@@ -441,7 +406,6 @@
 400 username is invalid
 400 users can be requested in private chats only
 400 video sticker must be uploaded as an inputfile
-400 video stickers can't be uploaded by url
 400 web app buttons can be used in private chats only
 400 widget chat data must be encoded in utf-8
 400 widget html code must be encoded in utf-8
@@ -455,8 +419,6 @@
 400 wrong parameter action in request
 400 wrong point specified in maskposition
 400 wrong source specified
-400 wrong sticker file specified
-400 wrong sticker position specified
 400 wrong sticker_file_id specified
 400 wrong story file specified
 400 wrong story identifier specified

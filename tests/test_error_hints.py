@@ -700,6 +700,46 @@ HINT_BATCHES = {
         "WrongCountryCodeSpecified",
         "WrongInvoiceInformationSpecified",
     ],
+    "6": [  # stickers: sticker sets, sticker files and formats, emoji, sticker photos
+        "AnimatedStickersCantBeUploadedByUrl",
+        "AtLeast1StickerMustBeSpecified",
+        "BackgroundMustBeNonNull",
+        "CantSendEmojiStickersInMessages",
+        "CantSetSupergroupStickerSet",
+        "CantUploadStickerFileEmptyFile",
+        "CantUploadStickerFileWrongFileType",
+        "CantUseWebFileToCreateSticker",
+        "ChatStickerSetCanBeSetOnlyForSupergroups",
+        "CustomEmojiNotFound",
+        "EmojisMustBeEncodedInUtf8",
+        "FailedToFindSticker",
+        "InputStickerMustBeNonEmpty",
+        "InvalidNumberOfColorsSpecified",
+        "InvalidStickerEmojis",
+        "InvalidStickerSetNameIsSpecified",
+        "KeywordsMustBeEncodedInUtf8",
+        "MessageIsNotAnimatedEmojiMessage",
+        "MethodCanBeUsedToSetThumbnailOnlyForCustomEmoji",
+        "MethodCantBeUsedToSetThumbnailOfCustomEmojiSticker",
+        "OldStickerMustBeNonEmpty",
+        "OnlyCustomEmojiStickersSupportRepainting",
+        "StickerFormatMustBeNonEmpty",
+        "StickerMustBeNonEmpty",
+        "StickerMustNotBeNull",
+        "StickerSetNameIsAlreadyOccupied",
+        "StickerSetNameIsEmpty",
+        "StickerSetNameMustBeNonEmpty",
+        "StickerSetNotFound",
+        "StickerSetTitleMustBeNonEmpty",
+        "StickersetInvalid",
+        "TooBigOffsetSpecified",
+        "TooManyCustomEmojiIdentifiersSpecified",
+        "TrendingStickerSetsWereUpdated",
+        "TypeMustBeNonNull",
+        "VideoStickersCantBeUploadedByUrl",
+        "WrongStickerFileSpecified",
+        "WrongStickerPositionSpecified",
+    ],
 }
 CATALOGUE_HINTS = {error.name: error for error in OVERRIDES.errors if error.entry}
 ENTRIES = {(entry.error_code, entry.pattern): entry for entry in CATALOGUE}
@@ -732,6 +772,7 @@ def test_every_catalogue_hint_is_in_a_batch() -> None:
     assert len(HINT_BATCHES["3c"]) == len(set(HINT_BATCHES["3c"])) == 40
     assert len(HINT_BATCHES["3d"]) == len(set(HINT_BATCHES["3d"])) == 23
     assert len(HINT_BATCHES["5"]) == len(set(HINT_BATCHES["5"])) == 39
+    assert len(HINT_BATCHES["6"]) == len(set(HINT_BATCHES["6"])) == 38
 
 
 @pytest.mark.parametrize(("batch", "name"), BATCH_ROWS, ids=[f"{batch}-{name}" for batch, name in BATCH_ROWS])
@@ -746,6 +787,8 @@ def test_a_hinted_entry_raises_its_class_on_every_source_text(batch: str, name: 
         assert entry.area in ("chats and members", "forum topics")
     if batch.startswith("5"):
         assert entry.area == "payments and stars"
+    if batch.startswith("6"):
+        assert entry.area == "stickers"
     cls = getattr(e, name)
     assert cls.hint == hint.hint
     assert cls.__bases__ == (getattr(e, hint.parent) if hint.parent else e.ERROR_CLASSES[hint.error_code],)
@@ -833,8 +876,9 @@ def test_the_member_list_limit_has_its_own_class() -> None:
 
 
 def test_the_shorter_topic_and_chat_texts_keep_their_own_classes() -> None:
-    """The longer texts of batch 3b win over the shorter ones they contain; until batches 6, 9b and 10d hint them, the
-    sticker set, game and shipping option texts are taken by NameMustBeNonEmpty / TitleMustBeNonEmpty (DEC-185)."""
+    """The longer texts of batch 3b win over the shorter ones they contain; until batches 9b and 10d hint them, the game
+    and shipping option texts are taken by NameMustBeNonEmpty / TitleMustBeNonEmpty (DEC-185); batch 6 gave the sticker
+    set texts their own classes."""
     assert type(e.error_for(400, "Bad Request: the chat is not a forum")) is e.TheChatIsNotAForum
     assert type(e.error_for(400, "Bad Request: chat is not a forum")) is e.ChatIsNotAForum
     assert type(e.error_for(400, "Bad Request: scheduled message can't be pinned")) is e.ScheduledMessageCantBePinned
@@ -843,9 +887,11 @@ def test_the_shorter_topic_and_chat_texts_keep_their_own_classes() -> None:
     assert type(e.error_for(400, "Bad Request: message to unpin not found")) is e.MessageToUnpinNotFound
     assert type(e.error_for(400, "Bad Request: CHAT_NOT_MODIFIED")) is e.ChatNotModified
     assert type(e.error_for(400, "Bad Request: chat description is not modified")) is e.ChatDescriptionIsNotModified
-    assert type(e.error_for(400, "Bad Request: sticker set name must be non-empty")) is e.NameMustBeNonEmpty
+    assert type(e.error_for(400, "Bad Request: sticker set name must be non-empty")) is e.StickerSetNameMustBeNonEmpty
     assert type(e.error_for(400, "Bad Request: game short name must be non-empty")) is e.NameMustBeNonEmpty
-    assert type(e.error_for(400, "Bad Request: sticker set title must be non-empty")) is e.TitleMustBeNonEmpty
+    assert type(e.error_for(400, "Bad Request: sticker set title must be non-empty")) is e.StickerSetTitleMustBeNonEmpty
+    assert type(e.error_for(400, "Bad Request: name must be non-empty")) is e.NameMustBeNonEmpty
+    assert type(e.error_for(400, "Bad Request: title must be non-empty")) is e.TitleMustBeNonEmpty
     assert type(e.error_for(400, "Bad Request: shippingOption title must be non-empty")) is e.TitleMustBeNonEmpty
 
 
@@ -940,7 +986,7 @@ def test_a_str_that_is_not_utf8_never_reaches_the_server(photo: InputFile | None
             else:
                 bot.send_photo(1, photo, caption="a\udc80b", parse_mode="HTML")
     assert requests == []
-    assert len(UTF8_HINTS) == 33
+    assert len(UTF8_HINTS) == 35
     for name in UTF8_HINTS:
         assert "UnicodeEncodeError" in CATALOGUE_HINTS[name].hint, name
         assert "surrogate" not in CATALOGUE_HINTS[name].hint, name
@@ -1086,3 +1132,21 @@ def test_did_you_mean_is_shown_once(bot_class: type[Any]) -> None:
 def test_a_name_with_no_close_member_gets_the_plain_message() -> None:
     with pytest.raises(AttributeError, match=r"^'Bot' object has no attribute 'zzzzzz'$"):
         Bot(TOKEN).zzzzzz  # noqa: B018  # pyright: ignore[reportAttributeAccessIssue]
+
+
+def test_the_sticker_texts_keep_their_own_classes() -> None:
+    """Batch 6: the longer sticker texts win over the shorter ones they contain ("sticker must be non-empty", "wrong
+    file type"), and "sticker not found", reached by a bot only inside "Can't parse sticker: …" / "Can't parse
+    InputSticker: …", is left to batch 10b with those wrappers."""
+    assert type(e.error_for(400, "Bad Request: sticker must be non-empty")) is e.StickerMustBeNonEmpty
+    assert type(e.error_for(400, "Bad Request: old sticker must be non-empty")) is e.OldStickerMustBeNonEmpty
+    assert type(e.error_for(400, "Bad Request: input sticker must be non-empty")) is e.InputStickerMustBeNonEmpty
+    assert type(e.error_for(400, "Bad Request: wrong file type")) is e.WrongFileType
+    wrong_type = e.error_for(400, "Bad Request: can't upload sticker file: wrong file type")
+    assert type(wrong_type) is e.CantUploadStickerFileWrongFileType
+    for description in (
+        "Bad Request: sticker not found",
+        "Bad Request: can't parse sticker: sticker not found",
+        "Bad Request: can't parse InputSticker: sticker not found",
+    ):
+        assert type(e.error_for(400, description)) is e.BadRequest

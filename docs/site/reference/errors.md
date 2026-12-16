@@ -154,6 +154,20 @@ Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncod
 
 What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in an anchor name (RichTextAnchor.name, RichTextAnchorLink.anchor_name or InputRichBlockAnchor.name): the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
 
+### `AnimatedStickersCantBeUploadedByUrl` { #AnimatedStickersCantBeUploadedByUrl }
+
+Error (tgforge.errors).
+
+```python
+class AnimatedStickersCantBeUploadedByUrl(BadRequest)
+```
+
+`error_code` 400 with a description containing “animated stickers can't be uploaded by url”: Telegram sends “Bad Request: animated stickers can't be uploaded by URL” (the error catalogue).
+
+Hint: An "animated" sticker (an InputSticker, or the thumbnail of set_sticker_set_thumbnail) was given as an HTTP URL, which Telegram doesn't fetch for .TGS files: upload the file as an InputFile, or pass the file_id of one already on Telegram's servers.
+
+What to do: An "animated" sticker (an InputSticker, or the thumbnail of set_sticker_set_thumbnail) was given as an HTTP URL, which Telegram doesn't fetch for .TGS files: upload the file as an InputFile, or pass the file_id of one already on Telegram's servers.
+
 ### `AnimationMustBeNonEmpty` { #AnimationMustBeNonEmpty }
 
 Error (tgforge.errors).
@@ -167,6 +181,20 @@ class AnimationMustBeNonEmpty(BadRequest)
 Hint: tdlib got the animation with no file in it; the Bot API server rejects a missing or empty animation itself ("there is no animation in the request"), also in the media of an InputMedia, so a bot sees this only from a modified Bot API server; ask its operator.
 
 What to do: tdlib got the animation with no file in it; the Bot API server rejects a missing or empty animation itself ("there is no animation in the request"), also in the media of an InputMedia, so a bot sees this only from a modified Bot API server; ask its operator.
+
+### `AtLeast1StickerMustBeSpecified` { #AtLeast1StickerMustBeSpecified }
+
+Error (tgforge.errors).
+
+```python
+class AtLeast1StickerMustBeSpecified(BadRequest)
+```
+
+`error_code` 400 with a description containing “at least 1 sticker must be specified”: Telegram sends “Bad Request: at least 1 sticker must be specified” (the error catalogue).
+
+Hint: create_new_sticker_set got an empty stickers list: pass 1-50 InputSticker objects for the new set.
+
+What to do: create_new_sticker_set got an empty stickers list: pass 1-50 InputSticker objects for the new set.
 
 ### `AtLeastOneChatTypeMustBeAllowed` { #AtLeastOneChatTypeMustBeAllowed }
 
@@ -223,6 +251,20 @@ class AudioTitleMustBeEncodedInUtf8(BadRequest)
 Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the title of send_audio or InputMediaAudio: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
 
 What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the title of send_audio or InputMediaAudio: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+### `BackgroundMustBeNonNull` { #BackgroundMustBeNonNull }
+
+Error (tgforge.errors).
+
+```python
+class BackgroundMustBeNonNull(BadRequest)
+```
+
+`error_code` 400 with a description containing “background must be non-null”: Telegram sends “Bad Request: background must be non-null” (the error catalogue).
+
+Hint: tdlib got a chat or profile photo made from a sticker, without its background fill; no Bot API method sets such a photo, so a bot sees this only from a modified Bot API server; ask its operator.
+
+What to do: tdlib got a chat or profile photo made from a sticker, without its background fill; no Bot API method sets such a photo, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ### `BadRequest` { #BadRequest }
 
@@ -1330,6 +1372,20 @@ Hint: "Send when online" has no meaning in a chat with oneself, and bots cannot 
 
 What to do: "Send when online" has no meaning in a chat with oneself, and bots cannot schedule anyway: drop the scheduling and send the message directly.
 
+### `CantSendEmojiStickersInMessages` { #CantSendEmojiStickersInMessages }
+
+Error (tgforge.errors).
+
+```python
+class CantSendEmojiStickersInMessages(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't send emoji stickers in messages”: Telegram sends “Bad Request: can't send emoji stickers in messages” (the error catalogue).
+
+Hint: The sticker given to send_sticker is a custom emoji sticker (Sticker.type "custom_emoji"), which can't be sent as a message of its own: send a regular or mask sticker instead.
+
+What to do: The sticker given to send_sticker is a custom emoji sticker (Sticker.type "custom_emoji"), which can't be sent as a message of its own: send a regular or mask sticker instead.
+
 ### `CantSendMessageWithoutContent` { #CantSendMessageWithoutContent }
 
 Error (tgforge.errors).
@@ -1400,6 +1456,20 @@ Hint: Bots cannot message other bots: skip chat ids of bots (User.is_bot) when s
 
 What to do: Bots cannot message other bots: skip chat ids of bots (User.is_bot) when sending.
 
+### `CantSetSupergroupStickerSet` { #CantSetSupergroupStickerSet }
+
+Error (tgforge.errors).
+
+```python
+class CantSetSupergroupStickerSet(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't set supergroup sticker set”: Telegram sends “Bad Request: can't set supergroup sticker set” (the error catalogue).
+
+Hint: Telegram doesn't let this supergroup have a group sticker set now: call set_chat_sticker_set only when can_set_sticker_set of the chat's ChatFullInfo (get_chat) is True.
+
+What to do: Telegram doesn't let this supergroup have a group sticker set now: call set_chat_sticker_set only when can_set_sticker_set of the chat's ChatFullInfo (get_chat) is True.
+
 ### `CantUnpinAllMessages` { #CantUnpinAllMessages }
 
 Error (tgforge.errors).
@@ -1469,6 +1539,34 @@ class CantUploadAudioFileWrongFileType(BadRequest)
 Hint: Telegram found the uploaded file not to be an audio file: send an audio file (such as MP3 or M4A) here, and a file of another kind with send_document.
 
 What to do: Telegram found the uploaded file not to be an audio file: send an audio file (such as MP3 or M4A) here, and a file of another kind with send_document.
+
+### `CantUploadStickerFileEmptyFile` { #CantUploadStickerFileEmptyFile }
+
+Error (tgforge.errors).
+
+```python
+class CantUploadStickerFileEmptyFile(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't upload sticker file: empty file”: Telegram sends “Bad Request: can't upload sticker file: empty file” (the error catalogue).
+
+Hint: Telegram's servers answered the upload of a sticker file (upload_sticker_file, a new file of an InputSticker or a set thumbnail) with an empty document: check that the file, or what its URL serves, is a non-empty .WEBP, .PNG, .TGS or .WEBM file of the format given (<https://core.telegram.org/stickers>).
+
+What to do: Telegram's servers answered the upload of a sticker file (upload_sticker_file, a new file of an InputSticker or a set thumbnail) with an empty document: check that the file, or what its URL serves, is a non-empty .WEBP, .PNG, .TGS or .WEBM file of the format given (<https://core.telegram.org/stickers>).
+
+### `CantUploadStickerFileWrongFileType` { #CantUploadStickerFileWrongFileType }
+
+Error (tgforge.errors).
+
+```python
+class CantUploadStickerFileWrongFileType(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't upload sticker file: wrong file type”: Telegram sends “Bad Request: can't upload sticker file: wrong file type” (the error catalogue).
+
+Hint: Telegram's servers answered the upload of a sticker file (upload_sticker_file, a new file of an InputSticker or a set thumbnail) with media other than a document: check that the file, or what its URL serves, is a .WEBP, .PNG, .TGS or .WEBM file of the format given (<https://core.telegram.org/stickers>).
+
+What to do: Telegram's servers answered the upload of a sticker file (upload_sticker_file, a new file of an InputSticker or a set thumbnail) with media other than a document: check that the file, or what its URL serves, is a .WEBP, .PNG, .TGS or .WEBM file of the format given (<https://core.telegram.org/stickers>).
 
 ### `CantUseEncryptedFile` { #CantUseEncryptedFile }
 
@@ -1609,6 +1707,20 @@ class CantUseWebFileAsAudio(BadRequest)
 Hint: An HTTP URL was given as an audio file where Telegram needs one stored on its servers (send_audio itself takes URLs): upload with InputFile or pass a file_id.
 
 What to do: An HTTP URL was given as an audio file where Telegram needs one stored on its servers (send_audio itself takes URLs): upload with InputFile or pass a file_id.
+
+### `CantUseWebFileToCreateSticker` { #CantUseWebFileToCreateSticker }
+
+Error (tgforge.errors).
+
+```python
+class CantUseWebFileToCreateSticker(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't use web file to create a sticker”: Telegram sends “Bad Request: can't use web file to create a sticker” (the error catalogue).
+
+Hint: The file_id given for a sticker (an InputSticker, or the thumbnail of set_sticker_set_thumbnail) is of a web file, one Telegram keeps only as a link to another site: upload the file as an InputFile, or pass the file_id of a document stored on Telegram's servers.
+
+What to do: The file_id given for a sticker (an InputSticker, or the thumbnail of set_sticker_set_thumbnail) is of a web file, one Telegram keeps only as a link to another site: upload the file as an InputFile, or pass the file_id of a document stored on Telegram's servers.
 
 ### `CantUseWebPhotoAsProfilePhoto` { #CantUseWebPhotoAsProfilePhoto }
 
@@ -2086,6 +2198,20 @@ Hint: The chat already has what the request sets (CHAT_NOT_MODIFIED), as when se
 
 What to do: The chat already has what the request sets (CHAT_NOT_MODIFIED), as when set_chat_permissions gets the permissions the chat has: skip a call that would change nothing, or ignore this error.
 
+### `ChatStickerSetCanBeSetOnlyForSupergroups` { #ChatStickerSetCanBeSetOnlyForSupergroups }
+
+Error (tgforge.errors).
+
+```python
+class ChatStickerSetCanBeSetOnlyForSupergroups(BadRequest)
+```
+
+`error_code` 400 with a description containing “chat sticker set can be set only for supergroups”: Telegram sends “Bad Request: chat sticker set can be set only for supergroups” (the error catalogue).
+
+Hint: tdlib got a channel for a group sticker set; the Bot API server answers set_chat_sticker_set and delete_chat_sticker_set itself for any chat but a supergroup ("method is available only in supergroups"), so a bot sees this only from a modified Bot API server; ask its operator.
+
+What to do: tdlib got a channel for a group sticker set; the Bot API server answers set_chat_sticker_set and delete_chat_sticker_set itself for any chat but a supergroup ("method is available only in supergroups"), so a bot sees this only from a modified Bot API server; ask its operator.
+
 ### `ChatToCopyMessageFromNotFound` { #ChatToCopyMessageFromNotFound }
 
 Error (tgforge.errors).
@@ -2366,6 +2492,20 @@ Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncod
 
 What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in RichTextCustomEmoji.alternative_text: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
 
+### `CustomEmojiNotFound` { #CustomEmojiNotFound }
+
+Error (tgforge.errors).
+
+```python
+class CustomEmojiNotFound(BadRequest)
+```
+
+`error_code` 400 with a description containing “custom emoji not found”: Telegram sends “Bad Request: custom emoji not found” (the error catalogue).
+
+Hint: tdlib doesn't know the custom emoji of a chat or profile photo made from a custom emoji sticker; no Bot API method sets such a photo, so a bot sees this only from a modified Bot API server; ask its operator.
+
+What to do: tdlib doesn't know the custom emoji of a chat or profile photo made from a custom emoji sticker; no Bot API method sets such a photo, so a bot sees this only from a modified Bot API server; ask its operator.
+
 ### `CustomTitleChangeForbidden` { #CustomTitleChangeForbidden }
 
 Error (tgforge.errors).
@@ -2492,6 +2632,20 @@ Hint: Only tdlib's file download with a negative offset gives this; get_file mak
 
 What to do: Only tdlib's file download with a negative offset gives this; get_file makes the Bot API server download the file from its start, so a bot sees it only from a modified Bot API server; ask its operator.
 
+### `EmojisMustBeEncodedInUtf8` { #EmojisMustBeEncodedInUtf8 }
+
+Error (tgforge.errors).
+
+```python
+class EmojisMustBeEncodedInUtf8(BadRequest)
+```
+
+`error_code` 400 with a description containing “emojis must be encoded in utf-8”: Telegram sends “Bad Request: emojis must be encoded in UTF-8” (the error catalogue).
+
+Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the emoji_list of an InputSticker: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the emoji_list of an InputSticker: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
 ### `EmptyAttributeNameInTag` { #EmptyAttributeNameInTag }
 
 Error (tgforge.errors).
@@ -2617,6 +2771,20 @@ class FailedToFindAnimation(BadRequest)
 Hint: Only saving or removing a saved animation (GIF) of a user account gives this, when tdlib could not refresh its file; bots have no saved animations, so a bot sees it only from a modified Bot API server; ask its operator.
 
 What to do: Only saving or removing a saved animation (GIF) of a user account gives this, when tdlib could not refresh its file; bots have no saved animations, so a bot sees it only from a modified Bot API server; ask its operator.
+
+### `FailedToFindSticker` { #FailedToFindSticker }
+
+Error (tgforge.errors).
+
+```python
+class FailedToFindSticker(BadRequest)
+```
+
+`error_code` 400 with a description containing “failed to find the sticker”: Telegram sends “Bad Request: failed to find the sticker” (the error catalogue).
+
+Hint: Only saving a recent sticker of a user account gives this, when tdlib could not refresh the sticker's file; tdlib never does that for a bot account, so the Bot API never returns it.
+
+What to do: Only saving a recent sticker of a user account gives this, when tdlib could not refresh the sticker's file; tdlib never does that for a bot account, so the Bot API never returns it.
 
 ### `FailedToGetUrlContent` { #FailedToGetUrlContent }
 
@@ -3150,6 +3318,20 @@ Hint: Editing the text of a message accepts only new text (or a rich message): r
 
 What to do: Editing the text of a message accepts only new text (or a rich message): replace media with edit_message_media and change a caption with edit_message_caption.
 
+### `InputStickerMustBeNonEmpty` { #InputStickerMustBeNonEmpty }
+
+Error (tgforge.errors).
+
+```python
+class InputStickerMustBeNonEmpty(BadRequest)
+```
+
+`error_code` 400 with a description containing “input sticker must be non-empty”: Telegram sends “Bad Request: input sticker must be non-empty” (the error catalogue).
+
+Hint: tdlib got a sticker to add to a set without its InputSticker; the Bot API server builds one for every item of create_new_sticker_set's stickers and for the sticker of add_sticker_to_set and replace_sticker_in_set, so a bot sees this only from a modified Bot API server; ask its operator.
+
+What to do: tdlib got a sticker to add to a set without its InputSticker; the Bot API server builds one for every item of create_new_sticker_set's stickers and for the sticker of add_sticker_to_set and replace_sticker_in_set, so a bot sees this only from a modified Bot API server; ask its operator.
+
 ### `InputThumbnailNotSpecified` { #InputThumbnailNotSpecified }
 
 Error (tgforge.errors).
@@ -3472,6 +3654,20 @@ Hint: tdlib got a message thread id that is not valid; the Bot API server checks
 
 What to do: tdlib got a message thread id that is not valid; the Bot API server checks message_thread_id first (a wrong one gets MessageThreadNotFound) and passes only valid ids, so a bot sees this only from a modified Bot API server; ask its operator.
 
+### `InvalidNumberOfColorsSpecified` { #InvalidNumberOfColorsSpecified }
+
+Error (tgforge.errors).
+
+```python
+class InvalidNumberOfColorsSpecified(BadRequest)
+```
+
+`error_code` 400 with a description containing “invalid number of colors specified”: Telegram sends “Bad Request: invalid number of colors specified” (the error catalogue).
+
+Hint: tdlib got a chat or profile photo made from a sticker, on a freeform gradient of other than 3 or 4 colors; no Bot API method sets such a photo, so a bot sees this only from a modified Bot API server; ask its operator.
+
+What to do: tdlib got a chat or profile photo made from a sticker, on a freeform gradient of other than 3 or 4 colors; no Bot API method sets such a photo, so a bot sees this only from a modified Bot API server; ask its operator.
+
 ### `InvalidNumberOfPaidMediaSpecified` { #InvalidNumberOfPaidMediaSpecified }
 
 Error (tgforge.errors).
@@ -3695,6 +3891,34 @@ class InvalidSendDateSpecified(BadRequest)
 Hint: The date of a delayed send is not a valid Unix time: pass whole seconds since the epoch; ordinary messages of a bot cannot be delayed, only a suggested post's send_date can be set.
 
 What to do: The date of a delayed send is not a valid Unix time: pass whole seconds since the epoch; ordinary messages of a bot cannot be delayed, only a suggested post's send_date can be set.
+
+### `InvalidStickerEmojis` { #InvalidStickerEmojis }
+
+Error (tgforge.errors).
+
+```python
+class InvalidStickerEmojis(BadRequest)
+```
+
+`error_code` 400 with a description containing “invalid sticker emojis”: Telegram sends “Bad Request: invalid sticker emojis” (the error catalogue).
+
+Hint: Telegram's servers refused an emoji of the sticker (STICKER_EMOJI_INVALID), one the Bot API server took for an emoji: the emoji_list of an InputSticker or of set_sticker_emoji_list takes 1-20 items, each a single emoji.
+
+What to do: Telegram's servers refused an emoji of the sticker (STICKER_EMOJI_INVALID), one the Bot API server took for an emoji: the emoji_list of an InputSticker or of set_sticker_emoji_list takes 1-20 items, each a single emoji.
+
+### `InvalidStickerSetNameIsSpecified` { #InvalidStickerSetNameIsSpecified }
+
+Error (tgforge.errors).
+
+```python
+class InvalidStickerSetNameIsSpecified(BadRequest)
+```
+
+`error_code` 400 with a description containing “invalid sticker set name is specified”: Telegram sends “Bad Request: invalid sticker set name is specified” (the error catalogue).
+
+Hint: Telegram refused the sticker set name (PACK_SHORT_NAME_INVALID): the name of create_new_sticker_set can contain only English letters, digits and underscores, must begin with a letter, can't contain consecutive underscores, must end in "\_by\_&lt;bot_username>" and is 1-64 characters long.
+
+What to do: Telegram refused the sticker set name (PACK_SHORT_NAME_INVALID): the name of create_new_sticker_set can contain only English letters, digits and underscores, must begin with a letter, can't contain consecutive underscores, must end in "\_by\_&lt;bot_username>" and is 1-64 characters long.
 
 ### `InvalidSubscriptionPricingSpecified` { #InvalidSubscriptionPricingSpecified }
 
@@ -3975,6 +4199,20 @@ class JoinGuardTimeout(BadRequest)
 Hint: Telegram's servers answered a join of the chat with JOIN_GUARD_TIMEOUT. Only users join chats (a bot is added), so the Bot API's methods never cause this: seen from a bot, the Bot API server in use is a modified one; ask its operator.
 
 What to do: Telegram's servers answered a join of the chat with JOIN_GUARD_TIMEOUT. Only users join chats (a bot is added), so the Bot API's methods never cause this: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+
+### `KeywordsMustBeEncodedInUtf8` { #KeywordsMustBeEncodedInUtf8 }
+
+Error (tgforge.errors).
+
+```python
+class KeywordsMustBeEncodedInUtf8(BadRequest)
+```
+
+`error_code` 400 with a description containing “keywords must be encoded in utf-8”: Telegram sends “Bad Request: keywords must be encoded in UTF-8” (the error catalogue).
+
+Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the keywords of an InputSticker: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the keywords of an InputSticker: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
 
 ### `LastNameMustBeEncodedInUtf8` { #LastNameMustBeEncodedInUtf8 }
 
@@ -4353,6 +4591,20 @@ class MessageIdsEmpty(BadRequest)
 Hint: Telegram's servers found no valid message among the ids given (MESSAGE_IDS_EMPTY): check that the messages of message_ids still exist in that chat.
 
 What to do: Telegram's servers found no valid message among the ids given (MESSAGE_IDS_EMPTY): check that the messages of message_ids still exist in that chat.
+
+### `MessageIsNotAnimatedEmojiMessage` { #MessageIsNotAnimatedEmojiMessage }
+
+Error (tgforge.errors).
+
+```python
+class MessageIsNotAnimatedEmojiMessage(BadRequest)
+```
+
+`error_code` 400 with a description containing “message is not an animated emoji message”: Telegram sends “Bad Request: message is not an animated emoji message” (the error catalogue).
+
+Hint: Only clicking an animated emoji in a message (a user account's action) gives this, for a message that is no animated emoji; no Bot API method does it, so a bot sees this only from a modified Bot API server; ask its operator.
+
+What to do: Only clicking an animated emoji in a message (a user account's action) gives this, for a message that is no animated emoji; no Bot API method does it, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ### `MessageIsNotPoll` { #MessageIsNotPoll }
 
@@ -4760,6 +5012,34 @@ Hint: tdlib was asked to pin a message for the bot alone, which only a private c
 
 What to do: tdlib was asked to pin a message for the bot alone, which only a private chat allows; pin_chat_message always pins for everyone, so a bot sees this only from a modified Bot API server; ask its operator.
 
+### `MethodCanBeUsedToSetThumbnailOnlyForCustomEmoji` { #MethodCanBeUsedToSetThumbnailOnlyForCustomEmoji }
+
+Error (tgforge.errors).
+
+```python
+class MethodCanBeUsedToSetThumbnailOnlyForCustomEmoji(BadRequest)
+```
+
+`error_code` 400 with a description containing “the method can be used to set thumbnail only for custom emoji sticker sets”: Telegram sends “Bad Request: the method can be used to set thumbnail only for custom emoji sticker sets” (the error catalogue).
+
+Hint: set_custom_emoji_sticker_set_thumbnail was called for a regular or mask sticker set: set the thumbnail of those with set_sticker_set_thumbnail.
+
+What to do: set_custom_emoji_sticker_set_thumbnail was called for a regular or mask sticker set: set the thumbnail of those with set_sticker_set_thumbnail.
+
+### `MethodCantBeUsedToSetThumbnailOfCustomEmojiSticker` { #MethodCantBeUsedToSetThumbnailOfCustomEmojiSticker }
+
+Error (tgforge.errors).
+
+```python
+class MethodCantBeUsedToSetThumbnailOfCustomEmojiSticker(BadRequest)
+```
+
+`error_code` 400 with a description containing “the method can't be used to set thumbnail of custom emoji sticker sets”: Telegram sends “Bad Request: the method can't be used to set thumbnail of custom emoji sticker sets” (the error catalogue).
+
+Hint: set_sticker_set_thumbnail was called for a custom emoji sticker set: use set_custom_emoji_sticker_set_thumbnail with the custom_emoji_id of a sticker of the set.
+
+What to do: set_sticker_set_thumbnail was called for a custom emoji sticker set: use set_custom_emoji_sticker_set_thumbnail with the custom_emoji_id of a sticker of the set.
+
 ### `MethodForSupergroupsOnly` { #MethodForSupergroupsOnly }
 
 Error (tgforge.errors).
@@ -5025,6 +5305,34 @@ class NotInChat(BadRequest)
 Hint: The bot is no longer a member of this basic group (it left or was removed), so it can't change the status of other members there: have it added back as an administrator, or drop the call.
 
 What to do: The bot is no longer a member of this basic group (it left or was removed), so it can't change the status of other members there: have it added back as an administrator, or drop the call.
+
+### `OldStickerMustBeNonEmpty` { #OldStickerMustBeNonEmpty }
+
+Error (tgforge.errors).
+
+```python
+class OldStickerMustBeNonEmpty(BadRequest)
+```
+
+`error_code` 400 with a description containing “old sticker must be non-empty”: Telegram sends “Bad Request: old sticker must be non-empty” (the error catalogue).
+
+Hint: tdlib got replace_sticker_in_set without the sticker to replace; the Bot API server answers an empty old_sticker itself ("Sticker is not specified"), so a bot sees this only from a modified Bot API server; ask its operator.
+
+What to do: tdlib got replace_sticker_in_set without the sticker to replace; the Bot API server answers an empty old_sticker itself ("Sticker is not specified"), so a bot sees this only from a modified Bot API server; ask its operator.
+
+### `OnlyCustomEmojiStickersSupportRepainting` { #OnlyCustomEmojiStickersSupportRepainting }
+
+Error (tgforge.errors).
+
+```python
+class OnlyCustomEmojiStickersSupportRepainting(BadRequest)
+```
+
+`error_code` 400 with a description containing “only custom emoji stickers support repainting”: Telegram sends “Bad Request: only custom emoji stickers support repainting” (the error catalogue).
+
+Hint: create_new_sticker_set got needs_repainting=True for a set whose sticker_type isn't "custom_emoji": leave needs_repainting out, or create a custom emoji set.
+
+What to do: create_new_sticker_set got needs_repainting=True for a set whose sticker_type isn't "custom_emoji": leave needs_repainting out, or create a custom emoji set.
 
 ### `OtherChatsCanOnlyBeBannedOrUnbanned` { #OtherChatsCanOnlyBeBannedOrUnbanned }
 
@@ -5964,6 +6272,132 @@ Hint: tdlib checks the state of an address only in what a user sends (order info
 
 What to do: tdlib checks the state of an address only in what a user sends (order info for a payment, a Telegram Passport address); no Bot API method sends an address, so a bot sees this only from a modified Bot API server; ask its operator.
 
+### `StickerFormatMustBeNonEmpty` { #StickerFormatMustBeNonEmpty }
+
+Error (tgforge.errors).
+
+```python
+class StickerFormatMustBeNonEmpty(BadRequest)
+```
+
+`error_code` 400 with a description containing “sticker format must be non-empty”: Telegram sends “Bad Request: sticker format must be non-empty” (the error catalogue).
+
+Hint: The sticker format was empty or "auto" (the format of an InputSticker or of set_sticker_set_thumbnail, the sticker_format of upload_sticker_file) and tdlib could not take one from the set (a new set, or stickers of different formats): pass "static", "animated" or "video".
+
+What to do: The sticker format was empty or "auto" (the format of an InputSticker or of set_sticker_set_thumbnail, the sticker_format of upload_sticker_file) and tdlib could not take one from the set (a new set, or stickers of different formats): pass "static", "animated" or "video".
+
+### `StickerMustBeNonEmpty` { #StickerMustBeNonEmpty }
+
+Error (tgforge.errors).
+
+```python
+class StickerMustBeNonEmpty(BadRequest)
+```
+
+`error_code` 400 with a description containing “sticker must be non-empty”: Telegram sends “Bad Request: sticker must be non-empty” (the error catalogue).
+
+Hint: tdlib got a sticker message without its sticker; the Bot API server always builds one for send_sticker (and takes an inline query result's sticker from its sticker_file_id), so a bot sees this only from a modified Bot API server; ask its operator.
+
+What to do: tdlib got a sticker message without its sticker; the Bot API server always builds one for send_sticker (and takes an inline query result's sticker from its sticker_file_id), so a bot sees this only from a modified Bot API server; ask its operator.
+
+### `StickerMustNotBeNull` { #StickerMustNotBeNull }
+
+Error (tgforge.errors).
+
+```python
+class StickerMustNotBeNull(BadRequest)
+```
+
+`error_code` 400 with a description containing “sticker must not be null”: Telegram sends “Bad Request: sticker must not be null” (the error catalogue).
+
+Hint: tdlib got a chat or profile photo made from a sticker, without the sticker; no Bot API method sets such a photo, so a bot sees this only from a modified Bot API server; ask its operator.
+
+What to do: tdlib got a chat or profile photo made from a sticker, without the sticker; no Bot API method sets such a photo, so a bot sees this only from a modified Bot API server; ask its operator.
+
+### `StickerSetNameIsAlreadyOccupied` { #StickerSetNameIsAlreadyOccupied }
+
+Error (tgforge.errors).
+
+```python
+class StickerSetNameIsAlreadyOccupied(BadRequest)
+```
+
+`error_code` 400 with a description containing “sticker set name is already occupied”: Telegram sends “Bad Request: sticker set name is already occupied” (the error catalogue).
+
+Hint: A sticker set with this name already exists (PACK_SHORT_NAME_OCCUPIED): choose another name for create_new_sticker_set, still ending in "\_by\_&lt;bot_username>", or add to the existing set with add_sticker_to_set if this bot created it.
+
+What to do: A sticker set with this name already exists (PACK_SHORT_NAME_OCCUPIED): choose another name for create_new_sticker_set, still ending in "\_by\_&lt;bot_username>", or add to the existing set with add_sticker_to_set if this bot created it.
+
+### `StickerSetNameIsEmpty` { #StickerSetNameIsEmpty }
+
+Error (tgforge.errors).
+
+```python
+class StickerSetNameIsEmpty(BadRequest)
+```
+
+`error_code` 400 with a description containing “sticker_set_name is empty”: Telegram sends “Bad Request: sticker_set_name is empty” (the error catalogue).
+
+Hint: set_chat_sticker_set got an empty sticker_set_name: pass the name of the set; to remove the group sticker set, call delete_chat_sticker_set.
+
+What to do: set_chat_sticker_set got an empty sticker_set_name: pass the name of the set; to remove the group sticker set, call delete_chat_sticker_set.
+
+### `StickerSetNameMustBeNonEmpty` { #StickerSetNameMustBeNonEmpty }
+
+Error (tgforge.errors).
+
+```python
+class StickerSetNameMustBeNonEmpty(BadRequest)
+```
+
+`error_code` 400 with a description containing “sticker set name must be non-empty”: Telegram sends “Bad Request: sticker set name must be non-empty” (the error catalogue).
+
+Hint: The name of the sticker set is empty, or nothing but spaces or dots (create_new_sticker_set, add_sticker_to_set, replace_sticker_in_set, set_sticker_set_title, set_sticker_set_thumbnail, set_custom_emoji_sticker_set_thumbnail, delete_sticker_set): pass the set's name, as in Sticker.set_name or the name of create_new_sticker_set.
+
+What to do: The name of the sticker set is empty, or nothing but spaces or dots (create_new_sticker_set, add_sticker_to_set, replace_sticker_in_set, set_sticker_set_title, set_sticker_set_thumbnail, set_custom_emoji_sticker_set_thumbnail, delete_sticker_set): pass the set's name, as in Sticker.set_name or the name of create_new_sticker_set.
+
+### `StickerSetNotFound` { #StickerSetNotFound }
+
+Error (tgforge.errors).
+
+```python
+class StickerSetNotFound(BadRequest)
+```
+
+`error_code` 400 with a description containing “sticker set not found”: Telegram sends “Bad Request: sticker set not found” (the error catalogue).
+
+Hint: No sticker set was found by the name given: the sticker_set_name of set_chat_sticker_set, or the name of a method that changes a set, names no existing set; check it with get_sticker_set, the set may have been deleted.
+
+What to do: No sticker set was found by the name given: the sticker_set_name of set_chat_sticker_set, or the name of a method that changes a set, names no existing set; check it with get_sticker_set, the set may have been deleted.
+
+### `StickerSetTitleMustBeNonEmpty` { #StickerSetTitleMustBeNonEmpty }
+
+Error (tgforge.errors).
+
+```python
+class StickerSetTitleMustBeNonEmpty(BadRequest)
+```
+
+`error_code` 400 with a description containing “sticker set title must be non-empty”: Telegram sends “Bad Request: sticker set title must be non-empty” (the error catalogue).
+
+Hint: The title of create_new_sticker_set or set_sticker_set_title is empty, or only spaces once Telegram trims it: pass 1-64 characters of visible text.
+
+What to do: The title of create_new_sticker_set or set_sticker_set_title is empty, or only spaces once Telegram trims it: pass 1-64 characters of visible text.
+
+### `StickersetInvalid` { #StickersetInvalid }
+
+Error (tgforge.errors).
+
+```python
+class StickersetInvalid(BadRequest)
+```
+
+`error_code` 400 with a description containing “stickerset_invalid”: Telegram sends “Bad Request: STICKERSET_INVALID” (the error catalogue).
+
+Hint: Telegram's servers refused the sticker set as invalid, which tdlib takes for a deleted set: check the name given (get_sticker_set tells whether a set of that name exists); the methods that change a set work only on sets created by this bot.
+
+What to do: Telegram's servers refused the sticker set as invalid, which tdlib takes for a deleted set: check the name given (get_sticker_set tells whether a set of that name exists); the methods that change a set work only on sets created by this bot.
+
 ### `StreetLineMustBeEncodedInUtf8` { #StreetLineMustBeEncodedInUtf8 }
 
 Error (tgforge.errors).
@@ -6342,6 +6776,20 @@ Hint: A LabeledPrice.amount of the prices of send_invoice, create_invoice_link, 
 
 What to do: A LabeledPrice.amount of the prices of send_invoice, create_invoice_link, an InputInvoiceMessageContent or a ShippingOption is over 999999999999 or under -999999999999: pass each amount in the smallest units of the currency (145 for US$ 1.45).
 
+### `TooBigOffsetSpecified` { #TooBigOffsetSpecified }
+
+Error (tgforge.errors).
+
+```python
+class TooBigOffsetSpecified(BadRequest)
+```
+
+`error_code` 400 with a description containing “too big offset specified; trending sticker sets can be received only consequently”: Telegram sends “Bad Request: too big offset specified; trending sticker sets can be received only consequently” (the error catalogue).
+
+Hint: tdlib was asked for trending sticker sets (a list for user accounts) at an offset past the sets loaded so far; no Bot API method asks for trending sticker sets, so a bot sees this only from a modified Bot API server; ask its operator.
+
+What to do: tdlib was asked for trending sticker sets (a list for user accounts) at an offset past the sets loaded so far; no Bot API method asks for trending sticker sets, so a bot sees this only from a modified Bot API server; ask its operator.
+
 ### `TooManyCountriesSpecified` { #TooManyCountriesSpecified }
 
 Error (tgforge.errors).
@@ -6355,6 +6803,20 @@ class TooManyCountriesSpecified(BadRequest)
 Hint: send_poll's country_codes lists more countries than allowed (the Bot API documents 0-12): narrow the list, or leave it empty to let users from every country vote.
 
 What to do: send_poll's country_codes lists more countries than allowed (the Bot API documents 0-12): narrow the list, or leave it empty to let users from every country vote.
+
+### `TooManyCustomEmojiIdentifiersSpecified` { #TooManyCustomEmojiIdentifiersSpecified }
+
+Error (tgforge.errors).
+
+```python
+class TooManyCustomEmojiIdentifiersSpecified(BadRequest)
+```
+
+`error_code` 400 with a description containing “too many custom emoji identifiers specified”: Telegram sends “Bad Request: too many custom emoji identifiers specified” (the error catalogue).
+
+Hint: get_custom_emoji_stickers got more than 200 custom_emoji_ids: ask for them in chunks of at most 200.
+
+What to do: get_custom_emoji_stickers got more than 200 custom_emoji_ids: ask for them in chunks of at most 200.
 
 ### `TooManyMessagesToForward` { #TooManyMessagesToForward }
 
@@ -6481,6 +6943,34 @@ class TotalPriceMustBePositive(BadRequest)
 Hint: The LabeledPrice amounts of the prices of send_invoice, create_invoice_link, an InputInvoiceMessageContent or a ShippingOption add up to 0 or less (a negative amount, such as a discount, outweighs the rest): make their sum positive.
 
 What to do: The LabeledPrice amounts of the prices of send_invoice, create_invoice_link, an InputInvoiceMessageContent or a ShippingOption add up to 0 or less (a negative amount, such as a discount, outweighs the rest): make their sum positive.
+
+### `TrendingStickerSetsWereUpdated` { #TrendingStickerSetsWereUpdated }
+
+Error (tgforge.errors).
+
+```python
+class TrendingStickerSetsWereUpdated(BadRequest)
+```
+
+`error_code` 400 with a description containing “trending sticker sets were updated”: Telegram sends “Bad Request: trending sticker sets were updated” (the error catalogue).
+
+Hint: tdlib's list of trending sticker sets (a list for user accounts) changed while more of it was being loaded; no Bot API method asks for trending sticker sets, so a bot sees this only from a modified Bot API server; ask its operator.
+
+What to do: tdlib's list of trending sticker sets (a list for user accounts) changed while more of it was being loaded; no Bot API method asks for trending sticker sets, so a bot sees this only from a modified Bot API server; ask its operator.
+
+### `TypeMustBeNonNull` { #TypeMustBeNonNull }
+
+Error (tgforge.errors).
+
+```python
+class TypeMustBeNonNull(BadRequest)
+```
+
+`error_code` 400 with a description containing “type must be non-null”: Telegram sends “Bad Request: type must be non-null” (the error catalogue).
+
+Hint: tdlib got a chat or profile photo made from a sticker, without the type of that sticker; no Bot API method sets such a photo, so a bot sees this only from a modified Bot API server; ask its operator.
+
+What to do: tdlib got a chat or profile photo made from a sticker, without the type of that sticker; no Bot API method sets such a photo, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ### `UnallowedChatSpecified` { #UnallowedChatSpecified }
 
@@ -7084,6 +7574,20 @@ Hint: tdlib got the video note with no file in it; the Bot API server rejects a 
 
 What to do: tdlib got the video note with no file in it; the Bot API server rejects a missing or empty video note itself ("there is no video note in the request"), also in the media of an InputMedia, so a bot sees this only from a modified Bot API server; ask its operator.
 
+### `VideoStickersCantBeUploadedByUrl` { #VideoStickersCantBeUploadedByUrl }
+
+Error (tgforge.errors).
+
+```python
+class VideoStickersCantBeUploadedByUrl(BadRequest)
+```
+
+`error_code` 400 with a description containing “video stickers can't be uploaded by url”: Telegram sends “Bad Request: video stickers can't be uploaded by URL” (the error catalogue).
+
+Hint: A "video" sticker (an InputSticker, or the thumbnail of set_sticker_set_thumbnail) was given as an HTTP URL, which Telegram doesn't fetch for .WEBM files: upload the file as an InputFile, or pass the file_id of one already on Telegram's servers.
+
+What to do: A "video" sticker (an InputSticker, or the thumbnail of set_sticker_set_thumbnail) was given as an HTTP URL, which Telegram doesn't fetch for .WEBM files: upload the file as an InputFile, or pass the file_id of one already on Telegram's servers.
+
 ### `VoiceNoteMustBeNonEmpty` { #VoiceNoteMustBeNonEmpty }
 
 Error (tgforge.errors).
@@ -7405,6 +7909,34 @@ class WrongSenderUser(BadRequest)
 Hint: tdlib refused the sender user given for a local message; no Bot API method adds local messages, so a bot sees this only from a modified Bot API server; ask its operator.
 
 What to do: tdlib refused the sender user given for a local message; no Bot API method adds local messages, so a bot sees this only from a modified Bot API server; ask its operator.
+
+### `WrongStickerFileSpecified` { #WrongStickerFileSpecified }
+
+Error (tgforge.errors).
+
+```python
+class WrongStickerFileSpecified(BadRequest)
+```
+
+`error_code` 400 with a description containing “wrong sticker file specified”: Telegram sends “Bad Request: wrong sticker file specified” (the error catalogue).
+
+Hint: The sticker of set_sticker_position_in_set, delete_sticker_from_set, set_sticker_emoji_list, set_sticker_keywords or set_sticker_mask_position (or the old_sticker of replace_sticker_in_set) is not the file_id of a document stored on Telegram's servers (an HTTP URL, for one): pass the Sticker.file_id of a sticker of the set, as get_sticker_set returns it.
+
+What to do: The sticker of set_sticker_position_in_set, delete_sticker_from_set, set_sticker_emoji_list, set_sticker_keywords or set_sticker_mask_position (or the old_sticker of replace_sticker_in_set) is not the file_id of a document stored on Telegram's servers (an HTTP URL, for one): pass the Sticker.file_id of a sticker of the set, as get_sticker_set returns it.
+
+### `WrongStickerPositionSpecified` { #WrongStickerPositionSpecified }
+
+Error (tgforge.errors).
+
+```python
+class WrongStickerPositionSpecified(BadRequest)
+```
+
+`error_code` 400 with a description containing “wrong sticker position specified”: Telegram sends “Bad Request: wrong sticker position specified” (the error catalogue).
+
+Hint: set_sticker_position_in_set got a negative position: pass the new zero-based position of the sticker in the set, 0 or more.
+
+What to do: set_sticker_position_in_set got a negative position: pass the new zero-based position of the sticker in the set, 0 or more.
 
 ### `WrongVenueLocationSpecified` { #WrongVenueLocationSpecified }
 

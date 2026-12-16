@@ -20,11 +20,14 @@ __all__ = [
     "AggressiveAntiSpamChecksCanBeEnabledInSupergroups",
     "AggressiveAntiSpamChecksCantBeEnabledInBroadcast",
     "AnchorNameMustBeEncodedInUtf8",
+    "AnimatedStickersCantBeUploadedByUrl",
     "AnimationMustBeNonEmpty",
+    "AtLeast1StickerMustBeSpecified",
     "AtLeastOneChatTypeMustBeAllowed",
     "AudioMustBeNonEmpty",
     "AudioPerformerMustBeEncodedInUtf8",
     "AudioTitleMustBeEncodedInUtf8",
+    "BackgroundMustBeNonNull",
     "BadRequest",
     "BasicGroupIsTooSmall",
     "BasicGroupNotFound",
@@ -104,16 +107,20 @@ __all__ = [
     "CantScheduleMessagesInChannelDirectMessagesChats",
     "CantSchedulePaidMessages",
     "CantScheduledTillOnlineMessagesInChatWithSelf",
+    "CantSendEmojiStickersInMessages",
     "CantSendMessageWithoutContent",
     "CantSendScheduledLiveLocationMessages",
     "CantSendScheduledSelfDestructingMessages",
     "CantSendSuggestedPostsWithMethod",
     "CantSendToBots",
+    "CantSetSupergroupStickerSet",
     "CantUnpinAllMessages",
     "CantUnrestrictSelf",
     "CantUpdatePinnedMessage",
     "CantUploadAudioFileEmptyFile",
     "CantUploadAudioFileWrongFileType",
+    "CantUploadStickerFileEmptyFile",
+    "CantUploadStickerFileWrongFileType",
     "CantUseEncryptedFile",
     "CantUseFileOfType",
     "CantUseForwardedMessage",
@@ -124,6 +131,7 @@ __all__ = [
     "CantUseMessageEffectsInChat",
     "CantUseMessageEffectsInMethod",
     "CantUseWebFileAsAudio",
+    "CantUseWebFileToCreateSticker",
     "CantUseWebPhotoAsProfilePhoto",
     "CaptionIsTooLong",
     "ChannelDirectMessagesTopicMustBeSpecified",
@@ -158,6 +166,7 @@ __all__ = [
     "ChatMigrated",
     "ChatNotFound",
     "ChatNotModified",
+    "ChatStickerSetCanBeSetOnlyForSupergroups",
     "ChatToCopyMessageFromNotFound",
     "ChatToForwardMessagesFromNotFound",
     "ChatToForwardMessagesToNotFound",
@@ -178,6 +187,7 @@ __all__ = [
     "CorrectQuizOptionListMustBeNonEmpty",
     "CountryCodeMustBeEncodedInUtf8",
     "CustomEmojiAlternativeTextMustBeEncodedInUtf8",
+    "CustomEmojiNotFound",
     "CustomTitleChangeForbidden",
     "CustomTitleEmojiNotAllowed",
     "CustomTitleInvalid",
@@ -188,6 +198,7 @@ __all__ = [
     "DownloadLimitMustBeNonNegative",
     "DownloadOffsetMustBeNonNegative",
     "ERROR_CLASSES",
+    "EmojisMustBeEncodedInUtf8",
     "EmptyAttributeNameInTag",
     "EntityBeginningAtUtf16Offset",
     "EntityBeginsAfterEndOfTextAtUtf16Offset",
@@ -197,6 +208,7 @@ __all__ = [
     "ExtendedMediaCantBeAddedToInvoice",
     "ExtendedMediaInvalid",
     "FailedToFindAnimation",
+    "FailedToFindSticker",
     "FailedToGetUrlContent",
     "FailedToReuploadFile",
     "FailedToReuploadTheFile",
@@ -235,6 +247,7 @@ __all__ = [
     "InputFileRemoteIsNotSupportedForThumbnails",
     "InputMessageContentMustBeNonEmpty",
     "InputMessageContentTypeMustBeInputMessageTextOr",
+    "InputStickerMustBeNonEmpty",
     "InputThumbnailNotSpecified",
     "InvalidAmountOfGramCentsSpecified",
     "InvalidBasicGroupIdentifier",
@@ -258,6 +271,7 @@ __all__ = [
     "InvalidMessageRepeatPeriodSpecified",
     "InvalidMessageSpecified",
     "InvalidMessageThreadIdentifierSpecified",
+    "InvalidNumberOfColorsSpecified",
     "InvalidNumberOfPaidMediaSpecified",
     "InvalidPaidMediaFileSpecified",
     "InvalidPollMediaContentSpecified",
@@ -274,6 +288,8 @@ __all__ = [
     "InvalidResultReceived",
     "InvalidRichMessageFileIdentifierSpecified",
     "InvalidSendDateSpecified",
+    "InvalidStickerEmojis",
+    "InvalidStickerSetNameIsSpecified",
     "InvalidSubscriptionPricingSpecified",
     "InvalidSupergroupIdentifier",
     "InvalidTgEmojiOrTgTimeUrlSpecified",
@@ -294,6 +310,7 @@ __all__ = [
     "InvoiceTitleMustBeEncodedInUtf8",
     "IsReservedAndMustBeEscapedWithPreceding",
     "JoinGuardTimeout",
+    "KeywordsMustBeEncodedInUtf8",
     "LastNameMustBeEncodedInUtf8",
     "LimitMustBeNonNegative",
     "LimitMustBePositive",
@@ -321,6 +338,7 @@ __all__ = [
     "MessageIdInvalid",
     "MessageIdentifiersMustBeInStrictlyIncreasingOrder",
     "MessageIdsEmpty",
+    "MessageIsNotAnimatedEmojiMessage",
     "MessageIsNotPoll",
     "MessageIsTooLong",
     "MessageIsTooOldToBeReSentAutomatically",
@@ -350,6 +368,8 @@ __all__ = [
     "MessagesCanSelfDestructOnlyInPrivateChats",
     "MessagesCantBeExplicitlySentToSavedMessagesTopic",
     "MessagesCantBePinnedOnlyForSelfInChat",
+    "MethodCanBeUsedToSetThumbnailOnlyForCustomEmoji",
+    "MethodCantBeUsedToSetThumbnailOfCustomEmojiSticker",
     "MethodForSupergroupsOnly",
     "MsgIdInvalid",
     "MtprotoClusterInvalid",
@@ -370,6 +390,8 @@ __all__ = [
     "NotEnoughRightsToSend",
     "NotFound",
     "NotInChat",
+    "OldStickerMustBeNonEmpty",
+    "OnlyCustomEmojiStickersSupportRepainting",
     "OtherChatsCanOnlyBeBannedOrUnbanned",
     "PaidMediaCanBeSentOnlyInChannelChats",
     "PaidMediaMustBeNonEmpty",
@@ -437,6 +459,15 @@ __all__ = [
     "StateHashMustBeEncodedInUtf8",
     "StateHashMustBeNonEmpty",
     "StateMustBeEncodedInUtf8",
+    "StickerFormatMustBeNonEmpty",
+    "StickerMustBeNonEmpty",
+    "StickerMustNotBeNull",
+    "StickerSetNameIsAlreadyOccupied",
+    "StickerSetNameIsEmpty",
+    "StickerSetNameMustBeNonEmpty",
+    "StickerSetNotFound",
+    "StickerSetTitleMustBeNonEmpty",
+    "StickersetInvalid",
     "StreetLineMustBeEncodedInUtf8",
     "SuggestedPostNotFound",
     "SuggestedPostsCanBeSentOnlyToChannelDirectMessages",
@@ -464,7 +495,9 @@ __all__ = [
     "TitleOrPerformerMustBeNonEmpty",
     "ToggleDialogPinFailed",
     "TooBigAmountOfCurrencySpecified",
+    "TooBigOffsetSpecified",
     "TooManyCountriesSpecified",
+    "TooManyCustomEmojiIdentifiersSpecified",
     "TooManyMessagesToForward",
     "TooManyMessagesToSendAsAlbum",
     "TooManyRequests",
@@ -474,6 +507,8 @@ __all__ = [
     "TopicNotModified",
     "TotalPriceIsTooBig",
     "TotalPriceMustBePositive",
+    "TrendingStickerSetsWereUpdated",
+    "TypeMustBeNonNull",
     "UnallowedChatSpecified",
     "UnallowedMediaSpecified",
     "UnallowedMessageContentSpecified",
@@ -517,6 +552,7 @@ __all__ = [
     "VenueTypeMustBeEncodedInUtf8",
     "VideoMustBeNonEmpty",
     "VideoNoteMustBeNonEmpty",
+    "VideoStickersCantBeUploadedByUrl",
     "VoiceNoteMustBeNonEmpty",
     "WebhookActive",
     "WidthOfPhotoIsTooBig",
@@ -540,6 +576,8 @@ __all__ = [
     "WrongRemoteFileIdentifierSpecifiedCantUnserializeItWrong",
     "WrongScheduledMessageIdentifier",
     "WrongSenderUser",
+    "WrongStickerFileSpecified",
+    "WrongStickerPositionSpecified",
     "WrongVenueLocationSpecified",
     "WrongVideoNoteLength",
     "error_class",
@@ -1193,6 +1231,22 @@ class AnchorNameMustBeEncodedInUtf8(BadRequest):
     )
 
 
+class AnimatedStickersCantBeUploadedByUrl(BadRequest):
+    """``error_code`` 400 with a description containing “animated stickers can't be uploaded by url”: Telegram sends
+    “Bad Request: animated stickers can't be uploaded by URL” (the error catalogue, DEC-185).
+
+    Hint: An "animated" sticker (an InputSticker, or the thumbnail of set_sticker_set_thumbnail) was given as an HTTP
+    URL, which Telegram doesn't fetch for .TGS files: upload the file as an InputFile, or pass the file_id of one
+    already on Telegram's servers.
+    """
+
+    hint: ClassVar[str] = (
+        'An "animated" sticker (an InputSticker, or the thumbnail of set_sticker_set_thumbnail) was given as an HTTP '
+        "URL, which Telegram doesn't fetch for .TGS files: upload the file as an InputFile, or pass the file_id of one "
+        "already on Telegram's servers."
+    )
+
+
 class AnimationMustBeNonEmpty(BadRequest):
     """``error_code`` 400 with a description containing “animation must be non-empty”: Telegram sends “Bad Request:
     animation must be non-empty” (the error catalogue, DEC-185).
@@ -1206,6 +1260,18 @@ class AnimationMustBeNonEmpty(BadRequest):
         "tdlib got the animation with no file in it; the Bot API server rejects a missing or empty animation itself "
         '("there is no animation in the request"), also in the media of an InputMedia, so a bot sees this only from a '
         "modified Bot API server; ask its operator."
+    )
+
+
+class AtLeast1StickerMustBeSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “at least 1 sticker must be specified”: Telegram sends “Bad
+    Request: at least 1 sticker must be specified” (the error catalogue, DEC-185).
+
+    Hint: create_new_sticker_set got an empty stickers list: pass 1-50 InputSticker objects for the new set.
+    """
+
+    hint: ClassVar[str] = (
+        "create_new_sticker_set got an empty stickers list: pass 1-50 InputSticker objects for the new set."
     )
 
 
@@ -1268,6 +1334,20 @@ class AudioTitleMustBeEncodedInUtf8(BadRequest):
         "tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so "
         "Telegram saw invalid UTF-8 in the title of send_audio or InputMediaAudio: the request was changed after "
         "tgforge encoded it, by a proxy or a modified Bot API server in between."
+    )
+
+
+class BackgroundMustBeNonNull(BadRequest):
+    """``error_code`` 400 with a description containing “background must be non-null”: Telegram sends “Bad Request:
+    background must be non-null” (the error catalogue, DEC-185).
+
+    Hint: tdlib got a chat or profile photo made from a sticker, without its background fill; no Bot API method sets
+    such a photo, so a bot sees this only from a modified Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got a chat or profile photo made from a sticker, without its background fill; no Bot API method sets "
+        "such a photo, so a bot sees this only from a modified Bot API server; ask its operator."
     )
 
 
@@ -2287,6 +2367,20 @@ class CantScheduledTillOnlineMessagesInChatWithSelf(BadRequest):
     )
 
 
+class CantSendEmojiStickersInMessages(BadRequest):
+    """``error_code`` 400 with a description containing “can't send emoji stickers in messages”: Telegram sends “Bad
+    Request: can't send emoji stickers in messages” (the error catalogue, DEC-185).
+
+    Hint: The sticker given to send_sticker is a custom emoji sticker (Sticker.type "custom_emoji"), which can't be sent
+    as a message of its own: send a regular or mask sticker instead.
+    """
+
+    hint: ClassVar[str] = (
+        'The sticker given to send_sticker is a custom emoji sticker (Sticker.type "custom_emoji"), which can\'t be '
+        "sent as a message of its own: send a regular or mask sticker instead."
+    )
+
+
 class CantSendMessageWithoutContent(BadRequest):
     """``error_code`` 400 with a description containing “can't send message without content”: Telegram sends “Bad
     Request: can't send message without content” (the error catalogue, DEC-185).
@@ -2340,6 +2434,20 @@ class CantSendSuggestedPostsWithMethod(BadRequest):
     hint: ClassVar[str] = (
         "suggested_post_parameters reached a method that cannot send a suggested post: pass it only to the methods "
         "that document it (send_message, send_photo, copy_message, forward_message, ...)."
+    )
+
+
+class CantSetSupergroupStickerSet(BadRequest):
+    """``error_code`` 400 with a description containing “can't set supergroup sticker set”: Telegram sends “Bad Request:
+    can't set supergroup sticker set” (the error catalogue, DEC-185).
+
+    Hint: Telegram doesn't let this supergroup have a group sticker set now: call set_chat_sticker_set only when
+    can_set_sticker_set of the chat's ChatFullInfo (get_chat) is True.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram doesn't let this supergroup have a group sticker set now: call set_chat_sticker_set only when "
+        "can_set_sticker_set of the chat's ChatFullInfo (get_chat) is True."
     )
 
 
@@ -2410,6 +2518,38 @@ class CantUploadAudioFileWrongFileType(BadRequest):
     hint: ClassVar[str] = (
         "Telegram found the uploaded file not to be an audio file: send an audio file (such as MP3 or M4A) here, and a "
         "file of another kind with send_document."
+    )
+
+
+class CantUploadStickerFileEmptyFile(BadRequest):
+    """``error_code`` 400 with a description containing “can't upload sticker file: empty file”: Telegram sends “Bad
+    Request: can't upload sticker file: empty file” (the error catalogue, DEC-185).
+
+    Hint: Telegram's servers answered the upload of a sticker file (upload_sticker_file, a new file of an InputSticker
+    or a set thumbnail) with an empty document: check that the file, or what its URL serves, is a non-empty .WEBP, .PNG,
+    .TGS or .WEBM file of the format given (https://core.telegram.org/stickers).
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram's servers answered the upload of a sticker file (upload_sticker_file, a new file of an InputSticker "
+        "or a set thumbnail) with an empty document: check that the file, or what its URL serves, is a non-empty "
+        ".WEBP, .PNG, .TGS or .WEBM file of the format given (https://core.telegram.org/stickers)."
+    )
+
+
+class CantUploadStickerFileWrongFileType(BadRequest):
+    """``error_code`` 400 with a description containing “can't upload sticker file: wrong file type”: Telegram sends
+    “Bad Request: can't upload sticker file: wrong file type” (the error catalogue, DEC-185).
+
+    Hint: Telegram's servers answered the upload of a sticker file (upload_sticker_file, a new file of an InputSticker
+    or a set thumbnail) with media other than a document: check that the file, or what its URL serves, is a .WEBP, .PNG,
+    .TGS or .WEBM file of the format given (https://core.telegram.org/stickers).
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram's servers answered the upload of a sticker file (upload_sticker_file, a new file of an InputSticker "
+        "or a set thumbnail) with media other than a document: check that the file, or what its URL serves, is a "
+        ".WEBP, .PNG, .TGS or .WEBM file of the format given (https://core.telegram.org/stickers)."
     )
 
 
@@ -2552,6 +2692,22 @@ class CantUseWebFileAsAudio(BadRequest):
     hint: ClassVar[str] = (
         "An HTTP URL was given as an audio file where Telegram needs one stored on its servers (send_audio itself "
         "takes URLs): upload with InputFile or pass a file_id."
+    )
+
+
+class CantUseWebFileToCreateSticker(BadRequest):
+    """``error_code`` 400 with a description containing “can't use web file to create a sticker”: Telegram sends “Bad
+    Request: can't use web file to create a sticker” (the error catalogue, DEC-185).
+
+    Hint: The file_id given for a sticker (an InputSticker, or the thumbnail of set_sticker_set_thumbnail) is of a web
+    file, one Telegram keeps only as a link to another site: upload the file as an InputFile, or pass the file_id of a
+    document stored on Telegram's servers.
+    """
+
+    hint: ClassVar[str] = (
+        "The file_id given for a sticker (an InputSticker, or the thumbnail of set_sticker_set_thumbnail) is of a web "
+        "file, one Telegram keeps only as a link to another site: upload the file as an InputFile, or pass the file_id "
+        "of a document stored on Telegram's servers."
     )
 
 
@@ -2898,6 +3054,22 @@ class ChatMemberTagCantBeChangedInPrivateChats(BadRequest):
     )
 
 
+class ChatStickerSetCanBeSetOnlyForSupergroups(BadRequest):
+    """``error_code`` 400 with a description containing “chat sticker set can be set only for supergroups”: Telegram
+    sends “Bad Request: chat sticker set can be set only for supergroups” (the error catalogue, DEC-185).
+
+    Hint: tdlib got a channel for a group sticker set; the Bot API server answers set_chat_sticker_set and
+    delete_chat_sticker_set itself for any chat but a supergroup ("method is available only in supergroups"), so a bot
+    sees this only from a modified Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got a channel for a group sticker set; the Bot API server answers set_chat_sticker_set and "
+        'delete_chat_sticker_set itself for any chat but a supergroup ("method is available only in supergroups"), so '
+        "a bot sees this only from a modified Bot API server; ask its operator."
+    )
+
+
 class ChatToCopyMessageFromNotFound(BadRequest):
     """``error_code`` 400 with a description containing “chat to copy message from not found”: Telegram sends “Bad
     Request: chat to copy message from not found” (the error catalogue, DEC-185).
@@ -3231,6 +3403,20 @@ class CustomEmojiAlternativeTextMustBeEncodedInUtf8(BadRequest):
     )
 
 
+class CustomEmojiNotFound(BadRequest):
+    """``error_code`` 400 with a description containing “custom emoji not found”: Telegram sends “Bad Request: custom
+    emoji not found” (the error catalogue, DEC-185).
+
+    Hint: tdlib doesn't know the custom emoji of a chat or profile photo made from a custom emoji sticker; no Bot API
+    method sets such a photo, so a bot sees this only from a modified Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib doesn't know the custom emoji of a chat or profile photo made from a custom emoji sticker; no Bot API "
+        "method sets such a photo, so a bot sees this only from a modified Bot API server; ask its operator."
+    )
+
+
 class CustomTitleChangeForbidden(BadRequest):
     """``error_code`` 400 with a description containing “custom_title_change_forbidden”: Telegram sends “Bad Request:
     CUSTOM_TITLE_CHANGE_FORBIDDEN” (the error catalogue, DEC-185).
@@ -3362,6 +3548,22 @@ class DownloadOffsetMustBeNonNegative(BadRequest):
     )
 
 
+class EmojisMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “emojis must be encoded in utf-8”: Telegram sends “Bad Request:
+    emojis must be encoded in UTF-8” (the error catalogue, DEC-185).
+
+    Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so
+    Telegram saw invalid UTF-8 in the emoji_list of an InputSticker: the request was changed after tgforge encoded it,
+    by a proxy or a modified Bot API server in between.
+    """
+
+    hint: ClassVar[str] = (
+        "tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so "
+        "Telegram saw invalid UTF-8 in the emoji_list of an InputSticker: the request was changed after tgforge "
+        "encoded it, by a proxy or a modified Bot API server in between."
+    )
+
+
 class EmptyAttributeNameInTag(CantParseEntities):
     """``error_code`` 400 with a description containing “can't parse entities: empty attribute name in the tag”, the
     text of ``CantParseEntities`` around “Bad Request: empty attribute name in the tag "…" at byte offset …”, or that
@@ -3481,6 +3683,20 @@ class FailedToFindAnimation(BadRequest):
         "Only saving or removing a saved animation (GIF) of a user account gives this, when tdlib could not refresh "
         "its file; bots have no saved animations, so a bot sees it only from a modified Bot API server; ask its "
         "operator."
+    )
+
+
+class FailedToFindSticker(BadRequest):
+    """``error_code`` 400 with a description containing “failed to find the sticker”: Telegram sends “Bad Request:
+    failed to find the sticker” (the error catalogue, DEC-185).
+
+    Hint: Only saving a recent sticker of a user account gives this, when tdlib could not refresh the sticker's file;
+    tdlib never does that for a bot account, so the Bot API never returns it.
+    """
+
+    hint: ClassVar[str] = (
+        "Only saving a recent sticker of a user account gives this, when tdlib could not refresh the sticker's file; "
+        "tdlib never does that for a bot account, so the Bot API never returns it."
     )
 
 
@@ -3935,6 +4151,22 @@ class InputMessageContentTypeMustBeInputMessageTextOr(BadRequest):
     )
 
 
+class InputStickerMustBeNonEmpty(BadRequest):
+    """``error_code`` 400 with a description containing “input sticker must be non-empty”: Telegram sends “Bad Request:
+    input sticker must be non-empty” (the error catalogue, DEC-185).
+
+    Hint: tdlib got a sticker to add to a set without its InputSticker; the Bot API server builds one for every item of
+    create_new_sticker_set's stickers and for the sticker of add_sticker_to_set and replace_sticker_in_set, so a bot
+    sees this only from a modified Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got a sticker to add to a set without its InputSticker; the Bot API server builds one for every item of "
+        "create_new_sticker_set's stickers and for the sticker of add_sticker_to_set and replace_sticker_in_set, so a "
+        "bot sees this only from a modified Bot API server; ask its operator."
+    )
+
+
 class InputFileIsNotSpecified(BadRequest):
     """``error_code`` 400 with a description containing “inputfile is not specified”: Telegram sends “Bad Request:
     inputFile is not specified” (the error catalogue, DEC-185).
@@ -4320,6 +4552,20 @@ class InvalidMessageThreadIdentifierSpecified(BadRequest):
     )
 
 
+class InvalidNumberOfColorsSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “invalid number of colors specified”: Telegram sends “Bad
+    Request: invalid number of colors specified” (the error catalogue, DEC-185).
+
+    Hint: tdlib got a chat or profile photo made from a sticker, on a freeform gradient of other than 3 or 4 colors; no
+    Bot API method sets such a photo, so a bot sees this only from a modified Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got a chat or profile photo made from a sticker, on a freeform gradient of other than 3 or 4 colors; no "
+        "Bot API method sets such a photo, so a bot sees this only from a modified Bot API server; ask its operator."
+    )
+
+
 class InvalidNumberOfPaidMediaSpecified(BadRequest):
     """``error_code`` 400 with a description containing “invalid number of paid media specified”: Telegram sends “Bad
     Request: invalid number of paid media specified” (the error catalogue, DEC-185).
@@ -4551,6 +4797,37 @@ class InvalidSendDateSpecified(BadRequest):
     hint: ClassVar[str] = (
         "The date of a delayed send is not a valid Unix time: pass whole seconds since the epoch; ordinary messages of "
         "a bot cannot be delayed, only a suggested post's send_date can be set."
+    )
+
+
+class InvalidStickerEmojis(BadRequest):
+    """``error_code`` 400 with a description containing “invalid sticker emojis”: Telegram sends “Bad Request: invalid
+    sticker emojis” (the error catalogue, DEC-185).
+
+    Hint: Telegram's servers refused an emoji of the sticker (STICKER_EMOJI_INVALID), one the Bot API server took for an
+    emoji: the emoji_list of an InputSticker or of set_sticker_emoji_list takes 1-20 items, each a single emoji.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram's servers refused an emoji of the sticker (STICKER_EMOJI_INVALID), one the Bot API server took for "
+        "an emoji: the emoji_list of an InputSticker or of set_sticker_emoji_list takes 1-20 items, each a single "
+        "emoji."
+    )
+
+
+class InvalidStickerSetNameIsSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “invalid sticker set name is specified”: Telegram sends “Bad
+    Request: invalid sticker set name is specified” (the error catalogue, DEC-185).
+
+    Hint: Telegram refused the sticker set name (PACK_SHORT_NAME_INVALID): the name of create_new_sticker_set can
+    contain only English letters, digits and underscores, must begin with a letter, can't contain consecutive
+    underscores, must end in "_by_<bot_username>" and is 1-64 characters long.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram refused the sticker set name (PACK_SHORT_NAME_INVALID): the name of create_new_sticker_set can "
+        "contain only English letters, digits and underscores, must begin with a letter, can't contain consecutive "
+        'underscores, must end in "_by_<bot_username>" and is 1-64 characters long.'
     )
 
 
@@ -4869,6 +5146,22 @@ class JoinGuardTimeout(BadRequest):
     )
 
 
+class KeywordsMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “keywords must be encoded in utf-8”: Telegram sends “Bad
+    Request: keywords must be encoded in UTF-8” (the error catalogue, DEC-185).
+
+    Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so
+    Telegram saw invalid UTF-8 in the keywords of an InputSticker: the request was changed after tgforge encoded it, by
+    a proxy or a modified Bot API server in between.
+    """
+
+    hint: ClassVar[str] = (
+        "tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so "
+        "Telegram saw invalid UTF-8 in the keywords of an InputSticker: the request was changed after tgforge encoded "
+        "it, by a proxy or a modified Bot API server in between."
+    )
+
+
 class LastNameMustBeEncodedInUtf8(BadRequest):
     """``error_code`` 400 with a description containing “last name must be encoded in utf-8”: Telegram sends “Bad
     Request: last name must be encoded in UTF-8” (the error catalogue, DEC-185).
@@ -5174,6 +5467,21 @@ class MessageIsNotPoll(BadRequest):
     hint: ClassVar[str] = (
         "stop_poll got the id of a message that is not a poll: pass the message_id of the Message send_poll returned, "
         "in the same chat."
+    )
+
+
+class MessageIsNotAnimatedEmojiMessage(BadRequest):
+    """``error_code`` 400 with a description containing “message is not an animated emoji message”: Telegram sends “Bad
+    Request: message is not an animated emoji message” (the error catalogue, DEC-185).
+
+    Hint: Only clicking an animated emoji in a message (a user account's action) gives this, for a message that is no
+    animated emoji; no Bot API method does it, so a bot sees this only from a modified Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "Only clicking an animated emoji in a message (a user account's action) gives this, for a message that is no "
+        "animated emoji; no Bot API method does it, so a bot sees this only from a modified Bot API server; ask its "
+        "operator."
     )
 
 
@@ -5693,6 +6001,36 @@ class NotInChat(BadRequest):
     hint: ClassVar[str] = (
         "The bot is no longer a member of this basic group (it left or was removed), so it can't change the status of "
         "other members there: have it added back as an administrator, or drop the call."
+    )
+
+
+class OldStickerMustBeNonEmpty(BadRequest):
+    """``error_code`` 400 with a description containing “old sticker must be non-empty”: Telegram sends “Bad Request:
+    old sticker must be non-empty” (the error catalogue, DEC-185).
+
+    Hint: tdlib got replace_sticker_in_set without the sticker to replace; the Bot API server answers an empty
+    old_sticker itself ("Sticker is not specified"), so a bot sees this only from a modified Bot API server; ask its
+    operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got replace_sticker_in_set without the sticker to replace; the Bot API server answers an empty "
+        'old_sticker itself ("Sticker is not specified"), so a bot sees this only from a modified Bot API server; ask '
+        "its operator."
+    )
+
+
+class OnlyCustomEmojiStickersSupportRepainting(BadRequest):
+    """``error_code`` 400 with a description containing “only custom emoji stickers support repainting”: Telegram sends
+    “Bad Request: only custom emoji stickers support repainting” (the error catalogue, DEC-185).
+
+    Hint: create_new_sticker_set got needs_repainting=True for a set whose sticker_type isn't "custom_emoji": leave
+    needs_repainting out, or create a custom emoji set.
+    """
+
+    hint: ClassVar[str] = (
+        'create_new_sticker_set got needs_repainting=True for a set whose sticker_type isn\'t "custom_emoji": leave '
+        "needs_repainting out, or create a custom emoji set."
     )
 
 
@@ -6621,6 +6959,145 @@ class StateMustBeEncodedInUtf8(BadRequest):
     )
 
 
+class StickerFormatMustBeNonEmpty(BadRequest):
+    """``error_code`` 400 with a description containing “sticker format must be non-empty”: Telegram sends “Bad Request:
+    sticker format must be non-empty” (the error catalogue, DEC-185).
+
+    Hint: The sticker format was empty or "auto" (the format of an InputSticker or of set_sticker_set_thumbnail, the
+    sticker_format of upload_sticker_file) and tdlib could not take one from the set (a new set, or stickers of
+    different formats): pass "static", "animated" or "video".
+    """
+
+    hint: ClassVar[str] = (
+        'The sticker format was empty or "auto" (the format of an InputSticker or of set_sticker_set_thumbnail, the '
+        "sticker_format of upload_sticker_file) and tdlib could not take one from the set (a new set, or stickers of "
+        'different formats): pass "static", "animated" or "video".'
+    )
+
+
+class StickerMustBeNonEmpty(BadRequest):
+    """``error_code`` 400 with a description containing “sticker must be non-empty”: Telegram sends “Bad Request:
+    sticker must be non-empty” (the error catalogue, DEC-185).
+
+    Hint: tdlib got a sticker message without its sticker; the Bot API server always builds one for send_sticker (and
+    takes an inline query result's sticker from its sticker_file_id), so a bot sees this only from a modified Bot API
+    server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got a sticker message without its sticker; the Bot API server always builds one for send_sticker (and "
+        "takes an inline query result's sticker from its sticker_file_id), so a bot sees this only from a modified Bot "
+        "API server; ask its operator."
+    )
+
+
+class StickerMustNotBeNull(BadRequest):
+    """``error_code`` 400 with a description containing “sticker must not be null”: Telegram sends “Bad Request: sticker
+    must not be null” (the error catalogue, DEC-185).
+
+    Hint: tdlib got a chat or profile photo made from a sticker, without the sticker; no Bot API method sets such a
+    photo, so a bot sees this only from a modified Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got a chat or profile photo made from a sticker, without the sticker; no Bot API method sets such a "
+        "photo, so a bot sees this only from a modified Bot API server; ask its operator."
+    )
+
+
+class StickerSetNameIsAlreadyOccupied(BadRequest):
+    """``error_code`` 400 with a description containing “sticker set name is already occupied”: Telegram sends “Bad
+    Request: sticker set name is already occupied” (the error catalogue, DEC-185).
+
+    Hint: A sticker set with this name already exists (PACK_SHORT_NAME_OCCUPIED): choose another name for
+    create_new_sticker_set, still ending in "_by_<bot_username>", or add to the existing set with add_sticker_to_set if
+    this bot created it.
+    """
+
+    hint: ClassVar[str] = (
+        "A sticker set with this name already exists (PACK_SHORT_NAME_OCCUPIED): choose another name for "
+        'create_new_sticker_set, still ending in "_by_<bot_username>", or add to the existing set with '
+        "add_sticker_to_set if this bot created it."
+    )
+
+
+class StickerSetNameMustBeNonEmpty(BadRequest):
+    """``error_code`` 400 with a description containing “sticker set name must be non-empty”: Telegram sends “Bad
+    Request: sticker set name must be non-empty” (the error catalogue, DEC-185).
+
+    Hint: The name of the sticker set is empty, or nothing but spaces or dots (create_new_sticker_set,
+    add_sticker_to_set, replace_sticker_in_set, set_sticker_set_title, set_sticker_set_thumbnail,
+    set_custom_emoji_sticker_set_thumbnail, delete_sticker_set): pass the set's name, as in Sticker.set_name or the name
+    of create_new_sticker_set.
+    """
+
+    hint: ClassVar[str] = (
+        "The name of the sticker set is empty, or nothing but spaces or dots (create_new_sticker_set, "
+        "add_sticker_to_set, replace_sticker_in_set, set_sticker_set_title, set_sticker_set_thumbnail, "
+        "set_custom_emoji_sticker_set_thumbnail, delete_sticker_set): pass the set's name, as in Sticker.set_name or "
+        "the name of create_new_sticker_set."
+    )
+
+
+class StickerSetNotFound(BadRequest):
+    """``error_code`` 400 with a description containing “sticker set not found”: Telegram sends “Bad Request: sticker
+    set not found” (the error catalogue, DEC-185).
+
+    Hint: No sticker set was found by the name given: the sticker_set_name of set_chat_sticker_set, or the name of a
+    method that changes a set, names no existing set; check it with get_sticker_set, the set may have been deleted.
+    """
+
+    hint: ClassVar[str] = (
+        "No sticker set was found by the name given: the sticker_set_name of set_chat_sticker_set, or the name of a "
+        "method that changes a set, names no existing set; check it with get_sticker_set, the set may have been "
+        "deleted."
+    )
+
+
+class StickerSetTitleMustBeNonEmpty(BadRequest):
+    """``error_code`` 400 with a description containing “sticker set title must be non-empty”: Telegram sends “Bad
+    Request: sticker set title must be non-empty” (the error catalogue, DEC-185).
+
+    Hint: The title of create_new_sticker_set or set_sticker_set_title is empty, or only spaces once Telegram trims it:
+    pass 1-64 characters of visible text.
+    """
+
+    hint: ClassVar[str] = (
+        "The title of create_new_sticker_set or set_sticker_set_title is empty, or only spaces once Telegram trims it: "
+        "pass 1-64 characters of visible text."
+    )
+
+
+class StickerSetNameIsEmpty(BadRequest):
+    """``error_code`` 400 with a description containing “sticker_set_name is empty”: Telegram sends “Bad Request:
+    sticker_set_name is empty” (the error catalogue, DEC-185).
+
+    Hint: set_chat_sticker_set got an empty sticker_set_name: pass the name of the set; to remove the group sticker set,
+    call delete_chat_sticker_set.
+    """
+
+    hint: ClassVar[str] = (
+        "set_chat_sticker_set got an empty sticker_set_name: pass the name of the set; to remove the group sticker "
+        "set, call delete_chat_sticker_set."
+    )
+
+
+class StickersetInvalid(BadRequest):
+    """``error_code`` 400 with a description containing “stickerset_invalid”: Telegram sends “Bad Request:
+    STICKERSET_INVALID” (the error catalogue, DEC-185).
+
+    Hint: Telegram's servers refused the sticker set as invalid, which tdlib takes for a deleted set: check the name
+    given (get_sticker_set tells whether a set of that name exists); the methods that change a set work only on sets
+    created by this bot.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram's servers refused the sticker set as invalid, which tdlib takes for a deleted set: check the name "
+        "given (get_sticker_set tells whether a set of that name exists); the methods that change a set work only on "
+        "sets created by this bot."
+    )
+
+
 class StreetLineMustBeEncodedInUtf8(BadRequest):
     """``error_code`` 400 with a description containing “street line must be encoded in utf-8”: Telegram sends “Bad
     Request: street line must be encoded in UTF-8” (the error catalogue, DEC-185).
@@ -6892,6 +7369,36 @@ class MessageMustHaveSender(BadRequest):
     )
 
 
+class MethodCanBeUsedToSetThumbnailOnlyForCustomEmoji(BadRequest):
+    """``error_code`` 400 with a description containing “the method can be used to set thumbnail only for custom emoji
+    sticker sets”: Telegram sends “Bad Request: the method can be used to set thumbnail only for custom emoji sticker
+    sets” (the error catalogue, DEC-185).
+
+    Hint: set_custom_emoji_sticker_set_thumbnail was called for a regular or mask sticker set: set the thumbnail of
+    those with set_sticker_set_thumbnail.
+    """
+
+    hint: ClassVar[str] = (
+        "set_custom_emoji_sticker_set_thumbnail was called for a regular or mask sticker set: set the thumbnail of "
+        "those with set_sticker_set_thumbnail."
+    )
+
+
+class MethodCantBeUsedToSetThumbnailOfCustomEmojiSticker(BadRequest):
+    """``error_code`` 400 with a description containing “the method can't be used to set thumbnail of custom emoji
+    sticker sets”: Telegram sends “Bad Request: the method can't be used to set thumbnail of custom emoji sticker sets”
+    (the error catalogue, DEC-185).
+
+    Hint: set_sticker_set_thumbnail was called for a custom emoji sticker set: use
+    set_custom_emoji_sticker_set_thumbnail with the custom_emoji_id of a sticker of the set.
+    """
+
+    hint: ClassVar[str] = (
+        "set_sticker_set_thumbnail was called for a custom emoji sticker set: use "
+        "set_custom_emoji_sticker_set_thumbnail with the custom_emoji_id of a sticker of the set."
+    )
+
+
 class SupergroupIsTooSmall(BadRequest):
     """``error_code`` 400 with a description containing “the supergroup is too small”: Telegram sends “Bad Request: the
     supergroup is too small” (the error catalogue, DEC-185).
@@ -7098,6 +7605,23 @@ class TooBigAmountOfCurrencySpecified(BadRequest):
     )
 
 
+class TooBigOffsetSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “too big offset specified; trending sticker sets can be received
+    only consequently”: Telegram sends “Bad Request: too big offset specified; trending sticker sets can be received
+    only consequently” (the error catalogue, DEC-185).
+
+    Hint: tdlib was asked for trending sticker sets (a list for user accounts) at an offset past the sets loaded so far;
+    no Bot API method asks for trending sticker sets, so a bot sees this only from a modified Bot API server; ask its
+    operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib was asked for trending sticker sets (a list for user accounts) at an offset past the sets loaded so "
+        "far; no Bot API method asks for trending sticker sets, so a bot sees this only from a modified Bot API "
+        "server; ask its operator."
+    )
+
+
 class TooManyCountriesSpecified(BadRequest):
     """``error_code`` 400 with a description containing “too many countries specified”: Telegram sends “Bad Request: too
     many countries specified” (the error catalogue, DEC-185).
@@ -7109,6 +7633,18 @@ class TooManyCountriesSpecified(BadRequest):
     hint: ClassVar[str] = (
         "send_poll's country_codes lists more countries than allowed (the Bot API documents 0-12): narrow the list, or "
         "leave it empty to let users from every country vote."
+    )
+
+
+class TooManyCustomEmojiIdentifiersSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “too many custom emoji identifiers specified”: Telegram sends
+    “Bad Request: too many custom emoji identifiers specified” (the error catalogue, DEC-185).
+
+    Hint: get_custom_emoji_stickers got more than 200 custom_emoji_ids: ask for them in chunks of at most 200.
+    """
+
+    hint: ClassVar[str] = (
+        "get_custom_emoji_stickers got more than 200 custom_emoji_ids: ask for them in chunks of at most 200."
     )
 
 
@@ -7221,6 +7757,36 @@ class TotalPriceMustBePositive(BadRequest):
         "The LabeledPrice amounts of the prices of send_invoice, create_invoice_link, an InputInvoiceMessageContent or "
         "a ShippingOption add up to 0 or less (a negative amount, such as a discount, outweighs the rest): make their "
         "sum positive."
+    )
+
+
+class TrendingStickerSetsWereUpdated(BadRequest):
+    """``error_code`` 400 with a description containing “trending sticker sets were updated”: Telegram sends “Bad
+    Request: trending sticker sets were updated” (the error catalogue, DEC-185).
+
+    Hint: tdlib's list of trending sticker sets (a list for user accounts) changed while more of it was being loaded; no
+    Bot API method asks for trending sticker sets, so a bot sees this only from a modified Bot API server; ask its
+    operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib's list of trending sticker sets (a list for user accounts) changed while more of it was being loaded; "
+        "no Bot API method asks for trending sticker sets, so a bot sees this only from a modified Bot API server; ask "
+        "its operator."
+    )
+
+
+class TypeMustBeNonNull(BadRequest):
+    """``error_code`` 400 with a description containing “type must be non-null”: Telegram sends “Bad Request: type must
+    be non-null” (the error catalogue, DEC-185).
+
+    Hint: tdlib got a chat or profile photo made from a sticker, without the type of that sticker; no Bot API method
+    sets such a photo, so a bot sees this only from a modified Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got a chat or profile photo made from a sticker, without the type of that sticker; no Bot API method "
+        "sets such a photo, so a bot sees this only from a modified Bot API server; ask its operator."
     )
 
 
@@ -7800,6 +8366,22 @@ class VideoNoteMustBeNonEmpty(BadRequest):
     )
 
 
+class VideoStickersCantBeUploadedByUrl(BadRequest):
+    """``error_code`` 400 with a description containing “video stickers can't be uploaded by url”: Telegram sends “Bad
+    Request: video stickers can't be uploaded by URL” (the error catalogue, DEC-185).
+
+    Hint: A "video" sticker (an InputSticker, or the thumbnail of set_sticker_set_thumbnail) was given as an HTTP URL,
+    which Telegram doesn't fetch for .WEBM files: upload the file as an InputFile, or pass the file_id of one already on
+    Telegram's servers.
+    """
+
+    hint: ClassVar[str] = (
+        'A "video" sticker (an InputSticker, or the thumbnail of set_sticker_set_thumbnail) was given as an HTTP URL, '
+        "which Telegram doesn't fetch for .WEBM files: upload the file as an InputFile, or pass the file_id of one "
+        "already on Telegram's servers."
+    )
+
+
 class VoiceNoteMustBeNonEmpty(BadRequest):
     """``error_code`` 400 with a description containing “voice note must be non-empty”: Telegram sends “Bad Request:
     voice note must be non-empty” (the error catalogue, DEC-185).
@@ -8111,6 +8693,38 @@ class WrongSenderUser(BadRequest):
     )
 
 
+class WrongStickerFileSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “wrong sticker file specified”: Telegram sends “Bad Request:
+    wrong sticker file specified” (the error catalogue, DEC-185).
+
+    Hint: The sticker of set_sticker_position_in_set, delete_sticker_from_set, set_sticker_emoji_list,
+    set_sticker_keywords or set_sticker_mask_position (or the old_sticker of replace_sticker_in_set) is not the file_id
+    of a document stored on Telegram's servers (an HTTP URL, for one): pass the Sticker.file_id of a sticker of the set,
+    as get_sticker_set returns it.
+    """
+
+    hint: ClassVar[str] = (
+        "The sticker of set_sticker_position_in_set, delete_sticker_from_set, set_sticker_emoji_list, "
+        "set_sticker_keywords or set_sticker_mask_position (or the old_sticker of replace_sticker_in_set) is not the "
+        "file_id of a document stored on Telegram's servers (an HTTP URL, for one): pass the Sticker.file_id of a "
+        "sticker of the set, as get_sticker_set returns it."
+    )
+
+
+class WrongStickerPositionSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “wrong sticker position specified”: Telegram sends “Bad Request:
+    wrong sticker position specified” (the error catalogue, DEC-185).
+
+    Hint: set_sticker_position_in_set got a negative position: pass the new zero-based position of the sticker in the
+    set, 0 or more.
+    """
+
+    hint: ClassVar[str] = (
+        "set_sticker_position_in_set got a negative position: pass the new zero-based position of the sticker in the "
+        "set, 0 or more."
+    )
+
+
 class WrongVenueLocationSpecified(BadRequest):
     """``error_code`` 400 with a description containing “wrong venue location specified”: Telegram sends “Bad Request:
     wrong venue location specified” (the error catalogue, DEC-185).
@@ -8246,6 +8860,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
         "photo has unsupported extension. use one of .jpg, .jpeg, .gif, .png, .tif or .bmp",
         PhotoHasUnsupportedExtension,
     ),
+    (400, "too big offset specified; trending sticker sets can be received only consequently", TooBigOffsetSpecified),
     (
         400,
         "use draftmessagecontentinputrichmessage instead of draftmessagecontentrichmessage",
@@ -8263,8 +8878,18 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     ),
     (
         400,
+        "the method can be used to set thumbnail only for custom emoji sticker sets",
+        MethodCanBeUsedToSetThumbnailOnlyForCustomEmoji,
+    ),
+    (
+        400,
         "can't leave channel direct messages chats; leave the parent chat instead",
         CantLeaveChannelDirectMessagesChatsLeaveParentChatInstead,
+    ),
+    (
+        400,
+        "the method can't be used to set thumbnail of custom emoji sticker sets",
+        MethodCantBeUsedToSetThumbnailOfCustomEmojiSticker,
     ),
     (
         400,
@@ -8344,6 +8969,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "chat member tag can't be changed in private chats", ChatMemberTagCantBeChangedInPrivateChats),
     (400, "failed to upload thumbnail without local location", FailedToUploadThumbnailWithoutLocalLocation),
     (400, "messageentitytexturl.url must be encoded in utf-8", MessageEntityTextUrlUrlMustBeEncodedInUtf8),
+    (400, "chat sticker set can be set only for supergroups", ChatStickerSetCanBeSetOnlyForSupergroups),
     (400, "invalid max_tip_amount of the currency specified", InvalidMaxTipAmountOfCurrencySpecified),
     (400, "mathematical expression must be encoded in utf-8", MathematicalExpressionMustBeEncodedInUtf8),
     (400, "messages can self-destruct only in private chats", MessagesCanSelfDestructOnlyInPrivateChats),
@@ -8372,6 +8998,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't find end tag corresponding to start tag", CantFindEndTagCorrespondingToStartTag),
     (400, "invalid tg://emoji or tg://time url specified", InvalidTgEmojiOrTgTimeUrlSpecified),
     (400, "need administrator rights in the channel chat", NeedAdministratorRightsInChannelChat),
+    (400, "only custom emoji stickers support repainting", OnlyCustomEmojiStickersSupportRepainting),
     (400, "can't merge files. different encryption keys", CantMergeFilesDifferentEncryptionKeys),
     (400, "extended media can't be added to the invoice", ExtendedMediaCantBeAddedToInvoice),
     (400, "group chat was upgraded to a supergroup chat", ChatMigrated),
@@ -8387,10 +9014,13 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "invalid message thread identifier specified", InvalidMessageThreadIdentifierSpecified),
     (400, "invalid poll option media content specified", InvalidPollOptionMediaContentSpecified),
     (400, "sender chat must be a supergroup or channel", SenderChatMustBeSupergroupOrChannel),
+    (400, "too many custom emoji identifiers specified", TooManyCustomEmojiIdentifiersSpecified),
     (400, "unexpected end of name token at byte offset", UnexpectedEndOfNameTokenAtByteOffset),
+    (400, "animated stickers can't be uploaded by url", AnimatedStickersCantBeUploadedByUrl),
     (400, "can't access the chat to copy message from", CantAccessChatToCopyMessageFrom),
     (400, "can't promote chats to chat administrators", CantPromoteChatsToChatAdministrators),
     (400, "can't send suggested posts with the method", CantSendSuggestedPostsWithMethod),
+    (400, "can't upload sticker file: wrong file type", CantUploadStickerFileWrongFileType),
     (400, "checklist task identifier must be positive", ChecklistTaskIdentifierMustBePositive),
     (400, "checklist task text length must not exceed", ChecklistTaskTextLengthMustNotExceed),
     (400, "correct quiz option list must be non-empty", CorrectQuizOptionListMustBeNonEmpty),
@@ -8418,6 +9048,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "file download has failed or was canceled", FileDownloadHasFailedOrWasCanceled),
     (400, "invalid forum topic identifier specified", InvalidForumTopicIdentifierSpecified),
     (400, "invalid price for paid message specified", InvalidPriceForPaidMessageSpecified),
+    (400, "message is not an animated emoji message", MessageIsNotAnimatedEmojiMessage),
     (400, "remote file identifier must be non-empty", RemoteFileIdentifierMustBeNonEmpty),
     (400, "too big amount of the currency specified", TooBigAmountOfCurrencySpecified),
     (400, "wrong file identifier/http url specified", WrongFileIdentifier),
@@ -8435,10 +9066,12 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "reference name must be encoded in utf-8", ReferenceNameMustBeEncodedInUtf8),
     (400, "there is no text in the message to edit", NoTextToEdit),
     (400, "venue provider must be encoded in utf-8", VenueProviderMustBeEncodedInUtf8),
+    (400, "video stickers can't be uploaded by url", VideoStickersCantBeUploadedByUrl),
     (400, "at least one chat type must be allowed", AtLeastOneChatTypeMustBeAllowed),
     (400, "can't edit message without new content", CantEditMessageWithoutNewContent),
     (400, "can't find end of a url at byte offset", CantFindEndOfUrlAtByteOffset),
     (400, "can't invite members to a private chat", CantInviteMembersToPrivateChat),
+    (400, "can't use web file to create a sticker", CantUseWebFileToCreateSticker),
     (400, "chats can't be members of basic groups", ChatsCantBeMembersOfBasicGroups),
     (400, "checklist title length must not exceed", ChecklistTitleLengthMustNotExceed),
     (400, "invalid amount of gram cents specified", InvalidAmountOfGramCentsSpecified),
@@ -8452,9 +9085,12 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't change channel chat permissions", CantChangeChannelChatPermissions),
     (400, "can't change private chat description", CantChangePrivateChatDescription),
     (400, "can't change private chat permissions", CantChangePrivateChatPermissions),
+    (400, "can't send emoji stickers in messages", CantSendEmojiStickersInMessages),
+    (400, "can't upload sticker file: empty file", CantUploadStickerFileEmptyFile),
     (400, "can't use message effects in the chat", CantUseMessageEffectsInChat),
     (400, "chat to forward messages to not found", ChatToForwardMessagesToNotFound),
     (400, "country code must be encoded in utf-8", CountryCodeMustBeEncodedInUtf8),
+    (400, "invalid sticker set name is specified", InvalidStickerSetNameIsSpecified),
     (400, "message to delete reactions not found", MessageToDeleteReactionsNotFound),
     (400, "parameter offset must be non-negative", ParameterOffsetMustBeNonNegative),
     (400, "phone number must be encoded in utf-8", PhoneNumberMustBeEncodedInUtf8),
@@ -8464,6 +9100,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "too many messages to send as an album", TooManyMessagesToSendAsAlbum),
     (400, "wrong live location heading specified", WrongLiveLocationHeadingSpecified),
     (400, "anchor name must be encoded in utf-8", AnchorNameMustBeEncodedInUtf8),
+    (400, "at least 1 sticker must be specified", AtLeast1StickerMustBeSpecified),
     (400, "audio title must be encoded in utf-8", AudioTitleMustBeEncodedInUtf8),
     (400, "can't change media type in the album", CantChangeMediaTypeInAlbum),
     (400, "can't use web photo as profile photo", CantUseWebPhotoAsProfilePhoto),
@@ -8474,6 +9111,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "parameter limit must be non-negative", ParameterLimitMustBeNonNegative),
     (400, "poll question length must not exceed", PollQuestionLengthMustNotExceed),
     (400, "postal code must be encoded in utf-8", PostalCodeMustBeEncodedInUtf8),
+    (400, "sticker set name is already occupied", StickerSetNameIsAlreadyOccupied),
     (400, "street line must be encoded in utf-8", StreetLineMustBeEncodedInUtf8),
     (400, "title or performer must be non-empty", TitleOrPerformerMustBeNonEmpty),
     (400, "user is an administrator of the chat", UserIsAdministrator),
@@ -8497,6 +9135,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "new profile photo must be non-empty", NewProfilePhotoMustBeNonEmpty),
     (400, "poll options length must not exceed", PollOptionsLengthMustNotExceed),
     (400, "state hash must be encoded in utf-8", StateHashMustBeEncodedInUtf8),
+    (400, "sticker set title must be non-empty", StickerSetTitleMustBeNonEmpty),
     (400, "unallowed message content specified", UnallowedMessageContentSpecified),
     (400, "venue type must be encoded in utf-8", VenueTypeMustBeEncodedInUtf8),
     (400, "wrong invoice information specified", WrongInvoiceInformationSpecified),
@@ -8504,13 +9143,16 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "bots can't send scheduled messages", BotsCantSendScheduledMessages),
     (400, "can't ban members in private chats", CantBanMembersInPrivateChats),
     (400, "can't send message without content", CantSendMessageWithoutContent),
+    (400, "invalid number of colors specified", InvalidNumberOfColorsSpecified),
     (400, "invalid topic identifier specified", InvalidTopicIdentifierSpecified),
     (400, "last name must be encoded in utf-8", LastNameMustBeEncodedInUtf8),
     (400, "performer must be encoded in utf-8", PerformerMustBeEncodedInUtf8),
     (400, "poll option link must be non-empty", PollOptionLinkMustBeNonEmpty),
     (400, "rich text must be encoded in utf-8", RichTextMustBeEncodedInUtf8),
     (400, "send date is too far in the future", SendDateIsTooFarInFuture),
+    (400, "sticker set name must be non-empty", StickerSetNameMustBeNonEmpty),
     (400, "the chat is not a supergroup forum", ChatIsNotSupergroupForum),
+    (400, "trending sticker sets were updated", TrendingStickerSetsWereUpdated),
     (400, "unknown profile photo id specified", UnknownProfilePhotoIdSpecified),
     (400, "wrong scheduled message identifier", WrongScheduledMessageIdentifier),
     (400, "can't promote members in the chat", CantPromoteMembersInChat),
@@ -8519,6 +9161,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "invalid media timestamp specified", InvalidMediaTimestampSpecified),
     (400, "invalid paid media file specified", InvalidPaidMediaFileSpecified),
     (400, "invalid user identifier specified", InvalidUserIdentifierSpecified),
+    (400, "keywords must be encoded in utf-8", KeywordsMustBeEncodedInUtf8),
     (400, "new permissions must be non-empty", NewPermissionsMustBeNonEmpty),
     (400, "paid media type must be non-empty", PaidMediaTypeMustBeNonEmpty),
     (400, "priority must be between 1 and 32", PriorityMustBeBetween1And32),
@@ -8531,6 +9174,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "unknown user identifier specified", UnknownUserIdentifierSpecified),
     (400, "can't forward scheduled messages", CantForwardScheduledMessages),
     (400, "can't return to kicked from chat", CantReturnToKickedFromChat),
+    (400, "can't set supergroup sticker set", CantSetSupergroupStickerSet),
     (400, "can't use inputchatphotoprevious", CantUseInputChatPhotoPrevious),
     (400, "chat can't have welcome messages", ChatCantHaveWelcomeMessages),
     (400, "chat description is not modified", ChatDescriptionIsNotModified),
@@ -8542,13 +9186,17 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "message sender must be non-empty", MessageSenderMustBeNonEmpty),
     (400, "parameter limit must be positive", ParameterLimitMustBePositive),
     (400, "service messages can't be pinned", ServiceMessagesCantBePinned),
+    (400, "sticker format must be non-empty", StickerFormatMustBeNonEmpty),
     (400, "there are no messages to forward", ThereAreNoMessagesToForward),
     (400, "unmatched end tag at byte offset", UnmatchedEndTagAtByteOffset),
+    (400, "wrong sticker position specified", WrongStickerPositionSpecified),
     (400, "can't add chats as chat members", CantAddChatsAsChatMembers),
     (400, "can't ban chats in basic groups", CantBanChatsInBasicGroups),
     (400, "can't change private chat photo", CantChangePrivateChatPhoto),
     (400, "can't change private chat title", CantChangePrivateChatTitle),
+    (400, "emojis must be encoded in utf-8", EmojisMustBeEncodedInUtf8),
     (400, "empty attribute name in the tag", EmptyAttributeNameInTag),
+    (400, "input sticker must be non-empty", InputStickerMustBeNonEmpty),
     (400, "invalid live location specified", InvalidLiveLocationSpecified),
     (400, "invalid reaction type specified", InvalidReactionTypeSpecified),
     (400, "live location must be non-empty", LiveLocationMustBeNonEmpty),
@@ -8578,6 +9226,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "invalid supergroup identifier", InvalidSupergroupIdentifier),
     (400, "invite link must be non-empty", InviteLinkMustBeNonEmpty),
     (400, "message media can't be edited", MessageMediaCantBeEdited),
+    (400, "old sticker must be non-empty", OldStickerMustBeNonEmpty),
     (400, "poll option must be non-empty", PollOptionMustBeNonEmpty),
     (400, "profile tab must be non-empty", ProfileTabMustBeNonEmpty),
     (400, "text must be encoded in utf-8", TextMustBeEncodedInUtf8),
@@ -8608,7 +9257,9 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "wrong country code specified", WrongCountryCodeSpecified),
     (400, "wrong phone number specified", WrongPhoneNumberSpecified),
     (400, "wrong poll message specified", WrongPollMessageSpecified),
+    (400, "wrong sticker file specified", WrongStickerFileSpecified),
     (400, "animation must be non-empty", AnimationMustBeNonEmpty),
+    (400, "background must be non-null", BackgroundMustBeNonNull),
     (400, "can't update pinned message", CantUpdatePinnedMessage),
     (400, "can't use forwarded message", CantUseForwardedMessage),
     (400, "checklist must be non-empty", ChecklistMustBeNonEmpty),
@@ -8625,6 +9276,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't copy message content", CantCopyMessageContent),
     (400, "can't find message to copy", CantFindMessageToCopy),
     (400, "document must be non-empty", DocumentMustBeNonEmpty),
+    (400, "failed to find the sticker", FailedToFindSticker),
     (400, "frozen_participant_missing", FrozenParticipantMissing),
     (400, "have no access to the chat", HaveNoAccessToChat),
     (400, "have no access to the user", HaveNoAccessToUser),
@@ -8652,6 +9304,8 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "not enough rights to send", NotEnoughRightsToSend),
     (400, "poll can't have more than", PollCantHaveMoreThan),
     (400, "reaction sender not found", ReactionSenderNotFound),
+    (400, "sticker must be non-empty", StickerMustBeNonEmpty),
+    (400, "sticker_set_name is empty", StickerSetNameIsEmpty),
     (400, "unallowed media specified", UnallowedMediaSpecified),
     (400, "wrong poll data specified", WrongPollDataSpecified),
     (400, "button must be non-empty", ButtonMustBeNonEmpty),
@@ -8666,6 +9320,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "message thread not found", MessageThreadNotFound),
     (400, "message to pin not found", MessageToPinNotFound),
     (400, "reply markup is too long", ReplyMarkupIsTooLong),
+    (400, "sticker must not be null", StickerMustNotBeNull),
     (400, "suggested post not found", SuggestedPostNotFound),
     (400, "toggle dialog pin failed", ToggleDialogPinFailed),
     (400, "unallowed chat specified", UnallowedChatSpecified),
@@ -8696,8 +9351,10 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't access the topic", CantAccessTopic),
     (400, "can't use file of type", CantUseFileOfType),
     (400, "chat is not accessible", ChatIsNotAccessible),
+    (400, "custom emoji not found", CustomEmojiNotFound),
     (400, "extended_media_invalid", ExtendedMediaInvalid),
     (400, "file must be non-empty", FileMustBeNonEmpty),
+    (400, "invalid sticker emojis", InvalidStickerEmojis),
     (400, "limit must be positive", LimitMustBePositive),
     (400, "media_caption_too_long", MediaCaptionTooLong),
     (400, "message has wrong type", MessageHasWrongType),
@@ -8721,6 +9378,8 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "message is not a poll", MessageIsNotPoll),
     (400, "message text is empty", MessageTextIsEmpty),
     (400, "poll can't be stopped", PollCantBeStopped),
+    (400, "sticker set not found", StickerSetNotFound),
+    (400, "type must be non-null", TypeMustBeNonNull),
     (400, "unknown generation_id", UnknownGenerationId),
     (400, "unsupported start tag", UnsupportedStartTag),
     (400, "block is not allowed", BlockIsNotAllowed),
@@ -8753,6 +9412,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "join_guard_timeout", JoinGuardTimeout),
     (400, "message_id_invalid", MessageIdInvalid),
     (400, "quote_text_invalid", QuoteTextInvalid),
+    (400, "stickerset_invalid", StickersetInvalid),
     (400, "topic_not_modified", TopicNotModified),
     (400, "unclosed start tag", UnclosedStartTag),
     (400, "can't find end of", CantFindEndOf),

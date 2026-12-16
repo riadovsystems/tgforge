@@ -6,6 +6,10 @@ update job; fixes, conveniences and deprecations by hand.
 
 ## Unreleased
 
+- 38 more named errors, each with a hint saying what to do: the errors of sticker sets, sticker files and formats
+  and sticker emoji, e.g. `InvalidStickerSetNameIsSpecified`, `StickerSetNameIsAlreadyOccupied`, `StickersetInvalid`,
+  `StickerFormatMustBeNonEmpty`, `WrongStickerFileSpecified`, `CantSendEmojiStickersInMessages`; each is a
+  `BadRequest`.
 - 39 more named errors, each with a hint saying what to do: the errors of invoices, prices, tips, shipping options,
   paid media and Telegram Stars, e.g. `TotalPriceMustBePositive`, `SuggestedTipAmountCantBeBiggerThanMaxTipAmount`,
   `ThereMustBeAtLeastOneShippingOption`, `InvalidMediaPriceSpecified`, `InvalidNumberOfPaidMediaSpecified`; each is a
