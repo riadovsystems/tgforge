@@ -164,6 +164,7 @@ __all__ = [
     "CantParseMenuButtonJsonObject",
     "CantParseMessageEntity",
     "CantParseMessageIdentifierAsNumber",
+    "CantParseMessageIdsJsonObject",
     "CantParseOptionsJsonObject",
     "CantParsePaidMediaJsonObject",
     "CantParsePassportElementError",
@@ -694,18 +695,22 @@ __all__ = [
     "PaidMediaCanBeSentOnlyInChannelChats",
     "PaidMediaMustBeNonEmpty",
     "PaidMediaTypeMustBeNonEmpty",
+    "ParameterChecklistIsRequired",
     "ParameterCurrencyIsRequired",
     "ParameterCustomEmojiIdsIsRequired",
     "ParameterDescriptionIsRequired",
     "ParameterErrorMessageIsRequired",
+    "ParameterExtendedMediaIsRequired",
     "ParameterFirstNameIsRequired",
     "ParameterFromChatIdIsRequired",
     "ParameterGameShortNameIsRequired",
     "ParameterHtmlIsRequired",
     "ParameterLimitMustBeNonNegative",
     "ParameterLimitMustBePositive",
+    "ParameterMediaIsRequired",
     "ParameterMethodIsRequired",
     "ParameterOffsetMustBeNonNegative",
+    "ParameterPaidMediaIsRequired",
     "ParameterPayloadIsRequired",
     "ParameterPhoneNumberIsRequired",
     "ParameterPricesIsRequired",
@@ -3005,16 +3010,16 @@ class CantParseBotCommandScope(BadRequest):
 
     Hint: scope of set_my_commands, get_my_commands or delete_my_commands is JSON but no valid BotCommandScope; the text
     after the colon says why: a missing chat_id (BotCommandScopeChat, BotCommandScopeChatAdministrators,
-    BotCommandScopeChatMember) or user_id (an unknown type raises its subclass UnsupportedTypeSpecified, an empty
-    chat_id EmptyChatIdSpecified, a user_id of 0 or less InvalidUserIdSpecified, a scope that is no JSON object
+    BotCommandScopeChatMember) or user_id, or a user_id of 0 or less (an unknown type raises its subclass
+    UnsupportedTypeSpecified, an empty chat_id EmptyChatIdSpecified, a scope that is no JSON object
     BotCommandScopeMustBeObject). Pass one of the BotCommandScope types with its fields set.
     """
 
     hint: ClassVar[str] = (
         "scope of set_my_commands, get_my_commands or delete_my_commands is JSON but no valid BotCommandScope; the "
         "text after the colon says why: a missing chat_id (BotCommandScopeChat, BotCommandScopeChatAdministrators, "
-        "BotCommandScopeChatMember) or user_id (an unknown type raises its subclass UnsupportedTypeSpecified, an empty "
-        "chat_id EmptyChatIdSpecified, a user_id of 0 or less InvalidUserIdSpecified, a scope that is no JSON object "
+        "BotCommandScopeChatMember) or user_id, or a user_id of 0 or less (an unknown type raises its subclass "
+        "UnsupportedTypeSpecified, an empty chat_id EmptyChatIdSpecified, a scope that is no JSON object "
         "BotCommandScopeMustBeObject). Pass one of the BotCommandScope types with its fields set."
     )
 
@@ -3843,6 +3848,24 @@ class CantParseMessageIdentifierAsNumber(BadRequest):
         'number or a str that is no plain 32-bit integer: a float (5.0 too), a str such as "5a", or an int over '
         "2147483647 (an item that is neither a number nor a str raises MessageIdentifierMustBeNumber). Pass the int "
         "ids as a Message gave them, such as message.message_id."
+    )
+
+
+class CantParseMessageIdsJsonObject(BadRequest):
+    """``error_code`` 400 with a description containing “can't parse message_ids json object”: Telegram sends “Bad
+    Request: can't parse message_ids JSON object” (the error catalogue, DEC-185).
+
+    Hint: message_ids of forward_messages, copy_messages, delete_messages or delete_business_messages is not valid JSON;
+    tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed, such as
+    "1,2" (a bare id, all digits, gets "Expected an Array of message identifiers" instead): pass a list of int ids, such
+    as [message.message_id].
+    """
+
+    hint: ClassVar[str] = (
+        "message_ids of forward_messages, copy_messages, delete_messages or delete_business_messages is not valid "
+        "JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was "
+        'passed, such as "1,2" (a bare id, all digits, gets "Expected an Array of message identifiers" instead): pass '
+        "a list of int ids, such as [message.message_id]."
     )
 
 
@@ -9375,18 +9398,25 @@ class InvalidUserIdentifierSpecified(BadRequest):
     )
 
 
-class InvalidUserIdSpecified(CantParseBotCommandScope):
-    """``error_code`` 400 with a description containing “can't parse botcommandscope: …invalid user_id specified”, the
-    text of ``CantParseBotCommandScope`` around “Bad Request: invalid user_id specified” (directly or inside another
-    text it wraps, DEC-194), or that text alone (the error catalogue, DEC-185, DEC-187).
+class InvalidUserIdSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “invalid user_id specified”: Telegram sends “Bad Request:
+    invalid user_id specified” (the error catalogue, DEC-185).
 
-    Hint: The user_id of a BotCommandScopeChatMember (scope of set_my_commands, get_my_commands or delete_my_commands)
-    is 0 or negative: pass the positive id of the user, such as message.from_user.id.
+    Hint: user_id of a method that takes one (ban_chat_member, get_chat_member, restrict_chat_member,
+    promote_chat_member, get_user_profile_photos, upload_sticker_file, set_game_score, …) is missing (tgforge leaves out
+    a None), 0, negative or no integer, or send_gift got neither chat_id nor user_id; delete_message_reaction and
+    delete_all_message_reactions check a user_id only when one is given. A BotCommandScopeChatMember's user_id of 0 or
+    less gets the same text inside "Can't parse BotCommandScope: …", which raises CantParseBotCommandScope. Pass the
+    user's positive id, such as message.from_user.id.
     """
 
     hint: ClassVar[str] = (
-        "The user_id of a BotCommandScopeChatMember (scope of set_my_commands, get_my_commands or delete_my_commands) "
-        "is 0 or negative: pass the positive id of the user, such as message.from_user.id."
+        "user_id of a method that takes one (ban_chat_member, get_chat_member, restrict_chat_member, "
+        "promote_chat_member, get_user_profile_photos, upload_sticker_file, set_game_score, …) is missing (tgforge "
+        "leaves out a None), 0, negative or no integer, or send_gift got neither chat_id nor user_id; "
+        "delete_message_reaction and delete_all_message_reactions check a user_id only when one is given. A "
+        "BotCommandScopeChatMember's user_id of 0 or less gets the same text inside \"Can't parse BotCommandScope: "
+        "…\", which raises CantParseBotCommandScope. Pass the user's positive id, such as message.from_user.id."
     )
 
 
@@ -11528,6 +11558,20 @@ class PaidMediaTypeMustBeNonEmpty(BadRequest):
     )
 
 
+class ParameterChecklistIsRequired(BadRequest):
+    """``error_code`` 400 with a description containing “parameter "checklist" is required”: Telegram sends “Bad
+    Request: parameter "checklist" is required” (the error catalogue, DEC-185).
+
+    Hint: checklist of send_checklist or edit_message_checklist is missing (tgforge leaves out a None) or an empty str:
+    pass an InputChecklist with its title and tasks.
+    """
+
+    hint: ClassVar[str] = (
+        "checklist of send_checklist or edit_message_checklist is missing (tgforge leaves out a None) or an empty str: "
+        "pass an InputChecklist with its title and tasks."
+    )
+
+
 class ParameterCurrencyIsRequired(BadRequest):
     """``error_code`` 400 with a description containing “parameter "currency" is required”: Telegram sends “Bad Request:
     parameter "currency" is required” (the error catalogue, DEC-185).
@@ -11581,6 +11625,22 @@ class ParameterErrorMessageIsRequired(BadRequest):
     hint: ClassVar[str] = (
         "answer_shipping_query or answer_pre_checkout_query was called with ok=False and no error_message (or an empty "
         "one): pass the reason the order can't go on, which Telegram shows to the user, or ok=True."
+    )
+
+
+class ParameterExtendedMediaIsRequired(BadRequest):
+    """``error_code`` 400 with a description containing “parameter "extended_media" is required”: Telegram sends “Bad
+    Request: parameter "extended_media" is required” (the error catalogue, DEC-185).
+
+    Hint: The Bot API server never returns this at 5df614c: it reads extended_media of sendInvoice or createInvoiceLink
+    (a parameter its docs don't list, which tgforge's send_invoice and create_invoice_link don't take; only bot.call()
+    sends it) only when it is non-empty, and an empty one is ignored.
+    """
+
+    hint: ClassVar[str] = (
+        "The Bot API server never returns this at 5df614c: it reads extended_media of sendInvoice or createInvoiceLink "
+        "(a parameter its docs don't list, which tgforge's send_invoice and create_invoice_link don't take; only "
+        "bot.call() sends it) only when it is non-empty, and an empty one is ignored."
     )
 
 
@@ -11640,6 +11700,22 @@ class ParameterHtmlIsRequired(BadRequest):
     )
 
 
+class ParameterMediaIsRequired(BadRequest):
+    """``error_code`` 400 with a description containing “parameter "media" is required”: Telegram sends “Bad Request:
+    parameter "media" is required” (the error catalogue, DEC-185).
+
+    Hint: media of send_media_group, send_paid_media, edit_message_media or edit_ephemeral_message_media is missing
+    (tgforge leaves out a None) or an empty str: pass the media, a list of InputMedia objects for send_media_group, of
+    InputPaidMedia objects for send_paid_media, one InputMedia object for the edits.
+    """
+
+    hint: ClassVar[str] = (
+        "media of send_media_group, send_paid_media, edit_message_media or edit_ephemeral_message_media is missing "
+        "(tgforge leaves out a None) or an empty str: pass the media, a list of InputMedia objects for "
+        "send_media_group, of InputPaidMedia objects for send_paid_media, one InputMedia object for the edits."
+    )
+
+
 class ParameterMethodIsRequired(BadRequest):
     """``error_code`` 400 with a description containing “parameter "method" is required”: Telegram sends “Bad Request:
     parameter "method" is required” (the error catalogue, DEC-185).
@@ -11651,6 +11727,22 @@ class ParameterMethodIsRequired(BadRequest):
     hint: ClassVar[str] = (
         "The Bot API server's sendCustomRequest, which the Bot API docs don't list and tgforge has no method for, got "
         'no method parameter: only bot.call("sendCustomRequest", …) sends it, and it needs a non-empty method.'
+    )
+
+
+class ParameterPaidMediaIsRequired(BadRequest):
+    """``error_code`` 400 with a description containing “parameter "paid_media" is required”: Telegram sends “Bad
+    Request: parameter "paid_media" is required” (the error catalogue, DEC-185).
+
+    Hint: The Bot API server never returns this at 5df614c: it reads paid_media of sendInvoice or createInvoiceLink (a
+    parameter its docs don't list, which tgforge's send_invoice and create_invoice_link don't take; only bot.call()
+    sends it) only when it is non-empty, and an empty one is ignored.
+    """
+
+    hint: ClassVar[str] = (
+        "The Bot API server never returns this at 5df614c: it reads paid_media of sendInvoice or createInvoiceLink (a "
+        "parameter its docs don't list, which tgforge's send_invoice and create_invoice_link don't take; only "
+        "bot.call() sends it) only when it is non-empty, and an empty one is ignored."
     )
 
 
@@ -16381,7 +16473,6 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't parse botcommandscope: …unsupported type specified", UnsupportedTypeSpecified),
     (400, "can't parse inputrichblock: …invalid rich text specified", InvalidRichTextSpecified),
     (400, "can't parse passportelementerror: …hash must be a string", HashMustBeString),
-    (400, "can't parse botcommandscope: …invalid user_id specified", InvalidUserIdSpecified),
     (400, "can't parse inputrichblock: …unsupported rich text type", UnsupportedRichTextType),
     (400, "can't parse menu button: …menubutton must be an object", MenuButtonMustBeObject),
     (400, "can't parse botcommandscope: …empty chat_id specified", EmptyChatIdSpecified),
@@ -16828,6 +16919,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "invoice title must be encoded in utf-8", InvoiceTitleMustBeEncodedInUtf8),
     (400, "keyboard button text must be non-empty", KeyboardButtonTextMustBeNonEmpty),
     (400, "object expected as accepted gift types", ObjectExpectedAsAcceptedGiftTypes),
+    (400, 'parameter "extended_media" is required', ParameterExtendedMediaIsRequired),
     (400, "photo must be uploaded as an inputfile", PhotoMustBeUploadedAsInputFile),
     (400, "rich text url must be encoded in utf-8", RichTextUrlMustBeEncodedInUtf8),
     (400, "shippingoption title must be non-empty", ShippingOptionTitleMustBeNonEmpty),
@@ -16910,6 +17002,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't download or generate the file", CantDownloadOrGenerateFile),
     (400, "can't parse input media json object", CantParseInputMediaJsonObject),
     (400, "can't parse menu button json object", CantParseMenuButtonJsonObject),
+    (400, "can't parse message_ids json object", CantParseMessageIdsJsonObject),
     (400, "can't parse permissions json object", CantParsePermissionsJsonObject),
     (400, "can't parse story areas json object", CantParseStoryAreasJsonObject),
     (400, "can't replace video start timestamp", CantReplaceVideoStartTimestamp),
@@ -16963,6 +17056,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "last name must be encoded in utf-8", LastNameMustBeEncodedInUtf8),
     (400, "menu button text must be non-empty", MenuButtonTextMustBeNonEmpty),
     (400, 'parameter "first_name" is required', ParameterFirstNameIsRequired),
+    (400, 'parameter "paid_media" is required', ParameterPaidMediaIsRequired),
     (400, "performer must be encoded in utf-8", PerformerMustBeEncodedInUtf8),
     (400, "poll option link must be non-empty", PollOptionLinkMustBeNonEmpty),
     (400, "rich text must be encoded in utf-8", RichTextMustBeEncodedInUtf8),
@@ -17003,6 +17097,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "messages must not be sent to self", MessagesMustNotBeSentToSelf),
     (400, "new permissions must be non-empty", NewPermissionsMustBeNonEmpty),
     (400, "paid media type must be non-empty", PaidMediaTypeMustBeNonEmpty),
+    (400, 'parameter "checklist" is required', ParameterChecklistIsRequired),
     (400, "priority must be between 1 and 32", PriorityMustBeBetween1And32),
     (400, "scheduled message can't be pinned", ScheduledMessageCantBePinned),
     (400, "shipping option must be non-empty", ShippingOptionMustBeNonEmpty),
@@ -17132,6 +17227,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "invite link must be non-empty", InviteLinkMustBeNonEmpty),
     (400, "message media can't be edited", MessageMediaCantBeEdited),
     (400, "old sticker must be non-empty", OldStickerMustBeNonEmpty),
+    (400, 'parameter "media" is required', ParameterMediaIsRequired),
     (400, 'parameter "title" is required', ParameterTitleIsRequired),
     (400, "poll option must be non-empty", PollOptionMustBeNonEmpty),
     (400, "profile tab must be non-empty", ProfileTabMustBeNonEmpty),
@@ -17508,7 +17604,6 @@ _OUTERMOST: Final[frozenset[tuple[int, str]]] = frozenset(
         (400, "can't parse botcommandscope: …unsupported type specified"),
         (400, "can't parse inputrichblock: …invalid rich text specified"),
         (400, "can't parse passportelementerror: …hash must be a string"),
-        (400, "can't parse botcommandscope: …invalid user_id specified"),
         (400, "can't parse inputrichblock: …unsupported rich text type"),
         (400, "can't parse menu button: …menubutton must be an object"),
         (400, "can't parse botcommandscope: …empty chat_id specified"),

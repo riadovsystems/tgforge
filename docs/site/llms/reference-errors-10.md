@@ -1,5 +1,85 @@
 # Errors (10)
 
+## `ShippingOptionMustBeNonEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “shipping option must be non-empty”: Telegram sends “Bad Request: shipping option must be non-empty” (the error catalogue).
+
+What to do: tdlib got an empty item in the shipping options of answer_shipping_query; the Bot API server builds every ShippingOption it accepts (and answers a malformed one itself), so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class ShippingOptionMustBeNonEmpty(BadRequest)
+```
+
+## `ShippingOptionMustBeObject`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse shippingoption: …shippingoption must be an object”, the text of `CantParseShippingOption` around “Bad Request: shippingOption must be an Object” (directly or inside another text it wraps), or that text alone (the error catalogue).
+
+What to do: An item of shipping_options of answer_shipping_query is no JSON object (a list, a number or a JSON string): pass ShippingOption objects with a non-empty id and title and a list of LabeledPrice.
+
+```python
+class ShippingOptionMustBeObject(CantParseShippingOption)
+```
+
+## `ShippingOptionTitleMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “shipping option title must be encoded in utf-8”: Telegram sends “Bad Request: shipping option title must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the title of a ShippingOption: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class ShippingOptionTitleMustBeEncodedInUtf8(BadRequest)
+```
+
+## `ShippingOptionTitleMustBeNonEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse shippingoption: …shippingoption title must be non-empty”, the text of `CantParseShippingOption` around “Bad Request: shippingOption title must be non-empty” (directly or inside another text it wraps), or that text alone (the error catalogue).
+
+What to do: An item of shipping_options of answer_shipping_query has an empty title: give each ShippingOption the name of the shipping option that the user sees.
+
+```python
+class ShippingOptionTitleMustBeNonEmpty(CantParseShippingOption)
+```
+
+## `SizeOfPhotoIsTooBig`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “size of the photo is too big”: Telegram sends “Bad Request: size of the photo is too big” (the error catalogue).
+
+What to do: The photo file is bigger than a photo may be (the Bot API documents 10 MB for photos): compress or downscale the image, or send it with send_document to keep it as it is.
+
+```python
+class SizeOfPhotoIsTooBig(BadRequest)
+```
+
+## `StateHashMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “state hash must be encoded in utf-8”: Telegram sends “Bad Request: state hash must be encoded in UTF-8” (the error catalogue).
+
+What to do: tdlib checks a state hash only in message content the Bot API's methods never build (no request of a bot has such a parameter): seen from a bot, the Bot API server in use is a modified one; ask its operator.
+
+```python
+class StateHashMustBeEncodedInUtf8(BadRequest)
+```
+
+## `StateHashMustBeNonEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “state hash must be non-empty”: Telegram sends “Bad Request: state hash must be non-empty” (the error catalogue).
+
+What to do: tdlib requires a state hash only in message content that no Bot API method sends: seen from a bot, the Bot API server in use is a modified one, so report the request to its operator.
+
+```python
+class StateHashMustBeNonEmpty(BadRequest)
+```
+
+## `StateMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “state must be encoded in utf-8”: Telegram sends “Bad Request: state must be encoded in UTF-8” (the error catalogue).
+
+What to do: tdlib checks the state of an address only in what a user sends (order info for a payment, a Telegram Passport address); no Bot API method sends an address, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class StateMustBeEncodedInUtf8(BadRequest)
+```
+
 ## `StickerFormatMustBeNonEmpty`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “sticker format must be non-empty”: Telegram sends “Bad Request: sticker format must be non-empty” (the error catalogue).
@@ -818,104 +898,4 @@ What to do: get_custom_emoji_stickers got more than 200 custom_emoji_ids: ask fo
 
 ```python
 class TooManyCustomEmojiIdentifiersSpecified(BadRequest)
-```
-
-## `TooManyEmojiSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't parse emoji list: …too many emoji specified”, the text of `CantParseEmojiList` around “Bad Request: too many emoji specified” (directly or inside another text it wraps), or that text alone (the error catalogue).
-
-What to do: emoji_list of set_sticker_emoji_list has more than 20 items: pass 1-20 emoji. The emoji_list of an InputSticker gets the same text inside "Can't parse sticker: …" or "Can't parse InputSticker: …", which raise CantParseSticker and CantParseInputSticker.
-
-```python
-class TooManyEmojiSpecified(CantParseEmojiList)
-```
-
-## `TooManyInlineQueryResultsSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “too many inline query results specified”: Telegram sends “Bad Request: too many inline query results specified” (the error catalogue).
-
-What to do: answer_inline_query got more than 50 results, the limit for one answer: send at most 50 and pass next_offset; the client sends it back as InlineQuery.offset of the next query with the same text, for the next results.
-
-```python
-class TooManyInlineQueryResultsSpecified(BadRequest)
-```
-
-## `TooManyItemsSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “too many items specified”: Telegram sends “Bad Request: too many items specified” (the error catalogue).
-
-What to do: country_codes of send_poll has more than 12 items: pass up to 12 two-letter ISO 3166-1 alpha-2 country codes.
-
-```python
-class TooManyItemsSpecified(BadRequest)
-```
-
-## `TooManyMessageIdentifiersSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “too many message identifiers specified”: Telegram sends “Bad Request: too many message identifiers specified” (the error catalogue).
-
-What to do: message_ids of forward_messages, copy_messages, delete_messages or delete_business_messages has more than 100 items: send the ids in calls of up to 100 each.
-
-```python
-class TooManyMessageIdentifiersSpecified(BadRequest)
-```
-
-## `TooManyMessagesIdentifiersSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “too many messages identifiers specified”: Telegram sends “Bad Request: too many messages identifiers specified” (the error catalogue).
-
-What to do: tdlib got more than 100 messages to delete for a business account; the Bot API server refuses more than 100 message_ids of delete_business_messages itself ("Too many message identifiers specified"), so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class TooManyMessagesIdentifiersSpecified(BadRequest)
-```
-
-## `TooManyMessagesToForward`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “too many messages to forward”: Telegram sends “Bad Request: too many messages to forward” (the error catalogue).
-
-What to do: message_ids of forward_messages / copy_messages holds more than 100 identifiers: send them in chunks of at most 100, e.g. ids[i:i + 100] for i in range(0, len(ids), 100).
-
-```python
-class TooManyMessagesToForward(BadRequest)
-```
-
-## `TooManyMessagesToSendAsAlbum`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “too many messages to send as an album”: Telegram sends “Bad Request: too many messages to send as an album” (the error catalogue).
-
-What to do: send_media_group got more than 10 items: an album holds 2-10 of them, so send the rest with another call.
-
-```python
-class TooManyMessagesToSendAsAlbum(BadRequest)
-```
-
-## `TooManyRequests`
-
-Error (tgforge.errors). `error_code` 429: flood control; `retry_after` says how many seconds to wait.
-
-What to do: Wait retry_after seconds before repeating the request and send less often to this chat.
-
-```python
-class TooManyRequests(TelegramError)
-```
-
-## `TooManyUserIdentifiersSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “too many user identifiers specified”: Telegram sends “Bad Request: too many user identifiers specified” (the error catalogue).
-
-What to do: added_user_ids of set_managed_bot_access_settings has more than 10 items: pass up to 10 user ids besides the bot's owner.
-
-```python
-class TooManyUserIdentifiersSpecified(BadRequest)
-```
-
-## `TopicClosed`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “topic_closed”: Telegram sends “Bad Request: TOPIC_CLOSED” (the error catalogue).
-
-What to do: The forum topic of message_thread_id is closed (TOPIC_CLOSED): a bot that is an administrator with can_manage_topics can reopen it with reopen_forum_topic; otherwise send to another topic.
-
-```python
-class TopicClosed(BadRequest)
 ```

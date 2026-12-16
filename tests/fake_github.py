@@ -35,8 +35,9 @@ REMOVED_LINE = '    return td::Status::Error(400, "Message identifiers are not s
 
 
 def recorded_sources() -> dict[str, bytes]:
-    """The recorded sources, path in the checkout → bytes."""
-    return {path.relative_to(FIXTURES).as_posix(): path.read_bytes() for path in sorted(FIXTURES.rglob("*.cpp"))}
+    """The recorded sources (Client.h with them), path in the checkout → bytes."""
+    paths = sorted([*FIXTURES.rglob("*.cpp"), *FIXTURES.rglob("*.h")])
+    return {path.relative_to(FIXTURES).as_posix(): path.read_bytes() for path in paths}
 
 
 def with_text(text: str) -> dict[str, bytes]:

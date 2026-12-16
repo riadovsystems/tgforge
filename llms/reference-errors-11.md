@@ -1,5 +1,105 @@
 # Errors (11)
 
+## `TooManyEmojiSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse emoji list: …too many emoji specified”, the text of `CantParseEmojiList` around “Bad Request: too many emoji specified” (directly or inside another text it wraps), or that text alone (the error catalogue).
+
+What to do: emoji_list of set_sticker_emoji_list has more than 20 items: pass 1-20 emoji. The emoji_list of an InputSticker gets the same text inside "Can't parse sticker: …" or "Can't parse InputSticker: …", which raise CantParseSticker and CantParseInputSticker.
+
+```python
+class TooManyEmojiSpecified(CantParseEmojiList)
+```
+
+## `TooManyInlineQueryResultsSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “too many inline query results specified”: Telegram sends “Bad Request: too many inline query results specified” (the error catalogue).
+
+What to do: answer_inline_query got more than 50 results, the limit for one answer: send at most 50 and pass next_offset; the client sends it back as InlineQuery.offset of the next query with the same text, for the next results.
+
+```python
+class TooManyInlineQueryResultsSpecified(BadRequest)
+```
+
+## `TooManyItemsSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “too many items specified”: Telegram sends “Bad Request: too many items specified” (the error catalogue).
+
+What to do: country_codes of send_poll has more than 12 items: pass up to 12 two-letter ISO 3166-1 alpha-2 country codes.
+
+```python
+class TooManyItemsSpecified(BadRequest)
+```
+
+## `TooManyMessageIdentifiersSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “too many message identifiers specified”: Telegram sends “Bad Request: too many message identifiers specified” (the error catalogue).
+
+What to do: message_ids of forward_messages, copy_messages, delete_messages or delete_business_messages has more than 100 items: send the ids in calls of up to 100 each.
+
+```python
+class TooManyMessageIdentifiersSpecified(BadRequest)
+```
+
+## `TooManyMessagesIdentifiersSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “too many messages identifiers specified”: Telegram sends “Bad Request: too many messages identifiers specified” (the error catalogue).
+
+What to do: tdlib got more than 100 messages to delete for a business account; the Bot API server refuses more than 100 message_ids of delete_business_messages itself ("Too many message identifiers specified"), so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class TooManyMessagesIdentifiersSpecified(BadRequest)
+```
+
+## `TooManyMessagesToForward`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “too many messages to forward”: Telegram sends “Bad Request: too many messages to forward” (the error catalogue).
+
+What to do: message_ids of forward_messages / copy_messages holds more than 100 identifiers: send them in chunks of at most 100, e.g. ids[i:i + 100] for i in range(0, len(ids), 100).
+
+```python
+class TooManyMessagesToForward(BadRequest)
+```
+
+## `TooManyMessagesToSendAsAlbum`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “too many messages to send as an album”: Telegram sends “Bad Request: too many messages to send as an album” (the error catalogue).
+
+What to do: send_media_group got more than 10 items: an album holds 2-10 of them, so send the rest with another call.
+
+```python
+class TooManyMessagesToSendAsAlbum(BadRequest)
+```
+
+## `TooManyRequests`
+
+Error (tgforge.errors). `error_code` 429: flood control; `retry_after` says how many seconds to wait.
+
+What to do: Wait retry_after seconds before repeating the request and send less often to this chat.
+
+```python
+class TooManyRequests(TelegramError)
+```
+
+## `TooManyUserIdentifiersSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “too many user identifiers specified”: Telegram sends “Bad Request: too many user identifiers specified” (the error catalogue).
+
+What to do: added_user_ids of set_managed_bot_access_settings has more than 10 items: pass up to 10 user ids besides the bot's owner.
+
+```python
+class TooManyUserIdentifiersSpecified(BadRequest)
+```
+
+## `TopicClosed`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “topic_closed”: Telegram sends “Bad Request: TOPIC_CLOSED” (the error catalogue).
+
+What to do: The forum topic of message_thread_id is closed (TOPIC_CLOSED): a bot that is an administrator with can_manage_topics can reopen it with reopen_forum_topic; otherwise send to another topic.
+
+```python
+class TopicClosed(BadRequest)
+```
+
 ## `TopicHasNoDrafts`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “topic has no drafts”: Telegram sends “Bad Request: topic has no drafts” (the error catalogue).
@@ -828,104 +928,4 @@ What to do: The Bot API server's download of the file for get_file stopped unfin
 
 ```python
 class WrongFileIdOrFileIsTemporarilyUnavailable(BadRequest)
-```
-
-## `WrongFileIdentifier`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “wrong file identifier/http url specified”.
-
-What to do: The file_id is malformed or belongs to another bot, or Telegram could not download the URL: upload the file itself with InputFile.
-
-```python
-class WrongFileIdentifier(BadRequest)
-```
-
-## `WrongFileType`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “wrong file type”: Telegram sends “Bad Request: wrong file type” (the error catalogue).
-
-What to do: Telegram found the file to be of another kind than the method takes (an audio, or a sticker of the sticker_format given): send a file of the kind the parameter names, or a file of another kind with send_document.
-
-```python
-class WrongFileType(BadRequest)
-```
-
-## `WrongGameShortNameSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “wrong game short name specified”: Telegram sends “Bad Request: wrong game short name specified” (the error catalogue).
-
-What to do: game_short_name of send_game names no game of this bot (Telegram's servers answered MEDIA_EMPTY): create the game with @BotFather and pass its short name exactly.
-
-```python
-class WrongGameShortNameSpecified(BadRequest)
-```
-
-## `WrongHttpUrlSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “wrong http url specified”: Telegram sends “Bad Request: wrong HTTP URL specified” (the error catalogue).
-
-What to do: Telegram's servers refused the HTTP URL given as a file as no valid web address: pass a full http:// or https:// URL of a publicly reachable file, or download the file yourself and upload it with InputFile.
-
-```python
-class WrongHttpUrlSpecified(BadRequest)
-```
-
-## `WrongInvoiceInformationSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “wrong invoice information specified”: Telegram sends “Bad Request: wrong invoice information specified” (the error catalogue).
-
-What to do: Telegram's servers refused the invoice of send_invoice as a whole (MEDIA_EMPTY), naming no parameter: compare each of its parameters with its documented rules (for payments in Telegram Stars: currency="XTR", exactly one LabeledPrice and an empty provider_token).
-
-```python
-class WrongInvoiceInformationSpecified(BadRequest)
-```
-
-## `WrongLiveLocationHeadingSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “wrong live location heading specified”: Telegram sends “Bad Request: wrong live location heading specified” (the error catalogue).
-
-What to do: A live location's heading must be 1-360 degrees: fix the heading of send_location or InputLocationMessageContent, or leave it out when there is no direction.
-
-```python
-class WrongLiveLocationHeadingSpecified(BadRequest)
-```
-
-## `WrongLiveLocationPeriodSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “wrong live location period specified”: Telegram sends “Bad Request: wrong live location period specified” (the error catalogue).
-
-What to do: A live location's live_period must be 60-86400 seconds, or 0x7FFFFFFF (2147483647) for one that can be edited indefinitely: fix the live_period of send_location or InputLocationMessageContent, or leave it out for a plain location.
-
-```python
-class WrongLiveLocationPeriodSpecified(BadRequest)
-```
-
-## `WrongLiveLocationProximityAlertRadiusSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “wrong live location proximity alert radius specified”: Telegram sends “Bad Request: wrong live location proximity alert radius specified” (the error catalogue).
-
-What to do: tdlib refused the proximity_alert_radius of a live location: give 1-100000 meters, the range the Bot API documents, in send_location or InputLocationMessageContent, or leave it out for no proximity alerts.
-
-```python
-class WrongLiveLocationProximityAlertRadiusSpecified(BadRequest)
-```
-
-## `WrongMainFrameTimestampSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “wrong main frame timestamp specified”: Telegram sends “Bad Request: wrong main frame timestamp specified” (the error catalogue).
-
-What to do: main_frame_timestamp of the InputProfilePhotoAnimated is negative: pass the second of the frame to show, 0.0 or more, or leave it unset.
-
-```python
-class WrongMainFrameTimestampSpecified(BadRequest)
-```
-
-## `WrongMediaToEditSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “wrong media to edit specified”: Telegram sends “Bad Request: wrong media to edit specified” (the error catalogue).
-
-What to do: tdlib got no media preview to replace in an edit of a bot's media previews; media previews are managed only by user accounts (tdlib refuses a bot's request for them first), so the Bot API never returns it.
-
-```python
-class WrongMediaToEditSpecified(BadRequest)
 ```

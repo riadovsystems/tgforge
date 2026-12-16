@@ -22,7 +22,8 @@ TD = "td/td/telegram/"
 
 
 def fixture_files() -> dict[str, str]:
-    return {p.relative_to(FIXTURES).as_posix(): p.read_text(encoding="utf-8") for p in sorted(FIXTURES.rglob("*.cpp"))}
+    paths = sorted([*FIXTURES.rglob("*.cpp"), *FIXTURES.rglob("*.h")])
+    return {p.relative_to(FIXTURES).as_posix(): p.read_text(encoding="utf-8") for p in paths}
 
 
 @pytest.fixture(scope="module")
@@ -75,6 +76,11 @@ FORMS = [
     # … also when other built parts follow: the parameter substituted, the rest kept as "…"
     (f"{CLIENT}:10617", 400, "can't parse botcommand", "Bad Request: can't parse BotCommand: …"),
     (f"{CLIENT}:10611", 400, "expected an array of botcommand", "Bad Request: expected an Array of BotCommand"),
+    # … also when a caller passes its own parameter on (get_input_media(query, field_name), called with "media")
+    (f"{CLIENT}:14070", 400, 'parameter "media" is required', 'Bad Request: parameter "media" is required'),
+    # … and when a call leaves the parameter to its default, declared in Client.h (td::Slice("message_ids"))
+    (f"{CLIENT}:14111", 400, "can't parse message_ids json object", "Bad Request: can't parse message_ids JSON object"),
+    (f"{CLIENT}:14154", 400, "invalid user_id specified", "Bad Request: invalid user_id specified"),
     # fail_query_conflict(message) with message set from literals
     (
         f"{CLIENT}:18309",
@@ -160,7 +166,7 @@ LEFT_OUT = [
     (f"{TD}SynchronousRequests.cpp:196", "td code 500"),
     (f"{TD}MessageQueryManager.cpp:4587", "renamed by Client.cpp"),  # INPUT_USER_DEACTIVATED
     (f"{CLIENT}:110", "renamed by Client.cpp"),  # MESSAGE_NOT_MODIFIED never reaches a bot raw
-    (f"{CLIENT}:14111", "core too short"),  # "Can't parse " << field_name << " JSON object"
+    (f"{CLIENT}:14070", "core too short"),  # 'Parameter "' << field_name << '" is required' of a non-literal call
     (f"{CLIENT}:189", "core too short"),  # "Bad Request: " << error_message
 ]
 
@@ -185,6 +191,82 @@ def test_left_out_texts_have_no_entry(catalogue: Catalogue) -> None:
         sources = [e.sources for e in catalogue.entries if e.pattern == text]
         assert all(s[0].startswith(CLIENT) for s in sources), (text, sources)
     assert "message_not_modified" not in patterns
+
+
+def test_a_field_name_without_its_header_default_is_left_out() -> None:
+    """Without Client.h, the default of get_message_ids' field_name is unknown: "Can't parse " << field_name << " JSON
+    object" keeps its placeholder, a two-word core (DEC-157)."""
+    files = {path: text for path, text in fixture_files().items() if not path.endswith(".h")}
+    result = build_catalogue(files, reachability=False)
+    assert "can't parse message_ids json object" not in {e.pattern for e in result.entries}
+    reasons = {r for s, r in result.left_out_sites if f"{s.file}:{s.line}" == f"{CLIENT}:14111"}
+    assert reasons == {"core too short"}
+
+
+FIELDS = {
+    "telegram-bot-api/Client.h": """
+class Client {
+  static td::Result<int64> get_id(const Query *query, td::Slice field_name = td::Slice("user_id"));
+  static td::Status get_list(const Query *query, size_t max_count, td::Slice field_name = "list_ids");
+  static td::Status get_list(const Query *query);
+  td::Status get_flag(const Query *query, bool force = false, td::Slice field_name = "flag") const;
+};
+""",
+    "telegram-bot-api/Client.cpp": """
+td::Result<int64> Client::get_id(const Query *query, td::Slice field_name) {
+  return td::Status::Error(400, PSLICE() << "Invalid " << field_name << " specified");
+}
+
+td::Status Client::get_list(const Query *query, size_t max_count, td::Slice field_name) {
+  return td::Status::Error(400, PSLICE() << "Can't parse " << field_name << " JSON object");
+}
+
+td::Status Client::get_flag(const Query *query, bool force, td::Slice field_name) {
+  return td::Status::Error(400, PSLICE() << "Wrong value of " << field_name << " given");
+}
+
+td::Status Client::get_required(const Query *query, td::Slice field_name) {
+  return td::Status::Error(400, PSLICE() << "Parameter \\"" << field_name << "\\" is required");
+}
+
+td::Status Client::get_media(const Query *query, td::Slice field_name) {
+  return get_required(query, field_name);
+}
+
+td::Status Client::get_album(const Query *query, td::Slice name) {
+  return get_media(query, name);
+}
+
+td::Status Client::process_foo_query(PromisedQueryPtr &query) {
+  TRY_RESULT(user_id, get_id(query.get()));
+  TRY_RESULT(chat_id, get_id(query.get(), "chat_id"));
+  TRY_STATUS(get_list(query.get(), 100));
+  TRY_STATUS(get_list(query.get()));
+  TRY_STATUS(get_flag(query.get()));
+  TRY_STATUS(get_media(query.get(), "media"));
+  TRY_STATUS(get_album(query.get(), "album"));
+  return td::Status::OK();
+}
+""",
+}
+
+
+def test_a_field_name_from_a_default_or_a_callers_parameter() -> None:
+    """DEC-157: a built text's parameter is read from the literals of the calls, the string default of a declaration
+    in the header of the same name when a call leaves it out (the call's argument count fitting that declaration), and
+    one level up when a caller passes its own parameter on; a header is no source of its own."""
+    result = build_catalogue(FIELDS, reachability=False)
+    assert sorted(e.pattern for e in result.entries) == [
+        "can't parse list_ids json object",  # get_list(query, 100), not the one-argument overload
+        "invalid chat_id specified",
+        "invalid user_id specified",  # the default
+        'parameter "media" is required',  # get_media(query, "media") → get_required(query, field_name)
+        "wrong value of flag given",  # a default after a non-string one
+    ]
+    # "album" is two levels up (get_album → get_media → get_required): the placeholder form stays, too short
+    too_short = [s.parts for s, r in result.left_out_sites if r == "core too short"]
+    assert ('Parameter "', "…", '" is required') in too_short
+    assert all(not s.file.endswith(".h") for s, _ in result.left_out_sites)
 
 
 def site(code: str, text: str) -> str:

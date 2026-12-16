@@ -5,7 +5,8 @@ Usage::
     python -m codegen.errors_catalogue [--sources DIR] [--output FILE]
 
 Reads the pinned sources that :mod:`codegen.fetch_errors` put in ``build/error_sources/`` (``telegram-bot-api/
-Client.cpp`` and tdlib/td's ``td/telegram/*.cpp`` and ``td/telegram/files/*.cpp``) and writes the committed
+Client.cpp``, its ``Client.h`` for the string defaults of the declarations, and tdlib/td's ``td/telegram/*.cpp`` and
+``td/telegram/files/*.cpp``) and writes the committed
 ``spec/bot_api_errors.json``: every error text a bot can get from the Bot API server, as Client.cpp sends it, with its
 HTTP code, the lower-case pattern a description is matched by (DEC-020), the places it comes from (file:line) and an
 area of the Bot API. Like :mod:`codegen.parser` it runs by hand (and in the daily job), never in ``python -m
@@ -17,7 +18,8 @@ What is read (DEC-157):
   ``send_error_raw(id, code, …)`` and, in Client.cpp, ``fail_query(code, …)``, ``fail_query_with_error(query, code,
   …)`` (its default message when given) and ``fail_query_conflict(…)``; a text built with ``PSLICE() << …`` is
   matched by its stable literal core, and once per string literal the callers pass when the built part is a parameter
-  of the function (``PSLICE() << message_type << " not found"`` → "message to edit not found", …);
+  of the function (``PSLICE() << message_type << " not found"`` → "message to edit not found", …), also as the
+  parameter's default in the header or passed on from a caller's own parameter, one level up;
 * the renames of ``fail_query_with_error`` (``error_message == "CODE"`` → ``error_message = "text"``) and of td
   (MessageQueryManager's send errors), which turn an MTProto code into a text;
 * the UPPER_CASE MTProto codes the sources compare against, which the server passes through raw.
@@ -479,6 +481,17 @@ class Site:
     scope: int = -1  # where the enclosing function's body starts in the file (-1 outside any function)
 
 
+@dataclass(frozen=True, slots=True)
+class _Declaration:
+    """A declaration (or definition) of a function with string defaults: its parameter count, how many come before
+    the first default, and the string literal of each defaulted parameter (``td::Slice field_name =
+    td::Slice("message_ids")`` → ``{2: "message_ids"}``)."""
+
+    count: int
+    required: int
+    values: Mapping[int, str]
+
+
 @dataclass(slots=True)
 class _Source:
     path: str
@@ -488,6 +501,7 @@ class _Source:
     blocks: list[_Block]
     line_starts: list[int]
     line_map: list[int] = field(default_factory=list)  # source line (1-based) → line at the pinned commit
+    defaults: dict[str, list[_Declaration]] = field(default_factory=dict)  # by function name, the header's too
 
     def line(self, pos: int) -> int:
         lo, hi = 0, len(self.line_starts) - 1
@@ -608,14 +622,58 @@ def _parameters(header: str) -> list[str]:
     return names
 
 
+PASS_THROUGH_LEVELS = 1
+"""How many levels up :func:`_expand` follows a parameter a caller passes on from its own parameters
+(``get_required_string_arg(query, field_name)`` in ``get_input_media(query, field_name)``, called with "media")."""
+
+
+def _call_values(source: _Source, name: str, index: int, levels: int) -> tuple[list[str], bool]:
+    """The string literals the calls of function ``name`` in a source pass as its parameter ``index``: written in the
+    call, left to a string default of its declaration (:func:`_declarations`, the header's included), or passed on
+    from the calling function's own parameter, whose callers are read the same way up to ``levels`` levels; and
+    whether a call passes anything else."""
+    values: list[str] = []
+    generic = False
+    declarations = source.defaults.get(name, [])
+    for call in re.finditer(rf"(?<![\w:~])(?:\w+::)?{re.escape(name)}\s*(?:<[^;{{}}()]*>)?\s*\(", source.masked):
+        spans = _split_args(source.masked, call.end() - 1)
+        if spans and re.match(r"\)\s*(?:const\s*)?\{", source.masked[spans[-1][1] :]):
+            continue  # a definition, not a call
+        if len(spans) == 1 and not source.masked[spans[0][0] : spans[0][1]].strip():
+            spans = []  # no argument at all
+        if len(spans) <= index:
+            defaults = {
+                d.values[index] for d in declarations if d.required <= len(spans) < d.count and index in d.values
+            }
+            if len(defaults) == 1:
+                values.append(defaults.pop())
+            continue  # another overload, or a default no declaration read gives
+        argument = source.text[spans[index][0] : spans[index][1]].strip()
+        if _STRING.fullmatch(argument):
+            values.append(_unescape(argument))
+            continue
+        caller = _function_block(source.enclosing(call.start()))
+        parameters = _parameters(caller.header) if caller is not None else []
+        if levels > 0 and caller is not None and re.fullmatch(r"\w+", argument) and argument in parameters:
+            outer, outer_generic = _call_values(
+                source, caller.name.rsplit("::", 1)[-1], parameters.index(argument), levels - 1
+            )
+            values += outer
+            generic = generic or outer_generic or not outer
+        else:
+            generic = True
+    return values, generic
+
+
 def _expand(
     source: _Source, function: _Block | None, parts: tuple[str, ...], expressions: tuple[str, ...]
 ) -> list[tuple[str, ...]]:
     """A text built from a parameter of its function (``PSLICE() << message_type << " not found"``) once per string
-    literal the calls of that function in the same file pass for it ("message to edit", "message to delete", …);
-    the first such parameter is substituted, the other built parts stay placeholders (``"Can't parse " << class_name
-    << ": " << error`` → "Can't parse BotCommand: …"); the text with the placeholder stays when a call passes something
-    else, or none is found."""
+    literal the calls of that function in the same file pass for it ("message to edit", "message to delete", …),
+    also as a default of its declaration or passed on from a caller's own parameter (:func:`_call_values`); the first
+    such parameter is substituted, the other built parts stay placeholders (``"Can't parse " << class_name << ": " <<
+    error`` → "Can't parse BotCommand: …"); the text with the placeholder stays when a call passes something else, or
+    none is found."""
     if function is None or parts.count(PLACEHOLDER) != len(expressions):
         return [parts]  # each placeholder one expression: otherwise the substitution has no place
     if function.name.rsplit("::", 1)[-1] in _ERROR_FUNCTIONS:
@@ -624,26 +682,43 @@ def _expand(
     which = next((i for i, e in enumerate(expressions) if re.fullmatch(r"\w+", e) and e in parameters), None)
     if which is None:
         return [parts]
-    index = parameters.index(expressions[which])
     name = function.name.rsplit("::", 1)[-1]
-    values: list[str] = []
-    generic = False
-    for call in re.finditer(rf"(?<![\w:~])(?:\w+::)?{re.escape(name)}\s*(?:<[^;{{}}()]*>)?\s*\(", source.masked):
-        spans = _split_args(source.masked, call.end() - 1)
-        if spans and re.match(r"\)\s*(?:const\s*)?\{", source.masked[spans[-1][1] :]):
-            continue  # a definition, not a call
-        if len(spans) <= index:
-            continue
-        argument = source.text[spans[index][0] : spans[index][1]].strip()
-        if _STRING.fullmatch(argument):
-            values.append(_unescape(argument))
-        else:
-            generic = True
+    values, generic = _call_values(source, name, parameters.index(expressions[which]), PASS_THROUGH_LEVELS)
     if not values:
         return [parts]
     slot = [i for i, part in enumerate(parts) if part == PLACEHOLDER][which]
     variants = [_join_literals((*parts[:slot], value, *parts[slot + 1 :])) for value in dict.fromkeys(values)]
     return variants + ([parts] if generic else [])
+
+
+_PARAMETER = re.compile(
+    r"^(?:const\s+)?[\w:]+(?:\s*<[^=]*>)?(?:\s*(?:const\b|[&*]+))*\s*[&*]*\s*\b\w+(?:\s*=\s*(?!=)(.+))?$", re.S
+)
+_STRING_DEFAULT = re.compile(r'^(?:(?:td::)?(?:Slice|CSlice|string)\s*\(\s*)?("(?:[^"\\\n]|\\.)*")\s*\)?$')
+
+
+def _declarations(source: _Source) -> dict[str, list[_Declaration]]:
+    """The functions declared or defined in a source with a string literal as a parameter's default (``Client.h``'s
+    ``get_message_ids(const Query *query, size_t max_count, td::Slice field_name = td::Slice("message_ids"))``):
+    a call that leaves the parameter out passes that literal (DEC-157)."""
+    found: dict[str, list[_Declaration]] = {}
+    for match in re.finditer(r"(?<![\w:])(?:\w+::)*(~?[A-Za-z_]\w*)\s*\(", source.masked):
+        spans = _split_args(source.masked, match.end() - 1)
+        values: dict[int, str] = {}
+        required = None
+        for index, (start, end) in enumerate(spans):
+            parameter = _PARAMETER.fullmatch(" ".join(source.text[start:end].split()))
+            if parameter is None:
+                break
+            if parameter.group(1) is None:
+                continue
+            required = index if required is None else required
+            if literal := _STRING_DEFAULT.fullmatch(parameter.group(1).strip()):
+                values[index] = _unescape(literal.group(1))
+        else:
+            if values and required is not None:
+                found.setdefault(match.group(1), []).append(_Declaration(len(spans), required, values))
+    return found
 
 
 def _join_literals(parts: tuple[str, ...]) -> tuple[str, ...]:
@@ -1102,9 +1177,20 @@ class Catalogue:
     left_out_sites: list[tuple[Site, str]]
 
 
+HEADER_SUFFIX = ".h"
+
+
 def scan_sources(files: Mapping[str, str]) -> tuple[list[Site], list[_Rename], dict[str, _Source]]:
-    """Every site and rename of the given sources (path in the checkout → text), and the parsed sources."""
-    sources = {path: _load(path, files[path]) for path in sorted(files)}
+    """Every site and rename of the given sources (path in the checkout → text), and the parsed sources. A header
+    (``Client.h``) is no source of its own: it only gives the string defaults of its declarations to the ``.cpp`` of
+    its name (:func:`_declarations`)."""
+    headers = {path: _load(path, files[path]) for path in sorted(files) if path.endswith(HEADER_SUFFIX)}
+    sources = {path: _load(path, files[path]) for path in sorted(files) if not path.endswith(HEADER_SUFFIX)}
+    for path, source in sources.items():
+        header = headers.get(path.removesuffix(".cpp") + HEADER_SUFFIX)
+        for own in (header, source):
+            for name, declarations in ({} if own is None else _declarations(own)).items():
+                source.defaults.setdefault(name, []).extend(declarations)
     sites: list[Site] = []
     renames: list[_Rename] = []
     for source in sources.values():

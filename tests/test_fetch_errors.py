@@ -12,7 +12,7 @@ from codegen import fetch_errors
 from codegen.fetch_errors import Pin, PinError, download, latest_commit, load_pin, make_pin, raw_url
 
 FIXTURES = Path(__file__).parent / "fixtures" / "error_sources"
-SOURCES = sorted(p.relative_to(FIXTURES).as_posix() for p in FIXTURES.rglob("*.cpp"))
+SOURCES = sorted(p.relative_to(FIXTURES).as_posix() for p in [*FIXTURES.rglob("*.cpp"), *FIXTURES.rglob("*.h")])
 COMMIT = "5df614c91dab8662cfbb24a501ec89949fdcfebb"
 TD_COMMIT = "f10611ee1f03f91ddae8185483a1ccfd3d664668"
 RAW = "https://raw.githubusercontent.com"
@@ -119,7 +119,8 @@ def test_a_missing_submodule_fails(tmp_path: Path) -> None:
 def test_make_pin_resolves_the_submodule_and_hashes_the_files(tmp_path: Path) -> None:
     pin = make_pin(COMMIT, tmp_path, FakeOpener(api_answers() | raw_files()))
     assert pin == fixture_pin()
-    assert sorted(pin.files) == SOURCES  # *.cpp of td/telegram and files/ only: no header, nothing under net/
+    # Client.cpp and Client.h; *.cpp of td/telegram and files/ only: no td header, nothing under net/
+    assert sorted(pin.files) == SOURCES
     for path in SOURCES:
         assert (tmp_path / path).read_bytes() == (FIXTURES / path).read_bytes()
 
@@ -156,6 +157,7 @@ def test_the_committed_pin() -> None:
     assert pin.repository == "tdlib/telegram-bot-api"
     assert pin.td_repository == "tdlib/td"
     assert "telegram-bot-api/Client.cpp" in pin.files
+    assert "telegram-bot-api/Client.h" in pin.files  # its defaults name fields (DEC-157)
     td = [path for path in pin.files if path.startswith("td/")]
     assert td and all(path.endswith(".cpp") for path in td)
     assert {path.rsplit("/", 1)[0] for path in td} == {"td/td/telegram", "td/td/telegram/files"}

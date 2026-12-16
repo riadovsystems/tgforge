@@ -1,5 +1,15 @@
 # Errors (3)
 
+## `CantParseReplyKeyboardButton`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse keyboardbutton: ”: Telegram sends “Bad Request: can't parse KeyboardButton: …” (the error catalogue).
+
+What to do: A button of the keyboard of a ReplyKeyboardMarkup (reply_markup) is no valid KeyboardButton; the text after the colon says why: no text, or an unknown style (a button that is neither a str nor a JSON object raises its subclass KeyboardButtonMustBeStringOrObject). Pass KeyboardButton objects with their text set.
+
+```python
+class CantParseReplyKeyboardButton(BadRequest)
+```
+
 ## `CantParseReplyKeyboardMarkupJsonObject`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse reply keyboard markup json object”: Telegram sends “Bad Request: can't parse reply keyboard markup JSON object” (the error catalogue).
@@ -880,24 +890,4 @@ What to do: chat_id is missing or an empty str while business_connection_id is s
 
 ```python
 class ChatIdentifierIsEmpty(BadRequest)
-```
-
-## `ChatIdentifierMustBeValidInteger`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “chat identifier must be a valid integer”: Telegram sends “Bad Request: chat identifier must be a valid Integer” (the error catalogue).
-
-What to do: chat_id is no integer while business_connection_id is set: a method sent on behalf of a business account (a send or edit_message_… method, stop_poll, pin_chat_message, unpin_chat_message, send_chat_action, read_business_message) and new_owner_chat_id of transfer_gift take the chat's numeric id only, never a @username. Pass the int id of the chat, such as the chat.id of the business message.
-
-```python
-class ChatIdentifierMustBeValidInteger(BadRequest)
-```
-
-## `ChatInfoNotFound`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “chat info not found”: Telegram sends “Bad Request: chat info not found” (the error catalogue).
-
-What to do: tdlib had no record of the basic group the request names: take the chat_id from an update of that group; if it became a supergroup, switch to the supergroup's chat_id, which ChatMigrated carries.
-
-```python
-class ChatInfoNotFound(BadRequest)
 ```

@@ -1197,6 +1197,13 @@ HINT_BATCHES = {
         "ExpectedArrayOfSuggestedTipAmount",
         "ExpectedArrayOfUserIdentifiers",
     ],
+    "10g": [  # request parsing: the field names the extractor read from Client.h's defaults or a caller's parameter
+        "CantParseMessageIdsJsonObject",
+        "ParameterChecklistIsRequired",
+        "ParameterExtendedMediaIsRequired",
+        "ParameterMediaIsRequired",
+        "ParameterPaidMediaIsRequired",
+    ],
 }
 CATALOGUE_HINTS = {error.name: error for error in OVERRIDES.errors if error.entry and not error.inside}
 # hinted entries with no class of their own: sent only inside another wrapper's text (DEC-192)
@@ -1243,6 +1250,7 @@ def test_every_catalogue_hint_is_in_a_batch() -> None:
     assert len(HINT_BATCHES["10d"]) == len(set(HINT_BATCHES["10d"])) == 57
     assert len(HINT_BATCHES["10e"]) == len(set(HINT_BATCHES["10e"])) == 40
     assert len(HINT_BATCHES["10f"]) == len(set(HINT_BATCHES["10f"])) == 29
+    assert len(HINT_BATCHES["10g"]) == len(set(HINT_BATCHES["10g"])) == 5
     assert {entry: hint.inside for entry, hint in INSIDE_HINTS.items()} == {  # and 5 of batch 10b without a class
         "can't parse inputchecklisttask": "CantParseInputChecklist",
         "can't parse inputrichblocklistitem": "CantParseInputRichBlock",
@@ -1274,8 +1282,9 @@ def test_a_hinted_entry_raises_its_class_on_every_source_text(batch: str, name: 
     if stage == "9":
         assert entry.area == "bot settings, webhooks and misc"
     if stage == "10":
-        # batch 10b nests two entries of other areas a bot gets only inside its wrappers
-        assert entry.area == "request parsing" or name in ("InvalidUserIdSpecified", "StickerNotFound")
+        # batch 10b nests an entry of another area a bot gets only inside its wrapper; "invalid user_id specified" is
+        # of request parsing since get_user_id's source counts (batch 10g)
+        assert entry.area == "request parsing" or name == "StickerNotFound"
     cls = getattr(e, name)
     assert cls.hint == hint.hint
     assert cls.__bases__ == (getattr(e, hint.parent) if hint.parent else e.ERROR_CLASSES[hint.error_code],)
@@ -1672,10 +1681,10 @@ def test_the_keyboard_button_texts_keep_their_own_classes() -> None:
         "able to use the button without knowing bot's username"
     )
     assert type(e.error_for(400, channel)) is e.ButtonInChannelChat
-    # batch 10b: nested under the scope's wrapper, the one way a bot gets it
+    # batch 10b nested it under the scope's wrapper; a plain class since every user_id method sends it bare (DEC-195)
     scope = e.error_for(400, "Bad Request: Can't parse BotCommandScope: Invalid user_id specified")
-    assert type(scope) is e.InvalidUserIdSpecified
-    assert isinstance(scope, e.CantParseBotCommandScope)
+    assert type(scope) is e.CantParseBotCommandScope
+    assert not issubclass(e.InvalidUserIdSpecified, e.CantParseBotCommandScope)
 
 
 def test_the_business_and_story_texts_keep_their_own_classes() -> None:
@@ -1770,7 +1779,32 @@ def test_the_json_parameter_texts_keep_their_own_classes() -> None:
     assert "Expected an Array of custom emoji identifiers" in e.CantParseCustomEmojiIdentifiersJsonObject.hint
     assert "is missing" in e.CantParseEmojiListJsonArray.hint  # no empty check before json_decode (Client.cpp:17633)
     message_ids = e.error_for(400, "Bad Request: Can't parse message_ids JSON object")
-    assert type(message_ids) is e.BadRequest  # not in the catalogue: the field name is a default argument
+    assert type(message_ids) is e.CantParseMessageIdsJsonObject  # the field name is Client.h's default (batch 10g)
+
+
+def test_the_default_and_passed_through_field_names_have_their_own_classes() -> None:
+    """Batch 10g: the texts whose field name is a default argument of Client.h ("Can't parse message_ids JSON object",
+    get_user_id's "Invalid user_id specified") or passed on from a caller's parameter ('Parameter "media" is
+    required') read a method's own parameter, so they are plain classes (DEC-195); "Invalid user_id specified" is no
+    longer nested under CantParseBotCommandScope, whose text still wins when it wraps it (DEC-187)."""
+    for text, cls in (
+        ("Can't parse message_ids JSON object", e.CantParseMessageIdsJsonObject),
+        ('Parameter "checklist" is required', e.ParameterChecklistIsRequired),
+        ('Parameter "media" is required', e.ParameterMediaIsRequired),
+        ('Parameter "paid_media" is required', e.ParameterPaidMediaIsRequired),
+        ('Parameter "extended_media" is required', e.ParameterExtendedMediaIsRequired),
+        ("Invalid user_id specified", e.InvalidUserIdSpecified),
+    ):
+        error = e.error_for(400, f"Bad Request: {text}")
+        assert type(error) is cls, text
+        assert cls.__bases__ == (e.BadRequest,), text
+    assert {CATALOGUE_HINTS[name].parent for name in HINT_BATCHES["10g"]} == {""}
+    assert not CATALOGUE_HINTS["InvalidUserIdSpecified"].parent
+    assert "ban_chat_member" in e.InvalidUserIdSpecified.hint
+    assert "raises CantParseBotCommandScope" in e.InvalidUserIdSpecified.hint
+    assert "InvalidUserIdSpecified" not in e.CantParseBotCommandScope.hint
+    for name in ("ParameterPaidMediaIsRequired", "ParameterExtendedMediaIsRequired"):
+        assert getattr(e, name).hint.startswith("The Bot API server never returns this")
 
 
 def _form_field(request: httpx.Request, name: str) -> bytes | None:
@@ -1858,7 +1892,6 @@ def test_the_request_item_texts_keep_their_own_classes() -> None:
     nested = {name: CATALOGUE_HINTS[name].parent for name in HINT_BATCHES["10b"] if CATALOGUE_HINTS[name].parent}
     assert nested == {
         "FailedToParsePollOptionMedia": "CantParseInputPollOption",
-        "InvalidUserIdSpecified": "CantParseBotCommandScope",
         "LoginUrlBotUsernameIsInvalid": "CantParseInlineKeyboardButton",
         "StickerNotFound": "CantParseSticker",
     }

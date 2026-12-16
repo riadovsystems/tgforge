@@ -374,6 +374,7 @@
     "td/td/telegram/td_emscripten.cpp": "afc2d86644b0dd6e5a922cf6755675b5131e845eabe0801c1b79fad0d326e2a2",
     "td/td/telegram/td_json_client.cpp": "8c17049cb7474f4732e72641f1a18dcdc085b515cc15ad83d628074668073906",
     "td/td/telegram/td_log.cpp": "3c66e9a4023f0f2c46ef9abd86bff2491cf2c2f9357e9df92ff55cea7211c1a4",
-    "telegram-bot-api/Client.cpp": "e9f7549116ac31fdfe7a66d49265aa482133c24309aea9aa088c7aa820f27cd6"
+    "telegram-bot-api/Client.cpp": "e9f7549116ac31fdfe7a66d49265aa482133c24309aea9aa088c7aa820f27cd6",
+    "telegram-bot-api/Client.h": "2b0300336c4fbd4462c793a5f77a3b6f852e906bd044f155c09d66717f730e38"
   }
 }

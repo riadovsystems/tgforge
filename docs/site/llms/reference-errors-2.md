@@ -174,7 +174,7 @@ class CantParseBotCommand(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse botcommandscope: ”: Telegram sends “Bad Request: can't parse BotCommandScope: …” (the error catalogue).
 
-What to do: scope of set_my_commands, get_my_commands or delete_my_commands is JSON but no valid BotCommandScope; the text after the colon says why: a missing chat_id (BotCommandScopeChat, BotCommandScopeChatAdministrators, BotCommandScopeChatMember) or user_id (an unknown type raises its subclass UnsupportedTypeSpecified, an empty chat_id EmptyChatIdSpecified, a user_id of 0 or less InvalidUserIdSpecified, a scope that is no JSON object BotCommandScopeMustBeObject). Pass one of the BotCommandScope types with its fields set.
+What to do: scope of set_my_commands, get_my_commands or delete_my_commands is JSON but no valid BotCommandScope; the text after the colon says why: a missing chat_id (BotCommandScopeChat, BotCommandScopeChatAdministrators, BotCommandScopeChatMember) or user_id, or a user_id of 0 or less (an unknown type raises its subclass UnsupportedTypeSpecified, an empty chat_id EmptyChatIdSpecified, a scope that is no JSON object BotCommandScopeMustBeObject). Pass one of the BotCommandScope types with its fields set.
 
 ```python
 class CantParseBotCommandScope(BadRequest)
@@ -618,6 +618,16 @@ What to do: An item of message_ids of forward_messages, copy_messages, delete_me
 class CantParseMessageIdentifierAsNumber(BadRequest)
 ```
 
+## `CantParseMessageIdsJsonObject`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse message_ids json object”: Telegram sends “Bad Request: can't parse message_ids JSON object” (the error catalogue).
+
+What to do: message_ids of forward_messages, copy_messages, delete_messages or delete_business_messages is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed, such as "1,2" (a bare id, all digits, gets "Expected an Array of message identifiers" instead): pass a list of int ids, such as [message.message_id].
+
+```python
+class CantParseMessageIdsJsonObject(BadRequest)
+```
+
 ## `CantParseOptionsJsonObject`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse options json object”: Telegram sends “Bad Request: can't parse options JSON object” (the error catalogue).
@@ -706,14 +716,4 @@ What to do: reaction of set_message_reaction is not valid JSON; tgforge encodes 
 
 ```python
 class CantParseReactionTypesJsonObject(BadRequest)
-```
-
-## `CantParseReplyKeyboardButton`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't parse keyboardbutton: ”: Telegram sends “Bad Request: can't parse KeyboardButton: …” (the error catalogue).
-
-What to do: A button of the keyboard of a ReplyKeyboardMarkup (reply_markup) is no valid KeyboardButton; the text after the colon says why: no text, or an unknown style (a button that is neither a str nor a JSON object raises its subclass KeyboardButtonMustBeStringOrObject). Pass KeyboardButton objects with their text set.
-
-```python
-class CantParseReplyKeyboardButton(BadRequest)
 ```

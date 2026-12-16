@@ -6,6 +6,11 @@ update job; fixes, conveniences and deprecations by hand.
 
 ## Unreleased
 
+- 5 more named errors, each with a hint saying what to do: texts whose field name the Bot API server takes from a
+  default argument or passes on to a helper, `CantParseMessageIdsJsonObject`, `ParameterMediaIsRequired`,
+  `ParameterChecklistIsRequired`, `ParameterPaidMediaIsRequired`, `ParameterExtendedMediaIsRequired`, a
+  `BadRequest` each (they raised `BadRequest` itself). `InvalidUserIdSpecified`, a `BadRequest`, is raised by every
+  method that reads a user_id (`ban_chat_member(user_id=0)`, …), not only for a BotCommandScopeChatMember.
 - The guide's errors section (`python -m tgforge agents`) says what now holds: every error text found in the Bot API
   server's sources has a named class whose message ends with what to do (any other text raises the class for its
   code); catch the class, never match the text.

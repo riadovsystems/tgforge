@@ -1,5 +1,105 @@
 # Errors (12)
 
+## `WrongFileIdentifier`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “wrong file identifier/http url specified”.
+
+What to do: The file_id is malformed or belongs to another bot, or Telegram could not download the URL: upload the file itself with InputFile.
+
+```python
+class WrongFileIdentifier(BadRequest)
+```
+
+## `WrongFileType`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “wrong file type”: Telegram sends “Bad Request: wrong file type” (the error catalogue).
+
+What to do: Telegram found the file to be of another kind than the method takes (an audio, or a sticker of the sticker_format given): send a file of the kind the parameter names, or a file of another kind with send_document.
+
+```python
+class WrongFileType(BadRequest)
+```
+
+## `WrongGameShortNameSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “wrong game short name specified”: Telegram sends “Bad Request: wrong game short name specified” (the error catalogue).
+
+What to do: game_short_name of send_game names no game of this bot (Telegram's servers answered MEDIA_EMPTY): create the game with @BotFather and pass its short name exactly.
+
+```python
+class WrongGameShortNameSpecified(BadRequest)
+```
+
+## `WrongHttpUrlSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “wrong http url specified”: Telegram sends “Bad Request: wrong HTTP URL specified” (the error catalogue).
+
+What to do: Telegram's servers refused the HTTP URL given as a file as no valid web address: pass a full http:// or https:// URL of a publicly reachable file, or download the file yourself and upload it with InputFile.
+
+```python
+class WrongHttpUrlSpecified(BadRequest)
+```
+
+## `WrongInvoiceInformationSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “wrong invoice information specified”: Telegram sends “Bad Request: wrong invoice information specified” (the error catalogue).
+
+What to do: Telegram's servers refused the invoice of send_invoice as a whole (MEDIA_EMPTY), naming no parameter: compare each of its parameters with its documented rules (for payments in Telegram Stars: currency="XTR", exactly one LabeledPrice and an empty provider_token).
+
+```python
+class WrongInvoiceInformationSpecified(BadRequest)
+```
+
+## `WrongLiveLocationHeadingSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “wrong live location heading specified”: Telegram sends “Bad Request: wrong live location heading specified” (the error catalogue).
+
+What to do: A live location's heading must be 1-360 degrees: fix the heading of send_location or InputLocationMessageContent, or leave it out when there is no direction.
+
+```python
+class WrongLiveLocationHeadingSpecified(BadRequest)
+```
+
+## `WrongLiveLocationPeriodSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “wrong live location period specified”: Telegram sends “Bad Request: wrong live location period specified” (the error catalogue).
+
+What to do: A live location's live_period must be 60-86400 seconds, or 0x7FFFFFFF (2147483647) for one that can be edited indefinitely: fix the live_period of send_location or InputLocationMessageContent, or leave it out for a plain location.
+
+```python
+class WrongLiveLocationPeriodSpecified(BadRequest)
+```
+
+## `WrongLiveLocationProximityAlertRadiusSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “wrong live location proximity alert radius specified”: Telegram sends “Bad Request: wrong live location proximity alert radius specified” (the error catalogue).
+
+What to do: tdlib refused the proximity_alert_radius of a live location: give 1-100000 meters, the range the Bot API documents, in send_location or InputLocationMessageContent, or leave it out for no proximity alerts.
+
+```python
+class WrongLiveLocationProximityAlertRadiusSpecified(BadRequest)
+```
+
+## `WrongMainFrameTimestampSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “wrong main frame timestamp specified”: Telegram sends “Bad Request: wrong main frame timestamp specified” (the error catalogue).
+
+What to do: main_frame_timestamp of the InputProfilePhotoAnimated is negative: pass the second of the frame to show, 0.0 or more, or leave it unset.
+
+```python
+class WrongMainFrameTimestampSpecified(BadRequest)
+```
+
+## `WrongMediaToEditSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “wrong media to edit specified”: Telegram sends “Bad Request: wrong media to edit specified” (the error catalogue).
+
+What to do: tdlib got no media preview to replace in an edit of a bot's media previews; media previews are managed only by user accounts (tdlib refuses a bot's request for them first), so the Bot API never returns it.
+
+```python
+class WrongMediaToEditSpecified(BadRequest)
+```
+
 ## `WrongMessageIdentifier`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “wrong message identifier”: Telegram sends “Bad Request: wrong message identifier” (the error catalogue).

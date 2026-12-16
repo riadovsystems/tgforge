@@ -1,5 +1,35 @@
 # Errors (7)
 
+## `InvalidStickerEmojis`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invalid sticker emojis”: Telegram sends “Bad Request: invalid sticker emojis” (the error catalogue).
+
+What to do: Telegram's servers refused an emoji of the sticker (STICKER_EMOJI_INVALID) that the Bot API server had accepted as a Unicode emoji: replace that emoji in the emoji_list of the InputSticker or of set_sticker_emoji_list.
+
+```python
+class InvalidStickerEmojis(BadRequest)
+```
+
+## `InvalidStickerFormatSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invalid sticker format specified”: Telegram sends “Bad Request: invalid sticker format specified” (the error catalogue).
+
+What to do: sticker_format of upload_sticker_file, or format of set_sticker_set_thumbnail, is none of "static", "animated" and "video" (the Bot API server compares them case-sensitively and also accepts "auto"; an empty format of set_sticker_set_thumbnail means "auto", an empty sticker_format of upload_sticker_file fails): pass one of them. The format of an InputSticker gets the same text inside "Can't parse sticker: …" or "Can't parse InputSticker: …", which raise CantParseSticker and CantParseInputSticker.
+
+```python
+class InvalidStickerFormatSpecified(BadRequest)
+```
+
+## `InvalidStickerSetNameIsSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invalid sticker set name is specified”: Telegram sends “Bad Request: invalid sticker set name is specified” (the error catalogue).
+
+What to do: Telegram refused the sticker set name (PACK_SHORT_NAME_INVALID): the name of create_new_sticker_set can contain only English letters, digits and underscores, must begin with a letter, can't contain consecutive underscores, must end in "_by_<bot_username>" and is 1-64 characters long.
+
+```python
+class InvalidStickerSetNameIsSpecified(BadRequest)
+```
+
 ## `InvalidStoryActivePeriodSpecified`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “invalid story active period specified”: Telegram sends “Bad Request: invalid story active period specified” (the error catalogue).
@@ -132,12 +162,12 @@ class InvalidTopicIdentifierSpecified(BadRequest)
 
 ## `InvalidUserIdSpecified`
 
-Error (tgforge.errors). `error_code` 400 with a description containing “can't parse botcommandscope: …invalid user_id specified”, the text of `CantParseBotCommandScope` around “Bad Request: invalid user_id specified” (directly or inside another text it wraps), or that text alone (the error catalogue).
+Error (tgforge.errors). `error_code` 400 with a description containing “invalid user_id specified”: Telegram sends “Bad Request: invalid user_id specified” (the error catalogue).
 
-What to do: The user_id of a BotCommandScopeChatMember (scope of set_my_commands, get_my_commands or delete_my_commands) is 0 or negative: pass the positive id of the user, such as message.from_user.id.
+What to do: user_id of a method that takes one (ban_chat_member, get_chat_member, restrict_chat_member, promote_chat_member, get_user_profile_photos, upload_sticker_file, set_game_score, …) is missing (tgforge leaves out a None), 0, negative or no integer, or send_gift got neither chat_id nor user_id; delete_message_reaction and delete_all_message_reactions check a user_id only when one is given. A BotCommandScopeChatMember's user_id of 0 or less gets the same text inside "Can't parse BotCommandScope: …", which raises CantParseBotCommandScope. Pass the user's positive id, such as message.from_user.id.
 
 ```python
-class InvalidUserIdSpecified(CantParseBotCommandScope)
+class InvalidUserIdSpecified(BadRequest)
 ```
 
 ## `InvalidUserIdentifier`
@@ -798,54 +828,4 @@ What to do: The message is too old to delete (48 hours for most messages) or the
 
 ```python
 class MessageCantBeDeleted(BadRequest)
-```
-
-## `MessageCantBeEdited`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “message can't be edited”.
-
-What to do: Bots can edit only their own messages (and inline messages sent via them), within the limits of editMessage*: send a new message instead.
-
-```python
-class MessageCantBeEdited(BadRequest)
-```
-
-## `MessageCantBeForwarded`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't be forwarded”.
-
-What to do: The message has protected content or is a service message, so it cannot be forwarded or copied: send its content as a new message instead.
-
-```python
-class MessageCantBeForwarded(BadRequest)
-```
-
-## `MessageCantBePinned`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “message can't be pinned”: Telegram sends “Bad Request: message can't be pinned” (the error catalogue).
-
-What to do: tdlib can't pin a message that is not yet on Telegram's servers (unsent or local); pin_chat_message finds the sent message first, so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class MessageCantBePinned(BadRequest)
-```
-
-## `MessageCantBeUsedInMethod`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “message can't be used in the method”: Telegram sends “Bad Request: message can't be used in the method” (the error catalogue).
-
-What to do: The message exists but this method does not accept it: check that the message is of the kind the method's Bot API description names before calling it.
-
-```python
-class MessageCantBeUsedInMethod(BadRequest)
-```
-
-## `MessageContentTypeCantBeUsedInAlbum`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “message content type can't be used in an album”: Telegram sends “Bad Request: message content type can't be used in an album” (the error catalogue).
-
-What to do: edit_message_media would turn an item of an album into an animation, which albums can't hold: give the item a photo, live photo or video, an audio in an audio album, or a document in a document album.
-
-```python
-class MessageContentTypeCantBeUsedInAlbum(BadRequest)
 ```

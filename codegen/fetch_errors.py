@@ -5,16 +5,16 @@ Usage::
     python -m codegen.fetch_errors [--output DIR]          # download the pinned files, check their SHA-256
     python -m codegen.fetch_errors --pin COMMIT [--output DIR]   # move the pin to a commit of telegram-bot-api
 
-The sources are ``telegram-bot-api/Client.cpp`` of tdlib/telegram-bot-api at the pinned commit and every
-``td/telegram/*.cpp`` and ``td/telegram/files/*.cpp`` of tdlib/td at the commit that commit's ``td`` submodule
-points to, so one pin covers both. The pin is ``spec/error_sources.json``; its paths are relative to a checkout of
-telegram-bot-api with its submodule, so a path under ``td/`` is a file of tdlib/td. Files are downloaded from
-``raw.githubusercontent.com`` by commit; moving the pin also asks the GitHub REST API (no token) for the submodule
-commit and the file lists of ``td/telegram`` and ``td/telegram/files``. The
-downloaded files go to ``build/error_sources/`` (ignored by git) and are never committed; only the pin and what the
-extractor writes are. Like :mod:`codegen.fetch_docs` this runs by hand or in the daily job (``codegen.update`` moves
-the pin to :func:`latest_commit`, DEC-186), never in tests: they pass a fake ``opener`` (DEC-005).
-"""
+The sources are ``telegram-bot-api/Client.cpp`` and ``Client.h`` (read for the string defaults of its declarations,
+DEC-157) of tdlib/telegram-bot-api at the pinned commit and every ``td/telegram/*.cpp`` and ``td/telegram/files/*.cpp``
+of tdlib/td at the commit that commit's ``td`` submodule points to, so one pin covers both. The pin is
+``spec/error_sources.json``; its paths are relative to a checkout of telegram-bot-api with its submodule, so a path
+under ``td/`` is a file of tdlib/td. Files are downloaded from ``raw.githubusercontent.com`` by commit; moving the pin
+also asks the GitHub REST API (no token) for the submodule commit and the file lists of ``td/telegram`` and
+``td/telegram/files``. The downloaded files go to ``build/error_sources/`` (ignored by git) and are never committed;
+only the pin and what the extractor writes are. Like :mod:`codegen.fetch_docs` this runs by hand or in the daily job
+(``codegen.update`` moves the pin to :func:`latest_commit`, DEC-186), never in tests: they pass a fake ``opener``
+(DEC-005)."""
 
 from __future__ import annotations
 
@@ -51,7 +51,7 @@ PIN_PATH = ROOT / "spec" / "error_sources.json"
 DEFAULT_OUTPUT = ROOT / "build" / "error_sources"
 
 BOT_API_REPOSITORY = "tdlib/telegram-bot-api"
-BOT_API_FILES = ("telegram-bot-api/Client.cpp",)
+BOT_API_FILES = ("telegram-bot-api/Client.cpp", "telegram-bot-api/Client.h")  # the header: its defaults (DEC-157)
 SUBMODULE = "td"  # the submodule path in telegram-bot-api
 TD_REPOSITORY = "tdlib/td"
 TD_DIRECTORY = "td/telegram"  # in tdlib/td: its top-level *.cpp files are sources

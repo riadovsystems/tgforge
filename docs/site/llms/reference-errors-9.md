@@ -1,5 +1,75 @@
 # Errors (9)
 
+## `ParameterChecklistIsRequired`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “parameter "checklist" is required”: Telegram sends “Bad Request: parameter "checklist" is required” (the error catalogue).
+
+What to do: checklist of send_checklist or edit_message_checklist is missing (tgforge leaves out a None) or an empty str: pass an InputChecklist with its title and tasks.
+
+```python
+class ParameterChecklistIsRequired(BadRequest)
+```
+
+## `ParameterCurrencyIsRequired`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “parameter "currency" is required”: Telegram sends “Bad Request: parameter "currency" is required” (the error catalogue).
+
+What to do: currency of send_invoice or create_invoice_link is an empty str (or missing: tgforge leaves out a None): pass a three-letter ISO 4217 code, or "XTR" for payments in Telegram Stars.
+
+```python
+class ParameterCurrencyIsRequired(BadRequest)
+```
+
+## `ParameterCustomEmojiIdsIsRequired`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “parameter "custom_emoji_ids" is required”: Telegram sends “Bad Request: parameter "custom_emoji_ids" is required” (the error catalogue).
+
+What to do: custom_emoji_ids of get_custom_emoji_stickers is missing or an empty str (tgforge leaves out a None; a list is sent as JSON, an empty one too): pass a list of custom emoji ids as str, such as entity.custom_emoji_id.
+
+```python
+class ParameterCustomEmojiIdsIsRequired(BadRequest)
+```
+
+## `ParameterDescriptionIsRequired`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “parameter "description" is required”: Telegram sends “Bad Request: parameter "description" is required” (the error catalogue).
+
+What to do: description of send_invoice or create_invoice_link is an empty str (or missing: tgforge leaves out a None): pass the product description.
+
+```python
+class ParameterDescriptionIsRequired(BadRequest)
+```
+
+## `ParameterErrorMessageIsRequired`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “parameter "error_message" is required”: Telegram sends “Bad Request: parameter "error_message" is required” (the error catalogue).
+
+What to do: answer_shipping_query or answer_pre_checkout_query was called with ok=False and no error_message (or an empty one): pass the reason the order can't go on, which Telegram shows to the user, or ok=True.
+
+```python
+class ParameterErrorMessageIsRequired(BadRequest)
+```
+
+## `ParameterExtendedMediaIsRequired`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “parameter "extended_media" is required”: Telegram sends “Bad Request: parameter "extended_media" is required” (the error catalogue).
+
+What to do: The Bot API server never returns this at 5df614c: it reads extended_media of sendInvoice or createInvoiceLink (a parameter its docs don't list, which tgforge's send_invoice and create_invoice_link don't take; only bot.call() sends it) only when it is non-empty, and an empty one is ignored.
+
+```python
+class ParameterExtendedMediaIsRequired(BadRequest)
+```
+
+## `ParameterFirstNameIsRequired`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “parameter "first_name" is required”: Telegram sends “Bad Request: parameter "first_name" is required” (the error catalogue).
+
+What to do: first_name of send_contact or set_business_account_name is an empty str (or missing: tgforge leaves out a None): pass a non-empty first name.
+
+```python
+class ParameterFirstNameIsRequired(BadRequest)
+```
+
 ## `ParameterFromChatIdIsRequired`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “parameter "from_chat_id" is required”: Telegram sends “Bad Request: parameter "from_chat_id" is required” (the error catalogue).
@@ -50,6 +120,16 @@ What to do: tdlib got a limit of 0 or less for a list of profile photos, profile
 class ParameterLimitMustBePositive(BadRequest)
 ```
 
+## `ParameterMediaIsRequired`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “parameter "media" is required”: Telegram sends “Bad Request: parameter "media" is required” (the error catalogue).
+
+What to do: media of send_media_group, send_paid_media, edit_message_media or edit_ephemeral_message_media is missing (tgforge leaves out a None) or an empty str: pass the media, a list of InputMedia objects for send_media_group, of InputPaidMedia objects for send_paid_media, one InputMedia object for the edits.
+
+```python
+class ParameterMediaIsRequired(BadRequest)
+```
+
 ## `ParameterMethodIsRequired`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “parameter "method" is required”: Telegram sends “Bad Request: parameter "method" is required” (the error catalogue).
@@ -68,6 +148,16 @@ What to do: The offset of a list was negative: get_user_profile_photos and get_u
 
 ```python
 class ParameterOffsetMustBeNonNegative(BadRequest)
+```
+
+## `ParameterPaidMediaIsRequired`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “parameter "paid_media" is required”: Telegram sends “Bad Request: parameter "paid_media" is required” (the error catalogue).
+
+What to do: The Bot API server never returns this at 5df614c: it reads paid_media of sendInvoice or createInvoiceLink (a parameter its docs don't list, which tgforge's send_invoice and create_invoice_link don't take; only bot.call() sends it) only when it is non-empty, and an empty one is ignored.
+
+```python
+class ParameterPaidMediaIsRequired(BadRequest)
 ```
 
 ## `ParameterPayloadIsRequired`
@@ -858,84 +948,4 @@ What to do: An item of shipping_options of answer_shipping_query has an empty id
 
 ```python
 class ShippingOptionIdentifierMustBeNonEmpty(CantParseShippingOption)
-```
-
-## `ShippingOptionMustBeNonEmpty`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “shipping option must be non-empty”: Telegram sends “Bad Request: shipping option must be non-empty” (the error catalogue).
-
-What to do: tdlib got an empty item in the shipping options of answer_shipping_query; the Bot API server builds every ShippingOption it accepts (and answers a malformed one itself), so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class ShippingOptionMustBeNonEmpty(BadRequest)
-```
-
-## `ShippingOptionMustBeObject`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't parse shippingoption: …shippingoption must be an object”, the text of `CantParseShippingOption` around “Bad Request: shippingOption must be an Object” (directly or inside another text it wraps), or that text alone (the error catalogue).
-
-What to do: An item of shipping_options of answer_shipping_query is no JSON object (a list, a number or a JSON string): pass ShippingOption objects with a non-empty id and title and a list of LabeledPrice.
-
-```python
-class ShippingOptionMustBeObject(CantParseShippingOption)
-```
-
-## `ShippingOptionTitleMustBeEncodedInUtf8`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “shipping option title must be encoded in utf-8”: Telegram sends “Bad Request: shipping option title must be encoded in UTF-8” (the error catalogue).
-
-What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the title of a ShippingOption: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
-
-```python
-class ShippingOptionTitleMustBeEncodedInUtf8(BadRequest)
-```
-
-## `ShippingOptionTitleMustBeNonEmpty`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't parse shippingoption: …shippingoption title must be non-empty”, the text of `CantParseShippingOption` around “Bad Request: shippingOption title must be non-empty” (directly or inside another text it wraps), or that text alone (the error catalogue).
-
-What to do: An item of shipping_options of answer_shipping_query has an empty title: give each ShippingOption the name of the shipping option that the user sees.
-
-```python
-class ShippingOptionTitleMustBeNonEmpty(CantParseShippingOption)
-```
-
-## `SizeOfPhotoIsTooBig`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “size of the photo is too big”: Telegram sends “Bad Request: size of the photo is too big” (the error catalogue).
-
-What to do: The photo file is bigger than a photo may be (the Bot API documents 10 MB for photos): compress or downscale the image, or send it with send_document to keep it as it is.
-
-```python
-class SizeOfPhotoIsTooBig(BadRequest)
-```
-
-## `StateHashMustBeEncodedInUtf8`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “state hash must be encoded in utf-8”: Telegram sends “Bad Request: state hash must be encoded in UTF-8” (the error catalogue).
-
-What to do: tdlib checks a state hash only in message content the Bot API's methods never build (no request of a bot has such a parameter): seen from a bot, the Bot API server in use is a modified one; ask its operator.
-
-```python
-class StateHashMustBeEncodedInUtf8(BadRequest)
-```
-
-## `StateHashMustBeNonEmpty`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “state hash must be non-empty”: Telegram sends “Bad Request: state hash must be non-empty” (the error catalogue).
-
-What to do: tdlib requires a state hash only in message content that no Bot API method sends: seen from a bot, the Bot API server in use is a modified one, so report the request to its operator.
-
-```python
-class StateHashMustBeNonEmpty(BadRequest)
-```
-
-## `StateMustBeEncodedInUtf8`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “state must be encoded in utf-8”: Telegram sends “Bad Request: state must be encoded in UTF-8” (the error catalogue).
-
-What to do: tdlib checks the state of an address only in what a user sends (order info for a payment, a Telegram Passport address); no Bot API method sends an address, so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class StateMustBeEncodedInUtf8(BadRequest)
 ```

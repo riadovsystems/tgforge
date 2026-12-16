@@ -1,5 +1,25 @@
 # Errors (4)
 
+## `ChatIdentifierMustBeValidInteger`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “chat identifier must be a valid integer”: Telegram sends “Bad Request: chat identifier must be a valid Integer” (the error catalogue).
+
+What to do: chat_id is no integer while business_connection_id is set: a method sent on behalf of a business account (a send or edit_message_… method, stop_poll, pin_chat_message, unpin_chat_message, send_chat_action, read_business_message) and new_owner_chat_id of transfer_gift take the chat's numeric id only, never a @username. Pass the int id of the chat, such as the chat.id of the business message.
+
+```python
+class ChatIdentifierMustBeValidInteger(BadRequest)
+```
+
+## `ChatInfoNotFound`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “chat info not found”: Telegram sends “Bad Request: chat info not found” (the error catalogue).
+
+What to do: tdlib had no record of the basic group the request names: take the chat_id from an update of that group; if it became a supergroup, switch to the supergroup's chat_id, which ChatMigrated carries.
+
+```python
+class ChatInfoNotFound(BadRequest)
+```
+
 ## `ChatIsDeactivated`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “chat is deactivated”: Telegram sends “Bad Request: chat is deactivated” (the error catalogue).
@@ -818,24 +838,4 @@ What to do: prices of send_invoice or create_invoice_link is JSON but no list (a
 
 ```python
 class ExpectedArrayOfLabeledPrice(BadRequest)
-```
-
-## `ExpectedArrayOfMessageIdentifiers`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “expected an array of message identifiers”: Telegram sends “Bad Request: expected an Array of message identifiers” (the error catalogue).
-
-What to do: message_ids of forward_messages, copy_messages, delete_messages or delete_business_messages is JSON but no list: a single id (an int, or a str of digits, sent as it is so it parses as a number) instead of a list, or other JSON. tgforge sends a list of int as a JSON array: pass a list of ids, even for one, such as [message.message_id], or use forward_message, copy_message or delete_message for one message.
-
-```python
-class ExpectedArrayOfMessageIdentifiers(BadRequest)
-```
-
-## `ExpectedArrayOfPageBlockTableCell`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inputrichblock: …expected an array of pageblocktablecell”, the text of `CantParseInputRichBlock` around “Bad Request: expected an Array of PageBlockTableCell” (directly or inside another text it wraps), or that text alone (the error catalogue).
-
-What to do: A row of cells of an InputRichBlockTable is no list: a cell put directly in cells (a flat list of cells) instead of in a row, or other JSON. cells is a list of rows, each a list of RichBlockTableCell: [[a, b], [c, d]] is two rows of two cells. tgforge sends the value as it is given, so only a value of another shape than its annotation (flagged by a type checker) or bot.call() gets this. The Bot API server reads tables only inside a block of an InputRichMessage, so the text comes after "Can't parse InputRichBlock: "; in a result of answer_inline_query it raises CantParseInlineQueryResult.
-
-```python
-class ExpectedArrayOfPageBlockTableCell(CantParseInputRichBlock)
 ```

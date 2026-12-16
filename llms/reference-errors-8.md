@@ -1,5 +1,55 @@
 # Errors (8)
 
+## `MessageCantBeEdited`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message can't be edited”.
+
+What to do: Bots can edit only their own messages (and inline messages sent via them), within the limits of editMessage*: send a new message instead.
+
+```python
+class MessageCantBeEdited(BadRequest)
+```
+
+## `MessageCantBeForwarded`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't be forwarded”.
+
+What to do: The message has protected content or is a service message, so it cannot be forwarded or copied: send its content as a new message instead.
+
+```python
+class MessageCantBeForwarded(BadRequest)
+```
+
+## `MessageCantBePinned`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message can't be pinned”: Telegram sends “Bad Request: message can't be pinned” (the error catalogue).
+
+What to do: tdlib can't pin a message that is not yet on Telegram's servers (unsent or local); pin_chat_message finds the sent message first, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class MessageCantBePinned(BadRequest)
+```
+
+## `MessageCantBeUsedInMethod`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message can't be used in the method”: Telegram sends “Bad Request: message can't be used in the method” (the error catalogue).
+
+What to do: The message exists but this method does not accept it: check that the message is of the kind the method's Bot API description names before calling it.
+
+```python
+class MessageCantBeUsedInMethod(BadRequest)
+```
+
+## `MessageContentTypeCantBeUsedInAlbum`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message content type can't be used in an album”: Telegram sends “Bad Request: message content type can't be used in an album” (the error catalogue).
+
+What to do: edit_message_media would turn an item of an album into an animation, which albums can't hold: give the item a photo, live photo or video, an audio in an audio album, or a document in a document album.
+
+```python
+class MessageContentTypeCantBeUsedInAlbum(BadRequest)
+```
+
 ## `MessageEntityPreCodeLanguageMustBeEncodedInUtf8`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “messageentityprecode.language must be encoded in utf-8”: Telegram sends “Bad Request: messageEntityPreCode.language must be encoded in UTF-8” (the error catalogue).
@@ -898,54 +948,4 @@ What to do: tdlib got a paid media item without its kind; the Bot API server alw
 
 ```python
 class PaidMediaTypeMustBeNonEmpty(BadRequest)
-```
-
-## `ParameterCurrencyIsRequired`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “parameter "currency" is required”: Telegram sends “Bad Request: parameter "currency" is required” (the error catalogue).
-
-What to do: currency of send_invoice or create_invoice_link is an empty str (or missing: tgforge leaves out a None): pass a three-letter ISO 4217 code, or "XTR" for payments in Telegram Stars.
-
-```python
-class ParameterCurrencyIsRequired(BadRequest)
-```
-
-## `ParameterCustomEmojiIdsIsRequired`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “parameter "custom_emoji_ids" is required”: Telegram sends “Bad Request: parameter "custom_emoji_ids" is required” (the error catalogue).
-
-What to do: custom_emoji_ids of get_custom_emoji_stickers is missing or an empty str (tgforge leaves out a None; a list is sent as JSON, an empty one too): pass a list of custom emoji ids as str, such as entity.custom_emoji_id.
-
-```python
-class ParameterCustomEmojiIdsIsRequired(BadRequest)
-```
-
-## `ParameterDescriptionIsRequired`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “parameter "description" is required”: Telegram sends “Bad Request: parameter "description" is required” (the error catalogue).
-
-What to do: description of send_invoice or create_invoice_link is an empty str (or missing: tgforge leaves out a None): pass the product description.
-
-```python
-class ParameterDescriptionIsRequired(BadRequest)
-```
-
-## `ParameterErrorMessageIsRequired`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “parameter "error_message" is required”: Telegram sends “Bad Request: parameter "error_message" is required” (the error catalogue).
-
-What to do: answer_shipping_query or answer_pre_checkout_query was called with ok=False and no error_message (or an empty one): pass the reason the order can't go on, which Telegram shows to the user, or ok=True.
-
-```python
-class ParameterErrorMessageIsRequired(BadRequest)
-```
-
-## `ParameterFirstNameIsRequired`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “parameter "first_name" is required”: Telegram sends “Bad Request: parameter "first_name" is required” (the error catalogue).
-
-What to do: first_name of send_contact or set_business_account_name is an empty str (or missing: tgforge leaves out a None): pass a non-empty first name.
-
-```python
-class ParameterFirstNameIsRequired(BadRequest)
 ```

@@ -6362,7 +6362,8 @@ needed for five calls a day, and one more secret in CI); a branch name in the pi
 ## DEC-157. The error catalogue's extraction: the sending forms, the code as sent, reachability from a request — `active`
 
 → The names of the entries and the pairs a hand-named error matches (`MessageIdInvalid` and
-`REPLY_MESSAGE_ID_INVALID`): DEC-185.
+`REPLY_MESSAGE_ID_INVALID`): DEC-185. A field name left to its default in `Client.h`, or passed on from a caller's own
+parameter, is read since DEC-197.
 
 Stage 11 item "Error catalogue: extraction". `codegen/errors_catalogue.py` reads the sources pinned by DEC-156 from
 `build/error_sources/` and writes the committed `spec/bot_api_errors.json`; like `codegen.parser` it runs by hand
@@ -6391,7 +6392,7 @@ only when a call passes something else. With more built parts, the first that is
 others stay `…` (review round 1: `get_array` / `get_array_generic`'s `"Can't parse " << class_name << ": " <<
 r_item.error().message()` → "Can't parse BotCommand: …", "Can't parse KeyboardButton: …", "Can't parse InputSticker:
 …", …, matched by "can't parse botcommand"; a call with template arguments, `get_array_generic<T>(…)`, counts). Not
-expanded: a parameter the callers leave to its default, declared in `Client.h`, which is not fetched
+expanded (until DEC-197): a parameter the callers leave to its default, declared in `Client.h`, which is not fetched
 (`get_message_ids(query, 100)`: "Can't parse … JSON object" stays out as "core too short"; the field name is not
 guessed). The renames: an `if (error_message == "CODE" …) { [error_code = N;]
 error_message = "text"; }` branch gives its texts with its code, Client.cpp's (in `fail_query_with_error`, also its
@@ -8300,6 +8301,8 @@ simulated entry to a copy of the catalogue.
 
 ## DEC-196. The error catalogue complete: every entry has its hint, an entry without one fails generation — `active`
 
+→ The extractor's misses named below are entries since DEC-197.
+
 Stage 11 item "Error catalogue complete". Ends DEC-186's pending list; keeps DEC-185 (the names, the forms of a hint),
 DEC-186's daily check and DEC-192 (`inside:` counts as hinted).
 
@@ -8334,3 +8337,48 @@ and must land before the next release, as the hierarchy of a released class neve
 **Rejected.** Keeping an empty pending file (a second way to leave an entry without a hint, never needed again); a
 `--pending` flag without the file (the same); hints generated for the extractor's misses without entries (a class the
 catalogue does not back).
+
+## DEC-197. The extractor reads a field name from Client.h's defaults and from a caller's parameter, one level up — `active`
+
+Stage 11 item "Error catalogue: texts behind default and passed-through field names". Extends DEC-157's expansion of a
+text built from a parameter (`PSLICE() << "Invalid " << field_name << " specified"`); keeps DEC-195's rule for the
+classes and DEC-185 (a released class keeps its hierarchy).
+
+**The case.** DEC-157 substituted a parameter only with the string literals the calls in the same file write for it.
+It missed two forms, both at 5df614c (DEC-196): a call that leaves the parameter to its default, declared in
+`Client.h`, which was not pinned (`get_message_ids(query.get(), 100)`, `get_user_id(query.get())`); and a caller that
+passes its own parameter on (`get_required_string_arg(query, field_name)` inside `get_input_media`,
+`get_input_message_contents`, `get_input_checklist`, `get_input_paid_media`, `get_paid_media`, each called with
+"media", "checklist", "paid_media" or "extended_media").
+
+**Decision.** `telegram-bot-api/Client.h` is pinned (`BOT_API_FILES` of `codegen.fetch_errors`; the pin keeps
+5df614c / f10611e, only the file and its SHA-256 are added). A header is no source of its own: it gives the string
+defaults of its declarations (`td::Slice field_name = td::Slice("message_ids")`, `= "sticker"`) to the `.cpp` of its
+name, as the `.cpp`'s own declarations do. A call with fewer arguments takes a default when the call's argument count
+fits a declaration (at least its parameters before the first default, fewer than all), so another overload's call is
+not read as one. A call whose argument is a parameter of the function it is written in is followed one level up
+(`PASS_THROUGH_LEVELS`): the literals and defaults the calls of that function pass for it count, anything else keeps
+the placeholder form as before. At the pin, three levels give the same catalogue as one.
+
+**td.** The same two forms checked over every pinned td file: the pass-through only adds texts of OptionManager.cpp
+(`Option "…" must have integer value`, left out as a user-only file); no td function whose text is built from a
+parameter is called with that parameter left to a default, so no td header is pinned. A td header is still no source:
+texts in inline functions of td headers stay outside the catalogue, as before.
+
+**The result.** 1041 entries (five new, all request parsing): "Can't parse message_ids JSON object" (forward_messages,
+copy_messages, delete_messages, delete_business_messages), 'Parameter "checklist" is required' (send_checklist,
+edit_message_checklist), 'Parameter "media" is required' (send_media_group, send_paid_media, edit_message_media,
+edit_ephemeral_message_media), 'Parameter "paid_media" is required' and 'Parameter "extended_media" is required'
+(sendInvoice / createInvoiceLink through bot.call(); Client.cpp reads them only when non-empty, so the hints say the
+Bot API never returns them); and Client.cpp:14154 as one more source of "Invalid user_id specified", whose area becomes
+request parsing. Each reads a method's own parameter, so each is a plain class (DEC-195); `InvalidUserIdSpecified`
+(batch 10b, unreleased, nested under `CantParseBotCommandScope`) becomes plain too, its hint widened to every user_id
+method, and "Can't parse BotCommandScope: Invalid user_id specified" now raises `CantParseBotCommandScope` (DEC-187).
+The old/new `error_for` diff over every catalogue text, bare and inside every wrapper, moves no other real text: the
+five new texts leave `BadRequest`; the other moves are of synthetic texts inside wrappers that are never outermost
+(DEC-192) or inside "failed to parse poll option media", which a bot gets only inside "Can't parse InputPollOption:
+…".
+
+**Rejected.** Guessing the field name from the parameter's name (`field_name` says nothing); following a parameter any
+number of levels (no text needs it, and each level widens what an overload's call can wrongly give); scanning headers
+for error texts (a scope change of DEC-157, not needed by any miss found).

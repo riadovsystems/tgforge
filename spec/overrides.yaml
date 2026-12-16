@@ -4890,6 +4890,14 @@ errors:
       menu_button of set_chat_menu_button is not valid JSON; tgforge encodes its types as valid JSON but sends a str as
       it is, so a str that is no JSON text was passed: pass MenuButtonCommands, MenuButtonWebApp or MenuButtonDefault,
       or leave it out for the default button.
+  - entry: "can't parse message_ids json object"
+    error_code: 400
+    name: CantParseMessageIdsJsonObject
+    hint: >-
+      message_ids of forward_messages, copy_messages, delete_messages or delete_business_messages is not valid JSON;
+      tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed, such as
+      "1,2" (a bare id, all digits, gets "Expected an Array of message identifiers" instead): pass a list of int ids,
+      such as [message.message_id].
   - entry: "can't parse options json object"
     error_code: 400
     name: CantParseOptionsJsonObject
@@ -5016,16 +5024,19 @@ errors:
     hint: >-
       scope of set_my_commands, get_my_commands or delete_my_commands is JSON but no valid BotCommandScope; the text
       after the colon says why: a missing chat_id (BotCommandScopeChat, BotCommandScopeChatAdministrators,
-      BotCommandScopeChatMember) or user_id (an unknown type raises its subclass UnsupportedTypeSpecified, an empty
-      chat_id EmptyChatIdSpecified, a user_id of 0 or less InvalidUserIdSpecified, a scope that is no JSON object
+      BotCommandScopeChatMember) or user_id, or a user_id of 0 or less (an unknown type raises its subclass
+      UnsupportedTypeSpecified, an empty chat_id EmptyChatIdSpecified, a scope that is no JSON object
       BotCommandScopeMustBeObject). Pass one of the BotCommandScope types with its fields set.
   - entry: "invalid user_id specified"
     error_code: 400
     name: InvalidUserIdSpecified
-    parent: CantParseBotCommandScope
     hint: >-
-      The user_id of a BotCommandScopeChatMember (scope of set_my_commands, get_my_commands or delete_my_commands) is 0
-      or negative: pass the positive id of the user, such as message.from_user.id.
+      user_id of a method that takes one (ban_chat_member, get_chat_member, restrict_chat_member, promote_chat_member,
+      get_user_profile_photos, upload_sticker_file, set_game_score, …) is missing (tgforge leaves out a None), 0,
+      negative or no integer, or send_gift got neither chat_id nor user_id; delete_message_reaction and
+      delete_all_message_reactions check a user_id only when one is given. A BotCommandScopeChatMember's user_id of 0 or
+      less gets the same text inside "Can't parse BotCommandScope: …", which raises CantParseBotCommandScope. Pass the
+      user's positive id, such as message.from_user.id.
   - entry: "can't parse chat permissions"
     error_code: 400
     name: CantParseChatPermissions
@@ -5755,6 +5766,12 @@ errors:
       message_ids of forward_messages, copy_messages, delete_messages or delete_business_messages is missing or an
       empty str, or an empty list in forward_messages or copy_messages: pass a list of 1-100 message ids, such as
       [message.message_id].
+  - entry: 'parameter "checklist" is required'
+    error_code: 400
+    name: ParameterChecklistIsRequired
+    hint: >-
+      checklist of send_checklist or edit_message_checklist is missing (tgforge leaves out a None) or an empty str:
+      pass an InputChecklist with its title and tasks.
   - entry: 'parameter "currency" is required'
     error_code: 400
     name: ParameterCurrencyIsRequired
@@ -5779,6 +5796,13 @@ errors:
     hint: >-
       answer_shipping_query or answer_pre_checkout_query was called with ok=False and no error_message (or an empty
       one): pass the reason the order can't go on, which Telegram shows to the user, or ok=True.
+  - entry: 'parameter "extended_media" is required'
+    error_code: 400
+    name: ParameterExtendedMediaIsRequired
+    hint: >-
+      The Bot API server never returns this at 5df614c: it reads extended_media of sendInvoice or createInvoiceLink (a
+      parameter its docs don't list, which tgforge's send_invoice and create_invoice_link don't take; only bot.call()
+      sends it) only when it is non-empty, and an empty one is ignored.
   - entry: 'parameter "first_name" is required'
     error_code: 400
     name: ParameterFirstNameIsRequired
@@ -5803,12 +5827,26 @@ errors:
     name: ParameterHtmlIsRequired
     hint: >-
       html of send_widget is an empty str (or missing: tgforge leaves out a None): pass the HTML of the widget.
+  - entry: 'parameter "media" is required'
+    error_code: 400
+    name: ParameterMediaIsRequired
+    hint: >-
+      media of send_media_group, send_paid_media, edit_message_media or edit_ephemeral_message_media is missing
+      (tgforge leaves out a None) or an empty str: pass the media, a list of InputMedia objects for send_media_group,
+      of InputPaidMedia objects for send_paid_media, one InputMedia object for the edits.
   - entry: 'parameter "method" is required'
     error_code: 400
     name: ParameterMethodIsRequired
     hint: >-
       The Bot API server's sendCustomRequest, which the Bot API docs don't list and tgforge has no method for, got no
       method parameter: only bot.call("sendCustomRequest", …) sends it, and it needs a non-empty method.
+  - entry: 'parameter "paid_media" is required'
+    error_code: 400
+    name: ParameterPaidMediaIsRequired
+    hint: >-
+      The Bot API server never returns this at 5df614c: it reads paid_media of sendInvoice or createInvoiceLink (a
+      parameter its docs don't list, which tgforge's send_invoice and create_invoice_link don't take; only bot.call()
+      sends it) only when it is non-empty, and an empty one is ignored.
   - entry: 'parameter "payload" is required'
     error_code: 400
     name: ParameterPayloadIsRequired

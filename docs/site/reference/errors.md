@@ -1564,9 +1564,9 @@ class CantParseBotCommandScope(BadRequest)
 
 `error_code` 400 with a description containing “can't parse botcommandscope: ”: Telegram sends “Bad Request: can't parse BotCommandScope: …” (the error catalogue).
 
-Hint: scope of set_my_commands, get_my_commands or delete_my_commands is JSON but no valid BotCommandScope; the text after the colon says why: a missing chat_id (BotCommandScopeChat, BotCommandScopeChatAdministrators, BotCommandScopeChatMember) or user_id (an unknown type raises its subclass UnsupportedTypeSpecified, an empty chat_id EmptyChatIdSpecified, a user_id of 0 or less InvalidUserIdSpecified, a scope that is no JSON object BotCommandScopeMustBeObject). Pass one of the BotCommandScope types with its fields set.
+Hint: scope of set_my_commands, get_my_commands or delete_my_commands is JSON but no valid BotCommandScope; the text after the colon says why: a missing chat_id (BotCommandScopeChat, BotCommandScopeChatAdministrators, BotCommandScopeChatMember) or user_id, or a user_id of 0 or less (an unknown type raises its subclass UnsupportedTypeSpecified, an empty chat_id EmptyChatIdSpecified, a scope that is no JSON object BotCommandScopeMustBeObject). Pass one of the BotCommandScope types with its fields set.
 
-What to do: scope of set_my_commands, get_my_commands or delete_my_commands is JSON but no valid BotCommandScope; the text after the colon says why: a missing chat_id (BotCommandScopeChat, BotCommandScopeChatAdministrators, BotCommandScopeChatMember) or user_id (an unknown type raises its subclass UnsupportedTypeSpecified, an empty chat_id EmptyChatIdSpecified, a user_id of 0 or less InvalidUserIdSpecified, a scope that is no JSON object BotCommandScopeMustBeObject). Pass one of the BotCommandScope types with its fields set.
+What to do: scope of set_my_commands, get_my_commands or delete_my_commands is JSON but no valid BotCommandScope; the text after the colon says why: a missing chat_id (BotCommandScopeChat, BotCommandScopeChatAdministrators, BotCommandScopeChatMember) or user_id, or a user_id of 0 or less (an unknown type raises its subclass UnsupportedTypeSpecified, an empty chat_id EmptyChatIdSpecified, a scope that is no JSON object BotCommandScopeMustBeObject). Pass one of the BotCommandScope types with its fields set.
 
 ### `CantParseBotCommandScopeJsonObject` { #CantParseBotCommandScopeJsonObject }
 
@@ -2169,6 +2169,20 @@ class CantParseMessageIdentifierAsNumber(BadRequest)
 Hint: An item of message_ids of forward_messages, copy_messages, delete_messages or delete_business_messages is a number or a str that is no plain 32-bit integer: a float (5.0 too), a str such as "5a", or an int over 2147483647 (an item that is neither a number nor a str raises MessageIdentifierMustBeNumber). Pass the int ids as a Message gave them, such as message.message_id.
 
 What to do: An item of message_ids of forward_messages, copy_messages, delete_messages or delete_business_messages is a number or a str that is no plain 32-bit integer: a float (5.0 too), a str such as "5a", or an int over 2147483647 (an item that is neither a number nor a str raises MessageIdentifierMustBeNumber). Pass the int ids as a Message gave them, such as message.message_id.
+
+### `CantParseMessageIdsJsonObject` { #CantParseMessageIdsJsonObject }
+
+Error (tgforge.errors).
+
+```python
+class CantParseMessageIdsJsonObject(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't parse message_ids json object”: Telegram sends “Bad Request: can't parse message_ids JSON object” (the error catalogue).
+
+Hint: message_ids of forward_messages, copy_messages, delete_messages or delete_business_messages is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed, such as "1,2" (a bare id, all digits, gets "Expected an Array of message identifiers" instead): pass a list of int ids, such as \[message.message_id\].
+
+What to do: message_ids of forward_messages, copy_messages, delete_messages or delete_business_messages is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed, such as "1,2" (a bare id, all digits, gets "Expected an Array of message identifiers" instead): pass a list of int ids, such as \[message.message_id\].
 
 ### `CantParseOptionsJsonObject` { #CantParseOptionsJsonObject }
 
@@ -7299,14 +7313,14 @@ What to do: tdlib got a forum topic id that is not valid for the message's topic
 Error (tgforge.errors).
 
 ```python
-class InvalidUserIdSpecified(CantParseBotCommandScope)
+class InvalidUserIdSpecified(BadRequest)
 ```
 
-`error_code` 400 with a description containing “can't parse botcommandscope: …invalid user_id specified”, the text of [`CantParseBotCommandScope`](#CantParseBotCommandScope) around “Bad Request: invalid user_id specified” (directly or inside another text it wraps), or that text alone (the error catalogue).
+`error_code` 400 with a description containing “invalid user_id specified”: Telegram sends “Bad Request: invalid user_id specified” (the error catalogue).
 
-Hint: The user_id of a BotCommandScopeChatMember (scope of set_my_commands, get_my_commands or delete_my_commands) is 0 or negative: pass the positive id of the user, such as message.from_user.id.
+Hint: user_id of a method that takes one (ban_chat_member, get_chat_member, restrict_chat_member, promote_chat_member, get_user_profile_photos, upload_sticker_file, set_game_score, …) is missing (tgforge leaves out a None), 0, negative or no integer, or send_gift got neither chat_id nor user_id; delete_message_reaction and delete_all_message_reactions check a user_id only when one is given. A BotCommandScopeChatMember's user_id of 0 or less gets the same text inside "Can't parse BotCommandScope: …", which raises CantParseBotCommandScope. Pass the user's positive id, such as message.from_user.id.
 
-What to do: The user_id of a BotCommandScopeChatMember (scope of set_my_commands, get_my_commands or delete_my_commands) is 0 or negative: pass the positive id of the user, such as message.from_user.id.
+What to do: user_id of a method that takes one (ban_chat_member, get_chat_member, restrict_chat_member, promote_chat_member, get_user_profile_photos, upload_sticker_file, set_game_score, …) is missing (tgforge leaves out a None), 0, negative or no integer, or send_gift got neither chat_id nor user_id; delete_message_reaction and delete_all_message_reactions check a user_id only when one is given. A BotCommandScopeChatMember's user_id of 0 or less gets the same text inside "Can't parse BotCommandScope: …", which raises CantParseBotCommandScope. Pass the user's positive id, such as message.from_user.id.
 
 ### `InvalidUserIdentifier` { #InvalidUserIdentifier }
 
@@ -9562,6 +9576,20 @@ Hint: tdlib got a paid media item without its kind; the Bot API server always se
 
 What to do: tdlib got a paid media item without its kind; the Bot API server always sets it from the type of the InputPaidMediaPhoto, InputPaidMediaLivePhoto or InputPaidMediaVideo item, so a bot sees this only from a modified Bot API server; ask its operator.
 
+### `ParameterChecklistIsRequired` { #ParameterChecklistIsRequired }
+
+Error (tgforge.errors).
+
+```python
+class ParameterChecklistIsRequired(BadRequest)
+```
+
+`error_code` 400 with a description containing “parameter "checklist" is required”: Telegram sends “Bad Request: parameter "checklist" is required” (the error catalogue).
+
+Hint: checklist of send_checklist or edit_message_checklist is missing (tgforge leaves out a None) or an empty str: pass an InputChecklist with its title and tasks.
+
+What to do: checklist of send_checklist or edit_message_checklist is missing (tgforge leaves out a None) or an empty str: pass an InputChecklist with its title and tasks.
+
 ### `ParameterCurrencyIsRequired` { #ParameterCurrencyIsRequired }
 
 Error (tgforge.errors).
@@ -9617,6 +9645,20 @@ class ParameterErrorMessageIsRequired(BadRequest)
 Hint: answer_shipping_query or answer_pre_checkout_query was called with ok=False and no error_message (or an empty one): pass the reason the order can't go on, which Telegram shows to the user, or ok=True.
 
 What to do: answer_shipping_query or answer_pre_checkout_query was called with ok=False and no error_message (or an empty one): pass the reason the order can't go on, which Telegram shows to the user, or ok=True.
+
+### `ParameterExtendedMediaIsRequired` { #ParameterExtendedMediaIsRequired }
+
+Error (tgforge.errors).
+
+```python
+class ParameterExtendedMediaIsRequired(BadRequest)
+```
+
+`error_code` 400 with a description containing “parameter "extended_media" is required”: Telegram sends “Bad Request: parameter "extended_media" is required” (the error catalogue).
+
+Hint: The Bot API server never returns this at 5df614c: it reads extended_media of sendInvoice or createInvoiceLink (a parameter its docs don't list, which tgforge's send_invoice and create_invoice_link don't take; only bot.call() sends it) only when it is non-empty, and an empty one is ignored.
+
+What to do: The Bot API server never returns this at 5df614c: it reads extended_media of sendInvoice or createInvoiceLink (a parameter its docs don't list, which tgforge's send_invoice and create_invoice_link don't take; only bot.call() sends it) only when it is non-empty, and an empty one is ignored.
 
 ### `ParameterFirstNameIsRequired` { #ParameterFirstNameIsRequired }
 
@@ -9702,6 +9744,20 @@ Hint: tdlib got a limit of 0 or less for a list of profile photos, profile audio
 
 What to do: tdlib got a limit of 0 or less for a list of profile photos, profile audios or chat members; the Bot API server keeps the limit of get_user_profile_photos and get_user_profile_audios within 1-100 itself, so a bot sees this only from a modified Bot API server; ask its operator.
 
+### `ParameterMediaIsRequired` { #ParameterMediaIsRequired }
+
+Error (tgforge.errors).
+
+```python
+class ParameterMediaIsRequired(BadRequest)
+```
+
+`error_code` 400 with a description containing “parameter "media" is required”: Telegram sends “Bad Request: parameter "media" is required” (the error catalogue).
+
+Hint: media of send_media_group, send_paid_media, edit_message_media or edit_ephemeral_message_media is missing (tgforge leaves out a None) or an empty str: pass the media, a list of InputMedia objects for send_media_group, of InputPaidMedia objects for send_paid_media, one InputMedia object for the edits.
+
+What to do: media of send_media_group, send_paid_media, edit_message_media or edit_ephemeral_message_media is missing (tgforge leaves out a None) or an empty str: pass the media, a list of InputMedia objects for send_media_group, of InputPaidMedia objects for send_paid_media, one InputMedia object for the edits.
+
 ### `ParameterMethodIsRequired` { #ParameterMethodIsRequired }
 
 Error (tgforge.errors).
@@ -9729,6 +9785,20 @@ class ParameterOffsetMustBeNonNegative(BadRequest)
 Hint: The offset of a list was negative: get_user_profile_photos and get_user_profile_audios take an offset of 0 or more (the number of photos or audios to skip); tdlib's lists of members and stickers get theirs from the Bot API server itself.
 
 What to do: The offset of a list was negative: get_user_profile_photos and get_user_profile_audios take an offset of 0 or more (the number of photos or audios to skip); tdlib's lists of members and stickers get theirs from the Bot API server itself.
+
+### `ParameterPaidMediaIsRequired` { #ParameterPaidMediaIsRequired }
+
+Error (tgforge.errors).
+
+```python
+class ParameterPaidMediaIsRequired(BadRequest)
+```
+
+`error_code` 400 with a description containing “parameter "paid_media" is required”: Telegram sends “Bad Request: parameter "paid_media" is required” (the error catalogue).
+
+Hint: The Bot API server never returns this at 5df614c: it reads paid_media of sendInvoice or createInvoiceLink (a parameter its docs don't list, which tgforge's send_invoice and create_invoice_link don't take; only bot.call() sends it) only when it is non-empty, and an empty one is ignored.
+
+What to do: The Bot API server never returns this at 5df614c: it reads paid_media of sendInvoice or createInvoiceLink (a parameter its docs don't list, which tgforge's send_invoice and create_invoice_link don't take; only bot.call() sends it) only when it is non-empty, and an empty one is ignored.
 
 ### `ParameterPayloadIsRequired` { #ParameterPayloadIsRequired }
 

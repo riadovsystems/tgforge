@@ -1,5 +1,25 @@
 # Errors (5)
 
+## `ExpectedArrayOfMessageIdentifiers`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “expected an array of message identifiers”: Telegram sends “Bad Request: expected an Array of message identifiers” (the error catalogue).
+
+What to do: message_ids of forward_messages, copy_messages, delete_messages or delete_business_messages is JSON but no list: a single id (an int, or a str of digits, sent as it is so it parses as a number) instead of a list, or other JSON. tgforge sends a list of int as a JSON array: pass a list of ids, even for one, such as [message.message_id], or use forward_message, copy_message or delete_message for one message.
+
+```python
+class ExpectedArrayOfMessageIdentifiers(BadRequest)
+```
+
+## `ExpectedArrayOfPageBlockTableCell`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inputrichblock: …expected an array of pageblocktablecell”, the text of `CantParseInputRichBlock` around “Bad Request: expected an Array of PageBlockTableCell” (directly or inside another text it wraps), or that text alone (the error catalogue).
+
+What to do: A row of cells of an InputRichBlockTable is no list: a cell put directly in cells (a flat list of cells) instead of in a row, or other JSON. cells is a list of rows, each a list of RichBlockTableCell: [[a, b], [c, d]] is two rows of two cells. tgforge sends the value as it is given, so only a value of another shape than its annotation (flagged by a type checker) or bot.call() gets this. The Bot API server reads tables only inside a block of an InputRichMessage, so the text comes after "Can't parse InputRichBlock: "; in a result of answer_inline_query it raises CantParseInlineQueryResult.
+
+```python
+class ExpectedArrayOfPageBlockTableCell(CantParseInputRichBlock)
+```
+
 ## `ExpectedArrayOfPassportElementError`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “expected an array of passportelementerror”: Telegram sends “Bad Request: expected an Array of PassportElementError” (the error catalogue).
@@ -828,34 +848,4 @@ What to do: reply_markup must be an InlineKeyboardMarkup here, as in a message t
 
 ```python
 class InlineKeyboardExpected(BadRequest)
-```
-
-## `InlineMessageMustBeNonEmpty`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “inline message must be non-empty”: Telegram sends “Bad Request: inline message must be non-empty” (the error catalogue).
-
-What to do: tdlib got an inline query result without the message to send; the Bot API server requires input_message_content for an InlineQueryResultArticle and builds the message of every other result from its own fields, so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class InlineMessageMustBeNonEmpty(BadRequest)
-```
-
-## `InlineQueryButtonWebApp`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “inline query button web app”: Telegram sends “Bad Request: inline query button Web App …” (the error catalogue).
-
-What to do: The web_app.url of answer_inline_query's InlineQueryResultsButton is not a valid HTTPS URL (the rest of the text says why): give the Web App's https:// URL with a full host name.
-
-```python
-class InlineQueryButtonWebApp(BadRequest)
-```
-
-## `InlineQueryResultMustBeNonEmpty`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “inline query result must be non-empty”: Telegram sends “Bad Request: inline query result must be non-empty” (the error catalogue).
-
-What to do: tdlib got an inline query result that is null; the Bot API server builds one for every result it accepts (answer_inline_query, answer_web_app_query, answer_guest_query, save_prepared_inline_message) or refuses it itself, so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class InlineQueryResultMustBeNonEmpty(BadRequest)
 ```

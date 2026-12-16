@@ -2090,7 +2090,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     (and their translations) say every error text found in the server's sources has a named class. The extractor's
     misses (the notes above) went into the next item: rebuilding the catalogue needs the pinned sources fetched
     (network) and `Client.h` added to the pin.
-  - [ ] Error catalogue: texts behind default and passed-through field names (tgforge): the extractor
+  - [x] Error catalogue: texts behind default and passed-through field names (tgforge): the extractor
     (`codegen/errors_catalogue.py`, DEC-157) expands a text built from a function's parameter only with the string
     literals the function's callers pass directly (`_expand`). It misses (checked against telegram-bot-api 5df614c):
     (a) a caller passing its own parameter on, one level up (`get_required_string_arg(query, field_name)` inside
@@ -2116,6 +2116,17 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     user_id specified" of every user_id method raises `InvalidUserIdSpecified`, nested under
     `CantParseBotCommandScope` (`except CantParseBotCommandScope` catches `ban_chat_member(user_id=0)`); releasing it
     nested and making it plain later would change a hierarchy users rely on (DEC-185).
+    Done (DEC-197): `Client.h` pinned (same commits, its SHA-256 added; `BOT_API_FILES`); the extractor takes a
+    parameter's string default from the declarations of the `.cpp` and of its header, when the call's argument count
+    fits the declaration, and follows a caller's own parameter one level up (three levels give the same catalogue).
+    1041 entries: the five texts above, a plain `BadRequest` class each (batch "10g" of `tests/test_error_hints.py`),
+    and Client.cpp:14154 as a source of "Invalid user_id specified" (area now request parsing): `InvalidUserIdSpecified`
+    plain, its hint widened; `CantParseBotCommandScope`'s hint names the reason itself. td: the pass-through adds only
+    texts of the user-only OptionManager.cpp, and no td text's parameter is left to a default, so no td header is
+    pinned. The old/new `error_for` diff over every catalogue text, bare and inside every wrapper: the five new texts
+    leave `BadRequest`, "Can't parse BotCommandScope: Invalid user_id specified" moves to `CantParseBotCommandScope`;
+    the rest are synthetic texts inside the never-outermost wrappers (DEC-192) and inside "failed to parse poll option
+    media", sent only inside "Can't parse InputPollOption: …".
   - [ ] Hand examples, batch 1 — setup and bot profile: `getUpdates`, `setWebhook`, `deleteWebhook`,
     `getWebhookInfo`, `getMe`, `logOut`, `close`, `setMySettings`, the `…MyCommands`, `…MyName`, `…MyDescription`,
     `…MyShortDescription`, `…MyProfilePhoto`, `…ChatMenuButton`, `…MyDefaultAdministratorRights` methods, the

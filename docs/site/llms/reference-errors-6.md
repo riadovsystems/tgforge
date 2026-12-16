@@ -1,5 +1,35 @@
 # Errors (6)
 
+## `InlineMessageMustBeNonEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “inline message must be non-empty”: Telegram sends “Bad Request: inline message must be non-empty” (the error catalogue).
+
+What to do: tdlib got an inline query result without the message to send; the Bot API server requires input_message_content for an InlineQueryResultArticle and builds the message of every other result from its own fields, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class InlineMessageMustBeNonEmpty(BadRequest)
+```
+
+## `InlineQueryButtonWebApp`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “inline query button web app”: Telegram sends “Bad Request: inline query button Web App …” (the error catalogue).
+
+What to do: The web_app.url of answer_inline_query's InlineQueryResultsButton is not a valid HTTPS URL (the rest of the text says why): give the Web App's https:// URL with a full host name.
+
+```python
+class InlineQueryButtonWebApp(BadRequest)
+```
+
+## `InlineQueryResultMustBeNonEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “inline query result must be non-empty”: Telegram sends “Bad Request: inline query result must be non-empty” (the error catalogue).
+
+What to do: tdlib got an inline query result that is null; the Bot API server builds one for every result it accepts (answer_inline_query, answer_web_app_query, answer_guest_query, save_prepared_inline_message) or refuses it itself, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class InlineQueryResultMustBeNonEmpty(BadRequest)
+```
+
 ## `InlineQueryResultMustBeObject`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inlinequeryresult: …inline query result must be an object”, the text of `CantParseInlineQueryResult` around “Bad Request: inline query result must be an object” (directly or inside another text it wraps), or that text alone (the error catalogue).
@@ -798,34 +828,4 @@ What to do: inline_feedback_share_denominator of set_my_settings must be 1, 10, 
 
 ```python
 class InvalidShareDenominatorSpecified(BadRequest)
-```
-
-## `InvalidStickerEmojis`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “invalid sticker emojis”: Telegram sends “Bad Request: invalid sticker emojis” (the error catalogue).
-
-What to do: Telegram's servers refused an emoji of the sticker (STICKER_EMOJI_INVALID) that the Bot API server had accepted as a Unicode emoji: replace that emoji in the emoji_list of the InputSticker or of set_sticker_emoji_list.
-
-```python
-class InvalidStickerEmojis(BadRequest)
-```
-
-## `InvalidStickerFormatSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “invalid sticker format specified”: Telegram sends “Bad Request: invalid sticker format specified” (the error catalogue).
-
-What to do: sticker_format of upload_sticker_file, or format of set_sticker_set_thumbnail, is none of "static", "animated" and "video" (the Bot API server compares them case-sensitively and also accepts "auto"; an empty format of set_sticker_set_thumbnail means "auto", an empty sticker_format of upload_sticker_file fails): pass one of them. The format of an InputSticker gets the same text inside "Can't parse sticker: …" or "Can't parse InputSticker: …", which raise CantParseSticker and CantParseInputSticker.
-
-```python
-class InvalidStickerFormatSpecified(BadRequest)
-```
-
-## `InvalidStickerSetNameIsSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “invalid sticker set name is specified”: Telegram sends “Bad Request: invalid sticker set name is specified” (the error catalogue).
-
-What to do: Telegram refused the sticker set name (PACK_SHORT_NAME_INVALID): the name of create_new_sticker_set can contain only English letters, digits and underscores, must begin with a letter, can't contain consecutive underscores, must end in "_by_<bot_username>" and is 1-64 characters long.
-
-```python
-class InvalidStickerSetNameIsSpecified(BadRequest)
 ```

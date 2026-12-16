@@ -267,7 +267,15 @@ td::Result<td::vector<T>> Client::get_array(td::JsonValue &&values, td::Slice cl
 
   return get_array(r_value.move_as_ok(), "BotCommand", get_bot_command);
 }
-// [lines 13478-13485]
+// [lines 13470-13486]
+td::Result<td_api::object_ptr<td_api::InputMessageContent>> Client::get_input_media(const Query *query,
+                                                                                    td::Slice field_name) const {
+  TRY_RESULT(media, get_required_string_arg(query, field_name));
+
+  LOG(INFO) << "Parsing JSON object: " << media;
+  auto r_value = json_decode(media);
+  if (r_value.is_error()) {
+    LOG(INFO) << "Can't parse JSON object: " << r_value.error();
     return td::Status::Error(400, "Can't parse input media JSON object");
   }
 
@@ -276,7 +284,18 @@ td::Result<td::vector<T>> Client::get_array(td::JsonValue &&values, td::Slice cl
     return td::Status::Error(400, PSLICE() << "Can't parse InputMedia: " << r_input_message_content.error().message());
   }
   return r_input_message_content.move_as_ok();
-// [lines 14105-14113]
+}
+// [lines 14067-14073]
+td::Result<td::MutableSlice> Client::get_required_string_arg(const Query *query, td::Slice field_name) {
+  auto s_arg = query->arg(field_name);
+  if (s_arg.empty()) {
+    return td::Status::Error(400, PSLICE() << "Parameter \"" << field_name << "\" is required");
+  }
+  return s_arg;
+}
+// [lines 14103-14138]
+td::Result<td::vector<td::int64>> Client::get_message_ids(const Query *query, size_t max_count, td::Slice field_name) {
+  auto message_ids_str = query->arg(field_name);
   if (message_ids_str.empty()) {
     return td::Status::Error(400, "Message identifiers are not specified");
   }
@@ -286,6 +305,44 @@ td::Result<td::vector<T>> Client::get_array(td::JsonValue &&values, td::Slice cl
     return td::Status::Error(400, PSLICE() << "Can't parse " << field_name << " JSON object");
   }
   auto value = r_value.move_as_ok();
+  if (value.type() != td::JsonValue::Type::Array) {
+    return td::Status::Error(400, "Expected an Array of message identifiers");
+  }
+  if (value.get_array().size() > max_count) {
+    return td::Status::Error(400, "Too many message identifiers specified");
+  }
+
+  td::vector<int64> message_ids;
+  for (auto &message_id : value.get_array()) {
+    td::Slice number;
+    if (message_id.type() == td::JsonValue::Type::Number) {
+      number = message_id.get_number();
+    } else if (message_id.type() == td::JsonValue::Type::String) {
+      number = message_id.get_string();
+    } else {
+      return td::Status::Error(400, "Message identifier must be a Number");
+    }
+    auto parsed_message_id = td::to_integer_safe<int32>(number);
+    if (parsed_message_id.is_error()) {
+      return td::Status::Error(400, "Can't parse message identifier as a Number");
+    }
+    if (parsed_message_id.ok() <= 0) {
+      return td::Status::Error(400, "Invalid message identifier specified");
+    }
+    message_ids.push_back(as_tdlib_message_id(parsed_message_id.ok()));
+// [lines 14151-14157]
+td::Result<td::int64> Client::get_user_id(const Query *query, td::Slice field_name) {
+  int64 user_id = td::max(td::to_integer<int64>(query->arg(field_name)), static_cast<int64>(0));
+  if (user_id == 0) {
+    return td::Status::Error(400, PSLICE() << "Invalid " << field_name << " specified");
+  }
+  return user_id;
+}
+// [lines 15693-15696]
+td::Status Client::process_edit_ephemeral_message_media_query(PromisedQueryPtr &query) {
+  TRY_RESULT(input_media, get_input_media(query.get(), "media"));
+  return do_edit_ephemeral_message(std::move(input_media), query);
+}
 // [lines 15727-15736]
 td::Status Client::process_delete_message_query(PromisedQueryPtr &query) {
   auto chat_id = query->arg("chat_id");
@@ -295,6 +352,26 @@ td::Status Client::process_delete_message_query(PromisedQueryPtr &query) {
                   send_request(make_object<td_api::deleteMessages>(chat_id, td::vector<int64>{message_id}, true),
                                td::make_unique<TdOnOkQueryCallback>(std::move(query)));
                 });
+  return td::Status::OK();
+}
+// [lines 15738-15747]
+td::Status Client::process_delete_messages_query(PromisedQueryPtr &query) {
+  auto chat_id = query->arg("chat_id");
+  TRY_RESULT(message_ids, get_message_ids(query.get(), 100));
+  check_messages(chat_id, std::move(message_ids), true, AccessRights::Write, "message to delete", std::move(query),
+                 [this](int64 chat_id, td::vector<int64> message_ids, PromisedQueryPtr query) {
+                   send_request(make_object<td_api::deleteMessages>(chat_id, std::move(message_ids), true),
+                                td::make_unique<TdOnOkQueryCallback>(std::move(query)));
+                 });
+  return td::Status::OK();
+}
+// [lines 16016-16023]
+td::Status Client::process_get_managed_bot_token_query(PromisedQueryPtr &query) {
+  TRY_RESULT(user_id, get_user_id(query.get()));
+  check_user(user_id, std::move(query), [this, user_id](PromisedQueryPtr query) {
+    send_request(make_object<td_api::getManagedBotToken>(user_id, false),
+                 td::make_unique<TdOnGetBotTokenCallback>(std::move(query)));
+  });
   return td::Status::OK();
 }
 // [lines 18301-18355]

@@ -1646,6 +1646,17 @@
     {
       "area": "request parsing",
       "error_code": 400,
+      "pattern": "can't parse message_ids json object",
+      "sources": [
+        "telegram-bot-api/Client.cpp:14111"
+      ],
+      "texts": [
+        "Bad Request: can't parse message_ids JSON object"
+      ]
+    },
+    {
+      "area": "request parsing",
+      "error_code": 400,
       "pattern": "can't parse messageentity",
       "sources": [
         "telegram-bot-api/Client.cpp:12584"
@@ -5810,12 +5821,13 @@
       ]
     },
     {
-      "area": "inline, callbacks and web apps",
+      "area": "request parsing",
       "error_code": 400,
       "pattern": "invalid user_id specified",
       "sources": [
         "td/td/telegram/InlineKeyboardButton.cpp:347",
-        "telegram-bot-api/Client.cpp:11933"
+        "telegram-bot-api/Client.cpp:11933",
+        "telegram-bot-api/Client.cpp:14154"
       ],
       "texts": [
         "Bad Request: invalid user_id specified"
@@ -8116,6 +8128,17 @@
     {
       "area": "request parsing",
       "error_code": 400,
+      "pattern": "parameter \"checklist\" is required",
+      "sources": [
+        "telegram-bot-api/Client.cpp:14070"
+      ],
+      "texts": [
+        "Bad Request: parameter \"checklist\" is required"
+      ]
+    },
+    {
+      "area": "request parsing",
+      "error_code": 400,
       "pattern": "parameter \"currency\" is required",
       "sources": [
         "telegram-bot-api/Client.cpp:14070"
@@ -8155,6 +8178,17 @@
       ],
       "texts": [
         "Bad Request: parameter \"error_message\" is required"
+      ]
+    },
+    {
+      "area": "request parsing",
+      "error_code": 400,
+      "pattern": "parameter \"extended_media\" is required",
+      "sources": [
+        "telegram-bot-api/Client.cpp:14070"
+      ],
+      "texts": [
+        "Bad Request: parameter \"extended_media\" is required"
       ]
     },
     {
@@ -8204,12 +8238,34 @@
     {
       "area": "request parsing",
       "error_code": 400,
+      "pattern": "parameter \"media\" is required",
+      "sources": [
+        "telegram-bot-api/Client.cpp:14070"
+      ],
+      "texts": [
+        "Bad Request: parameter \"media\" is required"
+      ]
+    },
+    {
+      "area": "request parsing",
+      "error_code": 400,
       "pattern": "parameter \"method\" is required",
       "sources": [
         "telegram-bot-api/Client.cpp:14070"
       ],
       "texts": [
         "Bad Request: parameter \"method\" is required"
+      ]
+    },
+    {
+      "area": "request parsing",
+      "error_code": 400,
+      "pattern": "parameter \"paid_media\" is required",
+      "sources": [
+        "telegram-bot-api/Client.cpp:14070"
+      ],
+      "texts": [
+        "Bad Request: parameter \"paid_media\" is required"
       ]
     },
     {

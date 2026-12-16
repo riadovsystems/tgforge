@@ -259,7 +259,7 @@ def register_errors(bot: Bot) -> None:
 | `TerminatedByOtherGetUpdates` | `Conflict` (409) | “terminated by other getupdates request” | Another process is polling with the same token: run exactly one instance of the bot, or revoke the token in @BotFather if you do not know where the other one runs. |
 | `WebhookActive` | `Conflict` (409) | “can't use getupdates method while webhook is active” | A webhook is set for this bot: call delete_webhook before long polling, or keep receiving updates through the webhook. |
 
-The other 939 named errors, from Telegram's error catalogue, are in the [errors
+The other 944 named errors, from Telegram's error catalogue, are in the [errors
 reference](https://tgforge.riadov.app/reference/errors/), each with what to do.
 
 Tell the failures of a call apart by class: `TelegramError`, Telegram refused and nothing was done; `NetworkError` /
@@ -904,7 +904,7 @@ text raises the class for its code); the ones bots meet most:
 | `TerminatedByOtherGetUpdates` | `Conflict` (409) | “terminated by other getupdates request” | Another process is polling with the same token: run exactly one instance of the bot, or revoke the token in @BotFather if you do not know where the other one runs. |
 | `WebhookActive` | `Conflict` (409) | “can't use getupdates method while webhook is active” | A webhook is set for this bot: call delete_webhook before long polling, or keep receiving updates through the webhook. |
 
-The other 939 named errors, from Telegram's error catalogue, are in the [errors
+The other 944 named errors, from Telegram's error catalogue, are in the [errors
 reference](https://tgforge.riadov.app/reference/errors/), each with what to do.
 
 Tell the failures of a call apart by class: `TelegramError`, Telegram refused and nothing was done; `NetworkError` /
@@ -12392,7 +12392,7 @@ class CantParseBotCommand(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse botcommandscope: ”: Telegram sends “Bad Request: can't parse BotCommandScope: …” (the error catalogue).
 
-What to do: scope of set_my_commands, get_my_commands or delete_my_commands is JSON but no valid BotCommandScope; the text after the colon says why: a missing chat_id (BotCommandScopeChat, BotCommandScopeChatAdministrators, BotCommandScopeChatMember) or user_id (an unknown type raises its subclass UnsupportedTypeSpecified, an empty chat_id EmptyChatIdSpecified, a user_id of 0 or less InvalidUserIdSpecified, a scope that is no JSON object BotCommandScopeMustBeObject). Pass one of the BotCommandScope types with its fields set.
+What to do: scope of set_my_commands, get_my_commands or delete_my_commands is JSON but no valid BotCommandScope; the text after the colon says why: a missing chat_id (BotCommandScopeChat, BotCommandScopeChatAdministrators, BotCommandScopeChatMember) or user_id, or a user_id of 0 or less (an unknown type raises its subclass UnsupportedTypeSpecified, an empty chat_id EmptyChatIdSpecified, a scope that is no JSON object BotCommandScopeMustBeObject). Pass one of the BotCommandScope types with its fields set.
 
 ```python
 class CantParseBotCommandScope(BadRequest)
@@ -12836,6 +12836,16 @@ What to do: An item of message_ids of forward_messages, copy_messages, delete_me
 class CantParseMessageIdentifierAsNumber(BadRequest)
 ```
 
+## `CantParseMessageIdsJsonObject`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse message_ids json object”: Telegram sends “Bad Request: can't parse message_ids JSON object” (the error catalogue).
+
+What to do: message_ids of forward_messages, copy_messages, delete_messages or delete_business_messages is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed, such as "1,2" (a bare id, all digits, gets "Expected an Array of message identifiers" instead): pass a list of int ids, such as [message.message_id].
+
+```python
+class CantParseMessageIdsJsonObject(BadRequest)
+```
+
 ## `CantParseOptionsJsonObject`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse options json object”: Telegram sends “Bad Request: can't parse options JSON object” (the error catalogue).
@@ -12926,6 +12936,8 @@ What to do: reaction of set_message_reaction is not valid JSON; tgforge encodes 
 class CantParseReactionTypesJsonObject(BadRequest)
 ```
 
+# Errors (3)
+
 ## `CantParseReplyKeyboardButton`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse keyboardbutton: ”: Telegram sends “Bad Request: can't parse KeyboardButton: …” (the error catalogue).
@@ -12935,8 +12947,6 @@ What to do: A button of the keyboard of a ReplyKeyboardMarkup (reply_markup) is 
 ```python
 class CantParseReplyKeyboardButton(BadRequest)
 ```
-
-# Errors (3)
 
 ## `CantParseReplyKeyboardMarkupJsonObject`
 
@@ -13820,6 +13830,8 @@ What to do: chat_id is missing or an empty str while business_connection_id is s
 class ChatIdentifierIsEmpty(BadRequest)
 ```
 
+# Errors (4)
+
 ## `ChatIdentifierMustBeValidInteger`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “chat identifier must be a valid integer”: Telegram sends “Bad Request: chat identifier must be a valid Integer” (the error catalogue).
@@ -13839,8 +13851,6 @@ What to do: tdlib had no record of the basic group the request names: take the c
 ```python
 class ChatInfoNotFound(BadRequest)
 ```
-
-# Errors (4)
 
 ## `ChatIsDeactivated`
 
@@ -14662,6 +14672,8 @@ What to do: prices of send_invoice or create_invoice_link is JSON but no list (a
 class ExpectedArrayOfLabeledPrice(BadRequest)
 ```
 
+# Errors (5)
+
 ## `ExpectedArrayOfMessageIdentifiers`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “expected an array of message identifiers”: Telegram sends “Bad Request: expected an Array of message identifiers” (the error catalogue).
@@ -14681,8 +14693,6 @@ What to do: A row of cells of an InputRichBlockTable is no list: a cell put dire
 ```python
 class ExpectedArrayOfPageBlockTableCell(CantParseInputRichBlock)
 ```
-
-# Errors (5)
 
 ## `ExpectedArrayOfPassportElementError`
 
@@ -15514,6 +15524,8 @@ What to do: reply_markup must be an InlineKeyboardMarkup here, as in a message t
 class InlineKeyboardExpected(BadRequest)
 ```
 
+# Errors (6)
+
 ## `InlineMessageMustBeNonEmpty`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “inline message must be non-empty”: Telegram sends “Bad Request: inline message must be non-empty” (the error catalogue).
@@ -15543,8 +15555,6 @@ What to do: tdlib got an inline query result that is null; the Bot API server bu
 ```python
 class InlineQueryResultMustBeNonEmpty(BadRequest)
 ```
-
-# Errors (6)
 
 ## `InlineQueryResultMustBeObject`
 
@@ -16346,6 +16356,8 @@ What to do: inline_feedback_share_denominator of set_my_settings must be 1, 10, 
 class InvalidShareDenominatorSpecified(BadRequest)
 ```
 
+# Errors (7)
+
 ## `InvalidStickerEmojis`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “invalid sticker emojis”: Telegram sends “Bad Request: invalid sticker emojis” (the error catalogue).
@@ -16375,8 +16387,6 @@ What to do: Telegram refused the sticker set name (PACK_SHORT_NAME_INVALID): the
 ```python
 class InvalidStickerSetNameIsSpecified(BadRequest)
 ```
-
-# Errors (7)
 
 ## `InvalidStoryActivePeriodSpecified`
 
@@ -16510,12 +16520,12 @@ class InvalidTopicIdentifierSpecified(BadRequest)
 
 ## `InvalidUserIdSpecified`
 
-Error (tgforge.errors). `error_code` 400 with a description containing “can't parse botcommandscope: …invalid user_id specified”, the text of `CantParseBotCommandScope` around “Bad Request: invalid user_id specified” (directly or inside another text it wraps), or that text alone (the error catalogue).
+Error (tgforge.errors). `error_code` 400 with a description containing “invalid user_id specified”: Telegram sends “Bad Request: invalid user_id specified” (the error catalogue).
 
-What to do: The user_id of a BotCommandScopeChatMember (scope of set_my_commands, get_my_commands or delete_my_commands) is 0 or negative: pass the positive id of the user, such as message.from_user.id.
+What to do: user_id of a method that takes one (ban_chat_member, get_chat_member, restrict_chat_member, promote_chat_member, get_user_profile_photos, upload_sticker_file, set_game_score, …) is missing (tgforge leaves out a None), 0, negative or no integer, or send_gift got neither chat_id nor user_id; delete_message_reaction and delete_all_message_reactions check a user_id only when one is given. A BotCommandScopeChatMember's user_id of 0 or less gets the same text inside "Can't parse BotCommandScope: …", which raises CantParseBotCommandScope. Pass the user's positive id, such as message.from_user.id.
 
 ```python
-class InvalidUserIdSpecified(CantParseBotCommandScope)
+class InvalidUserIdSpecified(BadRequest)
 ```
 
 ## `InvalidUserIdentifier`
@@ -17178,6 +17188,8 @@ What to do: The message is too old to delete (48 hours for most messages) or the
 class MessageCantBeDeleted(BadRequest)
 ```
 
+# Errors (8)
+
 ## `MessageCantBeEdited`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “message can't be edited”.
@@ -17227,8 +17239,6 @@ What to do: edit_message_media would turn an item of an album into an animation,
 ```python
 class MessageContentTypeCantBeUsedInAlbum(BadRequest)
 ```
-
-# Errors (8)
 
 ## `MessageEntityPreCodeLanguageMustBeEncodedInUtf8`
 
@@ -18130,6 +18140,18 @@ What to do: tdlib got a paid media item without its kind; the Bot API server alw
 class PaidMediaTypeMustBeNonEmpty(BadRequest)
 ```
 
+# Errors (9)
+
+## `ParameterChecklistIsRequired`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “parameter "checklist" is required”: Telegram sends “Bad Request: parameter "checklist" is required” (the error catalogue).
+
+What to do: checklist of send_checklist or edit_message_checklist is missing (tgforge leaves out a None) or an empty str: pass an InputChecklist with its title and tasks.
+
+```python
+class ParameterChecklistIsRequired(BadRequest)
+```
+
 ## `ParameterCurrencyIsRequired`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “parameter "currency" is required”: Telegram sends “Bad Request: parameter "currency" is required” (the error catalogue).
@@ -18170,6 +18192,16 @@ What to do: answer_shipping_query or answer_pre_checkout_query was called with o
 class ParameterErrorMessageIsRequired(BadRequest)
 ```
 
+## `ParameterExtendedMediaIsRequired`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “parameter "extended_media" is required”: Telegram sends “Bad Request: parameter "extended_media" is required” (the error catalogue).
+
+What to do: The Bot API server never returns this at 5df614c: it reads extended_media of sendInvoice or createInvoiceLink (a parameter its docs don't list, which tgforge's send_invoice and create_invoice_link don't take; only bot.call() sends it) only when it is non-empty, and an empty one is ignored.
+
+```python
+class ParameterExtendedMediaIsRequired(BadRequest)
+```
+
 ## `ParameterFirstNameIsRequired`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “parameter "first_name" is required”: Telegram sends “Bad Request: parameter "first_name" is required” (the error catalogue).
@@ -18179,8 +18211,6 @@ What to do: first_name of send_contact or set_business_account_name is an empty 
 ```python
 class ParameterFirstNameIsRequired(BadRequest)
 ```
-
-# Errors (9)
 
 ## `ParameterFromChatIdIsRequired`
 
@@ -18232,6 +18262,16 @@ What to do: tdlib got a limit of 0 or less for a list of profile photos, profile
 class ParameterLimitMustBePositive(BadRequest)
 ```
 
+## `ParameterMediaIsRequired`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “parameter "media" is required”: Telegram sends “Bad Request: parameter "media" is required” (the error catalogue).
+
+What to do: media of send_media_group, send_paid_media, edit_message_media or edit_ephemeral_message_media is missing (tgforge leaves out a None) or an empty str: pass the media, a list of InputMedia objects for send_media_group, of InputPaidMedia objects for send_paid_media, one InputMedia object for the edits.
+
+```python
+class ParameterMediaIsRequired(BadRequest)
+```
+
 ## `ParameterMethodIsRequired`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “parameter "method" is required”: Telegram sends “Bad Request: parameter "method" is required” (the error catalogue).
@@ -18250,6 +18290,16 @@ What to do: The offset of a list was negative: get_user_profile_photos and get_u
 
 ```python
 class ParameterOffsetMustBeNonNegative(BadRequest)
+```
+
+## `ParameterPaidMediaIsRequired`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “parameter "paid_media" is required”: Telegram sends “Bad Request: parameter "paid_media" is required” (the error catalogue).
+
+What to do: The Bot API server never returns this at 5df614c: it reads paid_media of sendInvoice or createInvoiceLink (a parameter its docs don't list, which tgforge's send_invoice and create_invoice_link don't take; only bot.call() sends it) only when it is non-empty, and an empty one is ignored.
+
+```python
+class ParameterPaidMediaIsRequired(BadRequest)
 ```
 
 ## `ParameterPayloadIsRequired`
@@ -19042,6 +19092,8 @@ What to do: An item of shipping_options of answer_shipping_query has an empty id
 class ShippingOptionIdentifierMustBeNonEmpty(CantParseShippingOption)
 ```
 
+# Errors (10)
+
 ## `ShippingOptionMustBeNonEmpty`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “shipping option must be non-empty”: Telegram sends “Bad Request: shipping option must be non-empty” (the error catalogue).
@@ -19121,8 +19173,6 @@ What to do: tdlib checks the state of an address only in what a user sends (orde
 ```python
 class StateMustBeEncodedInUtf8(BadRequest)
 ```
-
-# Errors (10)
 
 ## `StickerFormatMustBeNonEmpty`
 
@@ -19944,6 +19994,8 @@ What to do: get_custom_emoji_stickers got more than 200 custom_emoji_ids: ask fo
 class TooManyCustomEmojiIdentifiersSpecified(BadRequest)
 ```
 
+# Errors (11)
+
 ## `TooManyEmojiSpecified`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse emoji list: …too many emoji specified”, the text of `CantParseEmojiList` around “Bad Request: too many emoji specified” (directly or inside another text it wraps), or that text alone (the error catalogue).
@@ -20043,8 +20095,6 @@ What to do: The forum topic of message_thread_id is closed (TOPIC_CLOSED): a bot
 ```python
 class TopicClosed(BadRequest)
 ```
-
-# Errors (11)
 
 ## `TopicHasNoDrafts`
 
@@ -20876,6 +20926,8 @@ What to do: The Bot API server's download of the file for get_file stopped unfin
 class WrongFileIdOrFileIsTemporarilyUnavailable(BadRequest)
 ```
 
+# Errors (12)
+
 ## `WrongFileIdentifier`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “wrong file identifier/http url specified”.
@@ -20975,8 +21027,6 @@ What to do: tdlib got no media preview to replace in an edit of a bot's media pr
 ```python
 class WrongMediaToEditSpecified(BadRequest)
 ```
-
-# Errors (12)
 
 ## `WrongMessageIdentifier`
 
