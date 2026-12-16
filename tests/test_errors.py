@@ -1116,20 +1116,29 @@ def test_a_wrapper_from_the_catalogue_matches_its_pattern_and_a_colon() -> None:
 
 
 def test_a_nested_entry_of_a_wrapper_from_the_catalogue_keeps_its_rows() -> None:
+    """A class nested under a wrapper from the catalogue takes its text anywhere inside the wrapper's, also behind an
+    inner wrapper's text (Client.cpp's parsers nest, DEC-194); the outermost wrapper still wins (DEC-191)."""
     module = _module(
         PARSE,
         _hint("can't parse foo", name="CantParseFoo"),
         _hint("can't parse foo json object", name="CantParseFooJsonObject"),
+        _hint("can't parse foobar", name="CantParseFoobar"),
         _nested("bar not found", "BarNotFound", "Pass a bar.", "CantParseFoo"),
         catalogue=FOO_CATALOGUE,
     )
     rows = [(pattern, cls.__name__) for _, pattern, cls in module.NAMED_ERRORS]
-    assert ("can't parse foo: bar not found", "BarNotFound") in rows
+    assert ("can't parse foo: …bar not found", "BarNotFound") in rows
     assert ("bar not found", "BarNotFound") in rows
     error = module.error_for(400, "Bad Request: can't parse foo: bar not found")
     assert type(error) is module.BarNotFound
     assert isinstance(error, module.CantParseFoo)
     assert type(module.error_for(400, "Bad Request: can't parse foo JSON object")) is module.CantParseFooJsonObject
+    deeper = module.error_for(400, "Bad Request: can't parse foo: can't parse foobar: bar not found")
+    assert type(deeper) is module.BarNotFound
+    outer = module.error_for(400, "Bad Request: can't parse foobar: can't parse foo: bar not found")
+    assert type(outer) is module.CantParseFoobar
+    assert type(module.error_for(400, "Bad Request: can't parse foo: x")) is module.CantParseFoo
+    assert "(directly or inside another text it wraps, DEC-194)" in (module.BarNotFound.__doc__ or "")
 
 
 def test_a_text_by_hand_inside_a_wrapper_from_the_catalogue_keeps_its_class() -> None:

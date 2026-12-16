@@ -16,6 +16,12 @@ update job; fixes, conveniences and deprecations by hand.
   `CantParsePreparedKeyboardButton` (`save_prepared_keyboard_button`) and `CantParseReplyKeyboardButton` (a
   `ReplyKeyboardMarkup`). A text a named error of 10.5.0 caught raises it again wherever it comes, also inside
   "Can't parse entities: …" (a longer pattern by hand wins there again, as in 10.5.0).
+- 41 more named errors, each with a hint saying what to do: a parameter, or an item of one, the Bot API server read
+  as JSON of another type (an object, a list, a number or a str), e.g. `ObjectExpectedAsReplyMarkup`,
+  `ObjectExpectedAsReplyParameters`, `CustomEmojiIdentifierMustBeOfTypeString`, `MessageIdentifierMustBeNumber`, a
+  `BadRequest` each, and the classes nested under the "Can't parse <X>: …" errors, such as
+  `InlineKeyboardButtonMustBeObject` (a `CantParseInlineKeyboardButton`), which now take their text also behind an
+  inner "Can't parse <Y>: …" text (a bad table cell of a rich message block raises `RichBlockTableCellMustBeObject`).
 - 31 more named errors, each with a hint saying what to do: an item of a list or an object the Bot API server could
   not read as its type ("Can't parse <X>: …"), e.g. `CantParseInputMedia`, `CantParseInlineKeyboardButton`,
   `CantParseInputSticker`, `CantParseMessageEntity`, `CantParseBotCommandScope`, a `BadRequest` each, and the classes

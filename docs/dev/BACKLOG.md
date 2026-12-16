@@ -1938,10 +1938,30 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     extra. The redis-py test, never run before, was stale (it expected no default expiry, the default is 30 days):
     fixed. The `importorskip` guards stay for a narrower environment; the docs job still runs the site tests with the
     engine required.
-  - [ ] Error hints, batch 10c — request parsing of Client.cpp: mistyped parameters ("… must be of type …", "… must be
+  - [x] Error hints, batch 10c — request parsing of Client.cpp: mistyped parameters ("… must be of type …", "… must be
     an Object"), as batch 1a. Verified the same way. An entry a bot gets only inside a batch 10b wrapper (the item
     parsers of Client.cpp: "BotCommandScope must be an Object", "LabeledPrice must be an Object", …) is nested under
-    that wrapper (DEC-187): a plain class would never see its text, the wrappers' rows coming first.
+    that wrapper (DEC-187): a plain class would never see its text, the wrappers' rows coming first. Done: 41 hints,
+    the "… must be an Object / of type … / a string / a Number / an Array", "Object expected as …", "expected an
+    Object", "must not contain null" and "chat identifier must be a valid Integer" (a business chat_id that is no
+    integer) entries of the area. 19 plain classes (the parameters parsed bare: reply_markup, reply_parameters,
+    link_preview_options, …; "Object expected as suggested post price" is never sent, the server checks `price` is
+    an object first), 22 nested: under the wrapper of the function that raises the text, else the first in
+    Client.cpp (DEC-194): "expected an Object" under `CantParseBotCommand` (its first source; inside the other
+    parsers' texts it raises their classes), "InputSticker must be an Object" and "keyword must be a string" under
+    `CantParseSticker` (as `StickerNotFound`), "KeyboardButton must be a String or an Object" under
+    `CantParseReplyKeyboardButton`, the five rich message ones (block, list item, caption, table cell, button) under
+    `CantParseInputRichBlock`; "Inline query result must be an object", "InlineButton must be an Object" and "keyword
+    must be a string" also come bare (single-result methods, quote_rich_texts, set_sticker_keywords). Generator
+    change (DEC-194): a class nested under a wrapper from the catalogue has the row `"<wrapper>: …<entry>"`, so a
+    table cell, list item or block button that is no object raises its class also behind the inner, classless
+    "Can't parse PageBlockTableCell: …" text; the five nested classes of batch 10b get the same row. 18 wrapper hints
+    of batch 10b rewritten to name their new subclasses. Narrowed: only the 10b wrappers (unreleased) by their new
+    subclasses, and `FailedToParsePollOptionMedia` (unreleased) on synthetic bare "Failed to parse poll option media:
+    <a batch 10c text>" texts, never sent (the real one comes inside "Can't parse InputPollOption: …" and keeps it).
+    Left of area "request parsing": 126, all pending: 10d (about 57 with the 16 "parameter … is required"), 10e
+    (about 40), 10f (29). Checked against telegram-bot-api 5df614c (Client.cpp) and tdlib f10611e (tdutils'
+    `JsonBuilder.cpp`: `extract_optional_field` refuses a non-object `price` first).
   - [ ] Error hints, batch 10d — request parsing of Client.cpp: missing, empty and invalid values ("… is empty", "… is
     not specified", "… must be non-empty", "invalid … specified", "unsupported …"), as batch 1a. Verified the same
     way. It hints "shippingOption title must be non-empty", and must land before the next release: until then the

@@ -37,6 +37,7 @@ __all__ = [
     "BotAppInvalid",
     "BotBlocked",
     "BotCantBeEdited",
+    "BotCommandScopeMustBeObject",
     "BotIsntOwned",
     "BotKicked",
     "BotMustBeOwned",
@@ -242,6 +243,7 @@ __all__ = [
     "ChannelPublicGroupNa",
     "ChatActionsCantBeSentToChannelDirectMessagesChats",
     "ChatAdminRequired",
+    "ChatAdministratorRightsMustBeObject",
     "ChatCantBeJoinedExplicitlySendMessageInstead",
     "ChatCantHaveJoinRequests",
     "ChatCantHaveWelcomeMessages",
@@ -252,6 +254,7 @@ __all__ = [
     "ChatGuestSendForbidden",
     "ChatHistoryCantBeDeleted",
     "ChatIdIsEmpty",
+    "ChatIdentifierMustBeValidInteger",
     "ChatInfoNotFound",
     "ChatIsDeactivated",
     "ChatIsNotAForum",
@@ -293,10 +296,12 @@ __all__ = [
     "Conflict",
     "ConnectionIedntifierMustBeNonEmpty",
     "ContactMustBeNonEmpty",
+    "CorrectOptionIdentifierMustBeOfTypeNumber",
     "CorrectQuizOptionListMustBeIncreasing",
     "CorrectQuizOptionListMustBeNonEmpty",
     "CountryCodeMustBeEncodedInUtf8",
     "CustomEmojiAlternativeTextMustBeEncodedInUtf8",
+    "CustomEmojiIdentifierMustBeOfTypeString",
     "CustomEmojiNotFound",
     "CustomTitleChangeForbidden",
     "CustomTitleEmojiNotAllowed",
@@ -308,6 +313,7 @@ __all__ = [
     "DownloadLimitMustBeNonNegative",
     "DownloadOffsetMustBeNonNegative",
     "ERROR_CLASSES",
+    "EmojiMustBeString",
     "EmojisMustBeEncodedInUtf8",
     "EmptyAttributeNameInTag",
     "EntityBeginningAtUtf16Offset",
@@ -315,6 +321,8 @@ __all__ = [
     "EntityBeginsInMiddleOfUtf16SymbolAtByteOffset",
     "EntityBoundsInvalid",
     "EntityMustContainTgEmojiOrTgTimeUrl",
+    "ExpectedInputPollOptionToBeObject",
+    "ExpectedObject",
     "ExtendedMediaCantBeAddedToInvoice",
     "ExtendedMediaInvalid",
     "FailedToEditStory",
@@ -330,7 +338,10 @@ __all__ = [
     "FailedToUploadMessageContent",
     "FailedToUploadThumbnailWithoutLocalLocation",
     "FieldFirstNameMustBeNonEmpty",
+    "FieldKeywordsMustBeArray",
     "FieldPhoneNumberMustContainValidPhoneNumber",
+    "FieldQuoteRichTextsMustBeArray",
+    "FieldQuoteRichTextsMustNotContainNull",
     "FileDownloadHasFailedOrWasCanceled",
     "FileIdInvalid",
     "FileIdNotSpecified",
@@ -362,17 +373,20 @@ __all__ = [
     "GroupMembersAreHiddenByDefaultInChannels",
     "GroupNotFound",
     "GroupSendFailed",
+    "HashMustBeString",
     "HaveNoAccessToChat",
     "HaveNoAccessToGiftReceiver",
     "HaveNoAccessToNewGiftOwner",
     "HaveNoAccessToUser",
     "HaveNotEnoughTelegramStars",
     "HeightOfPhotoIsTooBig",
+    "InlineButtonMustBeObject",
     "InlineKeyboardButtonCopiedTextMustBeEncodedInUtf8",
     "InlineKeyboardButtonError",
     "InlineKeyboardButtonForwardTextMustBeEncodedInUtf8",
     "InlineKeyboardButtonLogin",
     "InlineKeyboardButtonLoginUrlMustBeEncodedInUtf8",
+    "InlineKeyboardButtonMustBeObject",
     "InlineKeyboardButtonSwitchInlineQueryMustBeEncoded",
     "InlineKeyboardButtonTextMustBeEncodedInUtf8",
     "InlineKeyboardButtonTextMustBeNonEmpty",
@@ -383,12 +397,15 @@ __all__ = [
     "InlineMessageMustBeNonEmpty",
     "InlineQueryButtonWebApp",
     "InlineQueryResultMustBeNonEmpty",
+    "InlineQueryResultMustBeObject",
+    "InlineQueryResultsButtonMustBeObject",
     "InputFileIdIsNotSupportedForThumbnails",
     "InputFileIsNotSpecified",
     "InputFileRemoteIsNotSupportedForThumbnails",
     "InputMessageContentMustBeNonEmpty",
     "InputMessageContentTypeMustBeInputMessageTextOr",
     "InputStickerMustBeNonEmpty",
+    "InputStickerMustBeObject",
     "InputStoryContentMustBeNonEmpty",
     "InputThumbnailNotSpecified",
     "InvalidAmountOfGramCentsSpecified",
@@ -481,10 +498,13 @@ __all__ = [
     "InvoiceTitleMustBeEncodedInUtf8",
     "IsReservedAndMustBeEscapedWithPreceding",
     "JoinGuardTimeout",
+    "KeyboardButtonMustBeStringOrObject",
     "KeyboardButtonTextMustBeEncodedInUtf8",
     "KeyboardButtonTextMustBeNonEmpty",
     "KeyboardButtonWebApp",
+    "KeywordMustBeString",
     "KeywordsMustBeEncodedInUtf8",
+    "LabeledPriceMustBeObject",
     "LanguageMustBeEncodedInUtf8",
     "LastNameMustBeEncodedInUtf8",
     "LimitMustBeNonNegative",
@@ -502,6 +522,7 @@ __all__ = [
     "LocationMustBeNonEmpty",
     "LoginUrlBotUsernameIsInvalid",
     "ManagedBotsCanBeRequestedInPrivateChatsOnly",
+    "MaskPositionMustBeObject",
     "MathematicalExpressionMustBeEncodedInUtf8",
     "MediaCaptionTooLong",
     "MediaEmpty",
@@ -509,6 +530,7 @@ __all__ = [
     "MemberLimitCantBeSpecifiedForLinksRequiringAdministratorApproval",
     "MemberListIsInaccessible",
     "MemberNotFound",
+    "MenuButtonMustBeObject",
     "MenuButtonTextMustBeEncodedInUtf8",
     "MenuButtonTextMustBeNonEmpty",
     "MenuButtonUrlMustBeEncodedInUtf8",
@@ -526,6 +548,7 @@ __all__ = [
     "MessageHasNoFile",
     "MessageHasWrongType",
     "MessageIdInvalid",
+    "MessageIdentifierMustBeNumber",
     "MessageIdentifiersMustBeInStrictlyIncreasingOrder",
     "MessageIdsEmpty",
     "MessageIsNotAnimatedEmojiMessage",
@@ -587,6 +610,19 @@ __all__ = [
     "NotEnoughRightsToSend",
     "NotFound",
     "NotInChat",
+    "ObjectExpectedAsAcceptedGiftTypes",
+    "ObjectExpectedAsEphemeralMessageParameters",
+    "ObjectExpectedAsInputRichBlockListItem",
+    "ObjectExpectedAsInputRichMessageBlock",
+    "ObjectExpectedAsLinkPreviewOptions",
+    "ObjectExpectedAsPermissions",
+    "ObjectExpectedAsProfilePhoto",
+    "ObjectExpectedAsReplyMarkup",
+    "ObjectExpectedAsReplyParameters",
+    "ObjectExpectedAsRichMessage",
+    "ObjectExpectedAsStoryContent",
+    "ObjectExpectedAsSuggestedPostParameters",
+    "ObjectExpectedAsSuggestedPostPrice",
     "OldStickerMustBeNonEmpty",
     "OnlyCustomEmojiStickersSupportRepainting",
     "OtherChatsCanOnlyBeBannedOrUnbanned",
@@ -639,6 +675,8 @@ __all__ = [
     "ReplyMessageNotFound",
     "ReplyToMonoforumPeerInvalid",
     "ResultIsFalse",
+    "RichBlockCaptionMustBeObject",
+    "RichBlockTableCellMustBeObject",
     "RichTextEmailAddressMustBeEncodedInUtf8",
     "RichTextMustBeEncodedInUtf8",
     "RichTextPhoneNumberMustBeEncodedInUtf8",
@@ -660,6 +698,7 @@ __all__ = [
     "ServiceMessagesCantBePinned",
     "ShippingOptionIdentifierMustBeEncodedInUtf8",
     "ShippingOptionMustBeNonEmpty",
+    "ShippingOptionMustBeObject",
     "ShippingOptionTitleMustBeEncodedInUtf8",
     "SizeOfPhotoIsTooBig",
     "StateHashMustBeEncodedInUtf8",
@@ -692,6 +731,7 @@ __all__ = [
     "SuggestedPostNotFound",
     "SuggestedPostsCanBeSentOnlyToChannelDirectMessages",
     "SuggestedTipAmountCantBeBiggerThanMaxTipAmount",
+    "SuggestedTipAmountMustBeOfTypeNumberOrString",
     "SuggestedTipAmountMustBePositive",
     "SupergroupIsTooSmall",
     "SupergroupNotFound",
@@ -768,6 +808,7 @@ __all__ = [
     "UserBotInvalid",
     "UserDeactivated",
     "UserDeleted",
+    "UserIdentifierMustBeNumber",
     "UserIsAdministrator",
     "UserIsBannedFromChat",
     "UserIsBot",
@@ -2769,15 +2810,17 @@ class CantParseBotCommand(BadRequest):
     """``error_code`` 400 with a description containing “can't parse botcommand: ”: Telegram sends “Bad Request: can't
     parse BotCommand: …” (the error catalogue, DEC-185).
 
-    Hint: An item of commands of set_my_commands is no valid BotCommand; the text after the colon says why (an item that
-    is no JSON object, or no command or description). Pass a list of BotCommand objects, which always send both fields;
-    a field error means a hand-built dict or str was sent (bot.call()).
+    Hint: An item of commands of set_my_commands is no valid BotCommand; the text after the colon says why: no command
+    or description, or a field of another type (an item that is no JSON object raises its subclass ExpectedObject). Pass
+    a list of BotCommand objects, which always send both fields; a field error means a hand-built dict or str was sent
+    (bot.call()).
     """
 
     hint: ClassVar[str] = (
-        "An item of commands of set_my_commands is no valid BotCommand; the text after the colon says why (an item "
-        "that is no JSON object, or no command or description). Pass a list of BotCommand objects, which always send "
-        "both fields; a field error means a hand-built dict or str was sent (bot.call())."
+        "An item of commands of set_my_commands is no valid BotCommand; the text after the colon says why: no command "
+        "or description, or a field of another type (an item that is no JSON object raises its subclass "
+        "ExpectedObject). Pass a list of BotCommand objects, which always send both fields; a field error means a "
+        "hand-built dict or str was sent (bot.call())."
     )
 
 
@@ -2788,14 +2831,35 @@ class CantParseBotCommandScope(BadRequest):
     Hint: scope of set_my_commands, get_my_commands or delete_my_commands is JSON but no valid BotCommandScope; the text
     after the colon says why: an unknown type, or an empty or missing chat_id (BotCommandScopeChat,
     BotCommandScopeChatAdministrators, BotCommandScopeChatMember) or user_id (a user_id of 0 or less raises its subclass
-    InvalidUserIdSpecified). Pass one of the BotCommandScope types with its fields set.
+    InvalidUserIdSpecified, a scope that is no JSON object BotCommandScopeMustBeObject). Pass one of the BotCommandScope
+    types with its fields set.
     """
 
     hint: ClassVar[str] = (
         "scope of set_my_commands, get_my_commands or delete_my_commands is JSON but no valid BotCommandScope; the "
         "text after the colon says why: an unknown type, or an empty or missing chat_id (BotCommandScopeChat, "
         "BotCommandScopeChatAdministrators, BotCommandScopeChatMember) or user_id (a user_id of 0 or less raises its "
-        "subclass InvalidUserIdSpecified). Pass one of the BotCommandScope types with its fields set."
+        "subclass InvalidUserIdSpecified, a scope that is no JSON object BotCommandScopeMustBeObject). Pass one of the "
+        "BotCommandScope types with its fields set."
+    )
+
+
+class BotCommandScopeMustBeObject(CantParseBotCommandScope):
+    """``error_code`` 400 with a description containing “can't parse botcommandscope: …botcommandscope must be an
+    object”, the text of ``CantParseBotCommandScope`` around “Bad Request: botCommandScope must be an Object” (directly
+    or inside another text it wraps, DEC-194), or that text alone (the error catalogue, DEC-185, DEC-187).
+
+    Hint: scope of set_my_commands, get_my_commands or delete_my_commands is JSON but no object (a list, a number, a
+    JSON string or a boolean). tgforge sends a BotCommandScope as an object but a str as it is, so a str holding other
+    JSON or a value of another type was passed (bot.call()): pass one of the BotCommandScope types, such as
+    BotCommandScopeDefault().
+    """
+
+    hint: ClassVar[str] = (
+        "scope of set_my_commands, get_my_commands or delete_my_commands is JSON but no object (a list, a number, a "
+        "JSON string or a boolean). tgforge sends a BotCommandScope as an object but a str as it is, so a str holding "
+        "other JSON or a value of another type was passed (bot.call()): pass one of the BotCommandScope types, such as "
+        "BotCommandScopeDefault()."
     )
 
 
@@ -2836,16 +2900,17 @@ class CantParseChatAdministratorRights(BadRequest):
     """``error_code`` 400 with a description containing “can't parse chatadministratorrights: ”: Telegram sends “Bad
     Request: can't parse ChatAdministratorRights: …” (the error catalogue, DEC-185).
 
-    Hint: rights of set_my_default_administrator_rights is JSON but no valid ChatAdministratorRights: it is no JSON
-    object, or one of its fields is not a boolean (the text after the colon says which). A ChatAdministratorRights
-    always sends booleans, so a hand-built dict or str was sent (bot.call()): pass a ChatAdministratorRights.
+    Hint: rights of set_my_default_administrator_rights is JSON but no valid ChatAdministratorRights: one of its fields
+    is not a boolean (the text after the colon says which; rights that are no JSON object raise its subclass
+    ChatAdministratorRightsMustBeObject). A ChatAdministratorRights always sends booleans, so a hand-built dict or str
+    was sent (bot.call()): pass a ChatAdministratorRights.
     """
 
     hint: ClassVar[str] = (
-        "rights of set_my_default_administrator_rights is JSON but no valid ChatAdministratorRights: it is no JSON "
-        "object, or one of its fields is not a boolean (the text after the colon says which). A "
-        "ChatAdministratorRights always sends booleans, so a hand-built dict or str was sent (bot.call()): pass a "
-        "ChatAdministratorRights."
+        "rights of set_my_default_administrator_rights is JSON but no valid ChatAdministratorRights: one of its fields "
+        "is not a boolean (the text after the colon says which; rights that are no JSON object raise its subclass "
+        "ChatAdministratorRightsMustBeObject). A ChatAdministratorRights always sends booleans, so a hand-built dict "
+        "or str was sent (bot.call()): pass a ChatAdministratorRights."
     )
 
 
@@ -2932,14 +2997,14 @@ class CantParseEmojiList(BadRequest):
     parse emoji list: …” (the error catalogue, DEC-185).
 
     Hint: emoji_list of set_sticker_emoji_list is JSON but no valid list of emoji; the text after the colon says why: no
-    JSON array, an empty list, more than 20 items, or an item that is not a str or not a single Unicode emoji. Pass a
-    list of 1-20 emoji, such as ["👍"].
+    JSON array, an empty list, more than 20 items, or an item that is not a single Unicode emoji (an item that is not a
+    str raises its subclass EmojiMustBeString). Pass a list of 1-20 emoji, such as ["👍"].
     """
 
     hint: ClassVar[str] = (
         "emoji_list of set_sticker_emoji_list is JSON but no valid list of emoji; the text after the colon says why: "
-        "no JSON array, an empty list, more than 20 items, or an item that is not a str or not a single Unicode emoji. "
-        'Pass a list of 1-20 emoji, such as ["👍"].'
+        "no JSON array, an empty list, more than 20 items, or an item that is not a single Unicode emoji (an item that "
+        'is not a str raises its subclass EmojiMustBeString). Pass a list of 1-20 emoji, such as ["👍"].'
     )
 
 
@@ -2994,14 +3059,16 @@ class CantParseInlineQueryResultsButton(BadRequest):
     Request: can't parse inline query results button: …” (the error catalogue, DEC-185).
 
     Hint: button of answer_inline_query is JSON but no valid InlineQueryResultsButton; the text after the colon says
-    why: no JSON object, no text, or neither start_parameter nor web_app set. Pass an InlineQueryResultsButton with text
-    and exactly one of start_parameter or web_app.
+    why: no text, or neither start_parameter nor web_app set (a button that is no JSON object raises its subclass
+    InlineQueryResultsButtonMustBeObject). Pass an InlineQueryResultsButton with text and exactly one of start_parameter
+    or web_app.
     """
 
     hint: ClassVar[str] = (
         "button of answer_inline_query is JSON but no valid InlineQueryResultsButton; the text after the colon says "
-        "why: no JSON object, no text, or neither start_parameter nor web_app set. Pass an InlineQueryResultsButton "
-        "with text and exactly one of start_parameter or web_app."
+        "why: no text, or neither start_parameter nor web_app set (a button that is no JSON object raises its subclass "
+        "InlineQueryResultsButtonMustBeObject). Pass an InlineQueryResultsButton with text and exactly one of "
+        "start_parameter or web_app."
     )
 
 
@@ -3024,20 +3091,21 @@ class CantParseInlineKeyboardButton(BadRequest):
     Request: can't parse InlineKeyboardButton: …” (the error catalogue, DEC-185).
 
     Hint: A button of the inline_keyboard of an InlineKeyboardMarkup (reply_markup) is no valid InlineKeyboardButton;
-    the text after the colon says why: no JSON object, no text, a button with text only (an inline button needs one
-    action field, such as callback_data or url), or an unknown style (an invalid login_url bot_username raises its
-    subclass LoginUrlBotUsernameIsInvalid). Give each InlineKeyboardButton text and exactly one action field. In the
-    reply_markup of a result of answer_inline_query the text comes inside "Can't parse InlineQueryResult: …" and raises
-    CantParseInlineQueryResult, the outermost wrapper.
+    the text after the colon says why: no text, a button with text only (an inline button needs one action field, such
+    as callback_data or url), or an unknown style (an invalid login_url bot_username raises its subclass
+    LoginUrlBotUsernameIsInvalid, a button that is no JSON object InlineKeyboardButtonMustBeObject). Give each
+    InlineKeyboardButton text and exactly one action field. In the reply_markup of a result of answer_inline_query the
+    text comes inside "Can't parse InlineQueryResult: …" and raises CantParseInlineQueryResult, the outermost wrapper.
     """
 
     hint: ClassVar[str] = (
         "A button of the inline_keyboard of an InlineKeyboardMarkup (reply_markup) is no valid InlineKeyboardButton; "
-        "the text after the colon says why: no JSON object, no text, a button with text only (an inline button needs "
-        "one action field, such as callback_data or url), or an unknown style (an invalid login_url bot_username "
-        "raises its subclass LoginUrlBotUsernameIsInvalid). Give each InlineKeyboardButton text and exactly one action "
-        "field. In the reply_markup of a result of answer_inline_query the text comes inside \"Can't parse "
-        'InlineQueryResult: …" and raises CantParseInlineQueryResult, the outermost wrapper.'
+        "the text after the colon says why: no text, a button with text only (an inline button needs one action field, "
+        "such as callback_data or url), or an unknown style (an invalid login_url bot_username raises its subclass "
+        "LoginUrlBotUsernameIsInvalid, a button that is no JSON object InlineKeyboardButtonMustBeObject). Give each "
+        "InlineKeyboardButton text and exactly one action field. In the reply_markup of a result of "
+        'answer_inline_query the text comes inside "Can\'t parse InlineQueryResult: …" and raises '
+        "CantParseInlineQueryResult, the outermost wrapper."
     )
 
 
@@ -3046,21 +3114,22 @@ class CantParseInlineQueryResult(BadRequest):
     can't parse InlineQueryResult: …” (the error catalogue, DEC-185).
 
     Hint: An item of results of answer_inline_query is no valid InlineQueryResult; the text after the colon says which
-    field and why: no JSON object, an unknown type, a missing field, or an item of its reply_markup, caption_entities or
+    field and why: an unknown type, a missing field, or an item of its reply_markup, caption_entities or
     input_message_content (the entities, prices or suggested tip amounts of the content, the blocks or media of a rich
     message) whose own "Can't parse …: …" text follows, such as "Can't parse InlineKeyboardButton: …": they all raise
-    this class, the outermost wrapper. Pass InlineQueryResult objects with their required fields set. A text that can't
-    be parsed with parse_mode raises CantParseEntities, and an empty message_text MessageTextIsEmpty.
+    this class, the outermost wrapper (an item that is no JSON object raises its subclass
+    InlineQueryResultMustBeObject). Pass InlineQueryResult objects with their required fields set. A text that can't be
+    parsed with parse_mode raises CantParseEntities, and an empty message_text MessageTextIsEmpty.
     """
 
     hint: ClassVar[str] = (
         "An item of results of answer_inline_query is no valid InlineQueryResult; the text after the colon says which "
-        "field and why: no JSON object, an unknown type, a missing field, or an item of its reply_markup, "
-        "caption_entities or input_message_content (the entities, prices or suggested tip amounts of the content, the "
-        'blocks or media of a rich message) whose own "Can\'t parse …: …" text follows, such as "Can\'t parse '
-        'InlineKeyboardButton: …": they all raise this class, the outermost wrapper. Pass InlineQueryResult objects '
-        "with their required fields set. A text that can't be parsed with parse_mode raises CantParseEntities, and an "
-        "empty message_text MessageTextIsEmpty."
+        "field and why: an unknown type, a missing field, or an item of its reply_markup, caption_entities or "
+        "input_message_content (the entities, prices or suggested tip amounts of the content, the blocks or media of a "
+        'rich message) whose own "Can\'t parse …: …" text follows, such as "Can\'t parse InlineKeyboardButton: …": '
+        "they all raise this class, the outermost wrapper (an item that is no JSON object raises its subclass "
+        "InlineQueryResultMustBeObject). Pass InlineQueryResult objects with their required fields set. A text that "
+        "can't be parsed with parse_mode raises CantParseEntities, and an empty message_text MessageTextIsEmpty."
     )
 
 
@@ -3196,17 +3265,17 @@ class CantParseInputPollOption(BadRequest):
     """``error_code`` 400 with a description containing “can't parse inputpolloption: ”: Telegram sends “Bad Request:
     can't parse InputPollOption: …” (the error catalogue, DEC-185).
 
-    Hint: An item of options of send_poll is no valid InputPollOption; the text after the colon says why: an item that
-    is neither a str nor a JSON object, no text, or a text_entities item that can't be parsed (a text_parse_mode error
-    raises CantParseEntities, and its media its subclass FailedToParsePollOptionMedia). Pass InputPollOption objects
-    with their text set.
+    Hint: An item of options of send_poll is no valid InputPollOption; the text after the colon says why: no text, or a
+    text_entities item that can't be parsed (a text_parse_mode error raises CantParseEntities, its media its subclass
+    FailedToParsePollOptionMedia, and an item that is neither a str nor a JSON object its subclass
+    ExpectedInputPollOptionToBeObject). Pass InputPollOption objects with their text set.
     """
 
     hint: ClassVar[str] = (
-        "An item of options of send_poll is no valid InputPollOption; the text after the colon says why: an item that "
-        "is neither a str nor a JSON object, no text, or a text_entities item that can't be parsed (a text_parse_mode "
-        "error raises CantParseEntities, and its media its subclass FailedToParsePollOptionMedia). Pass "
-        "InputPollOption objects with their text set."
+        "An item of options of send_poll is no valid InputPollOption; the text after the colon says why: no text, or a "
+        "text_entities item that can't be parsed (a text_parse_mode error raises CantParseEntities, its media its "
+        "subclass FailedToParsePollOptionMedia, and an item that is neither a str nor a JSON object its subclass "
+        "ExpectedInputPollOptionToBeObject). Pass InputPollOption objects with their text set."
     )
 
 
@@ -3237,7 +3306,10 @@ class CantParseInputRichBlock(BadRequest):
     all raise this class, the outermost wrapper. Pass InputRichBlock objects with their required fields set: each
     InputRichBlockListItem with its blocks, each RichBlockTableCell with an align of left, center or right and a valign
     of top, middle or bottom, each RichMessageButton with text and exactly one action field (no bot_username in a
-    login_url). A block inside answer_inline_query's results raises CantParseInlineQueryResult.
+    login_url). A block, a list item, a caption, a table cell or a button that is no JSON object raises its subclass
+    ObjectExpectedAsInputRichMessageBlock, ObjectExpectedAsInputRichBlockListItem, RichBlockCaptionMustBeObject,
+    RichBlockTableCellMustBeObject or InlineButtonMustBeObject. A block inside answer_inline_query's results raises
+    CantParseInlineQueryResult.
     """
 
     hint: ClassVar[str] = (
@@ -3249,8 +3321,11 @@ class CantParseInputRichBlock(BadRequest):
         '"Can\'t parse RichMessageButton: …" follows): they all raise this class, the outermost wrapper. Pass '
         "InputRichBlock objects with their required fields set: each InputRichBlockListItem with its blocks, each "
         "RichBlockTableCell with an align of left, center or right and a valign of top, middle or bottom, each "
-        "RichMessageButton with text and exactly one action field (no bot_username in a login_url). A block inside "
-        "answer_inline_query's results raises CantParseInlineQueryResult."
+        "RichMessageButton with text and exactly one action field (no bot_username in a login_url). A block, a list "
+        "item, a caption, a table cell or a button that is no JSON object raises its subclass "
+        "ObjectExpectedAsInputRichMessageBlock, ObjectExpectedAsInputRichBlockListItem, RichBlockCaptionMustBeObject, "
+        "RichBlockTableCellMustBeObject or InlineButtonMustBeObject. A block inside answer_inline_query's results "
+        "raises CantParseInlineQueryResult."
     )
 
 
@@ -3276,17 +3351,19 @@ class CantParseInputSticker(BadRequest):
     """``error_code`` 400 with a description containing “can't parse inputsticker: ”: Telegram sends “Bad Request: can't
     parse InputSticker: …” (the error catalogue, DEC-185).
 
-    Hint: An item of stickers of create_new_sticker_set is no valid InputSticker; the text after the colon says why:
-    "sticker not found" (sticker is empty, or an attach:// name whose file is not in the request), an unknown format, an
-    emoji_list that is empty, longer than 20 or holds no Unicode emoji, an invalid mask_position, or a keyword that is
-    not a str. Pass InputSticker objects with sticker, format and emoji_list set.
+    Hint: An item of stickers of create_new_sticker_set is no valid InputSticker; the text after the colon says why: an
+    item that is no JSON object (a file_id str, for example), "sticker not found" (sticker is empty, or an attach://
+    name whose file is not in the request), an unknown format, an emoji_list that is empty, longer than 20 or holds no
+    Unicode emoji, an invalid mask_position, or a keyword that is not a str. Pass InputSticker objects with sticker,
+    format and emoji_list set.
     """
 
     hint: ClassVar[str] = (
-        "An item of stickers of create_new_sticker_set is no valid InputSticker; the text after the colon says why: "
-        '"sticker not found" (sticker is empty, or an attach:// name whose file is not in the request), an unknown '
-        "format, an emoji_list that is empty, longer than 20 or holds no Unicode emoji, an invalid mask_position, or a "
-        "keyword that is not a str. Pass InputSticker objects with sticker, format and emoji_list set."
+        "An item of stickers of create_new_sticker_set is no valid InputSticker; the text after the colon says why: an "
+        'item that is no JSON object (a file_id str, for example), "sticker not found" (sticker is empty, or an '
+        "attach:// name whose file is not in the request), an unknown format, an emoji_list that is empty, longer than "
+        "20 or holds no Unicode emoji, an invalid mask_position, or a keyword that is not a str. Pass InputSticker "
+        "objects with sticker, format and emoji_list set."
     )
 
 
@@ -3379,14 +3456,14 @@ class CantParseReplyKeyboardButton(BadRequest):
     can't parse KeyboardButton: …” (the error catalogue, DEC-185).
 
     Hint: A button of the keyboard of a ReplyKeyboardMarkup (reply_markup) is no valid KeyboardButton; the text after
-    the colon says why: neither a str nor a JSON object, no text, or an unknown style. Pass KeyboardButton objects with
-    their text set.
+    the colon says why: no text, or an unknown style (a button that is neither a str nor a JSON object raises its
+    subclass KeyboardButtonMustBeStringOrObject). Pass KeyboardButton objects with their text set.
     """
 
     hint: ClassVar[str] = (
         "A button of the keyboard of a ReplyKeyboardMarkup (reply_markup) is no valid KeyboardButton; the text after "
-        "the colon says why: neither a str nor a JSON object, no text, or an unknown style. Pass KeyboardButton "
-        "objects with their text set."
+        "the colon says why: no text, or an unknown style (a button that is neither a str nor a JSON object raises its "
+        "subclass KeyboardButtonMustBeStringOrObject). Pass KeyboardButton objects with their text set."
     )
 
 
@@ -3410,17 +3487,19 @@ class CantParseLabeledPrice(BadRequest):
 
     Hint: An item of prices of send_invoice or create_invoice_link (or of an InputInvoiceMessageContent of the one
     result of save_prepared_inline_message, answer_web_app_query or answer_guest_query) is no valid LabeledPrice; the
-    text after the colon says why: no JSON object, an empty label, or no amount. Pass LabeledPrice objects with a
-    non-empty label and an int amount. The prices of a ShippingOption raise CantParseShippingOption, and those of a
-    result of answer_inline_query CantParseInlineQueryResult, the outermost wrapper.
+    text after the colon says why: an empty label, or no amount (an item that is no JSON object raises its subclass
+    LabeledPriceMustBeObject). Pass LabeledPrice objects with a non-empty label and an int amount. The prices of a
+    ShippingOption raise CantParseShippingOption, and those of a result of answer_inline_query
+    CantParseInlineQueryResult, the outermost wrapper.
     """
 
     hint: ClassVar[str] = (
         "An item of prices of send_invoice or create_invoice_link (or of an InputInvoiceMessageContent of the one "
         "result of save_prepared_inline_message, answer_web_app_query or answer_guest_query) is no valid LabeledPrice; "
-        "the text after the colon says why: no JSON object, an empty label, or no amount. Pass LabeledPrice objects "
-        "with a non-empty label and an int amount. The prices of a ShippingOption raise CantParseShippingOption, and "
-        "those of a result of answer_inline_query CantParseInlineQueryResult, the outermost wrapper."
+        "the text after the colon says why: an empty label, or no amount (an item that is no JSON object raises its "
+        "subclass LabeledPriceMustBeObject). Pass LabeledPrice objects with a non-empty label and an int amount. The "
+        "prices of a ShippingOption raise CantParseShippingOption, and those of a result of answer_inline_query "
+        "CantParseInlineQueryResult, the outermost wrapper."
     )
 
 
@@ -3445,14 +3524,16 @@ class CantParseMaskPosition(BadRequest):
     can't parse mask position: …” (the error catalogue, DEC-185).
 
     Hint: mask_position of set_sticker_mask_position is JSON but no valid MaskPosition; the text after the colon says
-    why: no JSON object, a point other than forehead, eyes, mouth or chin, or no x_shift, y_shift or scale. Pass a
-    MaskPosition, or leave mask_position out to remove it.
+    why: a point other than forehead, eyes, mouth or chin, or no x_shift, y_shift or scale (a mask_position that is no
+    JSON object raises its subclass MaskPositionMustBeObject). Pass a MaskPosition, or leave mask_position out to remove
+    it.
     """
 
     hint: ClassVar[str] = (
         "mask_position of set_sticker_mask_position is JSON but no valid MaskPosition; the text after the colon says "
-        "why: no JSON object, a point other than forehead, eyes, mouth or chin, or no x_shift, y_shift or scale. Pass "
-        "a MaskPosition, or leave mask_position out to remove it."
+        "why: a point other than forehead, eyes, mouth or chin, or no x_shift, y_shift or scale (a mask_position that "
+        "is no JSON object raises its subclass MaskPositionMustBeObject). Pass a MaskPosition, or leave mask_position "
+        "out to remove it."
     )
 
 
@@ -3494,15 +3575,15 @@ class CantParseMenuButton(BadRequest):
     """``error_code`` 400 with a description containing “can't parse menu button: ”: Telegram sends “Bad Request: can't
     parse menu button: …” (the error catalogue, DEC-185).
 
-    Hint: menu_button of set_chat_menu_button is JSON but no valid MenuButton; the text after the colon says why: no
-    JSON object, an unknown type, or a MenuButtonWebApp without text or web_app. Pass MenuButtonCommands,
-    MenuButtonWebApp or MenuButtonDefault.
+    Hint: menu_button of set_chat_menu_button is JSON but no valid MenuButton; the text after the colon says why: an
+    unknown type, or a MenuButtonWebApp without text or web_app (a menu_button that is no JSON object raises its
+    subclass MenuButtonMustBeObject). Pass MenuButtonCommands, MenuButtonWebApp or MenuButtonDefault.
     """
 
     hint: ClassVar[str] = (
-        "menu_button of set_chat_menu_button is JSON but no valid MenuButton; the text after the colon says why: no "
-        "JSON object, an unknown type, or a MenuButtonWebApp without text or web_app. Pass MenuButtonCommands, "
-        "MenuButtonWebApp or MenuButtonDefault."
+        "menu_button of set_chat_menu_button is JSON but no valid MenuButton; the text after the colon says why: an "
+        "unknown type, or a MenuButtonWebApp without text or web_app (a menu_button that is no JSON object raises its "
+        "subclass MenuButtonMustBeObject). Pass MenuButtonCommands, MenuButtonWebApp or MenuButtonDefault."
     )
 
 
@@ -3580,14 +3661,16 @@ class CantParsePassportElementError(BadRequest):
     Request: can't parse PassportElementError: …” (the error catalogue, DEC-185).
 
     Hint: An item of errors of set_passport_data_errors is no valid PassportElementError; the text after the colon says
-    why: no JSON object, an unknown type or source, no message, or a file hash that is not a str or not valid base64.
-    Pass PassportElementError objects with their source, type, message and hashes as received.
+    why: no JSON object, an unknown type or source, no message, or a file hash that is not valid base64 (an item of
+    file_hashes that is not a str raises its subclass HashMustBeString). Pass PassportElementError objects with their
+    source, type, message and hashes as received.
     """
 
     hint: ClassVar[str] = (
         "An item of errors of set_passport_data_errors is no valid PassportElementError; the text after the colon says "
-        "why: no JSON object, an unknown type or source, no message, or a file hash that is not a str or not valid "
-        "base64. Pass PassportElementError objects with their source, type, message and hashes as received."
+        "why: no JSON object, an unknown type or source, no message, or a file hash that is not valid base64 (an item "
+        "of file_hashes that is not a str raises its subclass HashMustBeString). Pass PassportElementError objects "
+        "with their source, type, message and hashes as received."
     )
 
 
@@ -3740,18 +3823,20 @@ class CantParseShippingOption(BadRequest):
     ShippingOption: ": pass LabeledPrice objects with a non-empty label and an int amount.
 
     Hint: An item of shipping_options of answer_shipping_query is no valid ShippingOption; the text after the colon says
-    why: no JSON object, an empty or missing id or title, prices missing or not a list, or an item of prices that is not
-    valid ("Can't parse shipping option prices: Can't parse LabeledPrice: …" follows: no JSON object, an empty label, or
-    no amount). Pass ShippingOption objects with a non-empty id and title and a list of LabeledPrice, each with a
-    non-empty label and an int amount.
+    why: an empty or missing id or title, prices missing or not a list, or an item of prices that is not valid ("Can't
+    parse shipping option prices: Can't parse LabeledPrice: …" follows: no JSON object, an empty label, or no amount);
+    an item of shipping_options that is no JSON object raises its subclass ShippingOptionMustBeObject. Pass
+    ShippingOption objects with a non-empty id and title and a list of LabeledPrice, each with a non-empty label and an
+    int amount.
     """
 
     hint: ClassVar[str] = (
         "An item of shipping_options of answer_shipping_query is no valid ShippingOption; the text after the colon "
-        "says why: no JSON object, an empty or missing id or title, prices missing or not a list, or an item of prices "
-        "that is not valid (\"Can't parse shipping option prices: Can't parse LabeledPrice: …\" follows: no JSON "
-        "object, an empty label, or no amount). Pass ShippingOption objects with a non-empty id and title and a list "
-        "of LabeledPrice, each with a non-empty label and an int amount."
+        "says why: an empty or missing id or title, prices missing or not a list, or an item of prices that is not "
+        "valid (\"Can't parse shipping option prices: Can't parse LabeledPrice: …\" follows: no JSON object, an empty "
+        "label, or no amount); an item of shipping_options that is no JSON object raises its subclass "
+        "ShippingOptionMustBeObject. Pass ShippingOption objects with a non-empty id and title and a list of "
+        "LabeledPrice, each with a non-empty label and an int amount."
     )
 
 
@@ -3760,17 +3845,18 @@ class CantParseSticker(BadRequest):
     parse sticker: …” (the error catalogue, DEC-185).
 
     Hint: sticker of add_sticker_to_set or replace_sticker_in_set is JSON but no valid InputSticker; the text after the
-    colon says why: an unknown format, an emoji_list that is empty, longer than 20 or holds no Unicode emoji, an invalid
-    mask_position, or a keyword that is not a str (an empty sticker, or an attach:// name whose file is not in the
-    request, raises its subclass StickerNotFound). Pass an InputSticker with sticker and emoji_list set.
+    colon says why: an unknown format, an emoji_list that is empty, longer than 20 or holds no Unicode emoji, or an
+    invalid mask_position (an empty sticker, or an attach:// name whose file is not in the request, raises its subclass
+    StickerNotFound, a sticker that is no JSON object InputStickerMustBeObject, and a keyword that is not a str
+    KeywordMustBeString). Pass an InputSticker with sticker and emoji_list set.
     """
 
     hint: ClassVar[str] = (
         "sticker of add_sticker_to_set or replace_sticker_in_set is JSON but no valid InputSticker; the text after the "
-        "colon says why: an unknown format, an emoji_list that is empty, longer than 20 or holds no Unicode emoji, an "
-        "invalid mask_position, or a keyword that is not a str (an empty sticker, or an attach:// name whose file is "
-        "not in the request, raises its subclass StickerNotFound). Pass an InputSticker with sticker and emoji_list "
-        "set."
+        "colon says why: an unknown format, an emoji_list that is empty, longer than 20 or holds no Unicode emoji, or "
+        "an invalid mask_position (an empty sticker, or an attach:// name whose file is not in the request, raises its "
+        "subclass StickerNotFound, a sticker that is no JSON object InputStickerMustBeObject, and a keyword that is "
+        "not a str KeywordMustBeString). Pass an InputSticker with sticker and emoji_list set."
     )
 
 
@@ -3853,17 +3939,19 @@ class CantParseSuggestedTipAmount(BadRequest):
     """``error_code`` 400 with a description containing “can't parse suggested tip amount: ”: Telegram sends “Bad
     Request: can't parse suggested tip amount: …” (the error catalogue, DEC-185).
 
-    Hint: An item of suggested_tip_amounts (send_invoice, create_invoice_link, an InputInvoiceMessageContent) is neither
-    a number nor a str holding an integer, or does not fit an int64 (1.5 fails too); the text after the colon says
-    which. Pass a list of int amounts in the smallest units of the currency. Inside answer_inline_query's results the
-    text raises CantParseInlineQueryResult, the outermost wrapper.
+    Hint: An item of suggested_tip_amounts (send_invoice, create_invoice_link, an InputInvoiceMessageContent) is a
+    number or a str that is no integer, or does not fit an int64 (1.5 fails too; an item that is neither a number nor a
+    str raises its subclass SuggestedTipAmountMustBeOfTypeNumberOrString). Pass a list of int amounts in the smallest
+    units of the currency. Inside answer_inline_query's results the text raises CantParseInlineQueryResult, the
+    outermost wrapper.
     """
 
     hint: ClassVar[str] = (
-        "An item of suggested_tip_amounts (send_invoice, create_invoice_link, an InputInvoiceMessageContent) is "
-        "neither a number nor a str holding an integer, or does not fit an int64 (1.5 fails too); the text after the "
-        "colon says which. Pass a list of int amounts in the smallest units of the currency. Inside "
-        "answer_inline_query's results the text raises CantParseInlineQueryResult, the outermost wrapper."
+        "An item of suggested_tip_amounts (send_invoice, create_invoice_link, an InputInvoiceMessageContent) is a "
+        "number or a str that is no integer, or does not fit an int64 (1.5 fails too; an item that is neither a number "
+        "nor a str raises its subclass SuggestedTipAmountMustBeOfTypeNumberOrString). Pass a list of int amounts in "
+        "the smallest units of the currency. Inside answer_inline_query's results the text raises "
+        "CantParseInlineQueryResult, the outermost wrapper."
     )
 
 
@@ -4806,6 +4894,24 @@ class ChatHistoryCantBeDeleted(BadRequest):
     )
 
 
+class ChatIdentifierMustBeValidInteger(BadRequest):
+    """``error_code`` 400 with a description containing “chat identifier must be a valid integer”: Telegram sends “Bad
+    Request: chat identifier must be a valid Integer” (the error catalogue, DEC-185).
+
+    Hint: chat_id is no integer while business_connection_id is set: a method sent on behalf of a business account (a
+    send or edit_message_… method, stop_poll, pin_chat_message, unpin_chat_message, send_chat_action,
+    read_business_message) and new_owner_chat_id of transfer_gift take the chat's numeric id only, never a @username.
+    Pass the int id of the chat, such as the chat.id of the business message.
+    """
+
+    hint: ClassVar[str] = (
+        "chat_id is no integer while business_connection_id is set: a method sent on behalf of a business account (a "
+        "send or edit_message_… method, stop_poll, pin_chat_message, unpin_chat_message, send_chat_action, "
+        "read_business_message) and new_owner_chat_id of transfer_gift take the chat's numeric id only, never a "
+        "@username. Pass the int id of the chat, such as the chat.id of the business message."
+    )
+
+
 class ChatInfoNotFound(BadRequest):
     """``error_code`` 400 with a description containing “chat info not found”: Telegram sends “Bad Request: chat info
     not found” (the error catalogue, DEC-185).
@@ -5089,6 +5195,29 @@ class ChatNotModified(BadRequest):
     hint: ClassVar[str] = (
         "The chat already has what the request sets (CHAT_NOT_MODIFIED), as when set_chat_permissions gets the "
         "permissions the chat has: skip a call that would change nothing, or ignore this error."
+    )
+
+
+class ChatAdministratorRightsMustBeObject(CantParseChatAdministratorRights):
+    """``error_code`` 400 with a description containing “can't parse chatadministratorrights: …chatadministratorrights
+    must be an object”, the text of ``CantParseChatAdministratorRights`` around “Bad Request: chatAdministratorRights
+    must be an Object” (directly or inside another text it wraps, DEC-194), or that text alone (the error catalogue,
+    DEC-185, DEC-187).
+
+    Hint: rights of set_my_default_administrator_rights is JSON but no object (a list, a number, a JSON string or a
+    boolean). tgforge sends a ChatAdministratorRights as an object but a str as it is, so a str holding other JSON or a
+    value of another type was passed (bot.call()): pass a ChatAdministratorRights. A user_administrator_rights or
+    bot_administrator_rights of a KeyboardButtonRequestChat that is no object (null too) gets the same text inside the
+    button's, which raises CantParseReplyKeyboardButton or CantParsePreparedKeyboardButton.
+    """
+
+    hint: ClassVar[str] = (
+        "rights of set_my_default_administrator_rights is JSON but no object (a list, a number, a JSON string or a "
+        "boolean). tgforge sends a ChatAdministratorRights as an object but a str as it is, so a str holding other "
+        "JSON or a value of another type was passed (bot.call()): pass a ChatAdministratorRights. A "
+        "user_administrator_rights or bot_administrator_rights of a KeyboardButtonRequestChat that is no object (null "
+        "too) gets the same text inside the button's, which raises CantParseReplyKeyboardButton or "
+        "CantParsePreparedKeyboardButton."
     )
 
 
@@ -5404,6 +5533,22 @@ class ContactMustBeNonEmpty(BadRequest):
     )
 
 
+class CorrectOptionIdentifierMustBeOfTypeNumber(BadRequest):
+    """``error_code`` 400 with a description containing “correct option identifier must be of type number”: Telegram
+    sends “Bad Request: correct option identifier must be of type Number” (the error catalogue, DEC-185).
+
+    Hint: An item of correct_option_ids of send_poll (a quiz) is not a JSON number; the Bot API server takes no str
+    here, not even one of digits. tgforge sends a list of int as numbers, so a str or another value was passed (a
+    hand-built list or bot.call()): pass the 0-based int positions of the correct options.
+    """
+
+    hint: ClassVar[str] = (
+        "An item of correct_option_ids of send_poll (a quiz) is not a JSON number; the Bot API server takes no str "
+        "here, not even one of digits. tgforge sends a list of int as numbers, so a str or another value was passed (a "
+        "hand-built list or bot.call()): pass the 0-based int positions of the correct options."
+    )
+
+
 class CorrectQuizOptionListMustBeIncreasing(BadRequest):
     """``error_code`` 400 with a description containing “correct quiz option list must be increasing”: Telegram sends
     “Bad Request: correct quiz option list must be increasing” (the error catalogue, DEC-185).
@@ -5459,6 +5604,22 @@ class CustomEmojiAlternativeTextMustBeEncodedInUtf8(BadRequest):
         "tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so "
         "Telegram saw invalid UTF-8 in RichTextCustomEmoji.alternative_text: the request was changed after tgforge "
         "encoded it, by a proxy or a modified Bot API server in between."
+    )
+
+
+class CustomEmojiIdentifierMustBeOfTypeString(BadRequest):
+    """``error_code`` 400 with a description containing “custom emoji identifier must be of type string”: Telegram sends
+    “Bad Request: custom emoji identifier must be of type String” (the error catalogue, DEC-185).
+
+    Hint: An item of custom_emoji_ids of get_custom_emoji_stickers is not a str: the Bot API server takes these ids only
+    as JSON strings, so an id passed as an int gets this error. Pass each id as a str, as received in
+    MessageEntity.custom_emoji_id or Sticker.custom_emoji_id.
+    """
+
+    hint: ClassVar[str] = (
+        "An item of custom_emoji_ids of get_custom_emoji_stickers is not a str: the Bot API server takes these ids "
+        "only as JSON strings, so an id passed as an int gets this error. Pass each id as a str, as received in "
+        "MessageEntity.custom_emoji_id or Sticker.custom_emoji_id."
     )
 
 
@@ -5607,6 +5768,23 @@ class DownloadOffsetMustBeNonNegative(BadRequest):
     )
 
 
+class EmojiMustBeString(CantParseEmojiList):
+    """``error_code`` 400 with a description containing “can't parse emoji list: …emoji must be a string”, the text of
+    ``CantParseEmojiList`` around “Bad Request: emoji must be a string” (directly or inside another text it wraps,
+    DEC-194), or that text alone (the error catalogue, DEC-185, DEC-187).
+
+    Hint: An item of emoji_list of set_sticker_emoji_list is not a str (a number or None, for example): pass a list of
+    1-20 emoji, such as ["👍"]. The emoji_list of an InputSticker gets the same text inside "Can't parse sticker: …" or
+    "Can't parse InputSticker: …", which raise CantParseSticker and CantParseInputSticker.
+    """
+
+    hint: ClassVar[str] = (
+        "An item of emoji_list of set_sticker_emoji_list is not a str (a number or None, for example): pass a list of "
+        '1-20 emoji, such as ["👍"]. The emoji_list of an InputSticker gets the same text inside "Can\'t parse '
+        'sticker: …" or "Can\'t parse InputSticker: …", which raise CantParseSticker and CantParseInputSticker.'
+    )
+
+
 class EmojisMustBeEncodedInUtf8(BadRequest):
     """``error_code`` 400 with a description containing “emojis must be encoded in utf-8”: Telegram sends “Bad Request:
     emojis must be encoded in UTF-8” (the error catalogue, DEC-185).
@@ -5697,6 +5875,46 @@ class EntityBoundsInvalid(BadRequest):
     hint: ClassVar[str] = (
         "Telegram's servers rejected the bounds of the entities (ENTITY_BOUNDS_INVALID): an entity is empty or does "
         "not fit the text as sent; recompute offset and length in UTF-16 units after the final edit of the text."
+    )
+
+
+class ExpectedObject(CantParseBotCommand):
+    """``error_code`` 400 with a description containing “can't parse botcommand: …expected an object”, the text of
+    ``CantParseBotCommand`` around “Bad Request: expected an Object” (directly or inside another text it wraps,
+    DEC-194), or that text alone (the error catalogue, DEC-185, DEC-187).
+
+    Hint: An item of commands of set_my_commands is no JSON object (a str such as "/start", a number or a list): pass
+    BotCommand objects, such as BotCommand(command="start", description="Start the bot"). The other parsers send the
+    same text for an item that is no object inside their own text, which raises their class: an entity
+    (CantParseMessageEntity), an item of errors (CantParsePassportElementError), reaction (CantParseReactionType), areas
+    (CantParseInputStoryArea), media (CantParseInputMedia, CantParseInputPaidMedia, CantParseInputRichMessageMedia,
+    FailedToParseInputPollMedia, FailedToParsePollOptionMedia) or a checklist (CantParseInputChecklist), or the
+    outermost wrapper around them.
+    """
+
+    hint: ClassVar[str] = (
+        'An item of commands of set_my_commands is no JSON object (a str such as "/start", a number or a list): pass '
+        'BotCommand objects, such as BotCommand(command="start", description="Start the bot"). The other parsers send '
+        "the same text for an item that is no object inside their own text, which raises their class: an entity "
+        "(CantParseMessageEntity), an item of errors (CantParsePassportElementError), reaction "
+        "(CantParseReactionType), areas (CantParseInputStoryArea), media (CantParseInputMedia, "
+        "CantParseInputPaidMedia, CantParseInputRichMessageMedia, FailedToParseInputPollMedia, "
+        "FailedToParsePollOptionMedia) or a checklist (CantParseInputChecklist), or the outermost wrapper around them."
+    )
+
+
+class ExpectedInputPollOptionToBeObject(CantParseInputPollOption):
+    """``error_code`` 400 with a description containing “can't parse inputpolloption: …expected inputpolloption to be an
+    object”, the text of ``CantParseInputPollOption`` around “Bad Request: expected InputPollOption to be an Object”
+    (directly or inside another text it wraps, DEC-194), or that text alone (the error catalogue, DEC-185, DEC-187).
+
+    Hint: An item of options of send_poll is neither a str nor a JSON object (a number, None or a list): pass
+    InputPollOption objects, such as InputPollOption(text="Yes").
+    """
+
+    hint: ClassVar[str] = (
+        "An item of options of send_poll is neither a str nor a JSON object (a number, None or a list): pass "
+        'InputPollOption objects, such as InputPollOption(text="Yes").'
     )
 
 
@@ -5792,9 +6010,9 @@ class FailedToParseInputPollMedia(BadRequest):
 
 
 class FailedToParsePollOptionMedia(CantParseInputPollOption):
-    """``error_code`` 400 with a description containing “can't parse inputpolloption: failed to parse poll option
-    media”, the text of ``CantParseInputPollOption`` around “Bad Request: failed to parse poll option media: …”, or that
-    text alone (the error catalogue, DEC-185, DEC-187).
+    """``error_code`` 400 with a description containing “can't parse inputpolloption: …failed to parse poll option
+    media”, the text of ``CantParseInputPollOption`` around “Bad Request: failed to parse poll option media: …”
+    (directly or inside another text it wraps, DEC-194), or that text alone (the error catalogue, DEC-185, DEC-187).
 
     Hint: The media of an InputPollOption in options of send_poll is no valid InputPollOptionMedia; the text after the
     colon says why ("media not found": media is empty or an attach:// name whose file is not in the request). Pass one
@@ -5907,6 +6125,23 @@ class FieldFirstNameMustBeNonEmpty(BadRequest):
     )
 
 
+class FieldKeywordsMustBeArray(BadRequest):
+    """``error_code`` 400 with a description containing “field "keywords" must be an array”: Telegram sends “Bad
+    Request: field "keywords" must be an Array” (the error catalogue, DEC-185).
+
+    Hint: keywords of set_sticker_keywords is JSON but no list (a number, a JSON string or an object). tgforge sends a
+    list of str as a JSON array but a str as it is, so a str holding other JSON (a str of digits, for example) or a
+    value of another type was passed: pass a list of str, such as ["cat"], or leave keywords out to remove them.
+    """
+
+    hint: ClassVar[str] = (
+        "keywords of set_sticker_keywords is JSON but no list (a number, a JSON string or an object). tgforge sends a "
+        "list of str as a JSON array but a str as it is, so a str holding other JSON (a str of digits, for example) or "
+        'a value of another type was passed: pass a list of str, such as ["cat"], or leave keywords out to remove '
+        "them."
+    )
+
+
 class FieldPhoneNumberMustContainValidPhoneNumber(BadRequest):
     """``error_code`` 400 with a description containing “field "phone_number" must contain a valid phone number”:
     Telegram sends “Bad Request: field "phone_number" must contain a valid phone number” (the error catalogue, DEC-185).
@@ -5916,6 +6151,36 @@ class FieldPhoneNumberMustContainValidPhoneNumber(BadRequest):
 
     hint: ClassVar[str] = (
         "An InlineQueryResultContact has an empty phone_number, or only spaces: give the contact's phone number."
+    )
+
+
+class FieldQuoteRichTextsMustBeArray(BadRequest):
+    """``error_code`` 400 with a description containing “field "quote_rich_texts" must be an array”: Telegram sends “Bad
+    Request: field "quote_rich_texts" must be an Array” (the error catalogue, DEC-185).
+
+    Hint: quote_rich_texts of the reply_parameters is not a list (a single str or RichText given alone, for example):
+    pass a list with one RichText for each quoted text, such as ["quoted words"]. A ReplyParameters takes a list there,
+    so only a value of another type, a hand-built dict or bot.call() sends anything else.
+    """
+
+    hint: ClassVar[str] = (
+        "quote_rich_texts of the reply_parameters is not a list (a single str or RichText given alone, for example): "
+        'pass a list with one RichText for each quoted text, such as ["quoted words"]. A ReplyParameters takes a list '
+        "there, so only a value of another type, a hand-built dict or bot.call() sends anything else."
+    )
+
+
+class FieldQuoteRichTextsMustNotContainNull(BadRequest):
+    """``error_code`` 400 with a description containing “field "quote_rich_texts" must not contain null”: Telegram sends
+    “Bad Request: field "quote_rich_texts" must not contain null” (the error catalogue, DEC-185).
+
+    Hint: An item of quote_rich_texts of the reply_parameters is None (JSON null): give every quoted text as a str or a
+    RichText object, never None.
+    """
+
+    hint: ClassVar[str] = (
+        "An item of quote_rich_texts of the reply_parameters is None (JSON null): give every quoted text as a str or a "
+        "RichText object, never None."
     )
 
 
@@ -6332,6 +6597,21 @@ class GroupSendFailed(BadRequest):
     )
 
 
+class HashMustBeString(CantParsePassportElementError):
+    """``error_code`` 400 with a description containing “can't parse passportelementerror: …hash must be a string”, the
+    text of ``CantParsePassportElementError`` around “Bad Request: hash must be a string” (directly or inside another
+    text it wraps, DEC-194), or that text alone (the error catalogue, DEC-185, DEC-187).
+
+    Hint: An item of file_hashes of a PassportElementErrorFiles or PassportElementErrorTranslationFiles (errors of
+    set_passport_data_errors) is not a str: pass the base64-encoded file hashes as str.
+    """
+
+    hint: ClassVar[str] = (
+        "An item of file_hashes of a PassportElementErrorFiles or PassportElementErrorTranslationFiles (errors of "
+        "set_passport_data_errors) is not a str: pass the base64-encoded file hashes as str."
+    )
+
+
 class HaveNoAccessToChat(BadRequest):
     """``error_code`` 400 with a description containing “have no access to the chat”: Telegram sends “Bad Request: have
     no access to the chat” (the error catalogue, DEC-185).
@@ -6646,6 +6926,27 @@ class InlineQueryButtonWebApp(BadRequest):
     )
 
 
+class InlineQueryResultMustBeObject(CantParseInlineQueryResult):
+    """``error_code`` 400 with a description containing “can't parse inlinequeryresult: …inline query result must be an
+    object”, the text of ``CantParseInlineQueryResult`` around “Bad Request: inline query result must be an object”
+    (directly or inside another text it wraps, DEC-194), or that text alone (the error catalogue, DEC-185, DEC-187).
+
+    Hint: An inline query result is JSON but no object (a list, a number or a JSON string): result of
+    save_prepared_inline_message, answer_web_app_query or answer_guest_query (sent alone), or an item of results of
+    answer_inline_query (sent inside "Can't parse InlineQueryResult: …"), this class both ways. tgforge sends its
+    InlineQueryResult types as objects, so a list, a str holding other JSON or a value of another type was passed
+    (bot.call()): pass one InlineQueryResult as result, a list of them as results.
+    """
+
+    hint: ClassVar[str] = (
+        "An inline query result is JSON but no object (a list, a number or a JSON string): result of "
+        "save_prepared_inline_message, answer_web_app_query or answer_guest_query (sent alone), or an item of results "
+        'of answer_inline_query (sent inside "Can\'t parse InlineQueryResult: …"), this class both ways. tgforge sends '
+        "its InlineQueryResult types as objects, so a list, a str holding other JSON or a value of another type was "
+        "passed (bot.call()): pass one InlineQueryResult as result, a list of them as results."
+    )
+
+
 class InlineQueryResultMustBeNonEmpty(BadRequest):
     """``error_code`` 400 with a description containing “inline query result must be non-empty”: Telegram sends “Bad
     Request: inline query result must be non-empty” (the error catalogue, DEC-185).
@@ -6659,6 +6960,67 @@ class InlineQueryResultMustBeNonEmpty(BadRequest):
         "tdlib got an inline query result that is null; the Bot API server builds one for every result it accepts "
         "(answer_inline_query, answer_web_app_query, answer_guest_query, save_prepared_inline_message) or refuses it "
         "itself, so a bot sees this only from a modified Bot API server; ask its operator."
+    )
+
+
+class InlineButtonMustBeObject(CantParseInputRichBlock):
+    """``error_code`` 400 with a description containing “can't parse inputrichblock: …inlinebutton must be an object”,
+    the text of ``CantParseInputRichBlock`` around “Bad Request: inlineButton must be an Object” (directly or inside
+    another text it wraps, DEC-194), or that text alone (the error catalogue, DEC-185, DEC-187).
+
+    Hint: The button of a RichTextButton, or an item of buttons of an InputRichBlockButtons, is no JSON object: pass a
+    RichMessageButton, which tgforge sends as an object (so a hand-built value or bot.call() sent something else). In a
+    block of an InputRichMessage the text comes inside "Can't parse InputRichBlock: …" (an item of buttons also inside
+    "Can't parse RichMessageButton: …"), and in quote_rich_texts of the reply_parameters alone: this class both ways; in
+    a result of answer_inline_query it raises CantParseInlineQueryResult.
+    """
+
+    hint: ClassVar[str] = (
+        "The button of a RichTextButton, or an item of buttons of an InputRichBlockButtons, is no JSON object: pass a "
+        "RichMessageButton, which tgforge sends as an object (so a hand-built value or bot.call() sent something "
+        'else). In a block of an InputRichMessage the text comes inside "Can\'t parse InputRichBlock: …" (an item of '
+        'buttons also inside "Can\'t parse RichMessageButton: …"), and in quote_rich_texts of the reply_parameters '
+        "alone: this class both ways; in a result of answer_inline_query it raises CantParseInlineQueryResult."
+    )
+
+
+class InlineKeyboardButtonMustBeObject(CantParseInlineKeyboardButton):
+    """``error_code`` 400 with a description containing “can't parse inlinekeyboardbutton: …inlinekeyboardbutton must be
+    an object”, the text of ``CantParseInlineKeyboardButton`` around “Bad Request: inlineKeyboardButton must be an
+    Object” (directly or inside another text it wraps, DEC-194), or that text alone (the error catalogue, DEC-185,
+    DEC-187).
+
+    Hint: An item of a row of the inline_keyboard of an InlineKeyboardMarkup (reply_markup) is no JSON object: a str
+    (the Bot API server takes a str as a button of a reply keyboard only), a number, or a list (rows nested once too
+    often). Pass rows of InlineKeyboardButton objects: InlineKeyboardMarkup(inline_keyboard=[[button]]). In a result of
+    answer_inline_query the text raises CantParseInlineQueryResult.
+    """
+
+    hint: ClassVar[str] = (
+        "An item of a row of the inline_keyboard of an InlineKeyboardMarkup (reply_markup) is no JSON object: a str "
+        "(the Bot API server takes a str as a button of a reply keyboard only), a number, or a list (rows nested once "
+        "too often). Pass rows of InlineKeyboardButton objects: InlineKeyboardMarkup(inline_keyboard=[[button]]). In a "
+        "result of answer_inline_query the text raises CantParseInlineQueryResult."
+    )
+
+
+class InlineQueryResultsButtonMustBeObject(CantParseInlineQueryResultsButton):
+    """``error_code`` 400 with a description containing “can't parse inline query results button:
+    …inlinequeryresultsbutton must be an object”, the text of ``CantParseInlineQueryResultsButton`` around “Bad Request:
+    inlineQueryResultsButton must be an Object” (directly or inside another text it wraps, DEC-194), or that text alone
+    (the error catalogue, DEC-185, DEC-187).
+
+    Hint: button of answer_inline_query is JSON but no object (a list, a number, a JSON string or a boolean). tgforge
+    sends an InlineQueryResultsButton as an object but a str as it is, so a str holding other JSON or a value of another
+    type was passed (bot.call()): pass an InlineQueryResultsButton with text and exactly one of start_parameter or
+    web_app.
+    """
+
+    hint: ClassVar[str] = (
+        "button of answer_inline_query is JSON but no object (a list, a number, a JSON string or a boolean). tgforge "
+        "sends an InlineQueryResultsButton as an object but a str as it is, so a str holding other JSON or a value of "
+        "another type was passed (bot.call()): pass an InlineQueryResultsButton with text and exactly one of "
+        "start_parameter or web_app."
     )
 
 
@@ -6766,6 +7128,25 @@ class InputFileRemoteIsNotSupportedForThumbnails(BadRequest):
         "tdlib got a thumbnail given as a file_id or URL; the Bot API server ignores a thumbnail that is not a new "
         "upload (pass thumbnail=InputFile(...)), and tdlib drops such a thumbnail rather than failing, so a bot sees "
         "this only from a modified Bot API server; ask its operator."
+    )
+
+
+class InputStickerMustBeObject(CantParseSticker):
+    """``error_code`` 400 with a description containing “can't parse sticker: …inputsticker must be an object”, the text
+    of ``CantParseSticker`` around “Bad Request: inputSticker must be an Object” (directly or inside another text it
+    wraps, DEC-194), or that text alone (the error catalogue, DEC-185, DEC-187).
+
+    Hint: sticker of add_sticker_to_set or replace_sticker_in_set is JSON but no object (a list of InputSticker, a
+    number or a JSON string): pass one InputSticker. An item of stickers of create_new_sticker_set that is no object (a
+    file_id str, for example) gets the same text inside "Can't parse InputSticker: …", which raises
+    CantParseInputSticker.
+    """
+
+    hint: ClassVar[str] = (
+        "sticker of add_sticker_to_set or replace_sticker_in_set is JSON but no object (a list of InputSticker, a "
+        "number or a JSON string): pass one InputSticker. An item of stickers of create_new_sticker_set that is no "
+        'object (a file_id str, for example) gets the same text inside "Can\'t parse InputSticker: …", which raises '
+        "CantParseInputSticker."
     )
 
 
@@ -7520,9 +7901,9 @@ class InvalidRandomId(BadRequest):
 
 
 class InvalidReactionTypeSpecified(CantParseReactionType):
-    """``error_code`` 400 with a description containing “can't parse reactiontype: invalid reaction type specified”, the
-    text of ``CantParseReactionType`` around “Bad Request: invalid reaction type specified”, or that text alone (the
-    error catalogue, DEC-185, DEC-187).
+    """``error_code`` 400 with a description containing “can't parse reactiontype: …invalid reaction type specified”,
+    the text of ``CantParseReactionType`` around “Bad Request: invalid reaction type specified” (directly or inside
+    another text it wraps, DEC-194), or that text alone (the error catalogue, DEC-185, DEC-187).
 
     Hint: A ReactionType in reaction of set_message_reaction is not one a bot can set: the Bot API server takes only
     ReactionTypeEmoji and ReactionTypeCustomEmoji (so a ReactionTypePaid is refused), and tdlib refuses an empty emoji.
@@ -7848,9 +8229,9 @@ class InvalidUserIdentifierSpecified(BadRequest):
 
 
 class InvalidUserIdSpecified(CantParseBotCommandScope):
-    """``error_code`` 400 with a description containing “can't parse botcommandscope: invalid user_id specified”, the
-    text of ``CantParseBotCommandScope`` around “Bad Request: invalid user_id specified”, or that text alone (the error
-    catalogue, DEC-185, DEC-187).
+    """``error_code`` 400 with a description containing “can't parse botcommandscope: …invalid user_id specified”, the
+    text of ``CantParseBotCommandScope`` around “Bad Request: invalid user_id specified” (directly or inside another
+    text it wraps, DEC-194), or that text alone (the error catalogue, DEC-185, DEC-187).
 
     Hint: The user_id of a BotCommandScopeChatMember (scope of set_my_commands, get_my_commands or delete_my_commands)
     is 0 or negative: pass the positive id of the user, such as message.from_user.id.
@@ -8199,6 +8580,43 @@ class KeyboardButtonWebApp(BadRequest):
     )
 
 
+class KeyboardButtonMustBeStringOrObject(CantParseReplyKeyboardButton):
+    """``error_code`` 400 with a description containing “can't parse keyboardbutton: …keyboardbutton must be a string or
+    an object”, the text of ``CantParseReplyKeyboardButton`` around “Bad Request: keyboardButton must be a String or an
+    Object” (directly or inside another text it wraps, DEC-194), or that text alone (the error catalogue, DEC-185,
+    DEC-187).
+
+    Hint: An item of a row of the keyboard of a ReplyKeyboardMarkup (reply_markup) is neither a str nor a JSON object (a
+    number, None, or a list: rows nested once too often): pass rows of KeyboardButton objects, such as
+    ReplyKeyboardMarkup(keyboard=[[KeyboardButton(text="Yes")]]). button of save_prepared_keyboard_button gets the same
+    text inside "Can't parse keyboard button: …", which raises CantParsePreparedKeyboardButton.
+    """
+
+    hint: ClassVar[str] = (
+        "An item of a row of the keyboard of a ReplyKeyboardMarkup (reply_markup) is neither a str nor a JSON object "
+        "(a number, None, or a list: rows nested once too often): pass rows of KeyboardButton objects, such as "
+        'ReplyKeyboardMarkup(keyboard=[[KeyboardButton(text="Yes")]]). button of save_prepared_keyboard_button gets '
+        'the same text inside "Can\'t parse keyboard button: …", which raises CantParsePreparedKeyboardButton.'
+    )
+
+
+class KeywordMustBeString(CantParseSticker):
+    """``error_code`` 400 with a description containing “can't parse sticker: …keyword must be a string”, the text of
+    ``CantParseSticker`` around “Bad Request: keyword must be a string” (directly or inside another text it wraps,
+    DEC-194), or that text alone (the error catalogue, DEC-185, DEC-187).
+
+    Hint: An item of keywords is not a str (a number or None, for example): in set_sticker_keywords (sent alone) and in
+    the InputSticker of add_sticker_to_set or replace_sticker_in_set (inside "Can't parse sticker: …") this class, in
+    create_new_sticker_set CantParseInputSticker. Pass a list of str, such as ["cat"].
+    """
+
+    hint: ClassVar[str] = (
+        "An item of keywords is not a str (a number or None, for example): in set_sticker_keywords (sent alone) and in "
+        'the InputSticker of add_sticker_to_set or replace_sticker_in_set (inside "Can\'t parse sticker: …") this '
+        'class, in create_new_sticker_set CantParseInputSticker. Pass a list of str, such as ["cat"].'
+    )
+
+
 class KeywordsMustBeEncodedInUtf8(BadRequest):
     """``error_code`` 400 with a description containing “keywords must be encoded in utf-8”: Telegram sends “Bad
     Request: keywords must be encoded in UTF-8” (the error catalogue, DEC-185).
@@ -8212,6 +8630,26 @@ class KeywordsMustBeEncodedInUtf8(BadRequest):
         "tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so "
         "Telegram saw invalid UTF-8 in the keywords of an InputSticker: the request was changed after tgforge encoded "
         "it, by a proxy or a modified Bot API server in between."
+    )
+
+
+class LabeledPriceMustBeObject(CantParseLabeledPrice):
+    """``error_code`` 400 with a description containing “can't parse labeledprice: …labeledprice must be an object”, the
+    text of ``CantParseLabeledPrice`` around “Bad Request: labeledPrice must be an Object” (directly or inside another
+    text it wraps, DEC-194), or that text alone (the error catalogue, DEC-185, DEC-187).
+
+    Hint: An item of prices of send_invoice or create_invoice_link (or of an InputInvoiceMessageContent of the one
+    result of save_prepared_inline_message, answer_web_app_query or answer_guest_query) is no JSON object (an int amount
+    alone, for example): pass LabeledPrice objects, such as LabeledPrice(label="Total", amount=500). In a ShippingOption
+    it raises CantParseShippingOption, in a result of answer_inline_query CantParseInlineQueryResult.
+    """
+
+    hint: ClassVar[str] = (
+        "An item of prices of send_invoice or create_invoice_link (or of an InputInvoiceMessageContent of the one "
+        "result of save_prepared_inline_message, answer_web_app_query or answer_guest_query) is no JSON object (an int "
+        'amount alone, for example): pass LabeledPrice objects, such as LabeledPrice(label="Total", amount=500). In a '
+        "ShippingOption it raises CantParseShippingOption, in a result of answer_inline_query "
+        "CantParseInlineQueryResult."
     )
 
 
@@ -8438,9 +8876,9 @@ class LocationInvalid(BadRequest):
 
 
 class LoginUrlBotUsernameIsInvalid(CantParseInlineKeyboardButton):
-    """``error_code`` 400 with a description containing “can't parse inlinekeyboardbutton: loginurl bot username is
-    invalid”, the text of ``CantParseInlineKeyboardButton`` around “Bad Request: loginUrl bot username is invalid”, or
-    that text alone (the error catalogue, DEC-185, DEC-187).
+    """``error_code`` 400 with a description containing “can't parse inlinekeyboardbutton: …loginurl bot username is
+    invalid”, the text of ``CantParseInlineKeyboardButton`` around “Bad Request: loginUrl bot username is invalid”
+    (directly or inside another text it wraps, DEC-194), or that text alone (the error catalogue, DEC-185, DEC-187).
 
     Hint: The bot_username of a LoginUrl in an inline keyboard button holds a character other than Latin letters, digits
     and underscores, or is a bare "@": pass the username of the bot that authorizes the user, with or without "@", or
@@ -8469,6 +8907,27 @@ class ManagedBotsCanBeRequestedInPrivateChatsOnly(BadRequest):
         "A reply keyboard button with request_managed_bot was sent to a group, a supergroup or a channel's direct "
         "messages chat: such buttons work only in private chats with the bot, so send that keyboard to a private chat, "
         "or leave request_managed_bot out."
+    )
+
+
+class MaskPositionMustBeObject(CantParseMaskPosition):
+    """``error_code`` 400 with a description containing “can't parse mask position: …maskposition must be an object”,
+    the text of ``CantParseMaskPosition`` around “Bad Request: maskPosition must be an Object” (directly or inside
+    another text it wraps, DEC-194), or that text alone (the error catalogue, DEC-185, DEC-187).
+
+    Hint: mask_position of set_sticker_mask_position (or of the legacy png_sticker form of the sticker methods,
+    reachable only with bot.call()) is JSON but no object (a list, a number, a JSON string or a boolean): pass a
+    MaskPosition, or leave mask_position out to remove it. The mask_position of an InputSticker gets the same text
+    inside "Can't parse sticker: …" or "Can't parse InputSticker: …", which raise CantParseSticker and
+    CantParseInputSticker.
+    """
+
+    hint: ClassVar[str] = (
+        "mask_position of set_sticker_mask_position (or of the legacy png_sticker form of the sticker methods, "
+        "reachable only with bot.call()) is JSON but no object (a list, a number, a JSON string or a boolean): pass a "
+        "MaskPosition, or leave mask_position out to remove it. The mask_position of an InputSticker gets the same "
+        'text inside "Can\'t parse sticker: …" or "Can\'t parse InputSticker: …", which raise CantParseSticker and '
+        "CantParseInputSticker."
     )
 
 
@@ -8635,6 +9094,23 @@ class MenuButtonWebAppError(BadRequest):
     )
 
 
+class MenuButtonMustBeObject(CantParseMenuButton):
+    """``error_code`` 400 with a description containing “can't parse menu button: …menubutton must be an object”, the
+    text of ``CantParseMenuButton`` around “Bad Request: menuButton must be an Object” (directly or inside another text
+    it wraps, DEC-194), or that text alone (the error catalogue, DEC-185, DEC-187).
+
+    Hint: menu_button of set_chat_menu_button is JSON but no object (a list, a number, a JSON string or a boolean).
+    tgforge sends a MenuButton as an object but a str as it is, so a str holding other JSON or a value of another type
+    was passed (bot.call()): pass MenuButtonCommands(), MenuButtonWebApp or MenuButtonDefault().
+    """
+
+    hint: ClassVar[str] = (
+        "menu_button of set_chat_menu_button is JSON but no object (a list, a number, a JSON string or a boolean). "
+        "tgforge sends a MenuButton as an object but a str as it is, so a str holding other JSON or a value of another "
+        "type was passed (bot.call()): pass MenuButtonCommands(), MenuButtonWebApp or MenuButtonDefault()."
+    )
+
+
 class MessageAutoDeleteTimeCantBeNegative(BadRequest):
     """``error_code`` 400 with a description containing “message auto-delete time can't be negative”: Telegram sends
     “Bad Request: message auto-delete time can't be negative” (the error catalogue, DEC-185).
@@ -8734,6 +9210,22 @@ class MessageHasWrongType(BadRequest):
     hint: ClassVar[str] = (
         "tdlib got a message id of no kind it knows (neither an ordinary nor a scheduled message's): pass message_id "
         "exactly as a Message gave it, a positive int."
+    )
+
+
+class MessageIdentifierMustBeNumber(BadRequest):
+    """``error_code`` 400 with a description containing “message identifier must be a number”: Telegram sends “Bad
+    Request: message identifier must be a Number” (the error catalogue, DEC-185).
+
+    Hint: An item of message_ids of forward_messages, copy_messages, delete_messages or delete_business_messages is
+    neither a number nor a str (a Message object or None, for example): pass the int ids, such as message.message_id for
+    each message.
+    """
+
+    hint: ClassVar[str] = (
+        "An item of message_ids of forward_messages, copy_messages, delete_messages or delete_business_messages is "
+        "neither a number nor a str (a Message object or None, for example): pass the int ids, such as "
+        "message.message_id for each message."
     )
 
 
@@ -9387,6 +9879,228 @@ class NotInChat(BadRequest):
     hint: ClassVar[str] = (
         "The bot is no longer a member of this basic group (it left or was removed), so it can't change the status of "
         "other members there: have it added back as an administrator, or drop the call."
+    )
+
+
+class ObjectExpectedAsAcceptedGiftTypes(BadRequest):
+    """``error_code`` 400 with a description containing “object expected as accepted gift types”: Telegram sends “Bad
+    Request: object expected as accepted gift types” (the error catalogue, DEC-185).
+
+    Hint: accepted_gift_types of set_business_account_gift_settings is JSON but no object (a list, a number, a JSON
+    string or a boolean). tgforge sends an AcceptedGiftTypes as an object but a str as it is, so a str holding other
+    JSON or a value of another type was passed (bot.call()): pass an AcceptedGiftTypes.
+    """
+
+    hint: ClassVar[str] = (
+        "accepted_gift_types of set_business_account_gift_settings is JSON but no object (a list, a number, a JSON "
+        "string or a boolean). tgforge sends an AcceptedGiftTypes as an object but a str as it is, so a str holding "
+        "other JSON or a value of another type was passed (bot.call()): pass an AcceptedGiftTypes."
+    )
+
+
+class ObjectExpectedAsEphemeralMessageParameters(BadRequest):
+    """``error_code`` 400 with a description containing “object expected as ephemeralmessageparameters”: Telegram sends
+    “Bad Request: object expected as EphemeralMessageParameters” (the error catalogue, DEC-185).
+
+    Hint: ephemeral_message_parameters of a send method is JSON but no object (a list, a number, a JSON string or a
+    boolean). tgforge sends an EphemeralMessageParameters as an object but a str as it is, so a str holding other JSON
+    or a value of another type was passed (bot.call()): pass an EphemeralMessageParameters with receiver_user_id or
+    callback_query_id.
+    """
+
+    hint: ClassVar[str] = (
+        "ephemeral_message_parameters of a send method is JSON but no object (a list, a number, a JSON string or a "
+        "boolean). tgforge sends an EphemeralMessageParameters as an object but a str as it is, so a str holding other "
+        "JSON or a value of another type was passed (bot.call()): pass an EphemeralMessageParameters with "
+        "receiver_user_id or callback_query_id."
+    )
+
+
+class ObjectExpectedAsInputRichBlockListItem(CantParseInputRichBlock):
+    """``error_code`` 400 with a description containing “can't parse inputrichblock: …object expected as
+    inputrichblocklistitem”, the text of ``CantParseInputRichBlock`` around “Bad Request: object expected as
+    InputRichBlockListItem” (directly or inside another text it wraps, DEC-194), or that text alone (the error
+    catalogue, DEC-185, DEC-187).
+
+    Hint: An item of items of an InputRichBlockList is no JSON object (a str, for example); the text comes after "Can't
+    parse InputRichBlock: Can't parse InputRichBlockListItem: ", this class too. Pass InputRichBlockListItem objects
+    with their blocks. In a result of answer_inline_query the text raises CantParseInlineQueryResult.
+    """
+
+    hint: ClassVar[str] = (
+        "An item of items of an InputRichBlockList is no JSON object (a str, for example); the text comes after "
+        "\"Can't parse InputRichBlock: Can't parse InputRichBlockListItem: \", this class too. Pass "
+        "InputRichBlockListItem objects with their blocks. In a result of answer_inline_query the text raises "
+        "CantParseInlineQueryResult."
+    )
+
+
+class ObjectExpectedAsInputRichMessageBlock(CantParseInputRichBlock):
+    """``error_code`` 400 with a description containing “can't parse inputrichblock: …object expected as
+    inputrichmessageblock”, the text of ``CantParseInputRichBlock`` around “Bad Request: object expected as
+    InputRichMessageBlock” (directly or inside another text it wraps, DEC-194), or that text alone (the error catalogue,
+    DEC-185, DEC-187).
+
+    Hint: A block in blocks of an InputRichMessage, or of a block or list item that holds blocks, is no JSON object (a
+    str, for example): pass InputRichBlock objects, such as InputRichBlockParagraph(text="Hello"). In a result of
+    answer_inline_query the text raises CantParseInlineQueryResult.
+    """
+
+    hint: ClassVar[str] = (
+        "A block in blocks of an InputRichMessage, or of a block or list item that holds blocks, is no JSON object (a "
+        'str, for example): pass InputRichBlock objects, such as InputRichBlockParagraph(text="Hello"). In a result of '
+        "answer_inline_query the text raises CantParseInlineQueryResult."
+    )
+
+
+class ObjectExpectedAsLinkPreviewOptions(BadRequest):
+    """``error_code`` 400 with a description containing “object expected as link preview options”: Telegram sends “Bad
+    Request: object expected as link preview options” (the error catalogue, DEC-185).
+
+    Hint: link_preview_options of send_message, edit_message_text or edit_ephemeral_message_text is JSON but no object
+    (a list, a number, a JSON string or a boolean such as true). tgforge sends a LinkPreviewOptions as an object but a
+    str as it is, so a str holding other JSON or a value of another type was passed (bot.call()): pass a
+    LinkPreviewOptions, such as LinkPreviewOptions(is_disabled=True).
+    """
+
+    hint: ClassVar[str] = (
+        "link_preview_options of send_message, edit_message_text or edit_ephemeral_message_text is JSON but no object "
+        "(a list, a number, a JSON string or a boolean such as true). tgforge sends a LinkPreviewOptions as an object "
+        "but a str as it is, so a str holding other JSON or a value of another type was passed (bot.call()): pass a "
+        "LinkPreviewOptions, such as LinkPreviewOptions(is_disabled=True)."
+    )
+
+
+class ObjectExpectedAsPermissions(BadRequest):
+    """``error_code`` 400 with a description containing “object expected as permissions”: Telegram sends “Bad Request:
+    object expected as permissions” (the error catalogue, DEC-185).
+
+    Hint: permissions of set_chat_permissions or restrict_chat_member is JSON but no object (a list, a number, a JSON
+    string or a boolean). tgforge sends a ChatPermissions as an object but a str as it is, so a str holding other JSON
+    or a value of another type was passed (bot.call()): pass a ChatPermissions.
+    """
+
+    hint: ClassVar[str] = (
+        "permissions of set_chat_permissions or restrict_chat_member is JSON but no object (a list, a number, a JSON "
+        "string or a boolean). tgforge sends a ChatPermissions as an object but a str as it is, so a str holding other "
+        "JSON or a value of another type was passed (bot.call()): pass a ChatPermissions."
+    )
+
+
+class ObjectExpectedAsProfilePhoto(BadRequest):
+    """``error_code`` 400 with a description containing “object expected as profile photo”: Telegram sends “Bad Request:
+    object expected as profile photo” (the error catalogue, DEC-185).
+
+    Hint: photo of set_my_profile_photo or set_business_account_profile_photo is JSON but no object (a list, a number, a
+    JSON string or a boolean). tgforge sends an InputProfilePhoto as an object but a str as it is, so a str holding
+    other JSON or a value of another type was passed (bot.call()): pass an InputProfilePhotoStatic or
+    InputProfilePhotoAnimated with an InputFile.
+    """
+
+    hint: ClassVar[str] = (
+        "photo of set_my_profile_photo or set_business_account_profile_photo is JSON but no object (a list, a number, "
+        "a JSON string or a boolean). tgforge sends an InputProfilePhoto as an object but a str as it is, so a str "
+        "holding other JSON or a value of another type was passed (bot.call()): pass an InputProfilePhotoStatic or "
+        "InputProfilePhotoAnimated with an InputFile."
+    )
+
+
+class ObjectExpectedAsReplyMarkup(BadRequest):
+    """``error_code`` 400 with a description containing “object expected as reply markup”: Telegram sends “Bad Request:
+    object expected as reply markup” (the error catalogue, DEC-185).
+
+    Hint: reply_markup is JSON but no object: a list of rows or buttons, a number or a JSON string. tgforge sends its
+    markup types as objects, so a list, a str holding other JSON or a value of another type was passed (bot.call()):
+    wrap the rows in InlineKeyboardMarkup(inline_keyboard=rows) or ReplyKeyboardMarkup(keyboard=rows), or pass a
+    ReplyKeyboardRemove or ForceReply.
+    """
+
+    hint: ClassVar[str] = (
+        "reply_markup is JSON but no object: a list of rows or buttons, a number or a JSON string. tgforge sends its "
+        "markup types as objects, so a list, a str holding other JSON or a value of another type was passed "
+        "(bot.call()): wrap the rows in InlineKeyboardMarkup(inline_keyboard=rows) or "
+        "ReplyKeyboardMarkup(keyboard=rows), or pass a ReplyKeyboardRemove or ForceReply."
+    )
+
+
+class ObjectExpectedAsReplyParameters(BadRequest):
+    """``error_code`` 400 with a description containing “object expected as reply parameters”: Telegram sends “Bad
+    Request: object expected as reply parameters” (the error catalogue, DEC-185).
+
+    Hint: reply_parameters of a send method is JSON but no object: a bare message id (a number), a list or a JSON
+    string. tgforge sends a ReplyParameters as an object but a str as it is, so a str holding other JSON or a value of
+    another type was passed (bot.call()): pass ReplyParameters(message_id=message.message_id).
+    """
+
+    hint: ClassVar[str] = (
+        "reply_parameters of a send method is JSON but no object: a bare message id (a number), a list or a JSON "
+        "string. tgforge sends a ReplyParameters as an object but a str as it is, so a str holding other JSON or a "
+        "value of another type was passed (bot.call()): pass ReplyParameters(message_id=message.message_id)."
+    )
+
+
+class ObjectExpectedAsRichMessage(BadRequest):
+    """``error_code`` 400 with a description containing “object expected as rich message”: Telegram sends “Bad Request:
+    object expected as rich message” (the error catalogue, DEC-185).
+
+    Hint: rich_message of send_rich_message, send_rich_message_draft, edit_message_text or edit_ephemeral_message_text
+    is JSON but no object (a list of blocks, a number or a JSON string). tgforge sends an InputRichMessage as an object
+    but a str as it is, so a str holding other JSON or a value of another type was passed (bot.call()): pass an
+    InputRichMessage with its blocks, markdown or html.
+    """
+
+    hint: ClassVar[str] = (
+        "rich_message of send_rich_message, send_rich_message_draft, edit_message_text or edit_ephemeral_message_text "
+        "is JSON but no object (a list of blocks, a number or a JSON string). tgforge sends an InputRichMessage as an "
+        "object but a str as it is, so a str holding other JSON or a value of another type was passed (bot.call()): "
+        "pass an InputRichMessage with its blocks, markdown or html."
+    )
+
+
+class ObjectExpectedAsStoryContent(BadRequest):
+    """``error_code`` 400 with a description containing “object expected as story content”: Telegram sends “Bad Request:
+    object expected as story content” (the error catalogue, DEC-185).
+
+    Hint: content of post_story or edit_story is JSON but no object (a list, a number, a JSON string or a boolean).
+    tgforge sends an InputStoryContent as an object but a str as it is, so a str holding other JSON or a value of
+    another type was passed (bot.call()): pass an InputStoryContentPhoto or InputStoryContentVideo with an InputFile.
+    """
+
+    hint: ClassVar[str] = (
+        "content of post_story or edit_story is JSON but no object (a list, a number, a JSON string or a boolean). "
+        "tgforge sends an InputStoryContent as an object but a str as it is, so a str holding other JSON or a value of "
+        "another type was passed (bot.call()): pass an InputStoryContentPhoto or InputStoryContentVideo with an "
+        "InputFile."
+    )
+
+
+class ObjectExpectedAsSuggestedPostParameters(BadRequest):
+    """``error_code`` 400 with a description containing “object expected as suggested post parameters”: Telegram sends
+    “Bad Request: object expected as suggested post parameters” (the error catalogue, DEC-185).
+
+    Hint: suggested_post_parameters of a send, copy or forward method is JSON but no object (a list, a number, a JSON
+    string or a boolean). tgforge sends a SuggestedPostParameters as an object but a str as it is, so a str holding
+    other JSON or a value of another type was passed (bot.call()): pass a SuggestedPostParameters.
+    """
+
+    hint: ClassVar[str] = (
+        "suggested_post_parameters of a send, copy or forward method is JSON but no object (a list, a number, a JSON "
+        "string or a boolean). tgforge sends a SuggestedPostParameters as an object but a str as it is, so a str "
+        "holding other JSON or a value of another type was passed (bot.call()): pass a SuggestedPostParameters."
+    )
+
+
+class ObjectExpectedAsSuggestedPostPrice(BadRequest):
+    """``error_code`` 400 with a description containing “object expected as suggested post price”: Telegram sends “Bad
+    Request: object expected as suggested post price” (the error catalogue, DEC-185).
+
+    Hint: The Bot API server reads the price of a SuggestedPostParameters only when it is a JSON object and answers any
+    other price with "Field "price" must be of type Object" first, so the Bot API never returns it.
+    """
+
+    hint: ClassVar[str] = (
+        "The Bot API server reads the price of a SuggestedPostParameters only when it is a JSON object and answers any "
+        'other price with "Field "price" must be of type Object" first, so the Bot API never returns it.'
     )
 
 
@@ -10176,6 +10890,42 @@ class RichTextUrlMustBeEncodedInUtf8(BadRequest):
     )
 
 
+class RichBlockCaptionMustBeObject(CantParseInputRichBlock):
+    """``error_code`` 400 with a description containing “can't parse inputrichblock: …richblockcaption must be an
+    object”, the text of ``CantParseInputRichBlock`` around “Bad Request: richBlockCaption must be an object” (directly
+    or inside another text it wraps, DEC-194), or that text alone (the error catalogue, DEC-185, DEC-187).
+
+    Hint: The caption of a collage, slideshow, map or media block of an InputRichMessage is no JSON object (a str, for
+    example): pass a RichBlockCaption, such as RichBlockCaption(text="A view of the bay"); only a table takes a RichText
+    as its caption. In a result of answer_inline_query the text raises CantParseInlineQueryResult.
+    """
+
+    hint: ClassVar[str] = (
+        "The caption of a collage, slideshow, map or media block of an InputRichMessage is no JSON object (a str, for "
+        'example): pass a RichBlockCaption, such as RichBlockCaption(text="A view of the bay"); only a table takes a '
+        "RichText as its caption. In a result of answer_inline_query the text raises CantParseInlineQueryResult."
+    )
+
+
+class RichBlockTableCellMustBeObject(CantParseInputRichBlock):
+    """``error_code`` 400 with a description containing “can't parse inputrichblock: …richblocktablecell must be an
+    object”, the text of ``CantParseInputRichBlock`` around “Bad Request: richBlockTableCell must be an object”
+    (directly or inside another text it wraps, DEC-194), or that text alone (the error catalogue, DEC-185, DEC-187).
+
+    Hint: A cell in cells of an InputRichBlockTable is no JSON object (a str, for example); the text comes after "Can't
+    parse InputRichBlock: Can't parse PageBlockTableCell: ", this class too. Pass rows of RichBlockTableCell objects,
+    such as [[RichBlockTableCell(text="A1", align="left", valign="top")]]. In a result of answer_inline_query the text
+    raises CantParseInlineQueryResult.
+    """
+
+    hint: ClassVar[str] = (
+        "A cell in cells of an InputRichBlockTable is no JSON object (a str, for example); the text comes after "
+        "\"Can't parse InputRichBlock: Can't parse PageBlockTableCell: \", this class too. Pass rows of "
+        'RichBlockTableCell objects, such as [[RichBlockTableCell(text="A1", align="left", valign="top")]]. In a '
+        "result of answer_inline_query the text raises CantParseInlineQueryResult."
+    )
+
+
 class RightsNotModified(BadRequest):
     """``error_code`` 400 with a description containing “rights_not_modified”: Telegram sends “Bad Request:
     RIGHTS_NOT_MODIFIED” (the error catalogue, DEC-185).
@@ -10425,6 +11175,21 @@ class ShippingOptionTitleMustBeEncodedInUtf8(BadRequest):
     )
 
 
+class ShippingOptionMustBeObject(CantParseShippingOption):
+    """``error_code`` 400 with a description containing “can't parse shippingoption: …shippingoption must be an object”,
+    the text of ``CantParseShippingOption`` around “Bad Request: shippingOption must be an Object” (directly or inside
+    another text it wraps, DEC-194), or that text alone (the error catalogue, DEC-185, DEC-187).
+
+    Hint: An item of shipping_options of answer_shipping_query is no JSON object (a list, a number or a JSON string):
+    pass ShippingOption objects with a non-empty id and title and a list of LabeledPrice.
+    """
+
+    hint: ClassVar[str] = (
+        "An item of shipping_options of answer_shipping_query is no JSON object (a list, a number or a JSON string): "
+        "pass ShippingOption objects with a non-empty id and title and a list of LabeledPrice."
+    )
+
+
 class SizeOfPhotoIsTooBig(BadRequest):
     """``error_code`` 400 with a description containing “size of the photo is too big”: Telegram sends “Bad Request:
     size of the photo is too big” (the error catalogue, DEC-185).
@@ -10530,9 +11295,9 @@ class StickerMustNotBeNull(BadRequest):
 
 
 class StickerNotFound(CantParseSticker):
-    """``error_code`` 400 with a description containing “can't parse sticker: sticker not found”, the text of
-    ``CantParseSticker`` around “Bad Request: sticker not found”, or that text alone (the error catalogue, DEC-185,
-    DEC-187).
+    """``error_code`` 400 with a description containing “can't parse sticker: …sticker not found”, the text of
+    ``CantParseSticker`` around “Bad Request: sticker not found” (directly or inside another text it wraps, DEC-194), or
+    that text alone (the error catalogue, DEC-185, DEC-187).
 
     Hint: The sticker of the InputSticker is empty, or an attach:// name whose file is not in the request: pass a
     file_id, an HTTP URL or an InputFile, which tgforge sends as a file part of its own. create_new_sticker_set sends
@@ -10887,6 +11652,24 @@ class SuggestedTipAmountCantBeBiggerThanMaxTipAmount(BadRequest):
     hint: ClassVar[str] = (
         "An amount of suggested_tip_amounts of send_invoice, create_invoice_link or an InputInvoiceMessageContent is "
         "over max_tip_amount (0 when left out): pass a max_tip_amount at least as big as the largest suggested tip."
+    )
+
+
+class SuggestedTipAmountMustBeOfTypeNumberOrString(CantParseSuggestedTipAmount):
+    """``error_code`` 400 with a description containing “can't parse suggested tip amount: …suggested tip amount must be
+    of type number or string”, the text of ``CantParseSuggestedTipAmount`` around “Bad Request: suggested tip amount
+    must be of type Number or String” (directly or inside another text it wraps, DEC-194), or that text alone (the error
+    catalogue, DEC-185, DEC-187).
+
+    Hint: An item of suggested_tip_amounts (send_invoice, create_invoice_link, an InputInvoiceMessageContent) is neither
+    a number nor a str (None or a list, for example): pass a list of int amounts in the smallest units of the currency.
+    Inside answer_inline_query's results the text raises CantParseInlineQueryResult.
+    """
+
+    hint: ClassVar[str] = (
+        "An item of suggested_tip_amounts (send_invoice, create_invoice_link, an InputInvoiceMessageContent) is "
+        "neither a number nor a str (None or a list, for example): pass a list of int amounts in the smallest units of "
+        "the currency. Inside answer_inline_query's results the text raises CantParseInlineQueryResult."
     )
 
 
@@ -12042,6 +12825,20 @@ class UseDraftMessageContentInputRichMessageInsteadOf(BadRequest):
     )
 
 
+class UserIdentifierMustBeNumber(BadRequest):
+    """``error_code`` 400 with a description containing “user identifier must be a number”: Telegram sends “Bad Request:
+    user identifier must be a Number” (the error catalogue, DEC-185).
+
+    Hint: An item of added_user_ids of set_managed_bot_access_settings is neither a number nor a str (a User object or
+    None, for example): pass the int ids of the users, such as user.id.
+    """
+
+    hint: ClassVar[str] = (
+        "An item of added_user_ids of set_managed_bot_access_settings is neither a number nor a str (a User object or "
+        "None, for example): pass the int ids of the users, such as user.id."
+    )
+
+
 class UserIsBannedFromChat(BadRequest):
     """``error_code`` 400 with a description containing “user is banned from the chat”: Telegram sends “Bad Request:
     user is banned from the chat” (the error catalogue, DEC-185).
@@ -13162,22 +13959,72 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "user not found", UserNotFound),
     (
         400,
+        "can't parse suggested tip amount: …suggested tip amount must be of type number or string",
+        SuggestedTipAmountMustBeOfTypeNumberOrString,
+    ),
+    (
+        400,
+        "can't parse inline query results button: …inlinequeryresultsbutton must be an object",
+        InlineQueryResultsButtonMustBeObject,
+    ),
+    (
+        400,
+        "can't parse chatadministratorrights: …chatadministratorrights must be an object",
+        ChatAdministratorRightsMustBeObject,
+    ),
+    (
+        400,
         "wrong remote file identifier specified: can't unserialize it. wrong last symbol",
         WrongRemoteFileIdentifierSpecifiedCantUnserializeItWrong,
     ),
-    (400, "can't parse inlinekeyboardbutton: loginurl bot username is invalid", LoginUrlBotUsernameIsInvalid),
-    (400, "can't parse inputpolloption: failed to parse poll option media", FailedToParsePollOptionMedia),
+    (
+        400,
+        "can't parse inlinekeyboardbutton: …inlinekeyboardbutton must be an object",
+        InlineKeyboardButtonMustBeObject,
+    ),
+    (
+        400,
+        "can't parse keyboardbutton: …keyboardbutton must be a string or an object",
+        KeyboardButtonMustBeStringOrObject,
+    ),
+    (400, "can't parse inputpolloption: …expected inputpolloption to be an object", ExpectedInputPollOptionToBeObject),
+    (
+        400,
+        "can't parse inputrichblock: …object expected as inputrichblocklistitem",
+        ObjectExpectedAsInputRichBlockListItem,
+    ),
+    (400, "can't parse inlinequeryresult: …inline query result must be an object", InlineQueryResultMustBeObject),
+    (
+        400,
+        "can't parse inputrichblock: …object expected as inputrichmessageblock",
+        ObjectExpectedAsInputRichMessageBlock,
+    ),
+    (400, "can't parse inlinekeyboardbutton: …loginurl bot username is invalid", LoginUrlBotUsernameIsInvalid),
+    (400, "can't parse inputrichblock: …richblocktablecell must be an object", RichBlockTableCellMustBeObject),
+    (400, "can't parse botcommandscope: …botcommandscope must be an object", BotCommandScopeMustBeObject),
+    (400, "can't parse inputpolloption: …failed to parse poll option media", FailedToParsePollOptionMedia),
+    (400, "can't parse inputrichblock: …richblockcaption must be an object", RichBlockCaptionMustBeObject),
+    (400, "can't parse shippingoption: …shippingoption must be an object", ShippingOptionMustBeObject),
     (
         400,
         "wrong remote file identifier specified: can't unserialize it",
         WrongRemoteFileIdentifierSpecifiedCantUnserializeIt,
     ),
-    (400, "can't parse reactiontype: invalid reaction type specified", InvalidReactionTypeSpecified),
-    (400, "can't parse botcommandscope: invalid user_id specified", InvalidUserIdSpecified),
+    (400, "can't parse inputrichblock: …inlinebutton must be an object", InlineButtonMustBeObject),
+    (400, "can't parse mask position: …maskposition must be an object", MaskPositionMustBeObject),
+    (400, "can't parse reactiontype: …invalid reaction type specified", InvalidReactionTypeSpecified),
+    (400, "can't parse labeledprice: …labeledprice must be an object", LabeledPriceMustBeObject),
+    (400, "can't parse passportelementerror: …hash must be a string", HashMustBeString),
+    (400, "can't parse botcommandscope: …invalid user_id specified", InvalidUserIdSpecified),
+    (400, "can't parse menu button: …menubutton must be an object", MenuButtonMustBeObject),
+    (400, "can't parse sticker: …inputsticker must be an object", InputStickerMustBeObject),
+    (400, "can't parse emoji list: …emoji must be a string", EmojiMustBeString),
     (400, "can't parse json encoded inline query results: ", CantParseJsonEncodedInlineQueryResults),
+    (400, "can't parse sticker: …keyword must be a string", KeywordMustBeString),
+    (400, "can't parse botcommand: …expected an object", ExpectedObject),
     (400, "can't parse inline query results button: ", CantParseInlineQueryResultsButton),
     (400, "wrong remote file identifier specified: ", WrongRemoteFileIdentifierSpecified),
-    (400, "can't parse sticker: sticker not found", StickerNotFound),
+    (400, "can't parse sticker: …sticker not found", StickerNotFound),
     (400, "can't parse chatadministratorrights: ", CantParseChatAdministratorRights),
     (400, "can't parse inputrichmessagemedia: ", CantParseInputRichMessageMedia),
     (400, "can't parse inlinekeyboardbutton: ", CantParseInlineKeyboardButton),
@@ -13347,6 +14194,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "invoice terms of service url must be encoded in utf-8", InvoiceTermsOfServiceUrlMustBeEncodedInUtf8),
     (400, "is reserved and must be escaped with the preceding '\\", IsReservedAndMustBeEscapedWithPreceding),
     (400, "message auto-delete time in the chat can't be changed", MessageAutoDeleteTimeInChatCantBeChanged),
+    (400, "suggested tip amount must be of type number or string", SuggestedTipAmountMustBeOfTypeNumberOrString),
     (400, "the entity must contain a tg://emoji or tg://time url", EntityMustContainTgEmojiOrTgTimeUrl),
     (400, "can't add a local message with the specified content", CantAddLocalMessageWithSpecifiedContent),
     (400, "can't find end of the entity starting at byte offset", CantFindEndOfEntityStartingAtByteOffset),
@@ -13380,6 +14228,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "web app buttons can be used in private chats only", WebAppButtonsCanBeUsedInPrivateChatsOnly),
     (400, "can't parse custom emoji identifiers json object", CantParseCustomEmojiIdentifiersJsonObject),
     (400, "chat sticker set can be set only for supergroups", ChatStickerSetCanBeSetOnlyForSupergroups),
+    (400, "correct option identifier must be of type number", CorrectOptionIdentifierMustBeOfTypeNumber),
     (400, "invalid max_tip_amount of the currency specified", InvalidMaxTipAmountOfCurrencySpecified),
     (400, "mathematical expression must be encoded in utf-8", MathematicalExpressionMustBeEncodedInUtf8),
     (400, "messages can self-destruct only in private chats", MessagesCanSelfDestructOnlyInPrivateChats),
@@ -13403,6 +14252,8 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't access the chat to forward messages from", CantAccessChatToForwardMessagesFrom),
     (400, "can't merge files. first identifier is invalid", CantMergeFilesFirstIdentifierIsInvalid),
     (400, "can't send scheduled self-destructing messages", CantSendScheduledSelfDestructingMessages),
+    (400, "custom emoji identifier must be of type string", CustomEmojiIdentifierMustBeOfTypeString),
+    (400, 'field "quote_rich_texts" must not contain null', FieldQuoteRichTextsMustNotContainNull),
     (400, "invalid rich message file identifier specified", InvalidRichMessageFileIdentifierSpecified),
     (400, "invoice provider data must be encoded in utf-8", InvoiceProviderDataMustBeEncodedInUtf8),
     (400, "message content type can't be used in an album", MessageContentTypeCantBeUsedInAlbum),
@@ -13418,6 +14269,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "invalid tg://emoji or tg://time url specified", InvalidTgEmojiOrTgTimeUrlSpecified),
     (400, "keyboard button text must be encoded in utf-8", KeyboardButtonTextMustBeEncodedInUtf8),
     (400, "need administrator rights in the channel chat", NeedAdministratorRightsInChannelChat),
+    (400, "object expected as ephemeralmessageparameters", ObjectExpectedAsEphemeralMessageParameters),
     (400, "only custom emoji stickers support repainting", OnlyCustomEmojiStickersSupportRepainting),
     (400, "can't merge files. different encryption keys", CantMergeFilesDifferentEncryptionKeys),
     (400, "can't parse link preview options json object", CantParseLinkPreviewOptionsJsonObject),
@@ -13426,7 +14278,9 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "command description must be encoded in utf-8", CommandDescriptionMustBeEncodedInUtf8),
     (400, "extended media can't be added to the invoice", ExtendedMediaCantBeAddedToInvoice),
     (400, "invoice description must be encoded in utf-8", InvoiceDescriptionMustBeEncodedInUtf8),
+    (400, "keyboardbutton must be a string or an object", KeyboardButtonMustBeStringOrObject),
     (400, "new files can't be uploaded using the method", NewFilesCantBeUploadedUsingMethod),
+    (400, "object expected as suggested post parameters", ObjectExpectedAsSuggestedPostParameters),
     (400, "paid media can be sent only in channel chats", PaidMediaCanBeSentOnlyInChannelChats),
     (400, "repeated scheduled messages aren't supported", RepeatedScheduledMessagesArentSupported),
     (400, "there can be at most 4 suggested tip amounts", ThereCanBeAtMost4SuggestedTipAmounts),
@@ -13454,6 +14308,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "checklist task text length must not exceed", ChecklistTaskTextLengthMustNotExceed),
     (400, "command description length must not exceed", CommandDescriptionLengthMustNotExceed),
     (400, "correct quiz option list must be non-empty", CorrectQuizOptionListMustBeNonEmpty),
+    (400, "inlinequeryresultsbutton must be an object", InlineQueryResultsButtonMustBeObject),
     (400, "invalid amount of telegram stars specified", InvalidAmountOfTelegramStarsSpecified),
     (400, "invalid profile photo identifier specified", InvalidProfilePhotoIdentifierSpecified),
     (400, "invalid profile tab specified for the chat", InvalidProfileTabSpecifiedForChat),
@@ -13465,13 +14320,16 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "unknown profile photo identifier specified", UnknownProfilePhotoIdentifierSpecified),
     (400, "can't forward negative number of messages", CantForwardNegativeNumberOfMessages),
     (400, "can't restrict users in basic group chats", CantRestrictUsersInBasicGroupChats),
+    (400, "chatadministratorrights must be an object", ChatAdministratorRightsMustBeObject),
     (400, "checklists can't be sent to channel chats", ChecklistsCantBeSentToChannelChats),
+    (400, 'field "quote_rich_texts" must be an array', FieldQuoteRichTextsMustBeArray),
     (400, "invalid custom emoji identifier specified", InvalidCustomEmojiIdentifierSpecified),
     (400, "invalid price for paid messages specified", InvalidPriceForPaidMessagesSpecified),
     (400, "invoice currency must be encoded in utf-8", InvoiceCurrencyMustBeEncodedInUtf8),
     (400, "link preview url must be encoded in utf-8", LinkPreviewUrlMustBeEncodedInUtf8),
     (400, "menu button text must be encoded in utf-8", MenuButtonTextMustBeEncodedInUtf8),
     (400, "message to get game high scores not found", MessageToGetGameHighScoresNotFound),
+    (400, "object expected as inputrichblocklistitem", ObjectExpectedAsInputRichBlockListItem),
     (400, "poll must have at least one answer option", PollMustHaveAtLeastOneAnswerOption),
     (400, "price part label must be encoded in utf-8", PricePartLabelMustBeEncodedInUtf8),
     (400, "venue identifier must be encoded in utf-8", VenueIdentifierMustBeEncodedInUtf8),
@@ -13483,6 +14341,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't parse shipping options json object", CantParseShippingOptionsJsonObject),
     (400, "can't upload audio file: wrong file type", CantUploadAudioFileWrongFileType),
     (400, "channel post can't have user as a sender", ChannelPostCantHaveUserAsSender),
+    (400, "expected inputpolloption to be an object", ExpectedInputPollOptionToBeObject),
     (400, "file download has failed or was canceled", FileDownloadHasFailedOrWasCanceled),
     (400, "game short name must be encoded in utf-8", GameShortNameMustBeEncodedInUtf8),
     (400, "invalid forum topic identifier specified", InvalidForumTopicIdentifierSpecified),
@@ -13492,6 +14351,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "list must be either ordered or unordered", ListMustBeEitherOrderedOrUnordered),
     (400, "menu button url must be encoded in utf-8", MenuButtonUrlMustBeEncodedInUtf8),
     (400, "message is not an animated emoji message", MessageIsNotAnimatedEmojiMessage),
+    (400, "object expected as inputrichmessageblock", ObjectExpectedAsInputRichMessageBlock),
     (400, "remote file identifier must be non-empty", RemoteFileIdentifierMustBeNonEmpty),
     (400, "secret token contains illegal characters", SecretTokenContainsIllegalCharacters),
     (400, "too big amount of the currency specified", TooBigAmountOfCurrencySpecified),
@@ -13501,11 +14361,14 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't parse botcommandscope json object", CantParseBotCommandScopeJsonObject),
     (400, "can't parse keyboard button json object", CantParseKeyboardButtonJsonObject),
     (400, "can't use message effects in the method", CantUseMessageEffectsInMethod),
+    (400, "chat identifier must be a valid integer", ChatIdentifierMustBeValidInteger),
     (400, "chat to forward messages from not found", ChatToForwardMessagesFromNotFound),
     (400, "connection iedntifier must be non-empty", ConnectionIedntifierMustBeNonEmpty),
     (400, "input message content must be non-empty", InputMessageContentMustBeNonEmpty),
     (400, "invalid audio file identifier specified", InvalidAudioFileIdentifierSpecified),
     (400, "invalid message repeat period specified", InvalidMessageRepeatPeriodSpecified),
+    (400, "object expected as link preview options", ObjectExpectedAsLinkPreviewOptions),
+    (400, "object expected as suggested post price", ObjectExpectedAsSuggestedPostPrice),
     (400, "polls can't be sent to the private chat", PollsCantBeSentToPrivateChat),
     (400, "receive an entity with incorrect length", ReceiveEntityWithIncorrectLength),
     (400, "receive an entity with incorrect offset", ReceiveEntityWithIncorrectOffset),
@@ -13527,12 +14390,14 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't use web file to create a sticker", CantUseWebFileToCreateSticker),
     (400, "chats can't be members of basic groups", ChatsCantBeMembersOfBasicGroups),
     (400, "checklist title length must not exceed", ChecklistTitleLengthMustNotExceed),
+    (400, "inlinekeyboardbutton must be an object", InlineKeyboardButtonMustBeObject),
     (400, "invalid amount of gram cents specified", InvalidAmountOfGramCentsSpecified),
     (400, "invalid number of paid media specified", InvalidNumberOfPaidMediaSpecified),
     (400, "invalid section heading size specified", InvalidSectionHeadingSizeSpecified),
     (400, "invalid subscription pricing specified", InvalidSubscriptionPricingSpecified),
     (400, "invoice title must be encoded in utf-8", InvoiceTitleMustBeEncodedInUtf8),
     (400, "keyboard button text must be non-empty", KeyboardButtonTextMustBeNonEmpty),
+    (400, "object expected as accepted gift types", ObjectExpectedAsAcceptedGiftTypes),
     (400, "rich text url must be encoded in utf-8", RichTextUrlMustBeEncodedInUtf8),
     (400, "venue address must be encoded in utf-8", VenueAddressMustBeEncodedInUtf8),
     (400, "callback query mode must be non-empty", CallbackQueryModeMustBeNonEmpty),
@@ -13550,6 +14415,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "chat to forward messages to not found", ChatToForwardMessagesToNotFound),
     (400, "command description must be non-empty", CommandDescriptionMustBeNonEmpty),
     (400, "country code must be encoded in utf-8", CountryCodeMustBeEncodedInUtf8),
+    (400, "inline query result must be an object", InlineQueryResultMustBeObject),
     (400, "inline query result must be non-empty", InlineQueryResultMustBeNonEmpty),
     (400, "input story content must be non-empty", InputStoryContentMustBeNonEmpty),
     (400, "invalid bot user identifier specified", InvalidBotUserIdentifierSpecified),
@@ -13582,6 +14448,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "parameter limit must be non-negative", ParameterLimitMustBeNonNegative),
     (400, "poll question length must not exceed", PollQuestionLengthMustNotExceed),
     (400, "postal code must be encoded in utf-8", PostalCodeMustBeEncodedInUtf8),
+    (400, "richblocktablecell must be an object", RichBlockTableCellMustBeObject),
     (400, "sticker set name is already occupied", StickerSetNameIsAlreadyOccupied),
     (400, "street line must be encoded in utf-8", StreetLineMustBeEncodedInUtf8),
     (400, "title or performer must be non-empty", TitleOrPerformerMustBeNonEmpty),
@@ -13607,10 +14474,12 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "invalid share denominator specified", InvalidShareDenominatorSpecified),
     (400, "invalid widget identifier specified", InvalidWidgetIdentifierSpecified),
     (400, "message can't be used in the method", MessageCantBeUsedInMethod),
+    (400, "message identifier must be a number", MessageIdentifierMustBeNumber),
     (400, "message to set game score not found", MessageToSetGameScoreNotFound),
     (400, "message with poll to stop not found", MessageWithPollToStopNotFound),
     (400, "need owner rights in the group chat", NeedOwnerRightsInGroupChat),
     (400, "new profile photo must be non-empty", NewProfilePhotoMustBeNonEmpty),
+    (400, "object expected as reply parameters", ObjectExpectedAsReplyParameters),
     (400, "poll options length must not exceed", PollOptionsLengthMustNotExceed),
     (400, "state hash must be encoded in utf-8", StateHashMustBeEncodedInUtf8),
     (400, "sticker set title must be non-empty", StickerSetTitleMustBeNonEmpty),
@@ -13632,6 +14501,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "performer must be encoded in utf-8", PerformerMustBeEncodedInUtf8),
     (400, "poll option link must be non-empty", PollOptionLinkMustBeNonEmpty),
     (400, "rich text must be encoded in utf-8", RichTextMustBeEncodedInUtf8),
+    (400, "richblockcaption must be an object", RichBlockCaptionMustBeObject),
     (400, "send date is too far in the future", SendDateIsTooFarInFuture),
     (400, "sticker set name must be non-empty", StickerSetNameMustBeNonEmpty),
     (400, "the chat is not a supergroup forum", ChatIsNotSupergroupForum),
@@ -13642,10 +14512,12 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "wrong message identifier specified", WrongMessageIdentifierSpecified),
     (400, "wrong scheduled message identifier", WrongScheduledMessageIdentifier),
     (400, "wrong type of the web page content", WrongTypeOfWebPageContent),
+    (400, "botcommandscope must be an object", BotCommandScopeMustBeObject),
     (400, "can't parse emoji list json array", CantParseEmojiListJsonArray),
     (400, "can't promote members in the chat", CantPromoteMembersInChat),
     (400, "entity beginning at utf-16 offset", EntityBeginningAtUtf16Offset),
     (400, "failed to parse poll option media", FailedToParsePollOptionMedia),
+    (400, 'field "keywords" must be an array', FieldKeywordsMustBeArray),
     (400, "game short name must be non-empty", GameShortNameMustBeNonEmpty),
     (400, "invalid chat identifier specified", InvalidChatIdentifierSpecified),
     (400, "invalid gift identifier specified", InvalidGiftIdentifierSpecified),
@@ -13692,12 +14564,16 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "loginurl bot username is invalid", LoginUrlBotUsernameIsInvalid),
     (400, "message sender is not accessible", MessageSenderIsNotAccessible),
     (400, "message sender must be non-empty", MessageSenderMustBeNonEmpty),
+    (400, "object expected as profile photo", ObjectExpectedAsProfilePhoto),
+    (400, "object expected as story content", ObjectExpectedAsStoryContent),
     (400, "parameter limit must be positive", ParameterLimitMustBePositive),
     (400, "service messages can't be pinned", ServiceMessagesCantBePinned),
+    (400, "shippingoption must be an object", ShippingOptionMustBeObject),
     (400, "sticker format must be non-empty", StickerFormatMustBeNonEmpty),
     (400, "strings must be encoded in utf-8", StringsMustBeEncodedInUtf8),
     (400, "there are no messages to forward", ThereAreNoMessagesToForward),
     (400, "unmatched end tag at byte offset", UnmatchedEndTagAtByteOffset),
+    (400, "user identifier must be a number", UserIdentifierMustBeNumber),
     (400, "wrong sticker position specified", WrongStickerPositionSpecified),
     (400, "wrong story identifier specified", WrongStoryIdentifierSpecified),
     (400, "bot must have the main mini app", BotMustHaveMainMiniApp),
@@ -13715,6 +14591,8 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "invalid live location specified", InvalidLiveLocationSpecified),
     (400, "invalid reaction type specified", InvalidReactionTypeSpecified),
     (400, "live location must be non-empty", LiveLocationMustBeNonEmpty),
+    (400, "object expected as reply markup", ObjectExpectedAsReplyMarkup),
+    (400, "object expected as rich message", ObjectExpectedAsRichMessage),
     (400, "reply_to_monoforum_peer_invalid", ReplyToMonoforumPeerInvalid),
     (400, "unclosed end tag at byte offset", UnclosedEndTagAtByteOffset),
     (400, "wrong cover timestamp specified", WrongCoverTimestampSpecified),
@@ -13731,9 +14609,14 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "have not enough telegram stars", HaveNotEnoughTelegramStars),
     (400, "height of the photo is too big", HeightOfPhotoIsTooBig),
     (400, "inline keyboard button web app", InlineKeyboardButtonWebApp),
+    (400, "inlinebutton must be an object", InlineButtonMustBeObject),
+    (400, "inputsticker must be an object", InputStickerMustBeObject),
     (400, "invalid basic group identifier", InvalidBasicGroupIdentifier),
     (400, "invalid country code specified", InvalidCountryCodeSpecified),
     (400, "invalid remote file identifier", InvalidRemoteFileIdentifier),
+    (400, "labeledprice must be an object", LabeledPriceMustBeObject),
+    (400, "maskposition must be an object", MaskPositionMustBeObject),
+    (400, "object expected as permissions", ObjectExpectedAsPermissions),
     (400, "state must be encoded in utf-8", StateMustBeEncodedInUtf8),
     (400, "story viewers aren't available", StoryViewersArentAvailable),
     (400, "the message must have a sender", MessageMustHaveSender),
@@ -13780,6 +14663,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "invalid community identifier", InvalidCommunityIdentifier),
     (400, "invalid icon color specified", InvalidIconColorSpecified),
     (400, "invalid message content type", InvalidMessageContentType),
+    (400, "menubutton must be an object", MenuButtonMustBeObject),
     (400, "message to forward not found", MessageToForwardNotFound),
     (400, "paid media must be non-empty", PaidMediaMustBeNonEmpty),
     (400, "parse mode must be non-empty", ParseModeMustBeNonEmpty),
@@ -13868,6 +14752,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "first file_id is invalid", FirstFileIdIsInvalid),
     (400, "inline keyboard expected", InlineKeyboardExpected),
     (400, "invalid date format used", InvalidDateFormatUsed),
+    (400, "keyword must be a string", KeywordMustBeString),
     (400, "message to pin not found", MessageToPinNotFound),
     (400, "premium_account_required", PremiumAccountRequired),
     (400, "reply markup is too long", ReplyMarkupIsTooLong),
@@ -13909,6 +14794,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't use file of type", CantUseFileOfType),
     (400, "chat is not accessible", ChatIsNotAccessible),
     (400, "custom emoji not found", CustomEmojiNotFound),
+    (400, "emoji must be a string", EmojiMustBeString),
     (400, "extended_media_invalid", ExtendedMediaInvalid),
     (400, "failed to repost story", FailedToRepostStory),
     (400, "file must be non-empty", FileMustBeNonEmpty),
@@ -13940,6 +14826,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "file_id not specified", FileIdNotSpecified),
     (400, "form_submit_duplicate", FormSubmitDuplicate),
     (400, "frozen_method_invalid", FrozenMethodInvalid),
+    (400, "hash must be a string", HashMustBeString),
     (400, "message is not a poll", MessageIsNotPoll),
     (400, "poll can't be stopped", PollCantBeStopped),
     (400, "sticker set not found", StickerSetNotFound),
@@ -13982,6 +14869,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "username is invalid", UsernameIsInvalid),
     (400, "can't copy message", CantCopyMessage),
     (400, "can't promote self", CantPromoteSelf),
+    (400, "expected an object", ExpectedObject),
     (400, "join_guard_timeout", JoinGuardTimeout),
     (400, "quote_text_invalid", QuoteTextInvalid),
     (400, "stickerset_invalid", StickersetInvalid),
@@ -14059,16 +14947,38 @@ catalogue (DEC-189), among which the outermost wins (``_OUTERMOST``, DEC-191).
 
 _OUTERMOST: Final[frozenset[tuple[int, str]]] = frozenset(
     {
+        (400, "can't parse suggested tip amount: …suggested tip amount must be of type number or string"),
+        (400, "can't parse inline query results button: …inlinequeryresultsbutton must be an object"),
+        (400, "can't parse chatadministratorrights: …chatadministratorrights must be an object"),
         (400, "wrong remote file identifier specified: can't unserialize it. wrong last symbol"),
-        (400, "can't parse inlinekeyboardbutton: loginurl bot username is invalid"),
-        (400, "can't parse inputpolloption: failed to parse poll option media"),
+        (400, "can't parse inlinekeyboardbutton: …inlinekeyboardbutton must be an object"),
+        (400, "can't parse keyboardbutton: …keyboardbutton must be a string or an object"),
+        (400, "can't parse inputpolloption: …expected inputpolloption to be an object"),
+        (400, "can't parse inputrichblock: …object expected as inputrichblocklistitem"),
+        (400, "can't parse inlinequeryresult: …inline query result must be an object"),
+        (400, "can't parse inputrichblock: …object expected as inputrichmessageblock"),
+        (400, "can't parse inlinekeyboardbutton: …loginurl bot username is invalid"),
+        (400, "can't parse inputrichblock: …richblocktablecell must be an object"),
+        (400, "can't parse botcommandscope: …botcommandscope must be an object"),
+        (400, "can't parse inputpolloption: …failed to parse poll option media"),
+        (400, "can't parse inputrichblock: …richblockcaption must be an object"),
+        (400, "can't parse shippingoption: …shippingoption must be an object"),
         (400, "wrong remote file identifier specified: can't unserialize it"),
-        (400, "can't parse reactiontype: invalid reaction type specified"),
-        (400, "can't parse botcommandscope: invalid user_id specified"),
+        (400, "can't parse inputrichblock: …inlinebutton must be an object"),
+        (400, "can't parse mask position: …maskposition must be an object"),
+        (400, "can't parse reactiontype: …invalid reaction type specified"),
+        (400, "can't parse labeledprice: …labeledprice must be an object"),
+        (400, "can't parse passportelementerror: …hash must be a string"),
+        (400, "can't parse botcommandscope: …invalid user_id specified"),
+        (400, "can't parse menu button: …menubutton must be an object"),
+        (400, "can't parse sticker: …inputsticker must be an object"),
+        (400, "can't parse emoji list: …emoji must be a string"),
         (400, "can't parse json encoded inline query results: "),
+        (400, "can't parse sticker: …keyword must be a string"),
+        (400, "can't parse botcommand: …expected an object"),
         (400, "can't parse inline query results button: "),
         (400, "wrong remote file identifier specified: "),
-        (400, "can't parse sticker: sticker not found"),
+        (400, "can't parse sticker: …sticker not found"),
         (400, "can't parse chatadministratorrights: "),
         (400, "can't parse inputrichmessagemedia: "),
         (400, "can't parse inlinekeyboardbutton: "),

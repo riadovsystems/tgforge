@@ -282,6 +282,16 @@ What to do: tdlib refused a user account's change to a bot it doesn't own; a bot
 class BotCantBeEdited(BadRequest)
 ```
 
+## `BotCommandScopeMustBeObject`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse botcommandscope: …botcommandscope must be an object”, the text of `CantParseBotCommandScope` around “Bad Request: botCommandScope must be an Object” (directly or inside another text it wraps), or that text alone (the error catalogue).
+
+What to do: scope of set_my_commands, get_my_commands or delete_my_commands is JSON but no object (a list, a number, a JSON string or a boolean). tgforge sends a BotCommandScope as an object but a str as it is, so a str holding other JSON or a value of another type was passed (bot.call()): pass one of the BotCommandScope types, such as BotCommandScopeDefault().
+
+```python
+class BotCommandScopeMustBeObject(CantParseBotCommandScope)
+```
+
 ## `BotIsntOwned`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “the bot isn't owned”: Telegram sends “Bad Request: the bot isn't owned” (the error catalogue).
@@ -950,24 +960,4 @@ What to do: A message of message_ids is a scheduled one, not posted yet: only se
 
 ```python
 class CantForwardScheduledMessages(BadRequest)
-```
-
-## `CantGetStatAboutFile`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't get stat about the file”: Telegram sends “Bad Request: can't get stat about the file” (the error catalogue).
-
-What to do: The Bot API server could not read the size and date of the local file it was given (a file:// URI on a local Bot API server): make the file readable by the user the server runs as, or upload it with InputFile.
-
-```python
-class CantGetStatAboutFile(BadRequest)
-```
-
-## `CantInitiateConversation`
-
-Error (tgforge.errors). `error_code` 403 with a description containing “bot can't initiate conversation with a user”.
-
-What to do: Bots cannot write first: the user must open the bot and press Start (send /start) before the bot can message them.
-
-```python
-class CantInitiateConversation(Forbidden)
 ```

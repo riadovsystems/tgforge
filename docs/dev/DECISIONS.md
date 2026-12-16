@@ -7857,6 +7857,8 @@ catalogue matches `"<pattern>: "`, and the rows by hand come before the wrappers
 → Among the wrappers from the catalogue the outermost wins, not the longer pattern: DEC-191.
 → A wrapper by hand's rows sort where its own row does among the rows by hand (10.5.0's order), no longer first:
 DEC-192.
+→ A class nested under a wrapper from the catalogue takes its text also behind an inner wrapper's text (its row
+`"<wrapper pattern>: …<entry pattern>"`): DEC-194.
 
 Stage 11 item "Error hints, batch 1a". Extends DEC-185 (the classes from the catalogue) and DEC-020 (the lookup order).
 
@@ -8022,6 +8024,7 @@ request building knows no method's parameters).
 ## DEC-191. The outermost wrapper from the catalogue wins; colliding catalogue names get hand names, never a number — `active`
 
 → The five classes no Bot API path raises are dropped; their entries are hinted with `inside:`: DEC-192.
+→ A class nested under the outermost wrapper takes its text also behind an inner wrapper's text: DEC-194.
 
 Stage 11 item "Error classes: outermost wrapper wins; hand names for colliding catalogue names" (the maintainer's
 decision, 2026-12-16, after the batch 10b review). Amends DEC-187 / DEC-189 (which wrapper takes a text inside another)
@@ -8164,3 +8167,44 @@ days (`DEFAULT_STATE_TTL`); it now expects the default.
 **Rejected.** Deleting the tests (they pin the engine's findings, DEC-139, and the redis client check); fakes in place
 of Zensical, Markdown or redis-py (the tests exist to check the real packages); listing `zensical` and `redis` in
 `dev` directly (a second pin to keep in step).
+
+## DEC-194. A class nested under a wrapper from the catalogue takes its text anywhere inside the wrapper's — `active`
+
+Stage 11 item "Error hints, batch 10c". Amends DEC-187 (the rows of a nested entry); keeps DEC-191 (the outermost
+wrapper wins) and DEC-192.
+
+**The case.** Batch 10c hints the texts of a parameter or an item of the wrong JSON type ("… must be an Object",
+"Object expected as …", "… must be of type …"). Most reach a bot only inside a batch 10b wrapper, so they are nested
+under it (DEC-187), under the wrapper whose text comes first (DEC-191). But Client.cpp's parsers nest: a table cell
+that is no object comes as "Can't parse InputRichBlock: Can't parse PageBlockTableCell: RichBlockTableCell must be an
+object", a list item as "Can't parse InputRichBlock: Can't parse InputRichBlockListItem: Object expected as
+InputRichBlockListItem", a block button as "… Can't parse RichMessageButton: InlineButton must be an Object"; the
+inner wrappers have no class (DEC-192), and the outer one is `CantParseInputRichBlock`. A nested row
+`"can't parse inputrichblock: richblocktablecell must be an object"` (DEC-187) never matches such a text, so the
+class nested under the outermost wrapper would never be raised: a class to catch that never comes, which DEC-192
+rejected.
+
+**Decision.** A class nested under a wrapper from the catalogue (not by hand) has the row `"<wrapper pattern>:
+…<entry pattern>"`: the `…` (DEC-187: any text, also none) lets its text come directly after the wrapper's or behind
+an inner wrapper's text. Among the outermost rows (DEC-191) it starts where its wrapper's row does and, longer, wins
+the tie; a wrapper whose text comes earlier still wins ("Can't parse InlineQueryResult: Can't parse InputRichBlock: …
+RichBlockTableCell must be an object" raises `CantParseInlineQueryResult`). The five classes nested so before (batch
+10b: `FailedToParsePollOptionMedia`, `InvalidUserIdSpecified`, `LoginUrlBotUsernameIsInvalid`, `StickerNotFound`,
+`InvalidReactionTypeSpecified`) get the same row, their texts as sent unchanged in class; their docstrings say
+"directly or inside another text it wraps". A wrapper by hand's nested rows (`CantParseEntities`) are unchanged: td
+wraps its parser's texts once, and those rows are released-order rows (DEC-192). An entry whose own text already
+starts with its wrapper's (`WrongRemoteFileIdentifierSpecified…`, DEC-187) keeps its text as its row.
+
+**One parent when several wrappers send a text.** As DEC-189 did for "sticker not found": an entry is nested under
+the wrapper of the function that raises it when it has one (`get_sticker_emojis` → "Can't parse emoji list",
+`get_mask_position` → "Can't parse mask position", `get_chat_administrator_rights` → "Can't parse
+ChatAdministratorRights", `get_new_sticker` → "Can't parse sticker"), else under the first in Client.cpp
+(`get_keyboard_button` → "Can't parse KeyboardButton", "expected an Object" → "Can't parse BotCommand", its first
+source); the other wrappers' texts raise their own classes, whose hints name the reason, and the nested class's hint
+names them.
+
+**Rejected.** `inside:` for these entries (DEC-192 keeps it for a wrapper's text; a reason sent behind an inner
+wrapper is still worth its own class, as the outermost wrapper's subclass); a nested row per inner wrapper (a field
+naming the path in each hint, for a choice the `…` makes in one rule); the `…` for every nested row, the wrapper by
+hand's too (changes released-order rows for no real text).
+

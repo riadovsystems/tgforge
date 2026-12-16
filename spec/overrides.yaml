@@ -5007,9 +5007,10 @@ errors:
     error_code: 400
     name: CantParseBotCommand
     hint: >-
-      An item of commands of set_my_commands is no valid BotCommand; the text after the colon says why (an item that
-      is no JSON object, or no command or description). Pass a list of BotCommand objects, which always send both
-      fields; a field error means a hand-built dict or str was sent (bot.call()).
+      An item of commands of set_my_commands is no valid BotCommand; the text after the colon says why: no command or
+      description, or a field of another type (an item that is no JSON object raises its subclass ExpectedObject).
+      Pass a list of BotCommand objects, which always send both fields; a field error means a hand-built dict or str
+      was sent (bot.call()).
   - entry: "can't parse botcommandscope"
     error_code: 400
     name: CantParseBotCommandScope
@@ -5017,7 +5018,8 @@ errors:
       scope of set_my_commands, get_my_commands or delete_my_commands is JSON but no valid BotCommandScope; the text
       after the colon says why: an unknown type, or an empty or missing chat_id (BotCommandScopeChat,
       BotCommandScopeChatAdministrators, BotCommandScopeChatMember) or user_id (a user_id of 0 or less raises its
-      subclass InvalidUserIdSpecified). Pass one of the BotCommandScope types with its fields set.
+      subclass InvalidUserIdSpecified, a scope that is no JSON object BotCommandScopeMustBeObject). Pass one of the
+      BotCommandScope types with its fields set.
   - entry: "invalid user_id specified"
     error_code: 400
     name: InvalidUserIdSpecified
@@ -5036,33 +5038,35 @@ errors:
     error_code: 400
     name: CantParseChatAdministratorRights
     hint: >-
-      rights of set_my_default_administrator_rights is JSON but no valid ChatAdministratorRights: it is no JSON object,
-      or one of its fields is not a boolean (the text after the colon says which). A ChatAdministratorRights always
-      sends booleans, so a hand-built dict or str was sent (bot.call()): pass a ChatAdministratorRights.
+      rights of set_my_default_administrator_rights is JSON but no valid ChatAdministratorRights: one of its fields is
+      not a boolean (the text after the colon says which; rights that are no JSON object raise its subclass
+      ChatAdministratorRightsMustBeObject). A ChatAdministratorRights always sends booleans, so a hand-built dict or
+      str was sent (bot.call()): pass a ChatAdministratorRights.
   - entry: "can't parse emoji list"
     error_code: 400
     name: CantParseEmojiList
     hint: >-
       emoji_list of set_sticker_emoji_list is JSON but no valid list of emoji; the text after the colon says why: no
-      JSON array, an empty list, more than 20 items, or an item that is not a str or not a single Unicode emoji. Pass a
-      list of 1-20 emoji, such as ["👍"].
+      JSON array, an empty list, more than 20 items, or an item that is not a single Unicode emoji (an item that is not
+      a str raises its subclass EmojiMustBeString). Pass a list of 1-20 emoji, such as ["👍"].
   - entry: "can't parse inline query results button"
     error_code: 400
     name: CantParseInlineQueryResultsButton
     hint: >-
       button of answer_inline_query is JSON but no valid InlineQueryResultsButton; the text after the colon says why:
-      no JSON object, no text, or neither start_parameter nor web_app set. Pass an InlineQueryResultsButton with text
-      and exactly one of start_parameter or web_app.
+      no text, or neither start_parameter nor web_app set (a button that is no JSON object raises its subclass
+      InlineQueryResultsButtonMustBeObject). Pass an InlineQueryResultsButton with text and exactly one of
+      start_parameter or web_app.
   - entry: "can't parse inlinekeyboardbutton"
     error_code: 400
     name: CantParseInlineKeyboardButton
     hint: >-
       A button of the inline_keyboard of an InlineKeyboardMarkup (reply_markup) is no valid InlineKeyboardButton; the
-      text after the colon says why: no JSON object, no text, a button with text only (an inline button needs one action
-      field, such as callback_data or url), or an unknown style (an invalid login_url bot_username raises its subclass
-      LoginUrlBotUsernameIsInvalid). Give each InlineKeyboardButton text and exactly one action field. In the
-      reply_markup of a result of answer_inline_query the text comes inside "Can't parse InlineQueryResult: …" and
-      raises CantParseInlineQueryResult, the outermost wrapper.
+      text after the colon says why: no text, a button with text only (an inline button needs one action field, such as
+      callback_data or url), or an unknown style (an invalid login_url bot_username raises its subclass
+      LoginUrlBotUsernameIsInvalid, a button that is no JSON object InlineKeyboardButtonMustBeObject). Give each
+      InlineKeyboardButton text and exactly one action field. In the reply_markup of a result of answer_inline_query the
+      text comes inside "Can't parse InlineQueryResult: …" and raises CantParseInlineQueryResult, the outermost wrapper.
   - entry: "loginurl bot username is invalid"
     error_code: 400
     name: LoginUrlBotUsernameIsInvalid
@@ -5077,11 +5081,12 @@ errors:
     name: CantParseInlineQueryResult
     hint: >-
       An item of results of answer_inline_query is no valid InlineQueryResult; the text after the colon says which field
-      and why: no JSON object, an unknown type, a missing field, or an item of its reply_markup, caption_entities or
+      and why: an unknown type, a missing field, or an item of its reply_markup, caption_entities or
       input_message_content (the entities, prices or suggested tip amounts of the content, the blocks or media of a rich
       message) whose own "Can't parse …: …" text follows, such as "Can't parse InlineKeyboardButton: …": they all raise
-      this class, the outermost wrapper. Pass InlineQueryResult objects with their required fields set. A text that
-      can't be parsed with parse_mode raises CantParseEntities, and an empty message_text MessageTextIsEmpty.
+      this class, the outermost wrapper (an item that is no JSON object raises its subclass
+      InlineQueryResultMustBeObject). Pass InlineQueryResult objects with their required fields set. A text that can't
+      be parsed with parse_mode raises CantParseEntities, and an empty message_text MessageTextIsEmpty.
   - entry: "can't parse inputchecklist"
     error_code: 400
     name: CantParseInputChecklist
@@ -5121,10 +5126,10 @@ errors:
     error_code: 400
     name: CantParseInputPollOption
     hint: >-
-      An item of options of send_poll is no valid InputPollOption; the text after the colon says why: an item that is
-      neither a str nor a JSON object, no text, or a text_entities item that can't be parsed (a text_parse_mode error
-      raises CantParseEntities, and its media its subclass FailedToParsePollOptionMedia). Pass InputPollOption objects
-      with their text set.
+      An item of options of send_poll is no valid InputPollOption; the text after the colon says why: no text, or a
+      text_entities item that can't be parsed (a text_parse_mode error raises CantParseEntities, its media its subclass
+      FailedToParsePollOptionMedia, and an item that is neither a str nor a JSON object its subclass
+      ExpectedInputPollOptionToBeObject). Pass InputPollOption objects with their text set.
   - entry: "failed to parse poll option media"
     error_code: 400
     name: FailedToParsePollOptionMedia
@@ -5146,7 +5151,10 @@ errors:
       they all raise this class, the outermost wrapper. Pass InputRichBlock objects with their required fields set: each
       InputRichBlockListItem with its blocks, each RichBlockTableCell with an align of left, center or right and a
       valign of top, middle or bottom, each RichMessageButton with text and exactly one action field (no bot_username in
-      a login_url). A block inside answer_inline_query's results raises CantParseInlineQueryResult.
+      a login_url). A block, a list item, a caption, a table cell or a button that is no JSON object raises its
+      subclass ObjectExpectedAsInputRichMessageBlock, ObjectExpectedAsInputRichBlockListItem,
+      RichBlockCaptionMustBeObject, RichBlockTableCellMustBeObject or InlineButtonMustBeObject. A block inside
+      answer_inline_query's results raises CantParseInlineQueryResult.
   - entry: "can't parse inputrichblocklistitem"
     error_code: 400
     inside: CantParseInputRichBlock
@@ -5167,18 +5175,20 @@ errors:
     error_code: 400
     name: CantParseInputSticker
     hint: >-
-      An item of stickers of create_new_sticker_set is no valid InputSticker; the text after the colon says why:
-      "sticker not found" (sticker is empty, or an attach:// name whose file is not in the request), an unknown
-      format, an emoji_list that is empty, longer than 20 or holds no Unicode emoji, an invalid mask_position, or a
-      keyword that is not a str. Pass InputSticker objects with sticker, format and emoji_list set.
+      An item of stickers of create_new_sticker_set is no valid InputSticker; the text after the colon says why: an item
+      that is no JSON object (a file_id str, for example), "sticker not found" (sticker is empty, or an attach:// name
+      whose file is not in the request), an unknown format, an emoji_list that is empty, longer than 20 or holds no
+      Unicode emoji, an invalid mask_position, or a keyword that is not a str. Pass InputSticker objects with sticker,
+      format and emoji_list set.
   - entry: "can't parse sticker"
     error_code: 400
     name: CantParseSticker
     hint: >-
       sticker of add_sticker_to_set or replace_sticker_in_set is JSON but no valid InputSticker; the text after the
-      colon says why: an unknown format, an emoji_list that is empty, longer than 20 or holds no Unicode emoji, an
-      invalid mask_position, or a keyword that is not a str (an empty sticker, or an attach:// name whose file is not
-      in the request, raises its subclass StickerNotFound). Pass an InputSticker with sticker and emoji_list set.
+      colon says why: an unknown format, an emoji_list that is empty, longer than 20 or holds no Unicode emoji, or an
+      invalid mask_position (an empty sticker, or an attach:// name whose file is not in the request, raises its
+      subclass StickerNotFound, a sticker that is no JSON object InputStickerMustBeObject, and a keyword that is not a
+      str KeywordMustBeString). Pass an InputSticker with sticker and emoji_list set.
   - entry: "sticker not found"
     error_code: 400
     name: StickerNotFound
@@ -5208,30 +5218,33 @@ errors:
     name: CantParseReplyKeyboardButton
     hint: >-
       A button of the keyboard of a ReplyKeyboardMarkup (reply_markup) is no valid KeyboardButton; the text after the
-      colon says why: neither a str nor a JSON object, no text, or an unknown style. Pass KeyboardButton objects with
-      their text set.
+      colon says why: no text, or an unknown style (a button that is neither a str nor a JSON object raises its
+      subclass KeyboardButtonMustBeStringOrObject). Pass KeyboardButton objects with their text set.
   - entry: "can't parse labeledprice"
     error_code: 400
     name: CantParseLabeledPrice
     hint: >-
       An item of prices of send_invoice or create_invoice_link (or of an InputInvoiceMessageContent of the one result of
       save_prepared_inline_message, answer_web_app_query or answer_guest_query) is no valid LabeledPrice; the text after
-      the colon says why: no JSON object, an empty label, or no amount. Pass LabeledPrice objects with a non-empty label
-      and an int amount. The prices of a ShippingOption raise CantParseShippingOption, and those of a result of
-      answer_inline_query CantParseInlineQueryResult, the outermost wrapper.
+      the colon says why: an empty label, or no amount (an item that is no JSON object raises its subclass
+      LabeledPriceMustBeObject). Pass LabeledPrice objects with a non-empty label and an int amount. The prices of a
+      ShippingOption raise CantParseShippingOption, and those of a result of answer_inline_query
+      CantParseInlineQueryResult, the outermost wrapper.
   - entry: "can't parse mask position"
     error_code: 400
     name: CantParseMaskPosition
     hint: >-
       mask_position of set_sticker_mask_position is JSON but no valid MaskPosition; the text after the colon says why:
-      no JSON object, a point other than forehead, eyes, mouth or chin, or no x_shift, y_shift or scale. Pass a
+      a point other than forehead, eyes, mouth or chin, or no x_shift, y_shift or scale (a mask_position that is no
+      JSON object raises its subclass MaskPositionMustBeObject). Pass a
       MaskPosition, or leave mask_position out to remove it.
   - entry: "can't parse menu button"
     error_code: 400
     name: CantParseMenuButton
     hint: >-
-      menu_button of set_chat_menu_button is JSON but no valid MenuButton; the text after the colon says why: no JSON
-      object, an unknown type, or a MenuButtonWebApp without text or web_app. Pass MenuButtonCommands,
+      menu_button of set_chat_menu_button is JSON but no valid MenuButton; the text after the colon says why: an
+      unknown type, or a MenuButtonWebApp without text or web_app (a menu_button that is no JSON object raises its
+      subclass MenuButtonMustBeObject). Pass MenuButtonCommands,
       MenuButtonWebApp or MenuButtonDefault.
   - entry: "can't parse messageentity"
     error_code: 400
@@ -5255,9 +5268,10 @@ errors:
     error_code: 400
     name: CantParsePassportElementError
     hint: >-
-      An item of errors of set_passport_data_errors is no valid PassportElementError; the text after the colon says
-      why: no JSON object, an unknown type or source, no message, or a file hash that is not a str or not valid
-      base64. Pass PassportElementError objects with their source, type, message and hashes as received.
+      An item of errors of set_passport_data_errors is no valid PassportElementError; the text after the colon says why:
+      no JSON object, an unknown type or source, no message, or a file hash that is not valid base64 (an item of
+      file_hashes that is not a str raises its subclass HashMustBeString). Pass PassportElementError objects with their
+      source, type, message and hashes as received.
   - entry: "can't parse reactiontype"
     error_code: 400
     name: CantParseReactionType
@@ -5289,18 +5303,349 @@ errors:
     name: CantParseShippingOption
     hint: >-
       An item of shipping_options of answer_shipping_query is no valid ShippingOption; the text after the colon says
-      why: no JSON object, an empty or missing id or title, prices missing or not a list, or an item of prices that is
-      not valid ("Can't parse shipping option prices: Can't parse LabeledPrice: …" follows: no JSON object, an empty
-      label, or no amount). Pass ShippingOption objects with a non-empty id and title and a list of LabeledPrice, each
-      with a non-empty label and an int amount.
+      why: an empty or missing id or title, prices missing or not a list, or an item of prices that is not valid ("Can't
+      parse shipping option prices: Can't parse LabeledPrice: …" follows: no JSON object, an empty label, or no amount);
+      an item of shipping_options that is no JSON object raises its subclass ShippingOptionMustBeObject. Pass
+      ShippingOption objects with a non-empty id and title and a list of LabeledPrice, each with a non-empty label and
+      an int amount.
   - entry: "can't parse suggested tip amount"
     error_code: 400
     name: CantParseSuggestedTipAmount
     hint: >-
+      An item of suggested_tip_amounts (send_invoice, create_invoice_link, an InputInvoiceMessageContent) is a number or
+      a str that is no integer, or does not fit an int64 (1.5 fails too; an item that is neither a number nor a str
+      raises its subclass SuggestedTipAmountMustBeOfTypeNumberOrString). Pass a list of int amounts in the smallest
+      units of the currency. Inside answer_inline_query's results the text raises CantParseInlineQueryResult, the
+      outermost wrapper.
+  # batch 10c: request parsing, mistyped parameters (an object, a list, a number or a str of another type)
+  - entry: "chat identifier must be a valid integer"
+    error_code: 400
+    name: ChatIdentifierMustBeValidInteger
+    hint: >-
+      chat_id is no integer while business_connection_id is set: a method sent on behalf of a business account (a send
+      or edit_message_… method, stop_poll, pin_chat_message, unpin_chat_message, send_chat_action,
+      read_business_message) and new_owner_chat_id of transfer_gift take the chat's numeric id only, never a
+      @username. Pass the int id of the chat, such as the chat.id of the business message.
+  - entry: "correct option identifier must be of type number"
+    error_code: 400
+    name: CorrectOptionIdentifierMustBeOfTypeNumber
+    hint: >-
+      An item of correct_option_ids of send_poll (a quiz) is not a JSON number; the Bot API server takes no str here,
+      not even one of digits. tgforge sends a list of int as numbers, so a str or another value was passed (a
+      hand-built list or bot.call()): pass the 0-based int positions of the correct options.
+  - entry: "custom emoji identifier must be of type string"
+    error_code: 400
+    name: CustomEmojiIdentifierMustBeOfTypeString
+    hint: >-
+      An item of custom_emoji_ids of get_custom_emoji_stickers is not a str: the Bot API server takes these ids only as
+      JSON strings, so an id passed as an int gets this error. Pass each id as a str, as received in
+      MessageEntity.custom_emoji_id or Sticker.custom_emoji_id.
+  - entry: 'field "keywords" must be an array'
+    error_code: 400
+    name: FieldKeywordsMustBeArray
+    hint: >-
+      keywords of set_sticker_keywords is JSON but no list (a number, a JSON string or an object). tgforge sends a list
+      of str as a JSON array but a str as it is, so a str holding other JSON (a str of digits, for example) or a value
+      of another type was passed: pass a list of str, such as ["cat"], or leave keywords out to remove them.
+  - entry: 'field "quote_rich_texts" must be an array'
+    error_code: 400
+    name: FieldQuoteRichTextsMustBeArray
+    hint: >-
+      quote_rich_texts of the reply_parameters is not a list (a single str or RichText given alone, for example): pass
+      a list with one RichText for each quoted text, such as ["quoted words"]. A ReplyParameters takes a list there, so
+      only a value of another type, a hand-built dict or bot.call() sends anything else.
+  - entry: 'field "quote_rich_texts" must not contain null'
+    error_code: 400
+    name: FieldQuoteRichTextsMustNotContainNull
+    hint: >-
+      An item of quote_rich_texts of the reply_parameters is None (JSON null): give every quoted text as a str or a
+      RichText object, never None.
+  - entry: "message identifier must be a number"
+    error_code: 400
+    name: MessageIdentifierMustBeNumber
+    hint: >-
+      An item of message_ids of forward_messages, copy_messages, delete_messages or delete_business_messages is neither
+      a number nor a str (a Message object or None, for example): pass the int ids, such as message.message_id for
+      each message.
+  - entry: "user identifier must be a number"
+    error_code: 400
+    name: UserIdentifierMustBeNumber
+    hint: >-
+      An item of added_user_ids of set_managed_bot_access_settings is neither a number nor a str (a User object or
+      None, for example): pass the int ids of the users, such as user.id.
+  - entry: "object expected as accepted gift types"
+    error_code: 400
+    name: ObjectExpectedAsAcceptedGiftTypes
+    hint: >-
+      accepted_gift_types of set_business_account_gift_settings is JSON but no object (a list, a number, a JSON string
+      or a boolean). tgforge sends an AcceptedGiftTypes as an object but a str as it is, so a str holding other JSON or
+      a value of another type was passed (bot.call()): pass an AcceptedGiftTypes.
+  - entry: "object expected as ephemeralmessageparameters"
+    error_code: 400
+    name: ObjectExpectedAsEphemeralMessageParameters
+    hint: >-
+      ephemeral_message_parameters of a send method is JSON but no object (a list, a number, a JSON string or a
+      boolean). tgforge sends an EphemeralMessageParameters as an object but a str as it is, so a str holding other
+      JSON or a value of another type was passed (bot.call()): pass an EphemeralMessageParameters with receiver_user_id
+      or callback_query_id.
+  - entry: "object expected as link preview options"
+    error_code: 400
+    name: ObjectExpectedAsLinkPreviewOptions
+    hint: >-
+      link_preview_options of send_message, edit_message_text or edit_ephemeral_message_text is JSON but no object (a
+      list, a number, a JSON string or a boolean such as true). tgforge sends a LinkPreviewOptions as an object but a
+      str as it is, so a str holding other JSON or a value of another type was passed (bot.call()): pass a
+      LinkPreviewOptions, such as LinkPreviewOptions(is_disabled=True).
+  - entry: "object expected as permissions"
+    error_code: 400
+    name: ObjectExpectedAsPermissions
+    hint: >-
+      permissions of set_chat_permissions or restrict_chat_member is JSON but no object (a list, a number, a JSON
+      string or a boolean). tgforge sends a ChatPermissions as an object but a str as it is, so a str holding other
+      JSON or a value of another type was passed (bot.call()): pass a ChatPermissions.
+  - entry: "object expected as profile photo"
+    error_code: 400
+    name: ObjectExpectedAsProfilePhoto
+    hint: >-
+      photo of set_my_profile_photo or set_business_account_profile_photo is JSON but no object (a list, a number, a
+      JSON string or a boolean). tgforge sends an InputProfilePhoto as an object but a str as it is, so a str holding
+      other JSON or a value of another type was passed (bot.call()): pass an InputProfilePhotoStatic or
+      InputProfilePhotoAnimated with an InputFile.
+  - entry: "object expected as reply markup"
+    error_code: 400
+    name: ObjectExpectedAsReplyMarkup
+    hint: >-
+      reply_markup is JSON but no object: a list of rows or buttons, a number or a JSON string. tgforge sends its markup
+      types as objects, so a list, a str holding other JSON or a value of another type was passed (bot.call()): wrap
+      the rows in InlineKeyboardMarkup(inline_keyboard=rows) or ReplyKeyboardMarkup(keyboard=rows), or pass a
+      ReplyKeyboardRemove or ForceReply.
+  - entry: "object expected as reply parameters"
+    error_code: 400
+    name: ObjectExpectedAsReplyParameters
+    hint: >-
+      reply_parameters of a send method is JSON but no object: a bare message id (a number), a list or a JSON string.
+      tgforge sends a ReplyParameters as an object but a str as it is, so a str holding other JSON or a value of
+      another type was passed (bot.call()): pass ReplyParameters(message_id=message.message_id).
+  - entry: "object expected as rich message"
+    error_code: 400
+    name: ObjectExpectedAsRichMessage
+    hint: >-
+      rich_message of send_rich_message, send_rich_message_draft, edit_message_text or edit_ephemeral_message_text is
+      JSON but no object (a list of blocks, a number or a JSON string). tgforge sends an InputRichMessage as an object
+      but a str as it is, so a str holding other JSON or a value of another type was passed (bot.call()): pass an
+      InputRichMessage with its blocks, markdown or html.
+  - entry: "object expected as story content"
+    error_code: 400
+    name: ObjectExpectedAsStoryContent
+    hint: >-
+      content of post_story or edit_story is JSON but no object (a list, a number, a JSON string or a boolean).
+      tgforge sends an InputStoryContent as an object but a str as it is, so a str holding other JSON or a value of
+      another type was passed (bot.call()): pass an InputStoryContentPhoto or InputStoryContentVideo with an
+      InputFile.
+  - entry: "object expected as suggested post parameters"
+    error_code: 400
+    name: ObjectExpectedAsSuggestedPostParameters
+    hint: >-
+      suggested_post_parameters of a send, copy or forward method is JSON but no object (a list, a number, a JSON
+      string or a boolean). tgforge sends a SuggestedPostParameters as an object but a str as it is, so a str holding
+      other JSON or a value of another type was passed (bot.call()): pass a SuggestedPostParameters.
+  - entry: "object expected as suggested post price"
+    error_code: 400
+    name: ObjectExpectedAsSuggestedPostPrice
+    hint: >-
+      The Bot API server reads the price of a SuggestedPostParameters only when it is a JSON object and answers any
+      other price with "Field "price" must be of type Object" first, so the Bot API never returns it.
+  - entry: "botcommandscope must be an object"
+    error_code: 400
+    name: BotCommandScopeMustBeObject
+    parent: CantParseBotCommandScope
+    hint: >-
+      scope of set_my_commands, get_my_commands or delete_my_commands is JSON but no object (a list, a number, a JSON
+      string or a boolean). tgforge sends a BotCommandScope as an object but a str as it is, so a str holding other
+      JSON or a value of another type was passed (bot.call()): pass one of the BotCommandScope types, such as
+      BotCommandScopeDefault().
+  - entry: "chatadministratorrights must be an object"
+    error_code: 400
+    name: ChatAdministratorRightsMustBeObject
+    parent: CantParseChatAdministratorRights
+    hint: >-
+      rights of set_my_default_administrator_rights is JSON but no object (a list, a number, a JSON string or a
+      boolean). tgforge sends a ChatAdministratorRights as an object but a str as it is, so a str holding other JSON or
+      a value of another type was passed (bot.call()): pass a ChatAdministratorRights. A user_administrator_rights or
+      bot_administrator_rights of a KeyboardButtonRequestChat that is no object (null too) gets the same text inside
+      the button's, which raises CantParseReplyKeyboardButton or CantParsePreparedKeyboardButton.
+  - entry: "inline query result must be an object"
+    error_code: 400
+    name: InlineQueryResultMustBeObject
+    parent: CantParseInlineQueryResult
+    hint: >-
+      An inline query result is JSON but no object (a list, a number or a JSON string): result of
+      save_prepared_inline_message, answer_web_app_query or answer_guest_query (sent alone), or an item of results of
+      answer_inline_query (sent inside "Can't parse InlineQueryResult: …"), this class both ways. tgforge sends its
+      InlineQueryResult types as objects, so a list, a str holding other JSON or a value of another type was passed
+      (bot.call()): pass one InlineQueryResult as result, a list of them as results.
+  - entry: "inlinebutton must be an object"
+    error_code: 400
+    name: InlineButtonMustBeObject
+    parent: CantParseInputRichBlock
+    hint: >-
+      The button of a RichTextButton, or an item of buttons of an InputRichBlockButtons, is no JSON object: pass a
+      RichMessageButton, which tgforge sends as an object (so a hand-built value or bot.call() sent something else). In
+      a block of an InputRichMessage the text comes inside "Can't parse InputRichBlock: …" (an item of buttons also
+      inside "Can't parse RichMessageButton: …"), and in quote_rich_texts of the reply_parameters alone: this class
+      both ways; in a result of answer_inline_query it raises CantParseInlineQueryResult.
+  - entry: "inlinekeyboardbutton must be an object"
+    error_code: 400
+    name: InlineKeyboardButtonMustBeObject
+    parent: CantParseInlineKeyboardButton
+    hint: >-
+      An item of a row of the inline_keyboard of an InlineKeyboardMarkup (reply_markup) is no JSON object: a str (the
+      Bot API server takes a str as a button of a reply keyboard only), a number, or a list (rows nested once too
+      often). Pass rows of InlineKeyboardButton objects: InlineKeyboardMarkup(inline_keyboard=[[button]]). In a result
+      of answer_inline_query the text raises CantParseInlineQueryResult.
+  - entry: "inlinequeryresultsbutton must be an object"
+    error_code: 400
+    name: InlineQueryResultsButtonMustBeObject
+    parent: CantParseInlineQueryResultsButton
+    hint: >-
+      button of answer_inline_query is JSON but no object (a list, a number, a JSON string or a boolean). tgforge sends
+      an InlineQueryResultsButton as an object but a str as it is, so a str holding other JSON or a value of another
+      type was passed (bot.call()): pass an InlineQueryResultsButton with text and exactly one of start_parameter or
+      web_app.
+  - entry: "inputsticker must be an object"
+    error_code: 400
+    name: InputStickerMustBeObject
+    parent: CantParseSticker
+    hint: >-
+      sticker of add_sticker_to_set or replace_sticker_in_set is JSON but no object (a list of InputSticker, a number
+      or a JSON string): pass one InputSticker. An item of stickers of create_new_sticker_set that is no object (a
+      file_id str, for example) gets the same text inside "Can't parse InputSticker: …", which raises
+      CantParseInputSticker.
+  - entry: "labeledprice must be an object"
+    error_code: 400
+    name: LabeledPriceMustBeObject
+    parent: CantParseLabeledPrice
+    hint: >-
+      An item of prices of send_invoice or create_invoice_link (or of an InputInvoiceMessageContent of the one result
+      of save_prepared_inline_message, answer_web_app_query or answer_guest_query) is no JSON object (an int amount
+      alone, for example): pass LabeledPrice objects, such as LabeledPrice(label="Total", amount=500). In a
+      ShippingOption it raises CantParseShippingOption, in a result of answer_inline_query CantParseInlineQueryResult.
+  - entry: "maskposition must be an object"
+    error_code: 400
+    name: MaskPositionMustBeObject
+    parent: CantParseMaskPosition
+    hint: >-
+      mask_position of set_sticker_mask_position (or of the legacy png_sticker form of the sticker methods, reachable
+      only with bot.call()) is JSON but no object (a list, a number, a JSON string or a boolean): pass a MaskPosition,
+      or leave mask_position out to remove it. The mask_position of an InputSticker gets the same text inside "Can't
+      parse sticker: …" or "Can't parse InputSticker: …", which raise CantParseSticker and CantParseInputSticker.
+  - entry: "menubutton must be an object"
+    error_code: 400
+    name: MenuButtonMustBeObject
+    parent: CantParseMenuButton
+    hint: >-
+      menu_button of set_chat_menu_button is JSON but no object (a list, a number, a JSON string or a boolean).
+      tgforge sends a MenuButton as an object but a str as it is, so a str holding other JSON or a value of another
+      type was passed (bot.call()): pass MenuButtonCommands(), MenuButtonWebApp or MenuButtonDefault().
+  - entry: "richblockcaption must be an object"
+    error_code: 400
+    name: RichBlockCaptionMustBeObject
+    parent: CantParseInputRichBlock
+    hint: >-
+      The caption of a collage, slideshow, map or media block of an InputRichMessage is no JSON object (a str, for
+      example): pass a RichBlockCaption, such as RichBlockCaption(text="A view of the bay"); only a table takes a
+      RichText as its caption. In a result of answer_inline_query the text raises CantParseInlineQueryResult.
+  - entry: "richblocktablecell must be an object"
+    error_code: 400
+    name: RichBlockTableCellMustBeObject
+    parent: CantParseInputRichBlock
+    hint: >-
+      A cell in cells of an InputRichBlockTable is no JSON object (a str, for example); the text comes after "Can't
+      parse InputRichBlock: Can't parse PageBlockTableCell: ", this class too. Pass rows of RichBlockTableCell objects,
+      such as [[RichBlockTableCell(text="A1", align="left", valign="top")]]. In a result of answer_inline_query the
+      text raises CantParseInlineQueryResult.
+  - entry: "shippingoption must be an object"
+    error_code: 400
+    name: ShippingOptionMustBeObject
+    parent: CantParseShippingOption
+    hint: >-
+      An item of shipping_options of answer_shipping_query is no JSON object (a list, a number or a JSON string): pass
+      ShippingOption objects with a non-empty id and title and a list of LabeledPrice.
+  - entry: "keyboardbutton must be a string or an object"
+    error_code: 400
+    name: KeyboardButtonMustBeStringOrObject
+    parent: CantParseReplyKeyboardButton
+    hint: >-
+      An item of a row of the keyboard of a ReplyKeyboardMarkup (reply_markup) is neither a str nor a JSON object (a
+      number, None, or a list: rows nested once too often): pass rows of KeyboardButton objects, such as
+      ReplyKeyboardMarkup(keyboard=[[KeyboardButton(text="Yes")]]). button of save_prepared_keyboard_button gets the
+      same text inside "Can't parse keyboard button: …", which raises CantParsePreparedKeyboardButton.
+  - entry: "expected inputpolloption to be an object"
+    error_code: 400
+    name: ExpectedInputPollOptionToBeObject
+    parent: CantParseInputPollOption
+    hint: >-
+      An item of options of send_poll is neither a str nor a JSON object (a number, None or a list): pass
+      InputPollOption objects, such as InputPollOption(text="Yes").
+  - entry: "expected an object"
+    error_code: 400
+    name: ExpectedObject
+    parent: CantParseBotCommand
+    hint: >-
+      An item of commands of set_my_commands is no JSON object (a str such as "/start", a number or a list): pass
+      BotCommand objects, such as BotCommand(command="start", description="Start the bot"). The other parsers send
+      the same text for an item that is no object inside their own text, which raises their class: an entity
+      (CantParseMessageEntity), an item of errors (CantParsePassportElementError), reaction (CantParseReactionType),
+      areas (CantParseInputStoryArea), media (CantParseInputMedia, CantParseInputPaidMedia,
+      CantParseInputRichMessageMedia, FailedToParseInputPollMedia, FailedToParsePollOptionMedia) or a checklist
+      (CantParseInputChecklist), or the outermost wrapper around them.
+  - entry: "object expected as inputrichblocklistitem"
+    error_code: 400
+    name: ObjectExpectedAsInputRichBlockListItem
+    parent: CantParseInputRichBlock
+    hint: >-
+      An item of items of an InputRichBlockList is no JSON object (a str, for example); the text comes after "Can't
+      parse InputRichBlock: Can't parse InputRichBlockListItem: ", this class too. Pass InputRichBlockListItem objects
+      with their blocks. In a result of answer_inline_query the text raises CantParseInlineQueryResult.
+  - entry: "object expected as inputrichmessageblock"
+    error_code: 400
+    name: ObjectExpectedAsInputRichMessageBlock
+    parent: CantParseInputRichBlock
+    hint: >-
+      A block in blocks of an InputRichMessage, or of a block or list item that holds blocks, is no JSON object (a
+      str, for example): pass InputRichBlock objects, such as InputRichBlockParagraph(text="Hello"). In a result of
+      answer_inline_query the text raises CantParseInlineQueryResult.
+  - entry: "emoji must be a string"
+    error_code: 400
+    name: EmojiMustBeString
+    parent: CantParseEmojiList
+    hint: >-
+      An item of emoji_list of set_sticker_emoji_list is not a str (a number or None, for example): pass a list of
+      1-20 emoji, such as ["👍"]. The emoji_list of an InputSticker gets the same text inside "Can't parse sticker: …"
+      or "Can't parse InputSticker: …", which raise CantParseSticker and CantParseInputSticker.
+  - entry: "hash must be a string"
+    error_code: 400
+    name: HashMustBeString
+    parent: CantParsePassportElementError
+    hint: >-
+      An item of file_hashes of a PassportElementErrorFiles or PassportElementErrorTranslationFiles (errors of
+      set_passport_data_errors) is not a str: pass the base64-encoded file hashes as str.
+  - entry: "keyword must be a string"
+    error_code: 400
+    name: KeywordMustBeString
+    parent: CantParseSticker
+    hint: >-
+      An item of keywords is not a str (a number or None, for example): in set_sticker_keywords (sent alone) and in
+      the InputSticker of add_sticker_to_set or replace_sticker_in_set (inside "Can't parse sticker: …") this class, in
+      create_new_sticker_set CantParseInputSticker. Pass a list of str, such as ["cat"].
+  - entry: "suggested tip amount must be of type number or string"
+    error_code: 400
+    name: SuggestedTipAmountMustBeOfTypeNumberOrString
+    parent: CantParseSuggestedTipAmount
+    hint: >-
       An item of suggested_tip_amounts (send_invoice, create_invoice_link, an InputInvoiceMessageContent) is neither a
-      number nor a str holding an integer, or does not fit an int64 (1.5 fails too); the text after the colon says
-      which. Pass a list of int amounts in the smallest units of the currency. Inside answer_inline_query's results the
-      text raises CantParseInlineQueryResult, the outermost wrapper.
+      number nor a str (None or a list, for example): pass a list of int amounts in the smallest units of the
+      currency. Inside answer_inline_query's results the text raises CantParseInlineQueryResult.
   # --- 409 Conflict ----------------------------------------------------------------------------------------------
   - name: TerminatedByOtherGetUpdates
     error_code: 409

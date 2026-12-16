@@ -1011,6 +1011,49 @@ HINT_BATCHES = {
         "LoginUrlBotUsernameIsInvalid",
         "StickerNotFound",
     ],
+    "10c": [  # request parsing: mistyped parameters, an object, a list, a number or a str of another type
+        "BotCommandScopeMustBeObject",
+        "ChatAdministratorRightsMustBeObject",
+        "ChatIdentifierMustBeValidInteger",
+        "CorrectOptionIdentifierMustBeOfTypeNumber",
+        "CustomEmojiIdentifierMustBeOfTypeString",
+        "EmojiMustBeString",
+        "ExpectedInputPollOptionToBeObject",
+        "ExpectedObject",
+        "FieldKeywordsMustBeArray",
+        "FieldQuoteRichTextsMustBeArray",
+        "FieldQuoteRichTextsMustNotContainNull",
+        "HashMustBeString",
+        "InlineButtonMustBeObject",
+        "InlineKeyboardButtonMustBeObject",
+        "InlineQueryResultMustBeObject",
+        "InlineQueryResultsButtonMustBeObject",
+        "InputStickerMustBeObject",
+        "KeyboardButtonMustBeStringOrObject",
+        "KeywordMustBeString",
+        "LabeledPriceMustBeObject",
+        "MaskPositionMustBeObject",
+        "MenuButtonMustBeObject",
+        "MessageIdentifierMustBeNumber",
+        "ObjectExpectedAsAcceptedGiftTypes",
+        "ObjectExpectedAsEphemeralMessageParameters",
+        "ObjectExpectedAsInputRichBlockListItem",
+        "ObjectExpectedAsInputRichMessageBlock",
+        "ObjectExpectedAsLinkPreviewOptions",
+        "ObjectExpectedAsPermissions",
+        "ObjectExpectedAsProfilePhoto",
+        "ObjectExpectedAsReplyMarkup",
+        "ObjectExpectedAsReplyParameters",
+        "ObjectExpectedAsRichMessage",
+        "ObjectExpectedAsStoryContent",
+        "ObjectExpectedAsSuggestedPostParameters",
+        "ObjectExpectedAsSuggestedPostPrice",
+        "RichBlockCaptionMustBeObject",
+        "RichBlockTableCellMustBeObject",
+        "ShippingOptionMustBeObject",
+        "SuggestedTipAmountMustBeOfTypeNumberOrString",
+        "UserIdentifierMustBeNumber",
+    ],
 }
 CATALOGUE_HINTS = {error.name: error for error in OVERRIDES.errors if error.entry and not error.inside}
 # hinted entries with no class of their own: sent only inside another wrapper's text (DEC-192)
@@ -1053,6 +1096,7 @@ def test_every_catalogue_hint_is_in_a_batch() -> None:
     assert len(HINT_BATCHES["9b"]) == len(set(HINT_BATCHES["9b"])) == 36
     assert len(HINT_BATCHES["10a"]) == len(set(HINT_BATCHES["10a"])) == 41
     assert len(HINT_BATCHES["10b"]) == len(set(HINT_BATCHES["10b"])) == 31
+    assert len(HINT_BATCHES["10c"]) == len(set(HINT_BATCHES["10c"])) == 41
     assert {entry: hint.inside for entry, hint in INSIDE_HINTS.items()} == {  # and 5 of batch 10b without a class
         "can't parse inputchecklisttask": "CantParseInputChecklist",
         "can't parse inputrichblocklistitem": "CantParseInputRichBlock",
@@ -1643,7 +1687,11 @@ def test_the_request_item_texts_keep_their_own_classes() -> None:
             "Can't parse keyboard button: KeyboardButton must be a String or an Object",
             e.CantParsePreparedKeyboardButton,
         ),
-        ("Can't parse KeyboardButton: KeyboardButton must be a String or an Object", e.CantParseReplyKeyboardButton),
+        # batch 10c nests the mistyped item's text under the wrapper (a subclass, still caught by the wrapper's except)
+        (
+            "Can't parse KeyboardButton: KeyboardButton must be a String or an Object",
+            e.KeyboardButtonMustBeStringOrObject,
+        ),
         (
             "Can't parse InputChecklist: Can't parse InputChecklistTask: Can't find field \"id\"",
             e.CantParseInputChecklist,
@@ -1656,7 +1704,7 @@ def test_the_request_item_texts_keep_their_own_classes() -> None:
         ),
         ("Can't parse suggested tip amount: Can't parse suggested tip amount as Number", e.CantParseSuggestedTipAmount),
         ("Can't parse InlineQueryResult: Message text is empty", e.MessageTextIsEmpty),
-        ("Can't parse InputPollOption: Expected InputPollOption to be an Object", e.CantParseInputPollOption),
+        ("Can't parse InputPollOption: Expected InputPollOption to be an Object", e.ExpectedInputPollOptionToBeObject),
     ):
         assert type(e.error_for(400, f"Bad Request: {text}")) is cls, text
     caption = e.error_for(
@@ -1674,6 +1722,124 @@ def test_the_request_item_texts_keep_their_own_classes() -> None:
         "LoginUrlBotUsernameIsInvalid": "CantParseInlineKeyboardButton",
         "StickerNotFound": "CantParseSticker",
     }
+
+
+def test_the_mistyped_parameter_texts_keep_their_own_classes() -> None:
+    """Batch 10c: a mistyped item's text is nested under the wrapper it is sent inside (DEC-187), and takes it also
+    behind an inner wrapper's text (DEC-194), unless another wrapper's text comes first (DEC-191); a text sent bare too
+    raises its class bare."""
+    for text, cls in (
+        ("BotCommandScope must be an Object", e.BotCommandScopeMustBeObject),
+        ("Can't parse BotCommandScope: BotCommandScope must be an Object", e.BotCommandScopeMustBeObject),
+        ("Can't parse BotCommand: expected an Object", e.ExpectedObject),
+        ("Can't parse MessageEntity: expected an Object", e.CantParseMessageEntity),
+        ("Can't parse PassportElementError: expected an Object", e.CantParsePassportElementError),
+        ("Can't parse ReactionType: expected an Object", e.CantParseReactionType),
+        ("Can't parse InputMedia: expected an Object", e.CantParseInputMedia),
+        (
+            "Can't parse InputPollOption: Failed to parse poll option media: expected an Object",
+            e.FailedToParsePollOptionMedia,
+        ),
+        ("Can't parse PassportElementError: hash must be a string", e.HashMustBeString),
+        ("Can't parse emoji list: emoji must be a string", e.EmojiMustBeString),
+        ("Can't parse sticker: emoji must be a string", e.CantParseSticker),
+        ("Can't parse InputSticker: emoji must be a string", e.CantParseInputSticker),
+        ("keyword must be a string", e.KeywordMustBeString),
+        ("Can't parse sticker: keyword must be a string", e.KeywordMustBeString),
+        ("Can't parse InputSticker: keyword must be a string", e.CantParseInputSticker),
+        ("Can't parse sticker: InputSticker must be an Object", e.InputStickerMustBeObject),
+        ("Can't parse InputSticker: InputSticker must be an Object", e.CantParseInputSticker),
+        ("Can't parse mask position: MaskPosition must be an Object", e.MaskPositionMustBeObject),
+        ("Can't parse sticker: MaskPosition must be an Object", e.CantParseSticker),
+        (
+            "Can't parse ChatAdministratorRights: ChatAdministratorRights must be an Object",
+            e.ChatAdministratorRightsMustBeObject,
+        ),
+        ("Can't parse KeyboardButton: ChatAdministratorRights must be an Object", e.CantParseReplyKeyboardButton),
+        ("Can't parse keyboard button: ChatAdministratorRights must be an Object", e.CantParsePreparedKeyboardButton),
+        (
+            "Can't parse keyboard button: KeyboardButton must be a String or an Object",
+            e.CantParsePreparedKeyboardButton,
+        ),
+        (
+            "Can't parse InlineKeyboardButton: InlineKeyboardButton must be an Object",
+            e.InlineKeyboardButtonMustBeObject,
+        ),
+        ("Inline query result must be an object", e.InlineQueryResultMustBeObject),
+        ("Can't parse InlineQueryResult: Inline query result must be an object", e.InlineQueryResultMustBeObject),
+        (
+            "Can't parse inline query results button: InlineQueryResultsButton must be an Object",
+            e.InlineQueryResultsButtonMustBeObject,
+        ),
+        ("Can't parse menu button: MenuButton must be an Object", e.MenuButtonMustBeObject),
+        ("Can't parse LabeledPrice: LabeledPrice must be an Object", e.LabeledPriceMustBeObject),
+        ("Can't parse ShippingOption: ShippingOption must be an Object", e.ShippingOptionMustBeObject),
+        (
+            "Can't parse ShippingOption: Can't parse shipping option prices: Can't parse LabeledPrice: LabeledPrice "
+            "must be an Object",
+            e.CantParseShippingOption,
+        ),
+        (
+            "Can't parse suggested tip amount: Suggested tip amount must be of type Number or String",
+            e.SuggestedTipAmountMustBeOfTypeNumberOrString,
+        ),
+        ("InlineButton must be an Object", e.InlineButtonMustBeObject),  # quote_rich_texts of reply_parameters
+        ("Can't parse InputRichBlock: InlineButton must be an Object", e.InlineButtonMustBeObject),
+        # behind an inner wrapper's text: the class nested under the outermost wrapper still takes it (DEC-194)
+        (
+            "Can't parse InputRichBlock: Can't parse RichMessageButton: InlineButton must be an Object",
+            e.InlineButtonMustBeObject,
+        ),
+        (
+            "Can't parse InputRichBlock: Can't parse PageBlockTableCell: RichBlockTableCell must be an object",
+            e.RichBlockTableCellMustBeObject,
+        ),
+        (
+            "Can't parse InputRichBlock: Can't parse InputRichBlockListItem: Object expected as InputRichBlockListItem",
+            e.ObjectExpectedAsInputRichBlockListItem,
+        ),
+        ("Can't parse InputRichBlock: RichBlockCaption must be an object", e.RichBlockCaptionMustBeObject),
+        (
+            "Can't parse InputRichBlock: Object expected as InputRichMessageBlock",
+            e.ObjectExpectedAsInputRichMessageBlock,
+        ),
+        (
+            "Can't parse InlineQueryResult: Can't parse InputRichBlock: Can't parse PageBlockTableCell: "
+            "RichBlockTableCell must be an object",
+            e.CantParseInlineQueryResult,
+        ),
+        ("Object expected as reply parameters", e.ObjectExpectedAsReplyParameters),
+        ('Field "quote_rich_texts" must not contain null', e.FieldQuoteRichTextsMustNotContainNull),
+        ("chat identifier must be a valid Integer", e.ChatIdentifierMustBeValidInteger),
+    ):
+        assert type(e.error_for(400, f"Bad Request: {text}")) is cls, text
+    nested = {name: CATALOGUE_HINTS[name].parent for name in HINT_BATCHES["10c"] if CATALOGUE_HINTS[name].parent}
+    assert len(nested) == 22
+    assert nested["ExpectedObject"] == "CantParseBotCommand"  # the wrapper of its first source (Client.cpp:11961)
+    assert "never returns it" in e.ObjectExpectedAsSuggestedPostPrice.hint
+
+
+def test_a_mistyped_list_item_is_sent_as_its_python_type() -> None:
+    """The batch 10c hints say the Bot API server takes custom_emoji_ids only as JSON strings and correct_option_ids
+    only as JSON numbers, which tgforge sends for list[str] and list[int], and that a None item of quote_rich_texts
+    arrives as JSON null."""
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(200, json={"ok": True, "result": True})
+
+    with Bot(TOKEN, transport=httpx.MockTransport(handler)) as bot:
+        bot.call("getCustomEmojiStickers", custom_emoji_ids=["5368324170671202286"])
+        bot.call("getCustomEmojiStickers", custom_emoji_ids=[5368324170671202286])
+        bot.call("sendPoll", chat_id=1, question="q", options=["a", "b"], type="quiz", correct_option_ids=[0])
+        with_null = ReplyParameters(message_id=5, quote_rich_texts=[None])  # pyright: ignore[reportArgumentType]
+        bot.call("sendMessage", chat_id=1, text="a", reply_parameters=with_null)
+    as_str, as_int, poll, quote = (msgspec.json.decode(request.content) for request in requests)
+    assert as_str["custom_emoji_ids"] == ["5368324170671202286"]
+    assert as_int["custom_emoji_ids"] == [5368324170671202286]  # a JSON number: "must be of type String"
+    assert poll["correct_option_ids"] == [0]
+    assert quote["reply_parameters"]["quote_rich_texts"] == [None]  # JSON null: "must not contain null"
 
 
 @pytest.mark.parametrize(

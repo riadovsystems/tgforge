@@ -1,5 +1,45 @@
 # Errors (3)
 
+## `CantParseStoryAreasJsonObject`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse story areas json object”: Telegram sends “Bad Request: can't parse story areas JSON object” (the error catalogue).
+
+What to do: areas of post_story or edit_story is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of StoryArea objects.
+
+```python
+class CantParseStoryAreasJsonObject(BadRequest)
+```
+
+## `CantParseStoryContentJsonObject`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse story content json object”: Telegram sends “Bad Request: can't parse story content JSON object” (the error catalogue).
+
+What to do: content of post_story or edit_story is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass InputStoryContentPhoto or InputStoryContentVideo, with the file inside it.
+
+```python
+class CantParseStoryContentJsonObject(BadRequest)
+```
+
+## `CantParseSuggestedPostParametersJsonObject`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse suggested post parameters json object”: Telegram sends “Bad Request: can't parse suggested post parameters JSON object” (the error catalogue).
+
+What to do: suggested_post_parameters of a send, copy or forward method is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a SuggestedPostParameters.
+
+```python
+class CantParseSuggestedPostParametersJsonObject(BadRequest)
+```
+
+## `CantParseSuggestedTipAmount`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse suggested tip amount: ”: Telegram sends “Bad Request: can't parse suggested tip amount: …” (the error catalogue).
+
+What to do: An item of suggested_tip_amounts (send_invoice, create_invoice_link, an InputInvoiceMessageContent) is a number or a str that is no integer, or does not fit an int64 (1.5 fails too; an item that is neither a number nor a str raises its subclass SuggestedTipAmountMustBeOfTypeNumberOrString). Pass a list of int amounts in the smallest units of the currency. Inside answer_inline_query's results the text raises CantParseInlineQueryResult, the outermost wrapper.
+
+```python
+class CantParseSuggestedTipAmount(BadRequest)
+```
+
 ## `CantParseSuggestedTipAmountsJsonObject`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse suggested_tip_amounts json object”: Telegram sends “Bad Request: can't parse suggested_tip_amounts JSON object” (the error catalogue).
@@ -620,6 +660,16 @@ What to do: This call needs the bot to be an administrator of the chat: promote 
 class ChatAdminRequired(BadRequest)
 ```
 
+## `ChatAdministratorRightsMustBeObject`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse chatadministratorrights: …chatadministratorrights must be an object”, the text of `CantParseChatAdministratorRights` around “Bad Request: chatAdministratorRights must be an Object” (directly or inside another text it wraps), or that text alone (the error catalogue).
+
+What to do: rights of set_my_default_administrator_rights is JSON but no object (a list, a number, a JSON string or a boolean). tgforge sends a ChatAdministratorRights as an object but a str as it is, so a str holding other JSON or a value of another type was passed (bot.call()): pass a ChatAdministratorRights. A user_administrator_rights or bot_administrator_rights of a KeyboardButtonRequestChat that is no object (null too) gets the same text inside the button's, which raises CantParseReplyKeyboardButton or CantParsePreparedKeyboardButton.
+
+```python
+class ChatAdministratorRightsMustBeObject(CantParseChatAdministratorRights)
+```
+
 ## `ChatCantBeJoinedExplicitlySendMessageInstead`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “the chat can't be joined explicitly; send a message instead”: Telegram sends “Bad Request: the chat can't be joined explicitly; send a message instead” (the error catalogue).
@@ -718,6 +768,16 @@ What to do: The request had no chat_id, or an empty one: pass the chat's id as a
 
 ```python
 class ChatIdIsEmpty(BadRequest)
+```
+
+## `ChatIdentifierMustBeValidInteger`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “chat identifier must be a valid integer”: Telegram sends “Bad Request: chat identifier must be a valid Integer” (the error catalogue).
+
+What to do: chat_id is no integer while business_connection_id is set: a method sent on behalf of a business account (a send or edit_message_… method, stop_poll, pin_chat_message, unpin_chat_message, send_chat_action, read_business_message) and new_owner_chat_id of transfer_gift take the chat's numeric id only, never a @username. Pass the int id of the chat, such as the chat.id of the business message.
+
+```python
+class ChatIdentifierMustBeValidInteger(BadRequest)
 ```
 
 ## `ChatInfoNotFound`
@@ -878,94 +938,4 @@ What to do: tdlib got a channel for a group sticker set; the Bot API server answ
 
 ```python
 class ChatStickerSetCanBeSetOnlyForSupergroups(BadRequest)
-```
-
-## `ChatToCopyMessageFromNotFound`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “chat to copy message from not found”: Telegram sends “Bad Request: chat to copy message from not found” (the error catalogue).
-
-What to do: The from_chat_id of copy_message names a chat tdlib does not know: pass the chat_id of the update that brought the message, not an id made by hand or taken from another bot.
-
-```python
-class ChatToCopyMessageFromNotFound(BadRequest)
-```
-
-## `ChatToForwardMessagesFromNotFound`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “chat to forward messages from not found”: Telegram sends “Bad Request: chat to forward messages from not found” (the error catalogue).
-
-What to do: The from_chat_id of forward_message, forward_messages or copy_messages names a chat tdlib does not know: pass the chat_id of the update that brought the messages.
-
-```python
-class ChatToForwardMessagesFromNotFound(BadRequest)
-```
-
-## `ChatToForwardMessagesToNotFound`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “chat to forward messages to not found”: Telegram sends “Bad Request: chat to forward messages to not found” (the error catalogue).
-
-What to do: The chat_id to forward or copy the messages to names a chat tdlib does not know: use the id of a chat the bot is in, or of a user who started it, as an update gave it.
-
-```python
-class ChatToForwardMessagesToNotFound(BadRequest)
-```
-
-## `ChatsCanBeRequestedInPrivateChatsOnly`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “chats can be requested in private chats only”: Telegram sends “Bad Request: chats can be requested in private chats only” (the error catalogue).
-
-What to do: A reply keyboard button with request_chat was sent to a group, a supergroup or a channel's direct messages chat: such buttons work only in private chats with the bot, so send that keyboard to a private chat, or leave request_chat out.
-
-```python
-class ChatsCanBeRequestedInPrivateChatsOnly(BadRequest)
-```
-
-## `ChatsCantBeMembersOfBasicGroups`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “chats can't be members of basic groups”: Telegram sends “Bad Request: chats can't be members of basic groups” (the error catalogue).
-
-What to do: tdlib was asked to give a chat (a channel) a member status in a basic group; unban_chat_sender_chat asks for one tdlib accepts there and ban_chat_sender_chat gets its own error, so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class ChatsCantBeMembersOfBasicGroups(BadRequest)
-```
-
-## `ChecklistMustBeNonEmpty`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “checklist must be non-empty”: Telegram sends “Bad Request: checklist must be non-empty” (the error catalogue).
-
-What to do: The checklist reached Telegram empty: pass send_checklist or edit_message_checklist an InputChecklist with a title and tasks, never None.
-
-```python
-class ChecklistMustBeNonEmpty(BadRequest)
-```
-
-## `ChecklistMustHaveAtLeast1Task`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “checklist must have at least 1 task”: Telegram sends “Bad Request: checklist must have at least 1 task” (the error catalogue).
-
-What to do: InputChecklist.tasks is empty: a checklist needs 1-30 tasks, each an InputChecklistTask with its own positive id.
-
-```python
-class ChecklistMustHaveAtLeast1Task(BadRequest)
-```
-
-## `ChecklistMustHaveAtMost`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “checklist must have at most”: Telegram sends “Bad Request: checklist must have at most … tasks” (the error catalogue).
-
-What to do: InputChecklist.tasks holds more tasks than the number in the message (the Bot API documents 1-30): split them into several checklists.
-
-```python
-class ChecklistMustHaveAtMost(BadRequest)
-```
-
-## `ChecklistTaskIdentifierMustBePositive`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “checklist task identifier must be positive”: Telegram sends “Bad Request: checklist task identifier must be positive” (the error catalogue).
-
-What to do: An InputChecklistTask.id is 0 or negative: number the tasks from 1, each id unique among the tasks of the checklist.
-
-```python
-class ChecklistTaskIdentifierMustBePositive(BadRequest)
 ```

@@ -3800,6 +3800,11 @@ def error_plan(
             if not entry.pattern.startswith(f"{wrapper.pattern}: "):  # else its own text is already the wrapped form
                 inner = [_inner_text(text).lower() for text in entry.texts]
                 gap = "" if all(text.startswith(entry.pattern) for text in inner) else "…"
+                if not wrapper.by_hand:
+                    # Client.cpp's parsers nest ("Can't parse InputRichBlock: Can't parse PageBlockTableCell: …"): a
+                    # class nested under a wrapper from the catalogue takes its text anywhere inside the wrapper's,
+                    # also behind an inner wrapper's text; the outermost wrapper still wins (DEC-191, DEC-194)
+                    gap = "…"
                 pattern = f"{wrapper.pattern}: {gap}{entry.pattern}"
         classes.append(CatalogueError(error.name, entry, error.hint, error.parent, pattern))
     classes.sort(key=lambda error: (error.entry.error_code, error.entry.pattern))
@@ -4172,13 +4177,20 @@ def _render_errors(spec: Spec, plan: ErrorPlan) -> str:
         doc = f"``error_code`` {error.error_code} with a description containing {patterns}."
         parts.append("\n\n")
         parts.append(_error_class(error.name, error_parent(error.error_code), doc, error.hint))
+    by_hand = {wrapper.name for wrapper in plan.wrappers if wrapper.by_hand}
     for error in plan.catalogue:
         entry = error.entry
         texts = " or ".join(f"“{text}”" for text in entry.texts)
         if error.parent:
+            deeper = (
+                ""
+                if error.parent in by_hand or error.pattern == entry.pattern
+                else " (directly or inside another text it wraps, DEC-194)"
+            )
             doc = (
                 f"``error_code`` {entry.error_code} with a description containing “{error.pattern}”, the text of "
-                f"``{error.parent}`` around {texts}, or that text alone (the error catalogue, DEC-185, DEC-187)."
+                f"``{error.parent}`` around {texts}{deeper}, or that text alone (the error catalogue, DEC-185, "
+                "DEC-187)."
             )
         else:
             doc = (
