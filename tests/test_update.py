@@ -47,7 +47,6 @@ FILES = (
     "spec/overrides.yaml",
     "spec/error_sources.json",
     "spec/bot_api_errors.json",
-    "spec/error_hints_pending.txt",
     "tests/fixtures/bot_api.html",
     "CHANGELOG.md",
     "tests/fixtures/telegram-bot-api-spec/api.json",  # the DEC-012 reference: never touched

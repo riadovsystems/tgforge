@@ -133,7 +133,7 @@ def test_prompt_names_the_checks() -> None:
 
 def test_spec_files_exist() -> None:
     files = set(re.findall(r"\bspec/[\w.]+\.(?:json|yaml|txt)\b", TEXT))
-    assert {"spec/error_sources.json", "spec/bot_api_errors.json", "spec/error_hints_pending.txt"} <= files
+    assert {"spec/error_sources.json", "spec/bot_api_errors.json"} <= files
     for name in files:
         assert (ROOT / name).is_file(), name
 

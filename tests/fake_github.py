@@ -3,7 +3,7 @@ job's check of the error catalogue's pin (``codegen.update``, DEC-186); never th
 
 :class:`FakeGitHub` answers the calls of :mod:`codegen.fetch_errors`: the newest commit of telegram-bot-api, the
 ``td`` submodule entry, the td tree one level at a time and the raw files. :func:`errors_repository` makes a copied
-repository's pin, catalogue and pending list those of the recorded sources at :data:`OLD`, with the given hints.
+repository's pin and catalogue those of the recorded sources at :data:`OLD`, with the given hints.
 """
 
 from __future__ import annotations
@@ -104,7 +104,7 @@ class FakeGitHub:
 
 
 def hint_yaml(pattern: str, name: str, code: int = 400) -> str:
-    return f'  - {{entry: "{pattern}", error_code: {code}, name: {name}, hint: Check it against the docs.}}\n'
+    return f"  - {{entry: {json.dumps(pattern)}, error_code: {code}, name: {name}, hint: Check it against the docs.}}\n"
 
 
 def add_hints(root: Path, *hints: str) -> None:
@@ -132,23 +132,23 @@ def drop_catalogue_hints(root: Path) -> None:
     assert not any(error.entry for error in load_overrides(path).errors)
 
 
-def write_pending(root: Path) -> None:
-    """The copy's ``spec/error_hints_pending.txt``: every entry of its catalogue without a hint."""
+def hint_the_rest(root: Path) -> None:
+    """Every entry of the copy's catalogue without a hint gets one, under the class name the rules give it, as
+    ``python -m codegen`` wants (DEC-196)."""
     spec = decode((root / "spec" / "bot_api.json").read_bytes())
     overrides = load_overrides(root / "spec" / "overrides.yaml")
     catalogue = read_catalogue((root / "spec" / "bot_api_errors.json").read_bytes())
-    waiting = sorted((entry.error_code, entry.pattern) for entry in error_plan(overrides, spec, catalogue).without_hint)
-    text = "".join(f"{code} {pattern}\n" for code, pattern in waiting)
-    (root / "spec" / "error_hints_pending.txt").write_text(text, encoding="utf-8", newline="\n")
+    plan = error_plan(overrides, spec, catalogue)
+    add_hints(root, *(hint_yaml(entry.pattern, plan.names[entry], entry.error_code) for entry in plan.without_hint))
 
 
 def errors_repository(root: Path, *hints: str) -> None:
     """The copy's pin and catalogue those of the recorded sources at :data:`OLD`, ``hints`` added (instead of the
-    committed hints for catalogue entries), the rest pending."""
+    committed hints for catalogue entries), the rest with a hint each."""
     files = recorded_sources()
     pin = make_pin(OLD, files)
     write_pin(pin, root / "spec" / "error_sources.json")
     (root / "spec" / "bot_api_errors.json").write_text(catalogue_text(pin, files), encoding="utf-8", newline="\n")
     drop_catalogue_hints(root)
     add_hints(root, *hints)
-    write_pending(root)
+    hint_the_rest(root)

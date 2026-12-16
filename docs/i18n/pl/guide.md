@@ -1,4 +1,4 @@
-<!-- source: guide.md sha256:6253857a21002a4066ed31838f867a5033ef28e41de2a362b4155ed920338a79 -->
+<!-- source: guide.md sha256:a169da1dd23364bce09df8ed390d958b6706831baeaf81d026698ec8e0c811ba -->
 
 # Pisanie botów Telegrama z tgforge { #writing-telegram-bots-with-tgforge }
 
@@ -162,8 +162,10 @@ def register_orders(bot: Bot) -> None:
 ## Błędy { #errors }
 
 Odpowiedź Telegrama z błędem zgłasza wyjątek podklasy `TelegramError` (`tgforge.errors`) odpowiadającej jej kodowi
-(`BadRequest`, `Forbidden`, …); odpowiedzi, które boty spotykają najczęściej, mają nazwaną klasę, której komunikat kończy
-się wskazówką, co zrobić. Przechwytuj klasę, nigdy nie dopasowuj komunikatu o błędzie. Wyjątek w handlerze trafia do
+(`BadRequest`, `Forbidden`, …). Każdy tekst błędu znaleziony w źródłach serwera Bot API ma nazwaną klasę, podklasę
+tamtej, której komunikat kończy się wskazówką, co zrobić (każdy inny tekst zgłasza klasę dla swojego kodu): tabela
+poniżej wymienia te, które boty spotykają najczęściej, a dokumentacja referencyjna błędów — wszystkie. Przechwytuj
+klasę, nigdy nie dopasowuj komunikatu o błędzie. Wyjątek w handlerze trafia do
 `@bot.on_error` (`(error, update)` albo `(error, update, context)`), a obsługa aktualizacji trwa dalej; bez niego
 wyjątek jest logowany.
 

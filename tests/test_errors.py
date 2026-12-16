@@ -14,7 +14,7 @@ import msgspec
 import pytest
 from codegen import generator
 from codegen.error_names import MAX_NAME_LENGTH, NamingError, entry_names
-from codegen.errors_catalogue import Entry, read_catalogue, read_pending
+from codegen.errors_catalogue import Entry, read_catalogue
 from codegen.generator import (
     BASE_ERRORS,
     GenerationError,
@@ -550,7 +550,7 @@ def test_every_entry_of_the_committed_catalogue_has_a_name() -> None:
 
 
 def test_a_hint_never_renames_another_entry() -> None:
-    # Every entry has a hint since batch 10f: three hints are taken away, as entries arriving without one.
+    # Three hints taken away, as entries arriving without one (each fails `python -m codegen` until hinted, DEC-196).
     away = {
         "expected an array of botcommand",
         "expected an array of inputmedia",
@@ -1013,73 +1013,40 @@ def test_a_kept_name_is_used_as_written() -> None:
     assert type(module.error_for(400, "Bad Request: animation must be non-empty")) is module.EmptyAnimation
 
 
-# --- the entries still waiting for their hint (DEC-186) ------------------------------------------------------------
-
-PENDING_PATH = ROOT / "spec" / "error_hints_pending.txt"
+# --- every entry has its hint (DEC-196) ----------------------------------------------------------------------------
 
 
-def test_the_pending_list_is_the_committed_entries_without_a_hint() -> None:
-    pending = read_pending(PENDING_PATH.read_text(encoding="utf-8"))
-    plan = error_plan(OVERRIDES, SPEC, CATALOGUE, TAKEN, pending)
-    assert pending == sorted((entry.error_code, entry.pattern) for entry in plan.without_hint)
+def test_the_committed_catalogue_has_a_hint_for_every_entry() -> None:
+    assert error_plan(OVERRIDES, SPEC, CATALOGUE, TAKEN, complete=True).without_hint == ()
 
 
-def test_an_entry_without_a_hint_or_a_pending_line_fails_naming_its_class() -> None:
-    pending = [(400, "animation must be non-empty"), (400, "file of size")]
-    every = [*pending, (400, "media_empty"), (403, "the group chat was deleted")]
-    error_plan(Overrides(errors=(CHAT_NOT_FOUND,)), _small_spec(), SMALL_CATALOGUE, pending=every)  # all waiting
+def test_an_entry_without_a_hint_fails_naming_its_class() -> None:
+    hints = (CHAT_NOT_FOUND, _hint("animation must be non-empty"), _hint("file of size"))
     with pytest.raises(GenerationError) as failure:
-        error_plan(Overrides(errors=(CHAT_NOT_FOUND,)), _small_spec(), SMALL_CATALOGUE, pending=pending)
+        error_plan(Overrides(errors=(*hints, _hint("media_empty"))), _small_spec(), SMALL_CATALOGUE, complete=True)
     assert str(failure.value) == (
-        "errors: 2 catalogue entries without a hint: every new error text needs a hand-written hint under errors: of "
-        "spec/overrides.yaml, with the class name it gets (DEC-186):\n"
-        "  - {entry: 'media_empty', error_code: 400, name: MediaEmpty, hint: ...}\n"
+        "errors: 1 catalogue entry without a hint: every new error text needs a hand-written hint under errors: of "
+        "spec/overrides.yaml, with the class name it gets (DEC-196):\n"
         "  - {entry: 'the group chat was deleted', error_code: 403, name: GroupChatWasDeleted, hint: ...}"
     )
-    # a hint instead of the pending line, as the update PR adds it
-    hints = (CHAT_NOT_FOUND, _hint("media_empty"), _hint("the group chat was deleted", 403))
-    assert len(error_plan(Overrides(errors=hints), _small_spec(), SMALL_CATALOGUE, pending=pending).catalogue) == 2
-    # no pending list: no check (the unit tests' default)
+    with pytest.raises(GenerationError, match=r"errors: 2 catalogue entries without a hint: .*\n.*MediaEmpty.*\n"):
+        error_plan(Overrides(errors=hints), _small_spec(), SMALL_CATALOGUE, complete=True)
+    # with the hint, as the update PR adds it
+    every = (*hints, _hint("media_empty"), _hint("the group chat was deleted", 403))
+    assert len(error_plan(Overrides(errors=every), _small_spec(), SMALL_CATALOGUE, complete=True).catalogue) == 4
+    # not complete: no check (the unit tests' default)
     assert error_plan(Overrides(errors=(CHAT_NOT_FOUND,)), _small_spec(), SMALL_CATALOGUE).catalogue == ()
 
 
-@pytest.mark.parametrize(
-    "line",
-    [
-        (400, "animation is gone"),  # no such entry
-        (400, "chat not found"),  # covered by a hand-named error
-        (400, "media_empty"),  # has a hint
-    ],
-)
-def test_a_pending_line_of_no_waiting_entry_fails(line: tuple[int, str]) -> None:
-    waiting = [(400, "animation must be non-empty"), (400, "file of size"), (403, "the group chat was deleted")]
-    errors = (CHAT_NOT_FOUND, _hint("media_empty"))
-    error_plan(Overrides(errors=errors), _small_spec(), SMALL_CATALOGUE, pending=waiting)
-    with pytest.raises(GenerationError, match=f"error_hints_pending.txt: {line[0]} '{line[1]}': .*remove the line"):
-        error_plan(Overrides(errors=errors), _small_spec(), SMALL_CATALOGUE, pending=[*waiting, line])
-
-
-def test_read_pending() -> None:
-    assert read_pending("# a comment\n\n400 chat not found\n403 bot was blocked by the user\n") == [
-        (400, "chat not found"),
-        (403, "bot was blocked by the user"),
-    ]
-    for text, message in (
-        ("400\n", "line 1: expected '<error_code> <pattern>'"),
-        ("abc chat\n", "line 1: expected"),
-        ("400  chat\n", "line 1: expected"),
-        ("400 chat\n400 chat\n", "line 2: '400 chat' is given twice"),
-    ):
-        with pytest.raises(ValueError, match=message):
-            read_pending(text)
-
-
-def test_cli_reads_the_pending_list_next_to_the_spec(tmp_path: Path, capsys) -> None:
+def test_cli_fails_on_an_entry_without_a_hint(tmp_path: Path, capsys) -> None:
     spec = tmp_path / "bot_api.json"
     spec.write_bytes(SPEC_PATH.read_bytes())
     (tmp_path / "overrides.yaml").write_bytes((ROOT / "spec" / "overrides.yaml").read_bytes())
-    # Every committed entry has a hint since batch 10f: one entry without a hint is added to the copy.
     catalogue = json.loads((ROOT / "spec" / "bot_api_errors.json").read_bytes())
+    (tmp_path / "bot_api_errors.json").write_text(json.dumps(catalogue), encoding="utf-8")
+    out = tmp_path / "out"
+    assert main(["--spec", str(spec), "--out", str(out)]) == 0
+    assert "0 catalogue entries without a hint" in capsys.readouterr().err
     catalogue["errors"].append(
         {
             "area": "other",
@@ -1090,15 +1057,12 @@ def test_cli_reads_the_pending_list_next_to_the_spec(tmp_path: Path, capsys) -> 
         }
     )
     (tmp_path / "bot_api_errors.json").write_text(json.dumps(catalogue), encoding="utf-8")
-    out = tmp_path / "out"
-    assert main(["--spec", str(spec), "--out", str(out)]) == 1  # no pending list: every entry needs a hint
-    assert "1 catalogue entry without a hint" in capsys.readouterr().err
-    pending = tmp_path / "error_hints_pending.txt"
-    pending.write_text("400 x\n400 x\n", encoding="utf-8")
     assert main(["--spec", str(spec), "--out", str(out)]) == 1
-    assert f"error: {pending}: line 2: '400 x' is given twice" in capsys.readouterr().err
-    pending.write_text(PENDING_PATH.read_text(encoding="utf-8") + "400 simulated new text\n", encoding="utf-8")
-    assert main(["--spec", str(spec), "--out", str(out)]) == 0
+    assert (
+        "1 catalogue entry without a hint: every new error text needs a hand-written hint under errors: of "
+        "spec/overrides.yaml, with the class name it gets (DEC-196):\n"
+        "  - {entry: 'simulated new text', error_code: 400, name: SimulatedNewText, hint: ...}"
+    ) in capsys.readouterr().err
 
 
 # --- wrappers from the catalogue: "<pattern>: ", and the rows by hand first (DEC-189) -------------------------------

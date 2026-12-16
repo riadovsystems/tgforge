@@ -565,6 +565,7 @@ would widen `UpdateKind` with a value no decorator can use); a kind enum class (
 
 → An error may name an entry of the error catalogue instead of a pattern (`entry`), its class named from the
 catalogue; the docs' errors table has one row per class: DEC-185.
+→ Every catalogue entry has its hint, so every error text of the catalogue has a named class: DEC-196.
 
 **`spec/overrides.yaml`.** Schema in `codegen/overrides.py`: `msgspec` structs (`frozen`, `kw_only`,
 `forbid_unknown_fields`), decoded with `msgspec.yaml`. Every section is a field with a default, so later stages
@@ -4642,6 +4643,8 @@ in another thread after `feed_*` returned, their errors logged rather than raise
 
 ## DEC-127. Errors that say what to do: 15 more named errors, hand-written messages with the fix, "did you mean" — `active`
 
+→ Every catalogue entry has its hint, so every error text of the catalogue has a named class: DEC-196.
+
 Stage 8 item "Exceptions that say what to do" (ROADMAP "For AI agents"). Extends DEC-020; its hierarchy and lookup are
 unchanged.
 
@@ -7700,6 +7703,7 @@ pair's different bodies).
 → The docs table lists the hand-named errors only, the classes from the catalogue in the errors reference: DEC-188.
 → Rule 4's last step: entries the other steps leave alike get hand names in their hints, never a number: DEC-191.
 → A hint with `inside:` instead of `name:`: an entry sent only inside another wrapper's text, no class: DEC-192.
+→ Every entry has its hint; the pending list is gone, an entry without a hint fails generation: DEC-196.
 
 Stage 11 item "Error catalogue: named classes". Extends DEC-020 / DEC-127 (the hierarchy, the lookup and the 46
 hand-named classes unchanged) and DEC-157 (the catalogue it reads).
@@ -7791,6 +7795,8 @@ hint is what the rules gave, written down, one more thing to review otherwise); 
 (`ChatNotFoundError` beside `ChatNotFound`; the hand names have none).
 
 ## DEC-186. The error catalogue in the daily job: the pin follows the newest commit, a new text fails codegen until hinted — `active`
+
+→ `spec/error_hints_pending.txt` and `--pending` are gone: every entry has its hint, one without fails: DEC-196.
 
 Stage 11 item "Error catalogue in the daily job". Extends DEC-146 (`codegen.update`), DEC-156 (the pin), DEC-185 (the
 names, which it leaves as they are).
@@ -8291,3 +8297,36 @@ give "Expected an Array of LabeledPrice". With this batch `spec/error_hints_pend
 `--pending` stay until the item "Error catalogue complete", and the two tests that needed an entry without a hint
 (`test_a_hint_never_renames_another_entry`, the CLI's pending-list test) now take three hints away or add a
 simulated entry to a copy of the catalogue.
+
+## DEC-196. The error catalogue complete: every entry has its hint, an entry without one fails generation — `active`
+
+Stage 11 item "Error catalogue complete". Ends DEC-186's pending list; keeps DEC-185 (the names, the forms of a hint),
+DEC-186's daily check and DEC-192 (`inside:` counts as hinted).
+
+**The case.** The hint batches of stage 11 gave every entry of `spec/bot_api_errors.json` that no named error by hand
+matches a hand-written hint (batch 10f the last): a class each, or, for a wrapper's text sent only inside another
+wrapper's, a hint in the outer class (DEC-192). `spec/error_hints_pending.txt`, which only shrank, was empty.
+
+**Decision.** The file and the generator's `--pending` go. `python -m codegen.generator` (so `python -m codegen`)
+fails when a catalogue entry has no hint, naming each one with the class name the rules give it and the `{entry,
+error_code, name, hint}` to add, as before for an entry missing from the list; a new error text of the daily job
+therefore fails the update PR's `codegen` check until its hint is written (DEC-186). `render` / `error_plan` take
+`complete=True` for that (the CLI's); the unit tests' small catalogues leave it out, so they need no hint for every
+entry, and the update tests' copied repository gives each entry of its recorded catalogue a hint
+(`tests/fake_github.py`). The count line keeps its "0 catalogue entries without a hint".
+
+**The guide.** The errors section of `src/tgforge/AGENTS.md` (and the page `handling-updates.md`) says what holds now:
+every error text found in the Bot API server's sources has a named class, a subclass of the class for its code, whose
+message ends with what to do; any other text (an MTProto code the sources never name, a text the extractor misses)
+raises the class for its code. Catch the class, never the text: a kept name never changes (DEC-185 rule 6), a text
+may.
+
+**What "complete" means.** Complete against the committed catalogue, that is against what the extractor (DEC-157)
+finds in the pinned sources. It misses texts whose field name is a C++ default argument in `Client.h` (not among the
+pinned files) or is passed through a helper's own parameter ("Can't parse message_ids JSON object", 'Parameter
+"checklist" is required', 'Parameter "media" is required'); they raise `BadRequest` until the item "Error catalogue:
+texts behind default and passed-through field names" adds them as entries with their hints.
+
+**Rejected.** Keeping an empty pending file (a second way to leave an entry without a hint, never needed again); a
+`--pending` flag without the file (the same); hints generated for the extractor's misses without entries (a class the
+catalogue does not back).

@@ -162,8 +162,9 @@ def on_error(error: Exception, update: Update | None) -> None:
     log.error("update failed: %s", update, exc_info=error)
 ```
 
-An error answer from Telegram raises a subclass of `TelegramError` for its code (`BadRequest`, `Forbidden`, …); the
-answers bots meet most have a class of their own, and its message ends with what to do:
+An error answer from Telegram raises a subclass of `TelegramError` for its code (`BadRequest`, `Forbidden`, …). Every
+error text found in the Bot API server's sources has a class of its own, whose message ends with what to do (any other
+text raises the class for its code); the ones bots meet most:
 
 | Error | Base | Telegram says | What to do |
 |---|---|---|---|

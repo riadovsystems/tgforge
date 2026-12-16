@@ -1,4 +1,4 @@
-<!-- source: handling-updates.md sha256:355209f3a189eab47219b3045345270a960eddea0581a2b029cbbf5a4e2d6c28 -->
+<!-- source: handling-updates.md sha256:f9dab5c8bcc53f5c6275c6621e7dacf9ccd06406829e629fa2cb1ab498bf4183 -->
 
 # Обробка оновлень { #handling-updates }
 
@@ -124,8 +124,9 @@ def on_error(error: Exception, update: Update | None) -> None:
     log.error("update failed: %s", update, exc_info=error)
 ```
 
-Відповідь Telegram з помилкою стає винятком, підкласом `TelegramError` за її кодом (`BadRequest`, `Forbidden`, …); помилки, які
-боти отримують найчастіше, мають власні класи, і їхнє повідомлення закінчується порадою, що робити:
+Відповідь Telegram з помилкою стає винятком, підкласом `TelegramError` за її кодом (`BadRequest`, `Forbidden`, …).
+Кожен текст помилки, знайдений у сирцях сервера Bot API, має власний клас, і його повідомлення закінчується порадою, що
+робити (будь-який інший текст стає класом за кодом); ті, які боти отримують найчастіше:
 
 <!-- generated: errors -->
 <!-- /generated -->

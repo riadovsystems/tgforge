@@ -38,9 +38,8 @@ re-extracts the catalogue. Then `scripts/update_pr.py`, the GitHub side (DEC-147
   day's run tries again.
 
 A new error text gets no class until it has a hand-written hint, and `python -m codegen` fails until it has one,
-naming the entry and the class name to give it (DEC-186): `spec/error_hints_pending.txt` lists only the entries
-still waiting since stage 11 and never grows. A hinted entry that is gone, or a kept class name that would change
-(a new Bot API type of that name), fails it too (DEC-185). So such a PR opens as a draft with the failing `codegen`
+naming the entry and the class name to give it (DEC-196): every entry of the catalogue has its hint. A hinted entry
+that is gone, or a kept class name that would change (a new Bot API type of that name), fails it too (DEC-185). So such a PR opens as a draft with the failing `codegen`
 check, fixed on its branch.
 
 You get a GitHub notification for each new PR, issue and comment. No Telegram notification: follow @BotNews for
@@ -115,7 +114,7 @@ When the `bot-api-update` PR appears, open Claude Desktop, the Code tab, in the 
 ```text
 The daily auto-update opened a Bot API update PR on the branch auto/bot-api-update (label bot-api-update).
 Work in this repository; read AGENTS.md, docs/dev/UPDATING.md, docs/dev/DECISIONS.md (DEC-002, DEC-012, DEC-138,
-DEC-142, DEC-143 ... DEC-149, DEC-185, DEC-186) first. Commands go through `uv run --group dev ...`; on Windows a bare Python is
+DEC-142, DEC-143 ... DEC-149, DEC-185, DEC-186, DEC-196) first. Commands go through `uv run --group dev ...`; on Windows a bare Python is
 `py -3`, and SSH runs from PowerShell by the maintainer's SSH alias for the VPS (e.g. `ssh vps`).
 
 1. Check out the branch: `git fetch origin` and `git switch auto/bot-api-update` (or `gh pr checkout` with the PR).

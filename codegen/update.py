@@ -16,7 +16,7 @@ written. Three outcomes:
   spec diff (DEC-144) and the catalogue's diff (:func:`errors_diff`) go into ``CHANGELOG.md`` under ``## Unreleased``
   as one ``### Bot API changes`` block, and the body file holds a title line, the same block and a placeholder for
   the checks (filled by ``scripts/update_pr.py``). A new error text without a hint, and a hinted one that is gone,
-  fail ``python -m codegen`` (DEC-185, DEC-186): the PR is a draft with that failing check.
+  fail ``python -m codegen`` (DEC-185, DEC-196): the PR is a draft with that failing check.
 
 On ``changed`` the positional part of every method (DEC-161) is compared between the committed and the new spec, with
 the ``positional`` overrides of ``spec/overrides.yaml``: a method of both whose list of positional parameters differs

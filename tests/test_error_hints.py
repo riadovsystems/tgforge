@@ -1404,38 +1404,20 @@ def test_the_docs_table_shows_a_hint_as_written() -> None:
     assert 'escape other "&lt;" as &amp;lt;.' in reference
 
 
-def test_the_docs_errors_section_stays_under_the_cap_with_every_entry_hinted(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_docs_errors_section_stays_under_the_cap_with_every_entry_hinted() -> None:
     """The errors table lists the hand-named errors only, one line pointing to the reference for the others, so the
-    `## Errors` section stays under DEC-177's cap however many entries get a hint (DEC-188): every pending entry (none
-    left since batch 10f) is given a class and a long hint here, as the hint batches did."""
+    `## Errors` section stays under DEC-177's cap however many entries get a hint (DEC-188); every entry has its hint
+    (DEC-196), so the section as generated is the one checked."""
     from codegen.docs import DOCUMENTS, fill
     from codegen.llms import CAP, _cut, _size  # pyright: ignore[reportPrivateUsage]
 
-    import tgforge._generated.errors as generated
-
-    pending = [
-        line.split(" ", 1)
-        for line in (ROOT / "spec" / "error_hints_pending.txt").read_text(encoding="utf-8").splitlines()
-        if line and not line.startswith("#")
-    ]
-    assert pending == []  # every entry has its hint since batch 10f: the section as generated is the one checked
-    rows = list(generated.NAMED_ERRORS)
-    for number, (code, pattern) in enumerate(pending):
-        name = f"SimulatedError{number}"
-        cls = type(name, (generated.ERROR_CLASSES[int(code)],), {"hint": "Simulated hint, as long as a real one. " * 4})
-        monkeypatch.setattr(generated, name, cls, raising=False)
-        rows.append((int(code), pattern, cls))
-    monkeypatch.setattr(generated, "NAMED_ERRORS", tuple(rows))
-
     hand = sorted(error.name for error in OVERRIDES.errors if not error.entry)
-    others = len(CATALOGUE_HINTS) + len(pending)
     for document in ("src/tgforge/AGENTS.md", "docs/pages/handling-updates.md"):
         assert document in DOCUMENTS
         text = fill((ROOT / document).read_text(encoding="utf-8"), document)
-        assert "SimulatedError" not in text
         assert not any(f"| `{name}` |" in text for name in CATALOGUE_HINTS)
         assert sorted(re.findall(r"^\| `(\w+)` \| `\w+` \(\d+\) \|", text, flags=re.MULTILINE)) == hand
-        assert f"The other {others} named errors" in text
+        assert f"The other {len(CATALOGUE_HINTS)} named errors" in text
         assert "(https://tgforge.riadov.app/reference/errors/)" in text
         section = next(piece for piece in _cut(text) if "<!-- generated: errors -->" in piece)
         assert _size(section) <= CAP

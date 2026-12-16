@@ -6,6 +6,9 @@ update job; fixes, conveniences and deprecations by hand.
 
 ## Unreleased
 
+- The guide's errors section (`python -m tgforge agents`) says what now holds: every error text found in the Bot API
+  server's sources has a named class whose message ends with what to do (any other text raises the class for its
+  code); catch the class, never match the text.
 - `repost_story` now works with the Bot API server: it sends the story id as `story_id` too, the name the server
   reads (the docs name it `from_story_id`, which the server ignored, so every call failed with
   `InvalidStoryToRepostSpecified`).

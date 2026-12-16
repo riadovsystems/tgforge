@@ -165,8 +165,8 @@ def on_error(error: Exception, update: Update | None) -> None:
 ```
 
 Odpowiedź Telegrama z błędem zgłasza wyjątek będący podklasą `TelegramError` dla jej kodu (`BadRequest`, `Forbidden`,
-…); odpowiedzi, które boty dostają najczęściej, mają własne klasy, a ich komunikat o błędzie kończy się wskazówką, co
-zrobić:
+…). Każdy tekst błędu znaleziony w źródłach serwera Bot API ma własną klasę, a jej komunikat o błędzie kończy się
+wskazówką, co zrobić (każdy inny tekst zgłasza klasę dla swojego kodu); te, które boty dostają najczęściej:
 
 | Error | Base | Telegram says | What to do |
 |---|---|---|---|

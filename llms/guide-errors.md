@@ -1,8 +1,9 @@
 ## Errors
 
 An error answer from Telegram raises a subclass of `TelegramError` (`tgforge.errors`) for its code (`BadRequest`,
-`Forbidden`, …); the answers bots meet most have a named class whose message ends with what to do. Catch the class,
-never match the message text. An exception in a handler goes to `@bot.on_error` (`(error, update)` or
+`Forbidden`, …). Every error text found in the Bot API server's sources has a named class, a subclass of that one,
+whose message ends with what to do (any other text raises the class for its code): the table below lists the ones bots
+meet most, the errors reference all of them. Catch the class, never match the message text. An exception in a handler goes to `@bot.on_error` (`(error, update)` or
 `(error, update, context)`) and dispatching goes on; without one it is logged.
 
 ```python

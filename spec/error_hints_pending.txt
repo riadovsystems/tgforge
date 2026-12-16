@@ -1,4 +1,0 @@
-# The entries of the error catalogue (spec/bot_api_errors.json) still waiting for their hand-written hint (DEC-186),
-# one "<error_code> <pattern>" a line, by code and pattern. The list only shrinks: a hint batch of stage 11 removes the
-# lines of the entries it gives a hint. Every other entry without a hint fails python -m codegen, naming it: a new
-# error text brought by the daily job (codegen.update) needs its hint in spec/overrides.yaml, never a line here.

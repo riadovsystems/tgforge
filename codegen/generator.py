@@ -21,7 +21,7 @@ from typing import Literal, NamedTuple
 import msgspec
 
 from codegen.error_names import NamingError, entry_names
-from codegen.errors_catalogue import Entry, match_named, read_catalogue, read_pending
+from codegen.errors_catalogue import Entry, match_named, read_catalogue
 from codegen.overrides import (
     ErrorDef,
     Fill,
@@ -3436,8 +3436,6 @@ RESPONSE_PARAMETERS = "ResponseParameters"
 """The spec type carried by an error answer; ``errors.py`` is rendered only when the spec has it."""
 ERRORS_CATALOGUE = "bot_api_errors.json"
 """The error catalogue's file, next to the spec (DEC-157); the generator reads it for the named errors (DEC-185)."""
-ERROR_HINTS_PENDING = "error_hints_pending.txt"
-"""The catalogue entries still waiting for their hint, next to the spec (DEC-186); any other entry needs one."""
 ERROR_PARAMETERS = ("migrate_to_chat_id", "retry_after")
 """Fields of :data:`RESPONSE_PARAMETERS` copied onto every error as attributes."""
 
@@ -3701,7 +3699,8 @@ def error_plan(
     spec: Spec,
     catalogue: Iterable[Entry] = (),
     taken: Iterable[str] = (),
-    pending: Iterable[tuple[int, str]] | None = None,
+    *,
+    complete: bool = False,
 ) -> ErrorPlan:
     """The named errors of ``errors.py`` (DEC-020, DEC-127, DEC-185).
 
@@ -3713,9 +3712,9 @@ def error_plan(
     or when a hint's pattern would take a source text from another named error: every source text of a named entry
     must find it.
 
-    ``pending`` (``spec/error_hints_pending.txt``, DEC-186), when given, lists the ``(error_code, pattern)`` of the
-    entries still waiting for their hint: every other entry without a hint fails generation, naming each one with the
-    class name to give it (a new error text needs its hint), and so does a pending line that names no entry waiting.
+    ``complete`` (the CLI's, so ``python -m codegen``'s, DEC-196): every catalogue entry no named error by hand matches
+    needs its hint; an entry without one (a new error text of the daily job) fails generation, naming each one with the
+    class name to give it. The unit tests' small catalogues leave it out.
     """
     hand = tuple(error for error in overrides.errors if not error.entry)
     hints = [error for error in overrides.errors if error.entry]
@@ -3848,8 +3847,8 @@ def error_plan(
     plan = ErrorPlan(
         hand, tuple(classes), table, tuple(covered_by), names, tuple(wrappers.values()), outermost, absorbed
     )
-    if pending is not None:
-        _check_pending(plan, pending)
+    if complete:
+        _check_complete(plan)
     return plan
 
 
@@ -3942,18 +3941,9 @@ def _check_wrapped(
                         )
 
 
-def _check_pending(plan: ErrorPlan, pending: Iterable[tuple[int, str]]) -> None:
-    """Every entry without a hint is pending, and every pending line is an entry without a hint (DEC-186)."""
-    waiting = set(pending)
-    without = {(entry.error_code, entry.pattern): entry for entry in plan.without_hint}
-    stale = sorted(waiting - set(without))
-    if stale:
-        lines = ", ".join(f"{code} {pattern!r}" for code, pattern in stale)
-        raise GenerationError(
-            f"{ERROR_HINTS_PENDING}: {lines}: no catalogue entry without a hint has this pattern (hinted, covered by a "
-            "named error, or no longer sent): remove the line (DEC-186)"
-        )
-    new = [entry for key, entry in sorted(without.items()) if key not in waiting]
+def _check_complete(plan: ErrorPlan) -> None:
+    """Every catalogue entry not covered by a named error by hand has its hint (DEC-196)."""
+    new = sorted(plan.without_hint, key=lambda entry: (entry.error_code, entry.pattern))
     if new:
         lines = "\n".join(
             f"  - {{entry: {entry.pattern!r}, error_code: {entry.error_code}, name: {plan.names[entry]}, hint: ...}}"
@@ -3961,7 +3951,7 @@ def _check_pending(plan: ErrorPlan, pending: Iterable[tuple[int, str]]) -> None:
         )
         raise GenerationError(
             f"errors: {len(new)} catalogue entr{'y' if len(new) == 1 else 'ies'} without a hint: every new error text "
-            f"needs a hand-written hint under errors: of spec/overrides.yaml, with the class name it gets (DEC-186):\n"
+            f"needs a hand-written hint under errors: of spec/overrides.yaml, with the class name it gets (DEC-196):\n"
             f"{lines}"
         )
 
@@ -4300,14 +4290,14 @@ def render(
     catalogue: Iterable[Entry] = (),
     *,
     report: list[str] | None = None,
-    pending: Iterable[tuple[int, str]] | None = None,
+    complete: bool = False,
 ) -> dict[str, bytes]:
     """Every file of the generated package: path relative to the package directory → UTF-8 bytes with LF.
 
     ``overrides`` is ``spec/overrides.yaml`` (DEC-020); ``None`` means an empty one. ``catalogue`` is the error
     catalogue, ``spec/bot_api_errors.json`` (DEC-185); its entries with a hint become named errors. ``report``, if
-    given, gets the count of the named errors, one line. ``pending`` lists the entries still waiting for their hint
-    (:func:`error_plan`, DEC-186); ``None`` skips that check.
+    given, gets the count of the named errors, one line. ``complete`` makes an entry without a hint fail generation
+    (:func:`error_plan`, DEC-196).
     """
     overrides = Overrides() if overrides is None else overrides
     parts = positional_parts(spec, overrides)  # also checks the positional overrides (DEC-161)
@@ -4324,7 +4314,7 @@ def render(
         modules["handlers.py"] = _render_handlers(spec)
     if any(t.name == RESPONSE_PARAMETERS for t in spec.types):  # likewise for ResponseParameters and errors.py
         taken = {name for source in modules.values() for name in module_exports(source)}
-        plan = error_plan(overrides, spec, catalogue, taken, pending)
+        plan = error_plan(overrides, spec, catalogue, taken, complete=complete)
         modules["errors.py"] = _render_errors(spec, plan)
         if report is not None:
             report.append(error_report(plan))
@@ -4359,30 +4349,20 @@ def write_package(files: dict[str, bytes], out: Path) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     """CLI: ``python -m codegen.generator --spec spec/bot_api.json --out src/tgforge/_generated [--overrides F]
-    [--errors F] [--pending F]``; prints the count of the named errors to stderr (:func:`error_report`). A missing
-    pending file means none is pending: every catalogue entry needs its hint (DEC-186)."""
+    [--errors F]``; prints the count of the named errors to stderr (:func:`error_report`). Every catalogue entry needs
+    its hint (DEC-196)."""
     cli = argparse.ArgumentParser(prog="codegen.generator", description="Generate tgforge code from bot_api.json.")
     cli.add_argument("--spec", type=Path, required=True, help="spec file produced by codegen.parser")
     cli.add_argument("--out", type=Path, required=True, help="package directory to write")
     cli.add_argument("--overrides", type=Path, help="overrides file (default: overrides.yaml next to the spec)")
     cli.add_argument("--errors", type=Path, help=f"error catalogue (default: {ERRORS_CATALOGUE} next to the spec)")
-    cli.add_argument(
-        "--pending", type=Path, help=f"entries waiting for a hint (default: {ERROR_HINTS_PENDING} next to the spec)"
-    )
     args = cli.parse_args(argv)
     report: list[str] = []
     try:
         spec = decode(args.spec.read_bytes())
         overrides = overrides_load(args.overrides or args.spec.with_name("overrides.yaml"))
         catalogue = read_catalogue((args.errors or args.spec.with_name(ERRORS_CATALOGUE)).read_bytes())
-        pending_path = args.pending or args.spec.with_name(ERROR_HINTS_PENDING)
-        pending: list[tuple[int, str]] = []
-        if pending_path.is_file():
-            try:
-                pending = read_pending(pending_path.read_text(encoding="utf-8"))
-            except ValueError as error:
-                raise GenerationError(f"{pending_path}: {error}") from error
-        files = render(spec, overrides, catalogue, report=report, pending=pending)
+        files = render(spec, overrides, catalogue, report=report, complete=True)
     except (OSError, ValueError, KeyError, msgspec.DecodeError, GenerationError, OverridesError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1

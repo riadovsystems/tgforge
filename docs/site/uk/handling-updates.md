@@ -164,8 +164,9 @@ def on_error(error: Exception, update: Update | None) -> None:
     log.error("update failed: %s", update, exc_info=error)
 ```
 
-Відповідь Telegram з помилкою стає винятком, підкласом `TelegramError` за її кодом (`BadRequest`, `Forbidden`, …); помилки, які
-боти отримують найчастіше, мають власні класи, і їхнє повідомлення закінчується порадою, що робити:
+Відповідь Telegram з помилкою стає винятком, підкласом `TelegramError` за її кодом (`BadRequest`, `Forbidden`, …).
+Кожен текст помилки, знайдений у сирцях сервера Bot API, має власний клас, і його повідомлення закінчується порадою, що
+робити (будь-який інший текст стає класом за кодом); ті, які боти отримують найчастіше:
 
 | Error | Base | Telegram says | What to do |
 |---|---|---|---|

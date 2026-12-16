@@ -21,7 +21,6 @@ spec/
   overrides.yaml      human edits: shortcuts, enums, constraints, examples, error names
   error_sources.json  the pinned Bot API server sources of the error catalogue (DEC-156)
   bot_api_errors.json the error catalogue extracted from them (DEC-157), named errors from it (DEC-185)
-  error_hints_pending.txt  the catalogue entries still waiting for their hint; it only shrinks (DEC-186)
 codegen/              fetch_docs.py records the docs page; fetch_errors.py downloads the pinned server
                       sources of the error catalogue into build/error_sources/ (DEC-156); parser.py (with
                       html_tree.py) → bot_api.json, its schema in spec.py; generator.py (with overrides.py,

@@ -1,4 +1,4 @@
-<!-- source: handling-updates.md sha256:355209f3a189eab47219b3045345270a960eddea0581a2b029cbbf5a4e2d6c28 -->
+<!-- source: handling-updates.md sha256:f9dab5c8bcc53f5c6275c6621e7dacf9ccd06406829e629fa2cb1ab498bf4183 -->
 
 # Obsługa aktualizacji { #handling-updates }
 
@@ -125,8 +125,8 @@ def on_error(error: Exception, update: Update | None) -> None:
 ```
 
 Odpowiedź Telegrama z błędem zgłasza wyjątek będący podklasą `TelegramError` dla jej kodu (`BadRequest`, `Forbidden`,
-…); odpowiedzi, które boty dostają najczęściej, mają własne klasy, a ich komunikat o błędzie kończy się wskazówką, co
-zrobić:
+…). Każdy tekst błędu znaleziony w źródłach serwera Bot API ma własną klasę, a jej komunikat o błędzie kończy się
+wskazówką, co zrobić (każdy inny tekst zgłasza klasę dla swojego kodu); te, które boty dostają najczęściej:
 
 <!-- generated: errors -->
 <!-- /generated -->

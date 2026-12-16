@@ -52,7 +52,6 @@ __all__ = [
     "match_named",
     "reachable_functions",
     "read_catalogue",
-    "read_pending",
     "read_sources",
     "scan_file",
     "scan_sources",
@@ -1319,24 +1318,6 @@ def read_catalogue(data: bytes | str) -> list[Entry]:
         )
         for item in loaded["errors"]
     ]
-
-
-def read_pending(text: str) -> list[tuple[int, str]]:
-    """The entries of ``spec/error_hints_pending.txt`` (DEC-186): ``<error_code> <pattern>`` a line; blank lines and
-    lines starting with ``#`` are skipped. A malformed or repeated line raises :class:`ValueError` naming it."""
-    pending: list[tuple[int, str]] = []
-    seen: set[tuple[int, str]] = set()
-    for number, line in enumerate(text.splitlines(), 1):
-        if not line.strip() or line.startswith("#"):
-            continue
-        code, _, pattern = line.partition(" ")
-        if not code.isdigit() or not pattern or pattern != pattern.strip():
-            raise ValueError(f"line {number}: expected '<error_code> <pattern>', got {line!r}")
-        if (int(code), pattern) in seen:
-            raise ValueError(f"line {number}: {line!r} is given twice")
-        seen.add((int(code), pattern))
-        pending.append((int(code), pattern))
-    return pending
 
 
 def match_named(entries: Iterable[Entry], named: Iterable[tuple[str, int, str]]) -> dict[str, list[Entry]]:

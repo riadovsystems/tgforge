@@ -2063,7 +2063,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     so `test_a_hint_never_renames_another_entry` and the CLI pending-list test now simulate entries without a hint.
     Checked against telegram-bot-api 5df614c (Client.cpp) and tdlib f10611e (tdutils' `JsonBuilder.cpp`, `misc.h`;
     tdnet's `HttpReader.cpp`).
-  - [ ] Error catalogue complete (tgforge): the generator fails when any catalogue entry lacks a hint, naming each
+  - [x] Error catalogue complete (tgforge): the generator fails when any catalogue entry lacks a hint, naming each
     one (DEC-186: `spec/error_hints_pending.txt` is empty by then; the file and `--pending` go); the guide's errors section (every Telegram error has a named class; catch the class, never the text) and its
     translations; DEC-020 / DEC-127 cross-referenced to the new DEC; a line under `## Unreleased`. Verified by a
     generator test (one entry without a hint → the failure naming it), `python -m codegen` without diff, the full
@@ -2082,6 +2082,37 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `CantParseKeyboardButton2`, awaited the maintainer; decided 2026-12-16 and done in the item "Error classes:
     outermost wrapper wins; hand names for colliding catalogue names" (DEC-191: the outermost wrapper wins; hand names
     `CantParsePreparedKeyboardButton` / `CantParseReplyKeyboardButton`).
+    Done (DEC-196): `spec/error_hints_pending.txt`, `read_pending` and `--pending` are gone; `error_plan` / `render`
+    take `complete=True` (the CLI's), which fails naming every entry without a hint; the three tests reduced (the CLI
+    test adds a simulated entry and expects the failure, the docs cap test checks the section as generated, the
+    renames test takes three hints away without the pending wording), and `tests/fake_github.py` hints every entry of
+    its recorded catalogue instead of writing a pending list. The guide's and `handling-updates.md`'s errors paragraph
+    (and their translations) say every error text found in the server's sources has a named class. The extractor's
+    misses (the notes above) went into the next item: rebuilding the catalogue needs the pinned sources fetched
+    (network) and `Client.h` added to the pin.
+  - [ ] Error catalogue: texts behind default and passed-through field names (tgforge): the extractor
+    (`codegen/errors_catalogue.py`, DEC-157) expands a text built from a function's parameter only with the string
+    literals the function's callers pass directly (`_expand`). It misses (checked against telegram-bot-api 5df614c):
+    (a) a caller passing its own parameter on, one level up (`get_required_string_arg(query, field_name)` inside
+    `get_input_checklist`, `get_input_media`, `get_input_message_contents`, `get_input_paid_media`,
+    `get_paid_media`): 'Parameter "checklist" is required' (send_checklist, edit_message_checklist), 'Parameter
+    "media" is required' (send_media_group, send_paid_media, edit_message_media, edit_ephemeral_message_media),
+    'Parameter "paid_media" is required' and 'Parameter "extended_media" is required' (send_invoice through bot.call();
+    Client.cpp calls it only when the argument is non-empty, so the hint says the Bot API never returns them);
+    (b) a parameter's default in `Client.h` (`get_message_ids`' `td::Slice("message_ids")`, `get_user_id`'s
+    `td::Slice("user_id")`): "Can't parse message_ids JSON object" (forward_messages, copy_messages,
+    delete_messages, delete_business_messages), and Client.cpp:14154 as one more source of "Invalid user_id
+    specified", now sent bare by every method that reads user_id: `InvalidUserIdSpecified` (unreleased, nested
+    under `CantParseBotCommandScope`) becomes a plain class by DEC-195's rule (a method's own parameter), its hint
+    widened. `get_sticker_input_file`, `get_message_id` and `get_inline_message_id` have defaults too, but no text of
+    theirs holds the field name. `Client.h` is not among the pinned files: `codegen.fetch_errors` fetches it and
+    `spec/error_sources.json` lists it (a pin change, `make_pin`), and the extractor reads the defaults of its
+    declarations; then the catalogue is rebuilt from the fetched sources (`python -m codegen.fetch_errors`, network)
+    and the new entries hinted (verified against the pinned sources, nesting per DEC-195), so `python -m codegen`
+    passes again. Check td's files for the same two patterns (a text from a parameter passed on; a default in a td
+    header is not fetched either) and add what they hide. A line under `## Unreleased`. Verified by extractor tests on
+    the fixtures of `tests/fixtures/error_sources/` (a pass-through and a default each), `tests/test_error_hints.py`
+    for the new classes, `python -m codegen` without diff.
   - [ ] Hand examples, batch 1 — setup and bot profile: `getUpdates`, `setWebhook`, `deleteWebhook`,
     `getWebhookInfo`, `getMe`, `logOut`, `close`, `setMySettings`, the `…MyCommands`, `…MyName`, `…MyDescription`,
     `…MyShortDescription`, `…MyProfilePhoto`, `…ChatMenuButton`, `…MyDefaultAdministratorRights` methods, the
