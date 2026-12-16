@@ -1174,7 +1174,7 @@ def _inside(outer: str, pattern: str = "can't parse b") -> ErrorDef:
 
 def test_an_entry_inside_another_wrapper_gets_no_class() -> None:
     """DEC-192: ``inside:`` gives a hinted entry no class; its hint goes into the outer class's docstring, its text
-    inside the outer one raises that one, alone its code's class; it counts as hinted, not pending."""
+    inside the outer one raises that one, alone its code's class; it counts as hinted (`without_hint`)."""
     errors = (PARSE, _hint("can't parse a", name="CantParseA"), _inside("CantParseA"))
     module = _module(*errors, catalogue=INSIDE_CATALOGUE)
     assert not hasattr(module, "CantParseB")

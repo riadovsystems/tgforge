@@ -8325,7 +8325,11 @@ may.
 finds in the pinned sources. It misses texts whose field name is a C++ default argument in `Client.h` (not among the
 pinned files) or is passed through a helper's own parameter ("Can't parse message_ids JSON object", 'Parameter
 "checklist" is required', 'Parameter "media" is required'); they raise `BadRequest` until the item "Error catalogue:
-texts behind default and passed-through field names" adds them as entries with their hints.
+texts behind default and passed-through field names" adds them as entries with their hints. One missed source is of a
+text the catalogue already has: "Invalid user_id specified" from `get_user_id`'s default (Client.cpp:14154), sent bare
+by every method that reads user_id, raises `InvalidUserIdSpecified`, nested under `CantParseBotCommandScope`, so
+`except CantParseBotCommandScope` catches a `ban_chat_member(user_id=0)`; that item makes it a plain class (DEC-195)
+and must land before the next release, as the hierarchy of a released class never changes (DEC-185).
 
 **Rejected.** Keeping an empty pending file (a second way to leave an entry without a hint, never needed again); a
 `--pending` flag without the file (the same); hints generated for the extractor's misses without entries (a class the

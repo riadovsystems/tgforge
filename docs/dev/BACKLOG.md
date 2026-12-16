@@ -2112,7 +2112,10 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     passes again. Check td's files for the same two patterns (a text from a parameter passed on; a default in a td
     header is not fetched either) and add what they hide. A line under `## Unreleased`. Verified by extractor tests on
     the fixtures of `tests/fixtures/error_sources/` (a pass-through and a default each), `tests/test_error_hints.py`
-    for the new classes, `python -m codegen` without diff.
+    for the new classes, `python -m codegen` without diff. Must land before the next release: today the bare "Invalid
+    user_id specified" of every user_id method raises `InvalidUserIdSpecified`, nested under
+    `CantParseBotCommandScope` (`except CantParseBotCommandScope` catches `ban_chat_member(user_id=0)`); releasing it
+    nested and making it plain later would change a hierarchy users rely on (DEC-185).
   - [ ] Hand examples, batch 1 — setup and bot profile: `getUpdates`, `setWebhook`, `deleteWebhook`,
     `getWebhookInfo`, `getMe`, `logOut`, `close`, `setMySettings`, the `…MyCommands`, `…MyName`, `…MyDescription`,
     `…MyShortDescription`, `…MyProfilePhoto`, `…ChatMenuButton`, `…MyDefaultAdministratorRights` methods, the
