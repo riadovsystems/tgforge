@@ -3544,9 +3544,9 @@ errors:
     error_code: 400
     name: SentMessageContentMustBeExplicitlySpecified
     hint: >-
-      tdlib's check for an inline query result without media whose message was left to be its media; tdlib's earlier
-      checks never let such a result through (its message is then built only from an InputMessageContent), so the
-      text is unreachable at the pinned tdlib commit and the Bot API never returns it.
+      tdlib raises this for an inline query result without media whose message was left to be its media, but its
+      earlier checks never let such a result through (its message is then built only from an InputMessageContent), so
+      the Bot API never returns it.
   - entry: "invalid inline message content specified"
     error_code: 400
     name: InvalidInlineMessageContentSpecified

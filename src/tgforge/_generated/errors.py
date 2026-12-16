@@ -7164,15 +7164,15 @@ class SentMessageContentMustBeExplicitlySpecified(BadRequest):
     """``error_code`` 400 with a description containing “sent message content must be explicitly specified”: Telegram
     sends “Bad Request: sent message content must be explicitly specified” (the error catalogue, DEC-185).
 
-    Hint: tdlib's check for an inline query result without media whose message was left to be its media; tdlib's earlier
-    checks never let such a result through (its message is then built only from an InputMessageContent), so the text is
-    unreachable at the pinned tdlib commit and the Bot API never returns it.
+    Hint: tdlib raises this for an inline query result without media whose message was left to be its media, but its
+    earlier checks never let such a result through (its message is then built only from an InputMessageContent), so the
+    Bot API never returns it.
     """
 
     hint: ClassVar[str] = (
-        "tdlib's check for an inline query result without media whose message was left to be its media; tdlib's "
+        "tdlib raises this for an inline query result without media whose message was left to be its media, but its "
         "earlier checks never let such a result through (its message is then built only from an InputMessageContent), "
-        "so the text is unreachable at the pinned tdlib commit and the Bot API never returns it."
+        "so the Bot API never returns it."
     )
 
 
