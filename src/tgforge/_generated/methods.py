@@ -483,7 +483,7 @@ class Methods:
         Example::
 
             info = bot.get_webhook_info()  # info.url is empty while the bot uses getUpdates
-            if info.last_error_message:  # the last delivery of an update to the webhook failed
+            if info.last_error_message:  # the most recent failed delivery; info.last_error_date says when
                 pending = info.pending_update_count
                 bot.send_message(123456789, f"Webhook error: {info.last_error_message} ({pending} pending)")
 
@@ -5037,7 +5037,7 @@ class Methods:
         Example::
 
             name = bot.get_my_name(language_code="de")
-            if name.name != "Teeladen":  # set it only when it changed
+            if name.name != "Teeladen":  # set it only when it differs
                 bot.set_my_name("Teeladen", language_code="de")
 
         https://core.telegram.org/bots/api#getmyname
@@ -5116,7 +5116,7 @@ class Methods:
 
             wanted = "Loose-leaf tea, delivered"
             current = bot.get_my_short_description()
-            if current.short_description != wanted:  # set it only when it changed
+            if current.short_description != wanted:  # set it only when it differs
                 bot.set_my_short_description(wanted)
 
         https://core.telegram.org/bots/api#getmyshortdescription
@@ -5146,7 +5146,7 @@ class Methods:
 
         Example::
 
-            bot.remove_my_profile_photo()  # the bot is shown without a profile photo
+            bot.remove_my_profile_photo()
 
         https://core.telegram.org/bots/api#removemyprofilephoto
         """
@@ -5241,7 +5241,7 @@ class Methods:
 
             rights = bot.get_my_default_administrator_rights(for_channels=True)  # else: groups and supergroups
             if not rights.can_post_messages:
-                bot.reply_to(message, "When you add me to your channel, leave me the right to post messages")
+                bot.reply_to(message, "When you add me to your channel, give me the right to post messages")
 
         https://core.telegram.org/bots/api#getmydefaultadministratorrights
         """
@@ -9111,7 +9111,7 @@ class AsyncMethods:
         Example::
 
             info = await bot.get_webhook_info()  # info.url is empty while the bot uses getUpdates
-            if info.last_error_message:  # the last delivery of an update to the webhook failed
+            if info.last_error_message:  # the most recent failed delivery; info.last_error_date says when
                 pending = info.pending_update_count
                 await bot.send_message(123456789, f"Webhook error: {info.last_error_message} ({pending} pending)")
 
@@ -13667,7 +13667,7 @@ class AsyncMethods:
         Example::
 
             name = await bot.get_my_name(language_code="de")
-            if name.name != "Teeladen":  # set it only when it changed
+            if name.name != "Teeladen":  # set it only when it differs
                 await bot.set_my_name("Teeladen", language_code="de")
 
         https://core.telegram.org/bots/api#getmyname
@@ -13748,7 +13748,7 @@ class AsyncMethods:
 
             wanted = "Loose-leaf tea, delivered"
             current = await bot.get_my_short_description()
-            if current.short_description != wanted:  # set it only when it changed
+            if current.short_description != wanted:  # set it only when it differs
                 await bot.set_my_short_description(wanted)
 
         https://core.telegram.org/bots/api#getmyshortdescription
@@ -13778,7 +13778,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.remove_my_profile_photo()  # the bot is shown without a profile photo
+            await bot.remove_my_profile_photo()
 
         https://core.telegram.org/bots/api#removemyprofilephoto
         """
@@ -13875,7 +13875,7 @@ class AsyncMethods:
 
             rights = await bot.get_my_default_administrator_rights(for_channels=True)  # else: groups and supergroups
             if not rights.can_post_messages:
-                await bot.reply_to(message, "When you add me to your channel, leave me the right to post messages")
+                await bot.reply_to(message, "When you add me to your channel, give me the right to post messages")
 
         https://core.telegram.org/bots/api#getmydefaultadministratorrights
         """

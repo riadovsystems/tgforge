@@ -7053,7 +7053,7 @@ examples:
     bot.delete_webhook(drop_pending_updates=True)
   get_webhook_info: |
     info = bot.get_webhook_info()  # info.url is empty while the bot uses getUpdates
-    if info.last_error_message:  # the last delivery of an update to the webhook failed
+    if info.last_error_message:  # the most recent failed delivery; info.last_error_date says when
         pending = info.pending_update_count
         bot.send_message(123456789, f"Webhook error: {info.last_error_message} ({pending} pending)")
   get_me: |
@@ -7084,7 +7084,7 @@ examples:
     bot.set_my_name("Teeladen", language_code="de")  # for users whose Telegram is in German
   get_my_name: |
     name = bot.get_my_name(language_code="de")
-    if name.name != "Teeladen":  # set it only when it changed
+    if name.name != "Teeladen":  # set it only when it differs
         bot.set_my_name("Teeladen", language_code="de")
   set_my_description: |
     bot.set_my_description("Order loose-leaf tea and track your delivery. Tap Start to see the offers.")
@@ -7099,14 +7099,14 @@ examples:
   get_my_short_description: |
     wanted = "Loose-leaf tea, delivered"
     current = bot.get_my_short_description()
-    if current.short_description != wanted:  # set it only when it changed
+    if current.short_description != wanted:  # set it only when it differs
         bot.set_my_short_description(wanted)
   set_my_profile_photo: |
     bot.set_my_profile_photo(InputProfilePhotoStatic(photo=InputFile("avatar.jpg")))  # a .JPG upload
     video = InputProfilePhotoAnimated(animation=InputFile("avatar.mp4"), main_frame_timestamp=1.5)
     bot.set_my_profile_photo(video)  # an MPEG4; the frame at 1.5 s is the static photo
   remove_my_profile_photo: |
-    bot.remove_my_profile_photo()  # the bot is shown without a profile photo
+    bot.remove_my_profile_photo()
   set_chat_menu_button: |
     shop = MenuButtonWebApp(text="Shop", web_app=WebAppInfo(url="https://shop.example.com"))
     bot.set_chat_menu_button(menu_button=shop)  # the default button, for every private chat
@@ -7136,7 +7136,7 @@ examples:
   get_my_default_administrator_rights: |
     rights = bot.get_my_default_administrator_rights(for_channels=True)  # else: groups and supergroups
     if not rights.can_post_messages:
-        bot.reply_to(message, "When you add me to your channel, leave me the right to post messages")
+        bot.reply_to(message, "When you add me to your channel, give me the right to post messages")
   get_managed_bot_token: |
     managed_bot_id = 987654321  # ManagedBotUpdated.bot.id, from an on_managed_bot handler
     token = bot.get_managed_bot_token(managed_bot_id)  # run it with Bot(token); keep the token secret

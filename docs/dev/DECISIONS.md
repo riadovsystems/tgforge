@@ -4813,6 +4813,9 @@ replacement (would hit strings and comments); running ruff inside the generator 
 subprocesses; the test catches a format difference); names without imports for `tgforge.utils` (`keyboards`
 unexplained).
 
+→ Amended (stage 11, hand examples batch 1): `codegen.overrides` also rejects reading an attribute or item of a call
+(`bot.get_me().username`, `bot.get_updates()[0]`), whose async variant would await the attribute: read it from a variable.
+
 ## DEC-130. `python -m tgforge doc`: names from the public modules, Bot API links from the docstrings, plain text — `active`
 
 Stage 8 item "Offline reference `python -m tgforge doc <name>`" (ROADMAP "For AI agents").

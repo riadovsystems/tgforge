@@ -301,6 +301,11 @@ def _example(name: str, *lines: str) -> str:
         (_example("send_message", 'send_message(text="x")'), "must call bot.send_message(...)"),
         (_example("send_message", "bot.send_message("), "examples.send_message: not valid Python"),
         (_example("send_message", "await bot.send_message()"), "write the sync code"),
+        (_example("get_me", "name = bot.get_me().first_name"), "read the result of a bot call into a variable first"),
+        (
+            _example("get_updates", "first = bot.get_updates()[0]"),
+            "read the result of a bot call into a variable first",
+        ),
         ('examples:\n  send_message: "  bot.send_message()"\n', "the code must start on its first line, unindented"),
         ("examples:\n  send_message: ''\n", "the code must start on its first line, unindented"),
         (_example("send_message", "bot.send_message()  "), "no tabs and no trailing spaces"),

@@ -443,7 +443,16 @@ def _check_examples(examples: dict[str, str]) -> None:
             raise OverridesError(f"{where}: not valid Python: {error.msg} on line {error.lineno}") from error
         if any(isinstance(node, ast.Await) for node in ast.walk(tree)):
             raise OverridesError(f"{where}: write the sync code; the generator awaits the calls for the async mixin")
-        if name not in {_called(call) for call in bot_calls(tree)}:
+        calls = bot_calls(tree)
+        if any(
+            isinstance(node, ast.Attribute | ast.Subscript) and any(node.value is call for call in calls)
+            for node in ast.walk(tree)
+        ):
+            raise OverridesError(
+                f"{where}: read the result of a bot call into a variable first (me = bot.get_me(); me.username): "
+                "the async variant would await the attribute or item, not the call"
+            )
+        if name not in {_called(call) for call in calls}:
             raise OverridesError(f"{where}: the example must call bot.{name}(...)")
 
 

@@ -9,7 +9,8 @@ update job; fixes, conveniences and deprecations by hand.
 - Hand-written usage examples in the docstrings (`python -m tgforge doc <name>`, the docs site) of 26 setup and bot
   profile methods: `get_updates`, the webhook methods, `get_me`, `log_out`, `close`, `set_my_settings`, the bot's
   commands, name, descriptions, profile photo, menu button and default administrator rights, and the managed-bot
-  methods. `set_my_profile_photo` now uploads a new file, as Telegram requires (the generated example passed a file_id).
+  methods. The `set_my_profile_photo` example now uploads a new file, as Telegram requires (the generated one passed
+  a file_id).
 - 5 more named errors, each with a hint saying what to do: texts whose field name the Bot API server takes from a
   default argument or passes on to a helper, `CantParseMessageIdsJsonObject`, `ParameterMediaIsRequired`,
   `ParameterChecklistIsRequired`, `ParameterPaidMediaIsRequired`, `ParameterExtendedMediaIsRequired`, a
