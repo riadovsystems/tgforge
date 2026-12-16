@@ -32,13 +32,17 @@ __all__ = [
     "BasicGroupIsTooSmall",
     "BasicGroupNotFound",
     "BlockIsNotAllowed",
+    "BotAppInvalid",
     "BotBlocked",
     "BotIsntOwned",
     "BotKicked",
     "BotNotMember",
     "BotsCantSendScheduledMessages",
+    "BusinessMessagesCantBeSentAsEphemeralRepliesTo",
     "ButtonDataInvalid",
+    "ButtonInChannelChat",
     "ButtonMustBeNonEmpty",
+    "ButtonRowMustBeNonEmpty",
     "ButtonTypeMustBeNonEmpty",
     "ButtonUrlInvalid",
     "CantAccessChat",
@@ -80,6 +84,7 @@ __all__ = [
     "CantFindMessageToCopy",
     "CantFindPhoto",
     "CantFindRealFilePath",
+    "CantForceQuizModeAndRegularPollSimultaneously",
     "CantForceVideoProcessing",
     "CantForwardMessagesToSpecificMessageThread",
     "CantForwardNegativeNumberOfMessages",
@@ -124,6 +129,7 @@ __all__ = [
     "CantUploadAudioFileWrongFileType",
     "CantUploadStickerFileEmptyFile",
     "CantUploadStickerFileWrongFileType",
+    "CantUseCallbackWithPasswordInlineButton",
     "CantUseEmptyStartParameter",
     "CantUseEncryptedFile",
     "CantUseFileOfType",
@@ -174,6 +180,7 @@ __all__ = [
     "ChatToCopyMessageFromNotFound",
     "ChatToForwardMessagesFromNotFound",
     "ChatToForwardMessagesToNotFound",
+    "ChatsCanBeRequestedInPrivateChatsOnly",
     "ChatsCantBeMembersOfBasicGroups",
     "ChecklistMustBeNonEmpty",
     "ChecklistMustHaveAtLeast1Task",
@@ -248,7 +255,18 @@ __all__ = [
     "HaveNoAccessToChat",
     "HaveNoAccessToUser",
     "HeightOfPhotoIsTooBig",
+    "InlineKeyboardButtonCopiedTextMustBeEncodedInUtf8",
+    "InlineKeyboardButtonError",
+    "InlineKeyboardButtonForwardTextMustBeEncodedInUtf8",
+    "InlineKeyboardButtonLogin",
+    "InlineKeyboardButtonLoginUrlMustBeEncodedInUtf8",
+    "InlineKeyboardButtonSwitchInlineQueryMustBeEncoded",
+    "InlineKeyboardButtonTextMustBeEncodedInUtf8",
+    "InlineKeyboardButtonTextMustBeNonEmpty",
     "InlineKeyboardButtonTypeMustBeNonEmpty",
+    "InlineKeyboardButtonWebApp",
+    "InlineKeyboardButtonWebAppUrlMustBeEncodedInUtf8",
+    "InlineKeyboardExpected",
     "InlineMessageMustBeNonEmpty",
     "InlineQueryButtonWebApp",
     "InlineQueryResultMustBeNonEmpty",
@@ -261,6 +279,7 @@ __all__ = [
     "InputThumbnailNotSpecified",
     "InvalidAmountOfGramCentsSpecified",
     "InvalidBasicGroupIdentifier",
+    "InvalidBotUserIdSpecified",
     "InvalidCacheTimeSpecified",
     "InvalidChatIdentifierSpecified",
     "InvalidCountryCodeSpecified",
@@ -326,15 +345,22 @@ __all__ = [
     "InvoiceTitleMustBeEncodedInUtf8",
     "IsReservedAndMustBeEscapedWithPreceding",
     "JoinGuardTimeout",
+    "KeyboardButtonTextMustBeEncodedInUtf8",
+    "KeyboardButtonTextMustBeNonEmpty",
+    "KeyboardButtonWebApp",
     "KeywordsMustBeEncodedInUtf8",
     "LastNameMustBeEncodedInUtf8",
     "LimitMustBeNonNegative",
     "LimitMustBePositive",
     "LinkPreviewUrlMustBeEncodedInUtf8",
+    "LinkToUserCantBeUsedInLoginUrlButtons",
     "LinkToUserCantBeUsedInWebAppButton",
+    "LinkToUserCantBeUsedInWebAppUrlButtons",
     "LiveLocationMustBeNonEmpty",
+    "LocationCanBeRequestedInPrivateChatsOnly",
     "LocationInvalid",
     "LocationMustBeNonEmpty",
+    "ManagedBotsCanBeRequestedInPrivateChatsOnly",
     "MathematicalExpressionMustBeEncodedInUtf8",
     "MediaCaptionTooLong",
     "MediaEmpty",
@@ -422,11 +448,13 @@ __all__ = [
     "ParseModeMustBeNonEmpty",
     "PeerIdInvalid",
     "PerformerMustBeEncodedInUtf8",
+    "PhoneNumberCanBeRequestedInPrivateChatsOnly",
     "PhoneNumberMustBeEncodedInUtf8",
     "PhotoCantBeDeleted",
     "PhotoExtInvalid",
     "PhotoHasUnsupportedExtension",
     "PhotoMustBeNonEmpty",
+    "PollCanBeRequestedInPrivateChatsOnly",
     "PollCantBeStopped",
     "PollCantHaveMoreThan",
     "PollHasAlreadyBeenClosed",
@@ -497,6 +525,7 @@ __all__ = [
     "SupergroupIsTooSmall",
     "SupergroupNotFound",
     "TagSpanMustHaveClassTgSpoilerAtByteOffset",
+    "TargetChatMustBeNonEmpty",
     "TelegramError",
     "TerminatedByOtherGetUpdates",
     "TextContainsInvalidUnicodeCharactersAfterDecoding",
@@ -553,6 +582,7 @@ __all__ = [
     "UnknownUserIdentifierSpecified",
     "UnmatchedEndTagAtByteOffset",
     "UnsupportedStartTag",
+    "UnsupportedTargetChatSpecified",
     "UrlMustBeInUtf8",
     "UseDraftMessageContentInputRichMessageInsteadOf",
     "UserBotInvalid",
@@ -570,6 +600,7 @@ __all__ = [
     "UserPrivacyRestricted",
     "UserRestrictedReceivingOfVideoNoteMessages",
     "UserRestrictedReceivingOfVoiceNoteMessages",
+    "UsersCanBeRequestedInPrivateChatsOnly",
     "VCardMustBeEncodedInUtf8",
     "VenueAddressMustBeEncodedInUtf8",
     "VenueIdentifierMustBeEncodedInUtf8",
@@ -581,6 +612,7 @@ __all__ = [
     "VideoNoteMustBeNonEmpty",
     "VideoStickersCantBeUploadedByUrl",
     "VoiceNoteMustBeNonEmpty",
+    "WebAppButtonsCanBeUsedInPrivateChatsOnly",
     "WebhookActive",
     "WidgetChatDataMustBeEncodedInUtf8",
     "WidgetHtmlCodeMustBeEncodedInUtf8",
@@ -1416,6 +1448,24 @@ class BlockIsNotAllowed(BadRequest):
     )
 
 
+class BotAppInvalid(BadRequest):
+    """``error_code`` 400 with a description containing “bot_app_invalid”: Telegram sends “Bad Request: BOT_APP_INVALID”
+    (the error catalogue, DEC-185).
+
+    Hint: Telegram's code for a Mini App short name that names no Mini App of the bot (BOT_APP_INVALID). Only user
+    accounts look a Mini App up by its short name (a t.me/<bot_username>/<short_name> link), and tdlib takes the code as
+    "not found" there, so the Bot API's methods are not expected to cause it: seen from a bot, the Bot API server in use
+    is a modified one; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram's code for a Mini App short name that names no Mini App of the bot (BOT_APP_INVALID). Only user "
+        "accounts look a Mini App up by its short name (a t.me/<bot_username>/<short_name> link), and tdlib takes the "
+        'code as "not found" there, so the Bot API\'s methods are not expected to cause it: seen from a bot, the Bot '
+        "API server in use is a modified one; ask its operator."
+    )
+
+
 class BotsCantSendScheduledMessages(BadRequest):
     """``error_code`` 400 with a description containing “bots can't send scheduled messages”: Telegram sends “Bad
     Request: bots can't send scheduled messages” (the error catalogue, DEC-185).
@@ -1430,6 +1480,42 @@ class BotsCantSendScheduledMessages(BadRequest):
     )
 
 
+class BusinessMessagesCantBeSentAsEphemeralRepliesTo(BadRequest):
+    """``error_code`` 400 with a description containing “business messages can't be sent as ephemeral replies to
+    callback queries”: Telegram sends “Bad Request: business messages can't be sent as ephemeral replies to callback
+    queries” (the error catalogue, DEC-185).
+
+    Hint: A send method got business_connection_id together with ephemeral_message_parameters that make the message an
+    ephemeral reply to a callback query (a callback_query_id without receiver_user_id), which a business message can't
+    be: leave business_connection_id out of the ephemeral reply, or send the business message without
+    ephemeral_message_parameters.
+    """
+
+    hint: ClassVar[str] = (
+        "A send method got business_connection_id together with ephemeral_message_parameters that make the message an "
+        "ephemeral reply to a callback query (a callback_query_id without receiver_user_id), which a business message "
+        "can't be: leave business_connection_id out of the ephemeral reply, or send the business message without "
+        "ephemeral_message_parameters."
+    )
+
+
+class ButtonInChannelChat(BadRequest):
+    """``error_code`` 400 with a description containing “button in a channel chat, because users will not be able to use
+    the button without knowing bot's username”: Telegram sends “Bad Request: can't use … button in a channel chat,
+    because users will not be able to use the button without knowing bot's username” (the error catalogue, DEC-185).
+
+    Hint: A message sent, copied or edited in a channel or a channel's direct messages chat has a switch_inline_query,
+    switch_inline_query_current_chat or switch_inline_query_chosen_chat button: messages there don't show the bot's
+    username, which such a button needs, so leave that button out of messages in these chats.
+    """
+
+    hint: ClassVar[str] = (
+        "A message sent, copied or edited in a channel or a channel's direct messages chat has a switch_inline_query, "
+        "switch_inline_query_current_chat or switch_inline_query_chosen_chat button: messages there don't show the "
+        "bot's username, which such a button needs, so leave that button out of messages in these chats."
+    )
+
+
 class ButtonMustBeNonEmpty(BadRequest):
     """``error_code`` 400 with a description containing “button must be non-empty”: Telegram sends “Bad Request: button
     must be non-empty” (the error catalogue, DEC-185).
@@ -1441,6 +1527,20 @@ class ButtonMustBeNonEmpty(BadRequest):
     hint: ClassVar[str] = (
         "A button of the rich message is missing (a RichTextButton without button, or an empty item of "
         "InputRichBlockButtons.buttons): give each a RichMessageButton with text and one action field, such as url."
+    )
+
+
+class ButtonRowMustBeNonEmpty(BadRequest):
+    """``error_code`` 400 with a description containing “button row must be non-empty”: Telegram sends “Bad Request:
+    button row must be non-empty” (the error catalogue, DEC-185).
+
+    Hint: An InputRichBlockButtons block of the rich message has an empty buttons list: give it 1-8 RichMessageButton
+    items, or leave the block out.
+    """
+
+    hint: ClassVar[str] = (
+        "An InputRichBlockButtons block of the rich message has an empty buttons list: give it 1-8 RichMessageButton "
+        "items, or leave the block out."
     )
 
 
@@ -2026,6 +2126,22 @@ class CantFindPhoto(BadRequest):
         "Only making a previous profile photo of a user account the main one again gives this (tdlib could not refresh "
         "its file); the Bot API's methods only upload new profile photos, so a bot sees it only from a modified Bot "
         "API server; ask its operator."
+    )
+
+
+class CantForceQuizModeAndRegularPollSimultaneously(BadRequest):
+    """``error_code`` 400 with a description containing “can't force quiz mode and regular poll simultaneously”:
+    Telegram sends “Bad Request: can't force quiz mode and regular poll simultaneously” (the error catalogue, DEC-185).
+
+    Hint: tdlib got a request_poll button that asks for quizzes and regular polls only at once; the Bot API server
+    builds it from KeyboardButtonPollType.type, which picks at most one of them, so a bot sees this only from a modified
+    Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got a request_poll button that asks for quizzes and regular polls only at once; the Bot API server "
+        "builds it from KeyboardButtonPollType.type, which picks at most one of them, so a bot sees this only from a "
+        "modified Bot API server; ask its operator."
     )
 
 
@@ -2631,6 +2747,22 @@ class CantUploadStickerFileWrongFileType(BadRequest):
         "Telegram's servers answered the upload of a sticker file (upload_sticker_file, a new file of an InputSticker "
         "or a set thumbnail) with media other than a document: check that the file, or what its URL serves, is a "
         "sticker file of the format given."
+    )
+
+
+class CantUseCallbackWithPasswordInlineButton(BadRequest):
+    """``error_code`` 400 with a description containing “can't use callbackwithpassword inline button”: Telegram sends
+    “Bad Request: can't use CallbackWithPassword inline button” (the error catalogue, DEC-185).
+
+    Hint: tdlib got an inline keyboard button of the kind that asks for the user's password before the callback query;
+    the Bot API server never builds such a button from an InlineKeyboardButton, so a bot sees this only from a modified
+    Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got an inline keyboard button of the kind that asks for the user's password before the callback query; "
+        "the Bot API server never builds such a button from an InlineKeyboardButton, so a bot sees this only from a "
+        "modified Bot API server; ask its operator."
     )
 
 
@@ -3262,6 +3394,22 @@ class ChatNotModified(BadRequest):
     hint: ClassVar[str] = (
         "The chat already has what the request sets (CHAT_NOT_MODIFIED), as when set_chat_permissions gets the "
         "permissions the chat has: skip a call that would change nothing, or ignore this error."
+    )
+
+
+class ChatsCanBeRequestedInPrivateChatsOnly(BadRequest):
+    """``error_code`` 400 with a description containing “chats can be requested in private chats only”: Telegram sends
+    “Bad Request: chats can be requested in private chats only” (the error catalogue, DEC-185).
+
+    Hint: A reply keyboard button with request_chat was sent to a group, a supergroup or a channel's direct messages
+    chat: such buttons work only in private chats with the bot, so send that keyboard to a private chat, or leave
+    request_chat out.
+    """
+
+    hint: ClassVar[str] = (
+        "A reply keyboard button with request_chat was sent to a group, a supergroup or a channel's direct messages "
+        "chat: such buttons work only in private chats with the bot, so send that keyboard to a private chat, or leave "
+        "request_chat out."
     )
 
 
@@ -4240,6 +4388,139 @@ class HeightOfPhotoIsTooBig(BadRequest):
     )
 
 
+class InlineKeyboardButtonError(BadRequest):
+    """``error_code`` 400 with a description containing “inline keyboard button”: Telegram sends “Bad Request: inline
+    keyboard button …” (the error catalogue, DEC-185).
+
+    Hint: An inline keyboard button or a RichMessageButton was refused, the rest of the text says why. tdlib sends this
+    form for a url that is not a valid link, and those texts start with "URL", so they raise ButtonUrlInvalid instead:
+    give an absolute http://, https:// or tg:// URL, an http:// or https:// one with a host name that has a dot.
+    """
+
+    hint: ClassVar[str] = (
+        "An inline keyboard button or a RichMessageButton was refused, the rest of the text says why. tdlib sends this "
+        'form for a url that is not a valid link, and those texts start with "URL", so they raise ButtonUrlInvalid '
+        "instead: give an absolute http://, https:// or tg:// URL, an http:// or https:// one with a host name that "
+        "has a dot."
+    )
+
+
+class InlineKeyboardButtonCopiedTextMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “inline keyboard button copied text must be encoded in utf-8”:
+    Telegram sends “Bad Request: inline keyboard button copied text must be encoded in UTF-8” (the error catalogue,
+    DEC-185).
+
+    Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so
+    Telegram saw invalid UTF-8 in copy_text.text of an inline keyboard button or a RichMessageButton: the request was
+    changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+    """
+
+    hint: ClassVar[str] = (
+        "tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so "
+        "Telegram saw invalid UTF-8 in copy_text.text of an inline keyboard button or a RichMessageButton: the request "
+        "was changed after tgforge encoded it, by a proxy or a modified Bot API server in between."
+    )
+
+
+class InlineKeyboardButtonForwardTextMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “inline keyboard button forward text must be encoded in utf-8”:
+    Telegram sends “Bad Request: inline keyboard button forward text must be encoded in UTF-8” (the error catalogue,
+    DEC-185).
+
+    Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so
+    Telegram saw invalid UTF-8 in login_url.forward_text of an inline keyboard button or a RichMessageButton: the
+    request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+    """
+
+    hint: ClassVar[str] = (
+        "tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so "
+        "Telegram saw invalid UTF-8 in login_url.forward_text of an inline keyboard button or a RichMessageButton: the "
+        "request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between."
+    )
+
+
+class InlineKeyboardButtonLogin(BadRequest):
+    """``error_code`` 400 with a description containing “inline keyboard button login”: Telegram sends “Bad Request:
+    inline keyboard button login …” (the error catalogue, DEC-185).
+
+    Hint: The login_url.url of an inline keyboard button or a RichMessageButton is not a valid HTTPS URL (the rest of
+    the text says why): give an https:// URL with a full host name; tg:// and http:// links are refused (http:// only
+    works on the test server).
+    """
+
+    hint: ClassVar[str] = (
+        "The login_url.url of an inline keyboard button or a RichMessageButton is not a valid HTTPS URL (the rest of "
+        "the text says why): give an https:// URL with a full host name; tg:// and http:// links are refused (http:// "
+        "only works on the test server)."
+    )
+
+
+class InlineKeyboardButtonLoginUrlMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “inline keyboard button login url must be encoded in utf-8”:
+    Telegram sends “Bad Request: inline keyboard button login URL must be encoded in UTF-8” (the error catalogue,
+    DEC-185).
+
+    Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so
+    Telegram saw invalid UTF-8 in login_url.url of an inline keyboard button or a RichMessageButton: the request was
+    changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+    """
+
+    hint: ClassVar[str] = (
+        "tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so "
+        "Telegram saw invalid UTF-8 in login_url.url of an inline keyboard button or a RichMessageButton: the request "
+        "was changed after tgforge encoded it, by a proxy or a modified Bot API server in between."
+    )
+
+
+class InlineKeyboardButtonSwitchInlineQueryMustBeEncoded(BadRequest):
+    """``error_code`` 400 with a description containing “inline keyboard button switch inline query must be encoded in
+    utf-8”: Telegram sends “Bad Request: inline keyboard button switch inline query must be encoded in UTF-8” (the error
+    catalogue, DEC-185).
+
+    Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so
+    Telegram saw invalid UTF-8 in the query of a switch_inline_query, switch_inline_query_current_chat or
+    switch_inline_query_chosen_chat button: the request was changed after tgforge encoded it, by a proxy or a modified
+    Bot API server in between.
+    """
+
+    hint: ClassVar[str] = (
+        "tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so "
+        "Telegram saw invalid UTF-8 in the query of a switch_inline_query, switch_inline_query_current_chat or "
+        "switch_inline_query_chosen_chat button: the request was changed after tgforge encoded it, by a proxy or a "
+        "modified Bot API server in between."
+    )
+
+
+class InlineKeyboardButtonTextMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “inline keyboard button text must be encoded in utf-8”: Telegram
+    sends “Bad Request: inline keyboard button text must be encoded in UTF-8” (the error catalogue, DEC-185).
+
+    Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so
+    Telegram saw invalid UTF-8 in the text of an inline keyboard button: the request was changed after tgforge encoded
+    it, by a proxy or a modified Bot API server in between.
+    """
+
+    hint: ClassVar[str] = (
+        "tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so "
+        "Telegram saw invalid UTF-8 in the text of an inline keyboard button: the request was changed after tgforge "
+        "encoded it, by a proxy or a modified Bot API server in between."
+    )
+
+
+class InlineKeyboardButtonTextMustBeNonEmpty(BadRequest):
+    """``error_code`` 400 with a description containing “inline keyboard button text must be non-empty”: Telegram sends
+    “Bad Request: inline keyboard button text must be non-empty” (the error catalogue, DEC-185).
+
+    Hint: An inline keyboard button has an icon_custom_emoji_id but an empty text (a button with neither is left out
+    without an error): give the button a text.
+    """
+
+    hint: ClassVar[str] = (
+        "An inline keyboard button has an icon_custom_emoji_id but an empty text (a button with neither is left out "
+        "without an error): give the button a text."
+    )
+
+
 class InlineKeyboardButtonTypeMustBeNonEmpty(BadRequest):
     """``error_code`` 400 with a description containing “inline keyboard button type must be non-empty”: Telegram sends
     “Bad Request: inline keyboard button type must be non-empty” (the error catalogue, DEC-185).
@@ -4253,6 +4534,53 @@ class InlineKeyboardButtonTypeMustBeNonEmpty(BadRequest):
         "tdlib got an inline keyboard button without its kind; the Bot API server takes it from the button's fields "
         "(url, callback_data, web_app, …) and refuses a button with none of them, so a bot sees this only from a "
         "modified Bot API server; ask its operator."
+    )
+
+
+class InlineKeyboardButtonWebApp(BadRequest):
+    """``error_code`` 400 with a description containing “inline keyboard button web app”: Telegram sends “Bad Request:
+    inline keyboard button Web App …” (the error catalogue, DEC-185).
+
+    Hint: The web_app.url of an inline keyboard button or a RichMessageButton is not a valid HTTPS URL (the rest of the
+    text says why): give the Web App's https:// URL with a full host name.
+    """
+
+    hint: ClassVar[str] = (
+        "The web_app.url of an inline keyboard button or a RichMessageButton is not a valid HTTPS URL (the rest of the "
+        "text says why): give the Web App's https:// URL with a full host name."
+    )
+
+
+class InlineKeyboardButtonWebAppUrlMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “inline keyboard button web app url must be encoded in utf-8”:
+    Telegram sends “Bad Request: inline keyboard button Web App URL must be encoded in UTF-8” (the error catalogue,
+    DEC-185).
+
+    Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so
+    Telegram saw invalid UTF-8 in web_app.url of an inline keyboard button or a RichMessageButton: the request was
+    changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+    """
+
+    hint: ClassVar[str] = (
+        "tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so "
+        "Telegram saw invalid UTF-8 in web_app.url of an inline keyboard button or a RichMessageButton: the request "
+        "was changed after tgforge encoded it, by a proxy or a modified Bot API server in between."
+    )
+
+
+class InlineKeyboardExpected(BadRequest):
+    """``error_code`` 400 with a description containing “inline keyboard expected”: Telegram sends “Bad Request: inline
+    keyboard expected” (the error catalogue, DEC-185).
+
+    Hint: reply_markup must be an InlineKeyboardMarkup here, as in a message to a channel, an edit of a message or an
+    inline query result: a ReplyKeyboardMarkup, ReplyKeyboardRemove or ForceReply can't be used, so pass an
+    InlineKeyboardMarkup or leave reply_markup out.
+    """
+
+    hint: ClassVar[str] = (
+        "reply_markup must be an InlineKeyboardMarkup here, as in a message to a channel, an edit of a message or an "
+        "inline query result: a ReplyKeyboardMarkup, ReplyKeyboardRemove or ForceReply can't be used, so pass an "
+        "InlineKeyboardMarkup or leave reply_markup out."
     )
 
 
@@ -4437,6 +4765,22 @@ class InvalidBasicGroupIdentifier(BadRequest):
     hint: ClassVar[str] = (
         "tdlib got a basic group id that is not a valid one: pass a basic group's chat_id exactly as an update gave "
         "it, never one made by hand, and after an upgrade the supergroup's chat_id."
+    )
+
+
+class InvalidBotUserIdSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “invalid bot_user_id specified”: Telegram sends “Bad Request:
+    invalid bot_user_id specified” (the error catalogue, DEC-185).
+
+    Hint: tdlib got a login_url button with an invalid bot user id; the Bot API server sets it from
+    login_url.bot_username only after finding that bot (an unknown username fails with "bot … not found"), so a bot sees
+    this only from a modified Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got a login_url button with an invalid bot user id; the Bot API server sets it from "
+        'login_url.bot_username only after finding that bot (an unknown username fails with "bot … not found"), so a '
+        "bot sees this only from a modified Bot API server; ask its operator."
     )
 
 
@@ -5423,6 +5767,53 @@ class JoinGuardTimeout(BadRequest):
     )
 
 
+class KeyboardButtonTextMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “keyboard button text must be encoded in utf-8”: Telegram sends
+    “Bad Request: keyboard button text must be encoded in UTF-8” (the error catalogue, DEC-185).
+
+    Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so
+    Telegram saw invalid UTF-8 in the text of a reply keyboard button (a KeyboardButton, or the button of
+    save_prepared_keyboard_button): the request was changed after tgforge encoded it, by a proxy or a modified Bot API
+    server in between.
+    """
+
+    hint: ClassVar[str] = (
+        "tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so "
+        "Telegram saw invalid UTF-8 in the text of a reply keyboard button (a KeyboardButton, or the button of "
+        "save_prepared_keyboard_button): the request was changed after tgforge encoded it, by a proxy or a modified "
+        "Bot API server in between."
+    )
+
+
+class KeyboardButtonTextMustBeNonEmpty(BadRequest):
+    """``error_code`` 400 with a description containing “keyboard button text must be non-empty”: Telegram sends “Bad
+    Request: keyboard button text must be non-empty” (the error catalogue, DEC-185).
+
+    Hint: A reply keyboard button has an icon_custom_emoji_id but an empty text (a button with neither is left out
+    without an error), or the button of save_prepared_keyboard_button has an empty text: give the button a text.
+    """
+
+    hint: ClassVar[str] = (
+        "A reply keyboard button has an icon_custom_emoji_id but an empty text (a button with neither is left out "
+        "without an error), or the button of save_prepared_keyboard_button has an empty text: give the button a text."
+    )
+
+
+class KeyboardButtonWebApp(BadRequest):
+    """``error_code`` 400 with a description containing “keyboard button web app”: Telegram sends “Bad Request: keyboard
+    button Web App …” (the error catalogue, DEC-185).
+
+    Hint: The web_app.url of a reply keyboard button (a KeyboardButton, or the button of save_prepared_keyboard_button)
+    is not a valid HTTPS URL (the rest of the text says why): give the Web App's https:// URL with a full host name.
+    """
+
+    hint: ClassVar[str] = (
+        "The web_app.url of a reply keyboard button (a KeyboardButton, or the button of save_prepared_keyboard_button) "
+        "is not a valid HTTPS URL (the rest of the text says why): give the Web App's https:// URL with a full host "
+        "name."
+    )
+
+
 class KeywordsMustBeEncodedInUtf8(BadRequest):
     """``error_code`` 400 with a description containing “keywords must be encoded in utf-8”: Telegram sends “Bad
     Request: keywords must be encoded in UTF-8” (the error catalogue, DEC-185).
@@ -5501,6 +5892,20 @@ class LinkPreviewUrlMustBeEncodedInUtf8(BadRequest):
     )
 
 
+class LinkToUserCantBeUsedInLoginUrlButtons(BadRequest):
+    """``error_code`` 400 with a description containing “link to a user can't be used in login url buttons”: Telegram
+    sends “Bad Request: link to a user can't be used in login URL buttons” (the error catalogue, DEC-185).
+
+    Hint: The login_url.url of an inline keyboard button or a RichMessageButton is a tg://user?id= link: give the
+    https:// URL of the page that logs the user in.
+    """
+
+    hint: ClassVar[str] = (
+        "The login_url.url of an inline keyboard button or a RichMessageButton is a tg://user?id= link: give the "
+        "https:// URL of the page that logs the user in."
+    )
+
+
 class LinkToUserCantBeUsedInWebAppButton(BadRequest):
     """``error_code`` 400 with a description containing “link to a user can't be used in the web app button”: Telegram
     sends “Bad Request: link to a user can't be used in the Web App button” (the error catalogue, DEC-185).
@@ -5515,6 +5920,20 @@ class LinkToUserCantBeUsedInWebAppButton(BadRequest):
     )
 
 
+class LinkToUserCantBeUsedInWebAppUrlButtons(BadRequest):
+    """``error_code`` 400 with a description containing “link to a user can't be used in web app url buttons”: Telegram
+    sends “Bad Request: link to a user can't be used in Web App URL buttons” (the error catalogue, DEC-185).
+
+    Hint: The web_app.url of an inline keyboard button, a RichMessageButton or a reply keyboard button is a
+    tg://user?id= link: give the https:// URL of the Web App to open.
+    """
+
+    hint: ClassVar[str] = (
+        "The web_app.url of an inline keyboard button, a RichMessageButton or a reply keyboard button is a "
+        "tg://user?id= link: give the https:// URL of the Web App to open."
+    )
+
+
 class LiveLocationMustBeNonEmpty(BadRequest):
     """``error_code`` 400 with a description containing “live location must be non-empty”: Telegram sends “Bad Request:
     live location must be non-empty” (the error catalogue, DEC-185).
@@ -5526,6 +5945,22 @@ class LiveLocationMustBeNonEmpty(BadRequest):
     hint: ClassVar[str] = (
         "tdlib got a live location with no point in it; the Bot API server always builds one from latitude and "
         "longitude, so a bot sees this only from a modified Bot API server; ask its operator."
+    )
+
+
+class LocationCanBeRequestedInPrivateChatsOnly(BadRequest):
+    """``error_code`` 400 with a description containing “location can be requested in private chats only”: Telegram
+    sends “Bad Request: location can be requested in private chats only” (the error catalogue, DEC-185).
+
+    Hint: A reply keyboard button with request_location was sent to a group, a supergroup or a channel's direct messages
+    chat: such buttons work only in private chats with the bot, so send that keyboard to a private chat, or leave
+    request_location out.
+    """
+
+    hint: ClassVar[str] = (
+        "A reply keyboard button with request_location was sent to a group, a supergroup or a channel's direct "
+        "messages chat: such buttons work only in private chats with the bot, so send that keyboard to a private chat, "
+        "or leave request_location out."
     )
 
 
@@ -5554,6 +5989,22 @@ class LocationInvalid(BadRequest):
     hint: ClassVar[str] = (
         "Telegram's servers refused the file location a file_id holds: take the file_id anew from an update that "
         "carries the file, or upload the file again with InputFile."
+    )
+
+
+class ManagedBotsCanBeRequestedInPrivateChatsOnly(BadRequest):
+    """``error_code`` 400 with a description containing “managed bots can be requested in private chats only”: Telegram
+    sends “Bad Request: managed bots can be requested in private chats only” (the error catalogue, DEC-185).
+
+    Hint: A reply keyboard button with request_managed_bot was sent to a group, a supergroup or a channel's direct
+    messages chat: such buttons work only in private chats with the bot, so send that keyboard to a private chat, or
+    leave request_managed_bot out.
+    """
+
+    hint: ClassVar[str] = (
+        "A reply keyboard button with request_managed_bot was sent to a group, a supergroup or a channel's direct "
+        "messages chat: such buttons work only in private chats with the bot, so send that keyboard to a private chat, "
+        "or leave request_managed_bot out."
     )
 
 
@@ -6507,6 +6958,22 @@ class PerformerMustBeEncodedInUtf8(BadRequest):
     )
 
 
+class PhoneNumberCanBeRequestedInPrivateChatsOnly(BadRequest):
+    """``error_code`` 400 with a description containing “phone number can be requested in private chats only”: Telegram
+    sends “Bad Request: phone number can be requested in private chats only” (the error catalogue, DEC-185).
+
+    Hint: A reply keyboard button with request_contact was sent to a group, a supergroup or a channel's direct messages
+    chat: such buttons work only in private chats with the bot, so send that keyboard to a private chat, or leave
+    request_contact out.
+    """
+
+    hint: ClassVar[str] = (
+        "A reply keyboard button with request_contact was sent to a group, a supergroup or a channel's direct messages "
+        "chat: such buttons work only in private chats with the bot, so send that keyboard to a private chat, or leave "
+        "request_contact out."
+    )
+
+
 class PhoneNumberMustBeEncodedInUtf8(BadRequest):
     """``error_code`` 400 with a description containing “phone number must be encoded in utf-8”: Telegram sends “Bad
     Request: phone number must be encoded in UTF-8” (the error catalogue, DEC-185).
@@ -6579,6 +7046,22 @@ class PhotoExtInvalid(BadRequest):
     hint: ClassVar[str] = (
         "Telegram's servers refused the photo's file extension: send a photo whose URL or InputFile filename ends in "
         ".jpg, .jpeg, .gif, .png, .tif or .bmp, or send any other file with send_document."
+    )
+
+
+class PollCanBeRequestedInPrivateChatsOnly(BadRequest):
+    """``error_code`` 400 with a description containing “poll can be requested in private chats only”: Telegram sends
+    “Bad Request: poll can be requested in private chats only” (the error catalogue, DEC-185).
+
+    Hint: A reply keyboard button with request_poll was sent to a group, a supergroup or a channel's direct messages
+    chat: such buttons work only in private chats with the bot, so send that keyboard to a private chat, or leave
+    request_poll out.
+    """
+
+    hint: ClassVar[str] = (
+        "A reply keyboard button with request_poll was sent to a group, a supergroup or a channel's direct messages "
+        "chat: such buttons work only in private chats with the bot, so send that keyboard to a private chat, or leave "
+        "request_poll out."
     )
 
 
@@ -7554,6 +8037,22 @@ class TagSpanMustHaveClassTgSpoilerAtByteOffset(CantParseEntities):
     )
 
 
+class TargetChatMustBeNonEmpty(BadRequest):
+    """``error_code`` 400 with a description containing “target chat must be non-empty”: Telegram sends “Bad Request:
+    target chat must be non-empty” (the error catalogue, DEC-185).
+
+    Hint: tdlib got a switch-inline button without its target chat; the Bot API server always sets it (chats to choose
+    from for switch_inline_query and switch_inline_query_chosen_chat, the current chat for
+    switch_inline_query_current_chat), so a bot sees this only from a modified Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got a switch-inline button without its target chat; the Bot API server always sets it (chats to choose "
+        "from for switch_inline_query and switch_inline_query_chosen_chat, the current chat for "
+        "switch_inline_query_current_chat), so a bot sees this only from a modified Bot API server; ask its operator."
+    )
+
+
 class TextContainsInvalidUnicodeCharactersAfterDecoding(CantParseEntities):
     """``error_code`` 400 with a description containing “can't parse entities: text contains invalid unicode characters
     after decoding html entities, check for unmatched surrogate code units”, the text of ``CantParseEntities`` around
@@ -8464,6 +8963,20 @@ class UnsupportedStartTag(CantParseEntities):
     )
 
 
+class UnsupportedTargetChatSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “unsupported target chat specified”: Telegram sends “Bad
+    Request: unsupported target chat specified” (the error catalogue, DEC-185).
+
+    Hint: tdlib got a switch-inline button whose target is an internal link, which tdlib refuses; the Bot API server
+    never builds such a button, so a bot sees this only from a modified Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got a switch-inline button whose target is an internal link, which tdlib refuses; the Bot API server "
+        "never builds such a button, so a bot sees this only from a modified Bot API server; ask its operator."
+    )
+
+
 class UrlMustBeInUtf8(BadRequest):
     """``error_code`` 400 with a description containing “url must be in utf-8”: Telegram sends “Bad Request: URL must be
     in UTF-8” (the error catalogue, DEC-185).
@@ -8669,6 +9182,22 @@ class UserPrivacyRestricted(BadRequest):
     )
 
 
+class UsersCanBeRequestedInPrivateChatsOnly(BadRequest):
+    """``error_code`` 400 with a description containing “users can be requested in private chats only”: Telegram sends
+    “Bad Request: users can be requested in private chats only” (the error catalogue, DEC-185).
+
+    Hint: A reply keyboard button with request_users was sent to a group, a supergroup or a channel's direct messages
+    chat: such buttons work only in private chats with the bot, so send that keyboard to a private chat, or leave
+    request_users out.
+    """
+
+    hint: ClassVar[str] = (
+        "A reply keyboard button with request_users was sent to a group, a supergroup or a channel's direct messages "
+        "chat: such buttons work only in private chats with the bot, so send that keyboard to a private chat, or leave "
+        "request_users out."
+    )
+
+
 class VCardMustBeEncodedInUtf8(BadRequest):
     """``error_code`` 400 with a description containing “vcard must be encoded in utf-8”: Telegram sends “Bad Request:
     vCard must be encoded in UTF-8” (the error catalogue, DEC-185).
@@ -8838,6 +9367,21 @@ class VoiceNoteMustBeNonEmpty(BadRequest):
         "tdlib got the voice message with no file in it; the Bot API server rejects a missing or empty voice itself "
         '("there is no voice in the request"), also in the media of an InputMedia, so a bot sees this only from a '
         "modified Bot API server; ask its operator."
+    )
+
+
+class WebAppButtonsCanBeUsedInPrivateChatsOnly(BadRequest):
+    """``error_code`` 400 with a description containing “web app buttons can be used in private chats only”: Telegram
+    sends “Bad Request: web App buttons can be used in private chats only” (the error catalogue, DEC-185).
+
+    Hint: A reply keyboard button with web_app was sent to a group, a supergroup or a channel's direct messages chat:
+    such buttons work only in private chats with the bot, so send that keyboard to a private chat, or leave web_app out.
+    """
+
+    hint: ClassVar[str] = (
+        "A reply keyboard button with web_app was sent to a group, a supergroup or a channel's direct messages chat: "
+        "such buttons work only in private chats with the bot, so send that keyboard to a private chat, or leave "
+        "web_app out."
     )
 
 
@@ -9389,6 +9933,11 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     ),
     (
         400,
+        "button in a channel chat, because users will not be able to use the button without knowing bot's username",
+        ButtonInChannelChat,
+    ),
+    (
+        400,
         "can't restrict members in the chat; users must be banned in the corresponding channel chat",
         CantRestrictMembersInChatUsersMustBeBannedInCorrespondingChannelChat,
     ),
@@ -9420,6 +9969,11 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     ),
     (
         400,
+        "business messages can't be sent as ephemeral replies to callback queries",
+        BusinessMessagesCantBeSentAsEphemeralRepliesTo,
+    ),
+    (
+        400,
         "can't leave channel direct messages chats; leave the parent chat instead",
         CantLeaveChannelDirectMessagesChatsLeaveParentChatInstead,
     ),
@@ -9441,8 +9995,18 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     ),
     (
         400,
+        "inline keyboard button switch inline query must be encoded in utf-8",
+        InlineKeyboardButtonSwitchInlineQueryMustBeEncoded,
+    ),
+    (
+        400,
         "aggressive anti-spam checks can be enabled in supergroups only",
         AggressiveAntiSpamChecksCanBeEnabledInSupergroups,
+    ),
+    (
+        400,
+        "inline keyboard button forward text must be encoded in utf-8",
+        InlineKeyboardButtonForwardTextMustBeEncodedInUtf8,
     ),
     (
         400,
@@ -9450,6 +10014,16 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
         ChatActionsCantBeSentToChannelDirectMessagesChats,
     ),
     (400, "entity begins in a middle of a utf-16 symbol at byte offset", EntityBeginsInMiddleOfUtf16SymbolAtByteOffset),
+    (
+        400,
+        "inline keyboard button copied text must be encoded in utf-8",
+        InlineKeyboardButtonCopiedTextMustBeEncodedInUtf8,
+    ),
+    (
+        400,
+        "inline keyboard button web app url must be encoded in utf-8",
+        InlineKeyboardButtonWebAppUrlMustBeEncodedInUtf8,
+    ),
     (
         400,
         "messages can be scheduled till online only in private chats",
@@ -9476,6 +10050,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
         "checklists can't be sent to channel direct messages chats",
         ChecklistsCantBeSentToChannelDirectMessagesChats,
     ),
+    (400, "inline keyboard button login url must be encoded in utf-8", InlineKeyboardButtonLoginUrlMustBeEncodedInUtf8),
     (400, "can't schedule messages in channel direct messages chats", CantScheduleMessagesInChannelDirectMessagesChats),
     (400, "chat is not an administered channel direct messages chat", ChatIsNotAdministeredChannelDirectMessagesChat),
     (400, "entity begins after the end of the text at utf-16 offset", EntityBeginsAfterEndOfTextAtUtf16Offset),
@@ -9486,6 +10061,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, 'field "phone_number" must contain a valid phone number', FieldPhoneNumberMustContainValidPhoneNumber),
     (400, "messageentityprecode.language must be encoded in utf-8", MessageEntityPreCodeLanguageMustBeEncodedInUtf8),
     (400, 'tag "span" must have class "tg-spoiler" at byte offset', TagSpanMustHaveClassTgSpoilerAtByteOffset),
+    (400, "can't force quiz mode and regular poll simultaneously", CantForceQuizModeAndRegularPollSimultaneously),
     (400, "invoice terms of service url must be encoded in utf-8", InvoiceTermsOfServiceUrlMustBeEncodedInUtf8),
     (400, "is reserved and must be escaped with the preceding '\\", IsReservedAndMustBeEscapedWithPreceding),
     (400, "message auto-delete time in the chat can't be changed", MessageAutoDeleteTimeInChatCantBeChanged),
@@ -9493,6 +10069,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't add a local message with the specified content", CantAddLocalMessageWithSpecifiedContent),
     (400, "can't find end of the entity starting at byte offset", CantFindEndOfEntityStartingAtByteOffset),
     (400, "chat member status can't be changed in private chats", ChatMemberStatusCantBeChangedInPrivateChats),
+    (400, "inline keyboard button text must be encoded in utf-8", InlineKeyboardButtonTextMustBeEncodedInUtf8),
     (400, "invalid message content self-destruct time specified", InvalidMessageContentSelfDestructTimeSpecified),
     (400, "invoice bot start parameter must be encoded in utf-8", InvoiceBotStartParameterMustBeEncodedInUtf8),
     (400, "polls can't be sent to channel direct messages chats", PollsCantBeSentToChannelDirectMessagesChats),
@@ -9500,6 +10077,9 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "wrong live location proximity alert radius specified", WrongLiveLocationProximityAlertRadiusSpecified),
     (400, "can't delete chat history without removing the chat", CantDeleteChatHistoryWithoutRemovingChat),
     (400, "can't forward messages to a specific message thread", CantForwardMessagesToSpecificMessageThread),
+    (400, "link to a user can't be used in web app url buttons", LinkToUserCantBeUsedInWebAppUrlButtons),
+    (400, "managed bots can be requested in private chats only", ManagedBotsCanBeRequestedInPrivateChatsOnly),
+    (400, "phone number can be requested in private chats only", PhoneNumberCanBeRequestedInPrivateChatsOnly),
     (400, "poll voters can be restricted only in channel chats", PollVotersCanBeRestrictedOnlyInChannelChats),
     (400, "shipping option identifier must be encoded in utf-8", ShippingOptionIdentifierMustBeEncodedInUtf8),
     (400, "link to a user can't be used in the web app button", LinkToUserCantBeUsedInWebAppButton),
@@ -9507,8 +10087,10 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "non-anonymous polls can't be sent to channel chats", NonAnonymousPollsCantBeSentToChannelChats),
     (400, "chat member tag can't be changed in private chats", ChatMemberTagCantBeChangedInPrivateChats),
     (400, "failed to upload thumbnail without local location", FailedToUploadThumbnailWithoutLocalLocation),
+    (400, "link to a user can't be used in login url buttons", LinkToUserCantBeUsedInLoginUrlButtons),
     (400, "messageentitytexturl.url must be encoded in utf-8", MessageEntityTextUrlUrlMustBeEncodedInUtf8),
     (400, "sent message content must be explicitly specified", SentMessageContentMustBeExplicitlySpecified),
+    (400, "web app buttons can be used in private chats only", WebAppButtonsCanBeUsedInPrivateChatsOnly),
     (400, "chat sticker set can be set only for supergroups", ChatStickerSetCanBeSetOnlyForSupergroups),
     (400, "invalid max_tip_amount of the currency specified", InvalidMaxTipAmountOfCurrencySpecified),
     (400, "mathematical expression must be encoded in utf-8", MathematicalExpressionMustBeEncodedInUtf8),
@@ -9524,6 +10106,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "group members are hidden by default in channels", GroupMembersAreHiddenByDefaultInChannels),
     (400, "inputfileremote is not supported for thumbnails", InputFileRemoteIsNotSupportedForThumbnails),
     (400, "invoice provider token must be encoded in utf-8", InvoiceProviderTokenMustBeEncodedInUtf8),
+    (400, "location can be requested in private chats only", LocationCanBeRequestedInPrivateChatsOnly),
     (400, "rich text phone number must be encoded in utf-8", RichTextPhoneNumberMustBeEncodedInUtf8),
     (400, "sending of internal database files is forbidden", SendingOfInternalDatabaseFilesIsForbidden),
     (400, "can't access the chat to forward messages from", CantAccessChatToForwardMessagesFrom),
@@ -9537,11 +10120,15 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't change private chat available reactions", CantChangePrivateChatAvailableReactions),
     (400, "can't edit live location in scheduled message", CantEditLiveLocationInScheduledMessage),
     (400, "can't find end tag corresponding to start tag", CantFindEndTagCorrespondingToStartTag),
+    (400, "inline keyboard button text must be non-empty", InlineKeyboardButtonTextMustBeNonEmpty),
     (400, "inline keyboard button type must be non-empty", InlineKeyboardButtonTypeMustBeNonEmpty),
     (400, "invalid tg://emoji or tg://time url specified", InvalidTgEmojiOrTgTimeUrlSpecified),
+    (400, "keyboard button text must be encoded in utf-8", KeyboardButtonTextMustBeEncodedInUtf8),
     (400, "need administrator rights in the channel chat", NeedAdministratorRightsInChannelChat),
     (400, "only custom emoji stickers support repainting", OnlyCustomEmojiStickersSupportRepainting),
     (400, "can't merge files. different encryption keys", CantMergeFilesDifferentEncryptionKeys),
+    (400, "can't use callbackwithpassword inline button", CantUseCallbackWithPasswordInlineButton),
+    (400, "chats can be requested in private chats only", ChatsCanBeRequestedInPrivateChatsOnly),
     (400, "extended media can't be added to the invoice", ExtendedMediaCantBeAddedToInvoice),
     (400, "group chat was upgraded to a supergroup chat", ChatMigrated),
     (400, "invoice description must be encoded in utf-8", InvoiceDescriptionMustBeEncodedInUtf8),
@@ -9550,12 +10137,14 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "repeated scheduled messages aren't supported", RepeatedScheduledMessagesArentSupported),
     (400, "there can be at most 4 suggested tip amounts", ThereCanBeAtMost4SuggestedTipAmounts),
     (400, "there is no checklist in the message to edit", ThereIsNoChecklistInMessageToEdit),
+    (400, "users can be requested in private chats only", UsersCanBeRequestedInPrivateChatsOnly),
     (400, "can't send scheduled live location messages", CantSendScheduledLiveLocationMessages),
     (400, "correct quiz option list must be increasing", CorrectQuizOptionListMustBeIncreasing),
     (400, "inputfileid is not supported for thumbnails", InputFileIdIsNotSupportedForThumbnails),
     (400, "invalid inline message identifier specified", InvalidInlineMessageIdentifierSpecified),
     (400, "invalid message thread identifier specified", InvalidMessageThreadIdentifierSpecified),
     (400, "invalid poll option media content specified", InvalidPollOptionMediaContentSpecified),
+    (400, "poll can be requested in private chats only", PollCanBeRequestedInPrivateChatsOnly),
     (400, "sender chat must be a supergroup or channel", SenderChatMustBeSupergroupOrChannel),
     (400, "too many custom emoji identifiers specified", TooManyCustomEmojiIdentifiersSpecified),
     (400, "unexpected end of name token at byte offset", UnexpectedEndOfNameTokenAtByteOffset),
@@ -9626,6 +10215,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "invalid number of paid media specified", InvalidNumberOfPaidMediaSpecified),
     (400, "invalid subscription pricing specified", InvalidSubscriptionPricingSpecified),
     (400, "invoice title must be encoded in utf-8", InvoiceTitleMustBeEncodedInUtf8),
+    (400, "keyboard button text must be non-empty", KeyboardButtonTextMustBeNonEmpty),
     (400, "rich text url must be encoded in utf-8", RichTextUrlMustBeEncodedInUtf8),
     (400, "venue address must be encoded in utf-8", VenueAddressMustBeEncodedInUtf8),
     (400, "can't add a local message to the chat", CantAddLocalMessageToChat),
@@ -9729,6 +10319,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "unexpected end tag at byte offset", UnexpectedEndTagAtByteOffset),
     (400, "unknown chat identifier specified", UnknownChatIdentifierSpecified),
     (400, "unknown user identifier specified", UnknownUserIdentifierSpecified),
+    (400, "unsupported target chat specified", UnsupportedTargetChatSpecified),
     (400, "can't forward scheduled messages", CantForwardScheduledMessages),
     (400, "can't return to kicked from chat", CantReturnToKickedFromChat),
     (400, "can't set supergroup sticker set", CantSetSupergroupStickerSet),
@@ -9769,6 +10360,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "custom_title_emoji_not_allowed", CustomTitleEmojiNotAllowed),
     (400, "failed to get http url content", FailedToGetUrlContent),
     (400, "height of the photo is too big", HeightOfPhotoIsTooBig),
+    (400, "inline keyboard button web app", InlineKeyboardButtonWebApp),
     (400, "invalid basic group identifier", InvalidBasicGroupIdentifier),
     (400, "invalid country code specified", InvalidCountryCodeSpecified),
     (400, "invalid remote file identifier", InvalidRemoteFileIdentifier),
@@ -9784,6 +10376,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "city must be encoded in utf-8", CityMustBeEncodedInUtf8),
     (400, "custom_title_change_forbidden", CustomTitleChangeForbidden),
     (400, "file must have non-empty path", FileMustHaveNonEmptyPath),
+    (400, "invalid bot_user_id specified", InvalidBotUserIdSpecified),
     (400, "invalid media price specified", InvalidMediaPriceSpecified),
     (400, "invalid supergroup identifier", InvalidSupergroupIdentifier),
     (400, "invalid widget size specified", InvalidWidgetSizeSpecified),
@@ -9792,14 +10385,17 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "old sticker must be non-empty", OldStickerMustBeNonEmpty),
     (400, "poll option must be non-empty", PollOptionMustBeNonEmpty),
     (400, "profile tab must be non-empty", ProfileTabMustBeNonEmpty),
+    (400, "target chat must be non-empty", TargetChatMustBeNonEmpty),
     (400, "text must be encoded in utf-8", TextMustBeEncodedInUtf8),
     (400, "there are no messages to send", ThereAreNoMessagesToSend),
     (400, "width of the photo is too big", WidthOfPhotoIsTooBig),
+    (400, "button row must be non-empty", ButtonRowMustBeNonEmpty),
     (400, "can't force video processing", CantForceVideoProcessing),
     (400, "can't promote or demote self", CantPromoteOrDemoteSelf),
     (400, "can't schedule paid messages", CantSchedulePaidMessages),
     (400, "chat is not in the chat list", ChatIsNotInChatList),
     (400, "failed to find the animation", FailedToFindAnimation),
+    (400, "inline keyboard button login", InlineKeyboardButtonLogin),
     (400, "inputthumbnail not specified", InputThumbnailNotSpecified),
     (400, "invalid cache time specified", InvalidCacheTimeSpecified),
     (400, "invalid icon color specified", InvalidIconColorSpecified),
@@ -9885,6 +10481,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "file source is not found", FileSourceIsNotFound),
     (400, "file_part_length_invalid", FilePartLengthInvalid),
     (400, "first file_id is invalid", FirstFileIdIsInvalid),
+    (400, "inline keyboard expected", InlineKeyboardExpected),
     (400, "message can't be deleted", MessageCantBeDeleted),
     (400, "message thread not found", MessageThreadNotFound),
     (400, "message to pin not found", MessageToPinNotFound),
@@ -9904,6 +10501,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "invalid result received", InvalidResultReceived),
     (400, "invalid user identifier", InvalidUserIdentifier),
     (400, "invite_request_declined", InviteRequestDeclined),
+    (400, "keyboard button web app", KeyboardButtonWebApp),
     (400, "media must be non-empty", MediaMustBeNonEmpty),
     (400, "message can't be edited", MessageCantBeEdited),
     (400, "message can't be pinned", MessageCantBePinned),
@@ -9923,6 +10521,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "custom emoji not found", CustomEmojiNotFound),
     (400, "extended_media_invalid", ExtendedMediaInvalid),
     (400, "file must be non-empty", FileMustBeNonEmpty),
+    (400, "inline keyboard button", InlineKeyboardButtonError),
     (400, "invalid sticker emojis", InvalidStickerEmojis),
     (400, "limit must be positive", LimitMustBePositive),
     (400, "media_caption_too_long", MediaCaptionTooLong),
@@ -10006,6 +10605,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "message_too_long", MessageTooLong),
     (400, "query is too old", QueryIsTooOld),
     (400, "user_bot_invalid", UserBotInvalid),
+    (400, "bot_app_invalid", BotAppInvalid),
     (400, "channel_invalid", ChannelInvalid),
     (400, "channel_private", ChannelPrivate),
     (400, "file is too big", FileIsTooBig),

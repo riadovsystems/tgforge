@@ -6,6 +6,11 @@ update job; fixes, conveniences and deprecations by hand.
 
 ## Unreleased
 
+- 32 more named errors, each with a hint saying what to do: the errors of inline and reply keyboard buttons, their
+  URLs and the requests allowed in private chats only, ephemeral replies to callback queries and Mini Apps, e.g.
+  `InlineKeyboardExpected`, `ButtonInChannelChat`, `InlineKeyboardButtonWebApp`, `KeyboardButtonTextMustBeNonEmpty`,
+  `PhoneNumberCanBeRequestedInPrivateChatsOnly`, `BusinessMessagesCantBeSentAsEphemeralRepliesTo`; each is a
+  `BadRequest`.
 - 33 more named errors, each with a hint saying what to do: the errors of inline query results and their button,
   inline messages and widgets, e.g. `TooManyInlineQueryResultsSpecified`, `CantUseEmptyStartParameter`,
   `UnallowedDocumentMimeType`, `InvalidInlineMessageIdentifierSpecified`, `InvalidWidgetIdentifierSpecified`,

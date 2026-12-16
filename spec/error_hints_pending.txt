@@ -11,19 +11,14 @@
 400 bot not found
 400 bot setting must be non-empty
 400 bot username must be empty for login_url buttons in rich messages
-400 bot_app_invalid
 400 botcommandscope must be an object
 400 business connection not found
-400 business messages can't be sent as ephemeral replies to callback queries
-400 button in a channel chat, because users will not be able to use the button without knowing bot's username
-400 button row must be non-empty
 400 callback query mode must be non-empty
 400 can't access the story
 400 can't access the story to repost
 400 can't access the verified entity
 400 can't change commands in channel chats
 400 can't delete history of
-400 can't force quiz mode and regular poll simultaneously
 400 can't forward messages as business
 400 can't parse "max_tip_amount" as number
 400 can't parse accepted gift types json object
@@ -103,7 +98,6 @@
 400 can't parse user identifier as a number
 400 can't send widgets as business
 400 can't use a web file
-400 can't use callbackwithpassword inline button
 400 can't use specified scope in private chats
 400 can't use the action
 400 can't use the story
@@ -114,7 +108,6 @@
 400 chat identifier must be a valid integer
 400 chat must be a private chat
 400 chatadministratorrights must be an object
-400 chats can be requested in private chats only
 400 command description length must not exceed
 400 command description must be encoded in utf-8
 400 command description must be non-empty
@@ -176,17 +169,6 @@
 400 have no access to the gift receiver
 400 have no access to the new gift owner
 400 have not enough telegram stars
-400 inline keyboard button
-400 inline keyboard button copied text must be encoded in utf-8
-400 inline keyboard button forward text must be encoded in utf-8
-400 inline keyboard button login
-400 inline keyboard button login url must be encoded in utf-8
-400 inline keyboard button switch inline query must be encoded in utf-8
-400 inline keyboard button text must be encoded in utf-8
-400 inline keyboard button text must be non-empty
-400 inline keyboard button web app
-400 inline keyboard button web app url must be encoded in utf-8
-400 inline keyboard expected
 400 inline query result must be an object
 400 inlinebutton must be an object
 400 inlinekeyboardbutton must be an object
@@ -201,7 +183,6 @@
 400 invalid audio file identifier specified
 400 invalid background color specified
 400 invalid bot user identifier specified
-400 invalid bot_user_id specified
 400 invalid chat_id specified
 400 invalid community identifier
 400 invalid correct option identifier specified
@@ -234,24 +215,17 @@
 400 invalid video duration specified
 400 invalid webhook url specified
 400 is unsupported for the inline query result
-400 keyboard button text must be encoded in utf-8
-400 keyboard button text must be non-empty
-400 keyboard button web app
 400 keyboardbutton must be a string or an object
 400 keyword must be a string
 400 labeledprice label must be non-empty
 400 labeledprice must be an object
 400 language must be encoded in utf-8
 400 latitude is empty
-400 link to a user can't be used in login url buttons
-400 link to a user can't be used in web app url buttons
 400 list item must be non-empty
 400 list must be either ordered or unordered
 400 list must be non-empty
-400 location can be requested in private chats only
 400 loginurl bot username is invalid
 400 longitude is empty
-400 managed bots can be requested in private chats only
 400 maskposition must be an object
 400 menu button text must be encoded in utf-8
 400 menu button text must be non-empty
@@ -301,11 +275,9 @@
 400 parameter "title" is required
 400 parameter "web_app_url" is required
 400 persistent_timestamp_invalid
-400 phone number can be requested in private chats only
 400 photo isn't specified
 400 photo must be uploaded as a file
 400 photo must be uploaded as an inputfile
-400 poll can be requested in private chats only
 400 premium_account_required
 400 result is false
 400 result isn't specified
@@ -341,7 +313,6 @@
 400 tag_change_forbidden
 400 tag_emoji_not_allowed
 400 tag_invalid
-400 target chat must be non-empty
 400 text buttons are not allowed in the inline keyboard
 400 text is too long
 400 the bot can't be edited
@@ -371,15 +342,12 @@
 400 unsupported poll type specified
 400 unsupported rich text type
 400 unsupported sticker type specified
-400 unsupported target chat specified
 400 unsupported type specified
 400 user identifier must be a number
 400 user identifiers are not specified
 400 user is not an administrator
 400 username is invalid
-400 users can be requested in private chats only
 400 video sticker must be uploaded as an inputfile
-400 web app buttons can be used in private chats only
 400 wrong cover timestamp specified
 400 wrong game short name specified
 400 wrong media to edit specified

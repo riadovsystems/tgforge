@@ -232,6 +232,16 @@ What to do: Telegram found a block where only inline rich text may stand, e.g. a
 class BlockIsNotAllowed(BadRequest)
 ```
 
+## `BotAppInvalid`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “bot_app_invalid”: Telegram sends “Bad Request: BOT_APP_INVALID” (the error catalogue).
+
+What to do: Telegram's code for a Mini App short name that names no Mini App of the bot (BOT_APP_INVALID). Only user accounts look a Mini App up by its short name (a t.me/<bot_username>/<short_name> link), and tdlib takes the code as "not found" there, so the Bot API's methods are not expected to cause it: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+
+```python
+class BotAppInvalid(BadRequest)
+```
+
 ## `BotBlocked`
 
 Error (tgforge.errors). `error_code` 403 with a description containing “bot was blocked by the user”.
@@ -282,6 +292,16 @@ What to do: Bots cannot schedule messages: keep the schedule on your side (a job
 class BotsCantSendScheduledMessages(BadRequest)
 ```
 
+## `BusinessMessagesCantBeSentAsEphemeralRepliesTo`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “business messages can't be sent as ephemeral replies to callback queries”: Telegram sends “Bad Request: business messages can't be sent as ephemeral replies to callback queries” (the error catalogue).
+
+What to do: A send method got business_connection_id together with ephemeral_message_parameters that make the message an ephemeral reply to a callback query (a callback_query_id without receiver_user_id), which a business message can't be: leave business_connection_id out of the ephemeral reply, or send the business message without ephemeral_message_parameters.
+
+```python
+class BusinessMessagesCantBeSentAsEphemeralRepliesTo(BadRequest)
+```
+
 ## `ButtonDataInvalid`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “button_data_invalid”.
@@ -292,6 +312,16 @@ What to do: callback_data must be 1-64 bytes in UTF-8: shorten it, or keep the p
 class ButtonDataInvalid(BadRequest)
 ```
 
+## `ButtonInChannelChat`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “button in a channel chat, because users will not be able to use the button without knowing bot's username”: Telegram sends “Bad Request: can't use … button in a channel chat, because users will not be able to use the button without knowing bot's username” (the error catalogue).
+
+What to do: A message sent, copied or edited in a channel or a channel's direct messages chat has a switch_inline_query, switch_inline_query_current_chat or switch_inline_query_chosen_chat button: messages there don't show the bot's username, which such a button needs, so leave that button out of messages in these chats.
+
+```python
+class ButtonInChannelChat(BadRequest)
+```
+
 ## `ButtonMustBeNonEmpty`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “button must be non-empty”: Telegram sends “Bad Request: button must be non-empty” (the error catalogue).
@@ -300,6 +330,16 @@ What to do: A button of the rich message is missing (a RichTextButton without bu
 
 ```python
 class ButtonMustBeNonEmpty(BadRequest)
+```
+
+## `ButtonRowMustBeNonEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “button row must be non-empty”: Telegram sends “Bad Request: button row must be non-empty” (the error catalogue).
+
+What to do: An InputRichBlockButtons block of the rich message has an empty buttons list: give it 1-8 RichMessageButton items, or leave the block out.
+
+```python
+class ButtonRowMustBeNonEmpty(BadRequest)
 ```
 
 ## `ButtonTypeMustBeNonEmpty`
@@ -712,6 +752,16 @@ What to do: The Bot API server found no file at the local path it was given, e.g
 class CantFindRealFilePath(BadRequest)
 ```
 
+## `CantForceQuizModeAndRegularPollSimultaneously`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't force quiz mode and regular poll simultaneously”: Telegram sends “Bad Request: can't force quiz mode and regular poll simultaneously” (the error catalogue).
+
+What to do: tdlib got a request_poll button that asks for quizzes and regular polls only at once; the Bot API server builds it from KeyboardButtonPollType.type, which picks at most one of them, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class CantForceQuizModeAndRegularPollSimultaneously(BadRequest)
+```
+
 ## `CantForceVideoProcessing`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't force video processing”: Telegram sends “Bad Request: can't force video processing” (the error catalogue).
@@ -920,64 +970,4 @@ What to do: ban_chat_sender_chat or unban_chat_sender_chat got a basic group's c
 
 ```python
 class CantRestrictChat(BadRequest)
-```
-
-## `CantRestrictMembersInChatUsersMustBeBannedInCorrespondingChannelChat`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't restrict members in the chat; users must be banned in the corresponding channel chat”: Telegram sends “Bad Request: can't restrict members in the chat; users must be banned in the corresponding channel chat” (the error catalogue).
-
-What to do: A member method got the chat_id of a channel's direct messages chat (Chat.is_direct_messages), whose members can't be restricted there: ban the user in its parent channel (ChatFullInfo.parent_chat) instead.
-
-```python
-class CantRestrictMembersInChatUsersMustBeBannedInCorrespondingChannelChat(BadRequest)
-```
-
-## `CantRestrictSelf`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't restrict self”: Telegram sends “Bad Request: can't restrict self” (the error catalogue).
-
-What to do: restrict_chat_member or ban_chat_member got the bot's own user_id: a bot can't restrict or ban itself; pass another member's user_id (leave_chat makes the bot leave the chat).
-
-```python
-class CantRestrictSelf(BadRequest)
-```
-
-## `CantRestrictUsersInBasicGroupChats`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't restrict users in basic group chats”: Telegram sends “Bad Request: can't restrict users in basic group chats” (the error catalogue).
-
-What to do: tdlib was asked to restrict a member of a basic group, which has no member restrictions; restrict_chat_member works in supergroups only and the Bot API server answers other chats itself first, so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class CantRestrictUsersInBasicGroupChats(BadRequest)
-```
-
-## `CantReturnToKickedFromChat`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't return to kicked from chat”: Telegram sends “Bad Request: can't return to kicked from chat” (the error catalogue).
-
-What to do: tdlib was asked to join a chat the account was banned from; a bot never joins a chat by itself (an administrator unbans it and adds it back), so the Bot API's methods never cause this: seen from a bot, the Bot API server in use is a modified one; ask its operator.
-
-```python
-class CantReturnToKickedFromChat(BadRequest)
-```
-
-## `CantScheduleMessagesInChannelDirectMessagesChats`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't schedule messages in channel direct messages chats”: Telegram sends “Bad Request: can't schedule messages in channel direct messages chats” (the error catalogue).
-
-What to do: Messages to a channel's direct messages chat cannot be scheduled: send them at once, with direct_messages_topic_id naming the topic.
-
-```python
-class CantScheduleMessagesInChannelDirectMessagesChats(BadRequest)
-```
-
-## `CantSchedulePaidMessages`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't schedule paid messages”: Telegram sends “Bad Request: can't schedule paid messages” (the error catalogue).
-
-What to do: A message that costs Stars to send cannot be scheduled: send it when it is due, paying its price then.
-
-```python
-class CantSchedulePaidMessages(BadRequest)
 ```

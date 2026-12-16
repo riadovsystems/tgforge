@@ -1778,13 +1778,21 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     must be non-empty" (a keyboard text) is taken with "button type must be non-empty", which it contains, so neither
     class narrows the other later. The 33 left of the area are 7b's below. Checked against telegram-bot-api 5df614c
     and tdlib f10611e.
-  - [ ] Error hints, batch 7b — callback queries, reply and inline keyboards and their buttons, web apps, as batch
-    1a. Verified the same way. The 33 left of area "inline, callbacks and web apps": `BOT_APP_INVALID`, ephemeral
-    replies to callback queries, the inline keyboard button texts ("inline keyboard button …", "… login …", "… Web App
-    …", their UTF-8 and non-empty checks, `CallbackWithPassword`, the target chat of switch-inline buttons, user and
-    bot ids of login URL buttons, a button in a channel chat), "inline keyboard expected", "button row must be
-    non-empty", the reply keyboard buttons ("keyboard button …", what can be requested in private chats only, quiz
-    mode), and `"invalid user_id specified"` (a button's user, also Client.cpp's `BotCommandScope`).
+  - [x] Error hints, batch 7b — callback queries, reply and inline keyboards and their buttons, web apps, as batch
+    1a. Verified the same way. Done: 32 hints of the 33 left of area "inline, callbacks and web apps":
+    `BOT_APP_INVALID` (a Mini App short name, looked up by user accounts only), ephemeral replies to callback queries
+    with `business_connection_id`, the inline keyboard button texts (their url, `login_url` and `web_app` URL checks,
+    links to a user in them, their UTF-8 and non-empty checks, switch-inline buttons in a channel), the reply keyboard
+    buttons (their text, the `web_app` URL, what can be requested in private chats only), "inline keyboard expected",
+    and "button row must be non-empty" (`InputRichBlockButtons`); seen only from a modified Bot API server:
+    `CallbackWithPassword` buttons, the target chat of switch-inline buttons, the bot user id of login URL buttons and
+    forcing quiz and regular polls at once; none nested. The buttons of a rich message (`RichMessageButton`) go
+    through tdlib's inline keyboard button checks too. "inline keyboard button …" takes no real text: tdlib's form
+    starts with "URL" and the hand-named `ButtonUrlInvalid` keeps it. The unreleased `TextMustBeEncodedInUtf8` and
+    `TextMustBeNonEmpty` (batch 1a) no longer take the button texts that contain them. Left: "invalid user_id
+    specified", which a bot gets only wrapped ("Can't parse BotCommandScope: …", a `chat_member` scope's user_id; the
+    td text of an `inlineKeyboardButtonTypeUser` is never sent by the Bot API server): batch 10b hints it with that
+    wrapper. Checked against telegram-bot-api 5df614c and tdlib f10611e.
   - [ ] Error hints, batch 8 — business accounts and business messages, gifts, stories, verification (55; 8a and 8b
     merged, DEC-157), as batch 1a. Verified the same way. It hints "wrong message identifier specified", and must
     land before the next release: until then the unreleased `WrongMessageIdentifier` (batch 3a) takes that text, and
@@ -1805,6 +1813,9 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     reached by a bot only inside "Can't parse sticker: …" (add_sticker_to_set, replace_sticker_in_set) and "Can't
     parse InputSticker: …" (create_new_sticker_set); nested under one of them (DEC-187), or a decision how a class
     nested under two wrappers is caught.
+    It also hints "invalid user_id specified" (area "inline, callbacks and web apps", left by batch 7b), reached by a
+    bot only inside "Can't parse BotCommandScope: …" (a `BotCommandScopeChatMember` whose user_id is 0 or negative, in
+    set_my_commands, delete_my_commands, get_my_commands): nested under it (DEC-187).
   - [ ] Error hints, batch 10c — request parsing of Client.cpp: mistyped parameters ("… must be of type …", "… must be
     an Object"), as batch 1a. Verified the same way.
   - [ ] Error hints, batch 10d — request parsing of Client.cpp: missing, empty and invalid values ("… is empty", "… is

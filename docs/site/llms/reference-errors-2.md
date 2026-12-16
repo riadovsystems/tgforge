@@ -1,5 +1,65 @@
 # Errors (2)
 
+## `CantRestrictMembersInChatUsersMustBeBannedInCorrespondingChannelChat`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't restrict members in the chat; users must be banned in the corresponding channel chat”: Telegram sends “Bad Request: can't restrict members in the chat; users must be banned in the corresponding channel chat” (the error catalogue).
+
+What to do: A member method got the chat_id of a channel's direct messages chat (Chat.is_direct_messages), whose members can't be restricted there: ban the user in its parent channel (ChatFullInfo.parent_chat) instead.
+
+```python
+class CantRestrictMembersInChatUsersMustBeBannedInCorrespondingChannelChat(BadRequest)
+```
+
+## `CantRestrictSelf`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't restrict self”: Telegram sends “Bad Request: can't restrict self” (the error catalogue).
+
+What to do: restrict_chat_member or ban_chat_member got the bot's own user_id: a bot can't restrict or ban itself; pass another member's user_id (leave_chat makes the bot leave the chat).
+
+```python
+class CantRestrictSelf(BadRequest)
+```
+
+## `CantRestrictUsersInBasicGroupChats`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't restrict users in basic group chats”: Telegram sends “Bad Request: can't restrict users in basic group chats” (the error catalogue).
+
+What to do: tdlib was asked to restrict a member of a basic group, which has no member restrictions; restrict_chat_member works in supergroups only and the Bot API server answers other chats itself first, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class CantRestrictUsersInBasicGroupChats(BadRequest)
+```
+
+## `CantReturnToKickedFromChat`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't return to kicked from chat”: Telegram sends “Bad Request: can't return to kicked from chat” (the error catalogue).
+
+What to do: tdlib was asked to join a chat the account was banned from; a bot never joins a chat by itself (an administrator unbans it and adds it back), so the Bot API's methods never cause this: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+
+```python
+class CantReturnToKickedFromChat(BadRequest)
+```
+
+## `CantScheduleMessagesInChannelDirectMessagesChats`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't schedule messages in channel direct messages chats”: Telegram sends “Bad Request: can't schedule messages in channel direct messages chats” (the error catalogue).
+
+What to do: Messages to a channel's direct messages chat cannot be scheduled: send them at once, with direct_messages_topic_id naming the topic.
+
+```python
+class CantScheduleMessagesInChannelDirectMessagesChats(BadRequest)
+```
+
+## `CantSchedulePaidMessages`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't schedule paid messages”: Telegram sends “Bad Request: can't schedule paid messages” (the error catalogue).
+
+What to do: A message that costs Stars to send cannot be scheduled: send it when it is due, paying its price then.
+
+```python
+class CantSchedulePaidMessages(BadRequest)
+```
+
 ## `CantScheduledTillOnlineMessagesInChatWithSelf`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't scheduled till online messages in chat with self”: Telegram sends “Bad Request: can't scheduled till online messages in chat with self” (the error catalogue).
@@ -168,6 +228,16 @@ What to do: Telegram's servers answered the upload of a sticker file (upload_sti
 
 ```python
 class CantUploadStickerFileWrongFileType(BadRequest)
+```
+
+## `CantUseCallbackWithPasswordInlineButton`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't use callbackwithpassword inline button”: Telegram sends “Bad Request: can't use CallbackWithPassword inline button” (the error catalogue).
+
+What to do: tdlib got an inline keyboard button of the kind that asks for the user's password before the callback query; the Bot API server never builds such a button from an InlineKeyboardButton, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class CantUseCallbackWithPasswordInlineButton(BadRequest)
 ```
 
 ## `CantUseEmptyStartParameter`
@@ -670,6 +740,16 @@ What to do: The chat_id to forward or copy the messages to names a chat tdlib do
 class ChatToForwardMessagesToNotFound(BadRequest)
 ```
 
+## `ChatsCanBeRequestedInPrivateChatsOnly`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “chats can be requested in private chats only”: Telegram sends “Bad Request: chats can be requested in private chats only” (the error catalogue).
+
+What to do: A reply keyboard button with request_chat was sent to a group, a supergroup or a channel's direct messages chat: such buttons work only in private chats with the bot, so send that keyboard to a private chat, or leave request_chat out.
+
+```python
+class ChatsCanBeRequestedInPrivateChatsOnly(BadRequest)
+```
+
 ## `ChatsCantBeMembersOfBasicGroups`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “chats can't be members of basic groups”: Telegram sends “Bad Request: chats can't be members of basic groups” (the error catalogue).
@@ -898,84 +978,4 @@ What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises Unicod
 
 ```python
 class DiceEmojiMustBeEncodedInUtf8(BadRequest)
-```
-
-## `DimensionsOfPhotoAreTooBig`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “dimensions of the photo are too big”: Telegram sends “Bad Request: dimensions of the photo are too big” (the error catalogue).
-
-What to do: The photo's width and height together are over the limit (the Bot API documents 10000 pixels in total): downscale the image, or send it with send_document.
-
-```python
-class DimensionsOfPhotoAreTooBig(BadRequest)
-```
-
-## `DocumentMustBeNonEmpty`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “document must be non-empty”: Telegram sends “Bad Request: document must be non-empty” (the error catalogue).
-
-What to do: tdlib got the document with no file in it; the Bot API server rejects a missing or empty document itself ("there is no document in the request"), also in the media of an InputMedia, so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class DocumentMustBeNonEmpty(BadRequest)
-```
-
-## `DownloadLimitMustBeNonNegative`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “download limit must be non-negative”: Telegram sends “Bad Request: download limit must be non-negative” (the error catalogue).
-
-What to do: Only tdlib's file download with a negative limit gives this; get_file makes the Bot API server download the whole file, so a bot sees it only from a modified Bot API server; ask its operator.
-
-```python
-class DownloadLimitMustBeNonNegative(BadRequest)
-```
-
-## `DownloadOffsetMustBeNonNegative`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “download offset must be non-negative”: Telegram sends “Bad Request: download offset must be non-negative” (the error catalogue).
-
-What to do: Only tdlib's file download with a negative offset gives this; get_file makes the Bot API server download the file from its start, so a bot sees it only from a modified Bot API server; ask its operator.
-
-```python
-class DownloadOffsetMustBeNonNegative(BadRequest)
-```
-
-## `EmojisMustBeEncodedInUtf8`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “emojis must be encoded in utf-8”: Telegram sends “Bad Request: emojis must be encoded in UTF-8” (the error catalogue).
-
-What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the emoji_list of an InputSticker: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
-
-```python
-class EmojisMustBeEncodedInUtf8(BadRequest)
-```
-
-## `EmptyAttributeNameInTag`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't parse entities: empty attribute name in the tag”, the text of `CantParseEntities` around “Bad Request: empty attribute name in the tag "…" at byte offset …”, or that text alone (the error catalogue).
-
-What to do: An HTML tag has an attribute without a name (such as a stray "=" or quote): write attributes as name="value", e.g. <a href="https://example.com">.
-
-```python
-class EmptyAttributeNameInTag(CantParseEntities)
-```
-
-## `EntityBeginningAtUtf16Offset`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “entity beginning at utf-16 offset”: Telegram sends “Bad Request: entity beginning at UTF-16 offset … ends after the end of the text at UTF-16 offset …” or “Bad Request: entity beginning at UTF-16 offset … ends in a middle of a UTF-16 symbol at byte offset …” (the error catalogue).
-
-What to do: An entity of entities= ends past the end of the text or inside a character: offset and length count UTF-16 code units (a character outside the BMP, as most emoji, counts 2), so measure with len(text.encode("utf-16-le")) // 2, not len(text).
-
-```python
-class EntityBeginningAtUtf16Offset(BadRequest)
-```
-
-## `EntityBeginsAfterEndOfTextAtUtf16Offset`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “entity begins after the end of the text at utf-16 offset”: Telegram sends “Bad Request: entity begins after the end of the text at UTF-16 offset …” (the error catalogue).
-
-What to do: An entity's offset lies beyond the end of the text: entities= must describe the text sent with them, so rebuild them whenever the text is trimmed, translated or otherwise changed.
-
-```python
-class EntityBeginsAfterEndOfTextAtUtf16Offset(BadRequest)
 ```

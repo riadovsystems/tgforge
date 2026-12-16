@@ -775,6 +775,40 @@ HINT_BATCHES = {
         "WrongAnimationMimeTypeSpecified",
         "WrongStickerFileIdSpecified",
     ],
+    "7b": [  # callback queries, inline and reply keyboard buttons, rich message button rows, Web Apps
+        "BotAppInvalid",
+        "BusinessMessagesCantBeSentAsEphemeralRepliesTo",
+        "ButtonInChannelChat",
+        "ButtonRowMustBeNonEmpty",
+        "CantForceQuizModeAndRegularPollSimultaneously",
+        "CantUseCallbackWithPasswordInlineButton",
+        "ChatsCanBeRequestedInPrivateChatsOnly",
+        "InlineKeyboardButtonCopiedTextMustBeEncodedInUtf8",
+        "InlineKeyboardButtonError",
+        "InlineKeyboardButtonForwardTextMustBeEncodedInUtf8",
+        "InlineKeyboardButtonLogin",
+        "InlineKeyboardButtonLoginUrlMustBeEncodedInUtf8",
+        "InlineKeyboardButtonSwitchInlineQueryMustBeEncoded",
+        "InlineKeyboardButtonTextMustBeEncodedInUtf8",
+        "InlineKeyboardButtonTextMustBeNonEmpty",
+        "InlineKeyboardButtonWebApp",
+        "InlineKeyboardButtonWebAppUrlMustBeEncodedInUtf8",
+        "InlineKeyboardExpected",
+        "InvalidBotUserIdSpecified",
+        "KeyboardButtonTextMustBeEncodedInUtf8",
+        "KeyboardButtonTextMustBeNonEmpty",
+        "KeyboardButtonWebApp",
+        "LinkToUserCantBeUsedInLoginUrlButtons",
+        "LinkToUserCantBeUsedInWebAppUrlButtons",
+        "LocationCanBeRequestedInPrivateChatsOnly",
+        "ManagedBotsCanBeRequestedInPrivateChatsOnly",
+        "PhoneNumberCanBeRequestedInPrivateChatsOnly",
+        "PollCanBeRequestedInPrivateChatsOnly",
+        "TargetChatMustBeNonEmpty",
+        "UnsupportedTargetChatSpecified",
+        "UsersCanBeRequestedInPrivateChatsOnly",
+        "WebAppButtonsCanBeUsedInPrivateChatsOnly",
+    ],
 }
 CATALOGUE_HINTS = {error.name: error for error in OVERRIDES.errors if error.entry}
 ENTRIES = {(entry.error_code, entry.pattern): entry for entry in CATALOGUE}
@@ -809,6 +843,7 @@ def test_every_catalogue_hint_is_in_a_batch() -> None:
     assert len(HINT_BATCHES["5"]) == len(set(HINT_BATCHES["5"])) == 39
     assert len(HINT_BATCHES["6"]) == len(set(HINT_BATCHES["6"])) == 38
     assert len(HINT_BATCHES["7a"]) == len(set(HINT_BATCHES["7a"])) == 33
+    assert len(HINT_BATCHES["7b"]) == len(set(HINT_BATCHES["7b"])) == 32
 
 
 @pytest.mark.parametrize(("batch", "name"), BATCH_ROWS, ids=[f"{batch}-{name}" for batch, name in BATCH_ROWS])
@@ -1024,7 +1059,7 @@ def test_a_str_that_is_not_utf8_never_reaches_the_server(photo: InputFile | None
             else:
                 bot.send_photo(1, photo, caption="a\udc80b", parse_mode="HTML")
     assert requests == []
-    assert len(UTF8_HINTS) == 39
+    assert len(UTF8_HINTS) == 46
     for name in UTF8_HINTS:
         assert "UnicodeEncodeError" in CATALOGUE_HINTS[name].hint, name
         assert "surrogate" not in CATALOGUE_HINTS[name].hint, name
@@ -1206,3 +1241,31 @@ def test_the_inline_mode_texts_keep_their_own_classes() -> None:
     edit = e.error_for(400, "Bad Request: message with widget to edit not found")
     assert type(edit) is e.MessageWithWidgetToEditNotFound
     assert not isinstance(edit, e.MessageToEditNotFound)
+
+
+def test_the_keyboard_button_texts_keep_their_own_classes() -> None:
+    """Batch 7b: the keyboard texts all contain a shorter one of the batch ("inline keyboard button …", "keyboard
+    button Web App …", "keyboard button text must be non-empty"); each raises its own class, and an inline button's
+    invalid url, sent as "Inline keyboard button URL …", still raises the hand-named ButtonUrlInvalid."""
+    url = "Bad Request: Inline keyboard button URL 'example' is invalid: Wrong HTTP URL"
+    assert type(e.error_for(400, url)) is e.ButtonUrlInvalid
+    login = (
+        "Bad Request: Inline keyboard button login URL 'http://example.com' is invalid: Only HTTPS links are allowed"
+    )
+    assert type(e.error_for(400, login)) is e.InlineKeyboardButtonLogin
+    inline_web_app = "Bad Request: Inline keyboard button Web App URL 'example' is invalid: Wrong HTTP URL"
+    assert type(e.error_for(400, inline_web_app)) is e.InlineKeyboardButtonWebApp
+    web_app = "Bad Request: Keyboard button Web App URL 'example' is invalid: Wrong HTTP URL"
+    assert type(e.error_for(400, web_app)) is e.KeyboardButtonWebApp
+    inline_text = e.error_for(400, "Bad Request: Inline keyboard button text must be non-empty")
+    assert type(inline_text) is e.InlineKeyboardButtonTextMustBeNonEmpty
+    assert (
+        type(e.error_for(400, "Bad Request: Keyboard button text must be non-empty"))
+        is e.KeyboardButtonTextMustBeNonEmpty
+    )
+    channel = (
+        "Bad Request: Can't use switch_inline_query_current_chat button in a channel chat, because users will not be "
+        "able to use the button without knowing bot's username"
+    )
+    assert type(e.error_for(400, channel)) is e.ButtonInChannelChat
+    assert type(e.error_for(400, "Bad Request: Invalid user_id specified")) is e.BadRequest

@@ -322,6 +322,20 @@ Hint: Telegram found a block where only inline rich text may stand, e.g. a block
 
 What to do: Telegram found a block where only inline rich text may stand, e.g. a block tag such as &lt;tg-math-block> inside a heading, a table cell, a caption or a button of the html or markdown: move it to the top level of the message or into a block that holds blocks.
 
+### `BotAppInvalid` { #BotAppInvalid }
+
+Error (tgforge.errors).
+
+```python
+class BotAppInvalid(BadRequest)
+```
+
+`error_code` 400 with a description containing “bot_app_invalid”: Telegram sends “Bad Request: BOT_APP_INVALID” (the error catalogue).
+
+Hint: Telegram's code for a Mini App short name that names no Mini App of the bot (BOT_APP_INVALID). Only user accounts look a Mini App up by its short name (a t.me/&lt;bot_username>/&lt;short_name> link), and tdlib takes the code as "not found" there, so the Bot API's methods are not expected to cause it: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+
+What to do: Telegram's code for a Mini App short name that names no Mini App of the bot (BOT_APP_INVALID). Only user accounts look a Mini App up by its short name (a t.me/&lt;bot_username>/&lt;short_name> link), and tdlib takes the code as "not found" there, so the Bot API's methods are not expected to cause it: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+
 ### `BotBlocked` { #BotBlocked }
 
 Error (tgforge.errors).
@@ -392,6 +406,20 @@ Hint: Bots cannot schedule messages: keep the schedule on your side (a job queue
 
 What to do: Bots cannot schedule messages: keep the schedule on your side (a job queue, cron or asyncio timer) and send the message when it is due.
 
+### `BusinessMessagesCantBeSentAsEphemeralRepliesTo` { #BusinessMessagesCantBeSentAsEphemeralRepliesTo }
+
+Error (tgforge.errors).
+
+```python
+class BusinessMessagesCantBeSentAsEphemeralRepliesTo(BadRequest)
+```
+
+`error_code` 400 with a description containing “business messages can't be sent as ephemeral replies to callback queries”: Telegram sends “Bad Request: business messages can't be sent as ephemeral replies to callback queries” (the error catalogue).
+
+Hint: A send method got business_connection_id together with ephemeral_message_parameters that make the message an ephemeral reply to a callback query (a callback_query_id without receiver_user_id), which a business message can't be: leave business_connection_id out of the ephemeral reply, or send the business message without ephemeral_message_parameters.
+
+What to do: A send method got business_connection_id together with ephemeral_message_parameters that make the message an ephemeral reply to a callback query (a callback_query_id without receiver_user_id), which a business message can't be: leave business_connection_id out of the ephemeral reply, or send the business message without ephemeral_message_parameters.
+
 ### `ButtonDataInvalid` { #ButtonDataInvalid }
 
 Error (tgforge.errors).
@@ -406,6 +434,20 @@ Hint: callback_data must be 1-64 bytes in UTF-8: shorten it, or keep the payload
 
 What to do: callback_data must be 1-64 bytes in UTF-8: shorten it, or keep the payload elsewhere and put only a key into the button.
 
+### `ButtonInChannelChat` { #ButtonInChannelChat }
+
+Error (tgforge.errors).
+
+```python
+class ButtonInChannelChat(BadRequest)
+```
+
+`error_code` 400 with a description containing “button in a channel chat, because users will not be able to use the button without knowing bot's username”: Telegram sends “Bad Request: can't use … button in a channel chat, because users will not be able to use the button without knowing bot's username” (the error catalogue).
+
+Hint: A message sent, copied or edited in a channel or a channel's direct messages chat has a switch_inline_query, switch_inline_query_current_chat or switch_inline_query_chosen_chat button: messages there don't show the bot's username, which such a button needs, so leave that button out of messages in these chats.
+
+What to do: A message sent, copied or edited in a channel or a channel's direct messages chat has a switch_inline_query, switch_inline_query_current_chat or switch_inline_query_chosen_chat button: messages there don't show the bot's username, which such a button needs, so leave that button out of messages in these chats.
+
 ### `ButtonMustBeNonEmpty` { #ButtonMustBeNonEmpty }
 
 Error (tgforge.errors).
@@ -419,6 +461,20 @@ class ButtonMustBeNonEmpty(BadRequest)
 Hint: A button of the rich message is missing (a RichTextButton without button, or an empty item of InputRichBlockButtons.buttons): give each a RichMessageButton with text and one action field, such as url.
 
 What to do: A button of the rich message is missing (a RichTextButton without button, or an empty item of InputRichBlockButtons.buttons): give each a RichMessageButton with text and one action field, such as url.
+
+### `ButtonRowMustBeNonEmpty` { #ButtonRowMustBeNonEmpty }
+
+Error (tgforge.errors).
+
+```python
+class ButtonRowMustBeNonEmpty(BadRequest)
+```
+
+`error_code` 400 with a description containing “button row must be non-empty”: Telegram sends “Bad Request: button row must be non-empty” (the error catalogue).
+
+Hint: An InputRichBlockButtons block of the rich message has an empty buttons list: give it 1-8 RichMessageButton items, or leave the block out.
+
+What to do: An InputRichBlockButtons block of the rich message has an empty buttons list: give it 1-8 RichMessageButton items, or leave the block out.
 
 ### `ButtonTypeMustBeNonEmpty` { #ButtonTypeMustBeNonEmpty }
 
@@ -993,6 +1049,20 @@ class CantFindRealFilePath(BadRequest)
 Hint: The Bot API server found no file at the local path it was given, e.g. a file:// URI given to a local Bot API server: the path must exist on the server's machine (not the bot's), or upload the file with InputFile.
 
 What to do: The Bot API server found no file at the local path it was given, e.g. a file:// URI given to a local Bot API server: the path must exist on the server's machine (not the bot's), or upload the file with InputFile.
+
+### `CantForceQuizModeAndRegularPollSimultaneously` { #CantForceQuizModeAndRegularPollSimultaneously }
+
+Error (tgforge.errors).
+
+```python
+class CantForceQuizModeAndRegularPollSimultaneously(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't force quiz mode and regular poll simultaneously”: Telegram sends “Bad Request: can't force quiz mode and regular poll simultaneously” (the error catalogue).
+
+Hint: tdlib got a request_poll button that asks for quizzes and regular polls only at once; the Bot API server builds it from KeyboardButtonPollType.type, which picks at most one of them, so a bot sees this only from a modified Bot API server; ask its operator.
+
+What to do: tdlib got a request_poll button that asks for quizzes and regular polls only at once; the Bot API server builds it from KeyboardButtonPollType.type, which picks at most one of them, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ### `CantForceVideoProcessing` { #CantForceVideoProcessing }
 
@@ -1609,6 +1679,20 @@ class CantUploadStickerFileWrongFileType(BadRequest)
 Hint: Telegram's servers answered the upload of a sticker file (upload_sticker_file, a new file of an InputSticker or a set thumbnail) with media other than a document: check that the file, or what its URL serves, is a sticker file of the format given.
 
 What to do: Telegram's servers answered the upload of a sticker file (upload_sticker_file, a new file of an InputSticker or a set thumbnail) with media other than a document: check that the file, or what its URL serves, is a sticker file of the format given.
+
+### `CantUseCallbackWithPasswordInlineButton` { #CantUseCallbackWithPasswordInlineButton }
+
+Error (tgforge.errors).
+
+```python
+class CantUseCallbackWithPasswordInlineButton(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't use callbackwithpassword inline button”: Telegram sends “Bad Request: can't use CallbackWithPassword inline button” (the error catalogue).
+
+Hint: tdlib got an inline keyboard button of the kind that asks for the user's password before the callback query; the Bot API server never builds such a button from an InlineKeyboardButton, so a bot sees this only from a modified Bot API server; ask its operator.
+
+What to do: tdlib got an inline keyboard button of the kind that asks for the user's password before the callback query; the Bot API server never builds such a button from an InlineKeyboardButton, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ### `CantUseEmptyStartParameter` { #CantUseEmptyStartParameter }
 
@@ -2309,6 +2393,20 @@ class ChatToForwardMessagesToNotFound(BadRequest)
 Hint: The chat_id to forward or copy the messages to names a chat tdlib does not know: use the id of a chat the bot is in, or of a user who started it, as an update gave it.
 
 What to do: The chat_id to forward or copy the messages to names a chat tdlib does not know: use the id of a chat the bot is in, or of a user who started it, as an update gave it.
+
+### `ChatsCanBeRequestedInPrivateChatsOnly` { #ChatsCanBeRequestedInPrivateChatsOnly }
+
+Error (tgforge.errors).
+
+```python
+class ChatsCanBeRequestedInPrivateChatsOnly(BadRequest)
+```
+
+`error_code` 400 with a description containing “chats can be requested in private chats only”: Telegram sends “Bad Request: chats can be requested in private chats only” (the error catalogue).
+
+Hint: A reply keyboard button with request_chat was sent to a group, a supergroup or a channel's direct messages chat: such buttons work only in private chats with the bot, so send that keyboard to a private chat, or leave request_chat out.
+
+What to do: A reply keyboard button with request_chat was sent to a group, a supergroup or a channel's direct messages chat: such buttons work only in private chats with the bot, so send that keyboard to a private chat, or leave request_chat out.
 
 ### `ChatsCantBeMembersOfBasicGroups` { #ChatsCantBeMembersOfBasicGroups }
 
@@ -3332,6 +3430,118 @@ Hint: Telegram took the photo's height as out of range: downscale the image (the
 
 What to do: Telegram took the photo's height as out of range: downscale the image (the Bot API documents width + height at most 10000) or send it with send_document.
 
+### `InlineKeyboardButtonCopiedTextMustBeEncodedInUtf8` { #InlineKeyboardButtonCopiedTextMustBeEncodedInUtf8 }
+
+Error (tgforge.errors).
+
+```python
+class InlineKeyboardButtonCopiedTextMustBeEncodedInUtf8(BadRequest)
+```
+
+`error_code` 400 with a description containing “inline keyboard button copied text must be encoded in utf-8”: Telegram sends “Bad Request: inline keyboard button copied text must be encoded in UTF-8” (the error catalogue).
+
+Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in copy_text.text of an inline keyboard button or a RichMessageButton: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in copy_text.text of an inline keyboard button or a RichMessageButton: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+### `InlineKeyboardButtonError` { #InlineKeyboardButtonError }
+
+Error (tgforge.errors).
+
+```python
+class InlineKeyboardButtonError(BadRequest)
+```
+
+`error_code` 400 with a description containing “inline keyboard button”: Telegram sends “Bad Request: inline keyboard button …” (the error catalogue).
+
+Hint: An inline keyboard button or a RichMessageButton was refused, the rest of the text says why. tdlib sends this form for a url that is not a valid link, and those texts start with "URL", so they raise ButtonUrlInvalid instead: give an absolute http://, https:// or tg:// URL, an http:// or https:// one with a host name that has a dot.
+
+What to do: An inline keyboard button or a RichMessageButton was refused, the rest of the text says why. tdlib sends this form for a url that is not a valid link, and those texts start with "URL", so they raise ButtonUrlInvalid instead: give an absolute http://, https:// or tg:// URL, an http:// or https:// one with a host name that has a dot.
+
+### `InlineKeyboardButtonForwardTextMustBeEncodedInUtf8` { #InlineKeyboardButtonForwardTextMustBeEncodedInUtf8 }
+
+Error (tgforge.errors).
+
+```python
+class InlineKeyboardButtonForwardTextMustBeEncodedInUtf8(BadRequest)
+```
+
+`error_code` 400 with a description containing “inline keyboard button forward text must be encoded in utf-8”: Telegram sends “Bad Request: inline keyboard button forward text must be encoded in UTF-8” (the error catalogue).
+
+Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in login_url.forward_text of an inline keyboard button or a RichMessageButton: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in login_url.forward_text of an inline keyboard button or a RichMessageButton: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+### `InlineKeyboardButtonLogin` { #InlineKeyboardButtonLogin }
+
+Error (tgforge.errors).
+
+```python
+class InlineKeyboardButtonLogin(BadRequest)
+```
+
+`error_code` 400 with a description containing “inline keyboard button login”: Telegram sends “Bad Request: inline keyboard button login …” (the error catalogue).
+
+Hint: The login_url.url of an inline keyboard button or a RichMessageButton is not a valid HTTPS URL (the rest of the text says why): give an https:// URL with a full host name; tg:// and http:// links are refused (http:// only works on the test server).
+
+What to do: The login_url.url of an inline keyboard button or a RichMessageButton is not a valid HTTPS URL (the rest of the text says why): give an https:// URL with a full host name; tg:// and http:// links are refused (http:// only works on the test server).
+
+### `InlineKeyboardButtonLoginUrlMustBeEncodedInUtf8` { #InlineKeyboardButtonLoginUrlMustBeEncodedInUtf8 }
+
+Error (tgforge.errors).
+
+```python
+class InlineKeyboardButtonLoginUrlMustBeEncodedInUtf8(BadRequest)
+```
+
+`error_code` 400 with a description containing “inline keyboard button login url must be encoded in utf-8”: Telegram sends “Bad Request: inline keyboard button login URL must be encoded in UTF-8” (the error catalogue).
+
+Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in login_url.url of an inline keyboard button or a RichMessageButton: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in login_url.url of an inline keyboard button or a RichMessageButton: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+### `InlineKeyboardButtonSwitchInlineQueryMustBeEncoded` { #InlineKeyboardButtonSwitchInlineQueryMustBeEncoded }
+
+Error (tgforge.errors).
+
+```python
+class InlineKeyboardButtonSwitchInlineQueryMustBeEncoded(BadRequest)
+```
+
+`error_code` 400 with a description containing “inline keyboard button switch inline query must be encoded in utf-8”: Telegram sends “Bad Request: inline keyboard button switch inline query must be encoded in UTF-8” (the error catalogue).
+
+Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the query of a switch_inline_query, switch_inline_query_current_chat or switch_inline_query_chosen_chat button: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the query of a switch_inline_query, switch_inline_query_current_chat or switch_inline_query_chosen_chat button: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+### `InlineKeyboardButtonTextMustBeEncodedInUtf8` { #InlineKeyboardButtonTextMustBeEncodedInUtf8 }
+
+Error (tgforge.errors).
+
+```python
+class InlineKeyboardButtonTextMustBeEncodedInUtf8(BadRequest)
+```
+
+`error_code` 400 with a description containing “inline keyboard button text must be encoded in utf-8”: Telegram sends “Bad Request: inline keyboard button text must be encoded in UTF-8” (the error catalogue).
+
+Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the text of an inline keyboard button: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the text of an inline keyboard button: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+### `InlineKeyboardButtonTextMustBeNonEmpty` { #InlineKeyboardButtonTextMustBeNonEmpty }
+
+Error (tgforge.errors).
+
+```python
+class InlineKeyboardButtonTextMustBeNonEmpty(BadRequest)
+```
+
+`error_code` 400 with a description containing “inline keyboard button text must be non-empty”: Telegram sends “Bad Request: inline keyboard button text must be non-empty” (the error catalogue).
+
+Hint: An inline keyboard button has an icon_custom_emoji_id but an empty text (a button with neither is left out without an error): give the button a text.
+
+What to do: An inline keyboard button has an icon_custom_emoji_id but an empty text (a button with neither is left out without an error): give the button a text.
+
 ### `InlineKeyboardButtonTypeMustBeNonEmpty` { #InlineKeyboardButtonTypeMustBeNonEmpty }
 
 Error (tgforge.errors).
@@ -3345,6 +3555,48 @@ class InlineKeyboardButtonTypeMustBeNonEmpty(BadRequest)
 Hint: tdlib got an inline keyboard button without its kind; the Bot API server takes it from the button's fields (url, callback_data, web_app, …) and refuses a button with none of them, so a bot sees this only from a modified Bot API server; ask its operator.
 
 What to do: tdlib got an inline keyboard button without its kind; the Bot API server takes it from the button's fields (url, callback_data, web_app, …) and refuses a button with none of them, so a bot sees this only from a modified Bot API server; ask its operator.
+
+### `InlineKeyboardButtonWebApp` { #InlineKeyboardButtonWebApp }
+
+Error (tgforge.errors).
+
+```python
+class InlineKeyboardButtonWebApp(BadRequest)
+```
+
+`error_code` 400 with a description containing “inline keyboard button web app”: Telegram sends “Bad Request: inline keyboard button Web App …” (the error catalogue).
+
+Hint: The web_app.url of an inline keyboard button or a RichMessageButton is not a valid HTTPS URL (the rest of the text says why): give the Web App's https:// URL with a full host name.
+
+What to do: The web_app.url of an inline keyboard button or a RichMessageButton is not a valid HTTPS URL (the rest of the text says why): give the Web App's https:// URL with a full host name.
+
+### `InlineKeyboardButtonWebAppUrlMustBeEncodedInUtf8` { #InlineKeyboardButtonWebAppUrlMustBeEncodedInUtf8 }
+
+Error (tgforge.errors).
+
+```python
+class InlineKeyboardButtonWebAppUrlMustBeEncodedInUtf8(BadRequest)
+```
+
+`error_code` 400 with a description containing “inline keyboard button web app url must be encoded in utf-8”: Telegram sends “Bad Request: inline keyboard button Web App URL must be encoded in UTF-8” (the error catalogue).
+
+Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in web_app.url of an inline keyboard button or a RichMessageButton: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in web_app.url of an inline keyboard button or a RichMessageButton: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+### `InlineKeyboardExpected` { #InlineKeyboardExpected }
+
+Error (tgforge.errors).
+
+```python
+class InlineKeyboardExpected(BadRequest)
+```
+
+`error_code` 400 with a description containing “inline keyboard expected”: Telegram sends “Bad Request: inline keyboard expected” (the error catalogue).
+
+Hint: reply_markup must be an InlineKeyboardMarkup here, as in a message to a channel, an edit of a message or an inline query result: a ReplyKeyboardMarkup, ReplyKeyboardRemove or ForceReply can't be used, so pass an InlineKeyboardMarkup or leave reply_markup out.
+
+What to do: reply_markup must be an InlineKeyboardMarkup here, as in a message to a channel, an edit of a message or an inline query result: a ReplyKeyboardMarkup, ReplyKeyboardRemove or ForceReply can't be used, so pass an InlineKeyboardMarkup or leave reply_markup out.
 
 ### `InlineMessageMustBeNonEmpty` { #InlineMessageMustBeNonEmpty }
 
@@ -3513,6 +3765,20 @@ class InvalidBasicGroupIdentifier(BadRequest)
 Hint: tdlib got a basic group id that is not a valid one: pass a basic group's chat_id exactly as an update gave it, never one made by hand, and after an upgrade the supergroup's chat_id.
 
 What to do: tdlib got a basic group id that is not a valid one: pass a basic group's chat_id exactly as an update gave it, never one made by hand, and after an upgrade the supergroup's chat_id.
+
+### `InvalidBotUserIdSpecified` { #InvalidBotUserIdSpecified }
+
+Error (tgforge.errors).
+
+```python
+class InvalidBotUserIdSpecified(BadRequest)
+```
+
+`error_code` 400 with a description containing “invalid bot_user_id specified”: Telegram sends “Bad Request: invalid bot_user_id specified” (the error catalogue).
+
+Hint: tdlib got a login_url button with an invalid bot user id; the Bot API server sets it from login_url.bot_username only after finding that bot (an unknown username fails with "bot … not found"), so a bot sees this only from a modified Bot API server; ask its operator.
+
+What to do: tdlib got a login_url button with an invalid bot user id; the Bot API server sets it from login_url.bot_username only after finding that bot (an unknown username fails with "bot … not found"), so a bot sees this only from a modified Bot API server; ask its operator.
 
 ### `InvalidCacheTimeSpecified` { #InvalidCacheTimeSpecified }
 
@@ -4424,6 +4690,48 @@ Hint: Telegram's servers answered a join of the chat with JOIN_GUARD_TIMEOUT. On
 
 What to do: Telegram's servers answered a join of the chat with JOIN_GUARD_TIMEOUT. Only users join chats (a bot is added), so the Bot API's methods never cause this: seen from a bot, the Bot API server in use is a modified one; ask its operator.
 
+### `KeyboardButtonTextMustBeEncodedInUtf8` { #KeyboardButtonTextMustBeEncodedInUtf8 }
+
+Error (tgforge.errors).
+
+```python
+class KeyboardButtonTextMustBeEncodedInUtf8(BadRequest)
+```
+
+`error_code` 400 with a description containing “keyboard button text must be encoded in utf-8”: Telegram sends “Bad Request: keyboard button text must be encoded in UTF-8” (the error catalogue).
+
+Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the text of a reply keyboard button (a KeyboardButton, or the button of save_prepared_keyboard_button): the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the text of a reply keyboard button (a KeyboardButton, or the button of save_prepared_keyboard_button): the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+### `KeyboardButtonTextMustBeNonEmpty` { #KeyboardButtonTextMustBeNonEmpty }
+
+Error (tgforge.errors).
+
+```python
+class KeyboardButtonTextMustBeNonEmpty(BadRequest)
+```
+
+`error_code` 400 with a description containing “keyboard button text must be non-empty”: Telegram sends “Bad Request: keyboard button text must be non-empty” (the error catalogue).
+
+Hint: A reply keyboard button has an icon_custom_emoji_id but an empty text (a button with neither is left out without an error), or the button of save_prepared_keyboard_button has an empty text: give the button a text.
+
+What to do: A reply keyboard button has an icon_custom_emoji_id but an empty text (a button with neither is left out without an error), or the button of save_prepared_keyboard_button has an empty text: give the button a text.
+
+### `KeyboardButtonWebApp` { #KeyboardButtonWebApp }
+
+Error (tgforge.errors).
+
+```python
+class KeyboardButtonWebApp(BadRequest)
+```
+
+`error_code` 400 with a description containing “keyboard button web app”: Telegram sends “Bad Request: keyboard button Web App …” (the error catalogue).
+
+Hint: The web_app.url of a reply keyboard button (a KeyboardButton, or the button of save_prepared_keyboard_button) is not a valid HTTPS URL (the rest of the text says why): give the Web App's https:// URL with a full host name.
+
+What to do: The web_app.url of a reply keyboard button (a KeyboardButton, or the button of save_prepared_keyboard_button) is not a valid HTTPS URL (the rest of the text says why): give the Web App's https:// URL with a full host name.
+
 ### `KeywordsMustBeEncodedInUtf8` { #KeywordsMustBeEncodedInUtf8 }
 
 Error (tgforge.errors).
@@ -4494,6 +4802,20 @@ Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncod
 
 What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in link_preview_options.url: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
 
+### `LinkToUserCantBeUsedInLoginUrlButtons` { #LinkToUserCantBeUsedInLoginUrlButtons }
+
+Error (tgforge.errors).
+
+```python
+class LinkToUserCantBeUsedInLoginUrlButtons(BadRequest)
+```
+
+`error_code` 400 with a description containing “link to a user can't be used in login url buttons”: Telegram sends “Bad Request: link to a user can't be used in login URL buttons” (the error catalogue).
+
+Hint: The login_url.url of an inline keyboard button or a RichMessageButton is a tg://user?id= link: give the https:// URL of the page that logs the user in.
+
+What to do: The login_url.url of an inline keyboard button or a RichMessageButton is a tg://user?id= link: give the https:// URL of the page that logs the user in.
+
 ### `LinkToUserCantBeUsedInWebAppButton` { #LinkToUserCantBeUsedInWebAppButton }
 
 Error (tgforge.errors).
@@ -4508,6 +4830,20 @@ Hint: The web_app.url of answer_inline_query's InlineQueryResultsButton is a tg:
 
 What to do: The web_app.url of answer_inline_query's InlineQueryResultsButton is a tg://user?id= link: give the https:// URL of the Web App to open.
 
+### `LinkToUserCantBeUsedInWebAppUrlButtons` { #LinkToUserCantBeUsedInWebAppUrlButtons }
+
+Error (tgforge.errors).
+
+```python
+class LinkToUserCantBeUsedInWebAppUrlButtons(BadRequest)
+```
+
+`error_code` 400 with a description containing “link to a user can't be used in web app url buttons”: Telegram sends “Bad Request: link to a user can't be used in Web App URL buttons” (the error catalogue).
+
+Hint: The web_app.url of an inline keyboard button, a RichMessageButton or a reply keyboard button is a tg://user?id= link: give the https:// URL of the Web App to open.
+
+What to do: The web_app.url of an inline keyboard button, a RichMessageButton or a reply keyboard button is a tg://user?id= link: give the https:// URL of the Web App to open.
+
 ### `LiveLocationMustBeNonEmpty` { #LiveLocationMustBeNonEmpty }
 
 Error (tgforge.errors).
@@ -4521,6 +4857,20 @@ class LiveLocationMustBeNonEmpty(BadRequest)
 Hint: tdlib got a live location with no point in it; the Bot API server always builds one from latitude and longitude, so a bot sees this only from a modified Bot API server; ask its operator.
 
 What to do: tdlib got a live location with no point in it; the Bot API server always builds one from latitude and longitude, so a bot sees this only from a modified Bot API server; ask its operator.
+
+### `LocationCanBeRequestedInPrivateChatsOnly` { #LocationCanBeRequestedInPrivateChatsOnly }
+
+Error (tgforge.errors).
+
+```python
+class LocationCanBeRequestedInPrivateChatsOnly(BadRequest)
+```
+
+`error_code` 400 with a description containing “location can be requested in private chats only”: Telegram sends “Bad Request: location can be requested in private chats only” (the error catalogue).
+
+Hint: A reply keyboard button with request_location was sent to a group, a supergroup or a channel's direct messages chat: such buttons work only in private chats with the bot, so send that keyboard to a private chat, or leave request_location out.
+
+What to do: A reply keyboard button with request_location was sent to a group, a supergroup or a channel's direct messages chat: such buttons work only in private chats with the bot, so send that keyboard to a private chat, or leave request_location out.
 
 ### `LocationInvalid` { #LocationInvalid }
 
@@ -4549,6 +4899,20 @@ class LocationMustBeNonEmpty(BadRequest)
 Hint: tdlib got an InlineQueryResultLocation without its point; the Bot API server always builds one from latitude and longitude, so a bot sees this only from a modified Bot API server; ask its operator.
 
 What to do: tdlib got an InlineQueryResultLocation without its point; the Bot API server always builds one from latitude and longitude, so a bot sees this only from a modified Bot API server; ask its operator.
+
+### `ManagedBotsCanBeRequestedInPrivateChatsOnly` { #ManagedBotsCanBeRequestedInPrivateChatsOnly }
+
+Error (tgforge.errors).
+
+```python
+class ManagedBotsCanBeRequestedInPrivateChatsOnly(BadRequest)
+```
+
+`error_code` 400 with a description containing “managed bots can be requested in private chats only”: Telegram sends “Bad Request: managed bots can be requested in private chats only” (the error catalogue).
+
+Hint: A reply keyboard button with request_managed_bot was sent to a group, a supergroup or a channel's direct messages chat: such buttons work only in private chats with the bot, so send that keyboard to a private chat, or leave request_managed_bot out.
+
+What to do: A reply keyboard button with request_managed_bot was sent to a group, a supergroup or a channel's direct messages chat: such buttons work only in private chats with the bot, so send that keyboard to a private chat, or leave request_managed_bot out.
 
 ### `MathematicalExpressionMustBeEncodedInUtf8` { #MathematicalExpressionMustBeEncodedInUtf8 }
 
@@ -5754,6 +6118,20 @@ Hint: Only tdlib's album covers of audio files give this, when an audio's perfor
 
 What to do: Only tdlib's album covers of audio files give this, when an audio's performer is not valid UTF-8; tdlib makes them for user accounts only and skips one it can't make, so the Bot API's methods never return it: seen from a bot, the Bot API server in use is a modified one; ask its operator.
 
+### `PhoneNumberCanBeRequestedInPrivateChatsOnly` { #PhoneNumberCanBeRequestedInPrivateChatsOnly }
+
+Error (tgforge.errors).
+
+```python
+class PhoneNumberCanBeRequestedInPrivateChatsOnly(BadRequest)
+```
+
+`error_code` 400 with a description containing “phone number can be requested in private chats only”: Telegram sends “Bad Request: phone number can be requested in private chats only” (the error catalogue).
+
+Hint: A reply keyboard button with request_contact was sent to a group, a supergroup or a channel's direct messages chat: such buttons work only in private chats with the bot, so send that keyboard to a private chat, or leave request_contact out.
+
+What to do: A reply keyboard button with request_contact was sent to a group, a supergroup or a channel's direct messages chat: such buttons work only in private chats with the bot, so send that keyboard to a private chat, or leave request_contact out.
+
 ### `PhoneNumberMustBeEncodedInUtf8` { #PhoneNumberMustBeEncodedInUtf8 }
 
 Error (tgforge.errors).
@@ -5823,6 +6201,20 @@ class PhotoMustBeNonEmpty(BadRequest)
 Hint: tdlib got the photo with no file in it; the Bot API server rejects a missing or empty photo itself ("there is no photo in the request"), also in the media of an InputMedia, so a bot sees this only from a modified Bot API server; ask its operator.
 
 What to do: tdlib got the photo with no file in it; the Bot API server rejects a missing or empty photo itself ("there is no photo in the request"), also in the media of an InputMedia, so a bot sees this only from a modified Bot API server; ask its operator.
+
+### `PollCanBeRequestedInPrivateChatsOnly` { #PollCanBeRequestedInPrivateChatsOnly }
+
+Error (tgforge.errors).
+
+```python
+class PollCanBeRequestedInPrivateChatsOnly(BadRequest)
+```
+
+`error_code` 400 with a description containing “poll can be requested in private chats only”: Telegram sends “Bad Request: poll can be requested in private chats only” (the error catalogue).
+
+Hint: A reply keyboard button with request_poll was sent to a group, a supergroup or a channel's direct messages chat: such buttons work only in private chats with the bot, so send that keyboard to a private chat, or leave request_poll out.
+
+What to do: A reply keyboard button with request_poll was sent to a group, a supergroup or a channel's direct messages chat: such buttons work only in private chats with the bot, so send that keyboard to a private chat, or leave request_poll out.
 
 ### `PollCantBeStopped` { #PollCantBeStopped }
 
@@ -6804,6 +7196,20 @@ Hint: HTML &lt;span> is accepted only as a spoiler: write &lt;span class="tg-spo
 
 What to do: HTML &lt;span> is accepted only as a spoiler: write &lt;span class="tg-spoiler">...&lt;/span> or &lt;tg-spoiler>...&lt;/tg-spoiler>, and escape any other "&lt;".
 
+### `TargetChatMustBeNonEmpty` { #TargetChatMustBeNonEmpty }
+
+Error (tgforge.errors).
+
+```python
+class TargetChatMustBeNonEmpty(BadRequest)
+```
+
+`error_code` 400 with a description containing “target chat must be non-empty”: Telegram sends “Bad Request: target chat must be non-empty” (the error catalogue).
+
+Hint: tdlib got a switch-inline button without its target chat; the Bot API server always sets it (chats to choose from for switch_inline_query and switch_inline_query_chosen_chat, the current chat for switch_inline_query_current_chat), so a bot sees this only from a modified Bot API server; ask its operator.
+
+What to do: tdlib got a switch-inline button without its target chat; the Bot API server always sets it (chats to choose from for switch_inline_query and switch_inline_query_chosen_chat, the current chat for switch_inline_query_current_chat), so a bot sees this only from a modified Bot API server; ask its operator.
+
 ### `TelegramError` { #TelegramError }
 
 Error (tgforge.errors).
@@ -7588,6 +7994,20 @@ Hint: The HTML tag is not one Telegram supports: use only b, strong, i, em, u, i
 
 What to do: The HTML tag is not one Telegram supports: use only b, strong, i, em, u, ins, s, strike, del, span class="tg-spoiler", tg-spoiler, a, tg-emoji, tg-time, code, pre and blockquote, and escape other "&lt;" as &amp;lt;.
 
+### `UnsupportedTargetChatSpecified` { #UnsupportedTargetChatSpecified }
+
+Error (tgforge.errors).
+
+```python
+class UnsupportedTargetChatSpecified(BadRequest)
+```
+
+`error_code` 400 with a description containing “unsupported target chat specified”: Telegram sends “Bad Request: unsupported target chat specified” (the error catalogue).
+
+Hint: tdlib got a switch-inline button whose target is an internal link, which tdlib refuses; the Bot API server never builds such a button, so a bot sees this only from a modified Bot API server; ask its operator.
+
+What to do: tdlib got a switch-inline button whose target is an internal link, which tdlib refuses; the Bot API server never builds such a button, so a bot sees this only from a modified Bot API server; ask its operator.
+
 ### `UrlMustBeInUtf8` { #UrlMustBeInUtf8 }
 
 Error (tgforge.errors).
@@ -7826,6 +8246,20 @@ Hint: The user's privacy settings do not let the bot send voice messages to them
 
 What to do: The user's privacy settings do not let the bot send voice messages to them: send the recording with send_audio or send_document instead, or write the message as text.
 
+### `UsersCanBeRequestedInPrivateChatsOnly` { #UsersCanBeRequestedInPrivateChatsOnly }
+
+Error (tgforge.errors).
+
+```python
+class UsersCanBeRequestedInPrivateChatsOnly(BadRequest)
+```
+
+`error_code` 400 with a description containing “users can be requested in private chats only”: Telegram sends “Bad Request: users can be requested in private chats only” (the error catalogue).
+
+Hint: A reply keyboard button with request_users was sent to a group, a supergroup or a channel's direct messages chat: such buttons work only in private chats with the bot, so send that keyboard to a private chat, or leave request_users out.
+
+What to do: A reply keyboard button with request_users was sent to a group, a supergroup or a channel's direct messages chat: such buttons work only in private chats with the bot, so send that keyboard to a private chat, or leave request_users out.
+
 ### `VCardMustBeEncodedInUtf8` { #VCardMustBeEncodedInUtf8 }
 
 Error (tgforge.errors).
@@ -7979,6 +8413,20 @@ class VoiceNoteMustBeNonEmpty(BadRequest)
 Hint: tdlib got the voice message with no file in it; the Bot API server rejects a missing or empty voice itself ("there is no voice in the request"), also in the media of an InputMedia, so a bot sees this only from a modified Bot API server; ask its operator.
 
 What to do: tdlib got the voice message with no file in it; the Bot API server rejects a missing or empty voice itself ("there is no voice in the request"), also in the media of an InputMedia, so a bot sees this only from a modified Bot API server; ask its operator.
+
+### `WebAppButtonsCanBeUsedInPrivateChatsOnly` { #WebAppButtonsCanBeUsedInPrivateChatsOnly }
+
+Error (tgforge.errors).
+
+```python
+class WebAppButtonsCanBeUsedInPrivateChatsOnly(BadRequest)
+```
+
+`error_code` 400 with a description containing “web app buttons can be used in private chats only”: Telegram sends “Bad Request: web App buttons can be used in private chats only” (the error catalogue).
+
+Hint: A reply keyboard button with web_app was sent to a group, a supergroup or a channel's direct messages chat: such buttons work only in private chats with the bot, so send that keyboard to a private chat, or leave web_app out.
+
+What to do: A reply keyboard button with web_app was sent to a group, a supergroup or a channel's direct messages chat: such buttons work only in private chats with the bot, so send that keyboard to a private chat, or leave web_app out.
 
 ### `WebhookActive` { #WebhookActive }
 
