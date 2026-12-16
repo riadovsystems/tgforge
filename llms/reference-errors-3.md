@@ -1,5 +1,15 @@
 # Errors (3)
 
+## `CantPromoteChatsToChatAdministrators`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't promote chats to chat administrators”: Telegram sends “Bad Request: can't promote chats to chat administrators” (the error catalogue).
+
+What to do: tdlib was asked to make a chat (a channel) an administrator; promote_chat_member takes a user_id only, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class CantPromoteChatsToChatAdministrators(BadRequest)
+```
+
 ## `CantPromoteMembersInChat`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't promote members in the chat”: Telegram sends “Bad Request: can't promote members in the chat” (the error catalogue).
@@ -958,14 +968,4 @@ What to do: An item of InputChecklist.tasks reached Telegram without content: gi
 
 ```python
 class ChecklistTaskMustBeNonEmpty(BadRequest)
-```
-
-## `ChecklistTaskTextLengthMustNotExceed`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “checklist task text length must not exceed”: Telegram sends “Bad Request: checklist task text length must not exceed …” (the error catalogue).
-
-What to do: The text of an InputChecklistTask is longer than the limit in the message (1-100 characters after entities parsing): shorten it, or split the task in two.
-
-```python
-class ChecklistTaskTextLengthMustNotExceed(BadRequest)
 ```

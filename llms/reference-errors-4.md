@@ -1,5 +1,15 @@
 # Errors (4)
 
+## `ChecklistTaskTextLengthMustNotExceed`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “checklist task text length must not exceed”: Telegram sends “Bad Request: checklist task text length must not exceed …” (the error catalogue).
+
+What to do: The text of an InputChecklistTask is longer than the limit in the message (1-100 characters after entities parsing): shorten it, or split the task in two.
+
+```python
+class ChecklistTaskTextLengthMustNotExceed(BadRequest)
+```
+
 ## `ChecklistTitleLengthMustNotExceed`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “checklist title length must not exceed”: Telegram sends “Bad Request: checklist title length must not exceed …” (the error catalogue).
@@ -928,14 +938,4 @@ What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises Unicod
 
 ```python
 class InlineKeyboardButtonLoginUrlMustBeEncodedInUtf8(BadRequest)
-```
-
-## `InlineKeyboardButtonSwitchInlineQueryMustBeEncoded`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “inline keyboard button switch inline query must be encoded in utf-8”: Telegram sends “Bad Request: inline keyboard button switch inline query must be encoded in UTF-8” (the error catalogue).
-
-What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the query of a switch_inline_query, switch_inline_query_current_chat or switch_inline_query_chosen_chat button: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
-
-```python
-class InlineKeyboardButtonSwitchInlineQueryMustBeEncoded(BadRequest)
 ```

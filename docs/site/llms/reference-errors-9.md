@@ -1,5 +1,25 @@
 # Errors (9)
 
+## `UnexpectedConversionType`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “unexpected conversion type”: Telegram sends “Bad Request: unexpected conversion type” (the error catalogue).
+
+What to do: The file_id is one of a thumbnail tdlib generates itself, naming a conversion tdlib does not take (only its map and audio cover thumbnails): pass such a file_id exactly as received; this one was changed or made elsewhere.
+
+```python
+class UnexpectedConversionType(BadRequest)
+```
+
+## `UnexpectedEndOfNameTokenAtByteOffset`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse entities: unexpected end of name token at byte offset”, the text of `CantParseEntities` around “Bad Request: unexpected end of name token at byte offset …”, or that text alone (the error catalogue).
+
+What to do: An HTML attribute name or value is cut off at the end of the text: complete the tag and quote its attribute values.
+
+```python
+class UnexpectedEndOfNameTokenAtByteOffset(CantParseEntities)
+```
+
 ## `UnexpectedEndTagAtByteOffset`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse entities: unexpected end tag at byte offset”, the text of `CantParseEntities` around “Bad Request: unexpected end tag at byte offset …”, or that text alone (the error catalogue).

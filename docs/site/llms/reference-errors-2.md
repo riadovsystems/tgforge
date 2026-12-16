@@ -374,7 +374,7 @@ class CantParseInputPollOption(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inputrichblock: ”: Telegram sends “Bad Request: can't parse InputRichBlock: …” (the error catalogue).
 
-What to do: A block of an InputRichMessage (rich_message of send_rich_message, send_rich_message_draft, edit_message_text, edit_ephemeral_message_text, or an InputRichMessageContent of save_prepared_inline_message), or a block nested in one, is no valid InputRichBlock; the text after the colon says which field and why. Pass InputRichBlock objects with their required fields set. A list item, a table cell or a button of a block raises its own class, and a block inside answer_inline_query's results CantParseInlineQueryResult.
+What to do: A block of an InputRichMessage (rich_message of send_rich_message, send_rich_message_draft, edit_message_text, edit_ephemeral_message_text, or an InputRichMessageContent of the one result of save_prepared_inline_message, answer_web_app_query or answer_guest_query), or a block nested in one, is no valid InputRichBlock; the text after the colon says which field and why. Pass InputRichBlock objects with their required fields set. A list item, a table cell or a button of a block raises its own class, and a block inside answer_inline_query's results CantParseInlineQueryResult.
 
 ```python
 class CantParseInputRichBlock(BadRequest)
@@ -484,7 +484,7 @@ class CantParseKeywordsJsonObject(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse labeledprice: ”: Telegram sends “Bad Request: can't parse LabeledPrice: …” (the error catalogue).
 
-What to do: An item of prices of send_invoice or create_invoice_link (or of an InputInvoiceMessageContent of save_prepared_inline_message) is no valid LabeledPrice; the text after the colon says why: no JSON object, an empty label, or no amount. Pass LabeledPrice objects with a non-empty label and an int amount. The prices of a ShippingOption raise CantParseShippingOptionPrices, and those of an inline query result CantParseInlineQueryResult.
+What to do: An item of prices of send_invoice or create_invoice_link (or of an InputInvoiceMessageContent of the one result of save_prepared_inline_message, answer_web_app_query or answer_guest_query) is no valid LabeledPrice; the text after the colon says why: no JSON object, an empty label, or no amount. Pass LabeledPrice objects with a non-empty label and an int amount. The prices of a ShippingOption raise CantParseShippingOptionPrices, and those of an inline query result CantParseInlineQueryResult.
 
 ```python
 class CantParseLabeledPrice(BadRequest)
@@ -798,14 +798,4 @@ What to do: suggested_tip_amounts of send_invoice or create_invoice_link is not 
 
 ```python
 class CantParseSuggestedTipAmountsJsonObject(BadRequest)
-```
-
-## `CantPromoteChatsToChatAdministrators`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't promote chats to chat administrators”: Telegram sends “Bad Request: can't promote chats to chat administrators” (the error catalogue).
-
-What to do: tdlib was asked to make a chat (a channel) an administrator; promote_chat_member takes a user_id only, so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class CantPromoteChatsToChatAdministrators(BadRequest)
 ```

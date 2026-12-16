@@ -12620,7 +12620,7 @@ class CantParseInputPollOption(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inputrichblock: ”: Telegram sends “Bad Request: can't parse InputRichBlock: …” (the error catalogue).
 
-What to do: A block of an InputRichMessage (rich_message of send_rich_message, send_rich_message_draft, edit_message_text, edit_ephemeral_message_text, or an InputRichMessageContent of save_prepared_inline_message), or a block nested in one, is no valid InputRichBlock; the text after the colon says which field and why. Pass InputRichBlock objects with their required fields set. A list item, a table cell or a button of a block raises its own class, and a block inside answer_inline_query's results CantParseInlineQueryResult.
+What to do: A block of an InputRichMessage (rich_message of send_rich_message, send_rich_message_draft, edit_message_text, edit_ephemeral_message_text, or an InputRichMessageContent of the one result of save_prepared_inline_message, answer_web_app_query or answer_guest_query), or a block nested in one, is no valid InputRichBlock; the text after the colon says which field and why. Pass InputRichBlock objects with their required fields set. A list item, a table cell or a button of a block raises its own class, and a block inside answer_inline_query's results CantParseInlineQueryResult.
 
 ```python
 class CantParseInputRichBlock(BadRequest)
@@ -12730,7 +12730,7 @@ class CantParseKeywordsJsonObject(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse labeledprice: ”: Telegram sends “Bad Request: can't parse LabeledPrice: …” (the error catalogue).
 
-What to do: An item of prices of send_invoice or create_invoice_link (or of an InputInvoiceMessageContent of save_prepared_inline_message) is no valid LabeledPrice; the text after the colon says why: no JSON object, an empty label, or no amount. Pass LabeledPrice objects with a non-empty label and an int amount. The prices of a ShippingOption raise CantParseShippingOptionPrices, and those of an inline query result CantParseInlineQueryResult.
+What to do: An item of prices of send_invoice or create_invoice_link (or of an InputInvoiceMessageContent of the one result of save_prepared_inline_message, answer_web_app_query or answer_guest_query) is no valid LabeledPrice; the text after the colon says why: no JSON object, an empty label, or no amount. Pass LabeledPrice objects with a non-empty label and an int amount. The prices of a ShippingOption raise CantParseShippingOptionPrices, and those of an inline query result CantParseInlineQueryResult.
 
 ```python
 class CantParseLabeledPrice(BadRequest)
@@ -13046,6 +13046,8 @@ What to do: suggested_tip_amounts of send_invoice or create_invoice_link is not 
 class CantParseSuggestedTipAmountsJsonObject(BadRequest)
 ```
 
+# Errors (3)
+
 ## `CantPromoteChatsToChatAdministrators`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't promote chats to chat administrators”: Telegram sends “Bad Request: can't promote chats to chat administrators” (the error catalogue).
@@ -13055,8 +13057,6 @@ What to do: tdlib was asked to make a chat (a channel) an administrator; promote
 ```python
 class CantPromoteChatsToChatAdministrators(BadRequest)
 ```
-
-# Errors (3)
 
 ## `CantPromoteMembersInChat`
 
@@ -14018,6 +14018,8 @@ What to do: An item of InputChecklist.tasks reached Telegram without content: gi
 class ChecklistTaskMustBeNonEmpty(BadRequest)
 ```
 
+# Errors (4)
+
 ## `ChecklistTaskTextLengthMustNotExceed`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “checklist task text length must not exceed”: Telegram sends “Bad Request: checklist task text length must not exceed …” (the error catalogue).
@@ -14027,8 +14029,6 @@ What to do: The text of an InputChecklistTask is longer than the limit in the me
 ```python
 class ChecklistTaskTextLengthMustNotExceed(BadRequest)
 ```
-
-# Errors (4)
 
 ## `ChecklistTitleLengthMustNotExceed`
 
@@ -14960,6 +14960,8 @@ What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises Unicod
 class InlineKeyboardButtonLoginUrlMustBeEncodedInUtf8(BadRequest)
 ```
 
+# Errors (5)
+
 ## `InlineKeyboardButtonSwitchInlineQueryMustBeEncoded`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “inline keyboard button switch inline query must be encoded in utf-8”: Telegram sends “Bad Request: inline keyboard button switch inline query must be encoded in UTF-8” (the error catalogue).
@@ -14969,8 +14971,6 @@ What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises Unicod
 ```python
 class InlineKeyboardButtonSwitchInlineQueryMustBeEncoded(BadRequest)
 ```
-
-# Errors (5)
 
 ## `InlineKeyboardButtonTextMustBeEncodedInUtf8`
 
@@ -15852,6 +15852,8 @@ What to do: tdlib got a user id that is not a valid one: pass a user's id (a pos
 class InvalidUserIdentifier(BadRequest)
 ```
 
+# Errors (6)
+
 ## `InvalidUserIdentifierSpecified`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “invalid user identifier specified”: Telegram sends “Bad Request: invalid user identifier specified” (the error catalogue).
@@ -15871,8 +15873,6 @@ What to do: The duration of an InputStoryContentVideo (post_story, edit_story) i
 ```python
 class InvalidVideoDurationSpecified(BadRequest)
 ```
-
-# Errors (6)
 
 ## `InvalidWebhookUrlSpecified`
 
@@ -16804,6 +16804,8 @@ What to do: edit_message_widget_data found no message_id in chat_id: ids are cou
 class MessageWithWidgetToEditNotFound(BadRequest)
 ```
 
+# Errors (7)
+
 ## `MessagesCanBeScheduledTillOnlineOnlyInPrivateChats`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “messages can be scheduled till online only in private chats”: Telegram sends “Bad Request: messages can be scheduled till online only in private chats” (the error catalogue).
@@ -16823,8 +16825,6 @@ What to do: tdlib got media set to self-destruct for a chat that is not a privat
 ```python
 class MessagesCanSelfDestructOnlyInPrivateChats(BadRequest)
 ```
-
-# Errors (7)
 
 ## `MessagesCantBeExplicitlySentToSavedMessagesTopic`
 
@@ -17786,6 +17786,8 @@ What to do: tdlib raises this for an inline query result without media whose mes
 class SentMessageContentMustBeExplicitlySpecified(BadRequest)
 ```
 
+# Errors (8)
+
 ## `ServerError`
 
 Error (tgforge.errors). `error_code` 500–599: a failure on Telegram's side.
@@ -17805,8 +17807,6 @@ What to do: pin_chat_message got the message_id of a service message (a member j
 ```python
 class ServiceMessagesCantBePinned(BadRequest)
 ```
-
-# Errors (8)
 
 ## `ShippingOptionIdentifierMustBeEncodedInUtf8`
 
@@ -18748,6 +18748,8 @@ What to do: An opening HTML tag is cut off before its ">": finish it, or escape 
 class UnclosedStartTagAtByteOffset(CantParseEntities)
 ```
 
+# Errors (9)
+
 ## `UnexpectedConversionType`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “unexpected conversion type”: Telegram sends “Bad Request: unexpected conversion type” (the error catalogue).
@@ -18767,8 +18769,6 @@ What to do: An HTML attribute name or value is cut off at the end of the text: c
 ```python
 class UnexpectedEndOfNameTokenAtByteOffset(CantParseEntities)
 ```
-
-# Errors (9)
 
 ## `UnexpectedEndTagAtByteOffset`
 
