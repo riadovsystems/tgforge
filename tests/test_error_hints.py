@@ -634,6 +634,31 @@ HINT_BATCHES = {
         "ThereAreNoMessagesToSend",
         "WrongSenderUser",
     ],
+    "3d": [  # members: bans and restrictions, leaving and joining, invite links, join requests
+        "CantBanChatsInBasicGroups",
+        "CantBanMembersInPrivateChats",
+        "CantForwardNegativeNumberOfMessages",
+        "CantInviteMembersToPrivateChat",
+        "CantLeaveChannelDirectMessagesChatsLeaveParentChatInstead",
+        "CantLeavePrivateChats",
+        "CantRestrictChat",
+        "CantRestrictMembersInChatUsersMustBeBannedInCorrespondingChannelChat",
+        "CantRestrictSelf",
+        "CantRestrictUsersInBasicGroupChats",
+        "CantReturnToKickedFromChat",
+        "CantUnrestrictSelf",
+        "ChatCantBeJoinedExplicitlySendMessageInstead",
+        "ChatCantHaveJoinRequests",
+        "InvalidSubscriptionPricingSpecified",
+        "InviteLinkMustBeNonEmpty",
+        "InviteRequestDeclined",
+        "InviteRequestSent",
+        "JoinGuardTimeout",
+        "MemberLimitCantBeSpecifiedForLinksRequiringAdministratorApproval",
+        "OtherChatsCanOnlyBeBannedOrUnbanned",
+        "UserIsBannedFromChat",
+        "UserPrivacyRestricted",
+    ],
 }
 CATALOGUE_HINTS = {error.name: error for error in OVERRIDES.errors if error.entry}
 ENTRIES = {(entry.error_code, entry.pattern): entry for entry in CATALOGUE}
@@ -664,6 +689,7 @@ def test_every_catalogue_hint_is_in_a_batch() -> None:
     assert len(HINT_BATCHES["3a"]) == len(set(HINT_BATCHES["3a"])) == 53
     assert len(HINT_BATCHES["3b"]) == len(set(HINT_BATCHES["3b"])) == 44
     assert len(HINT_BATCHES["3c"]) == len(set(HINT_BATCHES["3c"])) == 40
+    assert len(HINT_BATCHES["3d"]) == len(set(HINT_BATCHES["3d"])) == 23
 
 
 @pytest.mark.parametrize(("batch", "name"), BATCH_ROWS, ids=[f"{batch}-{name}" for batch, name in BATCH_ROWS])

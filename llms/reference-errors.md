@@ -362,6 +362,26 @@ What to do: Only tdlib's addLocalMessage gives this (a local message without con
 class CantAddLocalMessageWithoutContent(BadRequest)
 ```
 
+## `CantBanChatsInBasicGroups`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't ban chats in basic groups”: Telegram sends “Bad Request: can't ban chats in basic groups” (the error catalogue).
+
+What to do: ban_chat_sender_chat got a basic group's chat_id: sender chats are banned and unbanned in supergroups and channels only, so leave basic groups out.
+
+```python
+class CantBanChatsInBasicGroups(BadRequest)
+```
+
+## `CantBanMembersInPrivateChats`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't ban members in private chats”: Telegram sends “Bad Request: can't ban members in private chats” (the error catalogue).
+
+What to do: ban_chat_member or ban_chat_sender_chat got a private chat's chat_id: a private chat has no members to ban; ban in groups, supergroups and channels only.
+
+```python
+class CantBanMembersInPrivateChats(BadRequest)
+```
+
 ## `CantBeMixedWithOtherMediaTypes`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't be mixed with other media types”: Telegram sends “Bad Request: … can't be mixed with other media types” (the error catalogue).
@@ -652,6 +672,16 @@ What to do: message_thread_id was given for a chat where forwarding into a threa
 class CantForwardMessagesToSpecificMessageThread(BadRequest)
 ```
 
+## `CantForwardNegativeNumberOfMessages`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't forward negative number of messages”: Telegram sends “Bad Request: can't forward negative number of messages” (the error catalogue).
+
+What to do: tdlib was asked to add a member to a basic group with a negative number of earlier messages to show them; the Bot API's methods never add members, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class CantForwardNegativeNumberOfMessages(BadRequest)
+```
+
 ## `CantForwardScheduledMessages`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't forward scheduled messages”: Telegram sends “Bad Request: can't forward scheduled messages” (the error catalogue).
@@ -680,6 +710,36 @@ What to do: Bots cannot write first: the user must open the bot and press Start 
 
 ```python
 class CantInitiateConversation(Forbidden)
+```
+
+## `CantInviteMembersToPrivateChat`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't invite members to a private chat”: Telegram sends “Bad Request: can't invite members to a private chat” (the error catalogue).
+
+What to do: An invite link method (export_chat_invite_link, create_chat_invite_link, edit_chat_invite_link, create_chat_subscription_invite_link, edit_chat_subscription_invite_link or revoke_chat_invite_link) got a private chat's chat_id: invite links exist for groups, supergroups and channels only.
+
+```python
+class CantInviteMembersToPrivateChat(BadRequest)
+```
+
+## `CantLeaveChannelDirectMessagesChatsLeaveParentChatInstead`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't leave channel direct messages chats; leave the parent chat instead”: Telegram sends “Bad Request: can't leave channel direct messages chats; leave the parent chat instead” (the error catalogue).
+
+What to do: leave_chat got the chat_id of a channel's direct messages chat (Chat.is_direct_messages), which can't be left by itself: leave its parent channel (ChatFullInfo.parent_chat) instead.
+
+```python
+class CantLeaveChannelDirectMessagesChatsLeaveParentChatInstead(BadRequest)
+```
+
+## `CantLeavePrivateChats`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't leave private chats”: Telegram sends “Bad Request: can't leave private chats” (the error catalogue).
+
+What to do: leave_chat got a private chat's chat_id: a bot can't leave a private chat (only the user can block or delete it); call leave_chat for groups, supergroups and channels only.
+
+```python
+class CantLeavePrivateChats(BadRequest)
 ```
 
 ## `CantMergeFiles`
@@ -792,6 +852,56 @@ What to do: tdlib got a copied message with a new video start timestamp as an al
 class CantReplaceVideoStartTimestamp(BadRequest)
 ```
 
+## `CantRestrictChat`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't restrict the chat”: Telegram sends “Bad Request: can't restrict the chat” (the error catalogue).
+
+What to do: ban_chat_sender_chat or unban_chat_sender_chat got a sender_chat_id that Telegram can't ban or unban in this chat: leave that sender chat out of the call.
+
+```python
+class CantRestrictChat(BadRequest)
+```
+
+## `CantRestrictMembersInChatUsersMustBeBannedInCorrespondingChannelChat`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't restrict members in the chat; users must be banned in the corresponding channel chat”: Telegram sends “Bad Request: can't restrict members in the chat; users must be banned in the corresponding channel chat” (the error catalogue).
+
+What to do: A member method got the chat_id of a channel's direct messages chat (Chat.is_direct_messages), whose members can't be restricted there: ban the user in its parent channel (ChatFullInfo.parent_chat) instead.
+
+```python
+class CantRestrictMembersInChatUsersMustBeBannedInCorrespondingChannelChat(BadRequest)
+```
+
+## `CantRestrictSelf`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't restrict self”: Telegram sends “Bad Request: can't restrict self” (the error catalogue).
+
+What to do: restrict_chat_member or ban_chat_member got the bot's own user_id: a bot can't restrict or ban itself; pass another member's user_id (leave_chat makes the bot leave the chat).
+
+```python
+class CantRestrictSelf(BadRequest)
+```
+
+## `CantRestrictUsersInBasicGroupChats`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't restrict users in basic group chats”: Telegram sends “Bad Request: can't restrict users in basic group chats” (the error catalogue).
+
+What to do: tdlib was asked to restrict a member of a basic group, which has no member restrictions; restrict_chat_member works in supergroups only and the Bot API server answers other chats itself first, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class CantRestrictUsersInBasicGroupChats(BadRequest)
+```
+
+## `CantReturnToKickedFromChat`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't return to kicked from chat”: Telegram sends “Bad Request: can't return to kicked from chat” (the error catalogue).
+
+What to do: tdlib was asked to join a chat the account was banned from; a bot never joins a chat by itself (an administrator unbans it and adds it back), so the Bot API's methods never cause this: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+
+```python
+class CantReturnToKickedFromChat(BadRequest)
+```
+
 ## `CantScheduleMessagesInChannelDirectMessagesChats`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't schedule messages in channel direct messages chats”: Telegram sends “Bad Request: can't schedule messages in channel direct messages chats” (the error catalogue).
@@ -880,134 +990,4 @@ What to do: Telegram refused to unpin every message of this chat or topic at onc
 
 ```python
 class CantUnpinAllMessages(BadRequest)
-```
-
-## `CantUpdatePinnedMessage`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't update pinned message”: Telegram sends “Bad Request: can't update pinned message” (the error catalogue).
-
-What to do: tdlib could not reach chat_id when pinning or unpinning the message (the bot was removed, or the chat became inaccessible meanwhile): check that the bot is still in the chat, then retry.
-
-```python
-class CantUpdatePinnedMessage(BadRequest)
-```
-
-## `CantUploadAudioFileEmptyFile`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't upload audio file: empty file”: Telegram sends “Bad Request: can't upload audio file: empty file” (the error catalogue).
-
-What to do: Telegram found the uploaded audio file empty: check that the file or bytes you pass as InputFile hold the audio, and seek(0) a stream that was read before.
-
-```python
-class CantUploadAudioFileEmptyFile(BadRequest)
-```
-
-## `CantUploadAudioFileWrongFileType`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't upload audio file: wrong file type”: Telegram sends “Bad Request: can't upload audio file: wrong file type” (the error catalogue).
-
-What to do: Telegram found the uploaded file not to be an audio file: send an audio file (such as MP3 or M4A) here, and a file of another kind with send_document.
-
-```python
-class CantUploadAudioFileWrongFileType(BadRequest)
-```
-
-## `CantUseEncryptedFile`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't use encrypted file”: Telegram sends “Bad Request: can't use encrypted file” (the error catalogue).
-
-What to do: The file given is an encrypted one (of a secret chat or Telegram Passport), which can't be sent this way: pass the file_id of an ordinary file, or upload the decrypted file with InputFile.
-
-```python
-class CantUseEncryptedFile(BadRequest)
-```
-
-## `CantUseFileOfType`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't use file of type”: Telegram sends “Bad Request: can't use file of type … as …” (the error catalogue).
-
-What to do: The file_id is of a kind the parameter does not take (both kinds are in the message; a photo can't be sent as a document, nor a video as a photo): send the file_id where its kind fits, or upload the file with InputFile.
-
-```python
-class CantUseFileOfType(BadRequest)
-```
-
-## `CantUseForwardedMessage`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't use forwarded message”: Telegram sends “Bad Request: can't use forwarded message” (the error catalogue).
-
-What to do: tdlib got a forwarded message as content without a copy request, which the Bot API's own methods never send: send the content with copy_message or the matching send_* method.
-
-```python
-class CantUseForwardedMessage(BadRequest)
-```
-
-## `CantUseInputChatPhotoPrevious`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't use inputchatphotoprevious”: Telegram sends “Bad Request: can't use inputChatPhotoPrevious” (the error catalogue).
-
-What to do: tdlib got a previous photo (inputChatPhotoPrevious) where it does not take one; the Bot API's methods send only new uploads as chat and profile photos, so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class CantUseInputChatPhotoPrevious(BadRequest)
-```
-
-## `CantUseInputFileId`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't use inputfileid”: Telegram sends “Bad Request: can't use inputFileId” (the error catalogue).
-
-What to do: Telegram needs a new upload here and was given a file it already holds by its local id, which the Bot API server never sends for a file_id (see CantUseInputFileRemote): pass the file's contents as InputFile.
-
-```python
-class CantUseInputFileId(BadRequest)
-```
-
-## `CantUseInputFileRemote`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't use inputfileremote”: Telegram sends “Bad Request: can't use inputFileRemote” (the error catalogue).
-
-What to do: Telegram needs a new upload here and was given a file_id or an HTTP URL (both reach it as a remote file): download the file if needed and pass its contents as InputFile.
-
-```python
-class CantUseInputFileRemote(BadRequest)
-```
-
-## `CantUseMediaOfSpecifiedTypeInAlbum`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't use the media of the specified type in the album”: Telegram sends “Bad Request: can't use the media of the specified type in the album” (the error catalogue).
-
-What to do: Telegram's servers refused one of the media as an item of an album: group photos, live photos and videos together, audio files only with audio files and documents only with documents, and send a file Telegram will not group as a message of its own.
-
-```python
-class CantUseMediaOfSpecifiedTypeInAlbum(BadRequest)
-```
-
-## `CantUseMessageEffectsInChat`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't use message effects in the chat”: Telegram sends “Bad Request: can't use message effects in the chat” (the error catalogue).
-
-What to do: message_effect_id works in private chats only: leave it out when sending to groups, supergroups and channels.
-
-```python
-class CantUseMessageEffectsInChat(BadRequest)
-```
-
-## `CantUseMessageEffectsInMethod`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't use message effects in the method”: Telegram sends “Bad Request: can't use message effects in the method” (the error catalogue).
-
-What to do: This method cannot attach a message effect (forwards and copies keep none of their own): send the content with a send_* method that takes message_effect_id, or drop the effect.
-
-```python
-class CantUseMessageEffectsInMethod(BadRequest)
-```
-
-## `CantUseWebFileAsAudio`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't use web file as an audio”: Telegram sends “Bad Request: can't use web file as an audio” (the error catalogue).
-
-What to do: An HTTP URL was given as an audio file where Telegram needs one stored on its servers (send_audio itself takes URLs): upload with InputFile or pass a file_id.
-
-```python
-class CantUseWebFileAsAudio(BadRequest)
 ```

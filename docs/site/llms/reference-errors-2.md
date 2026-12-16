@@ -1,5 +1,145 @@
 # Errors (2)
 
+## `CantUnrestrictSelf`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't unrestrict self”: Telegram sends “Bad Request: can't unrestrict self” (the error catalogue).
+
+What to do: restrict_chat_member got the bot's own user_id with permissions that would lift its own restrictions: a bot can't unrestrict itself; an administrator of the chat changes the bot's permissions.
+
+```python
+class CantUnrestrictSelf(BadRequest)
+```
+
+## `CantUpdatePinnedMessage`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't update pinned message”: Telegram sends “Bad Request: can't update pinned message” (the error catalogue).
+
+What to do: tdlib could not reach chat_id when pinning or unpinning the message (the bot was removed, or the chat became inaccessible meanwhile): check that the bot is still in the chat, then retry.
+
+```python
+class CantUpdatePinnedMessage(BadRequest)
+```
+
+## `CantUploadAudioFileEmptyFile`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't upload audio file: empty file”: Telegram sends “Bad Request: can't upload audio file: empty file” (the error catalogue).
+
+What to do: Telegram found the uploaded audio file empty: check that the file or bytes you pass as InputFile hold the audio, and seek(0) a stream that was read before.
+
+```python
+class CantUploadAudioFileEmptyFile(BadRequest)
+```
+
+## `CantUploadAudioFileWrongFileType`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't upload audio file: wrong file type”: Telegram sends “Bad Request: can't upload audio file: wrong file type” (the error catalogue).
+
+What to do: Telegram found the uploaded file not to be an audio file: send an audio file (such as MP3 or M4A) here, and a file of another kind with send_document.
+
+```python
+class CantUploadAudioFileWrongFileType(BadRequest)
+```
+
+## `CantUseEncryptedFile`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't use encrypted file”: Telegram sends “Bad Request: can't use encrypted file” (the error catalogue).
+
+What to do: The file given is an encrypted one (of a secret chat or Telegram Passport), which can't be sent this way: pass the file_id of an ordinary file, or upload the decrypted file with InputFile.
+
+```python
+class CantUseEncryptedFile(BadRequest)
+```
+
+## `CantUseFileOfType`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't use file of type”: Telegram sends “Bad Request: can't use file of type … as …” (the error catalogue).
+
+What to do: The file_id is of a kind the parameter does not take (both kinds are in the message; a photo can't be sent as a document, nor a video as a photo): send the file_id where its kind fits, or upload the file with InputFile.
+
+```python
+class CantUseFileOfType(BadRequest)
+```
+
+## `CantUseForwardedMessage`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't use forwarded message”: Telegram sends “Bad Request: can't use forwarded message” (the error catalogue).
+
+What to do: tdlib got a forwarded message as content without a copy request, which the Bot API's own methods never send: send the content with copy_message or the matching send_* method.
+
+```python
+class CantUseForwardedMessage(BadRequest)
+```
+
+## `CantUseInputChatPhotoPrevious`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't use inputchatphotoprevious”: Telegram sends “Bad Request: can't use inputChatPhotoPrevious” (the error catalogue).
+
+What to do: tdlib got a previous photo (inputChatPhotoPrevious) where it does not take one; the Bot API's methods send only new uploads as chat and profile photos, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class CantUseInputChatPhotoPrevious(BadRequest)
+```
+
+## `CantUseInputFileId`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't use inputfileid”: Telegram sends “Bad Request: can't use inputFileId” (the error catalogue).
+
+What to do: Telegram needs a new upload here and was given a file it already holds by its local id, which the Bot API server never sends for a file_id (see CantUseInputFileRemote): pass the file's contents as InputFile.
+
+```python
+class CantUseInputFileId(BadRequest)
+```
+
+## `CantUseInputFileRemote`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't use inputfileremote”: Telegram sends “Bad Request: can't use inputFileRemote” (the error catalogue).
+
+What to do: Telegram needs a new upload here and was given a file_id or an HTTP URL (both reach it as a remote file): download the file if needed and pass its contents as InputFile.
+
+```python
+class CantUseInputFileRemote(BadRequest)
+```
+
+## `CantUseMediaOfSpecifiedTypeInAlbum`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't use the media of the specified type in the album”: Telegram sends “Bad Request: can't use the media of the specified type in the album” (the error catalogue).
+
+What to do: Telegram's servers refused one of the media as an item of an album: group photos, live photos and videos together, audio files only with audio files and documents only with documents, and send a file Telegram will not group as a message of its own.
+
+```python
+class CantUseMediaOfSpecifiedTypeInAlbum(BadRequest)
+```
+
+## `CantUseMessageEffectsInChat`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't use message effects in the chat”: Telegram sends “Bad Request: can't use message effects in the chat” (the error catalogue).
+
+What to do: message_effect_id works in private chats only: leave it out when sending to groups, supergroups and channels.
+
+```python
+class CantUseMessageEffectsInChat(BadRequest)
+```
+
+## `CantUseMessageEffectsInMethod`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't use message effects in the method”: Telegram sends “Bad Request: can't use message effects in the method” (the error catalogue).
+
+What to do: This method cannot attach a message effect (forwards and copies keep none of their own): send the content with a send_* method that takes message_effect_id, or drop the effect.
+
+```python
+class CantUseMessageEffectsInMethod(BadRequest)
+```
+
+## `CantUseWebFileAsAudio`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't use web file as an audio”: Telegram sends “Bad Request: can't use web file as an audio” (the error catalogue).
+
+What to do: An HTTP URL was given as an audio file where Telegram needs one stored on its servers (send_audio itself takes URLs): upload with InputFile or pass a file_id.
+
+```python
+class CantUseWebFileAsAudio(BadRequest)
+```
+
 ## `CantUseWebPhotoAsProfilePhoto`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't use web photo as profile photo”: Telegram sends “Bad Request: can't use web photo as profile photo” (the error catalogue).
@@ -98,6 +238,26 @@ What to do: This call needs the bot to be an administrator of the chat: promote 
 
 ```python
 class ChatAdminRequired(BadRequest)
+```
+
+## `ChatCantBeJoinedExplicitlySendMessageInstead`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “the chat can't be joined explicitly; send a message instead”: Telegram sends “Bad Request: the chat can't be joined explicitly; send a message instead” (the error catalogue).
+
+What to do: tdlib was asked to join a chat that is entered only by sending a message to it; a bot never joins a chat by itself (it is added), so the Bot API's methods never cause this: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+
+```python
+class ChatCantBeJoinedExplicitlySendMessageInstead(BadRequest)
+```
+
+## `ChatCantHaveJoinRequests`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “the chat can't have join requests”: Telegram sends “Bad Request: the chat can't have join requests” (the error catalogue).
+
+What to do: approve_chat_join_request or decline_chat_join_request got the chat_id of a chat that has no join requests, such as a private chat: pass ChatJoinRequest.chat.id from the chat_join_request update.
+
+```python
+class ChatCantHaveJoinRequests(BadRequest)
 ```
 
 ## `ChatCantHaveWelcomeMessages`
@@ -828,174 +988,4 @@ What to do: A file is bigger than Telegram takes for its kind (its size and the 
 
 ```python
 class FileOfSize(BadRequest)
-```
-
-## `FilePart1Missing`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “file_part_1_missing”: Telegram sends “Bad Request: FILE_PART_1_MISSING” (the error catalogue).
-
-What to do: Telegram lost a part of the file the Bot API server uploaded in parts for this request (the parts are the server's, not the bot's): send the request again; if it repeats, the Bot API server in use is the cause.
-
-```python
-class FilePart1Missing(BadRequest)
-```
-
-## `FilePartInvalid`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “file_part_invalid”: Telegram sends “Bad Request: FILE_PART_INVALID” (the error catalogue).
-
-What to do: Telegram refused the number of an upload part the Bot API server sent for this file (the parts are the server's, not the bot's): send the request again; if it repeats, try a smaller file or another Bot API server.
-
-```python
-class FilePartInvalid(BadRequest)
-```
-
-## `FilePartLengthInvalid`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “file_part_length_invalid”: Telegram sends “Bad Request: FILE_PART_LENGTH_INVALID” (the error catalogue).
-
-What to do: Telegram refused the size of an upload part the Bot API server sent for this file (the parts are the server's, not the bot's): send the request again; if it repeats, try a smaller file or another Bot API server.
-
-```python
-class FilePartLengthInvalid(BadRequest)
-```
-
-## `FileSizeHasChanged`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “file size has changed”: Telegram sends “Bad Request: file size has changed” (the error catalogue).
-
-What to do: The local file's size changed while the Bot API server was uploading it (a file:// URI on a local Bot API server): finish writing the file before you call the method, and leave it alone until the method returns.
-
-```python
-class FileSizeHasChanged(BadRequest)
-```
-
-## `FileSourceIsNotFound`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “file source is not found”: Telegram sends “Bad Request: file source is not found” (the error catalogue).
-
-What to do: tdlib had to refresh the file reference inside a file_id (it expires) and knows no message or other source the file came from: use a file_id from a recent update, or upload the file again with InputFile.
-
-```python
-class FileSourceIsNotFound(BadRequest)
-```
-
-## `FileWasModified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “file was modified”: Telegram sends “Bad Request: file was modified” (the error catalogue).
-
-What to do: The local file's modification time changed while the Bot API server was uploading it (a file:// URI on a local Bot API server): write a new file to a fresh path and pass that, rather than rewriting the one being sent.
-
-```python
-class FileWasModified(BadRequest)
-```
-
-## `FirstFileIdIsInvalid`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “first file_id is invalid”: Telegram sends “Bad Request: first file_id is invalid” (the error catalogue).
-
-What to do: tdlib was asked to join two records of one file without a valid first id, an internal error of the Bot API server's tdlib: send the request again; if it keeps failing, upload the file with InputFile rather than reusing its file_id.
-
-```python
-class FirstFileIdIsInvalid(BadRequest)
-```
-
-## `FirstNameMustBeEncodedInUtf8`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “first name must be encoded in utf-8”: Telegram sends “Bad Request: first name must be encoded in UTF-8” (the error catalogue).
-
-What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the first_name of a contact: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
-
-```python
-class FirstNameMustBeEncodedInUtf8(BadRequest)
-```
-
-## `Forbidden`
-
-Error (tgforge.errors). `error_code` 403: the bot may not act in this chat or towards this user.
-
-What to do: The bot was blocked, removed or never allowed here: stop sending to this chat until that changes.
-
-```python
-class Forbidden(TelegramError)
-```
-
-## `FrozenParticipantMissing`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “frozen_participant_missing”: Telegram sends “Bad Request: FROZEN_PARTICIPANT_MISSING” (the error catalogue).
-
-What to do: Telegram's servers refused the chat because the account making the request is frozen and can't access it (FROZEN_PARTICIPANT_MISSING): a bot sees this only while Telegram keeps its own account frozen, which the bot's code can't change.
-
-```python
-class FrozenParticipantMissing(BadRequest)
-```
-
-## `GenerationHasAlreadyBeenFinished`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “generation has already been finished”: Telegram sends “Bad Request: generation has already been finished” (the error catalogue).
-
-What to do: Only tdlib's file generation requests (a generated file already finished) give this, and the Bot API's methods never call them: seen from a bot, the Bot API server in use is a modified one; ask its operator.
-
-```python
-class GenerationHasAlreadyBeenFinished(BadRequest)
-```
-
-## `GroupChatWasDeleted`
-
-Error (tgforge.errors). `error_code` 403 with a description containing “the group chat was deleted”: Telegram sends “Forbidden: the group chat was deleted” (the error catalogue).
-
-What to do: The basic group was deleted (deactivated without an upgrade to a supergroup): it takes no more requests, so stop sending there and drop its chat_id.
-
-```python
-class GroupChatWasDeleted(Forbidden)
-```
-
-## `GroupMembersAreHiddenByDefaultInChannels`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “group members are hidden by default in channels”: Telegram sends “Bad Request: group members are hidden by default in channels” (the error catalogue).
-
-What to do: tdlib was asked to hide the member list of a channel, whose subscribers are hidden anyway; no Bot API method hides members, so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class GroupMembersAreHiddenByDefaultInChannels(BadRequest)
-```
-
-## `GroupNotFound`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “group not found”: Telegram sends “Bad Request: group not found” (the error catalogue).
-
-What to do: tdlib did not know the basic group of the request: use the chat_id an update of that group gave, and after its upgrade to a supergroup the new chat_id (migrate_to_chat_id of ChatMigrated).
-
-```python
-class GroupNotFound(BadRequest)
-```
-
-## `GroupSendFailed`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “group send failed”: Telegram sends “Bad Request: group send failed” (the error catalogue).
-
-What to do: send_media_group failed as a whole because another item of the album could not be sent: check every item's media (the file, file_id or URL) and send the album again.
-
-```python
-class GroupSendFailed(BadRequest)
-```
-
-## `HaveNoAccessToChat`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “have no access to the chat”: Telegram sends “Bad Request: have no access to the chat” (the error catalogue).
-
-What to do: The bot lost its access to this chat or never had it (not a member, or a private chat): have the bot added to the chat again, or stop calling methods for it.
-
-```python
-class HaveNoAccessToChat(BadRequest)
-```
-
-## `HaveNoAccessToUser`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “have no access to the user”: Telegram sends “Bad Request: have no access to the user” (the error catalogue).
-
-What to do: The bot has no access to this user: Telegram lets a bot use a user only once it has seen them (a message, a callback query, a chat member update); take user_id from such an update, as for create_new_sticker_set's owner.
-
-```python
-class HaveNoAccessToUser(BadRequest)
 ```

@@ -2852,6 +2852,154 @@ errors:
     hint: >-
       tdlib refused the sender user given for a local message; no Bot API method adds local messages, so a bot sees
       this only from a modified Bot API server; ask its operator.
+  # --- Catalogue entries (DEC-185), batch 3d: bans and restrictions, leaving and joining, invite links, join requests
+  - entry: "can't ban members in private chats"
+    error_code: 400
+    name: CantBanMembersInPrivateChats
+    hint: >-
+      ban_chat_member or ban_chat_sender_chat got a private chat's chat_id: a private chat has no members to ban; ban
+      in groups, supergroups and channels only.
+  - entry: "can't ban chats in basic groups"
+    error_code: 400
+    name: CantBanChatsInBasicGroups
+    hint: >-
+      ban_chat_sender_chat got a basic group's chat_id: sender chats are banned and unbanned in supergroups and
+      channels only, so leave basic groups out.
+  - entry: "can't restrict self"
+    error_code: 400
+    name: CantRestrictSelf
+    hint: >-
+      restrict_chat_member or ban_chat_member got the bot's own user_id: a bot can't restrict or ban itself; pass
+      another member's user_id (leave_chat makes the bot leave the chat).
+  - entry: "can't unrestrict self"
+    error_code: 400
+    name: CantUnrestrictSelf
+    hint: >-
+      restrict_chat_member got the bot's own user_id with permissions that would lift its own restrictions: a bot
+      can't unrestrict itself; an administrator of the chat changes the bot's permissions.
+  - entry: "can't restrict members in the chat; users must be banned in the corresponding channel chat"
+    error_code: 400
+    name: CantRestrictMembersInChatUsersMustBeBannedInCorrespondingChannelChat
+    hint: >-
+      A member method got the chat_id of a channel's direct messages chat (Chat.is_direct_messages), whose members
+      can't be restricted there: ban the user in its parent channel (ChatFullInfo.parent_chat) instead.
+  - entry: "other chats can only be banned or unbanned"
+    error_code: 400
+    name: OtherChatsCanOnlyBeBannedOrUnbanned
+    hint: >-
+      tdlib was asked to give a chat (a channel) a member status other than banned or left; the Bot API's methods
+      only ban and unban sender chats (ban_chat_sender_chat, unban_chat_sender_chat), so a bot sees this only from a
+      modified Bot API server; ask its operator.
+  - entry: "can't restrict the chat"
+    error_code: 400
+    name: CantRestrictChat
+    hint: >-
+      ban_chat_sender_chat or unban_chat_sender_chat got a sender_chat_id that Telegram can't ban or unban in this
+      chat: leave that sender chat out of the call.
+  - entry: "can't restrict users in basic group chats"
+    error_code: 400
+    name: CantRestrictUsersInBasicGroupChats
+    hint: >-
+      tdlib was asked to restrict a member of a basic group, which has no member restrictions; restrict_chat_member
+      works in supergroups only and the Bot API server answers other chats itself first, so a bot sees this only from
+      a modified Bot API server; ask its operator.
+  - entry: "can't leave private chats"
+    error_code: 400
+    name: CantLeavePrivateChats
+    hint: >-
+      leave_chat got a private chat's chat_id: a bot can't leave a private chat (only the user can block or delete
+      it); call leave_chat for groups, supergroups and channels only.
+  - entry: "can't leave channel direct messages chats; leave the parent chat instead"
+    error_code: 400
+    name: CantLeaveChannelDirectMessagesChatsLeaveParentChatInstead
+    hint: >-
+      leave_chat got the chat_id of a channel's direct messages chat (Chat.is_direct_messages), which can't be left by
+      itself: leave its parent channel (ChatFullInfo.parent_chat) instead.
+  - entry: "can't forward negative number of messages"
+    error_code: 400
+    name: CantForwardNegativeNumberOfMessages
+    hint: >-
+      tdlib was asked to add a member to a basic group with a negative number of earlier messages to show them; the
+      Bot API's methods never add members, so a bot sees this only from a modified Bot API server; ask its operator.
+  - entry: "user is banned from the chat"
+    error_code: 400
+    name: UserIsBannedFromChat
+    hint: >-
+      tdlib was asked to add a member to a basic group that member was banned from; the Bot API's methods never add
+      members to basic groups, so a bot sees this only from a modified Bot API server; ask its operator.
+  - entry: "user_privacy_restricted"
+    error_code: 400
+    name: UserPrivacyRestricted
+    hint: >-
+      The request would add the user to the chat, which the user's privacy settings don't allow
+      (USER_PRIVACY_RESTRICTED): have the user join by themselves first, by an invite link from
+      create_chat_invite_link, then call the method again.
+  - entry: "can't return to kicked from chat"
+    error_code: 400
+    name: CantReturnToKickedFromChat
+    hint: >-
+      tdlib was asked to join a chat the account was banned from; a bot never joins a chat by itself (an administrator
+      unbans it and adds it back), so the Bot API's methods never cause this: seen from a bot, the Bot API server in
+      use is a modified one; ask its operator.
+  - entry: "the chat can't be joined explicitly; send a message instead"
+    error_code: 400
+    name: ChatCantBeJoinedExplicitlySendMessageInstead
+    hint: >-
+      tdlib was asked to join a chat that is entered only by sending a message to it; a bot never joins a chat by
+      itself (it is added), so the Bot API's methods never cause this: seen from a bot, the Bot API server in use is a
+      modified one; ask its operator.
+  - entry: "invite_request_sent"
+    error_code: 400
+    name: InviteRequestSent
+    hint: >-
+      Telegram's servers answered a join of the chat with INVITE_REQUEST_SENT: the join waits for an administrator's
+      approval. Only users join chats, by an invite link or a username (a bot is added), so the Bot API's methods
+      never cause this: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+  - entry: "invite_request_declined"
+    error_code: 400
+    name: InviteRequestDeclined
+    hint: >-
+      Telegram's servers answered a join of the chat with INVITE_REQUEST_DECLINED: an administrator declined the
+      request to join. Only users join chats (a bot is added), so the Bot API's methods never cause this: seen from a
+      bot, the Bot API server in use is a modified one; ask its operator.
+  - entry: "join_guard_timeout"
+    error_code: 400
+    name: JoinGuardTimeout
+    hint: >-
+      Telegram's servers answered a join of the chat with JOIN_GUARD_TIMEOUT. Only users join chats (a bot is added),
+      so the Bot API's methods never cause this: seen from a bot, the Bot API server in use is a modified one; ask its
+      operator.
+  - entry: "can't invite members to a private chat"
+    error_code: 400
+    name: CantInviteMembersToPrivateChat
+    hint: >-
+      An invite link method (export_chat_invite_link, create_chat_invite_link, edit_chat_invite_link,
+      create_chat_subscription_invite_link, edit_chat_subscription_invite_link or revoke_chat_invite_link) got a
+      private chat's chat_id: invite links exist for groups, supergroups and channels only.
+  - entry: "invite link must be non-empty"
+    error_code: 400
+    name: InviteLinkMustBeNonEmpty
+    hint: >-
+      edit_chat_invite_link, edit_chat_subscription_invite_link or revoke_chat_invite_link got an empty invite_link:
+      pass the ChatInviteLink.invite_link of a link the bot created.
+  - entry: "member limit can't be specified for links requiring administrator approval"
+    error_code: 400
+    name: MemberLimitCantBeSpecifiedForLinksRequiringAdministratorApproval
+    hint: >-
+      create_chat_invite_link or edit_chat_invite_link got member_limit together with creates_join_request=True: a
+      link that needs an administrator's approval takes no member limit, so pass one of the two.
+  - entry: "invalid subscription pricing specified"
+    error_code: 400
+    name: InvalidSubscriptionPricingSpecified
+    hint: >-
+      create_chat_subscription_invite_link got a subscription_period or subscription_price that tdlib refuses: pass
+      subscription_period=2592000 (30 days) and a subscription_price within its documented range (1-10000 Stars).
+  - entry: "the chat can't have join requests"
+    error_code: 400
+    name: ChatCantHaveJoinRequests
+    hint: >-
+      approve_chat_join_request or decline_chat_join_request got the chat_id of a chat that has no join requests, such
+      as a private chat: pass ChatJoinRequest.chat.id from the chat_join_request update.
   # --- 409 Conflict ----------------------------------------------------------------------------------------------
   - name: TerminatedByOtherGetUpdates
     error_code: 409

@@ -26,16 +26,10 @@
 400 can't access the story
 400 can't access the story to repost
 400 can't access the verified entity
-400 can't ban chats in basic groups
-400 can't ban members in private chats
 400 can't change commands in channel chats
 400 can't delete history of
 400 can't force quiz mode and regular poll simultaneously
 400 can't forward messages as business
-400 can't forward negative number of messages
-400 can't invite members to a private chat
-400 can't leave channel direct messages chats; leave the parent chat instead
-400 can't leave private chats
 400 can't parse "max_tip_amount" as number
 400 can't parse accepted gift types json object
 400 can't parse added_user_ids json object
@@ -112,17 +106,11 @@
 400 can't parse suggested tip amount as number
 400 can't parse suggested_tip_amounts json object
 400 can't parse user identifier as a number
-400 can't restrict members in the chat; users must be banned in the corresponding channel chat
-400 can't restrict self
-400 can't restrict the chat
-400 can't restrict users in basic group chats
-400 can't return to kicked from chat
 400 can't send emoji stickers in messages
 400 can't send encrypted file
 400 can't send web file
 400 can't send widgets as business
 400 can't set supergroup sticker set
-400 can't unrestrict self
 400 can't upload sticker file: empty file
 400 can't upload sticker file: wrong file type
 400 can't use a web file
@@ -276,7 +264,6 @@
 400 invalid story content type specified
 400 invalid story identifier specified
 400 invalid story to repost specified
-400 invalid subscription pricing specified
 400 invalid suggested post price currency specified
 400 invalid table cell colspan specified
 400 invalid table cell rowspan specified
@@ -286,9 +273,6 @@
 400 invalid webhook url specified
 400 invalid widget identifier specified
 400 invalid widget size specified
-400 invite link must be non-empty
-400 invite_request_declined
-400 invite_request_sent
 400 invoice bot start parameter must be encoded in utf-8
 400 invoice currency must be encoded in utf-8
 400 invoice description must be encoded in utf-8
@@ -299,7 +283,6 @@
 400 invoice terms of service url must be encoded in utf-8
 400 invoice title must be encoded in utf-8
 400 is unsupported for the inline query result
-400 join_guard_timeout
 400 keyboard button text must be encoded in utf-8
 400 keyboard button text must be non-empty
 400 keyboard button web app
@@ -322,7 +305,6 @@
 400 longitude is empty
 400 managed bots can be requested in private chats only
 400 maskposition must be an object
-400 member limit can't be specified for links requiring administrator approval
 400 menu button text must be encoded in utf-8
 400 menu button text must be non-empty
 400 menu button url must be encoded in utf-8
@@ -358,7 +340,6 @@
 400 old sticker must be non-empty
 400 only custom emoji stickers support repainting
 400 only the owner can edit their custom title
-400 other chats can only be banned or unbanned
 400 paid media can be sent only in channel chats
 400 paid media must be non-empty
 400 parameter "currency" is required
@@ -444,8 +425,6 @@
 400 text is too long
 400 the bot can't be edited
 400 the bot isn't owned
-400 the chat can't be joined explicitly; send a message instead
-400 the chat can't have join requests
 400 the method can be used to set thumbnail only for custom emoji sticker sets
 400 the method can't be used to set thumbnail of custom emoji sticker sets
 400 the payload must be encoded in utf-8
@@ -495,9 +474,7 @@
 400 unsupported type specified
 400 user identifier must be a number
 400 user identifiers are not specified
-400 user is banned from the chat
 400 user is not an administrator
-400 user_privacy_restricted
 400 username is invalid
 400 users can be requested in private chats only
 400 video sticker must be uploaded as an inputfile

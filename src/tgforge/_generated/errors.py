@@ -45,6 +45,8 @@ __all__ = [
     "CantAddLocalMessageToChat",
     "CantAddLocalMessageWithSpecifiedContent",
     "CantAddLocalMessageWithoutContent",
+    "CantBanChatsInBasicGroups",
+    "CantBanMembersInPrivateChats",
     "CantBeMixedWithOtherMediaTypes",
     "CantChangeChannelChatPermissions",
     "CantChangeChatPhoto",
@@ -74,9 +76,13 @@ __all__ = [
     "CantFindRealFilePath",
     "CantForceVideoProcessing",
     "CantForwardMessagesToSpecificMessageThread",
+    "CantForwardNegativeNumberOfMessages",
     "CantForwardScheduledMessages",
     "CantGetStatAboutFile",
     "CantInitiateConversation",
+    "CantInviteMembersToPrivateChat",
+    "CantLeaveChannelDirectMessagesChatsLeaveParentChatInstead",
+    "CantLeavePrivateChats",
     "CantMergeFiles",
     "CantMergeFilesDifferentEncryptionKeys",
     "CantMergeFilesFirstIdentifierIsInvalid",
@@ -88,6 +94,11 @@ __all__ = [
     "CantPromoteSelf",
     "CantRemoveChatOwner",
     "CantReplaceVideoStartTimestamp",
+    "CantRestrictChat",
+    "CantRestrictMembersInChatUsersMustBeBannedInCorrespondingChannelChat",
+    "CantRestrictSelf",
+    "CantRestrictUsersInBasicGroupChats",
+    "CantReturnToKickedFromChat",
     "CantScheduleMessagesInChannelDirectMessagesChats",
     "CantSchedulePaidMessages",
     "CantScheduledTillOnlineMessagesInChatWithSelf",
@@ -97,6 +108,7 @@ __all__ = [
     "CantSendSuggestedPostsWithMethod",
     "CantSendToBots",
     "CantUnpinAllMessages",
+    "CantUnrestrictSelf",
     "CantUpdatePinnedMessage",
     "CantUploadAudioFileEmptyFile",
     "CantUploadAudioFileWrongFileType",
@@ -120,6 +132,8 @@ __all__ = [
     "ChannelPublicGroupNa",
     "ChatActionsCantBeSentToChannelDirectMessagesChats",
     "ChatAdminRequired",
+    "ChatCantBeJoinedExplicitlySendMessageInstead",
+    "ChatCantHaveJoinRequests",
     "ChatCantHaveWelcomeMessages",
     "ChatDescriptionIsNotModified",
     "ChatDoesntHaveThreads",
@@ -251,12 +265,17 @@ __all__ = [
     "InvalidResultReceived",
     "InvalidRichMessageFileIdentifierSpecified",
     "InvalidSendDateSpecified",
+    "InvalidSubscriptionPricingSpecified",
     "InvalidSupergroupIdentifier",
     "InvalidTgEmojiOrTgTimeUrlSpecified",
     "InvalidTopicIdentifierSpecified",
     "InvalidUserIdentifier",
     "InvalidUserIdentifierSpecified",
+    "InviteLinkMustBeNonEmpty",
+    "InviteRequestDeclined",
+    "InviteRequestSent",
     "IsReservedAndMustBeEscapedWithPreceding",
+    "JoinGuardTimeout",
     "LastNameMustBeEncodedInUtf8",
     "LimitMustBeNonNegative",
     "LimitMustBePositive",
@@ -267,6 +286,7 @@ __all__ = [
     "MediaCaptionTooLong",
     "MediaEmpty",
     "MediaMustBeNonEmpty",
+    "MemberLimitCantBeSpecifiedForLinksRequiringAdministratorApproval",
     "MemberListIsInaccessible",
     "MemberNotFound",
     "MessageAutoDeleteTimeCantBeNegative",
@@ -332,6 +352,7 @@ __all__ = [
     "NotEnoughRightsToSend",
     "NotFound",
     "NotInChat",
+    "OtherChatsCanOnlyBeBannedOrUnbanned",
     "PaidMediaTypeMustBeNonEmpty",
     "ParameterLimitMustBeNonNegative",
     "ParameterLimitMustBePositive",
@@ -439,6 +460,7 @@ __all__ = [
     "UserDeactivated",
     "UserDeleted",
     "UserIsAdministrator",
+    "UserIsBannedFromChat",
     "UserIsBot",
     "UserIsDeleted",
     "UserIsInaccessible",
@@ -446,6 +468,7 @@ __all__ = [
     "UserNotFound",
     "UserNotParticipant",
     "UserPermissionDenied",
+    "UserPrivacyRestricted",
     "UserRestrictedReceivingOfVideoNoteMessages",
     "UserRestrictedReceivingOfVoiceNoteMessages",
     "VCardMustBeEncodedInUtf8",
@@ -1399,6 +1422,34 @@ class CantAddLocalMessageWithoutContent(BadRequest):
     )
 
 
+class CantBanChatsInBasicGroups(BadRequest):
+    """``error_code`` 400 with a description containing “can't ban chats in basic groups”: Telegram sends “Bad Request:
+    can't ban chats in basic groups” (the error catalogue, DEC-185).
+
+    Hint: ban_chat_sender_chat got a basic group's chat_id: sender chats are banned and unbanned in supergroups and
+    channels only, so leave basic groups out.
+    """
+
+    hint: ClassVar[str] = (
+        "ban_chat_sender_chat got a basic group's chat_id: sender chats are banned and unbanned in supergroups and "
+        "channels only, so leave basic groups out."
+    )
+
+
+class CantBanMembersInPrivateChats(BadRequest):
+    """``error_code`` 400 with a description containing “can't ban members in private chats”: Telegram sends “Bad
+    Request: can't ban members in private chats” (the error catalogue, DEC-185).
+
+    Hint: ban_chat_member or ban_chat_sender_chat got a private chat's chat_id: a private chat has no members to ban;
+    ban in groups, supergroups and channels only.
+    """
+
+    hint: ClassVar[str] = (
+        "ban_chat_member or ban_chat_sender_chat got a private chat's chat_id: a private chat has no members to ban; "
+        "ban in groups, supergroups and channels only."
+    )
+
+
 class CantBeMixedWithOtherMediaTypes(BadRequest):
     """``error_code`` 400 with a description containing “can't be mixed with other media types”: Telegram sends “Bad
     Request: … can't be mixed with other media types” (the error catalogue, DEC-185).
@@ -1824,6 +1875,21 @@ class CantForwardMessagesToSpecificMessageThread(BadRequest):
     )
 
 
+class CantForwardNegativeNumberOfMessages(BadRequest):
+    """``error_code`` 400 with a description containing “can't forward negative number of messages”: Telegram sends “Bad
+    Request: can't forward negative number of messages” (the error catalogue, DEC-185).
+
+    Hint: tdlib was asked to add a member to a basic group with a negative number of earlier messages to show them; the
+    Bot API's methods never add members, so a bot sees this only from a modified Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib was asked to add a member to a basic group with a negative number of earlier messages to show them; the "
+        "Bot API's methods never add members, so a bot sees this only from a modified Bot API server; ask its "
+        "operator."
+    )
+
+
 class CantForwardScheduledMessages(BadRequest):
     """``error_code`` 400 with a description containing “can't forward scheduled messages”: Telegram sends “Bad Request:
     can't forward scheduled messages” (the error catalogue, DEC-185).
@@ -1849,6 +1915,51 @@ class CantGetStatAboutFile(BadRequest):
     hint: ClassVar[str] = (
         "The Bot API server could not read the size and date of the local file it was given (a file:// URI on a local "
         "Bot API server): make the file readable by the user the server runs as, or upload it with InputFile."
+    )
+
+
+class CantInviteMembersToPrivateChat(BadRequest):
+    """``error_code`` 400 with a description containing “can't invite members to a private chat”: Telegram sends “Bad
+    Request: can't invite members to a private chat” (the error catalogue, DEC-185).
+
+    Hint: An invite link method (export_chat_invite_link, create_chat_invite_link, edit_chat_invite_link,
+    create_chat_subscription_invite_link, edit_chat_subscription_invite_link or revoke_chat_invite_link) got a private
+    chat's chat_id: invite links exist for groups, supergroups and channels only.
+    """
+
+    hint: ClassVar[str] = (
+        "An invite link method (export_chat_invite_link, create_chat_invite_link, edit_chat_invite_link, "
+        "create_chat_subscription_invite_link, edit_chat_subscription_invite_link or revoke_chat_invite_link) got a "
+        "private chat's chat_id: invite links exist for groups, supergroups and channels only."
+    )
+
+
+class CantLeaveChannelDirectMessagesChatsLeaveParentChatInstead(BadRequest):
+    """``error_code`` 400 with a description containing “can't leave channel direct messages chats; leave the parent
+    chat instead”: Telegram sends “Bad Request: can't leave channel direct messages chats; leave the parent chat
+    instead” (the error catalogue, DEC-185).
+
+    Hint: leave_chat got the chat_id of a channel's direct messages chat (Chat.is_direct_messages), which can't be left
+    by itself: leave its parent channel (ChatFullInfo.parent_chat) instead.
+    """
+
+    hint: ClassVar[str] = (
+        "leave_chat got the chat_id of a channel's direct messages chat (Chat.is_direct_messages), which can't be left "
+        "by itself: leave its parent channel (ChatFullInfo.parent_chat) instead."
+    )
+
+
+class CantLeavePrivateChats(BadRequest):
+    """``error_code`` 400 with a description containing “can't leave private chats”: Telegram sends “Bad Request: can't
+    leave private chats” (the error catalogue, DEC-185).
+
+    Hint: leave_chat got a private chat's chat_id: a bot can't leave a private chat (only the user can block or delete
+    it); call leave_chat for groups, supergroups and channels only.
+    """
+
+    hint: ClassVar[str] = (
+        "leave_chat got a private chat's chat_id: a bot can't leave a private chat (only the user can block or delete "
+        "it); call leave_chat for groups, supergroups and channels only."
     )
 
 
@@ -2003,6 +2114,81 @@ class CantReplaceVideoStartTimestamp(BadRequest):
     )
 
 
+class CantRestrictMembersInChatUsersMustBeBannedInCorrespondingChannelChat(BadRequest):
+    """``error_code`` 400 with a description containing “can't restrict members in the chat; users must be banned in the
+    corresponding channel chat”: Telegram sends “Bad Request: can't restrict members in the chat; users must be banned
+    in the corresponding channel chat” (the error catalogue, DEC-185).
+
+    Hint: A member method got the chat_id of a channel's direct messages chat (Chat.is_direct_messages), whose members
+    can't be restricted there: ban the user in its parent channel (ChatFullInfo.parent_chat) instead.
+    """
+
+    hint: ClassVar[str] = (
+        "A member method got the chat_id of a channel's direct messages chat (Chat.is_direct_messages), whose members "
+        "can't be restricted there: ban the user in its parent channel (ChatFullInfo.parent_chat) instead."
+    )
+
+
+class CantRestrictSelf(BadRequest):
+    """``error_code`` 400 with a description containing “can't restrict self”: Telegram sends “Bad Request: can't
+    restrict self” (the error catalogue, DEC-185).
+
+    Hint: restrict_chat_member or ban_chat_member got the bot's own user_id: a bot can't restrict or ban itself; pass
+    another member's user_id (leave_chat makes the bot leave the chat).
+    """
+
+    hint: ClassVar[str] = (
+        "restrict_chat_member or ban_chat_member got the bot's own user_id: a bot can't restrict or ban itself; pass "
+        "another member's user_id (leave_chat makes the bot leave the chat)."
+    )
+
+
+class CantRestrictChat(BadRequest):
+    """``error_code`` 400 with a description containing “can't restrict the chat”: Telegram sends “Bad Request: can't
+    restrict the chat” (the error catalogue, DEC-185).
+
+    Hint: ban_chat_sender_chat or unban_chat_sender_chat got a sender_chat_id that Telegram can't ban or unban in this
+    chat: leave that sender chat out of the call.
+    """
+
+    hint: ClassVar[str] = (
+        "ban_chat_sender_chat or unban_chat_sender_chat got a sender_chat_id that Telegram can't ban or unban in this "
+        "chat: leave that sender chat out of the call."
+    )
+
+
+class CantRestrictUsersInBasicGroupChats(BadRequest):
+    """``error_code`` 400 with a description containing “can't restrict users in basic group chats”: Telegram sends “Bad
+    Request: can't restrict users in basic group chats” (the error catalogue, DEC-185).
+
+    Hint: tdlib was asked to restrict a member of a basic group, which has no member restrictions; restrict_chat_member
+    works in supergroups only and the Bot API server answers other chats itself first, so a bot sees this only from a
+    modified Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib was asked to restrict a member of a basic group, which has no member restrictions; restrict_chat_member "
+        "works in supergroups only and the Bot API server answers other chats itself first, so a bot sees this only "
+        "from a modified Bot API server; ask its operator."
+    )
+
+
+class CantReturnToKickedFromChat(BadRequest):
+    """``error_code`` 400 with a description containing “can't return to kicked from chat”: Telegram sends “Bad Request:
+    can't return to kicked from chat” (the error catalogue, DEC-185).
+
+    Hint: tdlib was asked to join a chat the account was banned from; a bot never joins a chat by itself (an
+    administrator unbans it and adds it back), so the Bot API's methods never cause this: seen from a bot, the Bot API
+    server in use is a modified one; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib was asked to join a chat the account was banned from; a bot never joins a chat by itself (an "
+        "administrator unbans it and adds it back), so the Bot API's methods never cause this: seen from a bot, the "
+        "Bot API server in use is a modified one; ask its operator."
+    )
+
+
 class CantScheduleMessagesInChannelDirectMessagesChats(BadRequest):
     """``error_code`` 400 with a description containing “can't schedule messages in channel direct messages chats”:
     Telegram sends “Bad Request: can't schedule messages in channel direct messages chats” (the error catalogue,
@@ -2111,6 +2297,20 @@ class CantUnpinAllMessages(BadRequest):
     hint: ClassVar[str] = (
         "Telegram refused to unpin every message of this chat or topic at once: unpin them one by one with "
         "unpin_chat_message and a message_id, after checking that the bot may pin messages there."
+    )
+
+
+class CantUnrestrictSelf(BadRequest):
+    """``error_code`` 400 with a description containing “can't unrestrict self”: Telegram sends “Bad Request: can't
+    unrestrict self” (the error catalogue, DEC-185).
+
+    Hint: restrict_chat_member got the bot's own user_id with permissions that would lift its own restrictions: a bot
+    can't unrestrict itself; an administrator of the chat changes the bot's permissions.
+    """
+
+    hint: ClassVar[str] = (
+        "restrict_chat_member got the bot's own user_id with permissions that would lift its own restrictions: a bot "
+        "can't unrestrict itself; an administrator of the chat changes the bot's permissions."
     )
 
 
@@ -4189,6 +4389,20 @@ class InvalidSendDateSpecified(BadRequest):
     )
 
 
+class InvalidSubscriptionPricingSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “invalid subscription pricing specified”: Telegram sends “Bad
+    Request: invalid subscription pricing specified” (the error catalogue, DEC-185).
+
+    Hint: create_chat_subscription_invite_link got a subscription_period or subscription_price that tdlib refuses: pass
+    subscription_period=2592000 (30 days) and a subscription_price within its documented range (1-10000 Stars).
+    """
+
+    hint: ClassVar[str] = (
+        "create_chat_subscription_invite_link got a subscription_period or subscription_price that tdlib refuses: pass "
+        "subscription_period=2592000 (30 days) and a subscription_price within its documented range (1-10000 Stars)."
+    )
+
+
 class InvalidSupergroupIdentifier(BadRequest):
     """``error_code`` 400 with a description containing “invalid supergroup identifier”: Telegram sends “Bad Request:
     invalid supergroup identifier” (the error catalogue, DEC-185).
@@ -4262,6 +4476,53 @@ class InvalidUserIdentifierSpecified(BadRequest):
     )
 
 
+class InviteLinkMustBeNonEmpty(BadRequest):
+    """``error_code`` 400 with a description containing “invite link must be non-empty”: Telegram sends “Bad Request:
+    invite link must be non-empty” (the error catalogue, DEC-185).
+
+    Hint: edit_chat_invite_link, edit_chat_subscription_invite_link or revoke_chat_invite_link got an empty invite_link:
+    pass the ChatInviteLink.invite_link of a link the bot created.
+    """
+
+    hint: ClassVar[str] = (
+        "edit_chat_invite_link, edit_chat_subscription_invite_link or revoke_chat_invite_link got an empty "
+        "invite_link: pass the ChatInviteLink.invite_link of a link the bot created."
+    )
+
+
+class InviteRequestDeclined(BadRequest):
+    """``error_code`` 400 with a description containing “invite_request_declined”: Telegram sends “Bad Request:
+    INVITE_REQUEST_DECLINED” (the error catalogue, DEC-185).
+
+    Hint: Telegram's servers answered a join of the chat with INVITE_REQUEST_DECLINED: an administrator declined the
+    request to join. Only users join chats (a bot is added), so the Bot API's methods never cause this: seen from a bot,
+    the Bot API server in use is a modified one; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram's servers answered a join of the chat with INVITE_REQUEST_DECLINED: an administrator declined the "
+        "request to join. Only users join chats (a bot is added), so the Bot API's methods never cause this: seen from "
+        "a bot, the Bot API server in use is a modified one; ask its operator."
+    )
+
+
+class InviteRequestSent(BadRequest):
+    """``error_code`` 400 with a description containing “invite_request_sent”: Telegram sends “Bad Request:
+    INVITE_REQUEST_SENT” (the error catalogue, DEC-185).
+
+    Hint: Telegram's servers answered a join of the chat with INVITE_REQUEST_SENT: the join waits for an administrator's
+    approval. Only users join chats, by an invite link or a username (a bot is added), so the Bot API's methods never
+    cause this: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram's servers answered a join of the chat with INVITE_REQUEST_SENT: the join waits for an "
+        "administrator's approval. Only users join chats, by an invite link or a username (a bot is added), so the Bot "
+        "API's methods never cause this: seen from a bot, the Bot API server in use is a modified one; ask its "
+        "operator."
+    )
+
+
 class IsReservedAndMustBeEscapedWithPreceding(CantParseEntities):
     """``error_code`` 400 with a description containing “can't parse entities: …is reserved and must be escaped with the
     preceding '\\”, the text of ``CantParseEntities`` around “Bad Request: character '…' is reserved and must be escaped
@@ -4274,6 +4535,22 @@ class IsReservedAndMustBeEscapedWithPreceding(CantParseEntities):
     hint: ClassVar[str] = (
         'In MarkdownV2 the characters _*[]()~`>#+-=|{}.! must be escaped with "\\" when they are plain text: escape '
         'them (a helper over the text), or use parse_mode="HTML".'
+    )
+
+
+class JoinGuardTimeout(BadRequest):
+    """``error_code`` 400 with a description containing “join_guard_timeout”: Telegram sends “Bad Request:
+    JOIN_GUARD_TIMEOUT” (the error catalogue, DEC-185).
+
+    Hint: Telegram's servers answered a join of the chat with JOIN_GUARD_TIMEOUT. Only users join chats (a bot is
+    added), so the Bot API's methods never cause this: seen from a bot, the Bot API server in use is a modified one; ask
+    its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram's servers answered a join of the chat with JOIN_GUARD_TIMEOUT. Only users join chats (a bot is "
+        "added), so the Bot API's methods never cause this: seen from a bot, the Bot API server in use is a modified "
+        "one; ask its operator."
     )
 
 
@@ -4424,6 +4701,21 @@ class MediaEmpty(BadRequest):
     hint: ClassVar[str] = (
         "Telegram's servers found the media of the request empty or unusable: upload the file with InputFile, or check "
         "the file_id or URL you passed."
+    )
+
+
+class MemberLimitCantBeSpecifiedForLinksRequiringAdministratorApproval(BadRequest):
+    """``error_code`` 400 with a description containing “member limit can't be specified for links requiring
+    administrator approval”: Telegram sends “Bad Request: member limit can't be specified for links requiring
+    administrator approval” (the error catalogue, DEC-185).
+
+    Hint: create_chat_invite_link or edit_chat_invite_link got member_limit together with creates_join_request=True: a
+    link that needs an administrator's approval takes no member limit, so pass one of the two.
+    """
+
+    hint: ClassVar[str] = (
+        "create_chat_invite_link or edit_chat_invite_link got member_limit together with creates_join_request=True: a "
+        "link that needs an administrator's approval takes no member limit, so pass one of the two."
     )
 
 
@@ -5086,6 +5378,22 @@ class NotInChat(BadRequest):
     hint: ClassVar[str] = (
         "The bot is no longer a member of this basic group (it left or was removed), so it can't change the status of "
         "other members there: have it added back as an administrator, or drop the call."
+    )
+
+
+class OtherChatsCanOnlyBeBannedOrUnbanned(BadRequest):
+    """``error_code`` 400 with a description containing “other chats can only be banned or unbanned”: Telegram sends
+    “Bad Request: other chats can only be banned or unbanned” (the error catalogue, DEC-185).
+
+    Hint: tdlib was asked to give a chat (a channel) a member status other than banned or left; the Bot API's methods
+    only ban and unban sender chats (ban_chat_sender_chat, unban_chat_sender_chat), so a bot sees this only from a
+    modified Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib was asked to give a chat (a channel) a member status other than banned or left; the Bot API's methods "
+        "only ban and unban sender chats (ban_chat_sender_chat, unban_chat_sender_chat), so a bot sees this only from "
+        "a modified Bot API server; ask its operator."
     )
 
 
@@ -5978,6 +6286,37 @@ class BasicGroupIsTooSmall(BadRequest):
     )
 
 
+class ChatCantBeJoinedExplicitlySendMessageInstead(BadRequest):
+    """``error_code`` 400 with a description containing “the chat can't be joined explicitly; send a message instead”:
+    Telegram sends “Bad Request: the chat can't be joined explicitly; send a message instead” (the error catalogue,
+    DEC-185).
+
+    Hint: tdlib was asked to join a chat that is entered only by sending a message to it; a bot never joins a chat by
+    itself (it is added), so the Bot API's methods never cause this: seen from a bot, the Bot API server in use is a
+    modified one; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib was asked to join a chat that is entered only by sending a message to it; a bot never joins a chat by "
+        "itself (it is added), so the Bot API's methods never cause this: seen from a bot, the Bot API server in use "
+        "is a modified one; ask its operator."
+    )
+
+
+class ChatCantHaveJoinRequests(BadRequest):
+    """``error_code`` 400 with a description containing “the chat can't have join requests”: Telegram sends “Bad
+    Request: the chat can't have join requests” (the error catalogue, DEC-185).
+
+    Hint: approve_chat_join_request or decline_chat_join_request got the chat_id of a chat that has no join requests,
+    such as a private chat: pass ChatJoinRequest.chat.id from the chat_join_request update.
+    """
+
+    hint: ClassVar[str] = (
+        "approve_chat_join_request or decline_chat_join_request got the chat_id of a chat that has no join requests, "
+        "such as a private chat: pass ChatJoinRequest.chat.id from the chat_join_request update."
+    )
+
+
 class TheChatIsNotAForum(BadRequest):
     """``error_code`` 400 with a description containing “the chat is not a forum”: Telegram sends “Bad Request: the chat
     is not a forum” (the error catalogue, DEC-185).
@@ -6525,6 +6864,20 @@ class UseDraftMessageContentInputRichMessageInsteadOf(BadRequest):
     )
 
 
+class UserIsBannedFromChat(BadRequest):
+    """``error_code`` 400 with a description containing “user is banned from the chat”: Telegram sends “Bad Request:
+    user is banned from the chat” (the error catalogue, DEC-185).
+
+    Hint: tdlib was asked to add a member to a basic group that member was banned from; the Bot API's methods never add
+    members to basic groups, so a bot sees this only from a modified Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib was asked to add a member to a basic group that member was banned from; the Bot API's methods never add "
+        "members to basic groups, so a bot sees this only from a modified Bot API server; ask its operator."
+    )
+
+
 class UserIsDeleted(BadRequest):
     """``error_code`` 400 with a description containing “user is deleted”: Telegram sends “Bad Request: user is deleted”
     (the error catalogue, DEC-185).
@@ -6664,6 +7017,22 @@ class UserPermissionDenied(BadRequest):
         "Telegram's servers say the user did not give the bot the permission the request needs "
         "(USER_PERMISSION_DENIED), as set_user_emoji_status needs: the user must first allow it in the bot's Mini App "
         "(requestEmojiStatusAccess)."
+    )
+
+
+class UserPrivacyRestricted(BadRequest):
+    """``error_code`` 400 with a description containing “user_privacy_restricted”: Telegram sends “Bad Request:
+    USER_PRIVACY_RESTRICTED” (the error catalogue, DEC-185).
+
+    Hint: The request would add the user to the chat, which the user's privacy settings don't allow
+    (USER_PRIVACY_RESTRICTED): have the user join by themselves first, by an invite link from create_chat_invite_link,
+    then call the method again.
+    """
+
+    hint: ClassVar[str] = (
+        "The request would add the user to the chat, which the user's privacy settings don't allow "
+        "(USER_PRIVACY_RESTRICTED): have the user join by themselves first, by an invite link from "
+        "create_chat_invite_link, then call the method again."
     )
 
 
@@ -7213,6 +7582,11 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     ),
     (
         400,
+        "can't restrict members in the chat; users must be banned in the corresponding channel chat",
+        CantRestrictMembersInChatUsersMustBeBannedInCorrespondingChannelChat,
+    ),
+    (
+        400,
         "photo has unsupported extension. use one of .jpg, .jpeg, .gif, .png, .tif or .bmp",
         PhotoHasUnsupportedExtension,
     ),
@@ -7225,6 +7599,16 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
         400,
         "input message content type must be inputmessagetext or inputmessagerichmessage",
         InputMessageContentTypeMustBeInputMessageTextOr,
+    ),
+    (
+        400,
+        "member limit can't be specified for links requiring administrator approval",
+        MemberLimitCantBeSpecifiedForLinksRequiringAdministratorApproval,
+    ),
+    (
+        400,
+        "can't leave channel direct messages chats; leave the parent chat instead",
+        CantLeaveChannelDirectMessagesChatsLeaveParentChatInstead,
     ),
     (
         400,
@@ -7263,6 +7647,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
         "suggested posts can be sent only to channel direct messages",
         SuggestedPostsCanBeSentOnlyToChannelDirectMessages,
     ),
+    (400, "the chat can't be joined explicitly; send a message instead", ChatCantBeJoinedExplicitlySendMessageInstead),
     (
         400,
         "message identifiers must be in a strictly increasing order",
@@ -7345,8 +7730,11 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "invalid profile photo identifier specified", InvalidProfilePhotoIdentifierSpecified),
     (400, "invalid profile tab specified for the chat", InvalidProfileTabSpecifiedForChat),
     (400, "message auto-delete time can't be negative", MessageAutoDeleteTimeCantBeNegative),
+    (400, "other chats can only be banned or unbanned", OtherChatsCanOnlyBeBannedOrUnbanned),
     (400, "there is no caption in the message to edit", ThereIsNoCaptionInMessageToEdit),
     (400, "unknown profile photo identifier specified", UnknownProfilePhotoIdentifierSpecified),
+    (400, "can't forward negative number of messages", CantForwardNegativeNumberOfMessages),
+    (400, "can't restrict users in basic group chats", CantRestrictUsersInBasicGroupChats),
     (400, "checklists can't be sent to channel chats", ChecklistsCantBeSentToChannelChats),
     (400, "invalid custom emoji identifier specified", InvalidCustomEmojiIdentifierSpecified),
     (400, "invalid price for paid messages specified", InvalidPriceForPaidMessagesSpecified),
@@ -7378,8 +7766,10 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "at least one chat type must be allowed", AtLeastOneChatTypeMustBeAllowed),
     (400, "can't edit message without new content", CantEditMessageWithoutNewContent),
     (400, "can't find end of a url at byte offset", CantFindEndOfUrlAtByteOffset),
+    (400, "can't invite members to a private chat", CantInviteMembersToPrivateChat),
     (400, "chats can't be members of basic groups", ChatsCantBeMembersOfBasicGroups),
     (400, "checklist title length must not exceed", ChecklistTitleLengthMustNotExceed),
+    (400, "invalid subscription pricing specified", InvalidSubscriptionPricingSpecified),
     (400, "rich text url must be encoded in utf-8", RichTextUrlMustBeEncodedInUtf8),
     (400, "venue address must be encoded in utf-8", VenueAddressMustBeEncodedInUtf8),
     (400, "can't add a local message to the chat", CantAddLocalMessageToChat),
@@ -7431,6 +7821,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "venue type must be encoded in utf-8", VenueTypeMustBeEncodedInUtf8),
     (400, "administrator list is inaccessible", AdministratorListIsInaccessible),
     (400, "bots can't send scheduled messages", BotsCantSendScheduledMessages),
+    (400, "can't ban members in private chats", CantBanMembersInPrivateChats),
     (400, "can't send message without content", CantSendMessageWithoutContent),
     (400, "invalid topic identifier specified", InvalidTopicIdentifierSpecified),
     (400, "last name must be encoded in utf-8", LastNameMustBeEncodedInUtf8),
@@ -7450,11 +7841,13 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "paid media type must be non-empty", PaidMediaTypeMustBeNonEmpty),
     (400, "priority must be between 1 and 32", PriorityMustBeBetween1And32),
     (400, "scheduled message can't be pinned", ScheduledMessageCantBePinned),
+    (400, "the chat can't have join requests", ChatCantHaveJoinRequests),
     (400, "unclosed start tag at byte offset", UnclosedStartTagAtByteOffset),
     (400, "unexpected end tag at byte offset", UnexpectedEndTagAtByteOffset),
     (400, "unknown chat identifier specified", UnknownChatIdentifierSpecified),
     (400, "unknown user identifier specified", UnknownUserIdentifierSpecified),
     (400, "can't forward scheduled messages", CantForwardScheduledMessages),
+    (400, "can't return to kicked from chat", CantReturnToKickedFromChat),
     (400, "can't use inputchatphotoprevious", CantUseInputChatPhotoPrevious),
     (400, "chat can't have welcome messages", ChatCantHaveWelcomeMessages),
     (400, "chat description is not modified", ChatDescriptionIsNotModified),
@@ -7469,6 +7862,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "there are no messages to forward", ThereAreNoMessagesToForward),
     (400, "unmatched end tag at byte offset", UnmatchedEndTagAtByteOffset),
     (400, "can't add chats as chat members", CantAddChatsAsChatMembers),
+    (400, "can't ban chats in basic groups", CantBanChatsInBasicGroups),
     (400, "can't change private chat photo", CantChangePrivateChatPhoto),
     (400, "can't change private chat title", CantChangePrivateChatTitle),
     (400, "empty attribute name in the tag", EmptyAttributeNameInTag),
@@ -7496,6 +7890,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "custom_title_change_forbidden", CustomTitleChangeForbidden),
     (400, "file must have non-empty path", FileMustHaveNonEmptyPath),
     (400, "invalid supergroup identifier", InvalidSupergroupIdentifier),
+    (400, "invite link must be non-empty", InviteLinkMustBeNonEmpty),
     (400, "message media can't be edited", MessageMediaCantBeEdited),
     (400, "poll option must be non-empty", PollOptionMustBeNonEmpty),
     (400, "profile tab must be non-empty", ProfileTabMustBeNonEmpty),
@@ -7518,6 +7913,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "the basic group is too small", BasicGroupIsTooSmall),
     (400, "too many countries specified", TooManyCountriesSpecified),
     (400, "too many messages to forward", TooManyMessagesToForward),
+    (400, "user is banned from the chat", UserIsBannedFromChat),
     (400, "video note must be non-empty", VideoNoteMustBeNonEmpty),
     (400, "voice note must be non-empty", VoiceNoteMustBeNonEmpty),
     (400, "wrong phone number specified", WrongPhoneNumberSpecified),
@@ -7551,6 +7947,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "message to unpin not found", MessageToUnpinNotFound),
     (400, "unexpected conversion type", UnexpectedConversionType),
     (400, "can't find real file path", CantFindRealFilePath),
+    (400, "can't leave private chats", CantLeavePrivateChats),
     (400, "can't use inputfileremote", CantUseInputFileRemote),
     (400, "chat doesn't have threads", ChatDoesntHaveThreads),
     (400, "chat_guest_send_forbidden", ChatGuestSendForbidden),
@@ -7584,10 +7981,12 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "audio must be non-empty", AudioMustBeNonEmpty),
     (400, "can't change chat photo", CantChangeChatPhoto),
     (400, "can't remove chat owner", CantRemoveChatOwner),
+    (400, "can't restrict the chat", CantRestrictChat),
     (400, "channel_public_group_na", ChannelPublicGroupNa),
     (400, "failed to reupload file", FailedToReuploadFile),
     (400, "invalid result received", InvalidResultReceived),
     (400, "invalid user identifier", InvalidUserIdentifier),
+    (400, "invite_request_declined", InviteRequestDeclined),
     (400, "media must be non-empty", MediaMustBeNonEmpty),
     (400, "message can't be edited", MessageCantBeEdited),
     (400, "message can't be pinned", MessageCantBePinned),
@@ -7597,6 +7996,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "sender_chat_id is empty", SenderChatIdIsEmpty),
     (400, "the chat is not a forum", TheChatIsNotAForum),
     (400, "title must be non-empty", TitleMustBeNonEmpty),
+    (400, "user_privacy_restricted", UserPrivacyRestricted),
     (400, "venue must be non-empty", VenueMustBeNonEmpty),
     (400, "video must be non-empty", VideoMustBeNonEmpty),
     (400, "wrong video note length", WrongVideoNoteLength),
@@ -7618,6 +8018,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't access the user", CantAccessUser),
     (400, "can't delete the chat", CantDeleteChat),
     (400, "can't edit chat owner", CantEditChatOwner),
+    (400, "can't unrestrict self", CantUnrestrictSelf),
     (400, "can't use inputfileid", CantUseInputFileId),
     (400, "entity_bounds_invalid", EntityBoundsInvalid),
     (400, "failed to upload file", FailedToUploadFile),
@@ -7639,12 +8040,14 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "user is inaccessible", UserIsInaccessible),
     (400, "user_not_participant", UserNotParticipant),
     (400, "button_data_invalid", ButtonDataInvalid),
+    (400, "can't restrict self", CantRestrictSelf),
     (400, "chat info not found", ChatInfoNotFound),
     (400, "chat is deactivated", ChatIsDeactivated),
     (400, "chat is not a forum", ChatIsNotAForum),
     (400, "chat list not found", ChatListNotFound),
     (400, "chat_admin_required", ChatAdminRequired),
     (400, "file_part_1_missing", FilePart1Missing),
+    (400, "invite_request_sent", InviteRequestSent),
     (400, "message is too long", MessageIsTooLong),
     (400, "message send failed", MessageSendFailed),
     (400, "topic has no drafts", TopicHasNoDrafts),
@@ -7652,6 +8055,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't be forwarded", MessageCantBeForwarded),
     (400, "can't copy message", CantCopyMessage),
     (400, "can't promote self", CantPromoteSelf),
+    (400, "join_guard_timeout", JoinGuardTimeout),
     (400, "message_id_invalid", MessageIdInvalid),
     (400, "quote_text_invalid", QuoteTextInvalid),
     (400, "topic_not_modified", TopicNotModified),

@@ -1729,8 +1729,13 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     ("group send failed", "there are no messages to send", "invalid message content type"), "at least one chat type
     must be allowed", chat history deletion and local messages (both seen only from a modified Bot API server); none
     nested. The 23 left of area "chats and members" are 3d's below.
-  - [ ] Error hints, batch 3d — members: restrictions and bans, leaving and joining, invite links, join requests,
-    `USER_PRIVACY_RESTRICTED`, boosts, as batch 1a. Verified the same way.
+  - [x] Error hints, batch 3d — members: restrictions and bans, leaving and joining, invite links, join requests,
+    `USER_PRIVACY_RESTRICTED`, boosts, as batch 1a. Verified the same way. Done: the 23 left of area "chats and
+    members", which is done: bans and restrictions (private chats, basic groups, the bot itself, sender chats,
+    channel direct messages chats), leaving private and channel direct messages chats, adding and joining (seen only
+    from a modified Bot API server, but `USER_PRIVACY_RESTRICTED`), invite links, subscription pricing and join
+    requests; none nested. The one boost entry, `BOOSTS_REQUIRED`, is of area "business, gifts and stories" (stories),
+    left to batch 8.
   - [ ] Error hints, batch 5 — payments and Stars (41; invoices, shipping, pre-checkout, refunds, subscriptions), as
     batch 1a. Verified the same way. It hints "invoice title must be encoded in UTF-8" and "shipping option title
     must be encoded in UTF-8", and must land before the next release: until then the unreleased

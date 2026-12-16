@@ -504,6 +504,34 @@ Hint: Only tdlib's addLocalMessage gives this (a local message without content),
 
 What to do: Only tdlib's addLocalMessage gives this (a local message without content), and the Bot API's methods never call it: seen from a bot, the Bot API server in use is a modified one; ask its operator.
 
+### `CantBanChatsInBasicGroups` { #CantBanChatsInBasicGroups }
+
+Error (tgforge.errors).
+
+```python
+class CantBanChatsInBasicGroups(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't ban chats in basic groups”: Telegram sends “Bad Request: can't ban chats in basic groups” (the error catalogue).
+
+Hint: ban_chat_sender_chat got a basic group's chat_id: sender chats are banned and unbanned in supergroups and channels only, so leave basic groups out.
+
+What to do: ban_chat_sender_chat got a basic group's chat_id: sender chats are banned and unbanned in supergroups and channels only, so leave basic groups out.
+
+### `CantBanMembersInPrivateChats` { #CantBanMembersInPrivateChats }
+
+Error (tgforge.errors).
+
+```python
+class CantBanMembersInPrivateChats(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't ban members in private chats”: Telegram sends “Bad Request: can't ban members in private chats” (the error catalogue).
+
+Hint: ban_chat_member or ban_chat_sender_chat got a private chat's chat_id: a private chat has no members to ban; ban in groups, supergroups and channels only.
+
+What to do: ban_chat_member or ban_chat_sender_chat got a private chat's chat_id: a private chat has no members to ban; ban in groups, supergroups and channels only.
+
 ### `CantBeMixedWithOtherMediaTypes` { #CantBeMixedWithOtherMediaTypes }
 
 Error (tgforge.errors).
@@ -910,6 +938,20 @@ Hint: message_thread_id was given for a chat where forwarding into a thread is n
 
 What to do: message_thread_id was given for a chat where forwarding into a thread is not possible: pass it only for a topic of a forum supergroup or of a bot's private chat with topics, and leave it out for any other chat.
 
+### `CantForwardNegativeNumberOfMessages` { #CantForwardNegativeNumberOfMessages }
+
+Error (tgforge.errors).
+
+```python
+class CantForwardNegativeNumberOfMessages(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't forward negative number of messages”: Telegram sends “Bad Request: can't forward negative number of messages” (the error catalogue).
+
+Hint: tdlib was asked to add a member to a basic group with a negative number of earlier messages to show them; the Bot API's methods never add members, so a bot sees this only from a modified Bot API server; ask its operator.
+
+What to do: tdlib was asked to add a member to a basic group with a negative number of earlier messages to show them; the Bot API's methods never add members, so a bot sees this only from a modified Bot API server; ask its operator.
+
 ### `CantForwardScheduledMessages` { #CantForwardScheduledMessages }
 
 Error (tgforge.errors).
@@ -951,6 +993,48 @@ class CantInitiateConversation(Forbidden)
 Hint: Bots cannot write first: the user must open the bot and press Start (send /start) before the bot can message them.
 
 What to do: Bots cannot write first: the user must open the bot and press Start (send /start) before the bot can message them.
+
+### `CantInviteMembersToPrivateChat` { #CantInviteMembersToPrivateChat }
+
+Error (tgforge.errors).
+
+```python
+class CantInviteMembersToPrivateChat(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't invite members to a private chat”: Telegram sends “Bad Request: can't invite members to a private chat” (the error catalogue).
+
+Hint: An invite link method (export_chat_invite_link, create_chat_invite_link, edit_chat_invite_link, create_chat_subscription_invite_link, edit_chat_subscription_invite_link or revoke_chat_invite_link) got a private chat's chat_id: invite links exist for groups, supergroups and channels only.
+
+What to do: An invite link method (export_chat_invite_link, create_chat_invite_link, edit_chat_invite_link, create_chat_subscription_invite_link, edit_chat_subscription_invite_link or revoke_chat_invite_link) got a private chat's chat_id: invite links exist for groups, supergroups and channels only.
+
+### `CantLeaveChannelDirectMessagesChatsLeaveParentChatInstead` { #CantLeaveChannelDirectMessagesChatsLeaveParentChatInstead }
+
+Error (tgforge.errors).
+
+```python
+class CantLeaveChannelDirectMessagesChatsLeaveParentChatInstead(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't leave channel direct messages chats; leave the parent chat instead”: Telegram sends “Bad Request: can't leave channel direct messages chats; leave the parent chat instead” (the error catalogue).
+
+Hint: leave_chat got the chat_id of a channel's direct messages chat (Chat.is_direct_messages), which can't be left by itself: leave its parent channel (ChatFullInfo.parent_chat) instead.
+
+What to do: leave_chat got the chat_id of a channel's direct messages chat (Chat.is_direct_messages), which can't be left by itself: leave its parent channel (ChatFullInfo.parent_chat) instead.
+
+### `CantLeavePrivateChats` { #CantLeavePrivateChats }
+
+Error (tgforge.errors).
+
+```python
+class CantLeavePrivateChats(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't leave private chats”: Telegram sends “Bad Request: can't leave private chats” (the error catalogue).
+
+Hint: leave_chat got a private chat's chat_id: a bot can't leave a private chat (only the user can block or delete it); call leave_chat for groups, supergroups and channels only.
+
+What to do: leave_chat got a private chat's chat_id: a bot can't leave a private chat (only the user can block or delete it); call leave_chat for groups, supergroups and channels only.
 
 ### `CantMergeFiles` { #CantMergeFiles }
 
@@ -1106,6 +1190,76 @@ Hint: tdlib got a copied message with a new video start timestamp as an album it
 
 What to do: tdlib got a copied message with a new video start timestamp as an album item or as the new media of an edit; the Bot API server sends the video_start_timestamp of copy_message and forward_message only with a single message, so a bot sees this only from a modified Bot API server; ask its operator.
 
+### `CantRestrictChat` { #CantRestrictChat }
+
+Error (tgforge.errors).
+
+```python
+class CantRestrictChat(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't restrict the chat”: Telegram sends “Bad Request: can't restrict the chat” (the error catalogue).
+
+Hint: ban_chat_sender_chat or unban_chat_sender_chat got a sender_chat_id that Telegram can't ban or unban in this chat: leave that sender chat out of the call.
+
+What to do: ban_chat_sender_chat or unban_chat_sender_chat got a sender_chat_id that Telegram can't ban or unban in this chat: leave that sender chat out of the call.
+
+### `CantRestrictMembersInChatUsersMustBeBannedInCorrespondingChannelChat` { #CantRestrictMembersInChatUsersMustBeBannedInCorrespondingChannelChat }
+
+Error (tgforge.errors).
+
+```python
+class CantRestrictMembersInChatUsersMustBeBannedInCorrespondingChannelChat(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't restrict members in the chat; users must be banned in the corresponding channel chat”: Telegram sends “Bad Request: can't restrict members in the chat; users must be banned in the corresponding channel chat” (the error catalogue).
+
+Hint: A member method got the chat_id of a channel's direct messages chat (Chat.is_direct_messages), whose members can't be restricted there: ban the user in its parent channel (ChatFullInfo.parent_chat) instead.
+
+What to do: A member method got the chat_id of a channel's direct messages chat (Chat.is_direct_messages), whose members can't be restricted there: ban the user in its parent channel (ChatFullInfo.parent_chat) instead.
+
+### `CantRestrictSelf` { #CantRestrictSelf }
+
+Error (tgforge.errors).
+
+```python
+class CantRestrictSelf(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't restrict self”: Telegram sends “Bad Request: can't restrict self” (the error catalogue).
+
+Hint: restrict_chat_member or ban_chat_member got the bot's own user_id: a bot can't restrict or ban itself; pass another member's user_id (leave_chat makes the bot leave the chat).
+
+What to do: restrict_chat_member or ban_chat_member got the bot's own user_id: a bot can't restrict or ban itself; pass another member's user_id (leave_chat makes the bot leave the chat).
+
+### `CantRestrictUsersInBasicGroupChats` { #CantRestrictUsersInBasicGroupChats }
+
+Error (tgforge.errors).
+
+```python
+class CantRestrictUsersInBasicGroupChats(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't restrict users in basic group chats”: Telegram sends “Bad Request: can't restrict users in basic group chats” (the error catalogue).
+
+Hint: tdlib was asked to restrict a member of a basic group, which has no member restrictions; restrict_chat_member works in supergroups only and the Bot API server answers other chats itself first, so a bot sees this only from a modified Bot API server; ask its operator.
+
+What to do: tdlib was asked to restrict a member of a basic group, which has no member restrictions; restrict_chat_member works in supergroups only and the Bot API server answers other chats itself first, so a bot sees this only from a modified Bot API server; ask its operator.
+
+### `CantReturnToKickedFromChat` { #CantReturnToKickedFromChat }
+
+Error (tgforge.errors).
+
+```python
+class CantReturnToKickedFromChat(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't return to kicked from chat”: Telegram sends “Bad Request: can't return to kicked from chat” (the error catalogue).
+
+Hint: tdlib was asked to join a chat the account was banned from; a bot never joins a chat by itself (an administrator unbans it and adds it back), so the Bot API's methods never cause this: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+
+What to do: tdlib was asked to join a chat the account was banned from; a bot never joins a chat by itself (an administrator unbans it and adds it back), so the Bot API's methods never cause this: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+
 ### `CantScheduleMessagesInChannelDirectMessagesChats` { #CantScheduleMessagesInChannelDirectMessagesChats }
 
 Error (tgforge.errors).
@@ -1231,6 +1385,20 @@ class CantUnpinAllMessages(BadRequest)
 Hint: Telegram refused to unpin every message of this chat or topic at once: unpin them one by one with unpin_chat_message and a message_id, after checking that the bot may pin messages there.
 
 What to do: Telegram refused to unpin every message of this chat or topic at once: unpin them one by one with unpin_chat_message and a message_id, after checking that the bot may pin messages there.
+
+### `CantUnrestrictSelf` { #CantUnrestrictSelf }
+
+Error (tgforge.errors).
+
+```python
+class CantUnrestrictSelf(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't unrestrict self”: Telegram sends “Bad Request: can't unrestrict self” (the error catalogue).
+
+Hint: restrict_chat_member got the bot's own user_id with permissions that would lift its own restrictions: a bot can't unrestrict itself; an administrator of the chat changes the bot's permissions.
+
+What to do: restrict_chat_member got the bot's own user_id with permissions that would lift its own restrictions: a bot can't unrestrict itself; an administrator of the chat changes the bot's permissions.
 
 ### `CantUpdatePinnedMessage` { #CantUpdatePinnedMessage }
 
@@ -1553,6 +1721,34 @@ class ChatAdminRequired(BadRequest)
 Hint: This call needs the bot to be an administrator of the chat: promote it with the right the method's docs name.
 
 What to do: This call needs the bot to be an administrator of the chat: promote it with the right the method's docs name.
+
+### `ChatCantBeJoinedExplicitlySendMessageInstead` { #ChatCantBeJoinedExplicitlySendMessageInstead }
+
+Error (tgforge.errors).
+
+```python
+class ChatCantBeJoinedExplicitlySendMessageInstead(BadRequest)
+```
+
+`error_code` 400 with a description containing “the chat can't be joined explicitly; send a message instead”: Telegram sends “Bad Request: the chat can't be joined explicitly; send a message instead” (the error catalogue).
+
+Hint: tdlib was asked to join a chat that is entered only by sending a message to it; a bot never joins a chat by itself (it is added), so the Bot API's methods never cause this: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+
+What to do: tdlib was asked to join a chat that is entered only by sending a message to it; a bot never joins a chat by itself (it is added), so the Bot API's methods never cause this: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+
+### `ChatCantHaveJoinRequests` { #ChatCantHaveJoinRequests }
+
+Error (tgforge.errors).
+
+```python
+class ChatCantHaveJoinRequests(BadRequest)
+```
+
+`error_code` 400 with a description containing “the chat can't have join requests”: Telegram sends “Bad Request: the chat can't have join requests” (the error catalogue).
+
+Hint: approve_chat_join_request or decline_chat_join_request got the chat_id of a chat that has no join requests, such as a private chat: pass ChatJoinRequest.chat.id from the chat_join_request update.
+
+What to do: approve_chat_join_request or decline_chat_join_request got the chat_id of a chat that has no join requests, such as a private chat: pass ChatJoinRequest.chat.id from the chat_join_request update.
 
 ### `ChatCantHaveWelcomeMessages` { #ChatCantHaveWelcomeMessages }
 
@@ -3374,6 +3570,20 @@ Hint: The date of a delayed send is not a valid Unix time: pass whole seconds si
 
 What to do: The date of a delayed send is not a valid Unix time: pass whole seconds since the epoch; ordinary messages of a bot cannot be delayed, only a suggested post's send_date can be set.
 
+### `InvalidSubscriptionPricingSpecified` { #InvalidSubscriptionPricingSpecified }
+
+Error (tgforge.errors).
+
+```python
+class InvalidSubscriptionPricingSpecified(BadRequest)
+```
+
+`error_code` 400 with a description containing “invalid subscription pricing specified”: Telegram sends “Bad Request: invalid subscription pricing specified” (the error catalogue).
+
+Hint: create_chat_subscription_invite_link got a subscription_period or subscription_price that tdlib refuses: pass subscription_period=2592000 (30 days) and a subscription_price within its documented range (1-10000 Stars).
+
+What to do: create_chat_subscription_invite_link got a subscription_period or subscription_price that tdlib refuses: pass subscription_period=2592000 (30 days) and a subscription_price within its documented range (1-10000 Stars).
+
 ### `InvalidSupergroupIdentifier` { #InvalidSupergroupIdentifier }
 
 Error (tgforge.errors).
@@ -3444,6 +3654,48 @@ Hint: A user_id of the request is not a valid user identifier (0 or out of range
 
 What to do: A user_id of the request is not a valid user identifier (0 or out of range), as in delete_message_reaction: pass User.id as an int, as received in an update.
 
+### `InviteLinkMustBeNonEmpty` { #InviteLinkMustBeNonEmpty }
+
+Error (tgforge.errors).
+
+```python
+class InviteLinkMustBeNonEmpty(BadRequest)
+```
+
+`error_code` 400 with a description containing “invite link must be non-empty”: Telegram sends “Bad Request: invite link must be non-empty” (the error catalogue).
+
+Hint: edit_chat_invite_link, edit_chat_subscription_invite_link or revoke_chat_invite_link got an empty invite_link: pass the ChatInviteLink.invite_link of a link the bot created.
+
+What to do: edit_chat_invite_link, edit_chat_subscription_invite_link or revoke_chat_invite_link got an empty invite_link: pass the ChatInviteLink.invite_link of a link the bot created.
+
+### `InviteRequestDeclined` { #InviteRequestDeclined }
+
+Error (tgforge.errors).
+
+```python
+class InviteRequestDeclined(BadRequest)
+```
+
+`error_code` 400 with a description containing “invite_request_declined”: Telegram sends “Bad Request: INVITE_REQUEST_DECLINED” (the error catalogue).
+
+Hint: Telegram's servers answered a join of the chat with INVITE_REQUEST_DECLINED: an administrator declined the request to join. Only users join chats (a bot is added), so the Bot API's methods never cause this: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+
+What to do: Telegram's servers answered a join of the chat with INVITE_REQUEST_DECLINED: an administrator declined the request to join. Only users join chats (a bot is added), so the Bot API's methods never cause this: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+
+### `InviteRequestSent` { #InviteRequestSent }
+
+Error (tgforge.errors).
+
+```python
+class InviteRequestSent(BadRequest)
+```
+
+`error_code` 400 with a description containing “invite_request_sent”: Telegram sends “Bad Request: INVITE_REQUEST_SENT” (the error catalogue).
+
+Hint: Telegram's servers answered a join of the chat with INVITE_REQUEST_SENT: the join waits for an administrator's approval. Only users join chats, by an invite link or a username (a bot is added), so the Bot API's methods never cause this: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+
+What to do: Telegram's servers answered a join of the chat with INVITE_REQUEST_SENT: the join waits for an administrator's approval. Only users join chats, by an invite link or a username (a bot is added), so the Bot API's methods never cause this: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+
 ### `IsReservedAndMustBeEscapedWithPreceding` { #IsReservedAndMustBeEscapedWithPreceding }
 
 Error (tgforge.errors).
@@ -3457,6 +3709,20 @@ class IsReservedAndMustBeEscapedWithPreceding(CantParseEntities)
 Hint: In MarkdownV2 the characters \_\*\[\]()~`>#+-=|\{\}.! must be escaped with "\\" when they are plain text: escape them (a helper over the text), or use parse_mode="HTML".
 
 What to do: In MarkdownV2 the characters \_\*\[\]()~`>#+-=|\{\}.! must be escaped with "\\" when they are plain text: escape them (a helper over the text), or use parse_mode="HTML".
+
+### `JoinGuardTimeout` { #JoinGuardTimeout }
+
+Error (tgforge.errors).
+
+```python
+class JoinGuardTimeout(BadRequest)
+```
+
+`error_code` 400 with a description containing “join_guard_timeout”: Telegram sends “Bad Request: JOIN_GUARD_TIMEOUT” (the error catalogue).
+
+Hint: Telegram's servers answered a join of the chat with JOIN_GUARD_TIMEOUT. Only users join chats (a bot is added), so the Bot API's methods never cause this: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+
+What to do: Telegram's servers answered a join of the chat with JOIN_GUARD_TIMEOUT. Only users join chats (a bot is added), so the Bot API's methods never cause this: seen from a bot, the Bot API server in use is a modified one; ask its operator.
 
 ### `LastNameMustBeEncodedInUtf8` { #LastNameMustBeEncodedInUtf8 }
 
@@ -3597,6 +3863,20 @@ class MediaMustBeNonEmpty(BadRequest)
 Hint: An InputRichMessageMedia reached Telegram without its media: give each one an InputMediaPhoto, InputMediaVideo, InputMediaAnimation, InputMediaAudio, InputMediaDocument or InputMediaVoiceNote.
 
 What to do: An InputRichMessageMedia reached Telegram without its media: give each one an InputMediaPhoto, InputMediaVideo, InputMediaAnimation, InputMediaAudio, InputMediaDocument or InputMediaVoiceNote.
+
+### `MemberLimitCantBeSpecifiedForLinksRequiringAdministratorApproval` { #MemberLimitCantBeSpecifiedForLinksRequiringAdministratorApproval }
+
+Error (tgforge.errors).
+
+```python
+class MemberLimitCantBeSpecifiedForLinksRequiringAdministratorApproval(BadRequest)
+```
+
+`error_code` 400 with a description containing “member limit can't be specified for links requiring administrator approval”: Telegram sends “Bad Request: member limit can't be specified for links requiring administrator approval” (the error catalogue).
+
+Hint: create_chat_invite_link or edit_chat_invite_link got member_limit together with creates_join_request=True: a link that needs an administrator's approval takes no member limit, so pass one of the two.
+
+What to do: create_chat_invite_link or edit_chat_invite_link got member_limit together with creates_join_request=True: a link that needs an administrator's approval takes no member limit, so pass one of the two.
 
 ### `MemberListIsInaccessible` { #MemberListIsInaccessible }
 
@@ -4493,6 +4773,20 @@ class NotInChat(BadRequest)
 Hint: The bot is no longer a member of this basic group (it left or was removed), so it can't change the status of other members there: have it added back as an administrator, or drop the call.
 
 What to do: The bot is no longer a member of this basic group (it left or was removed), so it can't change the status of other members there: have it added back as an administrator, or drop the call.
+
+### `OtherChatsCanOnlyBeBannedOrUnbanned` { #OtherChatsCanOnlyBeBannedOrUnbanned }
+
+Error (tgforge.errors).
+
+```python
+class OtherChatsCanOnlyBeBannedOrUnbanned(BadRequest)
+```
+
+`error_code` 400 with a description containing “other chats can only be banned or unbanned”: Telegram sends “Bad Request: other chats can only be banned or unbanned” (the error catalogue).
+
+Hint: tdlib was asked to give a chat (a channel) a member status other than banned or left; the Bot API's methods only ban and unban sender chats (ban_chat_sender_chat, unban_chat_sender_chat), so a bot sees this only from a modified Bot API server; ask its operator.
+
+What to do: tdlib was asked to give a chat (a channel) a member status other than banned or left; the Bot API's methods only ban and unban sender chats (ban_chat_sender_chat, unban_chat_sender_chat), so a bot sees this only from a modified Bot API server; ask its operator.
 
 ### `PaidMediaTypeMustBeNonEmpty` { #PaidMediaTypeMustBeNonEmpty }
 
@@ -5992,6 +6286,20 @@ Hint: Administrators cannot be restricted or banned: demote the user first (a bo
 
 What to do: Administrators cannot be restricted or banned: demote the user first (a bot can demote only administrators it promoted).
 
+### `UserIsBannedFromChat` { #UserIsBannedFromChat }
+
+Error (tgforge.errors).
+
+```python
+class UserIsBannedFromChat(BadRequest)
+```
+
+`error_code` 400 with a description containing “user is banned from the chat”: Telegram sends “Bad Request: user is banned from the chat” (the error catalogue).
+
+Hint: tdlib was asked to add a member to a basic group that member was banned from; the Bot API's methods never add members to basic groups, so a bot sees this only from a modified Bot API server; ask its operator.
+
+What to do: tdlib was asked to add a member to a basic group that member was banned from; the Bot API's methods never add members to basic groups, so a bot sees this only from a modified Bot API server; ask its operator.
+
 ### `UserIsBot` { #UserIsBot }
 
 Error (tgforge.errors).
@@ -6089,6 +6397,20 @@ class UserPermissionDenied(BadRequest)
 Hint: Telegram's servers say the user did not give the bot the permission the request needs (USER_PERMISSION_DENIED), as set_user_emoji_status needs: the user must first allow it in the bot's Mini App (requestEmojiStatusAccess).
 
 What to do: Telegram's servers say the user did not give the bot the permission the request needs (USER_PERMISSION_DENIED), as set_user_emoji_status needs: the user must first allow it in the bot's Mini App (requestEmojiStatusAccess).
+
+### `UserPrivacyRestricted` { #UserPrivacyRestricted }
+
+Error (tgforge.errors).
+
+```python
+class UserPrivacyRestricted(BadRequest)
+```
+
+`error_code` 400 with a description containing “user_privacy_restricted”: Telegram sends “Bad Request: USER_PRIVACY_RESTRICTED” (the error catalogue).
+
+Hint: The request would add the user to the chat, which the user's privacy settings don't allow (USER_PRIVACY_RESTRICTED): have the user join by themselves first, by an invite link from create_chat_invite_link, then call the method again.
+
+What to do: The request would add the user to the chat, which the user's privacy settings don't allow (USER_PRIVACY_RESTRICTED): have the user join by themselves first, by an invite link from create_chat_invite_link, then call the method again.
 
 ### `UserRestrictedReceivingOfVideoNoteMessages` { #UserRestrictedReceivingOfVideoNoteMessages }
 

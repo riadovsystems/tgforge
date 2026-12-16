@@ -6,6 +6,10 @@ update job; fixes, conveniences and deprecations by hand.
 
 ## Unreleased
 
+- 23 more named errors, each with a hint saying what to do: the errors of banning and restricting members, of
+  leaving chats, of invite links and of join requests, e.g. `CantBanMembersInPrivateChats`, `CantRestrictSelf`,
+  `CantLeavePrivateChats`, `UserPrivacyRestricted`, `InviteLinkMustBeNonEmpty`, `ChatCantHaveJoinRequests`; each is a
+  `BadRequest`.
 - 40 more named errors, each with a hint saying what to do: the errors of promoting members, of chat owners and
   administrators' custom titles, of what a chat type can't take (polls, checklists, chat actions) and of albums, e.g.
   `CantPromoteSelf`, `CantRemoveChatOwner`, `NeedOwnerRightsInGroupChat`, `CustomTitleInvalid`,
