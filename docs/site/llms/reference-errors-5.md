@@ -1,5 +1,25 @@
 # Errors (5)
 
+## `InlineKeyboardButtonError`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “inline keyboard button”: Telegram sends “Bad Request: inline keyboard button …” (the error catalogue).
+
+What to do: An inline keyboard button or a RichMessageButton was refused, and the rest of the text says why. tdlib's only text of this form is about an invalid url, which raises ButtonUrlInvalid, so this class only takes texts tdlib may add later.
+
+```python
+class InlineKeyboardButtonError(BadRequest)
+```
+
+## `InlineKeyboardButtonForwardTextMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “inline keyboard button forward text must be encoded in utf-8”: Telegram sends “Bad Request: inline keyboard button forward text must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in login_url.forward_text of an inline keyboard button or a RichMessageButton: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class InlineKeyboardButtonForwardTextMustBeEncodedInUtf8(BadRequest)
+```
+
 ## `InlineKeyboardButtonLogin`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “inline keyboard button login”: Telegram sends “Bad Request: inline keyboard button login …” (the error catalogue).
@@ -858,24 +878,4 @@ What to do: colspan of a RichBlockTableCell of an InputRichBlockTable is negativ
 
 ```python
 class InvalidTableCellColspanSpecified(BadRequest)
-```
-
-## `InvalidTableCellRowspanSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “invalid table cell rowspan specified”: Telegram sends “Bad Request: invalid table cell rowspan specified” (the error catalogue).
-
-What to do: rowspan of a RichBlockTableCell of an InputRichBlockTable is negative: pass the number of rows the cell spans, or leave it out for one.
-
-```python
-class InvalidTableCellRowspanSpecified(BadRequest)
-```
-
-## `InvalidTgEmojiOrTgTimeUrlSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't parse entities: invalid tg://emoji or tg://time url specified”, the text of `CantParseEntities` around “Bad Request: invalid tg://emoji or tg://time URL specified”, or that text alone (the error catalogue).
-
-What to do: A tg://emoji or tg://time link is malformed: after "!", [text] and "(", write tg://emoji?id= and the custom_emoji_id, or tg://time?unix= and a Unix time (with &format= and a format if needed), as valid numbers.
-
-```python
-class InvalidTgEmojiOrTgTimeUrlSpecified(CantParseEntities)
 ```

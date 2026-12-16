@@ -1698,6 +1698,10 @@ def test_the_request_item_texts_keep_their_own_classes() -> None:
         ("Can't parse InlineQueryResult: Can't parse InputRichBlock: x", "CantParseInlineQueryResult"),
         ("Can't parse InlineQueryResult: Can't parse InputRichMessageMedia: x", "CantParseInlineQueryResult"),
         ("Can't parse InlineQueryResult: Can't parse RichMessageButton: x", "CantParseInlineQueryResult"),
+        (
+            "Can't parse InlineQueryResult: Can't parse InputRichBlock: Can't parse PageBlockTableCell: x",
+            "CantParseInlineQueryResult",
+        ),
         ("Can't parse InputRichBlock: Can't parse RichMessageButton: x", "CantParseInputRichBlock"),
         ("Can't parse InputRichBlock: Can't parse PageBlockTableCell: x", "CantParseInputRichBlock"),
         (

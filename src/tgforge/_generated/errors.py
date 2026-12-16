@@ -3264,15 +3264,18 @@ class CantParseInputRichBlockListItem(BadRequest):
 
     Hint: An item of items of an InputRichBlockList is no valid InputRichBlockListItem. The Bot API server reads list
     items only inside a block of an InputRichMessage, so the text always comes inside "Can't parse InputRichBlock: …"
-    and raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix: this class takes the text
-    only if the server ever sends it on its own.
+    and raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix; in a rich_message of an
+    input_message_content of a result of answer_inline_query it comes inside "Can't parse InlineQueryResult: …" too and
+    raises CantParseInlineQueryResult. This class takes the text only if the server ever sends it on its own.
     """
 
     hint: ClassVar[str] = (
         "An item of items of an InputRichBlockList is no valid InputRichBlockListItem. The Bot API server reads list "
         "items only inside a block of an InputRichMessage, so the text always comes inside \"Can't parse "
-        'InputRichBlock: …" and raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix: '
-        "this class takes the text only if the server ever sends it on its own."
+        'InputRichBlock: …" and raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix; in '
+        "a rich_message of an input_message_content of a result of answer_inline_query it comes inside \"Can't parse "
+        'InlineQueryResult: …" too and raises CantParseInlineQueryResult. This class takes the text only if the server '
+        "ever sends it on its own."
     )
 
 
@@ -3318,17 +3321,17 @@ class CantParseInputStoryArea(BadRequest):
 
     Hint: An item of areas of post_story or edit_story is no valid StoryArea; the text after the colon says why: no JSON
     object, a missing position field, an unknown type, a background_color of a weather area outside 0-0xFFFFFFFF, or the
-    reaction_type of a suggested reaction ("can't parse ReactionType: …" follows: no JSON object, no emoji or
-    custom_emoji_id, or a type other than emoji and custom_emoji). Pass StoryArea objects with their position and type
-    set, a suggested reaction with a ReactionTypeEmoji or ReactionTypeCustomEmoji.
+    reaction_type of a suggested reaction ("can't parse ReactionType: …" follows: no emoji or custom_emoji_id, or a type
+    other than emoji and custom_emoji). Pass StoryArea objects with their position and type set, a suggested reaction
+    with a ReactionTypeEmoji or ReactionTypeCustomEmoji.
     """
 
     hint: ClassVar[str] = (
         "An item of areas of post_story or edit_story is no valid StoryArea; the text after the colon says why: no "
         "JSON object, a missing position field, an unknown type, a background_color of a weather area outside "
-        '0-0xFFFFFFFF, or the reaction_type of a suggested reaction ("can\'t parse ReactionType: …" follows: no JSON '
-        "object, no emoji or custom_emoji_id, or a type other than emoji and custom_emoji). Pass StoryArea objects "
-        "with their position and type set, a suggested reaction with a ReactionTypeEmoji or ReactionTypeCustomEmoji."
+        '0-0xFFFFFFFF, or the reaction_type of a suggested reaction ("can\'t parse ReactionType: …" follows: no emoji '
+        "or custom_emoji_id, or a type other than emoji and custom_emoji). Pass StoryArea objects with their position "
+        "and type set, a suggested reaction with a ReactionTypeEmoji or ReactionTypeCustomEmoji."
     )
 
 
@@ -3587,15 +3590,18 @@ class CantParsePageBlockTableCell(BadRequest):
 
     Hint: A cell of cells of an InputRichBlockTable is no valid RichBlockTableCell. The Bot API server reads table cells
     only inside a block of an InputRichMessage, so the text always comes inside "Can't parse InputRichBlock: …" and
-    raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix: this class takes the text only
-    if the server ever sends it on its own.
+    raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix; in a rich_message of an
+    input_message_content of a result of answer_inline_query it comes inside "Can't parse InlineQueryResult: …" too and
+    raises CantParseInlineQueryResult. This class takes the text only if the server ever sends it on its own.
     """
 
     hint: ClassVar[str] = (
         "A cell of cells of an InputRichBlockTable is no valid RichBlockTableCell. The Bot API server reads table "
         "cells only inside a block of an InputRichMessage, so the text always comes inside \"Can't parse "
-        'InputRichBlock: …" and raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix: '
-        "this class takes the text only if the server ever sends it on its own."
+        'InputRichBlock: …" and raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix; in '
+        "a rich_message of an input_message_content of a result of answer_inline_query it comes inside \"Can't parse "
+        'InlineQueryResult: …" too and raises CantParseInlineQueryResult. This class takes the text only if the server '
+        "ever sends it on its own."
     )
 
 
@@ -3763,15 +3769,18 @@ class CantParseRichMessageButton(BadRequest):
 
     Hint: A button of buttons of an InputRichBlockButtons is no valid RichMessageButton. The Bot API server reads these
     buttons only inside a block of an InputRichMessage, so the text always comes inside "Can't parse InputRichBlock: …"
-    and raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix: this class takes the text
-    only if the server ever sends it on its own.
+    and raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix; in a rich_message of an
+    input_message_content of a result of answer_inline_query it comes inside "Can't parse InlineQueryResult: …" too and
+    raises CantParseInlineQueryResult. This class takes the text only if the server ever sends it on its own.
     """
 
     hint: ClassVar[str] = (
         "A button of buttons of an InputRichBlockButtons is no valid RichMessageButton. The Bot API server reads these "
         "buttons only inside a block of an InputRichMessage, so the text always comes inside \"Can't parse "
-        'InputRichBlock: …" and raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix: '
-        "this class takes the text only if the server ever sends it on its own."
+        'InputRichBlock: …" and raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix; in '
+        "a rich_message of an input_message_content of a result of answer_inline_query it comes inside \"Can't parse "
+        'InlineQueryResult: …" too and raises CantParseInlineQueryResult. This class takes the text only if the server '
+        "ever sends it on its own."
     )
 
 

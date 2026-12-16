@@ -1,5 +1,25 @@
 # Errors (6)
 
+## `InvalidTableCellRowspanSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invalid table cell rowspan specified”: Telegram sends “Bad Request: invalid table cell rowspan specified” (the error catalogue).
+
+What to do: rowspan of a RichBlockTableCell of an InputRichBlockTable is negative: pass the number of rows the cell spans, or leave it out for one.
+
+```python
+class InvalidTableCellRowspanSpecified(BadRequest)
+```
+
+## `InvalidTgEmojiOrTgTimeUrlSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse entities: invalid tg://emoji or tg://time url specified”, the text of `CantParseEntities` around “Bad Request: invalid tg://emoji or tg://time URL specified”, or that text alone (the error catalogue).
+
+What to do: A tg://emoji or tg://time link is malformed: after "!", [text] and "(", write tg://emoji?id= and the custom_emoji_id, or tg://time?unix= and a Unix time (with &format= and a format if needed), as valid numbers.
+
+```python
+class InvalidTgEmojiOrTgTimeUrlSpecified(CantParseEntities)
+```
+
 ## `InvalidTopicIdentifierSpecified`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “invalid topic identifier specified”: Telegram sends “Bad Request: invalid topic identifier specified” (the error catalogue).
@@ -918,34 +938,4 @@ What to do: set_game_score found no message_id in chat_id (deleted, of another c
 
 ```python
 class MessageToSetGameScoreNotFound(BadRequest)
-```
-
-## `MessageToUnpinNotFound`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “message to unpin not found”: Telegram sends “Bad Request: message to unpin not found” (the error catalogue).
-
-What to do: unpin_chat_message got a message_id that is no message of chat_id (deleted, or of another chat): leave message_id out to unpin the most recent pinned message, or take it from ChatFullInfo.pinned_message (get_chat).
-
-```python
-class MessageToUnpinNotFound(BadRequest)
-```
-
-## `MessageTooLong`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “message_too_long”: Telegram sends “Bad Request: MESSAGE_TOO_LONG” (the error catalogue).
-
-What to do: Telegram's servers found the text too long (MESSAGE_TOO_LONG) in a request not checked before sending, such as an album's caption: shorten it, or send the rest as a separate message.
-
-```python
-class MessageTooLong(BadRequest)
-```
-
-## `MessageWasNotForwarded`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “message was not forwarded”: Telegram sends “Bad Request: message was not forwarded” (the error catalogue).
-
-What to do: Telegram's servers accepted the forward but sent back no new message for it, as when the source message was deleted or became unavailable at that moment: check that it still exists in from_chat_id before forwarding again.
-
-```python
-class MessageWasNotForwarded(BadRequest)
 ```

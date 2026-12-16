@@ -1900,9 +1900,9 @@ class CantParseInputRichBlockListItem(BadRequest)
 
 `error_code` 400 with a description containing “can't parse inputrichblocklistitem: ”: Telegram sends “Bad Request: can't parse InputRichBlockListItem: …” (the error catalogue).
 
-Hint: An item of items of an InputRichBlockList is no valid InputRichBlockListItem. The Bot API server reads list items only inside a block of an InputRichMessage, so the text always comes inside "Can't parse InputRichBlock: …" and raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix: this class takes the text only if the server ever sends it on its own.
+Hint: An item of items of an InputRichBlockList is no valid InputRichBlockListItem. The Bot API server reads list items only inside a block of an InputRichMessage, so the text always comes inside "Can't parse InputRichBlock: …" and raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix; in a rich_message of an input_message_content of a result of answer_inline_query it comes inside "Can't parse InlineQueryResult: …" too and raises CantParseInlineQueryResult. This class takes the text only if the server ever sends it on its own.
 
-What to do: An item of items of an InputRichBlockList is no valid InputRichBlockListItem. The Bot API server reads list items only inside a block of an InputRichMessage, so the text always comes inside "Can't parse InputRichBlock: …" and raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix: this class takes the text only if the server ever sends it on its own.
+What to do: An item of items of an InputRichBlockList is no valid InputRichBlockListItem. The Bot API server reads list items only inside a block of an InputRichMessage, so the text always comes inside "Can't parse InputRichBlock: …" and raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix; in a rich_message of an input_message_content of a result of answer_inline_query it comes inside "Can't parse InlineQueryResult: …" too and raises CantParseInlineQueryResult. This class takes the text only if the server ever sends it on its own.
 
 ### `CantParseInputRichMessageMedia` { #CantParseInputRichMessageMedia }
 
@@ -1942,9 +1942,9 @@ class CantParseInputStoryArea(BadRequest)
 
 `error_code` 400 with a description containing “can't parse inputstoryarea: ”: Telegram sends “Bad Request: can't parse InputStoryArea: …” (the error catalogue).
 
-Hint: An item of areas of post_story or edit_story is no valid StoryArea; the text after the colon says why: no JSON object, a missing position field, an unknown type, a background_color of a weather area outside 0-0xFFFFFFFF, or the reaction_type of a suggested reaction ("can't parse ReactionType: …" follows: no JSON object, no emoji or custom_emoji_id, or a type other than emoji and custom_emoji). Pass StoryArea objects with their position and type set, a suggested reaction with a ReactionTypeEmoji or ReactionTypeCustomEmoji.
+Hint: An item of areas of post_story or edit_story is no valid StoryArea; the text after the colon says why: no JSON object, a missing position field, an unknown type, a background_color of a weather area outside 0-0xFFFFFFFF, or the reaction_type of a suggested reaction ("can't parse ReactionType: …" follows: no emoji or custom_emoji_id, or a type other than emoji and custom_emoji). Pass StoryArea objects with their position and type set, a suggested reaction with a ReactionTypeEmoji or ReactionTypeCustomEmoji.
 
-What to do: An item of areas of post_story or edit_story is no valid StoryArea; the text after the colon says why: no JSON object, a missing position field, an unknown type, a background_color of a weather area outside 0-0xFFFFFFFF, or the reaction_type of a suggested reaction ("can't parse ReactionType: …" follows: no JSON object, no emoji or custom_emoji_id, or a type other than emoji and custom_emoji). Pass StoryArea objects with their position and type set, a suggested reaction with a ReactionTypeEmoji or ReactionTypeCustomEmoji.
+What to do: An item of areas of post_story or edit_story is no valid StoryArea; the text after the colon says why: no JSON object, a missing position field, an unknown type, a background_color of a weather area outside 0-0xFFFFFFFF, or the reaction_type of a suggested reaction ("can't parse ReactionType: …" follows: no emoji or custom_emoji_id, or a type other than emoji and custom_emoji). Pass StoryArea objects with their position and type set, a suggested reaction with a ReactionTypeEmoji or ReactionTypeCustomEmoji.
 
 ### `CantParseJsonEncodedInlineQueryResults` { #CantParseJsonEncodedInlineQueryResults }
 
@@ -2138,9 +2138,9 @@ class CantParsePageBlockTableCell(BadRequest)
 
 `error_code` 400 with a description containing “can't parse pageblocktablecell: ”: Telegram sends “Bad Request: can't parse PageBlockTableCell: …” (the error catalogue).
 
-Hint: A cell of cells of an InputRichBlockTable is no valid RichBlockTableCell. The Bot API server reads table cells only inside a block of an InputRichMessage, so the text always comes inside "Can't parse InputRichBlock: …" and raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix: this class takes the text only if the server ever sends it on its own.
+Hint: A cell of cells of an InputRichBlockTable is no valid RichBlockTableCell. The Bot API server reads table cells only inside a block of an InputRichMessage, so the text always comes inside "Can't parse InputRichBlock: …" and raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix; in a rich_message of an input_message_content of a result of answer_inline_query it comes inside "Can't parse InlineQueryResult: …" too and raises CantParseInlineQueryResult. This class takes the text only if the server ever sends it on its own.
 
-What to do: A cell of cells of an InputRichBlockTable is no valid RichBlockTableCell. The Bot API server reads table cells only inside a block of an InputRichMessage, so the text always comes inside "Can't parse InputRichBlock: …" and raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix: this class takes the text only if the server ever sends it on its own.
+What to do: A cell of cells of an InputRichBlockTable is no valid RichBlockTableCell. The Bot API server reads table cells only inside a block of an InputRichMessage, so the text always comes inside "Can't parse InputRichBlock: …" and raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix; in a rich_message of an input_message_content of a result of answer_inline_query it comes inside "Can't parse InlineQueryResult: …" too and raises CantParseInlineQueryResult. This class takes the text only if the server ever sends it on its own.
 
 ### `CantParsePaidMediaJsonObject` { #CantParsePaidMediaJsonObject }
 
@@ -2306,9 +2306,9 @@ class CantParseRichMessageButton(BadRequest)
 
 `error_code` 400 with a description containing “can't parse richmessagebutton: ”: Telegram sends “Bad Request: can't parse RichMessageButton: …” (the error catalogue).
 
-Hint: A button of buttons of an InputRichBlockButtons is no valid RichMessageButton. The Bot API server reads these buttons only inside a block of an InputRichMessage, so the text always comes inside "Can't parse InputRichBlock: …" and raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix: this class takes the text only if the server ever sends it on its own.
+Hint: A button of buttons of an InputRichBlockButtons is no valid RichMessageButton. The Bot API server reads these buttons only inside a block of an InputRichMessage, so the text always comes inside "Can't parse InputRichBlock: …" and raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix; in a rich_message of an input_message_content of a result of answer_inline_query it comes inside "Can't parse InlineQueryResult: …" too and raises CantParseInlineQueryResult. This class takes the text only if the server ever sends it on its own.
 
-What to do: A button of buttons of an InputRichBlockButtons is no valid RichMessageButton. The Bot API server reads these buttons only inside a block of an InputRichMessage, so the text always comes inside "Can't parse InputRichBlock: …" and raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix: this class takes the text only if the server ever sends it on its own.
+What to do: A button of buttons of an InputRichBlockButtons is no valid RichMessageButton. The Bot API server reads these buttons only inside a block of an InputRichMessage, so the text always comes inside "Can't parse InputRichBlock: …" and raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix; in a rich_message of an input_message_content of a result of answer_inline_query it comes inside "Can't parse InlineQueryResult: …" too and raises CantParseInlineQueryResult. This class takes the text only if the server ever sends it on its own.
 
 ### `CantParseRichMessageJsonObject` { #CantParseRichMessageJsonObject }
 

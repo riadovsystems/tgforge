@@ -1,5 +1,15 @@
 # Errors (3)
 
+## `CantParseStoryContentJsonObject`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse story content json object”: Telegram sends “Bad Request: can't parse story content JSON object” (the error catalogue).
+
+What to do: content of post_story or edit_story is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass InputStoryContentPhoto or InputStoryContentVideo, with the file inside it.
+
+```python
+class CantParseStoryContentJsonObject(BadRequest)
+```
+
 ## `CantParseSuggestedPostParametersJsonObject`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse suggested post parameters json object”: Telegram sends “Bad Request: can't parse suggested post parameters JSON object” (the error catalogue).
@@ -938,24 +948,4 @@ What to do: A reply keyboard button with request_chat was sent to a group, a sup
 
 ```python
 class ChatsCanBeRequestedInPrivateChatsOnly(BadRequest)
-```
-
-## `ChatsCantBeMembersOfBasicGroups`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “chats can't be members of basic groups”: Telegram sends “Bad Request: chats can't be members of basic groups” (the error catalogue).
-
-What to do: tdlib was asked to give a chat (a channel) a member status in a basic group; unban_chat_sender_chat asks for one tdlib accepts there and ban_chat_sender_chat gets its own error, so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class ChatsCantBeMembersOfBasicGroups(BadRequest)
-```
-
-## `ChecklistMustBeNonEmpty`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “checklist must be non-empty”: Telegram sends “Bad Request: checklist must be non-empty” (the error catalogue).
-
-What to do: The checklist reached Telegram empty: pass send_checklist or edit_message_checklist an InputChecklist with a title and tasks, never None.
-
-```python
-class ChecklistMustBeNonEmpty(BadRequest)
 ```

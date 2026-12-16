@@ -1,5 +1,45 @@
 # Errors (9)
 
+## `UnallowedMediaSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “unallowed media specified”: Telegram sends “Bad Request: unallowed media specified” (the error catalogue).
+
+What to do: A media item of the rich message is of a kind or source Telegram does not allow there: use the InputMedia types InputRichMessageMedia.media lists, and in send_rich_message_draft only files already on Telegram (a file_id).
+
+```python
+class UnallowedMediaSpecified(BadRequest)
+```
+
+## `UnallowedMessageContentSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “unallowed message content specified”: Telegram sends “Bad Request: unallowed message content specified” (the error catalogue).
+
+What to do: This kind of content is not allowed where it is going (an inline or business message, an album, paid media, an edit that changes the kind of message): send it with the method made for that content.
+
+```python
+class UnallowedMessageContentSpecified(BadRequest)
+```
+
+## `UnallowedVideoMimeType`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “unallowed video mime type”: Telegram sends “Bad Request: unallowed video MIME type” (the error catalogue).
+
+What to do: An InlineQueryResultVideo given by video_url has a mime_type other than "video/mp4" or "text/html" (a page with an embedded player): fix mime_type, or send the video as an InlineQueryResultCachedVideo with the file_id of an uploaded copy.
+
+```python
+class UnallowedVideoMimeType(BadRequest)
+```
+
+## `Unauthorized`
+
+Error (tgforge.errors). `error_code` 401: the bot token is not accepted.
+
+What to do: The token is wrong or was revoked: copy the current token from @BotFather.
+
+```python
+class Unauthorized(TelegramError)
+```
+
 ## `UnclosedEndTagAtByteOffset`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse entities: unclosed end tag at byte offset”, the text of `CantParseEntities` around “Bad Request: unclosed end tag at byte offset …”, or that text alone (the error catalogue).
