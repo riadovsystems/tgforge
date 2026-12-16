@@ -2,32 +2,3 @@
 # one "<error_code> <pattern>" a line, by code and pattern. The list only shrinks: a hint batch of stage 11 removes the
 # lines of the entries it gives a hint. Every other entry without a hint fails python -m codegen, naming it: a new
 # error text brought by the daily job (codegen.update) needs its hint in spec/overrides.yaml, never a line here.
-400 can't parse "max_tip_amount" as number
-400 can't parse message identifier as a number
-400 can't parse suggested tip amount as number
-400 can't parse user identifier as a number
-400 expected an array of botcommand
-400 expected an array of correct option identifiers
-400 expected an array of custom emoji identifiers
-400 expected an array of inlinekeyboardbutton
-400 expected an array of inlinequeryresult
-400 expected an array of inputchecklisttask
-400 expected an array of inputmedia
-400 expected an array of inputpaidmedia
-400 expected an array of inputpolloption
-400 expected an array of inputrichblock
-400 expected an array of inputrichblocklistitem
-400 expected an array of inputrichmessagemedia
-400 expected an array of inputsticker
-400 expected an array of inputstoryarea
-400 expected an array of keyboardbutton
-400 expected an array of labeledprice
-400 expected an array of message identifiers
-400 expected an array of pageblocktablecell
-400 expected an array of passportelementerror
-400 expected an array of reactiontype
-400 expected an array of richmessagebutton
-400 expected an array of shippingoption
-400 expected an array of string
-400 expected an array of suggested tip amount
-400 expected an array of user identifiers

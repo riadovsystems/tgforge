@@ -8272,3 +8272,22 @@ hints keep the reason. "Bot username must be empty for login_url buttons in rich
 RichMessageButton, every one of which "Can't parse InputRichBlock" reports, is nested under `CantParseInputRichBlock`
 like batch 10d's `UnsupportedRichTextType`. "Text is too long" (`get_formatted_text`) is plain like "Unsupported
 parse_mode".
+
+**Batch 10f** applies the rule to `get_array` / `get_array_generic`, which send "Expected an Array of <X>" for the
+list itself, not inside "Can't parse <X>: …" (that wrapper is per item). So the text belongs to the function that
+reads the list: a method's own parameter (commands, results, media, options, prices, reaction, areas, message_ids,
+…), the reply_markup's rows (`get_reply_markup`, also a method's own parameter), the blocks and media of an
+InputRichMessage (`get_input_rich_message`, a method's own rich_message) and the suggested_tip_amounts of an invoice:
+plain classes, 23 of the 25 entries (two of them unreachable, below). The items of a list block and the rows of a table's cells are read by
+`get_input_page_block`, which parses only blocks, every one of which "Can't parse InputRichBlock" reports: nested
+under `CantParseInputRichBlock`. "Can't parse suggested tip amount as Number" (`get_suggested_tip_amount`, read only
+through `get_array(…, "suggested tip amount", …)`) is nested under `CantParseSuggestedTipAmount`, whose every text
+now raises a subclass; the three other "Can't parse … as (a) Number" texts read a method's own parameter (plain). Two
+texts are unreachable at 5df614c, because the field is extracted with `extract_required_field(…, Array)` first
+("Field "tasks" / "buttons" must be of type Array"): `ExpectedArrayOfInputChecklistTask`,
+`ExpectedArrayOfRichMessageButton`, plain classes whose hints say the Bot API never returns them, as batch 10c's
+`ObjectExpectedAsSuggestedPostPrice`; likewise the prices of a ShippingOption and an InputInvoiceMessageContent never
+give "Expected an Array of LabeledPrice". With this batch `spec/error_hints_pending.txt` holds no entry; the file and
+`--pending` stay until the item "Error catalogue complete", and the two tests that needed an entry without a hint
+(`test_a_hint_never_renames_another_entry`, the CLI's pending-list test) now take three hints away or add a
+simulated entry to a copy of the catalogue.

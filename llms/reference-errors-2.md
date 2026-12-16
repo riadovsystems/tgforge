@@ -436,7 +436,7 @@ class CantParseInputPollOption(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inputrichblock: ”: Telegram sends “Bad Request: can't parse InputRichBlock: …” (the error catalogue).
 
-What to do: A block of an InputRichMessage (rich_message of send_rich_message, send_rich_message_draft, edit_message_text, edit_ephemeral_message_text, or an InputRichMessageContent of the one result of save_prepared_inline_message, answer_web_app_query or answer_guest_query), or a block nested in one, is no valid InputRichBlock; the text after the colon says which field and why, also for a list item, a table cell or a button of a block ("Can't parse InputRichBlockListItem: …", "Can't parse PageBlockTableCell: …" or "Can't parse RichMessageButton: …" follows): they all raise this class, the outermost wrapper. Pass InputRichBlock objects with their required fields set: each InputRichBlockListItem with its blocks, each RichBlockTableCell with an align of left, center or right and a valign of top, middle or bottom, each RichMessageButton with text and exactly one action field. A block, a list item, a caption, a table cell or a button that is no JSON object raises its subclass ObjectExpectedAsInputRichMessageBlock, ObjectExpectedAsInputRichBlockListItem, RichBlockCaptionMustBeObject, RichBlockTableCellMustBeObject or InlineButtonMustBeObject; an align or a valign of another value InvalidHorizontalAlignmentSpecified or InvalidVerticalAlignmentSpecified, the media of a media block of another type UnexpectedMediaType, a RichText of an unknown type UnsupportedRichTextType, and a RichText that is a number or a boolean InvalidRichTextSpecified, and a login_url with a bot_username BotUsernameMustBeEmptyForLoginUrlButtonsInRich. A block inside answer_inline_query's results raises CantParseInlineQueryResult.
+What to do: A block of an InputRichMessage (rich_message of send_rich_message, send_rich_message_draft, edit_message_text, edit_ephemeral_message_text, or an InputRichMessageContent of the one result of save_prepared_inline_message, answer_web_app_query or answer_guest_query), or a block nested in one, is no valid InputRichBlock; the text after the colon says which field and why, also for a list item, a table cell or a button of a block ("Can't parse InputRichBlockListItem: …", "Can't parse PageBlockTableCell: …" or "Can't parse RichMessageButton: …" follows): they all raise this class, the outermost wrapper. Pass InputRichBlock objects with their required fields set: each InputRichBlockListItem with its blocks, each RichBlockTableCell with an align of left, center or right and a valign of top, middle or bottom, each RichMessageButton with text and exactly one action field. A block, a list item, a caption, a table cell or a button that is no JSON object raises its subclass ObjectExpectedAsInputRichMessageBlock, ObjectExpectedAsInputRichBlockListItem, RichBlockCaptionMustBeObject, RichBlockTableCellMustBeObject or InlineButtonMustBeObject; an align or a valign of another value InvalidHorizontalAlignmentSpecified or InvalidVerticalAlignmentSpecified, the media of a media block of another type UnexpectedMediaType, a RichText of an unknown type UnsupportedRichTextType, and a RichText that is a number or a boolean InvalidRichTextSpecified, a login_url with a bot_username BotUsernameMustBeEmptyForLoginUrlButtonsInRich, the items of a list block that are no list ExpectedArrayOfInputRichBlockListItem, and a row of a table's cells that is no list ExpectedArrayOfPageBlockTableCell. A block inside answer_inline_query's results raises CantParseInlineQueryResult.
 
 Also sent only inside its text, with no class of its own: “can't parse InputRichBlockListItem: …”. What to do: An item of items of an InputRichBlockList is no valid InputRichBlockListItem (one of its blocks; an item that is no JSON object raises the subclass ObjectExpectedAsInputRichBlockListItem). The Bot API server reads list items only inside a block of an InputRichMessage, so this text comes only after "Can't parse InputRichBlock: " (in a result of answer_inline_query that text comes inside "Can't parse InlineQueryResult: …" in turn): give each InputRichBlockListItem its blocks.
 
@@ -558,6 +558,16 @@ What to do: mask_position of set_sticker_mask_position (or of the old png_sticke
 class CantParseMaskPositionJsonObject(BadRequest)
 ```
 
+## `CantParseMaxTipAmountAsNumber`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse "max_tip_amount" as number”: Telegram sends “Bad Request: can't parse "max_tip_amount" as Number” (the error catalogue).
+
+What to do: max_tip_amount of send_invoice or create_invoice_link is no plain integer as the Bot API server reads it: a float (100.0 too), a boolean, a str such as "1.45" or "10 USD", or a number outside the int64 range. tgforge sends an int as its digits: pass an int in the smallest units of the currency, such as 145 for US$ 1.45.
+
+```python
+class CantParseMaxTipAmountAsNumber(BadRequest)
+```
+
 ## `CantParseMediaJsonObject`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse media json object”: Telegram sends “Bad Request: can't parse media JSON object” (the error catalogue).
@@ -596,6 +606,16 @@ What to do: An item of an entities parameter of the method (entities, caption_en
 
 ```python
 class CantParseMessageEntity(BadRequest)
+```
+
+## `CantParseMessageIdentifierAsNumber`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse message identifier as a number”: Telegram sends “Bad Request: can't parse message identifier as a Number” (the error catalogue).
+
+What to do: An item of message_ids of forward_messages, copy_messages, delete_messages or delete_business_messages is a number or a str that is no plain 32-bit integer: a float (5.0 too), a str such as "5a", or an int over 2147483647 (an item that is neither a number nor a str raises MessageIdentifierMustBeNumber). Pass the int ids as a Message gave them, such as message.message_id.
+
+```python
+class CantParseMessageIdentifierAsNumber(BadRequest)
 ```
 
 ## `CantParseOptionsJsonObject`
@@ -696,24 +716,4 @@ What to do: A button of the keyboard of a ReplyKeyboardMarkup (reply_markup) is 
 
 ```python
 class CantParseReplyKeyboardButton(BadRequest)
-```
-
-## `CantParseReplyKeyboardMarkupJsonObject`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't parse reply keyboard markup json object”: Telegram sends “Bad Request: can't parse reply keyboard markup JSON object” (the error catalogue).
-
-What to do: reply_markup is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass InlineKeyboardMarkup, ReplyKeyboardMarkup, ReplyKeyboardRemove or ForceReply (tgforge.utils.keyboards builds the keyboards).
-
-```python
-class CantParseReplyKeyboardMarkupJsonObject(BadRequest)
-```
-
-## `CantParseReplyParametersJsonObject`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't parse reply parameters json object”: Telegram sends “Bad Request: can't parse reply parameters JSON object” (the error catalogue).
-
-What to do: reply_parameters is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a ReplyParameters.
-
-```python
-class CantParseReplyParametersJsonObject(BadRequest)
 ```

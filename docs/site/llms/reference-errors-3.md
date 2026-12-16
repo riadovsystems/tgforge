@@ -1,5 +1,25 @@
 # Errors (3)
 
+## `CantParseReplyKeyboardMarkupJsonObject`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse reply keyboard markup json object”: Telegram sends “Bad Request: can't parse reply keyboard markup JSON object” (the error catalogue).
+
+What to do: reply_markup is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass InlineKeyboardMarkup, ReplyKeyboardMarkup, ReplyKeyboardRemove or ForceReply (tgforge.utils.keyboards builds the keyboards).
+
+```python
+class CantParseReplyKeyboardMarkupJsonObject(BadRequest)
+```
+
+## `CantParseReplyParametersJsonObject`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse reply parameters json object”: Telegram sends “Bad Request: can't parse reply parameters JSON object” (the error catalogue).
+
+What to do: reply_parameters is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a ReplyParameters.
+
+```python
+class CantParseReplyParametersJsonObject(BadRequest)
+```
+
 ## `CantParseRichMessageJsonObject`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse rich message json object”: Telegram sends “Bad Request: can't parse rich message JSON object” (the error catalogue).
@@ -96,10 +116,20 @@ class CantParseSuggestedPostParametersJsonObject(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse suggested tip amount: ”: Telegram sends “Bad Request: can't parse suggested tip amount: …” (the error catalogue).
 
-What to do: An item of suggested_tip_amounts (send_invoice, create_invoice_link, an InputInvoiceMessageContent) is a number or a str that is no integer, or does not fit an int64 (1.5 fails too; an item that is neither a number nor a str raises its subclass SuggestedTipAmountMustBeOfTypeNumberOrString). Pass a list of int amounts in the smallest units of the currency. Inside answer_inline_query's results the text raises CantParseInlineQueryResult, the outermost wrapper.
+What to do: An item of suggested_tip_amounts (send_invoice, create_invoice_link, an InputInvoiceMessageContent) is no int amount; the text after the colon says why, and each reason the Bot API server sends raises a subclass: an item that is neither a number nor a str SuggestedTipAmountMustBeOfTypeNumberOrString, a number or a str that is no plain integer in the int64 range (1.5 too) CantParseSuggestedTipAmountAsNumber. Pass a list of int amounts in the smallest units of the currency. Inside answer_inline_query's results the text raises CantParseInlineQueryResult, the outermost wrapper.
 
 ```python
 class CantParseSuggestedTipAmount(BadRequest)
+```
+
+## `CantParseSuggestedTipAmountAsNumber`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse suggested tip amount: …can't parse suggested tip amount as number”, the text of `CantParseSuggestedTipAmount` around “Bad Request: can't parse suggested tip amount as Number” (directly or inside another text it wraps), or that text alone (the error catalogue).
+
+What to do: An item of suggested_tip_amounts (send_invoice, create_invoice_link, an InputInvoiceMessageContent) is a number or a str that is no plain integer in the int64 range: a float (100.0 too) or a str such as "1.45". Pass int amounts in the smallest units of the currency, such as [100, 200]. The text comes inside "Can't parse suggested tip amount: …"; inside answer_inline_query's results it raises CantParseInlineQueryResult, the outermost wrapper.
+
+```python
+class CantParseSuggestedTipAmountAsNumber(CantParseSuggestedTipAmount)
 ```
 
 ## `CantParseSuggestedTipAmountsJsonObject`
@@ -110,6 +140,16 @@ What to do: suggested_tip_amounts of send_invoice or create_invoice_link is not 
 
 ```python
 class CantParseSuggestedTipAmountsJsonObject(BadRequest)
+```
+
+## `CantParseUserIdentifierAsNumber`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse user identifier as a number”: Telegram sends “Bad Request: can't parse user identifier as a Number” (the error catalogue).
+
+What to do: An item of added_user_ids of set_managed_bot_access_settings is a number or a str that is no plain integer in the int64 range: a float (5.0 too) or a str such as "@username" (the method takes ids only; an item that is neither a number nor a str raises UserIdentifierMustBeNumber). Pass int user ids, such as user.id.
+
+```python
+class CantParseUserIdentifierAsNumber(BadRequest)
 ```
 
 ## `CantPromoteChatsToChatAdministrators`
@@ -860,54 +900,4 @@ What to do: tdlib had no record of the basic group the request names: take the c
 
 ```python
 class ChatInfoNotFound(BadRequest)
-```
-
-## `ChatIsDeactivated`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “chat is deactivated”: Telegram sends “Bad Request: chat is deactivated” (the error catalogue).
-
-What to do: tdlib found the basic group deactivated, as a group becomes when upgraded to a supergroup or deleted; the Bot API server answers such a group itself first (ChatMigrated, GroupChatWasDeleted), so a bot sees this only right after the upgrade or deletion, or from a modified Bot API server: after an upgrade use the supergroup's chat_id (migrate_to_chat_id), after a deletion drop the chat_id.
-
-```python
-class ChatIsDeactivated(BadRequest)
-```
-
-## `ChatIsNotAForum`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “chat is not a forum”: Telegram sends “Bad Request: chat is not a forum” (the error catalogue).
-
-What to do: tdlib got a forum topic for a chat without topics; the Bot API server picks the kind of topic from the chat itself (a forum topic only in a forum) and answers a wrong message_thread_id with MessageThreadNotFound, so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class ChatIsNotAForum(BadRequest)
-```
-
-## `ChatIsNotAccessible`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “chat is not accessible”: Telegram sends “Bad Request: chat is not accessible” (the error catalogue).
-
-What to do: tdlib can't read or change this chat's messages, as the bot has no access to the chat (not a member, removed, or a private chat): have the bot added to it, or drop the chat_id.
-
-```python
-class ChatIsNotAccessible(BadRequest)
-```
-
-## `ChatIsNotAdministeredChannelDirectMessagesChat`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “chat is not an administered channel direct messages chat”: Telegram sends “Bad Request: chat is not an administered channel direct messages chat” (the error catalogue).
-
-What to do: direct_messages_topic_id was given for a channel's direct messages chat the bot does not manage: only an administrator of the parent channel sends to its topics; make the bot one, or send without the topic.
-
-```python
-class ChatIsNotAdministeredChannelDirectMessagesChat(BadRequest)
-```
-
-## `ChatIsNotInChatList`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “chat is not in the chat list”: Telegram sends “Bad Request: chat is not in the chat list” (the error catalogue).
-
-What to do: tdlib got a chat for a chat list (main, archive or a folder) that does not hold it; chat lists are a user account's, never named by the Bot API's methods, so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class ChatIsNotInChatList(BadRequest)
 ```

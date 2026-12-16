@@ -2035,16 +2035,42 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     InputPollOption: …", which still raises its own class); the old/new error_class diff over every catalogue text, bare
     and inside each wrapper, shows nothing else, and no released class moves. Left of area "request parsing": 29, all
     pending: 10f. Checked against telegram-bot-api 5df614c (Client.cpp) and tdlib f10611e (tdutils' `JsonBuilder.cpp`).
-  - [ ] Error hints, batch 10f — request parsing of Client.cpp, split from batch 10b by batch 10a: the "Expected an
+  - [x] Error hints, batch 10f — request parsing of Client.cpp, split from batch 10b by batch 10a: the "Expected an
     Array of …" texts (25: an array parameter or field that is no JSON array, e.g. a single value where a list is
     expected) and the four "Can't parse … as (a) Number" texts (`max_tip_amount`, message and user identifiers,
     suggested tip amounts), as batch 1a. Verified the same way. "Can't parse suggested tip amount as Number" reaches a
     bot only inside "Can't parse suggested tip amount: …" (batch 10b): nested under `CantParseSuggestedTipAmount`.
+    Done: the 29 entries, 26 plain classes and 3 nested (DEC-195, its batch 10f paragraph). "Expected an Array of
+    <X>" is sent by `get_array` / `get_array_generic` for the list itself, outside the per-item "Can't parse <X>: …",
+    so it belongs to the function reading the list: a method's own parameter (commands, correct_option_ids,
+    custom_emoji_ids, results, media of send_media_group and send_paid_media, options, stickers, areas, prices,
+    message_ids, errors, reaction, shipping_options, country_codes, added_user_ids, suggested_tip_amounts), the rows
+    of reply_markup, the blocks and media of an InputRichMessage: plain. Nested: `ExpectedArrayOfInputRichBlockListItem`
+    and `ExpectedArrayOfPageBlockTableCell` (CantParseInputRichBlock: read only by `get_input_page_block`) and
+    `CantParseSuggestedTipAmountAsNumber` (CantParseSuggestedTipAmount). Unreachable at 5df614c (the field is extracted
+    as an Array first, "Field "tasks" / "buttons" must be of type Array"): `ExpectedArrayOfInputChecklistTask`,
+    `ExpectedArrayOfRichMessageButton`, plain, hinted as never returned. "Expected an Array of String" has a second
+    text, "expected an Array of string" (`get_sticker_emojis`), sent only inside "Can't parse emoji list: …", where
+    CantParseEmojiList keeps it. The hints of CantParseInputRichBlock and CantParseSuggestedTipAmount name their new
+    subclasses. Narrowed, all unreleased: CantParseInputRichBlock loses the two list-item and table-row texts, and
+    CantParseSuggestedTipAmount its "as Number" text, to their subclasses; synthetic only, the `inside:` wrappers'
+    texts (InputChecklistTask, InputRichBlockListItem, PageBlockTableCell, RichMessageButton, shipping option prices,
+    never sent bare) wrapping a text of this batch now raise its class instead of `BadRequest`, and
+    `FailedToParsePollOptionMedia` loses "failed to parse poll option media: <a text of this batch>" to the new plain
+    classes (that text comes only inside "Can't parse InputPollOption: …"); the old/new error_class diff over every
+    catalogue text, bare and inside each wrapper, shows nothing else, and no released class moves. Left of area
+    "request parsing": 0; `spec/error_hints_pending.txt` holds no entry at all (0 of the 1036 catalogue entries pending),
+    so `test_a_hint_never_renames_another_entry` and the CLI pending-list test now simulate entries without a hint.
+    Checked against telegram-bot-api 5df614c (Client.cpp) and tdlib f10611e (tdutils' `JsonBuilder.cpp`, `misc.h`;
+    tdnet's `HttpReader.cpp`).
   - [ ] Error catalogue complete (tgforge): the generator fails when any catalogue entry lacks a hint, naming each
     one (DEC-186: `spec/error_hints_pending.txt` is empty by then; the file and `--pending` go); the guide's errors section (every Telegram error has a named class; catch the class, never the text) and its
     translations; DEC-020 / DEC-127 cross-referenced to the new DEC; a line under `## Unreleased`. Verified by a
     generator test (one entry without a hint → the failure naming it), `python -m codegen` without diff, the full
-    tests, `tests/test_i18n.py`. Note (batch 10a review): the catalogue's extractor misses texts whose field name is a default argument,
+    tests, `tests/test_i18n.py`. Note (batch 10f): the pending list is empty since batch 10f; the tests that needed a pending
+    entry (`test_a_hint_never_renames_another_entry`, `test_cli_reads_the_pending_list_next_to_the_spec`, and the
+    simulation loop of `test_the_docs_errors_section_stays_under_the_cap_with_every_entry_hinted`) are to be reduced
+    with the file. Note (batch 10a review): the catalogue's extractor misses texts whose field name is a default argument,
     e.g. "Can't parse message_ids JSON object" of `get_message_ids` (default `td::Slice("message_ids")`, Client.h:837;
     forward_messages, copy_messages, delete_messages, delete_business_messages): plain `BadRequest` today, no entry.
     Note (batch 10d review): it also misses texts whose field name is passed through, "Parameter \"checklist\" is

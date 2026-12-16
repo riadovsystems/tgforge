@@ -30,6 +30,7 @@ from tgforge.types import (
     InputProfilePhotoStatic,
     InputRichMessage,
     InputTextMessageContent,
+    ReactionTypeEmoji,
     ReplyParameters,
 )
 from tgforge.utils.keyboards import button
@@ -1165,6 +1166,37 @@ HINT_BATCHES = {
         "WrongSourceSpecified",
         "WrongTelegramPassportElementTypeSpecified",
     ],
+    "10f": [  # request parsing: a list that is no JSON array, a number that is no integer
+        "CantParseMaxTipAmountAsNumber",
+        "CantParseMessageIdentifierAsNumber",
+        "CantParseSuggestedTipAmountAsNumber",
+        "CantParseUserIdentifierAsNumber",
+        "ExpectedArrayOfBotCommand",
+        "ExpectedArrayOfCorrectOptionIdentifiers",
+        "ExpectedArrayOfCustomEmojiIdentifiers",
+        "ExpectedArrayOfInlineKeyboardButton",
+        "ExpectedArrayOfInlineQueryResult",
+        "ExpectedArrayOfInputChecklistTask",
+        "ExpectedArrayOfInputMedia",
+        "ExpectedArrayOfInputPaidMedia",
+        "ExpectedArrayOfInputPollOption",
+        "ExpectedArrayOfInputRichBlock",
+        "ExpectedArrayOfInputRichBlockListItem",
+        "ExpectedArrayOfInputRichMessageMedia",
+        "ExpectedArrayOfInputSticker",
+        "ExpectedArrayOfInputStoryArea",
+        "ExpectedArrayOfKeyboardButton",
+        "ExpectedArrayOfLabeledPrice",
+        "ExpectedArrayOfMessageIdentifiers",
+        "ExpectedArrayOfPageBlockTableCell",
+        "ExpectedArrayOfPassportElementError",
+        "ExpectedArrayOfReactionType",
+        "ExpectedArrayOfRichMessageButton",
+        "ExpectedArrayOfShippingOption",
+        "ExpectedArrayOfString",
+        "ExpectedArrayOfSuggestedTipAmount",
+        "ExpectedArrayOfUserIdentifiers",
+    ],
 }
 CATALOGUE_HINTS = {error.name: error for error in OVERRIDES.errors if error.entry and not error.inside}
 # hinted entries with no class of their own: sent only inside another wrapper's text (DEC-192)
@@ -1210,6 +1242,7 @@ def test_every_catalogue_hint_is_in_a_batch() -> None:
     assert len(HINT_BATCHES["10c"]) == len(set(HINT_BATCHES["10c"])) == 41
     assert len(HINT_BATCHES["10d"]) == len(set(HINT_BATCHES["10d"])) == 57
     assert len(HINT_BATCHES["10e"]) == len(set(HINT_BATCHES["10e"])) == 40
+    assert len(HINT_BATCHES["10f"]) == len(set(HINT_BATCHES["10f"])) == 29
     assert {entry: hint.inside for entry, hint in INSIDE_HINTS.items()} == {  # and 5 of batch 10b without a class
         "can't parse inputchecklisttask": "CantParseInputChecklist",
         "can't parse inputrichblocklistitem": "CantParseInputRichBlock",
@@ -1373,8 +1406,8 @@ def test_the_docs_table_shows_a_hint_as_written() -> None:
 
 def test_the_docs_errors_section_stays_under_the_cap_with_every_entry_hinted(monkeypatch: pytest.MonkeyPatch) -> None:
     """The errors table lists the hand-named errors only, one line pointing to the reference for the others, so the
-    `## Errors` section stays under DEC-177's cap however many entries get a hint (DEC-188): every pending entry is
-    given a class and a long hint here, as the hint batches will."""
+    `## Errors` section stays under DEC-177's cap however many entries get a hint (DEC-188): every pending entry (none
+    left since batch 10f) is given a class and a long hint here, as the hint batches did."""
     from codegen.docs import DOCUMENTS, fill
     from codegen.llms import CAP, _cut, _size  # pyright: ignore[reportPrivateUsage]
 
@@ -1385,7 +1418,7 @@ def test_the_docs_errors_section_stays_under_the_cap_with_every_entry_hinted(mon
         for line in (ROOT / "spec" / "error_hints_pending.txt").read_text(encoding="utf-8").splitlines()
         if line and not line.startswith("#")
     ]
-    assert pending
+    assert pending == []  # every entry has its hint since batch 10f: the section as generated is the one checked
     rows = list(generated.NAMED_ERRORS)
     for number, (code, pattern) in enumerate(pending):
         name = f"SimulatedError{number}"
@@ -1824,7 +1857,10 @@ def test_the_request_item_texts_keep_their_own_classes() -> None:
             "label must be non-empty",
             e.CantParseShippingOption,
         ),
-        ("Can't parse suggested tip amount: Can't parse suggested tip amount as Number", e.CantParseSuggestedTipAmount),
+        (  # nested under it since batch 10f
+            "Can't parse suggested tip amount: Can't parse suggested tip amount as Number",
+            e.CantParseSuggestedTipAmountAsNumber,
+        ),
         ("Can't parse InlineQueryResult: Message text is empty", e.MessageTextIsEmpty),
         ("Can't parse InputPollOption: Expected InputPollOption to be an Object", e.ExpectedInputPollOptionToBeObject),
     ):
@@ -2241,6 +2277,100 @@ def test_a_new_upload_and_an_ephemeral_message_are_sent_as_the_hints_say() -> No
     assert plain["ephemeral_message_parameters"] == {}  # no field: an ordinary message
     assert replace["ephemeral_message_parameters"] == {"replace_callback_query_message": True}  # neither id
     assert inline["button"] == {"text": "Log in"}  # neither start_parameter nor web_app
+
+
+def test_the_array_and_number_texts_keep_their_own_classes() -> None:
+    """Batch 10f: "Expected an Array of …" comes bare for a method's own list parameter (plain classes, DEC-195), and
+    for a list inside a rich block (a list block's items, a table's row) only inside "Can't parse InputRichBlock: …"
+    (nested under it, DEC-194); inside another wrapper's text the outermost one wins (DEC-191). "Can't parse suggested
+    tip amount as Number" comes only inside "Can't parse suggested tip amount: …" (nested under it)."""
+    for text, cls in (
+        ("Expected an Array of InlineKeyboardButton", e.ExpectedArrayOfInlineKeyboardButton),
+        ("Can't parse InlineQueryResult: Expected an Array of InlineKeyboardButton", e.CantParseInlineQueryResult),
+        ("Expected an Array of KeyboardButton", e.ExpectedArrayOfKeyboardButton),
+        ("Expected an Array of InputRichBlock", e.ExpectedArrayOfInputRichBlock),
+        (
+            "Can't parse InputRichBlock: Can't parse InputRichBlockListItem: Expected an Array of InputRichBlock",
+            e.CantParseInputRichBlock,
+        ),
+        ("Can't parse InputRichBlock: Expected an Array of InputRichBlock", e.CantParseInputRichBlock),
+        (
+            "Can't parse InputRichBlock: Expected an Array of InputRichBlockListItem",
+            e.ExpectedArrayOfInputRichBlockListItem,
+        ),
+        (
+            "Can't parse InputRichBlock: Can't parse InputRichBlockListItem: Can't parse InputRichBlock: Expected an "
+            "Array of InputRichBlockListItem",
+            e.ExpectedArrayOfInputRichBlockListItem,
+        ),
+        ("Can't parse InputRichBlock: Expected an Array of PageBlockTableCell", e.ExpectedArrayOfPageBlockTableCell),
+        (
+            "Can't parse InlineQueryResult: Can't parse InputRichBlock: Expected an Array of PageBlockTableCell",
+            e.CantParseInlineQueryResult,
+        ),
+        ("Expected an Array of InputRichMessageMedia", e.ExpectedArrayOfInputRichMessageMedia),
+        ("Expected an Array of String", e.ExpectedArrayOfString),
+        ("Can't parse emoji list: expected an Array of string", e.CantParseEmojiList),
+        ("Expected an Array of suggested tip amount", e.ExpectedArrayOfSuggestedTipAmount),
+        ("Can't parse InlineQueryResult: Expected an Array of suggested tip amount", e.CantParseInlineQueryResult),
+        (
+            "Can't parse suggested tip amount: Can't parse suggested tip amount as Number",
+            e.CantParseSuggestedTipAmountAsNumber,
+        ),
+        (
+            "Can't parse InlineQueryResult: Can't parse suggested tip amount: Can't parse suggested tip amount as "
+            "Number",
+            e.CantParseInlineQueryResult,
+        ),
+        ("Expected an Array of LabeledPrice", e.ExpectedArrayOfLabeledPrice),
+        ("Expected an Array of message identifiers", e.ExpectedArrayOfMessageIdentifiers),
+        ("can't parse message identifier as a Number", e.CantParseMessageIdentifierAsNumber),
+        ("Message identifier must be a Number", e.MessageIdentifierMustBeNumber),  # batch 10c, unchanged
+        ("can't parse user identifier as a Number", e.CantParseUserIdentifierAsNumber),
+        ('can\'t parse "max_tip_amount" as Number', e.CantParseMaxTipAmountAsNumber),
+    ):
+        assert type(e.error_for(400, f"Bad Request: {text}")) is cls, text
+    assert issubclass(e.CantParseSuggestedTipAmountAsNumber, e.CantParseSuggestedTipAmount)
+    nested = {name: CATALOGUE_HINTS[name].parent for name in HINT_BATCHES["10f"] if CATALOGUE_HINTS[name].parent}
+    assert nested == {
+        "ExpectedArrayOfInputRichBlockListItem": "CantParseInputRichBlock",
+        "ExpectedArrayOfPageBlockTableCell": "CantParseInputRichBlock",
+        "CantParseSuggestedTipAmountAsNumber": "CantParseSuggestedTipAmount",
+    }
+
+
+def test_a_list_and_a_number_are_sent_as_the_array_hints_say() -> None:
+    """The batch 10f hints say tgforge sends a list as a JSON array and an int as its digits (never these texts), a str
+    as it is (a str of digits for a list parameter parses as a number), and a value of another shape than the
+    annotation as it is given (a single ReactionType for reaction, a float)."""
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(200, json={"ok": True, "result": True})
+
+    emoji = ReactionTypeEmoji(emoji="👍")
+    with Bot(TOKEN, transport=httpx.MockTransport(handler)) as bot:
+        bot.delete_messages(1, [5, 6])
+        bot.call("deleteMessages", chat_id=1, message_ids="5")
+        bot.call("setMessageReaction", chat_id=1, message_id=5, reaction=emoji)
+        bot.call("getCustomEmojiStickers", custom_emoji_ids="5368324170671202286")
+        bot.call(
+            "sendInvoice",
+            chat_id=1,
+            title="t",
+            description="d",
+            payload="p",
+            currency="USD",
+            prices=[],
+            max_tip_amount=100.0,
+        )
+    sent = [msgspec.json.decode(request.content) for request in requests]
+    assert sent[0]["message_ids"] == [5, 6]  # a JSON array of numbers
+    assert sent[1]["message_ids"] == "5"  # a str as it is: its content, 5, parses as a number
+    assert sent[2]["reaction"] == {"type": "emoji", "emoji": "👍"}  # an object, no array
+    assert sent[3]["custom_emoji_ids"] == "5368324170671202286"
+    assert b'"max_tip_amount":100.0' in requests[4].content  # a float keeps its point: no plain integer
 
 
 @pytest.mark.parametrize(

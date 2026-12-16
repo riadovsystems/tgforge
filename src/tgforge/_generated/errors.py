@@ -158,10 +158,12 @@ __all__ = [
     "CantParseLinkPreviewOptionsJsonObject",
     "CantParseMaskPosition",
     "CantParseMaskPositionJsonObject",
+    "CantParseMaxTipAmountAsNumber",
     "CantParseMediaJsonObject",
     "CantParseMenuButton",
     "CantParseMenuButtonJsonObject",
     "CantParseMessageEntity",
+    "CantParseMessageIdentifierAsNumber",
     "CantParseOptionsJsonObject",
     "CantParsePaidMediaJsonObject",
     "CantParsePassportElementError",
@@ -184,7 +186,9 @@ __all__ = [
     "CantParseStoryContentJsonObject",
     "CantParseSuggestedPostParametersJsonObject",
     "CantParseSuggestedTipAmount",
+    "CantParseSuggestedTipAmountAsNumber",
     "CantParseSuggestedTipAmountsJsonObject",
+    "CantParseUserIdentifierAsNumber",
     "CantPromoteChatsToChatAdministrators",
     "CantPromoteMembersInChat",
     "CantPromoteOrDemoteSelf",
@@ -327,6 +331,31 @@ __all__ = [
     "EntityBeginsInMiddleOfUtf16SymbolAtByteOffset",
     "EntityBoundsInvalid",
     "EntityMustContainTgEmojiOrTgTimeUrl",
+    "ExpectedArrayOfBotCommand",
+    "ExpectedArrayOfCorrectOptionIdentifiers",
+    "ExpectedArrayOfCustomEmojiIdentifiers",
+    "ExpectedArrayOfInlineKeyboardButton",
+    "ExpectedArrayOfInlineQueryResult",
+    "ExpectedArrayOfInputChecklistTask",
+    "ExpectedArrayOfInputMedia",
+    "ExpectedArrayOfInputPaidMedia",
+    "ExpectedArrayOfInputPollOption",
+    "ExpectedArrayOfInputRichBlock",
+    "ExpectedArrayOfInputRichBlockListItem",
+    "ExpectedArrayOfInputRichMessageMedia",
+    "ExpectedArrayOfInputSticker",
+    "ExpectedArrayOfInputStoryArea",
+    "ExpectedArrayOfKeyboardButton",
+    "ExpectedArrayOfLabeledPrice",
+    "ExpectedArrayOfMessageIdentifiers",
+    "ExpectedArrayOfPageBlockTableCell",
+    "ExpectedArrayOfPassportElementError",
+    "ExpectedArrayOfReactionType",
+    "ExpectedArrayOfRichMessageButton",
+    "ExpectedArrayOfShippingOption",
+    "ExpectedArrayOfString",
+    "ExpectedArrayOfSuggestedTipAmount",
+    "ExpectedArrayOfUserIdentifiers",
     "ExpectedInputPollOptionToBeObject",
     "ExpectedObject",
     "ExpectedUnicodeEmoji",
@@ -2906,6 +2935,22 @@ class CantMergeFilesSecondIdentifierIsInvalid(BadRequest):
     )
 
 
+class CantParseMaxTipAmountAsNumber(BadRequest):
+    """``error_code`` 400 with a description containing “can't parse "max_tip_amount" as number”: Telegram sends “Bad
+    Request: can't parse "max_tip_amount" as Number” (the error catalogue, DEC-185).
+
+    Hint: max_tip_amount of send_invoice or create_invoice_link is no plain integer as the Bot API server reads it: a
+    float (100.0 too), a boolean, a str such as "1.45" or "10 USD", or a number outside the int64 range. tgforge sends
+    an int as its digits: pass an int in the smallest units of the currency, such as 145 for US$ 1.45.
+    """
+
+    hint: ClassVar[str] = (
+        "max_tip_amount of send_invoice or create_invoice_link is no plain integer as the Bot API server reads it: a "
+        'float (100.0 too), a boolean, a str such as "1.45" or "10 USD", or a number outside the int64 range. tgforge '
+        "sends an int as its digits: pass an int in the smallest units of the currency, such as 145 for US$ 1.45."
+    )
+
+
 class CantParseAcceptedGiftTypesJsonObject(BadRequest):
     """``error_code`` 400 with a description containing “can't parse accepted gift types json object”: Telegram sends
     “Bad Request: can't parse accepted gift types JSON object” (the error catalogue, DEC-185).
@@ -3454,9 +3499,10 @@ class CantParseInputRichBlock(BadRequest):
     ObjectExpectedAsInputRichBlockListItem, RichBlockCaptionMustBeObject, RichBlockTableCellMustBeObject or
     InlineButtonMustBeObject; an align or a valign of another value InvalidHorizontalAlignmentSpecified or
     InvalidVerticalAlignmentSpecified, the media of a media block of another type UnexpectedMediaType, a RichText of an
-    unknown type UnsupportedRichTextType, and a RichText that is a number or a boolean InvalidRichTextSpecified, and a
-    login_url with a bot_username BotUsernameMustBeEmptyForLoginUrlButtonsInRich. A block inside answer_inline_query's
-    results raises CantParseInlineQueryResult.
+    unknown type UnsupportedRichTextType, and a RichText that is a number or a boolean InvalidRichTextSpecified, a
+    login_url with a bot_username BotUsernameMustBeEmptyForLoginUrlButtonsInRich, the items of a list block that are no
+    list ExpectedArrayOfInputRichBlockListItem, and a row of a table's cells that is no list
+    ExpectedArrayOfPageBlockTableCell. A block inside answer_inline_query's results raises CantParseInlineQueryResult.
     """
 
     hint: ClassVar[str] = (
@@ -3474,8 +3520,10 @@ class CantParseInputRichBlock(BadRequest):
         "InlineButtonMustBeObject; an align or a valign of another value InvalidHorizontalAlignmentSpecified or "
         "InvalidVerticalAlignmentSpecified, the media of a media block of another type UnexpectedMediaType, a RichText "
         "of an unknown type UnsupportedRichTextType, and a RichText that is a number or a boolean "
-        "InvalidRichTextSpecified, and a login_url with a bot_username BotUsernameMustBeEmptyForLoginUrlButtonsInRich. "
-        "A block inside answer_inline_query's results raises CantParseInlineQueryResult."
+        "InvalidRichTextSpecified, a login_url with a bot_username BotUsernameMustBeEmptyForLoginUrlButtonsInRich, the "
+        "items of a list block that are no list ExpectedArrayOfInputRichBlockListItem, and a row of a table's cells "
+        "that is no list ExpectedArrayOfPageBlockTableCell. A block inside answer_inline_query's results raises "
+        "CantParseInlineQueryResult."
     )
 
 
@@ -3777,6 +3825,24 @@ class CantParseMenuButtonJsonObject(BadRequest):
         "menu_button of set_chat_menu_button is not valid JSON; tgforge encodes its types as valid JSON but sends a "
         "str as it is, so a str that is no JSON text was passed: pass MenuButtonCommands, MenuButtonWebApp or "
         "MenuButtonDefault, or leave it out for the default button."
+    )
+
+
+class CantParseMessageIdentifierAsNumber(BadRequest):
+    """``error_code`` 400 with a description containing “can't parse message identifier as a number”: Telegram sends
+    “Bad Request: can't parse message identifier as a Number” (the error catalogue, DEC-185).
+
+    Hint: An item of message_ids of forward_messages, copy_messages, delete_messages or delete_business_messages is a
+    number or a str that is no plain 32-bit integer: a float (5.0 too), a str such as "5a", or an int over 2147483647
+    (an item that is neither a number nor a str raises MessageIdentifierMustBeNumber). Pass the int ids as a Message
+    gave them, such as message.message_id.
+    """
+
+    hint: ClassVar[str] = (
+        "An item of message_ids of forward_messages, copy_messages, delete_messages or delete_business_messages is a "
+        'number or a str that is no plain 32-bit integer: a float (5.0 too), a str such as "5a", or an int over '
+        "2147483647 (an item that is neither a number nor a str raises MessageIdentifierMustBeNumber). Pass the int "
+        "ids as a Message gave them, such as message.message_id."
     )
 
 
@@ -4121,19 +4187,42 @@ class CantParseSuggestedTipAmount(BadRequest):
     """``error_code`` 400 with a description containing “can't parse suggested tip amount: ”: Telegram sends “Bad
     Request: can't parse suggested tip amount: …” (the error catalogue, DEC-185).
 
-    Hint: An item of suggested_tip_amounts (send_invoice, create_invoice_link, an InputInvoiceMessageContent) is a
-    number or a str that is no integer, or does not fit an int64 (1.5 fails too; an item that is neither a number nor a
-    str raises its subclass SuggestedTipAmountMustBeOfTypeNumberOrString). Pass a list of int amounts in the smallest
+    Hint: An item of suggested_tip_amounts (send_invoice, create_invoice_link, an InputInvoiceMessageContent) is no int
+    amount; the text after the colon says why, and each reason the Bot API server sends raises a subclass: an item that
+    is neither a number nor a str SuggestedTipAmountMustBeOfTypeNumberOrString, a number or a str that is no plain
+    integer in the int64 range (1.5 too) CantParseSuggestedTipAmountAsNumber. Pass a list of int amounts in the smallest
     units of the currency. Inside answer_inline_query's results the text raises CantParseInlineQueryResult, the
     outermost wrapper.
     """
 
     hint: ClassVar[str] = (
-        "An item of suggested_tip_amounts (send_invoice, create_invoice_link, an InputInvoiceMessageContent) is a "
-        "number or a str that is no integer, or does not fit an int64 (1.5 fails too; an item that is neither a number "
-        "nor a str raises its subclass SuggestedTipAmountMustBeOfTypeNumberOrString). Pass a list of int amounts in "
-        "the smallest units of the currency. Inside answer_inline_query's results the text raises "
+        "An item of suggested_tip_amounts (send_invoice, create_invoice_link, an InputInvoiceMessageContent) is no int "
+        "amount; the text after the colon says why, and each reason the Bot API server sends raises a subclass: an "
+        "item that is neither a number nor a str SuggestedTipAmountMustBeOfTypeNumberOrString, a number or a str that "
+        "is no plain integer in the int64 range (1.5 too) CantParseSuggestedTipAmountAsNumber. Pass a list of int "
+        "amounts in the smallest units of the currency. Inside answer_inline_query's results the text raises "
         "CantParseInlineQueryResult, the outermost wrapper."
+    )
+
+
+class CantParseSuggestedTipAmountAsNumber(CantParseSuggestedTipAmount):
+    """``error_code`` 400 with a description containing “can't parse suggested tip amount: …can't parse suggested tip
+    amount as number”, the text of ``CantParseSuggestedTipAmount`` around “Bad Request: can't parse suggested tip amount
+    as Number” (directly or inside another text it wraps, DEC-194), or that text alone (the error catalogue, DEC-185,
+    DEC-187).
+
+    Hint: An item of suggested_tip_amounts (send_invoice, create_invoice_link, an InputInvoiceMessageContent) is a
+    number or a str that is no plain integer in the int64 range: a float (100.0 too) or a str such as "1.45". Pass int
+    amounts in the smallest units of the currency, such as [100, 200]. The text comes inside "Can't parse suggested tip
+    amount: …"; inside answer_inline_query's results it raises CantParseInlineQueryResult, the outermost wrapper.
+    """
+
+    hint: ClassVar[str] = (
+        "An item of suggested_tip_amounts (send_invoice, create_invoice_link, an InputInvoiceMessageContent) is a "
+        'number or a str that is no plain integer in the int64 range: a float (100.0 too) or a str such as "1.45". '
+        "Pass int amounts in the smallest units of the currency, such as [100, 200]. The text comes inside \"Can't "
+        "parse suggested tip amount: …\"; inside answer_inline_query's results it raises CantParseInlineQueryResult, "
+        "the outermost wrapper."
     )
 
 
@@ -4150,6 +4239,22 @@ class CantParseSuggestedTipAmountsJsonObject(BadRequest):
         "suggested_tip_amounts of send_invoice or create_invoice_link is not valid JSON; tgforge encodes its types as "
         "valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of int amounts in "
         "the smallest units of the currency."
+    )
+
+
+class CantParseUserIdentifierAsNumber(BadRequest):
+    """``error_code`` 400 with a description containing “can't parse user identifier as a number”: Telegram sends “Bad
+    Request: can't parse user identifier as a Number” (the error catalogue, DEC-185).
+
+    Hint: An item of added_user_ids of set_managed_bot_access_settings is a number or a str that is no plain integer in
+    the int64 range: a float (5.0 too) or a str such as "@username" (the method takes ids only; an item that is neither
+    a number nor a str raises UserIdentifierMustBeNumber). Pass int user ids, such as user.id.
+    """
+
+    hint: ClassVar[str] = (
+        "An item of added_user_ids of set_managed_bot_access_settings is a number or a str that is no plain integer in "
+        'the int64 range: a float (5.0 too) or a str such as "@username" (the method takes ids only; an item that is '
+        "neither a number nor a str raises UserIdentifierMustBeNumber). Pass int user ids, such as user.id."
     )
 
 
@@ -6127,6 +6232,477 @@ class ExpectedUnicodeEmoji(CantParseEmojiList):
         'or two emoji in one str): pass each emoji as an item of its own, such as ["👍", "🔥"]. The emoji_list of an '
         'InputSticker gets the same text inside "Can\'t parse sticker: …" or "Can\'t parse InputSticker: …", which '
         "raise CantParseSticker and CantParseInputSticker."
+    )
+
+
+class ExpectedArrayOfBotCommand(BadRequest):
+    """``error_code`` 400 with a description containing “expected an array of botcommand”: Telegram sends “Bad Request:
+    expected an Array of BotCommand” (the error catalogue, DEC-185).
+
+    Hint: commands of set_my_commands is JSON but no list (an object, a number, a JSON string or a boolean). tgforge
+    sends a list as a JSON array but a str as it is, so a single BotCommand instead of a list, a str holding other JSON
+    or a value of another type (bot.call()) was passed: pass a list, such as [BotCommand(command="start",
+    description="Start the bot")].
+    """
+
+    hint: ClassVar[str] = (
+        "commands of set_my_commands is JSON but no list (an object, a number, a JSON string or a boolean). tgforge "
+        "sends a list as a JSON array but a str as it is, so a single BotCommand instead of a list, a str holding "
+        "other JSON or a value of another type (bot.call()) was passed: pass a list, such as "
+        '[BotCommand(command="start", description="Start the bot")].'
+    )
+
+
+class ExpectedArrayOfCorrectOptionIdentifiers(BadRequest):
+    """``error_code`` 400 with a description containing “expected an array of correct option identifiers”: Telegram
+    sends “Bad Request: expected an Array of correct option identifiers” (the error catalogue, DEC-185).
+
+    Hint: correct_option_ids of a quiz sent with send_poll is JSON but no list: a single int, or a str of digits (sent
+    as it is, so it parses as a number), instead of a list, or other JSON. tgforge sends a list of int as a JSON array:
+    pass the 0-based indexes of the correct options in a list, even for one, such as [0].
+    """
+
+    hint: ClassVar[str] = (
+        "correct_option_ids of a quiz sent with send_poll is JSON but no list: a single int, or a str of digits (sent "
+        "as it is, so it parses as a number), instead of a list, or other JSON. tgforge sends a list of int as a JSON "
+        "array: pass the 0-based indexes of the correct options in a list, even for one, such as [0]."
+    )
+
+
+class ExpectedArrayOfCustomEmojiIdentifiers(BadRequest):
+    """``error_code`` 400 with a description containing “expected an array of custom emoji identifiers”: Telegram sends
+    “Bad Request: expected an Array of custom emoji identifiers” (the error catalogue, DEC-185).
+
+    Hint: custom_emoji_ids of get_custom_emoji_stickers is JSON but no list: most often one id passed as a str instead
+    of a list (an id is all digits, so the str sent as it is parses as a number), or an int. tgforge sends a list as a
+    JSON array: pass a list of str ids, even for one, such as [entity.custom_emoji_id].
+    """
+
+    hint: ClassVar[str] = (
+        "custom_emoji_ids of get_custom_emoji_stickers is JSON but no list: most often one id passed as a str instead "
+        "of a list (an id is all digits, so the str sent as it is parses as a number), or an int. tgforge sends a list "
+        "as a JSON array: pass a list of str ids, even for one, such as [entity.custom_emoji_id]."
+    )
+
+
+class ExpectedArrayOfInlineKeyboardButton(BadRequest):
+    """``error_code`` 400 with a description containing “expected an array of inlinekeyboardbutton”: Telegram sends “Bad
+    Request: expected an Array of InlineKeyboardButton” (the error catalogue, DEC-185).
+
+    Hint: A row of the inline_keyboard of an InlineKeyboardMarkup (reply_markup) is no list: a button put directly in
+    inline_keyboard (a flat list of buttons) instead of in a row, or other JSON. inline_keyboard is a list of rows, each
+    a list of InlineKeyboardButton: [[a, b]] puts two buttons side by side, [[a], [b]] one under the other. tgforge
+    sends the value as it is given, so only a value of another shape than its annotation (flagged by a type checker) or
+    bot.call() gets this. In a result of answer_inline_query the text raises CantParseInlineQueryResult.
+    """
+
+    hint: ClassVar[str] = (
+        "A row of the inline_keyboard of an InlineKeyboardMarkup (reply_markup) is no list: a button put directly in "
+        "inline_keyboard (a flat list of buttons) instead of in a row, or other JSON. inline_keyboard is a list of "
+        "rows, each a list of InlineKeyboardButton: [[a, b]] puts two buttons side by side, [[a], [b]] one under the "
+        "other. tgforge sends the value as it is given, so only a value of another shape than its annotation (flagged "
+        "by a type checker) or bot.call() gets this. In a result of answer_inline_query the text raises "
+        "CantParseInlineQueryResult."
+    )
+
+
+class ExpectedArrayOfInlineQueryResult(BadRequest):
+    """``error_code`` 400 with a description containing “expected an array of inlinequeryresult”: Telegram sends “Bad
+    Request: expected an Array of InlineQueryResult” (the error catalogue, DEC-185).
+
+    Hint: results of answer_inline_query is JSON but no list (an object, a number, a JSON string or a boolean). tgforge
+    sends a list as a JSON array but a str as it is, so a single InlineQueryResult instead of a list, a str holding
+    other JSON or a value of another type (bot.call()) was passed: pass a list, even for one result, such as [result].
+    """
+
+    hint: ClassVar[str] = (
+        "results of answer_inline_query is JSON but no list (an object, a number, a JSON string or a boolean). tgforge "
+        "sends a list as a JSON array but a str as it is, so a single InlineQueryResult instead of a list, a str "
+        "holding other JSON or a value of another type (bot.call()) was passed: pass a list, even for one result, such "
+        "as [result]."
+    )
+
+
+class ExpectedArrayOfInputChecklistTask(BadRequest):
+    """``error_code`` 400 with a description containing “expected an array of inputchecklisttask”: Telegram sends “Bad
+    Request: expected an Array of InputChecklistTask” (the error catalogue, DEC-185).
+
+    Hint: The Bot API server reads the tasks of an InputChecklist only when they are a JSON array and answers any other
+    tasks with "Field "tasks" must be of type Array" first (inside "Can't parse InputChecklist: …", which raises
+    CantParseInputChecklist), so the Bot API never returns it.
+    """
+
+    hint: ClassVar[str] = (
+        "The Bot API server reads the tasks of an InputChecklist only when they are a JSON array and answers any other "
+        'tasks with "Field "tasks" must be of type Array" first (inside "Can\'t parse InputChecklist: …", which raises '
+        "CantParseInputChecklist), so the Bot API never returns it."
+    )
+
+
+class ExpectedArrayOfInputMedia(BadRequest):
+    """``error_code`` 400 with a description containing “expected an array of inputmedia”: Telegram sends “Bad Request:
+    expected an Array of InputMedia” (the error catalogue, DEC-185).
+
+    Hint: media of send_media_group is JSON but no list (an object, a number, a JSON string or a boolean). tgforge sends
+    a list as a JSON array but a str as it is, so a single InputMedia instead of a list, a str holding other JSON or a
+    value of another type (bot.call()) was passed: pass a list of 2-10 InputMedia objects; send one media with its own
+    method, such as send_photo.
+    """
+
+    hint: ClassVar[str] = (
+        "media of send_media_group is JSON but no list (an object, a number, a JSON string or a boolean). tgforge "
+        "sends a list as a JSON array but a str as it is, so a single InputMedia instead of a list, a str holding "
+        "other JSON or a value of another type (bot.call()) was passed: pass a list of 2-10 InputMedia objects; send "
+        "one media with its own method, such as send_photo."
+    )
+
+
+class ExpectedArrayOfInputPaidMedia(BadRequest):
+    """``error_code`` 400 with a description containing “expected an array of inputpaidmedia”: Telegram sends “Bad
+    Request: expected an Array of InputPaidMedia” (the error catalogue, DEC-185).
+
+    Hint: media of send_paid_media is JSON but no list (an object, a number, a JSON string or a boolean). tgforge sends
+    a list as a JSON array but a str as it is, so a single InputPaidMedia instead of a list, a str holding other JSON or
+    a value of another type (bot.call()) was passed: pass a list of up to 10 InputPaidMedia objects, even for one, such
+    as [InputPaidMediaPhoto(media=file_id)].
+    """
+
+    hint: ClassVar[str] = (
+        "media of send_paid_media is JSON but no list (an object, a number, a JSON string or a boolean). tgforge sends "
+        "a list as a JSON array but a str as it is, so a single InputPaidMedia instead of a list, a str holding other "
+        "JSON or a value of another type (bot.call()) was passed: pass a list of up to 10 InputPaidMedia objects, even "
+        "for one, such as [InputPaidMediaPhoto(media=file_id)]."
+    )
+
+
+class ExpectedArrayOfInputPollOption(BadRequest):
+    """``error_code`` 400 with a description containing “expected an array of inputpolloption”: Telegram sends “Bad
+    Request: expected an Array of InputPollOption” (the error catalogue, DEC-185).
+
+    Hint: options of send_poll is JSON but no list (an object, a number, a JSON string or a boolean). tgforge sends a
+    list as a JSON array but a str as it is, so a single InputPollOption instead of a list, a str holding other JSON or
+    a value of another type (bot.call()) was passed: pass a list of 1-12 InputPollOption objects, such as
+    [InputPollOption(text="Yes"), InputPollOption(text="No")].
+    """
+
+    hint: ClassVar[str] = (
+        "options of send_poll is JSON but no list (an object, a number, a JSON string or a boolean). tgforge sends a "
+        "list as a JSON array but a str as it is, so a single InputPollOption instead of a list, a str holding other "
+        "JSON or a value of another type (bot.call()) was passed: pass a list of 1-12 InputPollOption objects, such as "
+        '[InputPollOption(text="Yes"), InputPollOption(text="No")].'
+    )
+
+
+class ExpectedArrayOfInputRichBlock(BadRequest):
+    """``error_code`` 400 with a description containing “expected an array of inputrichblock”: Telegram sends “Bad
+    Request: expected an Array of InputRichBlock” (the error catalogue, DEC-185).
+
+    Hint: blocks of an InputRichMessage (rich_message of send_rich_message, send_rich_message_draft, edit_message_text
+    or edit_ephemeral_message_text, or of an InputRichMessageContent of the one result of save_prepared_inline_message,
+    answer_web_app_query or answer_guest_query) is JSON but no list: a single block instead of a list, or other JSON.
+    tgforge sends a list as a JSON array, so only a value of another type than its annotation or bot.call() gets this:
+    pass a list of InputRichBlock objects, even for one, such as [block]. The blocks of a block nested in one (a
+    quotation, a list item, details, a collage or a slideshow) that are no list give the text inside "Can't parse
+    InputRichBlock: …", which raises CantParseInputRichBlock, and in a result of answer_inline_query the text raises
+    CantParseInlineQueryResult.
+    """
+
+    hint: ClassVar[str] = (
+        "blocks of an InputRichMessage (rich_message of send_rich_message, send_rich_message_draft, edit_message_text "
+        "or edit_ephemeral_message_text, or of an InputRichMessageContent of the one result of "
+        "save_prepared_inline_message, answer_web_app_query or answer_guest_query) is JSON but no list: a single block "
+        "instead of a list, or other JSON. tgforge sends a list as a JSON array, so only a value of another type than "
+        "its annotation or bot.call() gets this: pass a list of InputRichBlock objects, even for one, such as [block]. "
+        "The blocks of a block nested in one (a quotation, a list item, details, a collage or a slideshow) that are no "
+        'list give the text inside "Can\'t parse InputRichBlock: …", which raises CantParseInputRichBlock, and in a '
+        "result of answer_inline_query the text raises CantParseInlineQueryResult."
+    )
+
+
+class ExpectedArrayOfInputRichBlockListItem(CantParseInputRichBlock):
+    """``error_code`` 400 with a description containing “can't parse inputrichblock: …expected an array of
+    inputrichblocklistitem”, the text of ``CantParseInputRichBlock`` around “Bad Request: expected an Array of
+    InputRichBlockListItem” (directly or inside another text it wraps, DEC-194), or that text alone (the error
+    catalogue, DEC-185, DEC-187).
+
+    Hint: items of an InputRichBlockList is JSON but no list: a single InputRichBlockListItem instead of a list, or
+    other JSON. tgforge sends a list as a JSON array, so only a value of another type than its annotation or bot.call()
+    gets this: pass a list of InputRichBlockListItem objects, even for one. The Bot API server reads list blocks only
+    inside a block of an InputRichMessage, so the text comes after "Can't parse InputRichBlock: "; in a result of
+    answer_inline_query it raises CantParseInlineQueryResult.
+    """
+
+    hint: ClassVar[str] = (
+        "items of an InputRichBlockList is JSON but no list: a single InputRichBlockListItem instead of a list, or "
+        "other JSON. tgforge sends a list as a JSON array, so only a value of another type than its annotation or "
+        "bot.call() gets this: pass a list of InputRichBlockListItem objects, even for one. The Bot API server reads "
+        "list blocks only inside a block of an InputRichMessage, so the text comes after \"Can't parse InputRichBlock: "
+        '"; in a result of answer_inline_query it raises CantParseInlineQueryResult.'
+    )
+
+
+class ExpectedArrayOfInputRichMessageMedia(BadRequest):
+    """``error_code`` 400 with a description containing “expected an array of inputrichmessagemedia”: Telegram sends
+    “Bad Request: expected an Array of InputRichMessageMedia” (the error catalogue, DEC-185).
+
+    Hint: media of an InputRichMessage given as markdown or html (rich_message of send_rich_message,
+    send_rich_message_draft, edit_message_text or edit_ephemeral_message_text, or of an InputRichMessageContent) is JSON
+    but no list: a single InputRichMessageMedia instead of a list, or other JSON. tgforge sends a list as a JSON array,
+    so only a value of another type than its annotation or bot.call() gets this: pass a list of InputRichMessageMedia
+    objects, even for one. In a result of answer_inline_query the text raises CantParseInlineQueryResult.
+    """
+
+    hint: ClassVar[str] = (
+        "media of an InputRichMessage given as markdown or html (rich_message of send_rich_message, "
+        "send_rich_message_draft, edit_message_text or edit_ephemeral_message_text, or of an InputRichMessageContent) "
+        "is JSON but no list: a single InputRichMessageMedia instead of a list, or other JSON. tgforge sends a list as "
+        "a JSON array, so only a value of another type than its annotation or bot.call() gets this: pass a list of "
+        "InputRichMessageMedia objects, even for one. In a result of answer_inline_query the text raises "
+        "CantParseInlineQueryResult."
+    )
+
+
+class ExpectedArrayOfInputSticker(BadRequest):
+    """``error_code`` 400 with a description containing “expected an array of inputsticker”: Telegram sends “Bad
+    Request: expected an Array of InputSticker” (the error catalogue, DEC-185).
+
+    Hint: stickers of create_new_sticker_set is JSON but no list (an object, a number, a JSON string or a boolean).
+    tgforge sends a list as a JSON array but a str as it is, so a single InputSticker instead of a list, a str holding
+    other JSON or a value of another type (bot.call()) was passed: pass a list of 1-50 InputSticker objects, even for
+    one, such as [sticker].
+    """
+
+    hint: ClassVar[str] = (
+        "stickers of create_new_sticker_set is JSON but no list (an object, a number, a JSON string or a boolean). "
+        "tgforge sends a list as a JSON array but a str as it is, so a single InputSticker instead of a list, a str "
+        "holding other JSON or a value of another type (bot.call()) was passed: pass a list of 1-50 InputSticker "
+        "objects, even for one, such as [sticker]."
+    )
+
+
+class ExpectedArrayOfInputStoryArea(BadRequest):
+    """``error_code`` 400 with a description containing “expected an array of inputstoryarea”: Telegram sends “Bad
+    Request: expected an Array of InputStoryArea” (the error catalogue, DEC-185).
+
+    Hint: areas of post_story or edit_story is JSON but no list (an object, a number, a JSON string or a boolean).
+    tgforge sends a list as a JSON array but a str as it is, so a single StoryArea instead of a list, a str holding
+    other JSON or a value of another type (bot.call()) was passed: pass a list of StoryArea objects, even for one, such
+    as [area].
+    """
+
+    hint: ClassVar[str] = (
+        "areas of post_story or edit_story is JSON but no list (an object, a number, a JSON string or a boolean). "
+        "tgforge sends a list as a JSON array but a str as it is, so a single StoryArea instead of a list, a str "
+        "holding other JSON or a value of another type (bot.call()) was passed: pass a list of StoryArea objects, even "
+        "for one, such as [area]."
+    )
+
+
+class ExpectedArrayOfKeyboardButton(BadRequest):
+    """``error_code`` 400 with a description containing “expected an array of keyboardbutton”: Telegram sends “Bad
+    Request: expected an Array of KeyboardButton” (the error catalogue, DEC-185).
+
+    Hint: A row of the keyboard of a ReplyKeyboardMarkup (reply_markup) is no list: a button (a KeyboardButton or a str)
+    put directly in keyboard instead of in a row, such as keyboard=["Yes", "No"], or other JSON. keyboard is a list of
+    rows, each a list of buttons: ReplyKeyboardMarkup(keyboard=[[KeyboardButton(text="Yes"),
+    KeyboardButton(text="No")]]). tgforge sends the value as it is given, so only a value of another shape than its
+    annotation (flagged by a type checker) or bot.call() gets this. Inside "Can't parse InlineQueryResult: …" the text
+    raises CantParseInlineQueryResult.
+    """
+
+    hint: ClassVar[str] = (
+        "A row of the keyboard of a ReplyKeyboardMarkup (reply_markup) is no list: a button (a KeyboardButton or a "
+        'str) put directly in keyboard instead of in a row, such as keyboard=["Yes", "No"], or other JSON. keyboard is '
+        'a list of rows, each a list of buttons: ReplyKeyboardMarkup(keyboard=[[KeyboardButton(text="Yes"), '
+        'KeyboardButton(text="No")]]). tgforge sends the value as it is given, so only a value of another shape than '
+        "its annotation (flagged by a type checker) or bot.call() gets this. Inside \"Can't parse InlineQueryResult: "
+        '…" the text raises CantParseInlineQueryResult.'
+    )
+
+
+class ExpectedArrayOfLabeledPrice(BadRequest):
+    """``error_code`` 400 with a description containing “expected an array of labeledprice”: Telegram sends “Bad
+    Request: expected an Array of LabeledPrice” (the error catalogue, DEC-185).
+
+    Hint: prices of send_invoice or create_invoice_link is JSON but no list (an object, a number, a JSON string or a
+    boolean). tgforge sends a list as a JSON array but a str as it is, so a single LabeledPrice instead of a list, a str
+    holding other JSON or a value of another type (bot.call()) was passed: pass a list, such as
+    [LabeledPrice(label="Total", amount=500)]. prices of a ShippingOption or an InputInvoiceMessageContent that is no
+    list gets "Field "prices" must be of type Array" instead.
+    """
+
+    hint: ClassVar[str] = (
+        "prices of send_invoice or create_invoice_link is JSON but no list (an object, a number, a JSON string or a "
+        "boolean). tgforge sends a list as a JSON array but a str as it is, so a single LabeledPrice instead of a "
+        "list, a str holding other JSON or a value of another type (bot.call()) was passed: pass a list, such as "
+        '[LabeledPrice(label="Total", amount=500)]. prices of a ShippingOption or an InputInvoiceMessageContent that '
+        'is no list gets "Field "prices" must be of type Array" instead.'
+    )
+
+
+class ExpectedArrayOfMessageIdentifiers(BadRequest):
+    """``error_code`` 400 with a description containing “expected an array of message identifiers”: Telegram sends “Bad
+    Request: expected an Array of message identifiers” (the error catalogue, DEC-185).
+
+    Hint: message_ids of forward_messages, copy_messages, delete_messages or delete_business_messages is JSON but no
+    list: a single id (an int, or a str of digits, sent as it is so it parses as a number) instead of a list, or other
+    JSON. tgforge sends a list of int as a JSON array: pass a list of ids, even for one, such as [message.message_id],
+    or use forward_message, copy_message or delete_message for one message.
+    """
+
+    hint: ClassVar[str] = (
+        "message_ids of forward_messages, copy_messages, delete_messages or delete_business_messages is JSON but no "
+        "list: a single id (an int, or a str of digits, sent as it is so it parses as a number) instead of a list, or "
+        "other JSON. tgforge sends a list of int as a JSON array: pass a list of ids, even for one, such as "
+        "[message.message_id], or use forward_message, copy_message or delete_message for one message."
+    )
+
+
+class ExpectedArrayOfPageBlockTableCell(CantParseInputRichBlock):
+    """``error_code`` 400 with a description containing “can't parse inputrichblock: …expected an array of
+    pageblocktablecell”, the text of ``CantParseInputRichBlock`` around “Bad Request: expected an Array of
+    PageBlockTableCell” (directly or inside another text it wraps, DEC-194), or that text alone (the error catalogue,
+    DEC-185, DEC-187).
+
+    Hint: A row of cells of an InputRichBlockTable is no list: a cell put directly in cells (a flat list of cells)
+    instead of in a row, or other JSON. cells is a list of rows, each a list of RichBlockTableCell: [[a, b], [c, d]] is
+    two rows of two cells. tgforge sends the value as it is given, so only a value of another shape than its annotation
+    (flagged by a type checker) or bot.call() gets this. The Bot API server reads tables only inside a block of an
+    InputRichMessage, so the text comes after "Can't parse InputRichBlock: "; in a result of answer_inline_query it
+    raises CantParseInlineQueryResult.
+    """
+
+    hint: ClassVar[str] = (
+        "A row of cells of an InputRichBlockTable is no list: a cell put directly in cells (a flat list of cells) "
+        "instead of in a row, or other JSON. cells is a list of rows, each a list of RichBlockTableCell: [[a, b], [c, "
+        "d]] is two rows of two cells. tgforge sends the value as it is given, so only a value of another shape than "
+        "its annotation (flagged by a type checker) or bot.call() gets this. The Bot API server reads tables only "
+        'inside a block of an InputRichMessage, so the text comes after "Can\'t parse InputRichBlock: "; in a result '
+        "of answer_inline_query it raises CantParseInlineQueryResult."
+    )
+
+
+class ExpectedArrayOfPassportElementError(BadRequest):
+    """``error_code`` 400 with a description containing “expected an array of passportelementerror”: Telegram sends “Bad
+    Request: expected an Array of PassportElementError” (the error catalogue, DEC-185).
+
+    Hint: errors of set_passport_data_errors is JSON but no list (an object, a number, a JSON string or a boolean).
+    tgforge sends a list as a JSON array but a str as it is, so a single PassportElementError instead of a list, a str
+    holding other JSON or a value of another type (bot.call()) was passed: pass a list of PassportElementError objects,
+    even for one, such as [error].
+    """
+
+    hint: ClassVar[str] = (
+        "errors of set_passport_data_errors is JSON but no list (an object, a number, a JSON string or a boolean). "
+        "tgforge sends a list as a JSON array but a str as it is, so a single PassportElementError instead of a list, "
+        "a str holding other JSON or a value of another type (bot.call()) was passed: pass a list of "
+        "PassportElementError objects, even for one, such as [error]."
+    )
+
+
+class ExpectedArrayOfReactionType(BadRequest):
+    """``error_code`` 400 with a description containing “expected an array of reactiontype”: Telegram sends “Bad
+    Request: expected an Array of ReactionType” (the error catalogue, DEC-185).
+
+    Hint: reaction of set_message_reaction is JSON but no list: a single ReactionType instead of a list, such as
+    reaction=ReactionTypeEmoji(emoji="👍"), or a str holding other JSON (a str is sent as it is). tgforge sends a list
+    as a JSON array: pass a list, such as reaction=[ReactionTypeEmoji(emoji="👍")].
+    """
+
+    hint: ClassVar[str] = (
+        "reaction of set_message_reaction is JSON but no list: a single ReactionType instead of a list, such as "
+        'reaction=ReactionTypeEmoji(emoji="👍"), or a str holding other JSON (a str is sent as it is). tgforge sends a '
+        'list as a JSON array: pass a list, such as reaction=[ReactionTypeEmoji(emoji="👍")].'
+    )
+
+
+class ExpectedArrayOfRichMessageButton(BadRequest):
+    """``error_code`` 400 with a description containing “expected an array of richmessagebutton”: Telegram sends “Bad
+    Request: expected an Array of RichMessageButton” (the error catalogue, DEC-185).
+
+    Hint: The Bot API server reads the buttons of an InputRichBlockButtons only when they are a JSON array and answers
+    any other buttons with "Field "buttons" must be of type Array" first (inside "Can't parse InputRichBlock: …", which
+    raises CantParseInputRichBlock), so the Bot API never returns it.
+    """
+
+    hint: ClassVar[str] = (
+        "The Bot API server reads the buttons of an InputRichBlockButtons only when they are a JSON array and answers "
+        'any other buttons with "Field "buttons" must be of type Array" first (inside "Can\'t parse InputRichBlock: '
+        '…", which raises CantParseInputRichBlock), so the Bot API never returns it.'
+    )
+
+
+class ExpectedArrayOfShippingOption(BadRequest):
+    """``error_code`` 400 with a description containing “expected an array of shippingoption”: Telegram sends “Bad
+    Request: expected an Array of ShippingOption” (the error catalogue, DEC-185).
+
+    Hint: shipping_options of answer_shipping_query is JSON but no list (an object, a number, a JSON string or a
+    boolean). tgforge sends a list as a JSON array but a str as it is, so a single ShippingOption instead of a list, a
+    str holding other JSON or a value of another type (bot.call()) was passed: pass a list of ShippingOption objects,
+    even for one, such as [option].
+    """
+
+    hint: ClassVar[str] = (
+        "shipping_options of answer_shipping_query is JSON but no list (an object, a number, a JSON string or a "
+        "boolean). tgforge sends a list as a JSON array but a str as it is, so a single ShippingOption instead of a "
+        "list, a str holding other JSON or a value of another type (bot.call()) was passed: pass a list of "
+        "ShippingOption objects, even for one, such as [option]."
+    )
+
+
+class ExpectedArrayOfString(BadRequest):
+    """``error_code`` 400 with a description containing “expected an array of string”: Telegram sends “Bad Request:
+    expected an Array of String” or “Bad Request: expected an Array of string” (the error catalogue, DEC-185).
+
+    Hint: country_codes of send_poll is JSON but no list of str: a list holding an item that is not a str (an int, for
+    example), or JSON other than a list. tgforge sends a list[str] as a JSON array of strings, so only items of another
+    type than the annotation or bot.call() get this: pass two-letter country codes as str, such as ["US", "GB"].
+    emoji_list of set_sticker_emoji_list that is no list gets "expected an Array of string" inside "Can't parse emoji
+    list: …", which raises CantParseEmojiList.
+    """
+
+    hint: ClassVar[str] = (
+        "country_codes of send_poll is JSON but no list of str: a list holding an item that is not a str (an int, for "
+        "example), or JSON other than a list. tgforge sends a list[str] as a JSON array of strings, so only items of "
+        'another type than the annotation or bot.call() get this: pass two-letter country codes as str, such as ["US", '
+        '"GB"]. emoji_list of set_sticker_emoji_list that is no list gets "expected an Array of string" inside "Can\'t '
+        'parse emoji list: …", which raises CantParseEmojiList.'
+    )
+
+
+class ExpectedArrayOfSuggestedTipAmount(BadRequest):
+    """``error_code`` 400 with a description containing “expected an array of suggested tip amount”: Telegram sends “Bad
+    Request: expected an Array of suggested tip amount” (the error catalogue, DEC-185).
+
+    Hint: suggested_tip_amounts of send_invoice, create_invoice_link or an InputInvoiceMessageContent is JSON but no
+    list: a single amount (an int, or a str of digits, sent as it is so it parses as a number) instead of a list, or
+    other JSON. tgforge sends a list of int as a JSON array: pass a list of up to 4 positive int amounts in the smallest
+    units of the currency, even for one, such as [100]. In a result of answer_inline_query the text raises
+    CantParseInlineQueryResult.
+    """
+
+    hint: ClassVar[str] = (
+        "suggested_tip_amounts of send_invoice, create_invoice_link or an InputInvoiceMessageContent is JSON but no "
+        "list: a single amount (an int, or a str of digits, sent as it is so it parses as a number) instead of a list, "
+        "or other JSON. tgforge sends a list of int as a JSON array: pass a list of up to 4 positive int amounts in "
+        "the smallest units of the currency, even for one, such as [100]. In a result of answer_inline_query the text "
+        "raises CantParseInlineQueryResult."
+    )
+
+
+class ExpectedArrayOfUserIdentifiers(BadRequest):
+    """``error_code`` 400 with a description containing “expected an array of user identifiers”: Telegram sends “Bad
+    Request: expected an Array of user identifiers” (the error catalogue, DEC-185).
+
+    Hint: added_user_ids of set_managed_bot_access_settings is JSON but no list: a single id (an int, or a str of
+    digits, sent as it is so it parses as a number) instead of a list, or other JSON. tgforge sends a list of int as a
+    JSON array: pass a list of up to 10 user ids, even for one, such as [user.id].
+    """
+
+    hint: ClassVar[str] = (
+        "added_user_ids of set_managed_bot_access_settings is JSON but no list: a single id (an int, or a str of "
+        "digits, sent as it is so it parses as a number) instead of a list, or other JSON. tgforge sends a list of int "
+        "as a JSON array: pass a list of up to 10 user ids, even for one, such as [user.id]."
     )
 
 
@@ -15731,6 +16307,11 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     ),
     (
         400,
+        "can't parse suggested tip amount: …can't parse suggested tip amount as number",
+        CantParseSuggestedTipAmountAsNumber,
+    ),
+    (
+        400,
         "can't parse passportelementerror: …hash isn't a valid base64-encoded string",
         HashIsntValidBase64EncodedString,
     ),
@@ -15751,6 +16332,11 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     ),
     (
         400,
+        "can't parse inputrichblock: …expected an array of inputrichblocklistitem",
+        ExpectedArrayOfInputRichBlockListItem,
+    ),
+    (
+        400,
         "can't parse shippingoption: …shippingoption identifier must be non-empty",
         ShippingOptionIdentifierMustBeNonEmpty,
     ),
@@ -15767,6 +16353,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
         "can't parse inputrichblock: …object expected as inputrichmessageblock",
         ObjectExpectedAsInputRichMessageBlock,
     ),
+    (400, "can't parse inputrichblock: …expected an array of pageblocktablecell", ExpectedArrayOfPageBlockTableCell),
     (400, "can't parse inlinekeyboardbutton: …loginurl bot username is invalid", LoginUrlBotUsernameIsInvalid),
     (400, "can't parse inputrichblock: …invalid horizontal alignment specified", InvalidHorizontalAlignmentSpecified),
     (400, "can't parse shippingoption: …shippingoption title must be non-empty", ShippingOptionTitleMustBeNonEmpty),
@@ -16054,6 +16641,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't parse chatadministratorrights json object", CantParseChatAdministratorRightsJsonObject),
     (400, "can't parse json encoded web view query results", CantParseJsonEncodedWebViewQueryResults),
     (400, "channel direct messages topic must be specified", ChannelDirectMessagesTopicMustBeSpecified),
+    (400, "expected an array of correct option identifiers", ExpectedArrayOfCorrectOptionIdentifiers),
     (400, "group members are hidden by default in channels", GroupMembersAreHiddenByDefaultInChannels),
     (400, "inputfileremote is not supported for thumbnails", InputFileRemoteIsNotSupportedForThumbnails),
     (400, "invalid suggested post price currency specified", InvalidSuggestedPostPriceCurrencySpecified),
@@ -16079,6 +16667,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't find end tag corresponding to start tag", CantFindEndTagCorrespondingToStartTag),
     (400, "can't parse reply keyboard markup json object", CantParseReplyKeyboardMarkupJsonObject),
     (400, "can't parse suggested_tip_amounts json object", CantParseSuggestedTipAmountsJsonObject),
+    (400, "expected an array of custom emoji identifiers", ExpectedArrayOfCustomEmojiIdentifiers),
     (400, "inline keyboard button text must be non-empty", InlineKeyboardButtonTextMustBeNonEmpty),
     (400, "inline keyboard button type must be non-empty", InlineKeyboardButtonTypeMustBeNonEmpty),
     (400, "invalid tg://emoji or tg://time url specified", InvalidTgEmojiOrTgTimeUrlSpecified),
@@ -16104,6 +16693,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't parse accepted gift types json object", CantParseAcceptedGiftTypesJsonObject),
     (400, "can't send scheduled live location messages", CantSendScheduledLiveLocationMessages),
     (400, "correct quiz option list must be increasing", CorrectQuizOptionListMustBeIncreasing),
+    (400, "expected an array of inputrichblocklistitem", ExpectedArrayOfInputRichBlockListItem),
     (400, "inputfileid is not supported for thumbnails", InputFileIdIsNotSupportedForThumbnails),
     (400, "invalid correct option identifier specified", InvalidCorrectOptionIdentifierSpecified),
     (400, "invalid inline message identifier specified", InvalidInlineMessageIdentifierSpecified),
@@ -16117,6 +16707,8 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "widget public data must be encoded in utf-8", WidgetPublicDataMustBeEncodedInUtf8),
     (400, "animated stickers can't be uploaded by url", AnimatedStickersCantBeUploadedByUrl),
     (400, "can't access the chat to copy message from", CantAccessChatToCopyMessageFrom),
+    (400, "can't parse message identifier as a number", CantParseMessageIdentifierAsNumber),
+    (400, "can't parse suggested tip amount as number", CantParseSuggestedTipAmountAsNumber),
     (400, "can't promote chats to chat administrators", CantPromoteChatsToChatAdministrators),
     (400, "can't send suggested posts with the method", CantSendSuggestedPostsWithMethod),
     (400, "can't upload sticker file: wrong file type", CantUploadStickerFileWrongFileType),
@@ -16125,6 +16717,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "checklist task text length must not exceed", ChecklistTaskTextLengthMustNotExceed),
     (400, "command description length must not exceed", CommandDescriptionLengthMustNotExceed),
     (400, "correct quiz option list must be non-empty", CorrectQuizOptionListMustBeNonEmpty),
+    (400, "expected an array of inputrichmessagemedia", ExpectedArrayOfInputRichMessageMedia),
     (400, "inlinequeryresultsbutton must be an object", InlineQueryResultsButtonMustBeObject),
     (400, "invalid amount of telegram stars specified", InvalidAmountOfTelegramStarsSpecified),
     (400, "invalid profile photo identifier specified", InvalidProfilePhotoIdentifierSpecified),
@@ -16141,6 +16734,9 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't restrict users in basic group chats", CantRestrictUsersInBasicGroupChats),
     (400, "chatadministratorrights must be an object", ChatAdministratorRightsMustBeObject),
     (400, "checklists can't be sent to channel chats", ChecklistsCantBeSentToChannelChats),
+    (400, "expected an array of inlinekeyboardbutton", ExpectedArrayOfInlineKeyboardButton),
+    (400, "expected an array of passportelementerror", ExpectedArrayOfPassportElementError),
+    (400, "expected an array of suggested tip amount", ExpectedArrayOfSuggestedTipAmount),
     (400, 'field "quote_rich_texts" must be an array', FieldQuoteRichTextsMustBeArray),
     (400, "invalid custom emoji identifier specified", InvalidCustomEmojiIdentifierSpecified),
     (400, "invalid price for paid messages specified", InvalidPriceForPaidMessagesSpecified),
@@ -16161,6 +16757,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't parse shipping options json object", CantParseShippingOptionsJsonObject),
     (400, "can't upload audio file: wrong file type", CantUploadAudioFileWrongFileType),
     (400, "channel post can't have user as a sender", ChannelPostCantHaveUserAsSender),
+    (400, "expected an array of message identifiers", ExpectedArrayOfMessageIdentifiers),
     (400, "expected inputpolloption to be an object", ExpectedInputPollOptionToBeObject),
     (400, "file download has failed or was canceled", FileDownloadHasFailedOrWasCanceled),
     (400, "game short name must be encoded in utf-8", GameShortNameMustBeEncodedInUtf8),
@@ -16183,10 +16780,13 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't enable self-destruction for media", CantEnableSelfDestructionForMedia),
     (400, "can't parse botcommandscope json object", CantParseBotCommandScopeJsonObject),
     (400, "can't parse keyboard button json object", CantParseKeyboardButtonJsonObject),
+    (400, "can't parse user identifier as a number", CantParseUserIdentifierAsNumber),
     (400, "can't use message effects in the method", CantUseMessageEffectsInMethod),
     (400, "chat identifier must be a valid integer", ChatIdentifierMustBeValidInteger),
     (400, "chat to forward messages from not found", ChatToForwardMessagesFromNotFound),
     (400, "connection iedntifier must be non-empty", ConnectionIedntifierMustBeNonEmpty),
+    (400, "expected an array of inputchecklisttask", ExpectedArrayOfInputChecklistTask),
+    (400, "expected an array of pageblocktablecell", ExpectedArrayOfPageBlockTableCell),
     (400, "input message content must be non-empty", InputMessageContentMustBeNonEmpty),
     (400, "invalid audio file identifier specified", InvalidAudioFileIdentifierSpecified),
     (400, "invalid message repeat period specified", InvalidMessageRepeatPeriodSpecified),
@@ -16208,6 +16808,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't edit message without new content", CantEditMessageWithoutNewContent),
     (400, "can't find end of a url at byte offset", CantFindEndOfUrlAtByteOffset),
     (400, "can't invite members to a private chat", CantInviteMembersToPrivateChat),
+    (400, 'can\'t parse "max_tip_amount" as number', CantParseMaxTipAmountAsNumber),
     (400, "can't parse added_user_ids json object", CantParseAddedUserIdsJsonObject),
     (400, "can't parse inputchecklist json object", CantParseInputChecklistJsonObject),
     (400, "can't parse inputpollmedia json object", CantParseInputPollMediaJsonObject),
@@ -16215,6 +16816,8 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't use web file to create a sticker", CantUseWebFileToCreateSticker),
     (400, "chats can't be members of basic groups", ChatsCantBeMembersOfBasicGroups),
     (400, "checklist title length must not exceed", ChecklistTitleLengthMustNotExceed),
+    (400, "expected an array of inlinequeryresult", ExpectedArrayOfInlineQueryResult),
+    (400, "expected an array of richmessagebutton", ExpectedArrayOfRichMessageButton),
     (400, "inlinekeyboardbutton must be an object", InlineKeyboardButtonMustBeObject),
     (400, "input message content is not specified", InputMessageContentIsNotSpecified),
     (400, "invalid amount of gram cents specified", InvalidAmountOfGramCentsSpecified),
@@ -16247,6 +16850,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "chat to forward messages to not found", ChatToForwardMessagesToNotFound),
     (400, "command description must be non-empty", CommandDescriptionMustBeNonEmpty),
     (400, "country code must be encoded in utf-8", CountryCodeMustBeEncodedInUtf8),
+    (400, "expected an array of user identifiers", ExpectedArrayOfUserIdentifiers),
     (400, "inline query result must be an object", InlineQueryResultMustBeObject),
     (400, "inline query result must be non-empty", InlineQueryResultMustBeNonEmpty),
     (400, "input story content must be non-empty", InputStoryContentMustBeNonEmpty),
@@ -16276,6 +16880,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't parse rich message json object", CantParseRichMessageJsonObject),
     (400, "can't use web photo as profile photo", CantUseWebPhotoAsProfilePhoto),
     (400, "download offset must be non-negative", DownloadOffsetMustBeNonNegative),
+    (400, "expected an array of inputpolloption", ExpectedArrayOfInputPollOption),
     (400, 'field "first_name" must be non-empty', FieldFirstNameMustBeNonEmpty),
     (400, "generation has already been finished", GenerationHasAlreadyBeenFinished),
     (400, "have no access to the new gift owner", HaveNoAccessToNewGiftOwner),
@@ -16315,6 +16920,11 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "dice emoji must be encoded in utf-8", DiceEmojiMustBeEncodedInUtf8),
     (400, "dimensions of the photo are too big", DimensionsOfPhotoAreTooBig),
     (400, "download limit must be non-negative", DownloadLimitMustBeNonNegative),
+    (400, "expected an array of inputpaidmedia", ExpectedArrayOfInputPaidMedia),
+    (400, "expected an array of inputrichblock", ExpectedArrayOfInputRichBlock),
+    (400, "expected an array of inputstoryarea", ExpectedArrayOfInputStoryArea),
+    (400, "expected an array of keyboardbutton", ExpectedArrayOfKeyboardButton),
+    (400, "expected an array of shippingoption", ExpectedArrayOfShippingOption),
     (400, "first name must be encoded in utf-8", FirstNameMustBeEncodedInUtf8),
     (400, "have no access to the gift receiver", HaveNoAccessToGiftReceiver),
     (400, "invalid share denominator specified", InvalidShareDenominatorSpecified),
@@ -16374,6 +16984,9 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't parse emoji list json array", CantParseEmojiListJsonArray),
     (400, "can't promote members in the chat", CantPromoteMembersInChat),
     (400, "entity beginning at utf-16 offset", EntityBeginningAtUtf16Offset),
+    (400, "expected an array of inputsticker", ExpectedArrayOfInputSticker),
+    (400, "expected an array of labeledprice", ExpectedArrayOfLabeledPrice),
+    (400, "expected an array of reactiontype", ExpectedArrayOfReactionType),
     (400, "failed to parse poll option media", FailedToParsePollOptionMedia),
     (400, 'field "keywords" must be an array', FieldKeywordsMustBeArray),
     (400, "game short name must be non-empty", GameShortNameMustBeNonEmpty),
@@ -16453,6 +17066,8 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't use empty start_parameter", CantUseEmptyStartParameter),
     (400, "emojis must be encoded in utf-8", EmojisMustBeEncodedInUtf8),
     (400, "empty attribute name in the tag", EmptyAttributeNameInTag),
+    (400, "expected an array of botcommand", ExpectedArrayOfBotCommand),
+    (400, "expected an array of inputmedia", ExpectedArrayOfInputMedia),
     (400, "input sticker must be non-empty", InputStickerMustBeNonEmpty),
     (400, "invalid language code specified", InvalidLanguageCodeSpecified),
     (400, "invalid live location specified", InvalidLiveLocationSpecified),
@@ -16572,6 +17187,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "chat must be a private chat", ChatMustBePrivateChat),
     (400, "checklist must be non-empty", ChecklistMustBeNonEmpty),
     (400, "checklist must have at most", ChecklistMustHaveAtMost),
+    (400, "expected an array of string", ExpectedArrayOfString),
     (400, "failed to reupload the file", FailedToReuploadTheFile),
     (400, "file must be a regular file", FileMustBeRegularFile),
     (400, "inline query button web app", InlineQueryButtonWebApp),
@@ -16856,16 +17472,19 @@ _OUTERMOST: Final[frozenset[tuple[int, str]]] = frozenset(
         (400, "can't parse passportelementerror: …wrong telegram passport element type specified"),
         (400, "can't parse chatadministratorrights: …chatadministratorrights must be an object"),
         (400, "wrong remote file identifier specified: can't unserialize it. wrong last symbol"),
+        (400, "can't parse suggested tip amount: …can't parse suggested tip amount as number"),
         (400, "can't parse passportelementerror: …hash isn't a valid base64-encoded string"),
         (400, "can't parse inlinequeryresult: …is unsupported for the inline query result"),
         (400, "can't parse inlinekeyboardbutton: …inlinekeyboardbutton must be an object"),
         (400, "can't parse keyboardbutton: …keyboardbutton must be a string or an object"),
+        (400, "can't parse inputrichblock: …expected an array of inputrichblocklistitem"),
         (400, "can't parse shippingoption: …shippingoption identifier must be non-empty"),
         (400, "can't parse inlinequeryresult: …input message content is not specified"),
         (400, "can't parse inputpolloption: …expected inputpolloption to be an object"),
         (400, "can't parse inputrichblock: …object expected as inputrichblocklistitem"),
         (400, "can't parse inlinequeryresult: …inline query result must be an object"),
         (400, "can't parse inputrichblock: …object expected as inputrichmessageblock"),
+        (400, "can't parse inputrichblock: …expected an array of pageblocktablecell"),
         (400, "can't parse inlinekeyboardbutton: …loginurl bot username is invalid"),
         (400, "can't parse inputrichblock: …invalid horizontal alignment specified"),
         (400, "can't parse shippingoption: …shippingoption title must be non-empty"),

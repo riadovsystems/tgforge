@@ -16,6 +16,12 @@ update job; fixes, conveniences and deprecations by hand.
   `CantParsePreparedKeyboardButton` (`save_prepared_keyboard_button`) and `CantParseReplyKeyboardButton` (a
   `ReplyKeyboardMarkup`). A text a named error of 10.5.0 caught raises it again wherever it comes, also inside
   "Can't parse entities: …" (a longer pattern by hand wins there again, as in 10.5.0).
+- 29 more named errors, each with a hint saying what to do: a list parameter or field the Bot API server got as no
+  JSON array (a single object or id where a list goes, a flat list of buttons where rows go) and a number it could
+  not read as an integer, e.g. `ExpectedArrayOfReactionType`, `ExpectedArrayOfMessageIdentifiers`,
+  `ExpectedArrayOfInlineKeyboardButton`, `CantParseMaxTipAmountAsNumber`, a `BadRequest` each, and
+  `ExpectedArrayOfPageBlockTableCell` (a `CantParseInputRichBlock`) and `CantParseSuggestedTipAmountAsNumber` (a
+  `CantParseSuggestedTipAmount`). Every error text of the catalogue now has a named class.
 - 40 more named errors, each with a hint saying what to do: a file the Bot API server takes only as a new upload or
   did not find in the request, a list over its limit, a field combination or chat type a method does not take, e.g.
   `ThereIsNoPhotoInRequest`, `StoryPhotoMustBeUploadedAsFile`, `TooManyMessageIdentifiersSpecified`,

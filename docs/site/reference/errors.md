@@ -1928,9 +1928,9 @@ class CantParseInputRichBlock(BadRequest)
 
 `error_code` 400 with a description containing “can't parse inputrichblock: ”: Telegram sends “Bad Request: can't parse InputRichBlock: …” (the error catalogue). Telegram sends “can't parse InputRichBlockListItem: …” only inside this text, and it has no class of its own: An item of items of an InputRichBlockList is no valid InputRichBlockListItem (one of its blocks; an item that is no JSON object raises the subclass ObjectExpectedAsInputRichBlockListItem). The Bot API server reads list items only inside a block of an InputRichMessage, so this text comes only after "Can't parse InputRichBlock: " (in a result of answer_inline_query that text comes inside "Can't parse InlineQueryResult: …" in turn): give each InputRichBlockListItem its blocks. Telegram sends “can't parse PageBlockTableCell: …” only inside this text, and it has no class of its own: A cell of cells of an InputRichBlockTable is no valid RichBlockTableCell (a field of its text; an align other than left, center and right, a valign other than top, middle and bottom, or a cell that is no JSON object raises the subclass InvalidHorizontalAlignmentSpecified, InvalidVerticalAlignmentSpecified or RichBlockTableCellMustBeObject). The Bot API server reads table cells only inside a block of an InputRichMessage, so this text comes only after "Can't parse InputRichBlock: " (in a result of answer_inline_query that text comes inside "Can't parse InlineQueryResult: …" in turn): pass RichBlockTableCell objects. Telegram sends “can't parse RichMessageButton: …” only inside this text, and it has no class of its own: A button of buttons of an InputRichBlockButtons is no valid RichMessageButton (its text, an unknown style, or a button with no action field; a button that is no JSON object raises the subclass InlineButtonMustBeObject, a bot_username in a login_url BotUsernameMustBeEmptyForLoginUrlButtonsInRich). The Bot API server reads these buttons only inside a block of an InputRichMessage, so this text comes only after "Can't parse InputRichBlock: " (in a result of answer_inline_query that text comes inside "Can't parse InlineQueryResult: …" in turn): give each RichMessageButton text and exactly one action field.
 
-Hint: A block of an InputRichMessage (rich_message of send_rich_message, send_rich_message_draft, edit_message_text, edit_ephemeral_message_text, or an InputRichMessageContent of the one result of save_prepared_inline_message, answer_web_app_query or answer_guest_query), or a block nested in one, is no valid InputRichBlock; the text after the colon says which field and why, also for a list item, a table cell or a button of a block ("Can't parse InputRichBlockListItem: …", "Can't parse PageBlockTableCell: …" or "Can't parse RichMessageButton: …" follows): they all raise this class, the outermost wrapper. Pass InputRichBlock objects with their required fields set: each InputRichBlockListItem with its blocks, each RichBlockTableCell with an align of left, center or right and a valign of top, middle or bottom, each RichMessageButton with text and exactly one action field. A block, a list item, a caption, a table cell or a button that is no JSON object raises its subclass ObjectExpectedAsInputRichMessageBlock, ObjectExpectedAsInputRichBlockListItem, RichBlockCaptionMustBeObject, RichBlockTableCellMustBeObject or InlineButtonMustBeObject; an align or a valign of another value InvalidHorizontalAlignmentSpecified or InvalidVerticalAlignmentSpecified, the media of a media block of another type UnexpectedMediaType, a RichText of an unknown type UnsupportedRichTextType, and a RichText that is a number or a boolean InvalidRichTextSpecified, and a login_url with a bot_username BotUsernameMustBeEmptyForLoginUrlButtonsInRich. A block inside answer_inline_query's results raises CantParseInlineQueryResult.
+Hint: A block of an InputRichMessage (rich_message of send_rich_message, send_rich_message_draft, edit_message_text, edit_ephemeral_message_text, or an InputRichMessageContent of the one result of save_prepared_inline_message, answer_web_app_query or answer_guest_query), or a block nested in one, is no valid InputRichBlock; the text after the colon says which field and why, also for a list item, a table cell or a button of a block ("Can't parse InputRichBlockListItem: …", "Can't parse PageBlockTableCell: …" or "Can't parse RichMessageButton: …" follows): they all raise this class, the outermost wrapper. Pass InputRichBlock objects with their required fields set: each InputRichBlockListItem with its blocks, each RichBlockTableCell with an align of left, center or right and a valign of top, middle or bottom, each RichMessageButton with text and exactly one action field. A block, a list item, a caption, a table cell or a button that is no JSON object raises its subclass ObjectExpectedAsInputRichMessageBlock, ObjectExpectedAsInputRichBlockListItem, RichBlockCaptionMustBeObject, RichBlockTableCellMustBeObject or InlineButtonMustBeObject; an align or a valign of another value InvalidHorizontalAlignmentSpecified or InvalidVerticalAlignmentSpecified, the media of a media block of another type UnexpectedMediaType, a RichText of an unknown type UnsupportedRichTextType, and a RichText that is a number or a boolean InvalidRichTextSpecified, a login_url with a bot_username BotUsernameMustBeEmptyForLoginUrlButtonsInRich, the items of a list block that are no list ExpectedArrayOfInputRichBlockListItem, and a row of a table's cells that is no list ExpectedArrayOfPageBlockTableCell. A block inside answer_inline_query's results raises CantParseInlineQueryResult.
 
-What to do: A block of an InputRichMessage (rich_message of send_rich_message, send_rich_message_draft, edit_message_text, edit_ephemeral_message_text, or an InputRichMessageContent of the one result of save_prepared_inline_message, answer_web_app_query or answer_guest_query), or a block nested in one, is no valid InputRichBlock; the text after the colon says which field and why, also for a list item, a table cell or a button of a block ("Can't parse InputRichBlockListItem: …", "Can't parse PageBlockTableCell: …" or "Can't parse RichMessageButton: …" follows): they all raise this class, the outermost wrapper. Pass InputRichBlock objects with their required fields set: each InputRichBlockListItem with its blocks, each RichBlockTableCell with an align of left, center or right and a valign of top, middle or bottom, each RichMessageButton with text and exactly one action field. A block, a list item, a caption, a table cell or a button that is no JSON object raises its subclass ObjectExpectedAsInputRichMessageBlock, ObjectExpectedAsInputRichBlockListItem, RichBlockCaptionMustBeObject, RichBlockTableCellMustBeObject or InlineButtonMustBeObject; an align or a valign of another value InvalidHorizontalAlignmentSpecified or InvalidVerticalAlignmentSpecified, the media of a media block of another type UnexpectedMediaType, a RichText of an unknown type UnsupportedRichTextType, and a RichText that is a number or a boolean InvalidRichTextSpecified, and a login_url with a bot_username BotUsernameMustBeEmptyForLoginUrlButtonsInRich. A block inside answer_inline_query's results raises CantParseInlineQueryResult.
+What to do: A block of an InputRichMessage (rich_message of send_rich_message, send_rich_message_draft, edit_message_text, edit_ephemeral_message_text, or an InputRichMessageContent of the one result of save_prepared_inline_message, answer_web_app_query or answer_guest_query), or a block nested in one, is no valid InputRichBlock; the text after the colon says which field and why, also for a list item, a table cell or a button of a block ("Can't parse InputRichBlockListItem: …", "Can't parse PageBlockTableCell: …" or "Can't parse RichMessageButton: …" follows): they all raise this class, the outermost wrapper. Pass InputRichBlock objects with their required fields set: each InputRichBlockListItem with its blocks, each RichBlockTableCell with an align of left, center or right and a valign of top, middle or bottom, each RichMessageButton with text and exactly one action field. A block, a list item, a caption, a table cell or a button that is no JSON object raises its subclass ObjectExpectedAsInputRichMessageBlock, ObjectExpectedAsInputRichBlockListItem, RichBlockCaptionMustBeObject, RichBlockTableCellMustBeObject or InlineButtonMustBeObject; an align or a valign of another value InvalidHorizontalAlignmentSpecified or InvalidVerticalAlignmentSpecified, the media of a media block of another type UnexpectedMediaType, a RichText of an unknown type UnsupportedRichTextType, and a RichText that is a number or a boolean InvalidRichTextSpecified, a login_url with a bot_username BotUsernameMustBeEmptyForLoginUrlButtonsInRich, the items of a list block that are no list ExpectedArrayOfInputRichBlockListItem, and a row of a table's cells that is no list ExpectedArrayOfPageBlockTableCell. A block inside answer_inline_query's results raises CantParseInlineQueryResult.
 
 ### `CantParseInputRichMessageMedia` { #CantParseInputRichMessageMedia }
 
@@ -2086,6 +2086,20 @@ Hint: mask_position of set_sticker_mask_position (or of the old png_sticker form
 
 What to do: mask_position of set_sticker_mask_position (or of the old png_sticker form of add_sticker_to_set, replace_sticker_in_set and create_new_sticker_set, which only bot.call() sends) is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a MaskPosition, or leave it out to remove the mask position.
 
+### `CantParseMaxTipAmountAsNumber` { #CantParseMaxTipAmountAsNumber }
+
+Error (tgforge.errors).
+
+```python
+class CantParseMaxTipAmountAsNumber(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't parse "max_tip_amount" as number”: Telegram sends “Bad Request: can't parse "max_tip_amount" as Number” (the error catalogue).
+
+Hint: max_tip_amount of send_invoice or create_invoice_link is no plain integer as the Bot API server reads it: a float (100.0 too), a boolean, a str such as "1.45" or "10 USD", or a number outside the int64 range. tgforge sends an int as its digits: pass an int in the smallest units of the currency, such as 145 for US$ 1.45.
+
+What to do: max_tip_amount of send_invoice or create_invoice_link is no plain integer as the Bot API server reads it: a float (100.0 too), a boolean, a str such as "1.45" or "10 USD", or a number outside the int64 range. tgforge sends an int as its digits: pass an int in the smallest units of the currency, such as 145 for US$ 1.45.
+
 ### `CantParseMediaJsonObject` { #CantParseMediaJsonObject }
 
 Error (tgforge.errors).
@@ -2141,6 +2155,20 @@ class CantParseMessageEntity(BadRequest)
 Hint: An item of an entities parameter of the method (entities, caption_entities, question_entities, …) is no valid MessageEntity; the text after the colon says why: no JSON object, no offset or length, an unknown type, or a field its type needs (url, user, custom_emoji_id, unix_time, date_time_format) missing or not valid. Pass MessageEntity objects with offset, length and type. The entities of an InputMedia, an InputPollOption, an InputChecklist or its tasks, or a result of answer_inline_query come inside that object's text and raise its class instead, the outermost wrapper.
 
 What to do: An item of an entities parameter of the method (entities, caption_entities, question_entities, …) is no valid MessageEntity; the text after the colon says why: no JSON object, no offset or length, an unknown type, or a field its type needs (url, user, custom_emoji_id, unix_time, date_time_format) missing or not valid. Pass MessageEntity objects with offset, length and type. The entities of an InputMedia, an InputPollOption, an InputChecklist or its tasks, or a result of answer_inline_query come inside that object's text and raise its class instead, the outermost wrapper.
+
+### `CantParseMessageIdentifierAsNumber` { #CantParseMessageIdentifierAsNumber }
+
+Error (tgforge.errors).
+
+```python
+class CantParseMessageIdentifierAsNumber(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't parse message identifier as a number”: Telegram sends “Bad Request: can't parse message identifier as a Number” (the error catalogue).
+
+Hint: An item of message_ids of forward_messages, copy_messages, delete_messages or delete_business_messages is a number or a str that is no plain 32-bit integer: a float (5.0 too), a str such as "5a", or an int over 2147483647 (an item that is neither a number nor a str raises MessageIdentifierMustBeNumber). Pass the int ids as a Message gave them, such as message.message_id.
+
+What to do: An item of message_ids of forward_messages, copy_messages, delete_messages or delete_business_messages is a number or a str that is no plain 32-bit integer: a float (5.0 too), a str such as "5a", or an int over 2147483647 (an item that is neither a number nor a str raises MessageIdentifierMustBeNumber). Pass the int ids as a Message gave them, such as message.message_id.
 
 ### `CantParseOptionsJsonObject` { #CantParseOptionsJsonObject }
 
@@ -2446,9 +2474,23 @@ class CantParseSuggestedTipAmount(BadRequest)
 
 `error_code` 400 with a description containing “can't parse suggested tip amount: ”: Telegram sends “Bad Request: can't parse suggested tip amount: …” (the error catalogue).
 
-Hint: An item of suggested_tip_amounts (send_invoice, create_invoice_link, an InputInvoiceMessageContent) is a number or a str that is no integer, or does not fit an int64 (1.5 fails too; an item that is neither a number nor a str raises its subclass SuggestedTipAmountMustBeOfTypeNumberOrString). Pass a list of int amounts in the smallest units of the currency. Inside answer_inline_query's results the text raises CantParseInlineQueryResult, the outermost wrapper.
+Hint: An item of suggested_tip_amounts (send_invoice, create_invoice_link, an InputInvoiceMessageContent) is no int amount; the text after the colon says why, and each reason the Bot API server sends raises a subclass: an item that is neither a number nor a str SuggestedTipAmountMustBeOfTypeNumberOrString, a number or a str that is no plain integer in the int64 range (1.5 too) CantParseSuggestedTipAmountAsNumber. Pass a list of int amounts in the smallest units of the currency. Inside answer_inline_query's results the text raises CantParseInlineQueryResult, the outermost wrapper.
 
-What to do: An item of suggested_tip_amounts (send_invoice, create_invoice_link, an InputInvoiceMessageContent) is a number or a str that is no integer, or does not fit an int64 (1.5 fails too; an item that is neither a number nor a str raises its subclass SuggestedTipAmountMustBeOfTypeNumberOrString). Pass a list of int amounts in the smallest units of the currency. Inside answer_inline_query's results the text raises CantParseInlineQueryResult, the outermost wrapper.
+What to do: An item of suggested_tip_amounts (send_invoice, create_invoice_link, an InputInvoiceMessageContent) is no int amount; the text after the colon says why, and each reason the Bot API server sends raises a subclass: an item that is neither a number nor a str SuggestedTipAmountMustBeOfTypeNumberOrString, a number or a str that is no plain integer in the int64 range (1.5 too) CantParseSuggestedTipAmountAsNumber. Pass a list of int amounts in the smallest units of the currency. Inside answer_inline_query's results the text raises CantParseInlineQueryResult, the outermost wrapper.
+
+### `CantParseSuggestedTipAmountAsNumber` { #CantParseSuggestedTipAmountAsNumber }
+
+Error (tgforge.errors).
+
+```python
+class CantParseSuggestedTipAmountAsNumber(CantParseSuggestedTipAmount)
+```
+
+`error_code` 400 with a description containing “can't parse suggested tip amount: …can't parse suggested tip amount as number”, the text of [`CantParseSuggestedTipAmount`](#CantParseSuggestedTipAmount) around “Bad Request: can't parse suggested tip amount as Number” (directly or inside another text it wraps), or that text alone (the error catalogue).
+
+Hint: An item of suggested_tip_amounts (send_invoice, create_invoice_link, an InputInvoiceMessageContent) is a number or a str that is no plain integer in the int64 range: a float (100.0 too) or a str such as "1.45". Pass int amounts in the smallest units of the currency, such as \[100, 200\]. The text comes inside "Can't parse suggested tip amount: …"; inside answer_inline_query's results it raises CantParseInlineQueryResult, the outermost wrapper.
+
+What to do: An item of suggested_tip_amounts (send_invoice, create_invoice_link, an InputInvoiceMessageContent) is a number or a str that is no plain integer in the int64 range: a float (100.0 too) or a str such as "1.45". Pass int amounts in the smallest units of the currency, such as \[100, 200\]. The text comes inside "Can't parse suggested tip amount: …"; inside answer_inline_query's results it raises CantParseInlineQueryResult, the outermost wrapper.
 
 ### `CantParseSuggestedTipAmountsJsonObject` { #CantParseSuggestedTipAmountsJsonObject }
 
@@ -2463,6 +2505,20 @@ class CantParseSuggestedTipAmountsJsonObject(BadRequest)
 Hint: suggested_tip_amounts of send_invoice or create_invoice_link is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of int amounts in the smallest units of the currency.
 
 What to do: suggested_tip_amounts of send_invoice or create_invoice_link is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of int amounts in the smallest units of the currency.
+
+### `CantParseUserIdentifierAsNumber` { #CantParseUserIdentifierAsNumber }
+
+Error (tgforge.errors).
+
+```python
+class CantParseUserIdentifierAsNumber(BadRequest)
+```
+
+`error_code` 400 with a description containing “can't parse user identifier as a number”: Telegram sends “Bad Request: can't parse user identifier as a Number” (the error catalogue).
+
+Hint: An item of added_user_ids of set_managed_bot_access_settings is a number or a str that is no plain integer in the int64 range: a float (5.0 too) or a str such as "@username" (the method takes ids only; an item that is neither a number nor a str raises UserIdentifierMustBeNumber). Pass int user ids, such as user.id.
+
+What to do: An item of added_user_ids of set_managed_bot_access_settings is a number or a str that is no plain integer in the int64 range: a float (5.0 too) or a str such as "@username" (the method takes ids only; an item that is neither a number nor a str raises UserIdentifierMustBeNumber). Pass int user ids, such as user.id.
 
 ### `CantPromoteChatsToChatAdministrators` { #CantPromoteChatsToChatAdministrators }
 
@@ -4437,6 +4493,356 @@ class EntityMustContainTgEmojiOrTgTimeUrl(CantParseEntities)
 Hint: An entity written as "!", \[text\] and then (url) must link to tg://emoji?id=... (a custom emoji) or tg://time?unix=... (a date): write any other link without the leading "!".
 
 What to do: An entity written as "!", \[text\] and then (url) must link to tg://emoji?id=... (a custom emoji) or tg://time?unix=... (a date): write any other link without the leading "!".
+
+### `ExpectedArrayOfBotCommand` { #ExpectedArrayOfBotCommand }
+
+Error (tgforge.errors).
+
+```python
+class ExpectedArrayOfBotCommand(BadRequest)
+```
+
+`error_code` 400 with a description containing “expected an array of botcommand”: Telegram sends “Bad Request: expected an Array of BotCommand” (the error catalogue).
+
+Hint: commands of set_my_commands is JSON but no list (an object, a number, a JSON string or a boolean). tgforge sends a list as a JSON array but a str as it is, so a single BotCommand instead of a list, a str holding other JSON or a value of another type (bot.call()) was passed: pass a list, such as \[BotCommand(command="start", description="Start the bot")\].
+
+What to do: commands of set_my_commands is JSON but no list (an object, a number, a JSON string or a boolean). tgforge sends a list as a JSON array but a str as it is, so a single BotCommand instead of a list, a str holding other JSON or a value of another type (bot.call()) was passed: pass a list, such as \[BotCommand(command="start", description="Start the bot")\].
+
+### `ExpectedArrayOfCorrectOptionIdentifiers` { #ExpectedArrayOfCorrectOptionIdentifiers }
+
+Error (tgforge.errors).
+
+```python
+class ExpectedArrayOfCorrectOptionIdentifiers(BadRequest)
+```
+
+`error_code` 400 with a description containing “expected an array of correct option identifiers”: Telegram sends “Bad Request: expected an Array of correct option identifiers” (the error catalogue).
+
+Hint: correct_option_ids of a quiz sent with send_poll is JSON but no list: a single int, or a str of digits (sent as it is, so it parses as a number), instead of a list, or other JSON. tgforge sends a list of int as a JSON array: pass the 0-based indexes of the correct options in a list, even for one, such as \[0\].
+
+What to do: correct_option_ids of a quiz sent with send_poll is JSON but no list: a single int, or a str of digits (sent as it is, so it parses as a number), instead of a list, or other JSON. tgforge sends a list of int as a JSON array: pass the 0-based indexes of the correct options in a list, even for one, such as \[0\].
+
+### `ExpectedArrayOfCustomEmojiIdentifiers` { #ExpectedArrayOfCustomEmojiIdentifiers }
+
+Error (tgforge.errors).
+
+```python
+class ExpectedArrayOfCustomEmojiIdentifiers(BadRequest)
+```
+
+`error_code` 400 with a description containing “expected an array of custom emoji identifiers”: Telegram sends “Bad Request: expected an Array of custom emoji identifiers” (the error catalogue).
+
+Hint: custom_emoji_ids of get_custom_emoji_stickers is JSON but no list: most often one id passed as a str instead of a list (an id is all digits, so the str sent as it is parses as a number), or an int. tgforge sends a list as a JSON array: pass a list of str ids, even for one, such as \[entity.custom_emoji_id\].
+
+What to do: custom_emoji_ids of get_custom_emoji_stickers is JSON but no list: most often one id passed as a str instead of a list (an id is all digits, so the str sent as it is parses as a number), or an int. tgforge sends a list as a JSON array: pass a list of str ids, even for one, such as \[entity.custom_emoji_id\].
+
+### `ExpectedArrayOfInlineKeyboardButton` { #ExpectedArrayOfInlineKeyboardButton }
+
+Error (tgforge.errors).
+
+```python
+class ExpectedArrayOfInlineKeyboardButton(BadRequest)
+```
+
+`error_code` 400 with a description containing “expected an array of inlinekeyboardbutton”: Telegram sends “Bad Request: expected an Array of InlineKeyboardButton” (the error catalogue).
+
+Hint: A row of the inline_keyboard of an InlineKeyboardMarkup (reply_markup) is no list: a button put directly in inline_keyboard (a flat list of buttons) instead of in a row, or other JSON. inline_keyboard is a list of rows, each a list of InlineKeyboardButton: \[\[a, b\]\] puts two buttons side by side, \[\[a\], \[b\]\] one under the other. tgforge sends the value as it is given, so only a value of another shape than its annotation (flagged by a type checker) or bot.call() gets this. In a result of answer_inline_query the text raises CantParseInlineQueryResult.
+
+What to do: A row of the inline_keyboard of an InlineKeyboardMarkup (reply_markup) is no list: a button put directly in inline_keyboard (a flat list of buttons) instead of in a row, or other JSON. inline_keyboard is a list of rows, each a list of InlineKeyboardButton: \[\[a, b\]\] puts two buttons side by side, \[\[a\], \[b\]\] one under the other. tgforge sends the value as it is given, so only a value of another shape than its annotation (flagged by a type checker) or bot.call() gets this. In a result of answer_inline_query the text raises CantParseInlineQueryResult.
+
+### `ExpectedArrayOfInlineQueryResult` { #ExpectedArrayOfInlineQueryResult }
+
+Error (tgforge.errors).
+
+```python
+class ExpectedArrayOfInlineQueryResult(BadRequest)
+```
+
+`error_code` 400 with a description containing “expected an array of inlinequeryresult”: Telegram sends “Bad Request: expected an Array of InlineQueryResult” (the error catalogue).
+
+Hint: results of answer_inline_query is JSON but no list (an object, a number, a JSON string or a boolean). tgforge sends a list as a JSON array but a str as it is, so a single InlineQueryResult instead of a list, a str holding other JSON or a value of another type (bot.call()) was passed: pass a list, even for one result, such as \[result\].
+
+What to do: results of answer_inline_query is JSON but no list (an object, a number, a JSON string or a boolean). tgforge sends a list as a JSON array but a str as it is, so a single InlineQueryResult instead of a list, a str holding other JSON or a value of another type (bot.call()) was passed: pass a list, even for one result, such as \[result\].
+
+### `ExpectedArrayOfInputChecklistTask` { #ExpectedArrayOfInputChecklistTask }
+
+Error (tgforge.errors).
+
+```python
+class ExpectedArrayOfInputChecklistTask(BadRequest)
+```
+
+`error_code` 400 with a description containing “expected an array of inputchecklisttask”: Telegram sends “Bad Request: expected an Array of InputChecklistTask” (the error catalogue).
+
+Hint: The Bot API server reads the tasks of an InputChecklist only when they are a JSON array and answers any other tasks with "Field "tasks" must be of type Array" first (inside "Can't parse InputChecklist: …", which raises CantParseInputChecklist), so the Bot API never returns it.
+
+What to do: The Bot API server reads the tasks of an InputChecklist only when they are a JSON array and answers any other tasks with "Field "tasks" must be of type Array" first (inside "Can't parse InputChecklist: …", which raises CantParseInputChecklist), so the Bot API never returns it.
+
+### `ExpectedArrayOfInputMedia` { #ExpectedArrayOfInputMedia }
+
+Error (tgforge.errors).
+
+```python
+class ExpectedArrayOfInputMedia(BadRequest)
+```
+
+`error_code` 400 with a description containing “expected an array of inputmedia”: Telegram sends “Bad Request: expected an Array of InputMedia” (the error catalogue).
+
+Hint: media of send_media_group is JSON but no list (an object, a number, a JSON string or a boolean). tgforge sends a list as a JSON array but a str as it is, so a single InputMedia instead of a list, a str holding other JSON or a value of another type (bot.call()) was passed: pass a list of 2-10 InputMedia objects; send one media with its own method, such as send_photo.
+
+What to do: media of send_media_group is JSON but no list (an object, a number, a JSON string or a boolean). tgforge sends a list as a JSON array but a str as it is, so a single InputMedia instead of a list, a str holding other JSON or a value of another type (bot.call()) was passed: pass a list of 2-10 InputMedia objects; send one media with its own method, such as send_photo.
+
+### `ExpectedArrayOfInputPaidMedia` { #ExpectedArrayOfInputPaidMedia }
+
+Error (tgforge.errors).
+
+```python
+class ExpectedArrayOfInputPaidMedia(BadRequest)
+```
+
+`error_code` 400 with a description containing “expected an array of inputpaidmedia”: Telegram sends “Bad Request: expected an Array of InputPaidMedia” (the error catalogue).
+
+Hint: media of send_paid_media is JSON but no list (an object, a number, a JSON string or a boolean). tgforge sends a list as a JSON array but a str as it is, so a single InputPaidMedia instead of a list, a str holding other JSON or a value of another type (bot.call()) was passed: pass a list of up to 10 InputPaidMedia objects, even for one, such as \[InputPaidMediaPhoto(media=file_id)\].
+
+What to do: media of send_paid_media is JSON but no list (an object, a number, a JSON string or a boolean). tgforge sends a list as a JSON array but a str as it is, so a single InputPaidMedia instead of a list, a str holding other JSON or a value of another type (bot.call()) was passed: pass a list of up to 10 InputPaidMedia objects, even for one, such as \[InputPaidMediaPhoto(media=file_id)\].
+
+### `ExpectedArrayOfInputPollOption` { #ExpectedArrayOfInputPollOption }
+
+Error (tgforge.errors).
+
+```python
+class ExpectedArrayOfInputPollOption(BadRequest)
+```
+
+`error_code` 400 with a description containing “expected an array of inputpolloption”: Telegram sends “Bad Request: expected an Array of InputPollOption” (the error catalogue).
+
+Hint: options of send_poll is JSON but no list (an object, a number, a JSON string or a boolean). tgforge sends a list as a JSON array but a str as it is, so a single InputPollOption instead of a list, a str holding other JSON or a value of another type (bot.call()) was passed: pass a list of 1-12 InputPollOption objects, such as \[InputPollOption(text="Yes"), InputPollOption(text="No")\].
+
+What to do: options of send_poll is JSON but no list (an object, a number, a JSON string or a boolean). tgforge sends a list as a JSON array but a str as it is, so a single InputPollOption instead of a list, a str holding other JSON or a value of another type (bot.call()) was passed: pass a list of 1-12 InputPollOption objects, such as \[InputPollOption(text="Yes"), InputPollOption(text="No")\].
+
+### `ExpectedArrayOfInputRichBlock` { #ExpectedArrayOfInputRichBlock }
+
+Error (tgforge.errors).
+
+```python
+class ExpectedArrayOfInputRichBlock(BadRequest)
+```
+
+`error_code` 400 with a description containing “expected an array of inputrichblock”: Telegram sends “Bad Request: expected an Array of InputRichBlock” (the error catalogue).
+
+Hint: blocks of an InputRichMessage (rich_message of send_rich_message, send_rich_message_draft, edit_message_text or edit_ephemeral_message_text, or of an InputRichMessageContent of the one result of save_prepared_inline_message, answer_web_app_query or answer_guest_query) is JSON but no list: a single block instead of a list, or other JSON. tgforge sends a list as a JSON array, so only a value of another type than its annotation or bot.call() gets this: pass a list of InputRichBlock objects, even for one, such as \[block\]. The blocks of a block nested in one (a quotation, a list item, details, a collage or a slideshow) that are no list give the text inside "Can't parse InputRichBlock: …", which raises CantParseInputRichBlock, and in a result of answer_inline_query the text raises CantParseInlineQueryResult.
+
+What to do: blocks of an InputRichMessage (rich_message of send_rich_message, send_rich_message_draft, edit_message_text or edit_ephemeral_message_text, or of an InputRichMessageContent of the one result of save_prepared_inline_message, answer_web_app_query or answer_guest_query) is JSON but no list: a single block instead of a list, or other JSON. tgforge sends a list as a JSON array, so only a value of another type than its annotation or bot.call() gets this: pass a list of InputRichBlock objects, even for one, such as \[block\]. The blocks of a block nested in one (a quotation, a list item, details, a collage or a slideshow) that are no list give the text inside "Can't parse InputRichBlock: …", which raises CantParseInputRichBlock, and in a result of answer_inline_query the text raises CantParseInlineQueryResult.
+
+### `ExpectedArrayOfInputRichBlockListItem` { #ExpectedArrayOfInputRichBlockListItem }
+
+Error (tgforge.errors).
+
+```python
+class ExpectedArrayOfInputRichBlockListItem(CantParseInputRichBlock)
+```
+
+`error_code` 400 with a description containing “can't parse inputrichblock: …expected an array of inputrichblocklistitem”, the text of [`CantParseInputRichBlock`](#CantParseInputRichBlock) around “Bad Request: expected an Array of InputRichBlockListItem” (directly or inside another text it wraps), or that text alone (the error catalogue).
+
+Hint: items of an InputRichBlockList is JSON but no list: a single InputRichBlockListItem instead of a list, or other JSON. tgforge sends a list as a JSON array, so only a value of another type than its annotation or bot.call() gets this: pass a list of InputRichBlockListItem objects, even for one. The Bot API server reads list blocks only inside a block of an InputRichMessage, so the text comes after "Can't parse InputRichBlock: "; in a result of answer_inline_query it raises CantParseInlineQueryResult.
+
+What to do: items of an InputRichBlockList is JSON but no list: a single InputRichBlockListItem instead of a list, or other JSON. tgforge sends a list as a JSON array, so only a value of another type than its annotation or bot.call() gets this: pass a list of InputRichBlockListItem objects, even for one. The Bot API server reads list blocks only inside a block of an InputRichMessage, so the text comes after "Can't parse InputRichBlock: "; in a result of answer_inline_query it raises CantParseInlineQueryResult.
+
+### `ExpectedArrayOfInputRichMessageMedia` { #ExpectedArrayOfInputRichMessageMedia }
+
+Error (tgforge.errors).
+
+```python
+class ExpectedArrayOfInputRichMessageMedia(BadRequest)
+```
+
+`error_code` 400 with a description containing “expected an array of inputrichmessagemedia”: Telegram sends “Bad Request: expected an Array of InputRichMessageMedia” (the error catalogue).
+
+Hint: media of an InputRichMessage given as markdown or html (rich_message of send_rich_message, send_rich_message_draft, edit_message_text or edit_ephemeral_message_text, or of an InputRichMessageContent) is JSON but no list: a single InputRichMessageMedia instead of a list, or other JSON. tgforge sends a list as a JSON array, so only a value of another type than its annotation or bot.call() gets this: pass a list of InputRichMessageMedia objects, even for one. In a result of answer_inline_query the text raises CantParseInlineQueryResult.
+
+What to do: media of an InputRichMessage given as markdown or html (rich_message of send_rich_message, send_rich_message_draft, edit_message_text or edit_ephemeral_message_text, or of an InputRichMessageContent) is JSON but no list: a single InputRichMessageMedia instead of a list, or other JSON. tgforge sends a list as a JSON array, so only a value of another type than its annotation or bot.call() gets this: pass a list of InputRichMessageMedia objects, even for one. In a result of answer_inline_query the text raises CantParseInlineQueryResult.
+
+### `ExpectedArrayOfInputSticker` { #ExpectedArrayOfInputSticker }
+
+Error (tgforge.errors).
+
+```python
+class ExpectedArrayOfInputSticker(BadRequest)
+```
+
+`error_code` 400 with a description containing “expected an array of inputsticker”: Telegram sends “Bad Request: expected an Array of InputSticker” (the error catalogue).
+
+Hint: stickers of create_new_sticker_set is JSON but no list (an object, a number, a JSON string or a boolean). tgforge sends a list as a JSON array but a str as it is, so a single InputSticker instead of a list, a str holding other JSON or a value of another type (bot.call()) was passed: pass a list of 1-50 InputSticker objects, even for one, such as \[sticker\].
+
+What to do: stickers of create_new_sticker_set is JSON but no list (an object, a number, a JSON string or a boolean). tgforge sends a list as a JSON array but a str as it is, so a single InputSticker instead of a list, a str holding other JSON or a value of another type (bot.call()) was passed: pass a list of 1-50 InputSticker objects, even for one, such as \[sticker\].
+
+### `ExpectedArrayOfInputStoryArea` { #ExpectedArrayOfInputStoryArea }
+
+Error (tgforge.errors).
+
+```python
+class ExpectedArrayOfInputStoryArea(BadRequest)
+```
+
+`error_code` 400 with a description containing “expected an array of inputstoryarea”: Telegram sends “Bad Request: expected an Array of InputStoryArea” (the error catalogue).
+
+Hint: areas of post_story or edit_story is JSON but no list (an object, a number, a JSON string or a boolean). tgforge sends a list as a JSON array but a str as it is, so a single StoryArea instead of a list, a str holding other JSON or a value of another type (bot.call()) was passed: pass a list of StoryArea objects, even for one, such as \[area\].
+
+What to do: areas of post_story or edit_story is JSON but no list (an object, a number, a JSON string or a boolean). tgforge sends a list as a JSON array but a str as it is, so a single StoryArea instead of a list, a str holding other JSON or a value of another type (bot.call()) was passed: pass a list of StoryArea objects, even for one, such as \[area\].
+
+### `ExpectedArrayOfKeyboardButton` { #ExpectedArrayOfKeyboardButton }
+
+Error (tgforge.errors).
+
+```python
+class ExpectedArrayOfKeyboardButton(BadRequest)
+```
+
+`error_code` 400 with a description containing “expected an array of keyboardbutton”: Telegram sends “Bad Request: expected an Array of KeyboardButton” (the error catalogue).
+
+Hint: A row of the keyboard of a ReplyKeyboardMarkup (reply_markup) is no list: a button (a KeyboardButton or a str) put directly in keyboard instead of in a row, such as keyboard=\["Yes", "No"\], or other JSON. keyboard is a list of rows, each a list of buttons: ReplyKeyboardMarkup(keyboard=\[\[KeyboardButton(text="Yes"), KeyboardButton(text="No")\]\]). tgforge sends the value as it is given, so only a value of another shape than its annotation (flagged by a type checker) or bot.call() gets this. Inside "Can't parse InlineQueryResult: …" the text raises CantParseInlineQueryResult.
+
+What to do: A row of the keyboard of a ReplyKeyboardMarkup (reply_markup) is no list: a button (a KeyboardButton or a str) put directly in keyboard instead of in a row, such as keyboard=\["Yes", "No"\], or other JSON. keyboard is a list of rows, each a list of buttons: ReplyKeyboardMarkup(keyboard=\[\[KeyboardButton(text="Yes"), KeyboardButton(text="No")\]\]). tgforge sends the value as it is given, so only a value of another shape than its annotation (flagged by a type checker) or bot.call() gets this. Inside "Can't parse InlineQueryResult: …" the text raises CantParseInlineQueryResult.
+
+### `ExpectedArrayOfLabeledPrice` { #ExpectedArrayOfLabeledPrice }
+
+Error (tgforge.errors).
+
+```python
+class ExpectedArrayOfLabeledPrice(BadRequest)
+```
+
+`error_code` 400 with a description containing “expected an array of labeledprice”: Telegram sends “Bad Request: expected an Array of LabeledPrice” (the error catalogue).
+
+Hint: prices of send_invoice or create_invoice_link is JSON but no list (an object, a number, a JSON string or a boolean). tgforge sends a list as a JSON array but a str as it is, so a single LabeledPrice instead of a list, a str holding other JSON or a value of another type (bot.call()) was passed: pass a list, such as \[LabeledPrice(label="Total", amount=500)\]. prices of a ShippingOption or an InputInvoiceMessageContent that is no list gets "Field "prices" must be of type Array" instead.
+
+What to do: prices of send_invoice or create_invoice_link is JSON but no list (an object, a number, a JSON string or a boolean). tgforge sends a list as a JSON array but a str as it is, so a single LabeledPrice instead of a list, a str holding other JSON or a value of another type (bot.call()) was passed: pass a list, such as \[LabeledPrice(label="Total", amount=500)\]. prices of a ShippingOption or an InputInvoiceMessageContent that is no list gets "Field "prices" must be of type Array" instead.
+
+### `ExpectedArrayOfMessageIdentifiers` { #ExpectedArrayOfMessageIdentifiers }
+
+Error (tgforge.errors).
+
+```python
+class ExpectedArrayOfMessageIdentifiers(BadRequest)
+```
+
+`error_code` 400 with a description containing “expected an array of message identifiers”: Telegram sends “Bad Request: expected an Array of message identifiers” (the error catalogue).
+
+Hint: message_ids of forward_messages, copy_messages, delete_messages or delete_business_messages is JSON but no list: a single id (an int, or a str of digits, sent as it is so it parses as a number) instead of a list, or other JSON. tgforge sends a list of int as a JSON array: pass a list of ids, even for one, such as \[message.message_id\], or use forward_message, copy_message or delete_message for one message.
+
+What to do: message_ids of forward_messages, copy_messages, delete_messages or delete_business_messages is JSON but no list: a single id (an int, or a str of digits, sent as it is so it parses as a number) instead of a list, or other JSON. tgforge sends a list of int as a JSON array: pass a list of ids, even for one, such as \[message.message_id\], or use forward_message, copy_message or delete_message for one message.
+
+### `ExpectedArrayOfPageBlockTableCell` { #ExpectedArrayOfPageBlockTableCell }
+
+Error (tgforge.errors).
+
+```python
+class ExpectedArrayOfPageBlockTableCell(CantParseInputRichBlock)
+```
+
+`error_code` 400 with a description containing “can't parse inputrichblock: …expected an array of pageblocktablecell”, the text of [`CantParseInputRichBlock`](#CantParseInputRichBlock) around “Bad Request: expected an Array of PageBlockTableCell” (directly or inside another text it wraps), or that text alone (the error catalogue).
+
+Hint: A row of cells of an InputRichBlockTable is no list: a cell put directly in cells (a flat list of cells) instead of in a row, or other JSON. cells is a list of rows, each a list of RichBlockTableCell: \[\[a, b\], \[c, d\]\] is two rows of two cells. tgforge sends the value as it is given, so only a value of another shape than its annotation (flagged by a type checker) or bot.call() gets this. The Bot API server reads tables only inside a block of an InputRichMessage, so the text comes after "Can't parse InputRichBlock: "; in a result of answer_inline_query it raises CantParseInlineQueryResult.
+
+What to do: A row of cells of an InputRichBlockTable is no list: a cell put directly in cells (a flat list of cells) instead of in a row, or other JSON. cells is a list of rows, each a list of RichBlockTableCell: \[\[a, b\], \[c, d\]\] is two rows of two cells. tgforge sends the value as it is given, so only a value of another shape than its annotation (flagged by a type checker) or bot.call() gets this. The Bot API server reads tables only inside a block of an InputRichMessage, so the text comes after "Can't parse InputRichBlock: "; in a result of answer_inline_query it raises CantParseInlineQueryResult.
+
+### `ExpectedArrayOfPassportElementError` { #ExpectedArrayOfPassportElementError }
+
+Error (tgforge.errors).
+
+```python
+class ExpectedArrayOfPassportElementError(BadRequest)
+```
+
+`error_code` 400 with a description containing “expected an array of passportelementerror”: Telegram sends “Bad Request: expected an Array of PassportElementError” (the error catalogue).
+
+Hint: errors of set_passport_data_errors is JSON but no list (an object, a number, a JSON string or a boolean). tgforge sends a list as a JSON array but a str as it is, so a single PassportElementError instead of a list, a str holding other JSON or a value of another type (bot.call()) was passed: pass a list of PassportElementError objects, even for one, such as \[error\].
+
+What to do: errors of set_passport_data_errors is JSON but no list (an object, a number, a JSON string or a boolean). tgforge sends a list as a JSON array but a str as it is, so a single PassportElementError instead of a list, a str holding other JSON or a value of another type (bot.call()) was passed: pass a list of PassportElementError objects, even for one, such as \[error\].
+
+### `ExpectedArrayOfReactionType` { #ExpectedArrayOfReactionType }
+
+Error (tgforge.errors).
+
+```python
+class ExpectedArrayOfReactionType(BadRequest)
+```
+
+`error_code` 400 with a description containing “expected an array of reactiontype”: Telegram sends “Bad Request: expected an Array of ReactionType” (the error catalogue).
+
+Hint: reaction of set_message_reaction is JSON but no list: a single ReactionType instead of a list, such as reaction=ReactionTypeEmoji(emoji="👍"), or a str holding other JSON (a str is sent as it is). tgforge sends a list as a JSON array: pass a list, such as reaction=\[ReactionTypeEmoji(emoji="👍")\].
+
+What to do: reaction of set_message_reaction is JSON but no list: a single ReactionType instead of a list, such as reaction=ReactionTypeEmoji(emoji="👍"), or a str holding other JSON (a str is sent as it is). tgforge sends a list as a JSON array: pass a list, such as reaction=\[ReactionTypeEmoji(emoji="👍")\].
+
+### `ExpectedArrayOfRichMessageButton` { #ExpectedArrayOfRichMessageButton }
+
+Error (tgforge.errors).
+
+```python
+class ExpectedArrayOfRichMessageButton(BadRequest)
+```
+
+`error_code` 400 with a description containing “expected an array of richmessagebutton”: Telegram sends “Bad Request: expected an Array of RichMessageButton” (the error catalogue).
+
+Hint: The Bot API server reads the buttons of an InputRichBlockButtons only when they are a JSON array and answers any other buttons with "Field "buttons" must be of type Array" first (inside "Can't parse InputRichBlock: …", which raises CantParseInputRichBlock), so the Bot API never returns it.
+
+What to do: The Bot API server reads the buttons of an InputRichBlockButtons only when they are a JSON array and answers any other buttons with "Field "buttons" must be of type Array" first (inside "Can't parse InputRichBlock: …", which raises CantParseInputRichBlock), so the Bot API never returns it.
+
+### `ExpectedArrayOfShippingOption` { #ExpectedArrayOfShippingOption }
+
+Error (tgforge.errors).
+
+```python
+class ExpectedArrayOfShippingOption(BadRequest)
+```
+
+`error_code` 400 with a description containing “expected an array of shippingoption”: Telegram sends “Bad Request: expected an Array of ShippingOption” (the error catalogue).
+
+Hint: shipping_options of answer_shipping_query is JSON but no list (an object, a number, a JSON string or a boolean). tgforge sends a list as a JSON array but a str as it is, so a single ShippingOption instead of a list, a str holding other JSON or a value of another type (bot.call()) was passed: pass a list of ShippingOption objects, even for one, such as \[option\].
+
+What to do: shipping_options of answer_shipping_query is JSON but no list (an object, a number, a JSON string or a boolean). tgforge sends a list as a JSON array but a str as it is, so a single ShippingOption instead of a list, a str holding other JSON or a value of another type (bot.call()) was passed: pass a list of ShippingOption objects, even for one, such as \[option\].
+
+### `ExpectedArrayOfString` { #ExpectedArrayOfString }
+
+Error (tgforge.errors).
+
+```python
+class ExpectedArrayOfString(BadRequest)
+```
+
+`error_code` 400 with a description containing “expected an array of string”: Telegram sends “Bad Request: expected an Array of String” or “Bad Request: expected an Array of string” (the error catalogue).
+
+Hint: country_codes of send_poll is JSON but no list of str: a list holding an item that is not a str (an int, for example), or JSON other than a list. tgforge sends a list\[str\] as a JSON array of strings, so only items of another type than the annotation or bot.call() get this: pass two-letter country codes as str, such as \["US", "GB"\]. emoji_list of set_sticker_emoji_list that is no list gets "expected an Array of string" inside "Can't parse emoji list: …", which raises CantParseEmojiList.
+
+What to do: country_codes of send_poll is JSON but no list of str: a list holding an item that is not a str (an int, for example), or JSON other than a list. tgforge sends a list\[str\] as a JSON array of strings, so only items of another type than the annotation or bot.call() get this: pass two-letter country codes as str, such as \["US", "GB"\]. emoji_list of set_sticker_emoji_list that is no list gets "expected an Array of string" inside "Can't parse emoji list: …", which raises CantParseEmojiList.
+
+### `ExpectedArrayOfSuggestedTipAmount` { #ExpectedArrayOfSuggestedTipAmount }
+
+Error (tgforge.errors).
+
+```python
+class ExpectedArrayOfSuggestedTipAmount(BadRequest)
+```
+
+`error_code` 400 with a description containing “expected an array of suggested tip amount”: Telegram sends “Bad Request: expected an Array of suggested tip amount” (the error catalogue).
+
+Hint: suggested_tip_amounts of send_invoice, create_invoice_link or an InputInvoiceMessageContent is JSON but no list: a single amount (an int, or a str of digits, sent as it is so it parses as a number) instead of a list, or other JSON. tgforge sends a list of int as a JSON array: pass a list of up to 4 positive int amounts in the smallest units of the currency, even for one, such as \[100\]. In a result of answer_inline_query the text raises CantParseInlineQueryResult.
+
+What to do: suggested_tip_amounts of send_invoice, create_invoice_link or an InputInvoiceMessageContent is JSON but no list: a single amount (an int, or a str of digits, sent as it is so it parses as a number) instead of a list, or other JSON. tgforge sends a list of int as a JSON array: pass a list of up to 4 positive int amounts in the smallest units of the currency, even for one, such as \[100\]. In a result of answer_inline_query the text raises CantParseInlineQueryResult.
+
+### `ExpectedArrayOfUserIdentifiers` { #ExpectedArrayOfUserIdentifiers }
+
+Error (tgforge.errors).
+
+```python
+class ExpectedArrayOfUserIdentifiers(BadRequest)
+```
+
+`error_code` 400 with a description containing “expected an array of user identifiers”: Telegram sends “Bad Request: expected an Array of user identifiers” (the error catalogue).
+
+Hint: added_user_ids of set_managed_bot_access_settings is JSON but no list: a single id (an int, or a str of digits, sent as it is so it parses as a number) instead of a list, or other JSON. tgforge sends a list of int as a JSON array: pass a list of up to 10 user ids, even for one, such as \[user.id\].
+
+What to do: added_user_ids of set_managed_bot_access_settings is JSON but no list: a single id (an int, or a str of digits, sent as it is so it parses as a number) instead of a list, or other JSON. tgforge sends a list of int as a JSON array: pass a list of up to 10 user ids, even for one, such as \[user.id\].
 
 ### `ExpectedInputPollOptionToBeObject` { #ExpectedInputPollOptionToBeObject }
 

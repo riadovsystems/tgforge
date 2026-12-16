@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import pickle
 import re
 import subprocess
@@ -549,18 +550,28 @@ def test_every_entry_of_the_committed_catalogue_has_a_name() -> None:
 
 
 def test_a_hint_never_renames_another_entry() -> None:
-    plan = error_plan(OVERRIDES, SPEC, CATALOGUE, TAKEN)
-    open_entries = list(plan.without_hint)[:3]
+    # Every entry has a hint since batch 10f: three hints are taken away, as entries arriving without one.
+    away = {
+        "expected an array of botcommand",
+        "expected an array of inputmedia",
+        "can't parse user identifier as a number",
+    }
+    without = msgspec.structs.replace(
+        OVERRIDES, errors=tuple(error for error in OVERRIDES.errors if error.entry not in away)
+    )
+    plan = error_plan(without, SPEC, CATALOGUE, TAKEN)
+    open_entries = list(plan.without_hint)
+    assert sorted(entry.pattern for entry in open_entries) == sorted(away)
     hints = tuple(
         ErrorDef(entry=entry.pattern, error_code=entry.error_code, name=plan.names[entry], hint="Fix it.")
         for entry in open_entries
     )
-    hinted = error_plan(Overrides(errors=(*OVERRIDES.errors, *hints)), SPEC, CATALOGUE, TAKEN)
+    hinted = error_plan(Overrides(errors=(*without.errors, *hints)), SPEC, CATALOGUE, TAKEN)
     assert hinted.names == plan.names
     assert [error.name for error in hinted.catalogue if error.entry in open_entries] == [
         plan.names[entry] for entry in open_entries
     ]
-    assert len(hinted.without_hint) == len(plan.without_hint) - 3
+    assert hinted.without_hint == ()
 
 
 SMALL_CATALOGUE = (
@@ -1067,16 +1078,26 @@ def test_cli_reads_the_pending_list_next_to_the_spec(tmp_path: Path, capsys) -> 
     spec = tmp_path / "bot_api.json"
     spec.write_bytes(SPEC_PATH.read_bytes())
     (tmp_path / "overrides.yaml").write_bytes((ROOT / "spec" / "overrides.yaml").read_bytes())
-    (tmp_path / "bot_api_errors.json").write_bytes((ROOT / "spec" / "bot_api_errors.json").read_bytes())
+    # Every committed entry has a hint since batch 10f: one entry without a hint is added to the copy.
+    catalogue = json.loads((ROOT / "spec" / "bot_api_errors.json").read_bytes())
+    catalogue["errors"].append(
+        {
+            "area": "other",
+            "error_code": 400,
+            "pattern": "simulated new text",
+            "sources": [],
+            "texts": ["Bad Request: simulated new text"],
+        }
+    )
+    (tmp_path / "bot_api_errors.json").write_text(json.dumps(catalogue), encoding="utf-8")
     out = tmp_path / "out"
     assert main(["--spec", str(spec), "--out", str(out)]) == 1  # no pending list: every entry needs a hint
-    waiting = len(error_plan(OVERRIDES, SPEC, CATALOGUE, TAKEN).without_hint)
-    assert f"{waiting} catalogue entries without a hint" in capsys.readouterr().err
+    assert "1 catalogue entry without a hint" in capsys.readouterr().err
     pending = tmp_path / "error_hints_pending.txt"
     pending.write_text("400 x\n400 x\n", encoding="utf-8")
     assert main(["--spec", str(spec), "--out", str(out)]) == 1
     assert f"error: {pending}: line 2: '400 x' is given twice" in capsys.readouterr().err
-    pending.write_bytes(PENDING_PATH.read_bytes())
+    pending.write_text(PENDING_PATH.read_text(encoding="utf-8") + "400 simulated new text\n", encoding="utf-8")
     assert main(["--spec", str(spec), "--out", str(out)]) == 0
 
 

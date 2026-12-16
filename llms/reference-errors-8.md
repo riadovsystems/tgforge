@@ -1,5 +1,445 @@
 # Errors (8)
 
+## `MessageEntityPreCodeLanguageMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “messageentityprecode.language must be encoded in utf-8”: Telegram sends “Bad Request: messageEntityPreCode.language must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the language of a "pre" entity: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class MessageEntityPreCodeLanguageMustBeEncodedInUtf8(BadRequest)
+```
+
+## `MessageEntityTextUrlUrlMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “messageentitytexturl.url must be encoded in utf-8”: Telegram sends “Bad Request: messageEntityTextUrl.url must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the url of a "text_link" entity: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class MessageEntityTextUrlUrlMustBeEncodedInUtf8(BadRequest)
+```
+
+## `MessageHasNoFile`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message has no file”: Telegram sends “Bad Request: message has no file” (the error catalogue).
+
+What to do: tdlib could not build the media of a game or story business message; a game the bot sends with business_connection_id always has it, and the Bot API server sends no story messages, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class MessageHasNoFile(BadRequest)
+```
+
+## `MessageHasWrongType`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message has wrong type”: Telegram sends “Bad Request: message has wrong type” (the error catalogue).
+
+What to do: tdlib got a message id of no kind it knows (neither an ordinary nor a scheduled message's): pass message_id exactly as a Message gave it, a positive int.
+
+```python
+class MessageHasWrongType(BadRequest)
+```
+
+## `MessageIdInvalid`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message_id_invalid”.
+
+What to do: The message_id is not a message of this chat: take message ids from updates of that same chat.
+
+```python
+class MessageIdInvalid(BadRequest)
+```
+
+## `MessageIdentifierIsNotSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message identifier is not specified”: Telegram sends “Bad Request: message identifier is not specified” (the error catalogue).
+
+What to do: An edit_message_… method (edit_message_text, edit_message_caption, edit_message_media, edit_message_live_location, stop_message_live_location, edit_message_widget_data, edit_message_reply_markup), set_game_score or get_game_high_scores got neither chat_id and message_id nor a non-empty inline_message_id. Pass chat_id and message_id for a message in a chat, or the inline_message_id of the update (CallbackQuery, ChosenInlineResult) for a message sent via inline mode.
+
+```python
+class MessageIdentifierIsNotSpecified(BadRequest)
+```
+
+## `MessageIdentifierMustBeNumber`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message identifier must be a number”: Telegram sends “Bad Request: message identifier must be a Number” (the error catalogue).
+
+What to do: An item of message_ids of forward_messages, copy_messages, delete_messages or delete_business_messages is neither a number nor a str (a Message object or None, for example): pass the int ids, such as message.message_id for each message.
+
+```python
+class MessageIdentifierMustBeNumber(BadRequest)
+```
+
+## `MessageIdentifiersAreNotSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message identifiers are not specified”: Telegram sends “Bad Request: message identifiers are not specified” (the error catalogue).
+
+What to do: message_ids of forward_messages, copy_messages, delete_messages or delete_business_messages is missing or an empty str, or an empty list in forward_messages or copy_messages: pass a list of 1-100 message ids, such as [message.message_id].
+
+```python
+class MessageIdentifiersAreNotSpecified(BadRequest)
+```
+
+## `MessageIdentifiersMustBeInStrictlyIncreasingOrder`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message identifiers must be in a strictly increasing order”: Telegram sends “Bad Request: message identifiers must be in a strictly increasing order” (the error catalogue).
+
+What to do: message_ids of forward_messages / copy_messages must be sorted ascending without repeats: pass sorted(set(ids)), which also keeps the messages in the order they were sent.
+
+```python
+class MessageIdentifiersMustBeInStrictlyIncreasingOrder(BadRequest)
+```
+
+## `MessageIdsEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message_ids_empty”: Telegram sends “Bad Request: MESSAGE_IDS_EMPTY” (the error catalogue).
+
+What to do: Telegram's servers found no valid message among the ids given (MESSAGE_IDS_EMPTY): check that the messages of message_ids still exist in that chat.
+
+```python
+class MessageIdsEmpty(BadRequest)
+```
+
+## `MessageIsNotAnimatedEmojiMessage`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message is not an animated emoji message”: Telegram sends “Bad Request: message is not an animated emoji message” (the error catalogue).
+
+What to do: Only clicking an animated emoji in a message (a user account's action) gives this, for a message that is no animated emoji; no Bot API method does it, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class MessageIsNotAnimatedEmojiMessage(BadRequest)
+```
+
+## `MessageIsNotPoll`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message is not a poll”: Telegram sends “Bad Request: message is not a poll” (the error catalogue).
+
+What to do: stop_poll got the id of a message that is not a poll: pass the message_id of the Message send_poll returned, in the same chat.
+
+```python
+class MessageIsNotPoll(BadRequest)
+```
+
+## `MessageIsTooLong`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message is too long”.
+
+What to do: Message text is limited to 4096 characters (captions to 1024) after entity parsing: send it with split=True (send_message, send_<media> with a caption, reply_to, answer_to), which sends several messages.
+
+```python
+class MessageIsTooLong(BadRequest)
+```
+
+## `MessageIsTooOldToBeReSentAutomatically`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message is too old to be re-sent automatically”: Telegram sends “Bad Request: message is too old to be re-sent automatically” (the error catalogue).
+
+What to do: tdlib refused to re-send a failed message because it failed too long ago: send the content anew with the matching send_* method rather than relying on an automatic resend.
+
+```python
+class MessageIsTooOldToBeReSentAutomatically(BadRequest)
+```
+
+## `MessageMediaCantBeEdited`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message media can't be edited”: Telegram sends “Bad Request: message media can't be edited” (the error catalogue).
+
+What to do: edit_message_media can't replace this message's media: it works on a message the bot may edit (one it sent, or a channel post with the can_edit_messages right; not a forwarded one) that holds an animation, audio, document, photo, live photo or video, or a text or rich message; not on a sticker, voice, video note, location, poll or the like.
+
+```python
+class MessageMediaCantBeEdited(BadRequest)
+```
+
+## `MessageMustHaveSender`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “the message must have a sender”: Telegram sends “Bad Request: the message must have a sender” (the error catalogue).
+
+What to do: tdlib got a local message without a sender; no Bot API method adds local messages, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class MessageMustHaveSender(BadRequest)
+```
+
+## `MessageNotFound`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message not found”: Telegram sends “Bad Request: message not found” (the error catalogue).
+
+What to do: The message was gone when Telegram acted on it (deleted meanwhile, or not in chat_id): take chat_id and message_id from the same Message; a deleted message cannot be used, so skip it.
+
+```python
+class MessageNotFound(BadRequest)
+```
+
+## `MessageNotModified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message is not modified”.
+
+What to do: The new text, entities and reply markup equal the current ones: skip the edit when nothing changed, or ignore this error.
+
+```python
+class MessageNotModified(BadRequest)
+```
+
+## `MessagePollNotFound`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message poll not found”: Telegram sends “Bad Request: message poll not found” (the error catalogue).
+
+What to do: stop_poll could not read the poll back after stopping it (the message was deleted or changed meanwhile): the poll is most likely stopped already; check the chat instead of retrying.
+
+```python
+class MessagePollNotFound(BadRequest)
+```
+
+## `MessageSendFailed`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message send failed”: Telegram sends “Bad Request: message send failed” (the error catalogue).
+
+What to do: Telegram failed to send the message and gave no more precise reason: send it again.
+
+```python
+class MessageSendFailed(BadRequest)
+```
+
+## `MessageSenderIsNotAccessible`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message sender is not accessible”: Telegram sends “Bad Request: message sender is not accessible” (the error catalogue).
+
+What to do: tdlib can't use the user or chat whose messages the request is about, as the bot has not met that sender: take the sender's id from an update of their messages.
+
+```python
+class MessageSenderIsNotAccessible(BadRequest)
+```
+
+## `MessageSenderMustBeNonEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message sender must be non-empty”: Telegram sends “Bad Request: message sender must be non-empty” (the error catalogue).
+
+What to do: No sender was given where the method needs one: delete_message_reaction and delete_all_message_reactions take user_id for a user's reactions or actor_chat_id for a chat's; pass one of them.
+
+```python
+class MessageSenderMustBeNonEmpty(BadRequest)
+```
+
+## `MessageTextIsEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message text is empty”.
+
+What to do: Pass non-empty text: after parse_mode is applied, the text must still contain at least one visible character.
+
+```python
+class MessageTextIsEmpty(BadRequest)
+```
+
+## `MessageThreadNotFound`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message thread not found”.
+
+What to do: message_thread_id names no topic of this chat (deleted, or from another chat): take it from a message in the topic, or leave it out to send to the General topic.
+
+```python
+class MessageThreadNotFound(BadRequest)
+```
+
+## `MessageToCopyNotFound`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message to copy not found”: Telegram sends “Bad Request: message to copy not found” (the error catalogue).
+
+What to do: copy_message / copy_messages found no message_id in from_chat_id: ids are counted per chat, so pass the chat the message was sent in as from_chat_id; the message may also have been deleted since the bot saw it.
+
+```python
+class MessageToCopyNotFound(BadRequest)
+```
+
+## `MessageToDeleteNotFound`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message to delete not found”.
+
+What to do: The message is already deleted or the chat_id / message_id pair is wrong; usually safe to ignore when cleaning up.
+
+```python
+class MessageToDeleteNotFound(BadRequest)
+```
+
+## `MessageToDeleteReactionsNotFound`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message to delete reactions not found”: Telegram sends “Bad Request: message to delete reactions not found” (the error catalogue).
+
+What to do: delete_message_reaction / delete_all_message_reactions found no message_id in chat_id: the message was deleted or belongs to another chat; nothing is left to remove, so this can usually be ignored.
+
+```python
+class MessageToDeleteReactionsNotFound(BadRequest)
+```
+
+## `MessageToEditNotFound`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message to edit not found”.
+
+What to do: The message was deleted or the chat_id / message_id pair is wrong: send a new message instead of editing.
+
+```python
+class MessageToEditNotFound(BadRequest)
+```
+
+## `MessageToForwardNotFound`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message to forward not found”: Telegram sends “Bad Request: message to forward not found” (the error catalogue).
+
+What to do: forward_message / forward_messages found no message_id in from_chat_id: take the id and from_chat_id from the same Message (message.chat.id, message.message_id); in a private chat the user may have deleted it.
+
+```python
+class MessageToForwardNotFound(BadRequest)
+```
+
+## `MessageToGetGameHighScoresNotFound`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message to get game high scores not found”: Telegram sends “Bad Request: message to get game high scores not found” (the error catalogue).
+
+What to do: get_game_high_scores found no message_id in chat_id (deleted, of another chat, or message_id missing): pass chat_id and message_id of the game message the bot sent, or only inline_message_id for a game sent in inline mode.
+
+```python
+class MessageToGetGameHighScoresNotFound(BadRequest)
+```
+
+## `MessageToPinNotFound`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message to pin not found”: Telegram sends “Bad Request: message to pin not found” (the error catalogue).
+
+What to do: pin_chat_message got a message_id that is no message of chat_id (deleted, or of another chat): pin only a message of that chat the bot got in an update or sent itself.
+
+```python
+class MessageToPinNotFound(BadRequest)
+```
+
+## `MessageToReactNotFound`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message to react not found”: Telegram sends “Bad Request: message to react not found” (the error catalogue).
+
+What to do: set_message_reaction found no message_id in chat_id: react only to messages of that chat the bot has seen in an update; a deleted message or one of another chat gives this error.
+
+```python
+class MessageToReactNotFound(BadRequest)
+```
+
+## `MessageToSetGameScoreNotFound`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message to set game score not found”: Telegram sends “Bad Request: message to set game score not found” (the error catalogue).
+
+What to do: set_game_score found no message_id in chat_id (deleted, of another chat, or message_id missing): pass chat_id and message_id of the game message the bot sent, or only inline_message_id for a game sent in inline mode.
+
+```python
+class MessageToSetGameScoreNotFound(BadRequest)
+```
+
+## `MessageToUnpinNotFound`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message to unpin not found”: Telegram sends “Bad Request: message to unpin not found” (the error catalogue).
+
+What to do: unpin_chat_message got a message_id that is no message of chat_id (deleted, or of another chat): leave message_id out to unpin the most recent pinned message, or take it from ChatFullInfo.pinned_message (get_chat).
+
+```python
+class MessageToUnpinNotFound(BadRequest)
+```
+
+## `MessageTooLong`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message_too_long”: Telegram sends “Bad Request: MESSAGE_TOO_LONG” (the error catalogue).
+
+What to do: Telegram's servers found the text too long (MESSAGE_TOO_LONG) in a request not checked before sending, such as an album's caption: shorten it, or send the rest as a separate message.
+
+```python
+class MessageTooLong(BadRequest)
+```
+
+## `MessageWasNotForwarded`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message was not forwarded”: Telegram sends “Bad Request: message was not forwarded” (the error catalogue).
+
+What to do: Telegram's servers accepted the forward but sent back no new message for it, as when the source message was deleted or became unavailable at that moment: check that it still exists in from_chat_id before forwarding again.
+
+```python
+class MessageWasNotForwarded(BadRequest)
+```
+
+## `MessageWasNotSent`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message was not sent”: Telegram sends “Bad Request: message was not sent” (the error catalogue).
+
+What to do: Telegram answered the send without the new message, so it did not go out: retry once; if it repeats, the content is filtered in that chat (its rules, slow mode, the bot's rights).
+
+```python
+class MessageWasNotSent(BadRequest)
+```
+
+## `MessageWithPollToStopNotFound`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message with poll to stop not found”: Telegram sends “Bad Request: message with poll to stop not found” (the error catalogue).
+
+What to do: stop_poll found no message_id in chat_id: the poll message was deleted or belongs to another chat; take both from the Message that send_poll returned.
+
+```python
+class MessageWithPollToStopNotFound(BadRequest)
+```
+
+## `MessageWithWidgetToEditNotFound`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message with widget to edit not found”: Telegram sends “Bad Request: message with widget to edit not found” (the error catalogue).
+
+What to do: edit_message_widget_data found no message_id in chat_id: ids are counted per chat, the message may have been deleted, or the bot is no longer a member of the supergroup or channel; for a widget sent in inline mode, pass inline_message_id instead.
+
+```python
+class MessageWithWidgetToEditNotFound(BadRequest)
+```
+
+## `MessagesCanBeScheduledTillOnlineOnlyInPrivateChats`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “messages can be scheduled till online only in private chats”: Telegram sends “Bad Request: messages can be scheduled till online only in private chats” (the error catalogue).
+
+What to do: "Send when online" waits for one user, so it exists in private chats only: send to groups and channels immediately.
+
+```python
+class MessagesCanBeScheduledTillOnlineOnlyInPrivateChats(BadRequest)
+```
+
+## `MessagesCanSelfDestructOnlyInPrivateChats`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “messages can self-destruct only in private chats”: Telegram sends “Bad Request: messages can self-destruct only in private chats” (the error catalogue).
+
+What to do: tdlib got media set to self-destruct for a chat that is not a private one; the Bot API server never marks media so, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class MessagesCanSelfDestructOnlyInPrivateChats(BadRequest)
+```
+
+## `MessagesCantBeExplicitlySentToSavedMessagesTopic`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “messages can't be explicitly sent to a saved messages topic”: Telegram sends “Bad Request: messages can't be explicitly sent to a Saved Messages topic” (the error catalogue).
+
+What to do: tdlib was asked to send into a Saved Messages topic, which takes no message sent to it directly; the Bot API server never sends there, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class MessagesCantBeExplicitlySentToSavedMessagesTopic(BadRequest)
+```
+
+## `MessagesCantBePinnedOnlyForSelfInChat`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “messages can't be pinned only for self in the chat”: Telegram sends “Bad Request: messages can't be pinned only for self in the chat” (the error catalogue).
+
+What to do: tdlib was asked to pin a message for the bot alone, which only a private chat allows; pin_chat_message always pins for everyone, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class MessagesCantBePinnedOnlyForSelfInChat(BadRequest)
+```
+
+## `MessagesMustNotBeSentToSelf`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “messages must not be sent to self”: Telegram sends “Bad Request: messages must not be sent to self” (the error catalogue).
+
+What to do: A method called with business_connection_id got the business account's own chat as chat_id (BusinessConnection.user_chat_id): business messages go to the account's chats with other users, so pass the chat.id of the business message instead.
+
+```python
+class MessagesMustNotBeSentToSelf(BadRequest)
+```
+
 ## `MethodCanBeUsedToSetThumbnailOnlyForCustomEmoji`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “the method can be used to set thumbnail only for custom emoji sticker sets”: Telegram sends “Bad Request: the method can be used to set thumbnail only for custom emoji sticker sets” (the error catalogue).
@@ -508,424 +948,4 @@ What to do: first_name of send_contact or set_business_account_name is an empty 
 
 ```python
 class ParameterFirstNameIsRequired(BadRequest)
-```
-
-## `ParameterFromChatIdIsRequired`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “parameter "from_chat_id" is required”: Telegram sends “Bad Request: parameter "from_chat_id" is required” (the error catalogue).
-
-What to do: from_chat_id of forward_message, forward_messages, copy_message, copy_messages or repost_story is an empty str (or missing: tgforge leaves out a None): pass the id or @username of the chat the message or story comes from, such as message.chat.id.
-
-```python
-class ParameterFromChatIdIsRequired(BadRequest)
-```
-
-## `ParameterGameShortNameIsRequired`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “parameter "game_short_name" is required”: Telegram sends “Bad Request: parameter "game_short_name" is required” (the error catalogue).
-
-What to do: game_short_name of send_game is an empty str (or missing: tgforge leaves out a None): pass the short name of a game set up for the bot via @BotFather.
-
-```python
-class ParameterGameShortNameIsRequired(BadRequest)
-```
-
-## `ParameterHtmlIsRequired`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “parameter "html" is required”: Telegram sends “Bad Request: parameter "html" is required” (the error catalogue).
-
-What to do: html of send_widget is an empty str (or missing: tgforge leaves out a None): pass the HTML of the widget.
-
-```python
-class ParameterHtmlIsRequired(BadRequest)
-```
-
-## `ParameterLimitMustBeNonNegative`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “parameter limit must be non-negative”: Telegram sends “Bad Request: parameter limit must be non-negative” (the error catalogue).
-
-What to do: tdlib got a negative limit for a list of chat members or stickers; the Bot API server sets those lists' limits itself and never takes them from a bot, so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class ParameterLimitMustBeNonNegative(BadRequest)
-```
-
-## `ParameterLimitMustBePositive`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “parameter limit must be positive”: Telegram sends “Bad Request: parameter limit must be positive” (the error catalogue).
-
-What to do: tdlib got a limit of 0 or less for a list of profile photos, profile audios or chat members; the Bot API server keeps the limit of get_user_profile_photos and get_user_profile_audios within 1-100 itself, so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class ParameterLimitMustBePositive(BadRequest)
-```
-
-## `ParameterMethodIsRequired`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “parameter "method" is required”: Telegram sends “Bad Request: parameter "method" is required” (the error catalogue).
-
-What to do: The Bot API server's sendCustomRequest, which the Bot API docs don't list and tgforge has no method for, got no method parameter: only bot.call("sendCustomRequest", …) sends it, and it needs a non-empty method.
-
-```python
-class ParameterMethodIsRequired(BadRequest)
-```
-
-## `ParameterOffsetMustBeNonNegative`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “parameter offset must be non-negative”: Telegram sends “Bad Request: parameter offset must be non-negative” (the error catalogue).
-
-What to do: The offset of a list was negative: get_user_profile_photos and get_user_profile_audios take an offset of 0 or more (the number of photos or audios to skip); tdlib's lists of members and stickers get theirs from the Bot API server itself.
-
-```python
-class ParameterOffsetMustBeNonNegative(BadRequest)
-```
-
-## `ParameterPayloadIsRequired`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “parameter "payload" is required”: Telegram sends “Bad Request: parameter "payload" is required” (the error catalogue).
-
-What to do: payload of send_invoice or create_invoice_link is an empty str (or missing: tgforge leaves out a None): pass a non-empty bot-defined payload, such as an order id, which comes back in the SuccessfulPayment.
-
-```python
-class ParameterPayloadIsRequired(BadRequest)
-```
-
-## `ParameterPhoneNumberIsRequired`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “parameter "phone_number" is required”: Telegram sends “Bad Request: parameter "phone_number" is required” (the error catalogue).
-
-What to do: phone_number of send_contact is an empty str (or missing: tgforge leaves out a None): pass the contact's phone number.
-
-```python
-class ParameterPhoneNumberIsRequired(BadRequest)
-```
-
-## `ParameterPricesIsRequired`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “parameter "prices" is required”: Telegram sends “Bad Request: parameter "prices" is required” (the error catalogue).
-
-What to do: prices of send_invoice or create_invoice_link is missing (tgforge leaves out a None) or an empty str; a list is sent as JSON, an empty one too. Pass a list of LabeledPrice, such as [LabeledPrice(label="Total", amount=500)].
-
-```python
-class ParameterPricesIsRequired(BadRequest)
-```
-
-## `ParameterShippingOptionsIsRequired`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “parameter "shipping_options" is required”: Telegram sends “Bad Request: parameter "shipping_options" is required” (the error catalogue).
-
-What to do: answer_shipping_query was called with ok=True and no shipping_options (or an empty str): pass the list of ShippingOption objects available for the address, or ok=False with an error_message.
-
-```python
-class ParameterShippingOptionsIsRequired(BadRequest)
-```
-
-## `ParameterShowCaptionAboveMediaMustBeSameForAll`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “parameter show_caption_above_media must be the same for all messages”: Telegram sends “Bad Request: parameter show_caption_above_media must be the same for all messages” (the error catalogue).
-
-What to do: The items of the send_media_group album disagree on show_caption_above_media: give every InputMedia item of the album the same value, or leave it out of all of them.
-
-```python
-class ParameterShowCaptionAboveMediaMustBeSameForAll(BadRequest)
-```
-
-## `ParameterTelegramPaymentChargeIdIsRequired`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “parameter "telegram_payment_charge_id" is required”: Telegram sends “Bad Request: parameter "telegram_payment_charge_id" is required” (the error catalogue).
-
-What to do: telegram_payment_charge_id of refund_star_payment is an empty str (or missing: tgforge leaves out a None): pass the telegram_payment_charge_id of the SuccessfulPayment to refund.
-
-```python
-class ParameterTelegramPaymentChargeIdIsRequired(BadRequest)
-```
-
-## `ParameterTitleIsRequired`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “parameter "title" is required”: Telegram sends “Bad Request: parameter "title" is required” (the error catalogue).
-
-What to do: title of send_invoice or create_invoice_link is an empty str (or missing: tgforge leaves out a None): pass the product name.
-
-```python
-class ParameterTitleIsRequired(BadRequest)
-```
-
-## `ParameterWebAppUrlIsRequired`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “parameter "web_app_url" is required”: Telegram sends “Bad Request: parameter "web_app_url" is required” (the error catalogue).
-
-What to do: web_app_url of send_chat_join_request_web_app is an empty str (or missing: tgforge leaves out a None): pass the HTTPS URL of the Mini App to show to the user.
-
-```python
-class ParameterWebAppUrlIsRequired(BadRequest)
-```
-
-## `ParseModeMustBeNonEmpty`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “parse mode must be non-empty”: Telegram sends “Bad Request: parse mode must be non-empty” (the error catalogue).
-
-What to do: The text reached Telegram's parser without a parse mode: pass parse_mode="HTML", "MarkdownV2" or "Markdown", or leave it out and give the formatting as entities instead.
-
-```python
-class ParseModeMustBeNonEmpty(BadRequest)
-```
-
-## `PayloadMustBeEncodedInUtf8`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “the payload must be encoded in utf-8”: Telegram sends “Bad Request: the payload must be encoded in UTF-8” (the error catalogue).
-
-What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so the Bot API server got invalid UTF-8 in the payload of send_invoice or create_invoice_link: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
-
-```python
-class PayloadMustBeEncodedInUtf8(BadRequest)
-```
-
-## `PeerIdInvalid`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “peer_id_invalid”.
-
-What to do: The chat_id is not a chat the bot can reach: take it from an update the bot received; a user must start the bot first, and the bot must be a member of a group or channel.
-
-```python
-class PeerIdInvalid(BadRequest)
-```
-
-## `PerformerMustBeEncodedInUtf8`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “performer must be encoded in utf-8”: Telegram sends “Bad Request: performer must be encoded in UTF-8” (the error catalogue).
-
-What to do: Only tdlib's album covers of audio files give this, when an audio's performer is not valid UTF-8; tdlib makes them for user accounts only and skips one it can't make, so the Bot API's methods never return it: seen from a bot, the Bot API server in use is a modified one; ask its operator.
-
-```python
-class PerformerMustBeEncodedInUtf8(BadRequest)
-```
-
-## `PersistentTimestampInvalid`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “persistent_timestamp_invalid”: Telegram sends “Bad Request: PERSISTENT_TIMESTAMP_INVALID” (the error catalogue).
-
-What to do: Telegram's servers refused a request for a channel's missed updates (PERSISTENT_TIMESTAMP_INVALID); tdlib makes that request on its own, never for a Bot API method, so a bot is not expected to see it.
-
-```python
-class PersistentTimestampInvalid(BadRequest)
-```
-
-## `PhoneNumberCanBeRequestedInPrivateChatsOnly`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “phone number can be requested in private chats only”: Telegram sends “Bad Request: phone number can be requested in private chats only” (the error catalogue).
-
-What to do: A reply keyboard button with request_contact was sent to a group, a supergroup or a channel's direct messages chat: such buttons work only in private chats with the bot, so send that keyboard to a private chat, or leave request_contact out.
-
-```python
-class PhoneNumberCanBeRequestedInPrivateChatsOnly(BadRequest)
-```
-
-## `PhoneNumberMustBeEncodedInUtf8`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “phone number must be encoded in utf-8”: Telegram sends “Bad Request: phone number must be encoded in UTF-8” (the error catalogue).
-
-What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the phone_number of a contact: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
-
-```python
-class PhoneNumberMustBeEncodedInUtf8(BadRequest)
-```
-
-## `PhotoCantBeDeleted`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “photo can't be deleted”: Telegram sends “Bad Request: photo can't be deleted” (the error catalogue).
-
-What to do: Telegram removed no profile photo when asked to delete one: check the current photos with get_user_profile_photos, and remove again only if there still is one.
-
-```python
-class PhotoCantBeDeleted(BadRequest)
-```
-
-## `PhotoExtInvalid`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “photo_ext_invalid”: Telegram sends “Bad Request: PHOTO_EXT_INVALID” (the error catalogue).
-
-What to do: Telegram's servers refused the photo's file extension: send a photo whose URL or InputFile filename ends in .jpg, .jpeg, .gif, .png, .tif or .bmp, or send any other file with send_document.
-
-```python
-class PhotoExtInvalid(BadRequest)
-```
-
-## `PhotoHasUnsupportedExtension`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “photo has unsupported extension.
-
-What to do: The photo's URL or file name must end in one of the extensions the message lists: use such a URL, or upload the image with InputFile(data, filename="photo.jpg").
-
-```python
-class PhotoHasUnsupportedExtension(BadRequest)
-```
-
-## `PhotoIsntSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “photo isn't specified”: Telegram sends “Bad Request: photo isn't specified” (the error catalogue).
-
-What to do: photo of set_my_profile_photo or set_business_account_profile_photo is missing or an empty str (tgforge leaves out a None): pass an InputProfilePhotoStatic or InputProfilePhotoAnimated with an InputFile.
-
-```python
-class PhotoIsntSpecified(BadRequest)
-```
-
-## `PhotoMustBeNonEmpty`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “photo must be non-empty”: Telegram sends “Bad Request: photo must be non-empty” (the error catalogue).
-
-What to do: tdlib got the photo with no file in it; the Bot API server rejects a missing or empty photo itself ("there is no photo in the request"), also in the media of an InputMedia, so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class PhotoMustBeNonEmpty(BadRequest)
-```
-
-## `PhotoMustBeUploadedAsFile`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “photo must be uploaded as a file”: Telegram sends “Bad Request: photo must be uploaded as a file” (the error catalogue).
-
-What to do: The photo of an InputProfilePhotoStatic, or the animation of an InputProfilePhotoAnimated (photo of set_my_profile_photo or set_business_account_profile_photo), is a str (a file_id or a URL) or an attach:// name whose file is not in the request: a profile photo can't be reused, so pass an InputFile, which tgforge sends as a file part of its own.
-
-```python
-class PhotoMustBeUploadedAsFile(BadRequest)
-```
-
-## `PhotoMustBeUploadedAsInputFile`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “photo must be uploaded as an inputfile”: Telegram sends “Bad Request: photo must be uploaded as an InputFile” (the error catalogue).
-
-What to do: photo of set_chat_photo is a str (a file_id or a URL) or an attach:// name whose file is not in the request: a chat photo must be a new upload, so pass an InputFile.
-
-```python
-class PhotoMustBeUploadedAsInputFile(BadRequest)
-```
-
-## `PollCanBeRequestedInPrivateChatsOnly`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “poll can be requested in private chats only”: Telegram sends “Bad Request: poll can be requested in private chats only” (the error catalogue).
-
-What to do: A reply keyboard button with request_poll was sent to a group, a supergroup or a channel's direct messages chat: such buttons work only in private chats with the bot, so send that keyboard to a private chat, or leave request_poll out.
-
-```python
-class PollCanBeRequestedInPrivateChatsOnly(BadRequest)
-```
-
-## `PollCantBeStopped`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “poll can't be stopped”: Telegram sends “Bad Request: poll can't be stopped” (the error catalogue).
-
-What to do: The poll is not one the bot may stop: stop_poll works on polls the bot sent itself, or, with business_connection_id, on polls sent on behalf of that business account.
-
-```python
-class PollCantBeStopped(BadRequest)
-```
-
-## `PollCantHaveMoreThan`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “poll can't have more than”: Telegram sends “Bad Request: poll can't have more than … options” (the error catalogue).
-
-What to do: send_poll's options list is longer than the limit in the message (the Bot API documents 1-12 options): drop options, or split the question into two polls.
-
-```python
-class PollCantHaveMoreThan(BadRequest)
-```
-
-## `PollHasAlreadyBeenClosed`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “poll has already been closed”: Telegram sends “Bad Request: poll has already been closed” (the error catalogue).
-
-What to do: The poll is closed already (stopped before, closed by open_period or close_date, or sent with is_closed=True): nothing is left to stop, so this can be ignored.
-
-```python
-class PollHasAlreadyBeenClosed(BadRequest)
-```
-
-## `PollMustHaveAtLeastOneAnswerOption`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “poll must have at least one answer option”: Telegram sends “Bad Request: poll must have at least one answer option” (the error catalogue).
-
-What to do: send_poll's options is empty: give 1-12 InputPollOption items, each with a text of 1-100 characters.
-
-```python
-class PollMustHaveAtLeastOneAnswerOption(BadRequest)
-```
-
-## `PollOptionLinkMustBeNonEmpty`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “poll option link must be non-empty”: Telegram sends “Bad Request: poll option link must be non-empty” (the error catalogue).
-
-What to do: The InputMediaLink of a poll option has an empty url: give it the HTTP URL to show, or leave the option's media out.
-
-```python
-class PollOptionLinkMustBeNonEmpty(BadRequest)
-```
-
-## `PollOptionMustBeNonEmpty`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “poll option must be non-empty”: Telegram sends “Bad Request: poll option must be non-empty” (the error catalogue).
-
-What to do: An option of send_poll reached Telegram without content: make every item of options an InputPollOption with a text of 1-100 characters, never None.
-
-```python
-class PollOptionMustBeNonEmpty(BadRequest)
-```
-
-## `PollOptionsLengthMustNotExceed`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “poll options length must not exceed”: Telegram sends “Bad Request: poll options length must not exceed …” (the error catalogue).
-
-What to do: An InputPollOption.text is longer than the limit in the message (1-100 characters): shorten the option, and put the details into the question or the poll's description.
-
-```python
-class PollOptionsLengthMustNotExceed(BadRequest)
-```
-
-## `PollQuestionLengthMustNotExceed`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “poll question length must not exceed”: Telegram sends “Bad Request: poll question length must not exceed …” (the error catalogue).
-
-What to do: send_poll's question is longer than the limit in the message (1-300 characters): shorten it, and put the rest into description (0-1024 characters).
-
-```python
-class PollQuestionLengthMustNotExceed(BadRequest)
-```
-
-## `PollTypeMustBeNonEmpty`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “poll type must be non-empty”: Telegram sends “Bad Request: poll type must be non-empty” (the error catalogue).
-
-What to do: The poll reached Telegram without a type: pass type="regular" or type="quiz" to send_poll, or leave type out for a regular poll.
-
-```python
-class PollTypeMustBeNonEmpty(BadRequest)
-```
-
-## `PollVotersCanBeRestrictedOnlyInChannelChats`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “poll voters can be restricted only in channel chats”: Telegram sends “Bad Request: poll voters can be restricted only in channel chats” (the error catalogue).
-
-What to do: send_poll got country_codes for a chat that is not a channel: voters can be limited by country in channel chats only, so leave country_codes out elsewhere.
-
-```python
-class PollVotersCanBeRestrictedOnlyInChannelChats(BadRequest)
-```
-
-## `PollsCantBeSentToChannelDirectMessagesChats`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “polls can't be sent to channel direct messages chats”: Telegram sends “Bad Request: polls can't be sent to channel direct messages chats” (the error catalogue).
-
-What to do: A channel's direct messages chat (Chat.is_direct_messages) takes no polls: send_poll got its chat_id, or forward_message(s) or copy_message(s) would put a poll there; send the poll to another chat.
-
-```python
-class PollsCantBeSentToChannelDirectMessagesChats(BadRequest)
-```
-
-## `PollsCantBeSentToPrivateChat`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “polls can't be sent to the private chat”: Telegram sends “Bad Request: polls can't be sent to the private chat” (the error catalogue).
-
-What to do: tdlib refuses polls a user account sends to another user's private chat; bots may send polls to private chats, so a bot doesn't get this from the standard Bot API server; ask the operator of the one in use.
-
-```python
-class PollsCantBeSentToPrivateChat(BadRequest)
 ```

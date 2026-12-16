@@ -5161,8 +5161,10 @@ errors:
       RichBlockCaptionMustBeObject, RichBlockTableCellMustBeObject or InlineButtonMustBeObject; an align or a valign of
       another value InvalidHorizontalAlignmentSpecified or InvalidVerticalAlignmentSpecified, the media of a media
       block of another type UnexpectedMediaType, a RichText of an unknown type UnsupportedRichTextType, and a RichText
-      that is a number or a boolean InvalidRichTextSpecified, and a login_url with a bot_username
-      BotUsernameMustBeEmptyForLoginUrlButtonsInRich. A block inside answer_inline_query's results raises
+      that is a number or a boolean InvalidRichTextSpecified, a login_url with a bot_username
+      BotUsernameMustBeEmptyForLoginUrlButtonsInRich, the items of a list block that are no list
+      ExpectedArrayOfInputRichBlockListItem, and a row of a table's cells that is no list
+      ExpectedArrayOfPageBlockTableCell. A block inside answer_inline_query's results raises
       CantParseInlineQueryResult.
   - entry: "can't parse inputrichblocklistitem"
     error_code: 400
@@ -5328,11 +5330,12 @@ errors:
     error_code: 400
     name: CantParseSuggestedTipAmount
     hint: >-
-      An item of suggested_tip_amounts (send_invoice, create_invoice_link, an InputInvoiceMessageContent) is a number or
-      a str that is no integer, or does not fit an int64 (1.5 fails too; an item that is neither a number nor a str
-      raises its subclass SuggestedTipAmountMustBeOfTypeNumberOrString). Pass a list of int amounts in the smallest
-      units of the currency. Inside answer_inline_query's results the text raises CantParseInlineQueryResult, the
-      outermost wrapper.
+      An item of suggested_tip_amounts (send_invoice, create_invoice_link, an InputInvoiceMessageContent) is no int
+      amount; the text after the colon says why, and each reason the Bot API server sends raises a subclass: an item
+      that is neither a number nor a str SuggestedTipAmountMustBeOfTypeNumberOrString, a number or a str that is no
+      plain integer in the int64 range (1.5 too) CantParseSuggestedTipAmountAsNumber. Pass a list of int amounts in the
+      smallest units of the currency. Inside answer_inline_query's results the text raises CantParseInlineQueryResult,
+      the outermost wrapper.
   # batch 10c: request parsing, mistyped parameters (an object, a list, a number or a str of another type)
   - entry: "chat identifier must be a valid integer"
     error_code: 400
@@ -6374,6 +6377,250 @@ errors:
       where the text comes alone) passed as a str, e.g. made with json.dumps, whose payload holds a \uD800-\uDFFF
       escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass InlineQueryResult
       objects, or a payload of plain text.
+  # batch 10f: request parsing, a list parameter or field that is no JSON array ("Expected an Array of …") and the
+  # "Can't parse … as (a) Number" texts
+  - entry: "expected an array of botcommand"
+    error_code: 400
+    name: ExpectedArrayOfBotCommand
+    hint: >-
+      commands of set_my_commands is JSON but no list (an object, a number, a JSON string or a boolean). tgforge sends a
+      list as a JSON array but a str as it is, so a single BotCommand instead of a list, a str holding other JSON or a
+      value of another type (bot.call()) was passed: pass a list, such as [BotCommand(command="start",
+      description="Start the bot")].
+  - entry: "expected an array of correct option identifiers"
+    error_code: 400
+    name: ExpectedArrayOfCorrectOptionIdentifiers
+    hint: >-
+      correct_option_ids of a quiz sent with send_poll is JSON but no list: a single int, or a str of digits (sent as it
+      is, so it parses as a number), instead of a list, or other JSON. tgforge sends a list of int as a JSON array: pass
+      the 0-based indexes of the correct options in a list, even for one, such as [0].
+  - entry: "expected an array of custom emoji identifiers"
+    error_code: 400
+    name: ExpectedArrayOfCustomEmojiIdentifiers
+    hint: >-
+      custom_emoji_ids of get_custom_emoji_stickers is JSON but no list: most often one id passed as a str instead of a
+      list (an id is all digits, so the str sent as it is parses as a number), or an int. tgforge sends a list as a
+      JSON array: pass a list of str ids, even for one, such as [entity.custom_emoji_id].
+  - entry: "expected an array of inlinekeyboardbutton"
+    error_code: 400
+    name: ExpectedArrayOfInlineKeyboardButton
+    hint: >-
+      A row of the inline_keyboard of an InlineKeyboardMarkup (reply_markup) is no list: a button put directly in
+      inline_keyboard (a flat list of buttons) instead of in a row, or other JSON. inline_keyboard is a list of rows,
+      each a list of InlineKeyboardButton: [[a, b]] puts two buttons side by side, [[a], [b]] one under the other.
+      tgforge sends the value as it is given, so only a value of another shape than its annotation (flagged by a type
+      checker) or bot.call() gets this. In a result of answer_inline_query the text raises CantParseInlineQueryResult.
+  - entry: "expected an array of inlinequeryresult"
+    error_code: 400
+    name: ExpectedArrayOfInlineQueryResult
+    hint: >-
+      results of answer_inline_query is JSON but no list (an object, a number, a JSON string or a boolean). tgforge
+      sends a list as a JSON array but a str as it is, so a single InlineQueryResult instead of a list, a str holding
+      other JSON or a value of another type (bot.call()) was passed: pass a list, even for one result, such as
+      [result].
+  - entry: "expected an array of inputchecklisttask"
+    error_code: 400
+    name: ExpectedArrayOfInputChecklistTask
+    hint: >-
+      The Bot API server reads the tasks of an InputChecklist only when they are a JSON array and answers any other
+      tasks with "Field "tasks" must be of type Array" first (inside "Can't parse InputChecklist: …", which raises
+      CantParseInputChecklist), so the Bot API never returns it.
+  - entry: "expected an array of inputmedia"
+    error_code: 400
+    name: ExpectedArrayOfInputMedia
+    hint: >-
+      media of send_media_group is JSON but no list (an object, a number, a JSON string or a boolean). tgforge sends a
+      list as a JSON array but a str as it is, so a single InputMedia instead of a list, a str holding other JSON or a
+      value of another type (bot.call()) was passed: pass a list of 2-10 InputMedia objects; send one media with its
+      own method, such as send_photo.
+  - entry: "expected an array of inputpaidmedia"
+    error_code: 400
+    name: ExpectedArrayOfInputPaidMedia
+    hint: >-
+      media of send_paid_media is JSON but no list (an object, a number, a JSON string or a boolean). tgforge sends a
+      list as a JSON array but a str as it is, so a single InputPaidMedia instead of a list, a str holding other JSON
+      or a value of another type (bot.call()) was passed: pass a list of up to 10 InputPaidMedia objects, even for one,
+      such as [InputPaidMediaPhoto(media=file_id)].
+  - entry: "expected an array of inputpolloption"
+    error_code: 400
+    name: ExpectedArrayOfInputPollOption
+    hint: >-
+      options of send_poll is JSON but no list (an object, a number, a JSON string or a boolean). tgforge sends a list
+      as a JSON array but a str as it is, so a single InputPollOption instead of a list, a str holding other JSON or a
+      value of another type (bot.call()) was passed: pass a list of 1-12 InputPollOption objects, such as
+      [InputPollOption(text="Yes"), InputPollOption(text="No")].
+  - entry: "expected an array of inputrichblock"
+    error_code: 400
+    name: ExpectedArrayOfInputRichBlock
+    hint: >-
+      blocks of an InputRichMessage (rich_message of send_rich_message, send_rich_message_draft, edit_message_text or
+      edit_ephemeral_message_text, or of an InputRichMessageContent of the one result of save_prepared_inline_message,
+      answer_web_app_query or answer_guest_query) is JSON but no list: a single block instead of a list, or other
+      JSON. tgforge sends a list as a JSON array, so only a value of another type than its annotation or bot.call()
+      gets this: pass a list of InputRichBlock objects, even for one, such as [block]. The blocks of a block nested in
+      one (a quotation, a list item, details, a collage or a slideshow) that are no list give the text inside "Can't
+      parse InputRichBlock: …", which raises CantParseInputRichBlock, and in a result of answer_inline_query the text
+      raises CantParseInlineQueryResult.
+  - entry: "expected an array of inputrichblocklistitem"
+    error_code: 400
+    name: ExpectedArrayOfInputRichBlockListItem
+    parent: CantParseInputRichBlock
+    hint: >-
+      items of an InputRichBlockList is JSON but no list: a single InputRichBlockListItem instead of a list, or other
+      JSON. tgforge sends a list as a JSON array, so only a value of another type than its annotation or bot.call()
+      gets this: pass a list of InputRichBlockListItem objects, even for one. The Bot API server reads list blocks only
+      inside a block of an InputRichMessage, so the text comes after "Can't parse InputRichBlock: "; in a result of
+      answer_inline_query it raises CantParseInlineQueryResult.
+  - entry: "expected an array of inputrichmessagemedia"
+    error_code: 400
+    name: ExpectedArrayOfInputRichMessageMedia
+    hint: >-
+      media of an InputRichMessage given as markdown or html (rich_message of send_rich_message,
+      send_rich_message_draft, edit_message_text or edit_ephemeral_message_text, or of an InputRichMessageContent) is
+      JSON but no list: a single InputRichMessageMedia instead of a list, or other JSON. tgforge sends a list as a JSON
+      array, so only a value of another type than its annotation or bot.call() gets this: pass a list of
+      InputRichMessageMedia objects, even for one. In a result of answer_inline_query the text raises
+      CantParseInlineQueryResult.
+  - entry: "expected an array of inputsticker"
+    error_code: 400
+    name: ExpectedArrayOfInputSticker
+    hint: >-
+      stickers of create_new_sticker_set is JSON but no list (an object, a number, a JSON string or a boolean). tgforge
+      sends a list as a JSON array but a str as it is, so a single InputSticker instead of a list, a str holding other
+      JSON or a value of another type (bot.call()) was passed: pass a list of 1-50 InputSticker objects, even for one,
+      such as [sticker].
+  - entry: "expected an array of inputstoryarea"
+    error_code: 400
+    name: ExpectedArrayOfInputStoryArea
+    hint: >-
+      areas of post_story or edit_story is JSON but no list (an object, a number, a JSON string or a boolean). tgforge
+      sends a list as a JSON array but a str as it is, so a single StoryArea instead of a list, a str holding other
+      JSON or a value of another type (bot.call()) was passed: pass a list of StoryArea objects, even for one, such as
+      [area].
+  - entry: "expected an array of keyboardbutton"
+    error_code: 400
+    name: ExpectedArrayOfKeyboardButton
+    hint: >-
+      A row of the keyboard of a ReplyKeyboardMarkup (reply_markup) is no list: a button (a KeyboardButton or a str)
+      put directly in keyboard instead of in a row, such as keyboard=["Yes", "No"], or other JSON. keyboard is a list
+      of rows, each a list of buttons: ReplyKeyboardMarkup(keyboard=[[KeyboardButton(text="Yes"),
+      KeyboardButton(text="No")]]). tgforge sends the value as it is given, so only a value of another shape than its
+      annotation (flagged by a type checker) or bot.call() gets this. Inside "Can't parse InlineQueryResult: …" the
+      text raises CantParseInlineQueryResult.
+  - entry: "expected an array of labeledprice"
+    error_code: 400
+    name: ExpectedArrayOfLabeledPrice
+    hint: >-
+      prices of send_invoice or create_invoice_link is JSON but no list (an object, a number, a JSON string or a
+      boolean). tgforge sends a list as a JSON array but a str as it is, so a single LabeledPrice instead of a list, a
+      str holding other JSON or a value of another type (bot.call()) was passed: pass a list, such as
+      [LabeledPrice(label="Total", amount=500)]. prices of a ShippingOption or an InputInvoiceMessageContent that is no
+      list gets "Field "prices" must be of type Array" instead.
+  - entry: "expected an array of message identifiers"
+    error_code: 400
+    name: ExpectedArrayOfMessageIdentifiers
+    hint: >-
+      message_ids of forward_messages, copy_messages, delete_messages or delete_business_messages is JSON but no list:
+      a single id (an int, or a str of digits, sent as it is so it parses as a number) instead of a list, or other
+      JSON. tgforge sends a list of int as a JSON array: pass a list of ids, even for one, such as
+      [message.message_id], or use forward_message, copy_message or delete_message for one message.
+  - entry: "expected an array of pageblocktablecell"
+    error_code: 400
+    name: ExpectedArrayOfPageBlockTableCell
+    parent: CantParseInputRichBlock
+    hint: >-
+      A row of cells of an InputRichBlockTable is no list: a cell put directly in cells (a flat list of cells) instead
+      of in a row, or other JSON. cells is a list of rows, each a list of RichBlockTableCell: [[a, b], [c, d]] is two
+      rows of two cells. tgforge sends the value as it is given, so only a value of another shape than its annotation
+      (flagged by a type checker) or bot.call() gets this. The Bot API server reads tables only inside a block of an
+      InputRichMessage, so the text comes after "Can't parse InputRichBlock: "; in a result of answer_inline_query it
+      raises CantParseInlineQueryResult.
+  - entry: "expected an array of passportelementerror"
+    error_code: 400
+    name: ExpectedArrayOfPassportElementError
+    hint: >-
+      errors of set_passport_data_errors is JSON but no list (an object, a number, a JSON string or a boolean). tgforge
+      sends a list as a JSON array but a str as it is, so a single PassportElementError instead of a list, a str
+      holding other JSON or a value of another type (bot.call()) was passed: pass a list of PassportElementError
+      objects, even for one, such as [error].
+  - entry: "expected an array of reactiontype"
+    error_code: 400
+    name: ExpectedArrayOfReactionType
+    hint: >-
+      reaction of set_message_reaction is JSON but no list: a single ReactionType instead of a list, such as
+      reaction=ReactionTypeEmoji(emoji="👍"), or a str holding other JSON (a str is sent as it is). tgforge sends a list
+      as a JSON array: pass a list, such as reaction=[ReactionTypeEmoji(emoji="👍")].
+  - entry: "expected an array of richmessagebutton"
+    error_code: 400
+    name: ExpectedArrayOfRichMessageButton
+    hint: >-
+      The Bot API server reads the buttons of an InputRichBlockButtons only when they are a JSON array and answers any
+      other buttons with "Field "buttons" must be of type Array" first (inside "Can't parse InputRichBlock: …", which
+      raises CantParseInputRichBlock), so the Bot API never returns it.
+  - entry: "expected an array of shippingoption"
+    error_code: 400
+    name: ExpectedArrayOfShippingOption
+    hint: >-
+      shipping_options of answer_shipping_query is JSON but no list (an object, a number, a JSON string or a boolean).
+      tgforge sends a list as a JSON array but a str as it is, so a single ShippingOption instead of a list, a str
+      holding other JSON or a value of another type (bot.call()) was passed: pass a list of ShippingOption objects, even
+      for one, such as [option].
+  - entry: "expected an array of string"
+    error_code: 400
+    name: ExpectedArrayOfString
+    hint: >-
+      country_codes of send_poll is JSON but no list of str: a list holding an item that is not a str (an int, for
+      example), or JSON other than a list. tgforge sends a list[str] as a JSON array of strings, so only items of
+      another type than the annotation or bot.call() get this: pass two-letter country codes as str, such as ["US",
+      "GB"]. emoji_list of set_sticker_emoji_list that is no list gets "expected an Array of string" inside "Can't parse
+      emoji list: …", which raises CantParseEmojiList.
+  - entry: "expected an array of suggested tip amount"
+    error_code: 400
+    name: ExpectedArrayOfSuggestedTipAmount
+    hint: >-
+      suggested_tip_amounts of send_invoice, create_invoice_link or an InputInvoiceMessageContent is JSON but no list:
+      a single amount (an int, or a str of digits, sent as it is so it parses as a number) instead of a list, or other
+      JSON. tgforge sends a list of int as a JSON array: pass a list of up to 4 positive int amounts in the smallest
+      units of the currency, even for one, such as [100]. In a result of answer_inline_query the text raises
+      CantParseInlineQueryResult.
+  - entry: "expected an array of user identifiers"
+    error_code: 400
+    name: ExpectedArrayOfUserIdentifiers
+    hint: >-
+      added_user_ids of set_managed_bot_access_settings is JSON but no list: a single id (an int, or a str of digits,
+      sent as it is so it parses as a number) instead of a list, or other JSON. tgforge sends a list of int as a JSON
+      array: pass a list of up to 10 user ids, even for one, such as [user.id].
+  - entry: "can't parse \"max_tip_amount\" as number"
+    error_code: 400
+    name: CantParseMaxTipAmountAsNumber
+    hint: >-
+      max_tip_amount of send_invoice or create_invoice_link is no plain integer as the Bot API server reads it: a float
+      (100.0 too), a boolean, a str such as "1.45" or "10 USD", or a number outside the int64 range. tgforge sends an
+      int as its digits: pass an int in the smallest units of the currency, such as 145 for US$ 1.45.
+  - entry: "can't parse message identifier as a number"
+    error_code: 400
+    name: CantParseMessageIdentifierAsNumber
+    hint: >-
+      An item of message_ids of forward_messages, copy_messages, delete_messages or delete_business_messages is a number
+      or a str that is no plain 32-bit integer: a float (5.0 too), a str such as "5a", or an int over 2147483647 (an
+      item that is neither a number nor a str raises MessageIdentifierMustBeNumber). Pass the int ids as a Message gave
+      them, such as message.message_id.
+  - entry: "can't parse suggested tip amount as number"
+    error_code: 400
+    name: CantParseSuggestedTipAmountAsNumber
+    parent: CantParseSuggestedTipAmount
+    hint: >-
+      An item of suggested_tip_amounts (send_invoice, create_invoice_link, an InputInvoiceMessageContent) is a number
+      or a str that is no plain integer in the int64 range: a float (100.0 too) or a str such as "1.45". Pass int
+      amounts in the smallest units of the currency, such as [100, 200]. The text comes inside "Can't parse suggested
+      tip amount: …"; inside answer_inline_query's results it raises CantParseInlineQueryResult, the outermost wrapper.
+  - entry: "can't parse user identifier as a number"
+    error_code: 400
+    name: CantParseUserIdentifierAsNumber
+    hint: >-
+      An item of added_user_ids of set_managed_bot_access_settings is a number or a str that is no plain integer in the
+      int64 range: a float (5.0 too) or a str such as "@username" (the method takes ids only; an item that is neither a
+      number nor a str raises UserIdentifierMustBeNumber). Pass int user ids, such as user.id.
   # --- 409 Conflict ----------------------------------------------------------------------------------------------
   - name: TerminatedByOtherGetUpdates
     error_code: 409
