@@ -1,5 +1,15 @@
 # Errors (2)
 
+## `CantScheduledTillOnlineMessagesInChatWithSelf`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't scheduled till online messages in chat with self”: Telegram sends “Bad Request: can't scheduled till online messages in chat with self” (the error catalogue).
+
+What to do: "Send when online" has no meaning in a chat with oneself, and bots cannot schedule anyway: drop the scheduling and send the message directly.
+
+```python
+class CantScheduledTillOnlineMessagesInChatWithSelf(BadRequest)
+```
+
 ## `CantSendEmojiStickersInMessages`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't send emoji stickers in messages”: Telegram sends “Bad Request: can't send emoji stickers in messages” (the error catalogue).
@@ -8,6 +18,16 @@ What to do: The sticker given to send_sticker is a custom emoji sticker (Sticker
 
 ```python
 class CantSendEmojiStickersInMessages(BadRequest)
+```
+
+## `CantSendEncryptedFile`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't send encrypted file”: Telegram sends “Bad Request: can't send encrypted file” (the error catalogue).
+
+What to do: tdlib refused an encrypted file (of a secret chat or of Telegram Passport) as an inline query result; tdlib refuses the file_id of such a file earlier, for its file type, so this text isn't expected from the Bot API: pass the file_id of a file the bot got in a Message or uploaded itself.
+
+```python
+class CantSendEncryptedFile(BadRequest)
 ```
 
 ## `CantSendMessageWithoutContent`
@@ -58,6 +78,16 @@ What to do: Bots cannot message other bots: skip chat ids of bots (User.is_bot) 
 
 ```python
 class CantSendToBots(Forbidden)
+```
+
+## `CantSendWebFile`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't send web file”: Telegram sends “Bad Request: can't send web file” (the error catalogue).
+
+What to do: The file_id of an inline query result names a web file, one Telegram only links to by its URL, which can't be sent by file_id: give the URL in the result's URL field (photo_url, document_url, …) or the file_id of a file stored on Telegram's servers.
+
+```python
+class CantSendWebFile(BadRequest)
 ```
 
 ## `CantSetSupergroupStickerSet`
@@ -138,6 +168,16 @@ What to do: Telegram's servers answered the upload of a sticker file (upload_sti
 
 ```python
 class CantUploadStickerFileWrongFileType(BadRequest)
+```
+
+## `CantUseEmptyStartParameter`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't use empty start_parameter”: Telegram sends “Bad Request: can't use empty start_parameter” (the error catalogue).
+
+What to do: The InlineQueryResultsButton of answer_inline_query has an empty start_parameter: pass 1-64 characters, only A-Z, a-z, 0-9, _ and -, or a web_app instead.
+
+```python
+class CantUseEmptyStartParameter(BadRequest)
 ```
 
 ## `CantUseEncryptedFile`
@@ -938,34 +978,4 @@ What to do: An entity's offset lies beyond the end of the text: entities= must d
 
 ```python
 class EntityBeginsAfterEndOfTextAtUtf16Offset(BadRequest)
-```
-
-## `EntityBeginsInMiddleOfUtf16SymbolAtByteOffset`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “entity begins in a middle of a utf-16 symbol at byte offset”: Telegram sends “Bad Request: entity begins in a middle of a UTF-16 symbol at byte offset …” (the error catalogue).
-
-What to do: An entity starts between the two halves of a surrogate pair (an emoji or another character outside the BMP): convert a Python str index to UTF-16 code units before using it as offset.
-
-```python
-class EntityBeginsInMiddleOfUtf16SymbolAtByteOffset(BadRequest)
-```
-
-## `EntityBoundsInvalid`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “entity_bounds_invalid”: Telegram sends “Bad Request: ENTITY_BOUNDS_INVALID” (the error catalogue).
-
-What to do: Telegram's servers rejected the bounds of the entities (ENTITY_BOUNDS_INVALID): an entity is empty or does not fit the text as sent; recompute offset and length in UTF-16 units after the final edit of the text.
-
-```python
-class EntityBoundsInvalid(BadRequest)
-```
-
-## `EntityMustContainTgEmojiOrTgTimeUrl`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't parse entities: the entity must contain a tg://emoji or tg://time url”, the text of `CantParseEntities` around “Bad Request: the entity must contain a tg://emoji or tg://time URL”, or that text alone (the error catalogue).
-
-What to do: An entity written as "!", [text] and then (url) must link to tg://emoji?id=... (a custom emoji) or tg://time?unix=... (a date): write any other link without the leading "!".
-
-```python
-class EntityMustContainTgEmojiOrTgTimeUrl(CantParseEntities)
 ```

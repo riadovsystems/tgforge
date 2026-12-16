@@ -3512,6 +3512,226 @@ errors:
     hint: >-
       Only saving a recent sticker of a user account gives this, when tdlib could not refresh the sticker's file;
       tdlib never does that for a bot account, so the Bot API never returns it.
+  # --- Catalogue entries (DEC-185), batch 7a: inline mode, prepared inline messages, widgets ---------------------
+  - entry: "too many inline query results specified"
+    error_code: 400
+    name: TooManyInlineQueryResultsSpecified
+    hint: >-
+      answer_inline_query got more than 50 results, the limit for one answer: send at most 50 and pass next_offset;
+      the client sends it back as InlineQuery.offset of the next query with the same text, for the next results.
+  - entry: "inline query result must be non-empty"
+    error_code: 400
+    name: InlineQueryResultMustBeNonEmpty
+    hint: >-
+      tdlib got an inline query result that is null; the Bot API server builds one for every result it accepts
+      (answer_inline_query, answer_web_app_query, answer_guest_query, save_prepared_inline_message) or refuses it
+      itself, so a bot sees this only from a modified Bot API server; ask its operator.
+  - entry: "inline message must be non-empty"
+    error_code: 400
+    name: InlineMessageMustBeNonEmpty
+    hint: >-
+      tdlib got an inline query result without the message to send; the Bot API server requires
+      input_message_content for an InlineQueryResultArticle and builds the message of every other result from its
+      own fields, so a bot sees this only from a modified Bot API server; ask its operator.
+  - entry: "unallowed inline message content type"
+    error_code: 400
+    name: UnallowedInlineMessageContentType
+    hint: >-
+      tdlib got an inline query result whose message is a kind it can't send for that result; the Bot API server
+      builds only the kinds tdlib takes (the InputMessageContent types and the result's own media), so a bot sees
+      this only from a modified Bot API server; ask its operator.
+  - entry: "sent message content must be explicitly specified"
+    error_code: 400
+    name: SentMessageContentMustBeExplicitlySpecified
+    hint: >-
+      tdlib got an inline query result without media whose message was left to be its media; the Bot API server never
+      builds such a result, so a bot sees this only from a modified Bot API server; ask its operator.
+  - entry: "invalid inline message content specified"
+    error_code: 400
+    name: InvalidInlineMessageContentSpecified
+    hint: >-
+      The rich_message of an InputRichMessageContent uses media that is not on Telegram's servers yet (given by HTTP
+      URL, or a new upload): a rich message sent as an inline query result may use only previously uploaded files, so
+      give each InputRichMessageMedia the file_id of a file the bot already sent or received.
+  - entry: "location must be non-empty"
+    error_code: 400
+    name: LocationMustBeNonEmpty
+    hint: >-
+      tdlib got an InlineQueryResultLocation without its point; the Bot API server always builds one from latitude and
+      longitude, so a bot sees this only from a modified Bot API server; ask its operator.
+  - entry: "field \"first_name\" must be non-empty"
+    error_code: 400
+    name: FieldFirstNameMustBeNonEmpty
+    hint: >-
+      An InlineQueryResultContact has an empty first_name, or only spaces: give the contact's first name.
+  - entry: "field \"phone_number\" must contain a valid phone number"
+    error_code: 400
+    name: FieldPhoneNumberMustContainValidPhoneNumber
+    hint: >-
+      An InlineQueryResultContact has an empty phone_number, or only spaces: give the contact's phone number.
+  - entry: "unallowed document mime type"
+    error_code: 400
+    name: UnallowedDocumentMimeType
+    hint: >-
+      An InlineQueryResultDocument given by document_url has a mime_type other than "application/pdf" or
+      "application/zip", the only files Telegram sends by URL in inline mode: fix mime_type, or send another kind of
+      file as an InlineQueryResultCachedDocument with the file_id of an uploaded copy.
+  - entry: "unallowed video mime type"
+    error_code: 400
+    name: UnallowedVideoMimeType
+    hint: >-
+      An InlineQueryResultVideo given by video_url has a mime_type other than "video/mp4" or "text/html" (a page with
+      an embedded player): fix mime_type, or send the video as an InlineQueryResultCachedVideo with the file_id of an
+      uploaded copy.
+  - entry: "wrong animation mime type specified"
+    error_code: 400
+    name: WrongAnimationMimeTypeSpecified
+    hint: >-
+      tdlib got an animation result whose MIME type is neither "image/gif" nor "video/mp4"; the Bot API server sets it
+      itself (InlineQueryResultGif, InlineQueryResultMpeg4Gif), so a bot sees this only from a modified Bot API
+      server; ask its operator.
+  - entry: "wrong sticker_file_id specified"
+    error_code: 400
+    name: WrongStickerFileIdSpecified
+    hint: >-
+      The sticker_file_id of an InlineQueryResultCachedSticker contains a dot, so it was taken for a URL, and stickers
+      can't be sent by URL in inline mode: pass the file_id of a sticker (Sticker.file_id).
+  - entry: "can't send encrypted file"
+    error_code: 400
+    name: CantSendEncryptedFile
+    hint: >-
+      tdlib refused an encrypted file (of a secret chat or of Telegram Passport) as an inline query result; tdlib
+      refuses the file_id of such a file earlier, for its file type, so this text isn't expected from the Bot API: pass
+      the file_id of a file the bot got in a Message or uploaded itself.
+  - entry: "can't send web file"
+    error_code: 400
+    name: CantSendWebFile
+    hint: >-
+      The file_id of an inline query result names a web file, one Telegram only links to by its URL, which can't be
+      sent by file_id: give the URL in the result's URL field (photo_url, document_url, …) or the file_id of a file
+      stored on Telegram's servers.
+  - entry: "button type must be non-empty"
+    error_code: 400
+    name: ButtonTypeMustBeNonEmpty
+    hint: >-
+      tdlib got the button of answer_inline_query without its kind; the Bot API server takes it from start_parameter
+      or web_app and refuses an InlineQueryResultsButton with neither, so a bot sees this only from a modified Bot API
+      server; ask its operator.
+  - entry: "can't use empty start_parameter"
+    error_code: 400
+    name: CantUseEmptyStartParameter
+    hint: >-
+      The InlineQueryResultsButton of answer_inline_query has an empty start_parameter: pass 1-64 characters, only
+      A-Z, a-z, 0-9, _ and -, or a web_app instead.
+  - entry: "too long start_parameter specified"
+    error_code: 400
+    name: TooLongStartParameterSpecified
+    hint: >-
+      The start_parameter of answer_inline_query's InlineQueryResultsButton is longer than 64 characters: shorten it,
+      e.g. to a key the bot maps to the longer data itself.
+  - entry: "unallowed characters in start_parameter are used"
+    error_code: 400
+    name: UnallowedCharactersInStartParameterAreUsed
+    hint: >-
+      The start_parameter of answer_inline_query's InlineQueryResultsButton may contain only A-Z, a-z, 0-9, _ and -:
+      encode other data, e.g. with base64.urlsafe_b64encode and the trailing "=" stripped.
+  - entry: "inline query button web app"
+    error_code: 400
+    name: InlineQueryButtonWebApp
+    hint: >-
+      The web_app.url of answer_inline_query's InlineQueryResultsButton is not a valid HTTPS URL (the rest of the
+      text says why): give the Web App's https:// URL with a full host name.
+  - entry: "link to a user can't be used in the web app button"
+    error_code: 400
+    name: LinkToUserCantBeUsedInWebAppButton
+    hint: >-
+      The web_app.url of answer_inline_query's InlineQueryResultsButton is a tg://user?id= link: give the https://
+      URL of the Web App to open.
+  - entry: "strings must be encoded in utf-8"
+    error_code: 400
+    name: StringsMustBeEncodedInUtf8
+    hint: >-
+      tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram
+      saw invalid UTF-8 in a string such as the title, description or URLs of an inline query result, the text of
+      answer_inline_query's button or the html or markdown of an InputRichMessage: the request was changed after
+      tgforge encoded it, by a proxy or a modified Bot API server in between.
+  - entry: "invalid inline message identifier specified"
+    error_code: 400
+    name: InvalidInlineMessageIdentifierSpecified
+    hint: >-
+      The inline_message_id is not one Telegram issued: pass it exactly as received (ChosenInlineResult,
+      CallbackQuery, SentWebAppMessage or SentGuestMessage .inline_message_id) to edit_message_text,
+      edit_message_media, set_game_score or another method taking inline_message_id; for a message in a chat, pass
+      chat_id and message_id instead.
+  - entry: "invalid message content specified"
+    error_code: 400
+    name: InvalidMessageContentSpecified
+    hint: >-
+      An inline message (inline_message_id) was edited with a file not on Telegram's servers yet: edit_message_media
+      takes a file_id or an HTTP URL there, never a new upload, and the rich_message of edit_message_text only
+      previously uploaded files (by file_id).
+  - entry: "invalid widget size specified"
+    error_code: 400
+    name: InvalidWidgetSizeSpecified
+    hint: >-
+      tdlib got a widget of negative width or height; the Bot API server turns a negative width or height of
+      send_widget or InputWidgetMessageContent into 0, so a bot sees this only from a modified Bot API server; ask its
+      operator.
+  - entry: "widget html code must be non-empty"
+    error_code: 400
+    name: WidgetHtmlCodeMustBeNonEmpty
+    hint: >-
+      The html of an InputWidgetMessageContent is empty: give the widget's HTML code, 1-32768 bytes (send_widget
+      refuses an empty html itself).
+  - entry: "widget html code must be encoded in utf-8"
+    error_code: 400
+    name: WidgetHtmlCodeMustBeEncodedInUtf8
+    hint: >-
+      tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram
+      saw invalid UTF-8 in the html of send_widget or InputWidgetMessageContent: the request was changed after tgforge
+      encoded it, by a proxy or a modified Bot API server in between.
+  - entry: "widget public data must be encoded in utf-8"
+    error_code: 400
+    name: WidgetPublicDataMustBeEncodedInUtf8
+    hint: >-
+      tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram
+      saw invalid UTF-8 in the public_data of send_widget or InputWidgetMessageContent: the request was changed after
+      tgforge encoded it, by a proxy or a modified Bot API server in between.
+  - entry: "widget chat data must be encoded in utf-8"
+    error_code: 400
+    name: WidgetChatDataMustBeEncodedInUtf8
+    hint: >-
+      tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram
+      saw invalid UTF-8 in the chat_data of a widget (send_widget, send_shared_widget, InputWidgetMessageContent,
+      InputSharedWidgetMessageContent): the request was changed after tgforge encoded it, by a proxy or a modified Bot
+      API server in between.
+  - entry: "invalid widget identifier specified"
+    error_code: 400
+    name: InvalidWidgetIdentifierSpecified
+    hint: >-
+      The widget_id of send_shared_widget, edit_shared_widget_data or InputSharedWidgetMessageContent is empty, 0 or
+      not a number: pass the id of a shared widget the bot created, as in Message.widget.id or the widget_id of a
+      WidgetQuery or SharedWidgetQuery.
+  - entry: "invalid cache time specified"
+    error_code: 400
+    name: InvalidCacheTimeSpecified
+    hint: >-
+      The cache_time of edit_shared_widget_data is outside 5-3600 seconds: pass a value in that range, or leave it out
+      to keep the current one.
+  - entry: "message with widget to edit not found"
+    error_code: 400
+    name: MessageWithWidgetToEditNotFound
+    hint: >-
+      edit_message_widget_data found no message_id in chat_id: ids are counted per chat, the message may have been
+      deleted, or the bot is no longer a member of the supergroup or channel; for a widget sent in inline mode, pass
+      inline_message_id instead.
+  - entry: "inline keyboard button type must be non-empty"
+    error_code: 400
+    name: InlineKeyboardButtonTypeMustBeNonEmpty
+    hint: >-
+      tdlib got an inline keyboard button without its kind; the Bot API server takes it from the button's fields (url,
+      callback_data, web_app, …) and refuses a button with none of them, so a bot sees this only from a modified Bot
+      API server; ask its operator.
   # --- 409 Conflict ----------------------------------------------------------------------------------------------
   - name: TerminatedByOtherGetUpdates
     error_code: 409

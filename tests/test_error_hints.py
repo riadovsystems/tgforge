@@ -740,6 +740,41 @@ HINT_BATCHES = {
         "WrongStickerFileSpecified",
         "WrongStickerPositionSpecified",
     ],
+    "7a": [  # inline mode: inline query results, their button, inline messages, prepared messages, widgets
+        "ButtonTypeMustBeNonEmpty",
+        "CantSendEncryptedFile",
+        "CantSendWebFile",
+        "CantUseEmptyStartParameter",
+        "FieldFirstNameMustBeNonEmpty",
+        "FieldPhoneNumberMustContainValidPhoneNumber",
+        "InlineKeyboardButtonTypeMustBeNonEmpty",
+        "InlineMessageMustBeNonEmpty",
+        "InlineQueryButtonWebApp",
+        "InlineQueryResultMustBeNonEmpty",
+        "InvalidCacheTimeSpecified",
+        "InvalidInlineMessageContentSpecified",
+        "InvalidInlineMessageIdentifierSpecified",
+        "InvalidMessageContentSpecified",
+        "InvalidWidgetIdentifierSpecified",
+        "InvalidWidgetSizeSpecified",
+        "LinkToUserCantBeUsedInWebAppButton",
+        "LocationMustBeNonEmpty",
+        "MessageWithWidgetToEditNotFound",
+        "SentMessageContentMustBeExplicitlySpecified",
+        "StringsMustBeEncodedInUtf8",
+        "TooLongStartParameterSpecified",
+        "TooManyInlineQueryResultsSpecified",
+        "UnallowedCharactersInStartParameterAreUsed",
+        "UnallowedDocumentMimeType",
+        "UnallowedInlineMessageContentType",
+        "UnallowedVideoMimeType",
+        "WidgetChatDataMustBeEncodedInUtf8",
+        "WidgetHtmlCodeMustBeEncodedInUtf8",
+        "WidgetHtmlCodeMustBeNonEmpty",
+        "WidgetPublicDataMustBeEncodedInUtf8",
+        "WrongAnimationMimeTypeSpecified",
+        "WrongStickerFileIdSpecified",
+    ],
 }
 CATALOGUE_HINTS = {error.name: error for error in OVERRIDES.errors if error.entry}
 ENTRIES = {(entry.error_code, entry.pattern): entry for entry in CATALOGUE}
@@ -773,6 +808,7 @@ def test_every_catalogue_hint_is_in_a_batch() -> None:
     assert len(HINT_BATCHES["3d"]) == len(set(HINT_BATCHES["3d"])) == 23
     assert len(HINT_BATCHES["5"]) == len(set(HINT_BATCHES["5"])) == 39
     assert len(HINT_BATCHES["6"]) == len(set(HINT_BATCHES["6"])) == 38
+    assert len(HINT_BATCHES["7a"]) == len(set(HINT_BATCHES["7a"])) == 33
 
 
 @pytest.mark.parametrize(("batch", "name"), BATCH_ROWS, ids=[f"{batch}-{name}" for batch, name in BATCH_ROWS])
@@ -789,6 +825,8 @@ def test_a_hinted_entry_raises_its_class_on_every_source_text(batch: str, name: 
         assert entry.area == "payments and stars"
     if batch.startswith("6"):
         assert entry.area == "stickers"
+    if batch.startswith("7"):
+        assert entry.area == "inline, callbacks and web apps"
     cls = getattr(e, name)
     assert cls.hint == hint.hint
     assert cls.__bases__ == (getattr(e, hint.parent) if hint.parent else e.ERROR_CLASSES[hint.error_code],)
@@ -986,7 +1024,7 @@ def test_a_str_that_is_not_utf8_never_reaches_the_server(photo: InputFile | None
             else:
                 bot.send_photo(1, photo, caption="a\udc80b", parse_mode="HTML")
     assert requests == []
-    assert len(UTF8_HINTS) == 35
+    assert len(UTF8_HINTS) == 39
     for name in UTF8_HINTS:
         assert "UnicodeEncodeError" in CATALOGUE_HINTS[name].hint, name
         assert "surrogate" not in CATALOGUE_HINTS[name].hint, name
@@ -1150,3 +1188,21 @@ def test_the_sticker_texts_keep_their_own_classes() -> None:
         "Bad Request: can't parse InputSticker: sticker not found",
     ):
         assert type(e.error_for(400, description)) is e.BadRequest
+
+
+def test_the_inline_mode_texts_keep_their_own_classes() -> None:
+    """Batch 7a: "inline keyboard button type must be non-empty" is hinted with the shorter "button type must be
+    non-empty" it contains, so neither class narrows the other later; "inline query button Web App …" takes the URL
+    check's reason after it; "location must be non-empty" leaves the longer live location text its own class."""
+    assert type(e.error_for(400, "Bad Request: button type must be non-empty")) is e.ButtonTypeMustBeNonEmpty
+    inline_type = e.error_for(400, "Bad Request: inline keyboard button type must be non-empty")
+    assert type(inline_type) is e.InlineKeyboardButtonTypeMustBeNonEmpty
+    web_app = (
+        "Bad Request: inline query button Web App URL 'http://example.com' is invalid: Only HTTPS links are allowed"
+    )
+    assert type(e.error_for(400, web_app)) is e.InlineQueryButtonWebApp
+    assert type(e.error_for(400, "Bad Request: location must be non-empty")) is e.LocationMustBeNonEmpty
+    assert type(e.error_for(400, "Bad Request: live location must be non-empty")) is e.LiveLocationMustBeNonEmpty
+    edit = e.error_for(400, "Bad Request: message with widget to edit not found")
+    assert type(edit) is e.MessageWithWidgetToEditNotFound
+    assert not isinstance(edit, e.MessageToEditNotFound)

@@ -17,7 +17,6 @@
 400 business messages can't be sent as ephemeral replies to callback queries
 400 button in a channel chat, because users will not be able to use the button without knowing bot's username
 400 button row must be non-empty
-400 button type must be non-empty
 400 callback query mode must be non-empty
 400 can't access the story
 400 can't access the story to repost
@@ -102,12 +101,9 @@
 400 can't parse suggested tip amount as number
 400 can't parse suggested_tip_amounts json object
 400 can't parse user identifier as a number
-400 can't send encrypted file
-400 can't send web file
 400 can't send widgets as business
 400 can't use a web file
 400 can't use callbackwithpassword inline button
-400 can't use empty start_parameter
 400 can't use specified scope in private chats
 400 can't use the action
 400 can't use the story
@@ -164,9 +160,7 @@
 400 failed to parse inputpollmedia
 400 failed to parse poll option media
 400 failed to repost story
-400 field "first_name" must be non-empty
 400 field "keywords" must be an array
-400 field "phone_number" must contain a valid phone number
 400 field "quote_rich_texts" must be an array
 400 field "quote_rich_texts" must not contain null
 400 field "receiver_user_id" or "callback_query_id" must be specified
@@ -190,14 +184,10 @@
 400 inline keyboard button switch inline query must be encoded in utf-8
 400 inline keyboard button text must be encoded in utf-8
 400 inline keyboard button text must be non-empty
-400 inline keyboard button type must be non-empty
 400 inline keyboard button web app
 400 inline keyboard button web app url must be encoded in utf-8
 400 inline keyboard expected
-400 inline message must be non-empty
-400 inline query button web app
 400 inline query result must be an object
-400 inline query result must be non-empty
 400 inlinebutton must be an object
 400 inlinekeyboardbutton must be an object
 400 inlinequeryresultsbutton must be an object
@@ -212,7 +202,6 @@
 400 invalid background color specified
 400 invalid bot user identifier specified
 400 invalid bot_user_id specified
-400 invalid cache time specified
 400 invalid chat_id specified
 400 invalid community identifier
 400 invalid correct option identifier specified
@@ -221,12 +210,9 @@
 400 invalid date-time format specified
 400 invalid gift identifier specified
 400 invalid horizontal alignment specified
-400 invalid inline message content specified
-400 invalid inline message identifier specified
 400 invalid language code specified
 400 invalid list item type specified
 400 invalid map properties specified
-400 invalid message content specified
 400 invalid profile photo type specified
 400 invalid query result specified
 400 invalid receiver_user_id specified
@@ -247,8 +233,6 @@
 400 invalid vertical alignment specified
 400 invalid video duration specified
 400 invalid webhook url specified
-400 invalid widget identifier specified
-400 invalid widget size specified
 400 is unsupported for the inline query result
 400 keyboard button text must be encoded in utf-8
 400 keyboard button text must be non-empty
@@ -260,13 +244,11 @@
 400 language must be encoded in utf-8
 400 latitude is empty
 400 link to a user can't be used in login url buttons
-400 link to a user can't be used in the web app button
 400 link to a user can't be used in web app url buttons
 400 list item must be non-empty
 400 list must be either ordered or unordered
 400 list must be non-empty
 400 location can be requested in private chats only
-400 location must be non-empty
 400 loginurl bot username is invalid
 400 longitude is empty
 400 managed bots can be requested in private chats only
@@ -283,7 +265,6 @@
 400 message identifiers are not specified
 400 message to get game high scores not found
 400 message to set game score not found
-400 message with widget to edit not found
 400 messages must not be sent to self
 400 method is available only in groups and supergroups
 400 method is available only in supergroup and channel chats
@@ -334,7 +315,6 @@
 400 rights_not_modified
 400 secret token contains illegal characters
 400 secret token is too long
-400 sent message content must be explicitly specified
 400 shippingoption identifier must be non-empty
 400 shippingoption must be an object
 400 shippingoption title must be non-empty
@@ -355,7 +335,6 @@
 400 story video must be uploaded as a file
 400 story viewers aren't available
 400 story_not_modified
-400 strings must be encoded in utf-8
 400 suggested post price must be divisible by 10000000 nanograms
 400 suggested tip amount must be of type number or string
 400 table cell must be non-empty
@@ -380,18 +359,12 @@
 400 there is no voice in the request
 400 toggle dialog mark failed
 400 toggle dialog translations failed
-400 too long start_parameter specified
 400 too many emoji specified
-400 too many inline query results specified
 400 too many items specified
 400 too many message identifiers specified
 400 too many messages identifiers specified
 400 too many user identifiers specified
 400 tried to send too many stories above daily limit
-400 unallowed characters in start_parameter are used
-400 unallowed document mime type
-400 unallowed inline message content type
-400 unallowed video mime type
 400 unexpected media type
 400 unsupported callback query mode specified
 400 unsupported parse_mode
@@ -407,11 +380,6 @@
 400 users can be requested in private chats only
 400 video sticker must be uploaded as an inputfile
 400 web app buttons can be used in private chats only
-400 widget chat data must be encoded in utf-8
-400 widget html code must be encoded in utf-8
-400 widget html code must be non-empty
-400 widget public data must be encoded in utf-8
-400 wrong animation mime type specified
 400 wrong cover timestamp specified
 400 wrong game short name specified
 400 wrong media to edit specified
@@ -419,7 +387,6 @@
 400 wrong parameter action in request
 400 wrong point specified in maskposition
 400 wrong source specified
-400 wrong sticker_file_id specified
 400 wrong story file specified
 400 wrong story identifier specified
 400 wrong telegram passport element type specified

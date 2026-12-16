@@ -302,6 +302,16 @@ What to do: A button of the rich message is missing (a RichTextButton without bu
 class ButtonMustBeNonEmpty(BadRequest)
 ```
 
+## `ButtonTypeMustBeNonEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “button type must be non-empty”: Telegram sends “Bad Request: button type must be non-empty” (the error catalogue).
+
+What to do: tdlib got the button of answer_inline_query without its kind; the Bot API server takes it from start_parameter or web_app and refuses an InlineQueryResultsButton with neither, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class ButtonTypeMustBeNonEmpty(BadRequest)
+```
+
 ## `ButtonUrlInvalid`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “button_url_invalid” or “inline keyboard button url”.
@@ -970,14 +980,4 @@ What to do: A message that costs Stars to send cannot be scheduled: send it when
 
 ```python
 class CantSchedulePaidMessages(BadRequest)
-```
-
-## `CantScheduledTillOnlineMessagesInChatWithSelf`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't scheduled till online messages in chat with self”: Telegram sends “Bad Request: can't scheduled till online messages in chat with self” (the error catalogue).
-
-What to do: "Send when online" has no meaning in a chat with oneself, and bots cannot schedule anyway: drop the scheduling and send the message directly.
-
-```python
-class CantScheduledTillOnlineMessagesInChatWithSelf(BadRequest)
 ```

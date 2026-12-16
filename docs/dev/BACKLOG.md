@@ -1766,10 +1766,25 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     InputSticker: …", Client.cpp's `get_new_sticker`; its bare text comes from chat photos made from a sticker, never
     sent by the Bot API server): batch 10b hints it with those wrappers. Checked against telegram-bot-api 5df614c and
     tdlib f10611e.
-  - [ ] Error hints, batch 7a — inline mode and prepared messages (area `inline, callbacks and web apps`, 69 in all),
-    as batch 1a. Verified the same way.
+  - [x] Error hints, batch 7a — inline mode and prepared messages (area `inline, callbacks and web apps`, 69 in all),
+    as batch 1a. Verified the same way. Done: 33 hints of the 66 pending of the area (the other 3 are covered by
+    hand-named errors): inline query results (their count, file_id and URL checks, MIME types, contacts, rich
+    messages), the `InlineQueryResultsButton` of `answer_inline_query` (`start_parameter`, the Web App URL), inline
+    message identifiers and the edits of inline messages, `"strings must be encoded in UTF-8"`, and widgets
+    (`send_widget`, `send_shared_widget`, `edit_shared_widget_data`, `edit_message_widget_data`, the widget input
+    message contents, taken here as the texts of inline results and messages they are); seen only from a modified Bot
+    API server: null results, contents and locations, unallowed content kinds, animation MIME types, widget sizes, and
+    the kind of a button of `answer_inline_query` or of an inline keyboard; none nested. "inline keyboard button type
+    must be non-empty" (a keyboard text) is taken with "button type must be non-empty", which it contains, so neither
+    class narrows the other later. The 33 left of the area are 7b's below. Checked against telegram-bot-api 5df614c
+    and tdlib f10611e.
   - [ ] Error hints, batch 7b — callback queries, reply and inline keyboards and their buttons, web apps, as batch
-    1a. Verified the same way.
+    1a. Verified the same way. The 33 left of area "inline, callbacks and web apps": `BOT_APP_INVALID`, ephemeral
+    replies to callback queries, the inline keyboard button texts ("inline keyboard button …", "… login …", "… Web App
+    …", their UTF-8 and non-empty checks, `CallbackWithPassword`, the target chat of switch-inline buttons, user and
+    bot ids of login URL buttons, a button in a channel chat), "inline keyboard expected", "button row must be
+    non-empty", the reply keyboard buttons ("keyboard button …", what can be requested in private chats only, quiz
+    mode), and `"invalid user_id specified"` (a button's user, also Client.cpp's `BotCommandScope`).
   - [ ] Error hints, batch 8 — business accounts and business messages, gifts, stories, verification (55; 8a and 8b
     merged, DEC-157), as batch 1a. Verified the same way. It hints "wrong message identifier specified", and must
     land before the next release: until then the unreleased `WrongMessageIdentifier` (batch 3a) takes that text, and
