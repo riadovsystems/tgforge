@@ -258,7 +258,7 @@ def register_errors(bot: Bot) -> None:
 | `TerminatedByOtherGetUpdates` | `Conflict` (409) | “terminated by other getupdates request” | Another process is polling with the same token: run exactly one instance of the bot, or revoke the token in @BotFather if you do not know where the other one runs. |
 | `WebhookActive` | `Conflict` (409) | “can't use getupdates method while webhook is active” | A webhook is set for this bot: call delete_webhook before long polling, or keep receiving updates through the webhook. |
 
-The other 440 named errors, from Telegram's error catalogue, are in the [errors
+The other 479 named errors, from Telegram's error catalogue, are in the [errors
 reference](https://tgforge.riadov.app/reference/errors/), each with what to do.
 
 Tell the failures of a call apart by class: `TelegramError`, Telegram refused and nothing was done; `NetworkError` /
@@ -902,7 +902,7 @@ answers bots meet most have a class of their own, and its message ends with what
 | `TerminatedByOtherGetUpdates` | `Conflict` (409) | “terminated by other getupdates request” | Another process is polling with the same token: run exactly one instance of the bot, or revoke the token in @BotFather if you do not know where the other one runs. |
 | `WebhookActive` | `Conflict` (409) | “can't use getupdates method while webhook is active” | A webhook is set for this bot: call delete_webhook before long polling, or keep receiving updates through the webhook. |
 
-The other 440 named errors, from Telegram's error catalogue, are in the [errors
+The other 479 named errors, from Telegram's error catalogue, are in the [errors
 reference](https://tgforge.riadov.app/reference/errors/), each with what to do.
 
 Tell the failures of a call apart by class: `TelegramError`, Telegram refused and nothing was done; `NetworkError` /
@@ -11334,6 +11334,16 @@ What to do: This release may be older than the Bot API; upgrading tgforge usuall
 class UndecodableUpdate
 ```
 
+## `AddressMustBeNonEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “address must be non-empty”: Telegram sends “Bad Request: address must be non-empty” (the error catalogue).
+
+What to do: tdlib checks addresses only in what a user sends (order info for a payment, a Telegram Passport address); no Bot API method sends an address, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class AddressMustBeNonEmpty(BadRequest)
+```
+
 ## `AdministratorListIsInaccessible`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “administrator list is inaccessible”: Telegram sends “Bad Request: administrator list is inaccessible” (the error catalogue).
@@ -11472,6 +11482,16 @@ What to do: The user blocked the bot: stop sending to them (mark them inactive) 
 
 ```python
 class BotBlocked(Forbidden)
+```
+
+## `BotIsntOwned`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “the bot isn't owned”: Telegram sends “Bad Request: the bot isn't owned” (the error catalogue).
+
+What to do: tdlib was asked for the Telegram Stars of another bot, one the account doesn't own; get_my_star_balance and get_star_transactions always ask for the bot's own, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class BotIsntOwned(BadRequest)
 ```
 
 ## `BotKicked`
@@ -12234,6 +12254,8 @@ What to do: A self-destructing (view-once or timed) message cannot be scheduled:
 class CantSendScheduledSelfDestructingMessages(BadRequest)
 ```
 
+# Errors (2)
+
 ## `CantSendSuggestedPostsWithMethod`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't send suggested posts with the method”: Telegram sends “Bad Request: can't send suggested posts with the method” (the error catalogue).
@@ -12263,8 +12285,6 @@ What to do: Telegram refused to unpin every message of this chat or topic at onc
 ```python
 class CantUnpinAllMessages(BadRequest)
 ```
-
-# Errors (2)
 
 ## `CantUnrestrictSelf`
 
@@ -12876,6 +12896,16 @@ What to do: A channel's direct messages chat (Chat.is_direct_messages) takes no 
 class ChecklistsCantBeSentToChannelDirectMessagesChats(BadRequest)
 ```
 
+## `CityMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “city must be encoded in utf-8”: Telegram sends “Bad Request: city must be encoded in UTF-8” (the error catalogue).
+
+What to do: tdlib checks the city of an address only in what a user sends (order info for a payment, a Telegram Passport address); no Bot API method sends an address, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class CityMustBeEncodedInUtf8(BadRequest)
+```
+
 ## `Conflict`
 
 Error (tgforge.errors). `error_code` 409: another way of receiving updates is active for this bot.
@@ -12914,6 +12944,16 @@ What to do: A quiz (type="quiz") was sent without correct_option_ids: give the 0
 
 ```python
 class CorrectQuizOptionListMustBeNonEmpty(BadRequest)
+```
+
+## `CountryCodeMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “country code must be encoded in utf-8”: Telegram sends “Bad Request: country code must be encoded in UTF-8” (the error catalogue).
+
+What to do: tdlib checks country codes only in what a user sends (order info for a payment, Telegram Passport data); no Bot API method sends one, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class CountryCodeMustBeEncodedInUtf8(BadRequest)
 ```
 
 ## `CustomEmojiAlternativeTextMustBeEncodedInUtf8`
@@ -13206,6 +13246,8 @@ What to do: getFile serves files up to 20 MB, so the bot cannot download this on
 class FileIsTooBig(BadRequest)
 ```
 
+# Errors (3)
+
 ## `FileMustBeNonEmpty`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “file must be non-empty”: Telegram sends “Bad Request: file must be non-empty” (the error catalogue).
@@ -13255,8 +13297,6 @@ What to do: A file is bigger than Telegram takes for its kind (its size and the 
 ```python
 class FileOfSize(BadRequest)
 ```
-
-# Errors (3)
 
 ## `FilePart1Missing`
 
@@ -13498,6 +13538,16 @@ What to do: tdlib got a thumbnail with no file in it; the Bot API server passes 
 class InputThumbnailNotSpecified(BadRequest)
 ```
 
+## `InvalidAmountOfGramCentsSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invalid amount of gram cents specified”: Telegram sends “Bad Request: invalid amount of Gram cents specified” (the error catalogue).
+
+What to do: The SuggestedPostPrice with currency="TON" in suggested_post_parameters has an amount outside the range Telegram allows for suggested posts: pass the price in nanograms within the range its amount documents, or leave price out for an unpaid post.
+
+```python
+class InvalidAmountOfGramCentsSpecified(BadRequest)
+```
+
 ## `InvalidBasicGroupIdentifier`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “invalid basic group identifier”: Telegram sends “Bad Request: invalid basic group identifier” (the error catalogue).
@@ -13608,6 +13658,26 @@ What to do: The location's latitude or longitude is out of range: give latitude 
 class InvalidLocationSpecified(BadRequest)
 ```
 
+## `InvalidMaxTipAmountOfCurrencySpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invalid max_tip_amount of the currency specified”: Telegram sends “Bad Request: invalid max_tip_amount of the currency specified” (the error catalogue).
+
+What to do: The max_tip_amount of send_invoice, create_invoice_link or an InputInvoiceMessageContent is negative or over 999999999999: pass a positive amount in the smallest units of the currency (145 for US$ 1.45), or leave it out (always for payments in Telegram Stars, which take no tips).
+
+```python
+class InvalidMaxTipAmountOfCurrencySpecified(BadRequest)
+```
+
+## `InvalidMediaPriceSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invalid media price specified”: Telegram sends “Bad Request: invalid media price specified” (the error catalogue).
+
+What to do: send_paid_media got a star_count that is missing, zero or negative, or over 1000000: pass the price in Telegram Stars within the range its star_count documents.
+
+```python
+class InvalidMediaPriceSpecified(BadRequest)
+```
+
 ## `InvalidMediaTimestampSpecified`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “invalid media timestamp specified”: Telegram sends “Bad Request: invalid media timestamp specified” (the error catalogue).
@@ -13686,6 +13756,26 @@ What to do: tdlib got a message thread id that is not valid; the Bot API server 
 
 ```python
 class InvalidMessageThreadIdentifierSpecified(BadRequest)
+```
+
+## `InvalidNumberOfPaidMediaSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invalid number of paid media specified”: Telegram sends “Bad Request: invalid number of paid media specified” (the error catalogue).
+
+What to do: The media of send_paid_media is an empty list or holds more than 10 items: pass 1-10 InputPaidMedia items, and send the rest with another call.
+
+```python
+class InvalidNumberOfPaidMediaSpecified(BadRequest)
+```
+
+## `InvalidPaidMediaFileSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invalid paid media file specified”: Telegram sends “Bad Request: invalid paid media file specified” (the error catalogue).
+
+What to do: Telegram's servers refused a paid media item of send_paid_media as unusable (EXTENDED_MEDIA_INVALID): give only InputPaidMediaPhoto, InputPaidMediaLivePhoto and InputPaidMediaVideo items whose media is a photo or a video of that kind.
+
+```python
+class InvalidPaidMediaFileSpecified(BadRequest)
 ```
 
 ## `InvalidPollMediaContentSpecified`
@@ -13918,6 +14008,96 @@ What to do: Telegram's servers answered a join of the chat with INVITE_REQUEST_S
 class InviteRequestSent(BadRequest)
 ```
 
+## `InvoiceBotStartParameterMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invoice bot start parameter must be encoded in utf-8”: Telegram sends “Bad Request: invoice bot start parameter must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the start_parameter of send_invoice: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class InvoiceBotStartParameterMustBeEncodedInUtf8(BadRequest)
+```
+
+## `InvoiceCurrencyMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invoice currency must be encoded in utf-8”: Telegram sends “Bad Request: invoice currency must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the currency of send_invoice, create_invoice_link or an InputInvoiceMessageContent: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class InvoiceCurrencyMustBeEncodedInUtf8(BadRequest)
+```
+
+## `InvoiceDescriptionMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invoice description must be encoded in utf-8”: Telegram sends “Bad Request: invoice description must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the description of send_invoice, create_invoice_link or an InputInvoiceMessageContent: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class InvoiceDescriptionMustBeEncodedInUtf8(BadRequest)
+```
+
+## `InvoiceMustBeNonEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invoice must be non-empty”: Telegram sends “Bad Request: invoice must be non-empty” (the error catalogue).
+
+What to do: tdlib got an invoice message without its invoice; the Bot API server always builds one for send_invoice, create_invoice_link and an InputInvoiceMessageContent, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class InvoiceMustBeNonEmpty(BadRequest)
+```
+
+## `InvoicePhotoUrlMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invoice photo url must be encoded in utf-8”: Telegram sends “Bad Request: invoice photo URL must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the photo_url of send_invoice, create_invoice_link or an InputInvoiceMessageContent: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class InvoicePhotoUrlMustBeEncodedInUtf8(BadRequest)
+```
+
+## `InvoiceProviderDataMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invoice provider data must be encoded in utf-8”: Telegram sends “Bad Request: invoice provider data must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the provider_data of send_invoice, create_invoice_link or an InputInvoiceMessageContent: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class InvoiceProviderDataMustBeEncodedInUtf8(BadRequest)
+```
+
+## `InvoiceProviderTokenMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invoice provider token must be encoded in utf-8”: Telegram sends “Bad Request: invoice provider token must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the provider_token of send_invoice, create_invoice_link or an InputInvoiceMessageContent: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class InvoiceProviderTokenMustBeEncodedInUtf8(BadRequest)
+```
+
+## `InvoiceTermsOfServiceUrlMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invoice terms of service url must be encoded in utf-8”: Telegram sends “Bad Request: invoice terms of service URL must be encoded in UTF-8” (the error catalogue).
+
+What to do: tdlib checks the terms of service URLs of an invoice, which the Bot API server always sends empty (no Bot API method has such a parameter), so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class InvoiceTermsOfServiceUrlMustBeEncodedInUtf8(BadRequest)
+```
+
+## `InvoiceTitleMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invoice title must be encoded in utf-8”: Telegram sends “Bad Request: invoice title must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the title of send_invoice, create_invoice_link or an InputInvoiceMessageContent: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class InvoiceTitleMustBeEncodedInUtf8(BadRequest)
+```
+
 ## `IsReservedAndMustBeEscapedWithPreceding`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse entities: …is reserved and must be escaped with the preceding '\”, the text of `CantParseEntities` around “Bad Request: character '…' is reserved and must be escaped with the preceding '\'”, or that text alone (the error catalogue).
@@ -13997,6 +14177,8 @@ What to do: Telegram's servers refused the file location a file_id holds: take t
 ```python
 class LocationInvalid(BadRequest)
 ```
+
+# Errors (4)
 
 ## `MathematicalExpressionMustBeEncodedInUtf8`
 
@@ -14217,8 +14399,6 @@ What to do: stop_poll got the id of a message that is not a poll: pass the messa
 ```python
 class MessageIsNotPoll(BadRequest)
 ```
-
-# Errors (4)
 
 ## `MessageIsTooLong`
 
@@ -14700,6 +14880,26 @@ What to do: tdlib was asked to give a chat (a channel) a member status other tha
 class OtherChatsCanOnlyBeBannedOrUnbanned(BadRequest)
 ```
 
+## `PaidMediaCanBeSentOnlyInChannelChats`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “paid media can be sent only in channel chats”: Telegram sends “Bad Request: paid media can be sent only in channel chats” (the error catalogue).
+
+What to do: tdlib makes this check for user accounts only (a bot sends paid media to any chat send_paid_media takes), so a bot sees this only from a modified Bot API server that runs a user account; ask its operator.
+
+```python
+class PaidMediaCanBeSentOnlyInChannelChats(BadRequest)
+```
+
+## `PaidMediaMustBeNonEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “paid media must be non-empty”: Telegram sends “Bad Request: paid media must be non-empty” (the error catalogue).
+
+What to do: tdlib got an empty paid media item; the Bot API server builds every InputPaidMedia it accepts (and answers a malformed one itself), so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class PaidMediaMustBeNonEmpty(BadRequest)
+```
+
 ## `PaidMediaTypeMustBeNonEmpty`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “paid media type must be non-empty”: Telegram sends “Bad Request: paid media type must be non-empty” (the error catalogue).
@@ -14950,6 +15150,36 @@ What to do: tdlib refuses polls a user account sends to another user's private c
 class PollsCantBeSentToPrivateChat(BadRequest)
 ```
 
+## `PostalCodeMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “postal code must be encoded in utf-8”: Telegram sends “Bad Request: postal code must be encoded in UTF-8” (the error catalogue).
+
+What to do: tdlib checks the postal code of an address only in what a user sends (order info for a payment, a Telegram Passport address); no Bot API method sends an address, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class PostalCodeMustBeEncodedInUtf8(BadRequest)
+```
+
+## `PricePartLabelMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “price part label must be encoded in utf-8”: Telegram sends “Bad Request: price part label must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the label of a LabeledPrice: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class PricePartLabelMustBeEncodedInUtf8(BadRequest)
+```
+
+## `PricePartMustBeNonEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “price part must be non-empty”: Telegram sends “Bad Request: price part must be non-empty” (the error catalogue).
+
+What to do: tdlib got an empty item in the prices of an invoice or a shipping option; the Bot API server builds every LabeledPrice it accepts (and answers a malformed one itself), so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class PricePartMustBeNonEmpty(BadRequest)
+```
+
 ## `PriorityMustBeBetween1And32`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “priority must be between 1 and 32”: Telegram sends “Bad Request: priority must be between 1 and 32” (the error catalogue).
@@ -14969,6 +15199,8 @@ What to do: tdlib got no profile tab where it needs one; the Bot API's methods n
 ```python
 class ProfileTabMustBeNonEmpty(BadRequest)
 ```
+
+# Errors (5)
 
 ## `QueryIsTooOld`
 
@@ -15240,6 +15472,36 @@ What to do: pin_chat_message got the message_id of a service message (a member j
 class ServiceMessagesCantBePinned(BadRequest)
 ```
 
+## `ShippingOptionIdentifierMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “shipping option identifier must be encoded in utf-8”: Telegram sends “Bad Request: shipping option identifier must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the id of a ShippingOption: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class ShippingOptionIdentifierMustBeEncodedInUtf8(BadRequest)
+```
+
+## `ShippingOptionMustBeNonEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “shipping option must be non-empty”: Telegram sends “Bad Request: shipping option must be non-empty” (the error catalogue).
+
+What to do: tdlib got an empty item in the shipping options of answer_shipping_query; the Bot API server builds every ShippingOption it accepts (and answers a malformed one itself), so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class ShippingOptionMustBeNonEmpty(BadRequest)
+```
+
+## `ShippingOptionTitleMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “shipping option title must be encoded in utf-8”: Telegram sends “Bad Request: shipping option title must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the title of a ShippingOption: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class ShippingOptionTitleMustBeEncodedInUtf8(BadRequest)
+```
+
 ## `SizeOfPhotoIsTooBig`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “size of the photo is too big”: Telegram sends “Bad Request: size of the photo is too big” (the error catalogue).
@@ -15249,8 +15511,6 @@ What to do: The photo file is bigger than a photo may be (the Bot API documents 
 ```python
 class SizeOfPhotoIsTooBig(BadRequest)
 ```
-
-# Errors (5)
 
 ## `StateHashMustBeEncodedInUtf8`
 
@@ -15272,6 +15532,26 @@ What to do: tdlib requires a state hash only in message content that no Bot API 
 class StateHashMustBeNonEmpty(BadRequest)
 ```
 
+## `StateMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “state must be encoded in utf-8”: Telegram sends “Bad Request: state must be encoded in UTF-8” (the error catalogue).
+
+What to do: tdlib checks the state of an address only in what a user sends (order info for a payment, a Telegram Passport address); no Bot API method sends an address, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class StateMustBeEncodedInUtf8(BadRequest)
+```
+
+## `StreetLineMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “street line must be encoded in utf-8”: Telegram sends “Bad Request: street line must be encoded in UTF-8” (the error catalogue).
+
+What to do: tdlib checks the street lines of an address only in what a user sends (order info for a payment, a Telegram Passport address); no Bot API method sends an address, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class StreetLineMustBeEncodedInUtf8(BadRequest)
+```
+
 ## `SuggestedPostNotFound`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “suggested post not found”: Telegram sends “Bad Request: suggested post not found” (the error catalogue).
@@ -15290,6 +15570,26 @@ What to do: suggested_post_parameters works only in the direct messages chat of 
 
 ```python
 class SuggestedPostsCanBeSentOnlyToChannelDirectMessages(BadRequest)
+```
+
+## `SuggestedTipAmountCantBeBiggerThanMaxTipAmount`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “suggested tip amount can't be bigger than max_tip_amount”: Telegram sends “Bad Request: suggested tip amount can't be bigger than max_tip_amount” (the error catalogue).
+
+What to do: An amount of suggested_tip_amounts of send_invoice, create_invoice_link or an InputInvoiceMessageContent is over max_tip_amount (0 when left out): pass a max_tip_amount at least as big as the largest suggested tip.
+
+```python
+class SuggestedTipAmountCantBeBiggerThanMaxTipAmount(BadRequest)
+```
+
+## `SuggestedTipAmountMustBePositive`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “suggested tip amount must be positive”: Telegram sends “Bad Request: suggested tip amount must be positive” (the error catalogue).
+
+What to do: The suggested_tip_amounts of send_invoice, create_invoice_link or an InputInvoiceMessageContent hold an amount of 0 or less: give only positive amounts, in the smallest units of the currency.
+
+```python
+class SuggestedTipAmountMustBePositive(BadRequest)
 ```
 
 ## `SupergroupIsTooSmall`
@@ -15402,6 +15702,16 @@ What to do: send_media_group got an empty media list: an album holds 2-10 items,
 class ThereAreNoMessagesToSend(BadRequest)
 ```
 
+## `ThereCanBeAtMost4SuggestedTipAmounts`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “there can be at most 4 suggested tip amounts”: Telegram sends “Bad Request: there can be at most 4 suggested tip amounts” (the error catalogue).
+
+What to do: The suggested_tip_amounts of send_invoice, create_invoice_link or an InputInvoiceMessageContent hold more than 4 amounts: pass at most 4.
+
+```python
+class ThereCanBeAtMost4SuggestedTipAmounts(BadRequest)
+```
+
 ## `ThereIsNoCaptionInMessageToEdit`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “there is no caption in the message to edit”: Telegram sends “Bad Request: there is no caption in the message to edit” (the error catalogue).
@@ -15430,6 +15740,26 @@ What to do: edit_message_live_location and stop_message_live_location work only 
 
 ```python
 class ThereIsNoLiveLocationInMessageToEdit(BadRequest)
+```
+
+## `ThereMustBeAtLeastOnePricePart`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “there must be at least one price part”: Telegram sends “Bad Request: there must be at least one price part” (the error catalogue).
+
+What to do: The prices of send_invoice, create_invoice_link, an InputInvoiceMessageContent or a ShippingOption of answer_shipping_query are an empty list: give at least one LabeledPrice (exactly one for payments in Telegram Stars).
+
+```python
+class ThereMustBeAtLeastOnePricePart(BadRequest)
+```
+
+## `ThereMustBeAtLeastOneShippingOption`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “there must be at least one shipping option”: Telegram sends “Bad Request: there must be at least one shipping option” (the error catalogue).
+
+What to do: answer_shipping_query reached tdlib without a shipping option. With ok=True, pass at least one ShippingOption in shipping_options. With ok=False the Bot API server sends no options, and the tdlib it is built with refuses that too, so the error_message can't be delivered; nothing in the request avoids it.
+
+```python
+class ThereMustBeAtLeastOneShippingOption(BadRequest)
 ```
 
 ## `TitleMustBeEncodedInUtf8`
@@ -15470,6 +15800,16 @@ What to do: Pinning a chat in the chat list failed; that is a user account's act
 
 ```python
 class ToggleDialogPinFailed(BadRequest)
+```
+
+## `TooBigAmountOfCurrencySpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “too big amount of the currency specified”: Telegram sends “Bad Request: too big amount of the currency specified” (the error catalogue).
+
+What to do: A LabeledPrice.amount of the prices of send_invoice, create_invoice_link, an InputInvoiceMessageContent or a ShippingOption is over 999999999999 or under -999999999999: pass each amount in the smallest units of the currency (145 for US$ 1.45).
+
+```python
+class TooBigAmountOfCurrencySpecified(BadRequest)
 ```
 
 ## `TooManyCountriesSpecified`
@@ -15550,6 +15890,36 @@ What to do: The topic already is as the request asks (TOPIC_NOT_MODIFIED), as wh
 
 ```python
 class TopicNotModified(BadRequest)
+```
+
+## `TotalPriceIsTooBig`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “total price is too big”: Telegram sends “Bad Request: total price is too big” (the error catalogue).
+
+What to do: The LabeledPrice amounts of the prices of send_invoice, create_invoice_link, an InputInvoiceMessageContent or a ShippingOption add up to over 999999999999 in the smallest units of the currency: lower them.
+
+```python
+class TotalPriceIsTooBig(BadRequest)
+```
+
+## `TotalPriceMustBePositive`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “total price must be positive”: Telegram sends “Bad Request: total price must be positive” (the error catalogue).
+
+What to do: The LabeledPrice amounts of the prices of send_invoice, create_invoice_link, an InputInvoiceMessageContent or a ShippingOption add up to 0 or less (a negative amount, such as a discount, outweighs the rest): make their sum positive.
+
+```python
+class TotalPriceMustBePositive(BadRequest)
+```
+
+## `UnallowedChatSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “unallowed chat specified”: Telegram sends “Bad Request: unallowed chat specified” (the error catalogue).
+
+What to do: tdlib was asked for the Telegram Stars of a chat that is neither a user nor a channel; get_my_star_balance and get_star_transactions always ask for the bot's own, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class UnallowedChatSpecified(BadRequest)
 ```
 
 ## `UnallowedMediaSpecified`
@@ -15832,6 +16202,8 @@ What to do: The user_id is wrong or unknown to the bot: take ids from updates th
 class UserNotFound(BadRequest)
 ```
 
+# Errors (6)
+
 ## `UserNotParticipant`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “user_not_participant”: Telegram sends “Bad Request: USER_NOT_PARTICIPANT” (the error catalogue).
@@ -16002,6 +16374,16 @@ What to do: Telegram took the photo's width as out of range: downscale the image
 class WidthOfPhotoIsTooBig(BadRequest)
 ```
 
+## `WrongCountryCodeSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “wrong country code specified”: Telegram sends “Bad Request: wrong country code specified” (the error catalogue).
+
+What to do: tdlib checks country codes (two capital letters) only in what a user sends (order info for a payment, Telegram Passport data); no Bot API method sends one, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class WrongCountryCodeSpecified(BadRequest)
+```
+
 ## `WrongDirectMessagesTopicIdentifierSpecified`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “wrong direct messages topic identifier specified”: Telegram sends “Bad Request: wrong direct messages topic identifier specified” (the error catalogue).
@@ -16050,6 +16432,16 @@ What to do: Telegram's servers refused the HTTP URL given as a file as no valid 
 
 ```python
 class WrongHttpUrlSpecified(BadRequest)
+```
+
+## `WrongInvoiceInformationSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “wrong invoice information specified”: Telegram sends “Bad Request: wrong invoice information specified” (the error catalogue).
+
+What to do: Telegram's servers refused the invoice of send_invoice as a whole (MEDIA_EMPTY), naming no parameter: compare each of its parameters with its documented rules (for payments in Telegram Stars: currency="XTR", exactly one LabeledPrice and an empty provider_token).
+
+```python
+class WrongInvoiceInformationSpecified(BadRequest)
 ```
 
 ## `WrongLiveLocationHeadingSpecified`

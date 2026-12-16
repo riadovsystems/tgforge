@@ -1,5 +1,35 @@
 # Errors (2)
 
+## `CantSendSuggestedPostsWithMethod`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't send suggested posts with the method”: Telegram sends “Bad Request: can't send suggested posts with the method” (the error catalogue).
+
+What to do: suggested_post_parameters reached a method that cannot send a suggested post: pass it only to the methods that document it (send_message, send_photo, copy_message, forward_message, ...).
+
+```python
+class CantSendSuggestedPostsWithMethod(BadRequest)
+```
+
+## `CantSendToBots`
+
+Error (tgforge.errors). `error_code` 403 with a description containing “bot can't send messages to”.
+
+What to do: Bots cannot message other bots: skip chat ids of bots (User.is_bot) when sending.
+
+```python
+class CantSendToBots(Forbidden)
+```
+
+## `CantUnpinAllMessages`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't unpin all messages”: Telegram sends “Bad Request: can't unpin all messages” (the error catalogue).
+
+What to do: Telegram refused to unpin every message of this chat or topic at once: unpin them one by one with unpin_chat_message and a message_id, after checking that the bot may pin messages there.
+
+```python
+class CantUnpinAllMessages(BadRequest)
+```
+
 ## `CantUnrestrictSelf`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't unrestrict self”: Telegram sends “Bad Request: can't unrestrict self” (the error catalogue).
@@ -610,6 +640,16 @@ What to do: A channel's direct messages chat (Chat.is_direct_messages) takes no 
 class ChecklistsCantBeSentToChannelDirectMessagesChats(BadRequest)
 ```
 
+## `CityMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “city must be encoded in utf-8”: Telegram sends “Bad Request: city must be encoded in UTF-8” (the error catalogue).
+
+What to do: tdlib checks the city of an address only in what a user sends (order info for a payment, a Telegram Passport address); no Bot API method sends an address, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class CityMustBeEncodedInUtf8(BadRequest)
+```
+
 ## `Conflict`
 
 Error (tgforge.errors). `error_code` 409: another way of receiving updates is active for this bot.
@@ -648,6 +688,16 @@ What to do: A quiz (type="quiz") was sent without correct_option_ids: give the 0
 
 ```python
 class CorrectQuizOptionListMustBeNonEmpty(BadRequest)
+```
+
+## `CountryCodeMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “country code must be encoded in utf-8”: Telegram sends “Bad Request: country code must be encoded in UTF-8” (the error catalogue).
+
+What to do: tdlib checks country codes only in what a user sends (order info for a payment, Telegram Passport data); no Bot API method sends one, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class CountryCodeMustBeEncodedInUtf8(BadRequest)
 ```
 
 ## `CustomEmojiAlternativeTextMustBeEncodedInUtf8`
@@ -938,54 +988,4 @@ What to do: getFile serves files up to 20 MB, so the bot cannot download this on
 
 ```python
 class FileIsTooBig(BadRequest)
-```
-
-## `FileMustBeNonEmpty`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “file must be non-empty”: Telegram sends “Bad Request: file must be non-empty” (the error catalogue).
-
-What to do: The file to upload is 0 bytes: check the bytes you pass, and for a stream seek(0) after reading it, because an InputFile reads a stream from its current position, so a stream already read to its end uploads nothing.
-
-```python
-class FileMustBeNonEmpty(BadRequest)
-```
-
-## `FileMustBeRegularFile`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “file must be a regular file”: Telegram sends “Bad Request: file must be a regular file” (the error catalogue).
-
-What to do: The local path the Bot API server was given (a file:// URI on a local Bot API server) is a directory or a special file, not a regular file: give the path of the file itself.
-
-```python
-class FileMustBeRegularFile(BadRequest)
-```
-
-## `FileMustHaveNonEmptyPath`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “file must have non-empty path”: Telegram sends “Bad Request: file must have non-empty path” (the error catalogue).
-
-What to do: A local file reached the Bot API server with an empty path, e.g. a file:// URI without one given to a local Bot API server: pass the file's absolute path on the server's machine after file://, or upload it with InputFile.
-
-```python
-class FileMustHaveNonEmptyPath(BadRequest)
-```
-
-## `FileNotFound`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “file not found”: Telegram sends “Bad Request: file not found” (the error catalogue).
-
-What to do: tdlib knows no file with the internal id it was given: send the request again, and if it repeats, take the file_id anew from an update or upload the file with InputFile.
-
-```python
-class FileNotFound(BadRequest)
-```
-
-## `FileOfSize`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “file of size”: Telegram sends “Bad Request: file of size … bytes is too big…; the maximum size is … bytes” (the error catalogue).
-
-What to do: A file is bigger than Telegram takes for its kind (its size and the maximum, in bytes, are in the message): compress or downscale it.
-
-```python
-class FileOfSize(BadRequest)
 ```

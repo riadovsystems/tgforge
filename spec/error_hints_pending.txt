@@ -3,7 +3,6 @@
 # lines of the entries it gives a hint. Every other entry without a hint fails python -m codegen, naming it: a new
 # error text brought by the daily job (codegen.update) needs its hint in spec/overrides.yaml, never a line here.
 400 accepted gift types aren't specified
-400 address must be non-empty
 400 animated sticker must be uploaded as an inputfile
 400 animated stickers can't be uploaded by url
 400 at least 1 sticker must be specified
@@ -129,7 +128,6 @@
 400 chat sticker set can be set only for supergroups
 400 chatadministratorrights must be an object
 400 chats can be requested in private chats only
-400 city must be encoded in utf-8
 400 command description length must not exceed
 400 command description must be encoded in utf-8
 400 command description must be non-empty
@@ -139,7 +137,6 @@
 400 community not found
 400 connection iedntifier must be non-empty
 400 correct option identifier must be of type number
-400 country code must be encoded in utf-8
 400 custom emoji identifier must be of type string
 400 custom emoji not found
 400 emoji list must be non-empty
@@ -222,7 +219,6 @@
 400 input story content must be non-empty
 400 inputinvoicemessagecontent payload must be encoded in utf-8
 400 inputsticker must be an object
-400 invalid amount of gram cents specified
 400 invalid amount of telegram stars specified
 400 invalid amount of telegram stars to transfer specified
 400 invalid audio file identifier specified
@@ -243,12 +239,8 @@
 400 invalid language code specified
 400 invalid list item type specified
 400 invalid map properties specified
-400 invalid max_tip_amount of the currency specified
-400 invalid media price specified
 400 invalid message content specified
 400 invalid number of colors specified
-400 invalid number of paid media specified
-400 invalid paid media file specified
 400 invalid profile photo type specified
 400 invalid query result specified
 400 invalid receiver_user_id specified
@@ -273,15 +265,6 @@
 400 invalid webhook url specified
 400 invalid widget identifier specified
 400 invalid widget size specified
-400 invoice bot start parameter must be encoded in utf-8
-400 invoice currency must be encoded in utf-8
-400 invoice description must be encoded in utf-8
-400 invoice must be non-empty
-400 invoice photo url must be encoded in utf-8
-400 invoice provider data must be encoded in utf-8
-400 invoice provider token must be encoded in utf-8
-400 invoice terms of service url must be encoded in utf-8
-400 invoice title must be encoded in utf-8
 400 is unsupported for the inline query result
 400 keyboard button text must be encoded in utf-8
 400 keyboard button text must be non-empty
@@ -340,8 +323,6 @@
 400 old sticker must be non-empty
 400 only custom emoji stickers support repainting
 400 only the owner can edit their custom title
-400 paid media can be sent only in channel chats
-400 paid media must be non-empty
 400 parameter "currency" is required
 400 parameter "custom_emoji_ids" is required
 400 parameter "description" is required
@@ -364,10 +345,7 @@
 400 photo must be uploaded as a file
 400 photo must be uploaded as an inputfile
 400 poll can be requested in private chats only
-400 postal code must be encoded in utf-8
 400 premium_account_required
-400 price part label must be encoded in utf-8
-400 price part must be non-empty
 400 result is false
 400 result isn't specified
 400 rich message must be non-empty
@@ -377,13 +355,9 @@
 400 secret token contains illegal characters
 400 secret token is too long
 400 sent message content must be explicitly specified
-400 shipping option identifier must be encoded in utf-8
-400 shipping option must be non-empty
-400 shipping option title must be encoded in utf-8
 400 shippingoption identifier must be non-empty
 400 shippingoption must be an object
 400 shippingoption title must be non-empty
-400 state must be encoded in utf-8
 400 sticker format must be non-empty
 400 sticker is not specified
 400 sticker must be non-empty
@@ -410,12 +384,9 @@
 400 story video must be uploaded as a file
 400 story viewers aren't available
 400 story_not_modified
-400 street line must be encoded in utf-8
 400 strings must be encoded in utf-8
 400 suggested post price must be divisible by 10000000 nanograms
-400 suggested tip amount can't be bigger than max_tip_amount
 400 suggested tip amount must be of type number or string
-400 suggested tip amount must be positive
 400 table cell must be non-empty
 400 tag_change_forbidden
 400 tag_emoji_not_allowed
@@ -424,12 +395,10 @@
 400 text buttons are not allowed in the inline keyboard
 400 text is too long
 400 the bot can't be edited
-400 the bot isn't owned
 400 the method can be used to set thumbnail only for custom emoji sticker sets
 400 the method can't be used to set thumbnail of custom emoji sticker sets
 400 the payload must be encoded in utf-8
 400 there are no administrators in the private chat
-400 there can be at most 4 suggested tip amounts
 400 there is no animation in the request
 400 there is no audio in the request
 400 there is no document in the request
@@ -440,11 +409,8 @@
 400 there is no video in the request
 400 there is no video note in the request
 400 there is no voice in the request
-400 there must be at least one price part
-400 there must be at least one shipping option
 400 toggle dialog mark failed
 400 toggle dialog translations failed
-400 too big amount of the currency specified
 400 too big offset specified; trending sticker sets can be received only consequently
 400 too long start_parameter specified
 400 too many custom emoji identifiers specified
@@ -454,13 +420,10 @@
 400 too many message identifiers specified
 400 too many messages identifiers specified
 400 too many user identifiers specified
-400 total price is too big
-400 total price must be positive
 400 trending sticker sets were updated
 400 tried to send too many stories above daily limit
 400 type must be non-null
 400 unallowed characters in start_parameter are used
-400 unallowed chat specified
 400 unallowed document mime type
 400 unallowed inline message content type
 400 unallowed video mime type
@@ -485,10 +448,8 @@
 400 widget html code must be non-empty
 400 widget public data must be encoded in utf-8
 400 wrong animation mime type specified
-400 wrong country code specified
 400 wrong cover timestamp specified
 400 wrong game short name specified
-400 wrong invoice information specified
 400 wrong media to edit specified
 400 wrong message identifier specified
 400 wrong parameter action in request

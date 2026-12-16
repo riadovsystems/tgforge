@@ -659,6 +659,47 @@ HINT_BATCHES = {
         "UserIsBannedFromChat",
         "UserPrivacyRestricted",
     ],
+    "5": [  # payments and Stars: invoices, prices, tips, shipping, paid media, Stars balances
+        "AddressMustBeNonEmpty",
+        "BotIsntOwned",
+        "CityMustBeEncodedInUtf8",
+        "CountryCodeMustBeEncodedInUtf8",
+        "InvalidAmountOfGramCentsSpecified",
+        "InvalidMaxTipAmountOfCurrencySpecified",
+        "InvalidMediaPriceSpecified",
+        "InvalidNumberOfPaidMediaSpecified",
+        "InvalidPaidMediaFileSpecified",
+        "InvoiceBotStartParameterMustBeEncodedInUtf8",
+        "InvoiceCurrencyMustBeEncodedInUtf8",
+        "InvoiceDescriptionMustBeEncodedInUtf8",
+        "InvoiceMustBeNonEmpty",
+        "InvoicePhotoUrlMustBeEncodedInUtf8",
+        "InvoiceProviderDataMustBeEncodedInUtf8",
+        "InvoiceProviderTokenMustBeEncodedInUtf8",
+        "InvoiceTermsOfServiceUrlMustBeEncodedInUtf8",
+        "InvoiceTitleMustBeEncodedInUtf8",
+        "PaidMediaCanBeSentOnlyInChannelChats",
+        "PaidMediaMustBeNonEmpty",
+        "PostalCodeMustBeEncodedInUtf8",
+        "PricePartLabelMustBeEncodedInUtf8",
+        "PricePartMustBeNonEmpty",
+        "ShippingOptionIdentifierMustBeEncodedInUtf8",
+        "ShippingOptionMustBeNonEmpty",
+        "ShippingOptionTitleMustBeEncodedInUtf8",
+        "StateMustBeEncodedInUtf8",
+        "StreetLineMustBeEncodedInUtf8",
+        "SuggestedTipAmountCantBeBiggerThanMaxTipAmount",
+        "SuggestedTipAmountMustBePositive",
+        "ThereCanBeAtMost4SuggestedTipAmounts",
+        "ThereMustBeAtLeastOnePricePart",
+        "ThereMustBeAtLeastOneShippingOption",
+        "TooBigAmountOfCurrencySpecified",
+        "TotalPriceIsTooBig",
+        "TotalPriceMustBePositive",
+        "UnallowedChatSpecified",
+        "WrongCountryCodeSpecified",
+        "WrongInvoiceInformationSpecified",
+    ],
 }
 CATALOGUE_HINTS = {error.name: error for error in OVERRIDES.errors if error.entry}
 ENTRIES = {(entry.error_code, entry.pattern): entry for entry in CATALOGUE}
@@ -690,6 +731,7 @@ def test_every_catalogue_hint_is_in_a_batch() -> None:
     assert len(HINT_BATCHES["3b"]) == len(set(HINT_BATCHES["3b"])) == 44
     assert len(HINT_BATCHES["3c"]) == len(set(HINT_BATCHES["3c"])) == 40
     assert len(HINT_BATCHES["3d"]) == len(set(HINT_BATCHES["3d"])) == 23
+    assert len(HINT_BATCHES["5"]) == len(set(HINT_BATCHES["5"])) == 39
 
 
 @pytest.mark.parametrize(("batch", "name"), BATCH_ROWS, ids=[f"{batch}-{name}" for batch, name in BATCH_ROWS])
@@ -702,6 +744,8 @@ def test_a_hinted_entry_raises_its_class_on_every_source_text(batch: str, name: 
         assert entry.area == "media and files"
     if batch.startswith("3"):
         assert entry.area in ("chats and members", "forum topics")
+    if batch.startswith("5"):
+        assert entry.area == "payments and stars"
     cls = getattr(e, name)
     assert cls.hint == hint.hint
     assert cls.__bases__ == (getattr(e, hint.parent) if hint.parent else e.ERROR_CLASSES[hint.error_code],)
@@ -857,12 +901,20 @@ def test_the_docs_errors_section_stays_under_the_cap_with_every_entry_hinted(mon
 
 # The UTF-8 errors of fields a bot sends. Not sent by a bot: StateHashMustBeEncodedInUtf8 (content no Bot API method
 # builds), VenueProviderMustBeEncodedInUtf8 (set by the Bot API server), TitleMustBeEncodedInUtf8 and
-# PerformerMustBeEncodedInUtf8 (tdlib's audio covers, made for user accounts only).
+# PerformerMustBeEncodedInUtf8 (tdlib's audio covers, made for user accounts only),
+# InvoiceTermsOfServiceUrlMustBeEncodedInUtf8 (sent empty by the Bot API server) and the address fields (a user's order
+# info and Telegram Passport data only).
 NOT_SENT_UTF8 = {
     "StateHashMustBeEncodedInUtf8",
     "VenueProviderMustBeEncodedInUtf8",
     "TitleMustBeEncodedInUtf8",
     "PerformerMustBeEncodedInUtf8",
+    "InvoiceTermsOfServiceUrlMustBeEncodedInUtf8",
+    "CountryCodeMustBeEncodedInUtf8",
+    "StateMustBeEncodedInUtf8",
+    "CityMustBeEncodedInUtf8",
+    "StreetLineMustBeEncodedInUtf8",
+    "PostalCodeMustBeEncodedInUtf8",
 }
 UTF8_HINTS = [
     name
@@ -888,7 +940,7 @@ def test_a_str_that_is_not_utf8_never_reaches_the_server(photo: InputFile | None
             else:
                 bot.send_photo(1, photo, caption="a\udc80b", parse_mode="HTML")
     assert requests == []
-    assert len(UTF8_HINTS) == 23
+    assert len(UTF8_HINTS) == 33
     for name in UTF8_HINTS:
         assert "UnicodeEncodeError" in CATALOGUE_HINTS[name].hint, name
         assert "surrogate" not in CATALOGUE_HINTS[name].hint, name

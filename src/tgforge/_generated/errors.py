@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from tgforge._generated.types import ResponseParameters
 
 __all__ = [
+    "AddressMustBeNonEmpty",
     "AdministratorListIsInaccessible",
     "AggressiveAntiSpamChecksCanBeEnabledInSupergroups",
     "AggressiveAntiSpamChecksCantBeEnabledInBroadcast",
@@ -29,6 +30,7 @@ __all__ = [
     "BasicGroupNotFound",
     "BlockIsNotAllowed",
     "BotBlocked",
+    "BotIsntOwned",
     "BotKicked",
     "BotNotMember",
     "BotsCantSendScheduledMessages",
@@ -169,10 +171,12 @@ __all__ = [
     "ChecklistTitleLengthMustNotExceed",
     "ChecklistsCantBeSentToChannelChats",
     "ChecklistsCantBeSentToChannelDirectMessagesChats",
+    "CityMustBeEncodedInUtf8",
     "Conflict",
     "ContactMustBeNonEmpty",
     "CorrectQuizOptionListMustBeIncreasing",
     "CorrectQuizOptionListMustBeNonEmpty",
+    "CountryCodeMustBeEncodedInUtf8",
     "CustomEmojiAlternativeTextMustBeEncodedInUtf8",
     "CustomTitleChangeForbidden",
     "CustomTitleEmojiNotAllowed",
@@ -232,6 +236,7 @@ __all__ = [
     "InputMessageContentMustBeNonEmpty",
     "InputMessageContentTypeMustBeInputMessageTextOr",
     "InputThumbnailNotSpecified",
+    "InvalidAmountOfGramCentsSpecified",
     "InvalidBasicGroupIdentifier",
     "InvalidChatIdentifierSpecified",
     "InvalidCountryCodeSpecified",
@@ -243,6 +248,8 @@ __all__ = [
     "InvalidLiveLocationSpecified",
     "InvalidLocalPrefixSize",
     "InvalidLocationSpecified",
+    "InvalidMaxTipAmountOfCurrencySpecified",
+    "InvalidMediaPriceSpecified",
     "InvalidMediaTimestampSpecified",
     "InvalidMessageContentSelfDestructTimeSpecified",
     "InvalidMessageContentType",
@@ -251,6 +258,8 @@ __all__ = [
     "InvalidMessageRepeatPeriodSpecified",
     "InvalidMessageSpecified",
     "InvalidMessageThreadIdentifierSpecified",
+    "InvalidNumberOfPaidMediaSpecified",
+    "InvalidPaidMediaFileSpecified",
     "InvalidPollMediaContentSpecified",
     "InvalidPollOptionMediaContentSpecified",
     "InvalidPostSendDateSpecified",
@@ -274,6 +283,15 @@ __all__ = [
     "InviteLinkMustBeNonEmpty",
     "InviteRequestDeclined",
     "InviteRequestSent",
+    "InvoiceBotStartParameterMustBeEncodedInUtf8",
+    "InvoiceCurrencyMustBeEncodedInUtf8",
+    "InvoiceDescriptionMustBeEncodedInUtf8",
+    "InvoiceMustBeNonEmpty",
+    "InvoicePhotoUrlMustBeEncodedInUtf8",
+    "InvoiceProviderDataMustBeEncodedInUtf8",
+    "InvoiceProviderTokenMustBeEncodedInUtf8",
+    "InvoiceTermsOfServiceUrlMustBeEncodedInUtf8",
+    "InvoiceTitleMustBeEncodedInUtf8",
     "IsReservedAndMustBeEscapedWithPreceding",
     "JoinGuardTimeout",
     "LastNameMustBeEncodedInUtf8",
@@ -353,6 +371,8 @@ __all__ = [
     "NotFound",
     "NotInChat",
     "OtherChatsCanOnlyBeBannedOrUnbanned",
+    "PaidMediaCanBeSentOnlyInChannelChats",
+    "PaidMediaMustBeNonEmpty",
     "PaidMediaTypeMustBeNonEmpty",
     "ParameterLimitMustBeNonNegative",
     "ParameterLimitMustBePositive",
@@ -378,6 +398,9 @@ __all__ = [
     "PollVotersCanBeRestrictedOnlyInChannelChats",
     "PollsCantBeSentToChannelDirectMessagesChats",
     "PollsCantBeSentToPrivateChat",
+    "PostalCodeMustBeEncodedInUtf8",
+    "PricePartLabelMustBeEncodedInUtf8",
+    "PricePartMustBeNonEmpty",
     "PriorityMustBeBetween1And32",
     "ProfileTabMustBeNonEmpty",
     "QueryIsTooOld",
@@ -407,11 +430,18 @@ __all__ = [
     "SendingOfInternalDatabaseFilesIsForbidden",
     "ServerError",
     "ServiceMessagesCantBePinned",
+    "ShippingOptionIdentifierMustBeEncodedInUtf8",
+    "ShippingOptionMustBeNonEmpty",
+    "ShippingOptionTitleMustBeEncodedInUtf8",
     "SizeOfPhotoIsTooBig",
     "StateHashMustBeEncodedInUtf8",
     "StateHashMustBeNonEmpty",
+    "StateMustBeEncodedInUtf8",
+    "StreetLineMustBeEncodedInUtf8",
     "SuggestedPostNotFound",
     "SuggestedPostsCanBeSentOnlyToChannelDirectMessages",
+    "SuggestedTipAmountCantBeBiggerThanMaxTipAmount",
+    "SuggestedTipAmountMustBePositive",
     "SupergroupIsTooSmall",
     "SupergroupNotFound",
     "TagSpanMustHaveClassTgSpoilerAtByteOffset",
@@ -423,13 +453,17 @@ __all__ = [
     "TheChatIsNotAForum",
     "ThereAreNoMessagesToForward",
     "ThereAreNoMessagesToSend",
+    "ThereCanBeAtMost4SuggestedTipAmounts",
     "ThereIsNoCaptionInMessageToEdit",
     "ThereIsNoChecklistInMessageToEdit",
     "ThereIsNoLiveLocationInMessageToEdit",
+    "ThereMustBeAtLeastOnePricePart",
+    "ThereMustBeAtLeastOneShippingOption",
     "TitleMustBeEncodedInUtf8",
     "TitleMustBeNonEmpty",
     "TitleOrPerformerMustBeNonEmpty",
     "ToggleDialogPinFailed",
+    "TooBigAmountOfCurrencySpecified",
     "TooManyCountriesSpecified",
     "TooManyMessagesToForward",
     "TooManyMessagesToSendAsAlbum",
@@ -438,6 +472,9 @@ __all__ = [
     "TopicHasNoDrafts",
     "TopicNotFound",
     "TopicNotModified",
+    "TotalPriceIsTooBig",
+    "TotalPriceMustBePositive",
+    "UnallowedChatSpecified",
     "UnallowedMediaSpecified",
     "UnallowedMessageContentSpecified",
     "Unauthorized",
@@ -483,11 +520,13 @@ __all__ = [
     "VoiceNoteMustBeNonEmpty",
     "WebhookActive",
     "WidthOfPhotoIsTooBig",
+    "WrongCountryCodeSpecified",
     "WrongDirectMessagesTopicIdentifierSpecified",
     "WrongFileIdOrFileIsTemporarilyUnavailable",
     "WrongFileIdentifier",
     "WrongFileType",
     "WrongHttpUrlSpecified",
+    "WrongInvoiceInformationSpecified",
     "WrongLiveLocationHeadingSpecified",
     "WrongLiveLocationPeriodSpecified",
     "WrongLiveLocationProximityAlertRadiusSpecified",
@@ -1075,6 +1114,20 @@ class WebhookActive(Conflict):
     hint: ClassVar[str] = (
         "A webhook is set for this bot: call delete_webhook before long polling, or keep receiving updates through the "
         "webhook."
+    )
+
+
+class AddressMustBeNonEmpty(BadRequest):
+    """``error_code`` 400 with a description containing “address must be non-empty”: Telegram sends “Bad Request:
+    address must be non-empty” (the error catalogue, DEC-185).
+
+    Hint: tdlib checks addresses only in what a user sends (order info for a payment, a Telegram Passport address); no
+    Bot API method sends an address, so a bot sees this only from a modified Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib checks addresses only in what a user sends (order info for a payment, a Telegram Passport address); no "
+        "Bot API method sends an address, so a bot sees this only from a modified Bot API server; ask its operator."
     )
 
 
@@ -3090,6 +3143,22 @@ class ChecklistsCantBeSentToChannelDirectMessagesChats(BadRequest):
     )
 
 
+class CityMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “city must be encoded in utf-8”: Telegram sends “Bad Request:
+    city must be encoded in UTF-8” (the error catalogue, DEC-185).
+
+    Hint: tdlib checks the city of an address only in what a user sends (order info for a payment, a Telegram Passport
+    address); no Bot API method sends an address, so a bot sees this only from a modified Bot API server; ask its
+    operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib checks the city of an address only in what a user sends (order info for a payment, a Telegram Passport "
+        "address); no Bot API method sends an address, so a bot sees this only from a modified Bot API server; ask its "
+        "operator."
+    )
+
+
 class ContactMustBeNonEmpty(BadRequest):
     """``error_code`` 400 with a description containing “contact must be non-empty”: Telegram sends “Bad Request:
     contact must be non-empty” (the error catalogue, DEC-185).
@@ -3129,6 +3198,20 @@ class CorrectQuizOptionListMustBeNonEmpty(BadRequest):
     hint: ClassVar[str] = (
         'A quiz (type="quiz") was sent without correct_option_ids: give the 0-based indexes of its correct options, at '
         "least one, or send a regular poll."
+    )
+
+
+class CountryCodeMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “country code must be encoded in utf-8”: Telegram sends “Bad
+    Request: country code must be encoded in UTF-8” (the error catalogue, DEC-185).
+
+    Hint: tdlib checks country codes only in what a user sends (order info for a payment, Telegram Passport data); no
+    Bot API method sends one, so a bot sees this only from a modified Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib checks country codes only in what a user sends (order info for a payment, Telegram Passport data); no "
+        "Bot API method sends one, so a bot sees this only from a modified Bot API server; ask its operator."
     )
 
 
@@ -3914,6 +3997,22 @@ class InputThumbnailNotSpecified(BadRequest):
     )
 
 
+class InvalidAmountOfGramCentsSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “invalid amount of gram cents specified”: Telegram sends “Bad
+    Request: invalid amount of Gram cents specified” (the error catalogue, DEC-185).
+
+    Hint: The SuggestedPostPrice with currency="TON" in suggested_post_parameters has an amount outside the range
+    Telegram allows for suggested posts: pass the price in nanograms within the range its amount documents, or leave
+    price out for an unpaid post.
+    """
+
+    hint: ClassVar[str] = (
+        'The SuggestedPostPrice with currency="TON" in suggested_post_parameters has an amount outside the range '
+        "Telegram allows for suggested posts: pass the price in nanograms within the range its amount documents, or "
+        "leave price out for an unpaid post."
+    )
+
+
 class InvalidBasicGroupIdentifier(BadRequest):
     """``error_code`` 400 with a description containing “invalid basic group identifier”: Telegram sends “Bad Request:
     invalid basic group identifier” (the error catalogue, DEC-185).
@@ -4076,6 +4175,36 @@ class InvalidLocationSpecified(BadRequest):
     )
 
 
+class InvalidMaxTipAmountOfCurrencySpecified(BadRequest):
+    """``error_code`` 400 with a description containing “invalid max_tip_amount of the currency specified”: Telegram
+    sends “Bad Request: invalid max_tip_amount of the currency specified” (the error catalogue, DEC-185).
+
+    Hint: The max_tip_amount of send_invoice, create_invoice_link or an InputInvoiceMessageContent is negative or over
+    999999999999: pass a positive amount in the smallest units of the currency (145 for US$ 1.45), or leave it out
+    (always for payments in Telegram Stars, which take no tips).
+    """
+
+    hint: ClassVar[str] = (
+        "The max_tip_amount of send_invoice, create_invoice_link or an InputInvoiceMessageContent is negative or over "
+        "999999999999: pass a positive amount in the smallest units of the currency (145 for US$ 1.45), or leave it "
+        "out (always for payments in Telegram Stars, which take no tips)."
+    )
+
+
+class InvalidMediaPriceSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “invalid media price specified”: Telegram sends “Bad Request:
+    invalid media price specified” (the error catalogue, DEC-185).
+
+    Hint: send_paid_media got a star_count that is missing, zero or negative, or over 1000000: pass the price in
+    Telegram Stars within the range its star_count documents.
+    """
+
+    hint: ClassVar[str] = (
+        "send_paid_media got a star_count that is missing, zero or negative, or over 1000000: pass the price in "
+        "Telegram Stars within the range its star_count documents."
+    )
+
+
 class InvalidMediaTimestampSpecified(BadRequest):
     """``error_code`` 400 with a description containing “invalid media timestamp specified”: Telegram sends “Bad
     Request: invalid media timestamp specified” (the error catalogue, DEC-185).
@@ -4188,6 +4317,36 @@ class InvalidMessageThreadIdentifierSpecified(BadRequest):
         "tdlib got a message thread id that is not valid; the Bot API server checks message_thread_id first (a wrong "
         "one gets MessageThreadNotFound) and passes only valid ids, so a bot sees this only from a modified Bot API "
         "server; ask its operator."
+    )
+
+
+class InvalidNumberOfPaidMediaSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “invalid number of paid media specified”: Telegram sends “Bad
+    Request: invalid number of paid media specified” (the error catalogue, DEC-185).
+
+    Hint: The media of send_paid_media is an empty list or holds more than 10 items: pass 1-10 InputPaidMedia items, and
+    send the rest with another call.
+    """
+
+    hint: ClassVar[str] = (
+        "The media of send_paid_media is an empty list or holds more than 10 items: pass 1-10 InputPaidMedia items, "
+        "and send the rest with another call."
+    )
+
+
+class InvalidPaidMediaFileSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “invalid paid media file specified”: Telegram sends “Bad
+    Request: invalid paid media file specified” (the error catalogue, DEC-185).
+
+    Hint: Telegram's servers refused a paid media item of send_paid_media as unusable (EXTENDED_MEDIA_INVALID): give
+    only InputPaidMediaPhoto, InputPaidMediaLivePhoto and InputPaidMediaVideo items whose media is a photo or a video of
+    that kind.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram's servers refused a paid media item of send_paid_media as unusable (EXTENDED_MEDIA_INVALID): give "
+        "only InputPaidMediaPhoto, InputPaidMediaLivePhoto and InputPaidMediaVideo items whose media is a photo or a "
+        "video of that kind."
     )
 
 
@@ -4526,6 +4685,156 @@ class InviteRequestSent(BadRequest):
         "administrator's approval. Only users join chats, by an invite link or a username (a bot is added), so the Bot "
         "API's methods never cause this: seen from a bot, the Bot API server in use is a modified one; ask its "
         "operator."
+    )
+
+
+class InvoiceBotStartParameterMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “invoice bot start parameter must be encoded in utf-8”: Telegram
+    sends “Bad Request: invoice bot start parameter must be encoded in UTF-8” (the error catalogue, DEC-185).
+
+    Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so
+    Telegram saw invalid UTF-8 in the start_parameter of send_invoice: the request was changed after tgforge encoded it,
+    by a proxy or a modified Bot API server in between.
+    """
+
+    hint: ClassVar[str] = (
+        "tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so "
+        "Telegram saw invalid UTF-8 in the start_parameter of send_invoice: the request was changed after tgforge "
+        "encoded it, by a proxy or a modified Bot API server in between."
+    )
+
+
+class InvoiceCurrencyMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “invoice currency must be encoded in utf-8”: Telegram sends “Bad
+    Request: invoice currency must be encoded in UTF-8” (the error catalogue, DEC-185).
+
+    Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so
+    Telegram saw invalid UTF-8 in the currency of send_invoice, create_invoice_link or an InputInvoiceMessageContent:
+    the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+    """
+
+    hint: ClassVar[str] = (
+        "tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so "
+        "Telegram saw invalid UTF-8 in the currency of send_invoice, create_invoice_link or an "
+        "InputInvoiceMessageContent: the request was changed after tgforge encoded it, by a proxy or a modified Bot "
+        "API server in between."
+    )
+
+
+class InvoiceDescriptionMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “invoice description must be encoded in utf-8”: Telegram sends
+    “Bad Request: invoice description must be encoded in UTF-8” (the error catalogue, DEC-185).
+
+    Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so
+    Telegram saw invalid UTF-8 in the description of send_invoice, create_invoice_link or an InputInvoiceMessageContent:
+    the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+    """
+
+    hint: ClassVar[str] = (
+        "tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so "
+        "Telegram saw invalid UTF-8 in the description of send_invoice, create_invoice_link or an "
+        "InputInvoiceMessageContent: the request was changed after tgforge encoded it, by a proxy or a modified Bot "
+        "API server in between."
+    )
+
+
+class InvoiceMustBeNonEmpty(BadRequest):
+    """``error_code`` 400 with a description containing “invoice must be non-empty”: Telegram sends “Bad Request:
+    invoice must be non-empty” (the error catalogue, DEC-185).
+
+    Hint: tdlib got an invoice message without its invoice; the Bot API server always builds one for send_invoice,
+    create_invoice_link and an InputInvoiceMessageContent, so a bot sees this only from a modified Bot API server; ask
+    its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got an invoice message without its invoice; the Bot API server always builds one for send_invoice, "
+        "create_invoice_link and an InputInvoiceMessageContent, so a bot sees this only from a modified Bot API "
+        "server; ask its operator."
+    )
+
+
+class InvoicePhotoUrlMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “invoice photo url must be encoded in utf-8”: Telegram sends
+    “Bad Request: invoice photo URL must be encoded in UTF-8” (the error catalogue, DEC-185).
+
+    Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so
+    Telegram saw invalid UTF-8 in the photo_url of send_invoice, create_invoice_link or an InputInvoiceMessageContent:
+    the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+    """
+
+    hint: ClassVar[str] = (
+        "tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so "
+        "Telegram saw invalid UTF-8 in the photo_url of send_invoice, create_invoice_link or an "
+        "InputInvoiceMessageContent: the request was changed after tgforge encoded it, by a proxy or a modified Bot "
+        "API server in between."
+    )
+
+
+class InvoiceProviderDataMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “invoice provider data must be encoded in utf-8”: Telegram sends
+    “Bad Request: invoice provider data must be encoded in UTF-8” (the error catalogue, DEC-185).
+
+    Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so
+    Telegram saw invalid UTF-8 in the provider_data of send_invoice, create_invoice_link or an
+    InputInvoiceMessageContent: the request was changed after tgforge encoded it, by a proxy or a modified Bot API
+    server in between.
+    """
+
+    hint: ClassVar[str] = (
+        "tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so "
+        "Telegram saw invalid UTF-8 in the provider_data of send_invoice, create_invoice_link or an "
+        "InputInvoiceMessageContent: the request was changed after tgforge encoded it, by a proxy or a modified Bot "
+        "API server in between."
+    )
+
+
+class InvoiceProviderTokenMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “invoice provider token must be encoded in utf-8”: Telegram
+    sends “Bad Request: invoice provider token must be encoded in UTF-8” (the error catalogue, DEC-185).
+
+    Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so
+    Telegram saw invalid UTF-8 in the provider_token of send_invoice, create_invoice_link or an
+    InputInvoiceMessageContent: the request was changed after tgforge encoded it, by a proxy or a modified Bot API
+    server in between.
+    """
+
+    hint: ClassVar[str] = (
+        "tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so "
+        "Telegram saw invalid UTF-8 in the provider_token of send_invoice, create_invoice_link or an "
+        "InputInvoiceMessageContent: the request was changed after tgforge encoded it, by a proxy or a modified Bot "
+        "API server in between."
+    )
+
+
+class InvoiceTermsOfServiceUrlMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “invoice terms of service url must be encoded in utf-8”:
+    Telegram sends “Bad Request: invoice terms of service URL must be encoded in UTF-8” (the error catalogue, DEC-185).
+
+    Hint: tdlib checks the terms of service URLs of an invoice, which the Bot API server always sends empty (no Bot API
+    method has such a parameter), so a bot sees this only from a modified Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib checks the terms of service URLs of an invoice, which the Bot API server always sends empty (no Bot API "
+        "method has such a parameter), so a bot sees this only from a modified Bot API server; ask its operator."
+    )
+
+
+class InvoiceTitleMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “invoice title must be encoded in utf-8”: Telegram sends “Bad
+    Request: invoice title must be encoded in UTF-8” (the error catalogue, DEC-185).
+
+    Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so
+    Telegram saw invalid UTF-8 in the title of send_invoice, create_invoice_link or an InputInvoiceMessageContent: the
+    request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+    """
+
+    hint: ClassVar[str] = (
+        "tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so "
+        "Telegram saw invalid UTF-8 in the title of send_invoice, create_invoice_link or an "
+        "InputInvoiceMessageContent: the request was changed after tgforge encoded it, by a proxy or a modified Bot "
+        "API server in between."
     )
 
 
@@ -5403,6 +5712,34 @@ class OtherChatsCanOnlyBeBannedOrUnbanned(BadRequest):
     )
 
 
+class PaidMediaCanBeSentOnlyInChannelChats(BadRequest):
+    """``error_code`` 400 with a description containing “paid media can be sent only in channel chats”: Telegram sends
+    “Bad Request: paid media can be sent only in channel chats” (the error catalogue, DEC-185).
+
+    Hint: tdlib makes this check for user accounts only (a bot sends paid media to any chat send_paid_media takes), so a
+    bot sees this only from a modified Bot API server that runs a user account; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib makes this check for user accounts only (a bot sends paid media to any chat send_paid_media takes), so "
+        "a bot sees this only from a modified Bot API server that runs a user account; ask its operator."
+    )
+
+
+class PaidMediaMustBeNonEmpty(BadRequest):
+    """``error_code`` 400 with a description containing “paid media must be non-empty”: Telegram sends “Bad Request:
+    paid media must be non-empty” (the error catalogue, DEC-185).
+
+    Hint: tdlib got an empty paid media item; the Bot API server builds every InputPaidMedia it accepts (and answers a
+    malformed one itself), so a bot sees this only from a modified Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got an empty paid media item; the Bot API server builds every InputPaidMedia it accepts (and answers a "
+        "malformed one itself), so a bot sees this only from a modified Bot API server; ask its operator."
+    )
+
+
 class PaidMediaTypeMustBeNonEmpty(BadRequest):
     """``error_code`` 400 with a description containing “paid media type must be non-empty”: Telegram sends “Bad
     Request: paid media type must be non-empty” (the error catalogue, DEC-185).
@@ -5749,6 +6086,54 @@ class PollsCantBeSentToPrivateChat(BadRequest):
     hint: ClassVar[str] = (
         "tdlib refuses polls a user account sends to another user's private chat; bots may send polls to private "
         "chats, so a bot doesn't get this from the standard Bot API server; ask the operator of the one in use."
+    )
+
+
+class PostalCodeMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “postal code must be encoded in utf-8”: Telegram sends “Bad
+    Request: postal code must be encoded in UTF-8” (the error catalogue, DEC-185).
+
+    Hint: tdlib checks the postal code of an address only in what a user sends (order info for a payment, a Telegram
+    Passport address); no Bot API method sends an address, so a bot sees this only from a modified Bot API server; ask
+    its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib checks the postal code of an address only in what a user sends (order info for a payment, a Telegram "
+        "Passport address); no Bot API method sends an address, so a bot sees this only from a modified Bot API "
+        "server; ask its operator."
+    )
+
+
+class PricePartLabelMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “price part label must be encoded in utf-8”: Telegram sends “Bad
+    Request: price part label must be encoded in UTF-8” (the error catalogue, DEC-185).
+
+    Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so
+    Telegram saw invalid UTF-8 in the label of a LabeledPrice: the request was changed after tgforge encoded it, by a
+    proxy or a modified Bot API server in between.
+    """
+
+    hint: ClassVar[str] = (
+        "tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so "
+        "Telegram saw invalid UTF-8 in the label of a LabeledPrice: the request was changed after tgforge encoded it, "
+        "by a proxy or a modified Bot API server in between."
+    )
+
+
+class PricePartMustBeNonEmpty(BadRequest):
+    """``error_code`` 400 with a description containing “price part must be non-empty”: Telegram sends “Bad Request:
+    price part must be non-empty” (the error catalogue, DEC-185).
+
+    Hint: tdlib got an empty item in the prices of an invoice or a shipping option; the Bot API server builds every
+    LabeledPrice it accepts (and answers a malformed one itself), so a bot sees this only from a modified Bot API
+    server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got an empty item in the prices of an invoice or a shipping option; the Bot API server builds every "
+        "LabeledPrice it accepts (and answers a malformed one itself), so a bot sees this only from a modified Bot API "
+        "server; ask its operator."
     )
 
 
@@ -6130,6 +6515,54 @@ class ServiceMessagesCantBePinned(BadRequest):
     )
 
 
+class ShippingOptionIdentifierMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “shipping option identifier must be encoded in utf-8”: Telegram
+    sends “Bad Request: shipping option identifier must be encoded in UTF-8” (the error catalogue, DEC-185).
+
+    Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so
+    Telegram saw invalid UTF-8 in the id of a ShippingOption: the request was changed after tgforge encoded it, by a
+    proxy or a modified Bot API server in between.
+    """
+
+    hint: ClassVar[str] = (
+        "tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so "
+        "Telegram saw invalid UTF-8 in the id of a ShippingOption: the request was changed after tgforge encoded it, "
+        "by a proxy or a modified Bot API server in between."
+    )
+
+
+class ShippingOptionMustBeNonEmpty(BadRequest):
+    """``error_code`` 400 with a description containing “shipping option must be non-empty”: Telegram sends “Bad
+    Request: shipping option must be non-empty” (the error catalogue, DEC-185).
+
+    Hint: tdlib got an empty item in the shipping options of answer_shipping_query; the Bot API server builds every
+    ShippingOption it accepts (and answers a malformed one itself), so a bot sees this only from a modified Bot API
+    server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got an empty item in the shipping options of answer_shipping_query; the Bot API server builds every "
+        "ShippingOption it accepts (and answers a malformed one itself), so a bot sees this only from a modified Bot "
+        "API server; ask its operator."
+    )
+
+
+class ShippingOptionTitleMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “shipping option title must be encoded in utf-8”: Telegram sends
+    “Bad Request: shipping option title must be encoded in UTF-8” (the error catalogue, DEC-185).
+
+    Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so
+    Telegram saw invalid UTF-8 in the title of a ShippingOption: the request was changed after tgforge encoded it, by a
+    proxy or a modified Bot API server in between.
+    """
+
+    hint: ClassVar[str] = (
+        "tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so "
+        "Telegram saw invalid UTF-8 in the title of a ShippingOption: the request was changed after tgforge encoded "
+        "it, by a proxy or a modified Bot API server in between."
+    )
+
+
 class SizeOfPhotoIsTooBig(BadRequest):
     """``error_code`` 400 with a description containing “size of the photo is too big”: Telegram sends “Bad Request:
     size of the photo is too big” (the error catalogue, DEC-185).
@@ -6172,6 +6605,38 @@ class StateHashMustBeNonEmpty(BadRequest):
     )
 
 
+class StateMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “state must be encoded in utf-8”: Telegram sends “Bad Request:
+    state must be encoded in UTF-8” (the error catalogue, DEC-185).
+
+    Hint: tdlib checks the state of an address only in what a user sends (order info for a payment, a Telegram Passport
+    address); no Bot API method sends an address, so a bot sees this only from a modified Bot API server; ask its
+    operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib checks the state of an address only in what a user sends (order info for a payment, a Telegram Passport "
+        "address); no Bot API method sends an address, so a bot sees this only from a modified Bot API server; ask its "
+        "operator."
+    )
+
+
+class StreetLineMustBeEncodedInUtf8(BadRequest):
+    """``error_code`` 400 with a description containing “street line must be encoded in utf-8”: Telegram sends “Bad
+    Request: street line must be encoded in UTF-8” (the error catalogue, DEC-185).
+
+    Hint: tdlib checks the street lines of an address only in what a user sends (order info for a payment, a Telegram
+    Passport address); no Bot API method sends an address, so a bot sees this only from a modified Bot API server; ask
+    its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib checks the street lines of an address only in what a user sends (order info for a payment, a Telegram "
+        "Passport address); no Bot API method sends an address, so a bot sees this only from a modified Bot API "
+        "server; ask its operator."
+    )
+
+
 class SuggestedPostNotFound(BadRequest):
     """``error_code`` 400 with a description containing “suggested post not found”: Telegram sends “Bad Request:
     suggested post not found” (the error catalogue, DEC-185).
@@ -6198,6 +6663,35 @@ class SuggestedPostsCanBeSentOnlyToChannelDirectMessages(BadRequest):
     hint: ClassVar[str] = (
         "suggested_post_parameters works only in the direct messages chat of a channel (Chat.is_direct_messages): "
         "leave it out when sending to any other chat."
+    )
+
+
+class SuggestedTipAmountCantBeBiggerThanMaxTipAmount(BadRequest):
+    """``error_code`` 400 with a description containing “suggested tip amount can't be bigger than max_tip_amount”:
+    Telegram sends “Bad Request: suggested tip amount can't be bigger than max_tip_amount” (the error catalogue,
+    DEC-185).
+
+    Hint: An amount of suggested_tip_amounts of send_invoice, create_invoice_link or an InputInvoiceMessageContent is
+    over max_tip_amount (0 when left out): pass a max_tip_amount at least as big as the largest suggested tip.
+    """
+
+    hint: ClassVar[str] = (
+        "An amount of suggested_tip_amounts of send_invoice, create_invoice_link or an InputInvoiceMessageContent is "
+        "over max_tip_amount (0 when left out): pass a max_tip_amount at least as big as the largest suggested tip."
+    )
+
+
+class SuggestedTipAmountMustBePositive(BadRequest):
+    """``error_code`` 400 with a description containing “suggested tip amount must be positive”: Telegram sends “Bad
+    Request: suggested tip amount must be positive” (the error catalogue, DEC-185).
+
+    Hint: The suggested_tip_amounts of send_invoice, create_invoice_link or an InputInvoiceMessageContent hold an amount
+    of 0 or less: give only positive amounts, in the smallest units of the currency.
+    """
+
+    hint: ClassVar[str] = (
+        "The suggested_tip_amounts of send_invoice, create_invoice_link or an InputInvoiceMessageContent hold an "
+        "amount of 0 or less: give only positive amounts, in the smallest units of the currency."
     )
 
 
@@ -6289,6 +6783,22 @@ class BasicGroupIsTooSmall(BadRequest):
         "tdlib refused to hide the members of a basic group or turn on its aggressive anti-spam checks, as the group "
         "is too small for it; no Bot API method changes those settings, so a bot sees this only from a modified Bot "
         "API server; ask its operator."
+    )
+
+
+class BotIsntOwned(BadRequest):
+    """``error_code`` 400 with a description containing “the bot isn't owned”: Telegram sends “Bad Request: the bot
+    isn't owned” (the error catalogue, DEC-185).
+
+    Hint: tdlib was asked for the Telegram Stars of another bot, one the account doesn't own; get_my_star_balance and
+    get_star_transactions always ask for the bot's own, so a bot sees this only from a modified Bot API server; ask its
+    operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib was asked for the Telegram Stars of another bot, one the account doesn't own; get_my_star_balance and "
+        "get_star_transactions always ask for the bot's own, so a bot sees this only from a modified Bot API server; "
+        "ask its operator."
     )
 
 
@@ -6422,6 +6932,20 @@ class ThereAreNoMessagesToSend(BadRequest):
     hint: ClassVar[str] = "send_media_group got an empty media list: an album holds 2-10 items, so pass at least two."
 
 
+class ThereCanBeAtMost4SuggestedTipAmounts(BadRequest):
+    """``error_code`` 400 with a description containing “there can be at most 4 suggested tip amounts”: Telegram sends
+    “Bad Request: there can be at most 4 suggested tip amounts” (the error catalogue, DEC-185).
+
+    Hint: The suggested_tip_amounts of send_invoice, create_invoice_link or an InputInvoiceMessageContent hold more than
+    4 amounts: pass at most 4.
+    """
+
+    hint: ClassVar[str] = (
+        "The suggested_tip_amounts of send_invoice, create_invoice_link or an InputInvoiceMessageContent hold more "
+        "than 4 amounts: pass at most 4."
+    )
+
+
 class ThereIsNoCaptionInMessageToEdit(BadRequest):
     """``error_code`` 400 with a description containing “there is no caption in the message to edit”: Telegram sends
     “Bad Request: there is no caption in the message to edit” (the error catalogue, DEC-185).
@@ -6463,6 +6987,38 @@ class ThereIsNoLiveLocationInMessageToEdit(BadRequest):
     hint: ClassVar[str] = (
         "edit_message_live_location and stop_message_live_location work only on a live location (one sent with a "
         "live_period), and this message is not one: check chat_id and message_id."
+    )
+
+
+class ThereMustBeAtLeastOnePricePart(BadRequest):
+    """``error_code`` 400 with a description containing “there must be at least one price part”: Telegram sends “Bad
+    Request: there must be at least one price part” (the error catalogue, DEC-185).
+
+    Hint: The prices of send_invoice, create_invoice_link, an InputInvoiceMessageContent or a ShippingOption of
+    answer_shipping_query are an empty list: give at least one LabeledPrice (exactly one for payments in Telegram
+    Stars).
+    """
+
+    hint: ClassVar[str] = (
+        "The prices of send_invoice, create_invoice_link, an InputInvoiceMessageContent or a ShippingOption of "
+        "answer_shipping_query are an empty list: give at least one LabeledPrice (exactly one for payments in Telegram "
+        "Stars)."
+    )
+
+
+class ThereMustBeAtLeastOneShippingOption(BadRequest):
+    """``error_code`` 400 with a description containing “there must be at least one shipping option”: Telegram sends
+    “Bad Request: there must be at least one shipping option” (the error catalogue, DEC-185).
+
+    Hint: answer_shipping_query reached tdlib without a shipping option. With ok=True, pass at least one ShippingOption
+    in shipping_options. With ok=False the Bot API server sends no options, and the tdlib it is built with refuses that
+    too, so the error_message can't be delivered; nothing in the request avoids it.
+    """
+
+    hint: ClassVar[str] = (
+        "answer_shipping_query reached tdlib without a shipping option. With ok=True, pass at least one ShippingOption "
+        "in shipping_options. With ok=False the Bot API server sends no options, and the tdlib it is built with "
+        "refuses that too, so the error_message can't be delivered; nothing in the request avoids it."
     )
 
 
@@ -6523,6 +7079,22 @@ class ToggleDialogPinFailed(BadRequest):
     hint: ClassVar[str] = (
         "Pinning a chat in the chat list failed; that is a user account's action, which no Bot API method does: seen "
         "from a bot, the Bot API server in use is a modified one; ask its operator."
+    )
+
+
+class TooBigAmountOfCurrencySpecified(BadRequest):
+    """``error_code`` 400 with a description containing “too big amount of the currency specified”: Telegram sends “Bad
+    Request: too big amount of the currency specified” (the error catalogue, DEC-185).
+
+    Hint: A LabeledPrice.amount of the prices of send_invoice, create_invoice_link, an InputInvoiceMessageContent or a
+    ShippingOption is over 999999999999 or under -999999999999: pass each amount in the smallest units of the currency
+    (145 for US$ 1.45).
+    """
+
+    hint: ClassVar[str] = (
+        "A LabeledPrice.amount of the prices of send_invoice, create_invoice_link, an InputInvoiceMessageContent or a "
+        "ShippingOption is over 999999999999 or under -999999999999: pass each amount in the smallest units of the "
+        "currency (145 for US$ 1.45)."
     )
 
 
@@ -6619,6 +7191,52 @@ class TopicNotModified(BadRequest):
     hint: ClassVar[str] = (
         "The topic already is as the request asks (TOPIC_NOT_MODIFIED), as when edit_forum_topic gets the topic's "
         "current name and icon: skip a call that would change nothing, or ignore this error."
+    )
+
+
+class TotalPriceIsTooBig(BadRequest):
+    """``error_code`` 400 with a description containing “total price is too big”: Telegram sends “Bad Request: total
+    price is too big” (the error catalogue, DEC-185).
+
+    Hint: The LabeledPrice amounts of the prices of send_invoice, create_invoice_link, an InputInvoiceMessageContent or
+    a ShippingOption add up to over 999999999999 in the smallest units of the currency: lower them.
+    """
+
+    hint: ClassVar[str] = (
+        "The LabeledPrice amounts of the prices of send_invoice, create_invoice_link, an InputInvoiceMessageContent or "
+        "a ShippingOption add up to over 999999999999 in the smallest units of the currency: lower them."
+    )
+
+
+class TotalPriceMustBePositive(BadRequest):
+    """``error_code`` 400 with a description containing “total price must be positive”: Telegram sends “Bad Request:
+    total price must be positive” (the error catalogue, DEC-185).
+
+    Hint: The LabeledPrice amounts of the prices of send_invoice, create_invoice_link, an InputInvoiceMessageContent or
+    a ShippingOption add up to 0 or less (a negative amount, such as a discount, outweighs the rest): make their sum
+    positive.
+    """
+
+    hint: ClassVar[str] = (
+        "The LabeledPrice amounts of the prices of send_invoice, create_invoice_link, an InputInvoiceMessageContent or "
+        "a ShippingOption add up to 0 or less (a negative amount, such as a discount, outweighs the rest): make their "
+        "sum positive."
+    )
+
+
+class UnallowedChatSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “unallowed chat specified”: Telegram sends “Bad Request:
+    unallowed chat specified” (the error catalogue, DEC-185).
+
+    Hint: tdlib was asked for the Telegram Stars of a chat that is neither a user nor a channel; get_my_star_balance and
+    get_star_transactions always ask for the bot's own, so a bot sees this only from a modified Bot API server; ask its
+    operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib was asked for the Telegram Stars of a chat that is neither a user nor a channel; get_my_star_balance "
+        "and get_star_transactions always ask for the bot's own, so a bot sees this only from a modified Bot API "
+        "server; ask its operator."
     )
 
 
@@ -7212,6 +7830,22 @@ class WidthOfPhotoIsTooBig(BadRequest):
     )
 
 
+class WrongCountryCodeSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “wrong country code specified”: Telegram sends “Bad Request:
+    wrong country code specified” (the error catalogue, DEC-185).
+
+    Hint: tdlib checks country codes (two capital letters) only in what a user sends (order info for a payment, Telegram
+    Passport data); no Bot API method sends one, so a bot sees this only from a modified Bot API server; ask its
+    operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib checks country codes (two capital letters) only in what a user sends (order info for a payment, "
+        "Telegram Passport data); no Bot API method sends one, so a bot sees this only from a modified Bot API server; "
+        "ask its operator."
+    )
+
+
 class WrongDirectMessagesTopicIdentifierSpecified(BadRequest):
     """``error_code`` 400 with a description containing “wrong direct messages topic identifier specified”: Telegram
     sends “Bad Request: wrong direct messages topic identifier specified” (the error catalogue, DEC-185).
@@ -7268,6 +7902,22 @@ class WrongHttpUrlSpecified(BadRequest):
     hint: ClassVar[str] = (
         "Telegram's servers refused the HTTP URL given as a file as no valid web address: pass a full http:// or "
         "https:// URL of a publicly reachable file, or download the file yourself and upload it with InputFile."
+    )
+
+
+class WrongInvoiceInformationSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “wrong invoice information specified”: Telegram sends “Bad
+    Request: wrong invoice information specified” (the error catalogue, DEC-185).
+
+    Hint: Telegram's servers refused the invoice of send_invoice as a whole (MEDIA_EMPTY), naming no parameter: compare
+    each of its parameters with its documented rules (for payments in Telegram Stars: currency="XTR", exactly one
+    LabeledPrice and an empty provider_token).
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram's servers refused the invoice of send_invoice as a whole (MEDIA_EMPTY), naming no parameter: compare "
+        'each of its parameters with its documented rules (for payments in Telegram Stars: currency="XTR", exactly one '
+        "LabeledPrice and an empty provider_token)."
     )
 
 
@@ -7667,11 +8317,13 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't schedule messages in channel direct messages chats", CantScheduleMessagesInChannelDirectMessagesChats),
     (400, "chat is not an administered channel direct messages chat", ChatIsNotAdministeredChannelDirectMessagesChat),
     (400, "entity begins after the end of the text at utf-16 offset", EntityBeginsAfterEndOfTextAtUtf16Offset),
+    (400, "suggested tip amount can't be bigger than max_tip_amount", SuggestedTipAmountCantBeBiggerThanMaxTipAmount),
     (400, "can't scheduled till online messages in chat with self", CantScheduledTillOnlineMessagesInChatWithSelf),
     (400, "can't use the media of the specified type in the album", CantUseMediaOfSpecifiedTypeInAlbum),
     (400, "custom emoji alternative text must be encoded in utf-8", CustomEmojiAlternativeTextMustBeEncodedInUtf8),
     (400, "messageentityprecode.language must be encoded in utf-8", MessageEntityPreCodeLanguageMustBeEncodedInUtf8),
     (400, 'tag "span" must have class "tg-spoiler" at byte offset', TagSpanMustHaveClassTgSpoilerAtByteOffset),
+    (400, "invoice terms of service url must be encoded in utf-8", InvoiceTermsOfServiceUrlMustBeEncodedInUtf8),
     (400, "is reserved and must be escaped with the preceding '\\", IsReservedAndMustBeEscapedWithPreceding),
     (400, "message auto-delete time in the chat can't be changed", MessageAutoDeleteTimeInChatCantBeChanged),
     (400, "the entity must contain a tg://emoji or tg://time url", EntityMustContainTgEmojiOrTgTimeUrl),
@@ -7679,17 +8331,20 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't find end of the entity starting at byte offset", CantFindEndOfEntityStartingAtByteOffset),
     (400, "chat member status can't be changed in private chats", ChatMemberStatusCantBeChangedInPrivateChats),
     (400, "invalid message content self-destruct time specified", InvalidMessageContentSelfDestructTimeSpecified),
+    (400, "invoice bot start parameter must be encoded in utf-8", InvoiceBotStartParameterMustBeEncodedInUtf8),
     (400, "polls can't be sent to channel direct messages chats", PollsCantBeSentToChannelDirectMessagesChats),
     (400, "wrong file_id or the file is temporarily unavailable", WrongFileIdOrFileIsTemporarilyUnavailable),
     (400, "wrong live location proximity alert radius specified", WrongLiveLocationProximityAlertRadiusSpecified),
     (400, "can't delete chat history without removing the chat", CantDeleteChatHistoryWithoutRemovingChat),
     (400, "can't forward messages to a specific message thread", CantForwardMessagesToSpecificMessageThread),
     (400, "poll voters can be restricted only in channel chats", PollVotersCanBeRestrictedOnlyInChannelChats),
+    (400, "shipping option identifier must be encoded in utf-8", ShippingOptionIdentifierMustBeEncodedInUtf8),
     (400, "messages can't be pinned only for self in the chat", MessagesCantBePinnedOnlyForSelfInChat),
     (400, "non-anonymous polls can't be sent to channel chats", NonAnonymousPollsCantBeSentToChannelChats),
     (400, "chat member tag can't be changed in private chats", ChatMemberTagCantBeChangedInPrivateChats),
     (400, "failed to upload thumbnail without local location", FailedToUploadThumbnailWithoutLocalLocation),
     (400, "messageentitytexturl.url must be encoded in utf-8", MessageEntityTextUrlUrlMustBeEncodedInUtf8),
+    (400, "invalid max_tip_amount of the currency specified", InvalidMaxTipAmountOfCurrencySpecified),
     (400, "mathematical expression must be encoded in utf-8", MathematicalExpressionMustBeEncodedInUtf8),
     (400, "messages can self-destruct only in private chats", MessagesCanSelfDestructOnlyInPrivateChats),
     (400, "rich text email address must be encoded in utf-8", RichTextEmailAddressMustBeEncodedInUtf8),
@@ -7701,14 +8356,17 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "channel direct messages topic must be specified", ChannelDirectMessagesTopicMustBeSpecified),
     (400, "group members are hidden by default in channels", GroupMembersAreHiddenByDefaultInChannels),
     (400, "inputfileremote is not supported for thumbnails", InputFileRemoteIsNotSupportedForThumbnails),
+    (400, "invoice provider token must be encoded in utf-8", InvoiceProviderTokenMustBeEncodedInUtf8),
     (400, "rich text phone number must be encoded in utf-8", RichTextPhoneNumberMustBeEncodedInUtf8),
     (400, "sending of internal database files is forbidden", SendingOfInternalDatabaseFilesIsForbidden),
     (400, "can't access the chat to forward messages from", CantAccessChatToForwardMessagesFrom),
     (400, "can't merge files. first identifier is invalid", CantMergeFilesFirstIdentifierIsInvalid),
     (400, "can't send scheduled self-destructing messages", CantSendScheduledSelfDestructingMessages),
     (400, "invalid rich message file identifier specified", InvalidRichMessageFileIdentifierSpecified),
+    (400, "invoice provider data must be encoded in utf-8", InvoiceProviderDataMustBeEncodedInUtf8),
     (400, "message content type can't be used in an album", MessageContentTypeCantBeUsedInAlbum),
     (400, "message is too old to be re-sent automatically", MessageIsTooOldToBeReSentAutomatically),
+    (400, "shipping option title must be encoded in utf-8", ShippingOptionTitleMustBeEncodedInUtf8),
     (400, "can't change private chat available reactions", CantChangePrivateChatAvailableReactions),
     (400, "can't edit live location in scheduled message", CantEditLiveLocationInScheduledMessage),
     (400, "can't find end tag corresponding to start tag", CantFindEndTagCorrespondingToStartTag),
@@ -7717,8 +8375,11 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't merge files. different encryption keys", CantMergeFilesDifferentEncryptionKeys),
     (400, "extended media can't be added to the invoice", ExtendedMediaCantBeAddedToInvoice),
     (400, "group chat was upgraded to a supergroup chat", ChatMigrated),
+    (400, "invoice description must be encoded in utf-8", InvoiceDescriptionMustBeEncodedInUtf8),
     (400, "new files can't be uploaded using the method", NewFilesCantBeUploadedUsingMethod),
+    (400, "paid media can be sent only in channel chats", PaidMediaCanBeSentOnlyInChannelChats),
     (400, "repeated scheduled messages aren't supported", RepeatedScheduledMessagesArentSupported),
+    (400, "there can be at most 4 suggested tip amounts", ThereCanBeAtMost4SuggestedTipAmounts),
     (400, "there is no checklist in the message to edit", ThereIsNoChecklistInMessageToEdit),
     (400, "can't send scheduled live location messages", CantSendScheduledLiveLocationMessages),
     (400, "correct quiz option list must be increasing", CorrectQuizOptionListMustBeIncreasing),
@@ -7735,17 +8396,21 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "correct quiz option list must be non-empty", CorrectQuizOptionListMustBeNonEmpty),
     (400, "invalid profile photo identifier specified", InvalidProfilePhotoIdentifierSpecified),
     (400, "invalid profile tab specified for the chat", InvalidProfileTabSpecifiedForChat),
+    (400, "invoice photo url must be encoded in utf-8", InvoicePhotoUrlMustBeEncodedInUtf8),
     (400, "message auto-delete time can't be negative", MessageAutoDeleteTimeCantBeNegative),
     (400, "other chats can only be banned or unbanned", OtherChatsCanOnlyBeBannedOrUnbanned),
     (400, "there is no caption in the message to edit", ThereIsNoCaptionInMessageToEdit),
+    (400, "there must be at least one shipping option", ThereMustBeAtLeastOneShippingOption),
     (400, "unknown profile photo identifier specified", UnknownProfilePhotoIdentifierSpecified),
     (400, "can't forward negative number of messages", CantForwardNegativeNumberOfMessages),
     (400, "can't restrict users in basic group chats", CantRestrictUsersInBasicGroupChats),
     (400, "checklists can't be sent to channel chats", ChecklistsCantBeSentToChannelChats),
     (400, "invalid custom emoji identifier specified", InvalidCustomEmojiIdentifierSpecified),
     (400, "invalid price for paid messages specified", InvalidPriceForPaidMessagesSpecified),
+    (400, "invoice currency must be encoded in utf-8", InvoiceCurrencyMustBeEncodedInUtf8),
     (400, "link preview url must be encoded in utf-8", LinkPreviewUrlMustBeEncodedInUtf8),
     (400, "poll must have at least one answer option", PollMustHaveAtLeastOneAnswerOption),
+    (400, "price part label must be encoded in utf-8", PricePartLabelMustBeEncodedInUtf8),
     (400, "venue identifier must be encoded in utf-8", VenueIdentifierMustBeEncodedInUtf8),
     (400, "audio performer must be encoded in utf-8", AudioPerformerMustBeEncodedInUtf8),
     (400, "can't upload audio file: wrong file type", CantUploadAudioFileWrongFileType),
@@ -7754,6 +8419,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "invalid forum topic identifier specified", InvalidForumTopicIdentifierSpecified),
     (400, "invalid price for paid message specified", InvalidPriceForPaidMessageSpecified),
     (400, "remote file identifier must be non-empty", RemoteFileIdentifierMustBeNonEmpty),
+    (400, "too big amount of the currency specified", TooBigAmountOfCurrencySpecified),
     (400, "wrong file identifier/http url specified", WrongFileIdentifier),
     (400, "can't add local message without content", CantAddLocalMessageWithoutContent),
     (400, "can't change owner in basic group chats", CantChangeOwnerInBasicGroupChats),
@@ -7775,7 +8441,10 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't invite members to a private chat", CantInviteMembersToPrivateChat),
     (400, "chats can't be members of basic groups", ChatsCantBeMembersOfBasicGroups),
     (400, "checklist title length must not exceed", ChecklistTitleLengthMustNotExceed),
+    (400, "invalid amount of gram cents specified", InvalidAmountOfGramCentsSpecified),
+    (400, "invalid number of paid media specified", InvalidNumberOfPaidMediaSpecified),
     (400, "invalid subscription pricing specified", InvalidSubscriptionPricingSpecified),
+    (400, "invoice title must be encoded in utf-8", InvoiceTitleMustBeEncodedInUtf8),
     (400, "rich text url must be encoded in utf-8", RichTextUrlMustBeEncodedInUtf8),
     (400, "venue address must be encoded in utf-8", VenueAddressMustBeEncodedInUtf8),
     (400, "can't add a local message to the chat", CantAddLocalMessageToChat),
@@ -7785,10 +8454,13 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't change private chat permissions", CantChangePrivateChatPermissions),
     (400, "can't use message effects in the chat", CantUseMessageEffectsInChat),
     (400, "chat to forward messages to not found", ChatToForwardMessagesToNotFound),
+    (400, "country code must be encoded in utf-8", CountryCodeMustBeEncodedInUtf8),
     (400, "message to delete reactions not found", MessageToDeleteReactionsNotFound),
     (400, "parameter offset must be non-negative", ParameterOffsetMustBeNonNegative),
     (400, "phone number must be encoded in utf-8", PhoneNumberMustBeEncodedInUtf8),
     (400, "sender_chat_id is not a valid integer", SenderChatIdIsNotValidInteger),
+    (400, "suggested tip amount must be positive", SuggestedTipAmountMustBePositive),
+    (400, "there must be at least one price part", ThereMustBeAtLeastOnePricePart),
     (400, "too many messages to send as an album", TooManyMessagesToSendAsAlbum),
     (400, "wrong live location heading specified", WrongLiveLocationHeadingSpecified),
     (400, "anchor name must be encoded in utf-8", AnchorNameMustBeEncodedInUtf8),
@@ -7801,6 +8473,8 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "invalid poll media content specified", InvalidPollMediaContentSpecified),
     (400, "parameter limit must be non-negative", ParameterLimitMustBeNonNegative),
     (400, "poll question length must not exceed", PollQuestionLengthMustNotExceed),
+    (400, "postal code must be encoded in utf-8", PostalCodeMustBeEncodedInUtf8),
+    (400, "street line must be encoded in utf-8", StreetLineMustBeEncodedInUtf8),
     (400, "title or performer must be non-empty", TitleOrPerformerMustBeNonEmpty),
     (400, "user is an administrator of the chat", UserIsAdministrator),
     (400, "venue title must be encoded in utf-8", VenueTitleMustBeEncodedInUtf8),
@@ -7825,6 +8499,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "state hash must be encoded in utf-8", StateHashMustBeEncodedInUtf8),
     (400, "unallowed message content specified", UnallowedMessageContentSpecified),
     (400, "venue type must be encoded in utf-8", VenueTypeMustBeEncodedInUtf8),
+    (400, "wrong invoice information specified", WrongInvoiceInformationSpecified),
     (400, "administrator list is inaccessible", AdministratorListIsInaccessible),
     (400, "bots can't send scheduled messages", BotsCantSendScheduledMessages),
     (400, "can't ban members in private chats", CantBanMembersInPrivateChats),
@@ -7842,11 +8517,13 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "entity beginning at utf-16 offset", EntityBeginningAtUtf16Offset),
     (400, "invalid chat identifier specified", InvalidChatIdentifierSpecified),
     (400, "invalid media timestamp specified", InvalidMediaTimestampSpecified),
+    (400, "invalid paid media file specified", InvalidPaidMediaFileSpecified),
     (400, "invalid user identifier specified", InvalidUserIdentifierSpecified),
     (400, "new permissions must be non-empty", NewPermissionsMustBeNonEmpty),
     (400, "paid media type must be non-empty", PaidMediaTypeMustBeNonEmpty),
     (400, "priority must be between 1 and 32", PriorityMustBeBetween1And32),
     (400, "scheduled message can't be pinned", ScheduledMessageCantBePinned),
+    (400, "shipping option must be non-empty", ShippingOptionMustBeNonEmpty),
     (400, "the chat can't have join requests", ChatCantHaveJoinRequests),
     (400, "unclosed start tag at byte offset", UnclosedStartTagAtByteOffset),
     (400, "unexpected end tag at byte offset", UnexpectedEndTagAtByteOffset),
@@ -7886,6 +8563,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "invalid basic group identifier", InvalidBasicGroupIdentifier),
     (400, "invalid country code specified", InvalidCountryCodeSpecified),
     (400, "invalid remote file identifier", InvalidRemoteFileIdentifier),
+    (400, "state must be encoded in utf-8", StateMustBeEncodedInUtf8),
     (400, "the message must have a sender", MessageMustHaveSender),
     (400, "title must be encoded in utf-8", TitleMustBeEncodedInUtf8),
     (400, "vcard must be encoded in utf-8", VCardMustBeEncodedInUtf8),
@@ -7893,8 +8571,10 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't get stat about the file", CantGetStatAboutFile),
     (400, "channel_monoforum_unsupported", ChannelMonoforumUnsupported),
     (400, "chat history can't be deleted", ChatHistoryCantBeDeleted),
+    (400, "city must be encoded in utf-8", CityMustBeEncodedInUtf8),
     (400, "custom_title_change_forbidden", CustomTitleChangeForbidden),
     (400, "file must have non-empty path", FileMustHaveNonEmptyPath),
+    (400, "invalid media price specified", InvalidMediaPriceSpecified),
     (400, "invalid supergroup identifier", InvalidSupergroupIdentifier),
     (400, "invite link must be non-empty", InviteLinkMustBeNonEmpty),
     (400, "message media can't be edited", MessageMediaCantBeEdited),
@@ -7912,16 +8592,20 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "invalid icon color specified", InvalidIconColorSpecified),
     (400, "invalid message content type", InvalidMessageContentType),
     (400, "message to forward not found", MessageToForwardNotFound),
+    (400, "paid media must be non-empty", PaidMediaMustBeNonEmpty),
     (400, "parse mode must be non-empty", ParseModeMustBeNonEmpty),
     (400, "poll has already been closed", PollHasAlreadyBeenClosed),
+    (400, "price part must be non-empty", PricePartMustBeNonEmpty),
     (400, "size of the photo is too big", SizeOfPhotoIsTooBig),
     (400, "state hash must be non-empty", StateHashMustBeNonEmpty),
     (400, "the basic group is too small", BasicGroupIsTooSmall),
     (400, "too many countries specified", TooManyCountriesSpecified),
     (400, "too many messages to forward", TooManyMessagesToForward),
+    (400, "total price must be positive", TotalPriceMustBePositive),
     (400, "user is banned from the chat", UserIsBannedFromChat),
     (400, "video note must be non-empty", VideoNoteMustBeNonEmpty),
     (400, "voice note must be non-empty", VoiceNoteMustBeNonEmpty),
+    (400, "wrong country code specified", WrongCountryCodeSpecified),
     (400, "wrong phone number specified", WrongPhoneNumberSpecified),
     (400, "wrong poll message specified", WrongPollMessageSpecified),
     (400, "animation must be non-empty", AnimationMustBeNonEmpty),
@@ -7952,6 +8636,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "message to react not found", MessageToReactNotFound),
     (400, "message to unpin not found", MessageToUnpinNotFound),
     (400, "unexpected conversion type", UnexpectedConversionType),
+    (400, "address must be non-empty", AddressMustBeNonEmpty),
     (400, "can't find real file path", CantFindRealFilePath),
     (400, "can't leave private chats", CantLeavePrivateChats),
     (400, "can't use inputfileremote", CantUseInputFileRemote),
@@ -7960,6 +8645,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "contact must be non-empty", ContactMustBeNonEmpty),
     (400, "invalid local prefix size", InvalidLocalPrefixSize),
     (400, "invalid message specified", InvalidMessageSpecified),
+    (400, "invoice must be non-empty", InvoiceMustBeNonEmpty),
     (400, "message to copy not found", MessageToCopyNotFound),
     (400, "message to edit not found", MessageToEditNotFound),
     (400, "message was not forwarded", MessageWasNotForwarded),
@@ -7982,6 +8668,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "reply markup is too long", ReplyMarkupIsTooLong),
     (400, "suggested post not found", SuggestedPostNotFound),
     (400, "toggle dialog pin failed", ToggleDialogPinFailed),
+    (400, "unallowed chat specified", UnallowedChatSpecified),
     (400, "wrong http url specified", WrongHttpUrlSpecified),
     (400, "wrong message identifier", WrongMessageIdentifier),
     (400, "audio must be non-empty", AudioMustBeNonEmpty),
@@ -8018,6 +8705,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "name must be non-empty", NameMustBeNonEmpty),
     (400, "photo can't be deleted", PhotoCantBeDeleted),
     (400, "text must be non-empty", TextMustBeNonEmpty),
+    (400, "total price is too big", TotalPriceIsTooBig),
     (400, "user_permission_denied", UserPermissionDenied),
     (400, "basic group not found", BasicGroupNotFound),
     (400, "can't access the chat", CantAccessChat),
@@ -8056,6 +8744,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "invite_request_sent", InviteRequestSent),
     (400, "message is too long", MessageIsTooLong),
     (400, "message send failed", MessageSendFailed),
+    (400, "the bot isn't owned", BotIsntOwned),
     (400, "topic has no drafts", TopicHasNoDrafts),
     (400, "button_url_invalid", ButtonUrlInvalid),
     (400, "can't be forwarded", MessageCantBeForwarded),

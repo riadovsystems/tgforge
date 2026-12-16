@@ -1736,11 +1736,19 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     from a modified Bot API server, but `USER_PRIVACY_RESTRICTED`), invite links, subscription pricing and join
     requests; none nested. The one boost entry, `BOOSTS_REQUIRED`, is of area "business, gifts and stories" (stories),
     left to batch 8.
-  - [ ] Error hints, batch 5 — payments and Stars (41; invoices, shipping, pre-checkout, refunds, subscriptions), as
+  - [x] Error hints, batch 5 — payments and Stars (41; invoices, shipping, pre-checkout, refunds, subscriptions), as
     batch 1a. Verified the same way. It hints "invoice title must be encoded in UTF-8" and "shipping option title
     must be encoded in UTF-8", and must land before the next release: until then the unreleased
     `TitleMustBeEncodedInUtf8` (batch 2c) takes those texts, and a class of their own after a release would narrow
-    `except TitleMustBeEncodedInUtf8` (DEC-185).
+    `except TitleMustBeEncodedInUtf8` (DEC-185). Done: the 39 pending of area "payments and stars", which is done (the
+    other 2, "not enough rights to send invoice messages / paid media to the chat", are covered by the hand-named
+    `NotEnoughRightsToSend`): invoices (`send_invoice`, `create_invoice_link`, `InputInvoiceMessageContent`), prices,
+    tips, shipping options, addresses (user-only: seen only from a modified Bot API server), paid media, the TON price
+    of suggested posts and the Stars balance checks (seen only from a modified Bot API server); none nested. The
+    invoice and shipping option titles now raise their own classes, and "paid media must be non-empty" its own
+    `PaidMediaMustBeNonEmpty` instead of the unreleased `MediaMustBeNonEmpty` (batch 1c), before any release. No
+    entry of the area was about pre-checkout queries, refunds or subscriptions. Checked against telegram-bot-api
+    5df614c and tdlib f10611e.
   - [ ] Error hints, batch 6 — stickers (41; 6a and 6b merged, DEC-157): sticker sets (create, add, delete, reorder,
     set thumbnails and titles), sticker files and formats, emoji and custom emoji, as batch 1a. Verified the same way.
     It hints "sticker set name must be non-empty" and "sticker set title must be non-empty", and must land before the

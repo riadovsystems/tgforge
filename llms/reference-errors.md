@@ -62,6 +62,16 @@ What to do: This release may be older than the Bot API; upgrading tgforge usuall
 class UndecodableUpdate
 ```
 
+## `AddressMustBeNonEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “address must be non-empty”: Telegram sends “Bad Request: address must be non-empty” (the error catalogue).
+
+What to do: tdlib checks addresses only in what a user sends (order info for a payment, a Telegram Passport address); no Bot API method sends an address, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class AddressMustBeNonEmpty(BadRequest)
+```
+
 ## `AdministratorListIsInaccessible`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “administrator list is inaccessible”: Telegram sends “Bad Request: administrator list is inaccessible” (the error catalogue).
@@ -200,6 +210,16 @@ What to do: The user blocked the bot: stop sending to them (mark them inactive) 
 
 ```python
 class BotBlocked(Forbidden)
+```
+
+## `BotIsntOwned`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “the bot isn't owned”: Telegram sends “Bad Request: the bot isn't owned” (the error catalogue).
+
+What to do: tdlib was asked for the Telegram Stars of another bot, one the account doesn't own; get_my_star_balance and get_star_transactions always ask for the bot's own, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class BotIsntOwned(BadRequest)
 ```
 
 ## `BotKicked`
@@ -960,34 +980,4 @@ What to do: A self-destructing (view-once or timed) message cannot be scheduled:
 
 ```python
 class CantSendScheduledSelfDestructingMessages(BadRequest)
-```
-
-## `CantSendSuggestedPostsWithMethod`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't send suggested posts with the method”: Telegram sends “Bad Request: can't send suggested posts with the method” (the error catalogue).
-
-What to do: suggested_post_parameters reached a method that cannot send a suggested post: pass it only to the methods that document it (send_message, send_photo, copy_message, forward_message, ...).
-
-```python
-class CantSendSuggestedPostsWithMethod(BadRequest)
-```
-
-## `CantSendToBots`
-
-Error (tgforge.errors). `error_code` 403 with a description containing “bot can't send messages to”.
-
-What to do: Bots cannot message other bots: skip chat ids of bots (User.is_bot) when sending.
-
-```python
-class CantSendToBots(Forbidden)
-```
-
-## `CantUnpinAllMessages`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't unpin all messages”: Telegram sends “Bad Request: can't unpin all messages” (the error catalogue).
-
-What to do: Telegram refused to unpin every message of this chat or topic at once: unpin them one by one with unpin_chat_message and a message_id, after checking that the bot may pin messages there.
-
-```python
-class CantUnpinAllMessages(BadRequest)
 ```

@@ -6,6 +6,10 @@ update job; fixes, conveniences and deprecations by hand.
 
 ## Unreleased
 
+- 39 more named errors, each with a hint saying what to do: the errors of invoices, prices, tips, shipping options,
+  paid media and Telegram Stars, e.g. `TotalPriceMustBePositive`, `SuggestedTipAmountCantBeBiggerThanMaxTipAmount`,
+  `ThereMustBeAtLeastOneShippingOption`, `InvalidMediaPriceSpecified`, `InvalidNumberOfPaidMediaSpecified`; each is a
+  `BadRequest`.
 - 23 more named errors, each with a hint saying what to do: the errors of banning and restricting members, of
   leaving chats, of invite links and of join requests, e.g. `CantBanMembersInPrivateChats`, `CantRestrictSelf`,
   `CantLeavePrivateChats`, `UserPrivacyRestricted`, `InviteLinkMustBeNonEmpty`, `ChatCantHaveJoinRequests`; each is a
