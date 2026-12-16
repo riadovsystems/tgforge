@@ -5,21 +5,16 @@
 400 accepted gift types aren't specified
 400 animated sticker must be uploaded as an inputfile
 400 block must be non-empty
-400 boosts_required
 400 bot must be owned
 400 bot must have the main mini app
 400 bot not found
 400 bot setting must be non-empty
 400 bot username must be empty for login_url buttons in rich messages
 400 botcommandscope must be an object
-400 business connection not found
 400 callback query mode must be non-empty
-400 can't access the story
-400 can't access the story to repost
 400 can't access the verified entity
 400 can't change commands in channel chats
 400 can't delete history of
-400 can't forward messages as business
 400 can't parse "max_tip_amount" as number
 400 can't parse accepted gift types json object
 400 can't parse added_user_ids json object
@@ -96,17 +91,12 @@
 400 can't parse suggested tip amount as number
 400 can't parse suggested_tip_amounts json object
 400 can't parse user identifier as a number
-400 can't send widgets as business
-400 can't use a web file
 400 can't use specified scope in private chats
 400 can't use the action
-400 can't use the story
 400 can't use web photo as a preview
-400 can't use web photo as a story
 400 certificate size is too big
 400 chat identifier is empty
 400 chat identifier must be a valid integer
-400 chat must be a private chat
 400 chatadministratorrights must be an object
 400 command description length must not exceed
 400 command description must be encoded in utf-8
@@ -115,7 +105,6 @@
 400 command must be encoded in utf-8
 400 command must be non-empty
 400 community not found
-400 connection iedntifier must be non-empty
 400 correct option identifier must be of type number
 400 custom emoji identifier must be of type string
 400 emoji list must be non-empty
@@ -149,38 +138,27 @@
 400 expected an array of user identifiers
 400 expected an object
 400 expected inputpolloption to be an object
-400 failed to edit story
 400 failed to parse inputpollmedia
 400 failed to parse poll option media
-400 failed to repost story
 400 field "keywords" must be an array
 400 field "quote_rich_texts" must be an array
 400 field "quote_rich_texts" must not contain null
 400 field "receiver_user_id" or "callback_query_id" must be specified
-400 form_submit_duplicate
 400 frozen_method_invalid
 400 game score can't be set
 400 game short name must be encoded in utf-8
 400 game short name must be non-empty
 400 games can't be sent to channel direct messages chats
-400 gift not found
 400 hash isn't a valid base64-encoded string
 400 hash must be a string
-400 have no access to the gift receiver
-400 have no access to the new gift owner
-400 have not enough telegram stars
 400 inline query result must be an object
 400 inlinebutton must be an object
 400 inlinekeyboardbutton must be an object
 400 inlinequeryresultsbutton must be an object
 400 inlinequeryresultsbutton must have exactly one optional field
 400 input message content is not specified
-400 input story content must be non-empty
 400 inputinvoicemessagecontent payload must be encoded in utf-8
 400 inputsticker must be an object
-400 invalid amount of telegram stars specified
-400 invalid amount of telegram stars to transfer specified
-400 invalid audio file identifier specified
 400 invalid background color specified
 400 invalid bot user identifier specified
 400 invalid chat_id specified
@@ -189,7 +167,6 @@
 400 invalid date format used
 400 invalid date specified
 400 invalid date-time format specified
-400 invalid gift identifier specified
 400 invalid horizontal alignment specified
 400 invalid language code specified
 400 invalid list item type specified
@@ -201,18 +178,13 @@
 400 invalid section heading size specified
 400 invalid share denominator specified
 400 invalid sticker format specified
-400 invalid story active period specified
-400 invalid story album identifier specified
 400 invalid story area type specified
 400 invalid story content type specified
-400 invalid story identifier specified
-400 invalid story to repost specified
 400 invalid suggested post price currency specified
 400 invalid table cell colspan specified
 400 invalid table cell rowspan specified
 400 invalid user_id specified
 400 invalid vertical alignment specified
-400 invalid video duration specified
 400 invalid webhook url specified
 400 is unsupported for the inline query result
 400 keyboardbutton must be a string or an object
@@ -233,13 +205,11 @@
 400 menu button web app
 400 menubutton has unsupported type
 400 menubutton must be an object
-400 message has no file
 400 message identifier is not specified
 400 message identifier must be a number
 400 message identifiers are not specified
 400 message to get game high scores not found
 400 message to set game score not found
-400 messages must not be sent to self
 400 method is available only in groups and supergroups
 400 method is available only in supergroup and channel chats
 400 msg_wait_failed
@@ -278,7 +248,6 @@
 400 photo isn't specified
 400 photo must be uploaded as a file
 400 photo must be uploaded as an inputfile
-400 premium_account_required
 400 result is false
 400 result isn't specified
 400 rich message must be non-empty
@@ -292,21 +261,9 @@
 400 shippingoption title must be non-empty
 400 sticker is not specified
 400 sticker not found
-400 stories_too_much
-400 story can't be deleted
-400 story can't be edited
-400 story can't be reposted
 400 story content isn't specified
-400 story is not sent yet
-400 story is too old
-400 story must be outgoing
-400 story not found
 400 story photo must be uploaded as a file
-400 story to repost not found
-400 story upload has been already completed
 400 story video must be uploaded as a file
-400 story viewers aren't available
-400 story_not_modified
 400 suggested post price must be divisible by 10000000 nanograms
 400 suggested tip amount must be of type number or string
 400 table cell must be non-empty
@@ -333,9 +290,7 @@
 400 too many emoji specified
 400 too many items specified
 400 too many message identifiers specified
-400 too many messages identifiers specified
 400 too many user identifiers specified
-400 tried to send too many stories above daily limit
 400 unexpected media type
 400 unsupported callback query mode specified
 400 unsupported parse_mode
@@ -346,21 +301,14 @@
 400 user identifier must be a number
 400 user identifiers are not specified
 400 user is not an administrator
-400 username is invalid
 400 video sticker must be uploaded as an inputfile
-400 wrong cover timestamp specified
 400 wrong game short name specified
 400 wrong media to edit specified
-400 wrong message identifier specified
 400 wrong parameter action in request
 400 wrong point specified in maskposition
 400 wrong source specified
-400 wrong story file specified
-400 wrong story identifier specified
 400 wrong telegram passport element type specified
-400 wrong transfer price specified
 400 wrong type of the web page content
-400 wrong upgrade price specified
 404 method not found
 409 terminated by other setwebhook
 409 terminated by setwebhook request

@@ -809,6 +809,60 @@ HINT_BATCHES = {
         "UsersCanBeRequestedInPrivateChatsOnly",
         "WebAppButtonsCanBeUsedInPrivateChatsOnly",
     ],
+    "8": [  # business accounts and business messages, gifts, stories
+        "BoostsRequired",
+        "BusinessConnectionNotFound",
+        "CantAccessStory",
+        "CantAccessStoryToRepost",
+        "CantForwardMessagesAsBusiness",
+        "CantSendWidgetsAsBusiness",
+        "CantUseStory",
+        "CantUseWebFile",
+        "CantUseWebPhotoAsStory",
+        "ChatMustBePrivateChat",
+        "ConnectionIedntifierMustBeNonEmpty",
+        "FailedToEditStory",
+        "FailedToRepostStory",
+        "FormSubmitDuplicate",
+        "GiftNotFound",
+        "HaveNoAccessToGiftReceiver",
+        "HaveNoAccessToNewGiftOwner",
+        "HaveNotEnoughTelegramStars",
+        "InputStoryContentMustBeNonEmpty",
+        "InvalidAmountOfTelegramStarsSpecified",
+        "InvalidAmountOfTelegramStarsToTransferSpecified",
+        "InvalidAudioFileIdentifierSpecified",
+        "InvalidGiftIdentifierSpecified",
+        "InvalidStoryActivePeriodSpecified",
+        "InvalidStoryAlbumIdentifierSpecified",
+        "InvalidStoryIdentifierSpecified",
+        "InvalidStoryToRepostSpecified",
+        "InvalidVideoDurationSpecified",
+        "MessageHasNoFile",
+        "MessagesMustNotBeSentToSelf",
+        "PremiumAccountRequired",
+        "StoriesTooMuch",
+        "StoryCantBeDeleted",
+        "StoryCantBeEdited",
+        "StoryCantBeReposted",
+        "StoryIsNotSentYet",
+        "StoryIsTooOld",
+        "StoryMustBeOutgoing",
+        "StoryNotFound",
+        "StoryNotModified",
+        "StoryToRepostNotFound",
+        "StoryUploadHasBeenAlreadyCompleted",
+        "StoryViewersArentAvailable",
+        "TooManyMessagesIdentifiersSpecified",
+        "TriedToSendTooManyStoriesAboveDailyLimit",
+        "UsernameIsInvalid",
+        "WrongCoverTimestampSpecified",
+        "WrongMessageIdentifierSpecified",
+        "WrongStoryFileSpecified",
+        "WrongStoryIdentifierSpecified",
+        "WrongTransferPriceSpecified",
+        "WrongUpgradePriceSpecified",
+    ],
 }
 CATALOGUE_HINTS = {error.name: error for error in OVERRIDES.errors if error.entry}
 ENTRIES = {(entry.error_code, entry.pattern): entry for entry in CATALOGUE}
@@ -844,6 +898,7 @@ def test_every_catalogue_hint_is_in_a_batch() -> None:
     assert len(HINT_BATCHES["6"]) == len(set(HINT_BATCHES["6"])) == 38
     assert len(HINT_BATCHES["7a"]) == len(set(HINT_BATCHES["7a"])) == 33
     assert len(HINT_BATCHES["7b"]) == len(set(HINT_BATCHES["7b"])) == 32
+    assert len(HINT_BATCHES["8"]) == len(set(HINT_BATCHES["8"])) == 52
 
 
 @pytest.mark.parametrize(("batch", "name"), BATCH_ROWS, ids=[f"{batch}-{name}" for batch, name in BATCH_ROWS])
@@ -938,14 +993,13 @@ def test_a_new_profile_photo_has_its_own_class() -> None:
 
 def test_the_member_list_limit_has_its_own_class() -> None:
     """ "Parameter limit must be non-negative" was taken by the shorter LimitMustBeNonNegative until batch 3a, both
-    unreleased (DEC-185); "wrong message identifier specified" (batch 8) is WrongMessageIdentifier's until then."""
+    unreleased (DEC-185)."""
     error = e.error_for(400, "Bad Request: parameter limit must be non-negative")
     assert type(error) is e.ParameterLimitMustBeNonNegative
     assert not isinstance(error, e.LimitMustBeNonNegative)
     assert type(e.error_for(400, "Bad Request: limit must be non-negative")) is e.LimitMustBeNonNegative
     assert type(e.error_for(400, "Bad Request: sender_chat_id is empty")) is e.SenderChatIdIsEmpty
     assert type(e.error_for(400, "Bad Request: chat is not in the chat list")) is e.ChatIsNotInChatList
-    assert type(e.error_for(400, "Bad Request: wrong message identifier specified")) is e.WrongMessageIdentifier
 
 
 def test_the_shorter_topic_and_chat_texts_keep_their_own_classes() -> None:
@@ -1269,3 +1323,23 @@ def test_the_keyboard_button_texts_keep_their_own_classes() -> None:
     )
     assert type(e.error_for(400, channel)) is e.ButtonInChannelChat
     assert type(e.error_for(400, "Bad Request: Invalid user_id specified")) is e.BadRequest
+
+
+def test_the_business_and_story_texts_keep_their_own_classes() -> None:
+    """Batch 8: "wrong message identifier specified" (business messages, game high scores) raises its own class, no
+    longer the shorter "wrong message identifier" of batch 3a; the story and gift texts that contain another one of the
+    batch ("invalid amount of Telegram Stars …", "story … not found", "can't access the story …") raise their own.
+    Until batch 10b hints "Can't parse InlineKeyboardButton: …", UsernameIsInvalid takes its login URL text."""
+    specified = e.error_for(400, "Bad Request: Wrong message identifier specified")
+    assert type(specified) is e.WrongMessageIdentifierSpecified
+    assert not isinstance(specified, e.WrongMessageIdentifier)
+    assert type(e.error_for(400, "Bad Request: Wrong message identifier")) is e.WrongMessageIdentifier
+    stars = e.error_for(400, "Bad Request: Invalid amount of Telegram Stars to transfer specified")
+    assert type(stars) is e.InvalidAmountOfTelegramStarsToTransferSpecified
+    assert type(e.error_for(400, "Bad Request: Story to repost not found")) is e.StoryToRepostNotFound
+    assert type(e.error_for(400, "Bad Request: Story not found")) is e.StoryNotFound
+    repost = e.error_for(400, "Bad Request: Can't access the story to repost")
+    assert type(repost) is e.CantAccessStoryToRepost
+    assert type(e.error_for(400, "Bad Request: Can't access the story")) is e.CantAccessStory
+    login = "Bad Request: Can't parse InlineKeyboardButton: LoginUrl bot username is invalid"
+    assert type(e.error_for(400, login)) is e.UsernameIsInvalid

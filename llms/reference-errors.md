@@ -232,6 +232,16 @@ What to do: Telegram found a block where only inline rich text may stand, e.g. a
 class BlockIsNotAllowed(BadRequest)
 ```
 
+## `BoostsRequired`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “boosts_required”: Telegram sends “Bad Request: BOOSTS_REQUIRED” (the error catalogue).
+
+What to do: Telegram's code for an action the chat needs more boosts for (BOOSTS_REQUIRED), which tdlib knows from posting stories to a channel. The Bot API posts stories only to business accounts (post_story, repost_story), so no Bot API method is known to cause it.
+
+```python
+class BoostsRequired(BadRequest)
+```
+
 ## `BotAppInvalid`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “bot_app_invalid”: Telegram sends “Bad Request: BOT_APP_INVALID” (the error catalogue).
@@ -290,6 +300,16 @@ What to do: Bots cannot schedule messages: keep the schedule on your side (a job
 
 ```python
 class BotsCantSendScheduledMessages(BadRequest)
+```
+
+## `BusinessConnectionNotFound`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “business connection not found”: Telegram sends “Bad Request: business connection not found” (the error catalogue).
+
+What to do: business_connection_id is empty or names no business connection of the bot: pass it exactly as the BusinessConnection of a business_connection update, or the business_connection_id of a business message, gave it.
+
+```python
+class BusinessConnectionNotFound(BadRequest)
 ```
 
 ## `BusinessMessagesCantBeSentAsEphemeralRepliesTo`
@@ -390,6 +410,26 @@ What to do: The from_chat_id of forward_message, forward_messages or copy_messag
 
 ```python
 class CantAccessChatToForwardMessagesFrom(BadRequest)
+```
+
+## `CantAccessStory`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't access the story”: Telegram sends “Bad Request: can't access the story” (the error catalogue).
+
+What to do: tdlib can't reach the chat that posted the story of a new story message; the Bot API server never sends a story as new message content (forward_message and copy_message take story messages by another path), so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class CantAccessStory(BadRequest)
+```
+
+## `CantAccessStoryToRepost`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't access the story to repost”: Telegram sends “Bad Request: can't access the story to repost” (the error catalogue).
+
+What to do: tdlib can't reach the chat of a story that a user account reposts; a bot reposts with repost_story, which takes another path and answers "invalid story to repost specified" instead, so no Bot API method is known to cause it.
+
+```python
+class CantAccessStoryToRepost(BadRequest)
 ```
 
 ## `CantAccessTopic`
@@ -772,6 +812,16 @@ What to do: Waiting for a video to be processed before posting is a scheduling o
 class CantForceVideoProcessing(BadRequest)
 ```
 
+## `CantForwardMessagesAsBusiness`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't forward messages as business”: Telegram sends “Bad Request: can't forward messages as business” (the error catalogue).
+
+What to do: forward_message or copy_message got a business_connection_id, which neither method documents: messages can't be forwarded or copied on behalf of a business account, so send the content anew with the send method of its kind (send_message, send_photo, …) and business_connection_id.
+
+```python
+class CantForwardMessagesAsBusiness(BadRequest)
+```
+
 ## `CantForwardMessagesToSpecificMessageThread`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't forward messages to a specific message thread”: Telegram sends “Bad Request: can't forward messages to a specific message thread” (the error catalogue).
@@ -920,54 +970,4 @@ What to do: Telegram doesn't let members of this chat be promoted, whatever the 
 
 ```python
 class CantPromoteMembersInChat(BadRequest)
-```
-
-## `CantPromoteOrDemoteSelf`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't promote or demote self”: Telegram sends “Bad Request: can't promote or demote self” (the error catalogue).
-
-What to do: tdlib was asked to change the bot's own administrator status in a basic group; the Bot API server stops such requests itself first, and tdlib checks for the group creator's rights, which a bot never has, before this, so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class CantPromoteOrDemoteSelf(BadRequest)
-```
-
-## `CantPromoteSelf`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't promote self”: Telegram sends “Bad Request: can't promote self” (the error catalogue).
-
-What to do: promote_chat_member got the bot's own user_id with a right set: a bot can't promote itself; the chat's owner, or an administrator with can_promote_members, gives the bot its rights.
-
-```python
-class CantPromoteSelf(BadRequest)
-```
-
-## `CantRemoveChatOwner`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't remove chat owner”: Telegram sends “Bad Request: can't remove chat owner” (the error catalogue).
-
-What to do: The request would take the owner status away (promote_chat_member, restrict_chat_member, ban_chat_member or unban_chat_member got the owner's user_id): the owner stays the owner; skip a user whose get_chat_member status is ChatMemberOwner.
-
-```python
-class CantRemoveChatOwner(BadRequest)
-```
-
-## `CantReplaceVideoStartTimestamp`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't replace video start timestamp”: Telegram sends “Bad Request: can't replace video start timestamp” (the error catalogue).
-
-What to do: tdlib got a copied message with a new video start timestamp as an album item or as the new media of an edit; the Bot API server sends the video_start_timestamp of copy_message and forward_message only with a single message, so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class CantReplaceVideoStartTimestamp(BadRequest)
-```
-
-## `CantRestrictChat`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't restrict the chat”: Telegram sends “Bad Request: can't restrict the chat” (the error catalogue).
-
-What to do: ban_chat_sender_chat or unban_chat_sender_chat got a basic group's chat_id as sender_chat_id: a basic group can't be banned or unbanned as a sender chat; pass the chat_id of a channel or a supergroup.
-
-```python
-class CantRestrictChat(BadRequest)
 ```

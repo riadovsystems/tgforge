@@ -1,5 +1,55 @@
 # Errors (2)
 
+## `CantPromoteOrDemoteSelf`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't promote or demote self”: Telegram sends “Bad Request: can't promote or demote self” (the error catalogue).
+
+What to do: tdlib was asked to change the bot's own administrator status in a basic group; the Bot API server stops such requests itself first, and tdlib checks for the group creator's rights, which a bot never has, before this, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class CantPromoteOrDemoteSelf(BadRequest)
+```
+
+## `CantPromoteSelf`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't promote self”: Telegram sends “Bad Request: can't promote self” (the error catalogue).
+
+What to do: promote_chat_member got the bot's own user_id with a right set: a bot can't promote itself; the chat's owner, or an administrator with can_promote_members, gives the bot its rights.
+
+```python
+class CantPromoteSelf(BadRequest)
+```
+
+## `CantRemoveChatOwner`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't remove chat owner”: Telegram sends “Bad Request: can't remove chat owner” (the error catalogue).
+
+What to do: The request would take the owner status away (promote_chat_member, restrict_chat_member, ban_chat_member or unban_chat_member got the owner's user_id): the owner stays the owner; skip a user whose get_chat_member status is ChatMemberOwner.
+
+```python
+class CantRemoveChatOwner(BadRequest)
+```
+
+## `CantReplaceVideoStartTimestamp`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't replace video start timestamp”: Telegram sends “Bad Request: can't replace video start timestamp” (the error catalogue).
+
+What to do: tdlib got a copied message with a new video start timestamp as an album item or as the new media of an edit; the Bot API server sends the video_start_timestamp of copy_message and forward_message only with a single message, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class CantReplaceVideoStartTimestamp(BadRequest)
+```
+
+## `CantRestrictChat`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't restrict the chat”: Telegram sends “Bad Request: can't restrict the chat” (the error catalogue).
+
+What to do: ban_chat_sender_chat or unban_chat_sender_chat got a basic group's chat_id as sender_chat_id: a basic group can't be banned or unbanned as a sender chat; pass the chat_id of a channel or a supergroup.
+
+```python
+class CantRestrictChat(BadRequest)
+```
+
 ## `CantRestrictMembersInChatUsersMustBeBannedInCorrespondingChannelChat`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't restrict members in the chat; users must be banned in the corresponding channel chat”: Telegram sends “Bad Request: can't restrict members in the chat; users must be banned in the corresponding channel chat” (the error catalogue).
@@ -148,6 +198,16 @@ What to do: The file_id of an inline query result names a web file, one Telegram
 
 ```python
 class CantSendWebFile(BadRequest)
+```
+
+## `CantSendWidgetsAsBusiness`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't send widgets as business”: Telegram sends “Bad Request: can't send widgets as business” (the error catalogue).
+
+What to do: send_widget or send_shared_widget got a business_connection_id, which neither method documents: widgets can't be sent on behalf of a business account, so send them without business_connection_id.
+
+```python
+class CantSendWidgetsAsBusiness(BadRequest)
 ```
 
 ## `CantSetSupergroupStickerSet`
@@ -340,6 +400,26 @@ What to do: This method cannot attach a message effect (forwards and copies keep
 class CantUseMessageEffectsInMethod(BadRequest)
 ```
 
+## `CantUseStory`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't use the story”: Telegram sends “Bad Request: can't use the story” (the error catalogue).
+
+What to do: tdlib refused the identifier of a story that is not sent yet where only a sent story's is allowed (reactions to stories, story albums), which only user accounts use; the Bot API's story methods don't reach this check, so no Bot API method is known to cause it.
+
+```python
+class CantUseStory(BadRequest)
+```
+
+## `CantUseWebFile`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't use a web file”: Telegram sends “Bad Request: can't use a web file” (the error catalogue).
+
+What to do: A media file of a business message (a send or edit method with business_connection_id) is one Telegram keeps only as a link to a file on the web, which business messages can't send: send the file as a new upload instead.
+
+```python
+class CantUseWebFile(BadRequest)
+```
+
 ## `CantUseWebFileAsAudio`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't use web file as an audio”: Telegram sends “Bad Request: can't use web file as an audio” (the error catalogue).
@@ -368,6 +448,16 @@ What to do: An HTTP URL was given as a chat or profile photo: set_chat_photo and
 
 ```python
 class CantUseWebPhotoAsProfilePhoto(BadRequest)
+```
+
+## `CantUseWebPhotoAsStory`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't use web photo as a story”: Telegram sends “Bad Request: can't use web photo as a story” (the error catalogue).
+
+What to do: tdlib got a story photo or video that is a file on the web; the Bot API server takes the content of post_story and edit_story only as a new upload, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class CantUseWebPhotoAsStory(BadRequest)
 ```
 
 ## `CaptionIsTooLong`
@@ -680,6 +770,16 @@ What to do: The group became a supergroup: use error.migrate_to_chat_id as the n
 class ChatMigrated(BadRequest)
 ```
 
+## `ChatMustBePrivateChat`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “chat must be a private chat”: Telegram sends “Bad Request: chat must be a private chat” (the error catalogue).
+
+What to do: A method called with business_connection_id got a chat_id that is not a private chat's (a group, supergroup or channel id, or 0): a business account's messages are sent, edited, pinned and read only in its private chats, so pass the chat.id of the business message (a positive int).
+
+```python
+class ChatMustBePrivateChat(BadRequest)
+```
+
 ## `ChatNotFound`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “chat not found”.
@@ -868,114 +968,4 @@ What to do: Run one bot instance, and use either long polling or a webhook, not 
 
 ```python
 class Conflict(TelegramError)
-```
-
-## `ContactMustBeNonEmpty`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “contact must be non-empty”: Telegram sends “Bad Request: contact must be non-empty” (the error catalogue).
-
-What to do: tdlib got a contact with no data at all; the Bot API server always builds one from the phone_number and first_name given, so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class ContactMustBeNonEmpty(BadRequest)
-```
-
-## `CorrectQuizOptionListMustBeIncreasing`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “correct quiz option list must be increasing”: Telegram sends “Bad Request: correct quiz option list must be increasing” (the error catalogue).
-
-What to do: send_poll's correct_option_ids must be strictly increasing 0-based option indexes: pass sorted(set(ids)) instead of an unsorted list or one with repeats.
-
-```python
-class CorrectQuizOptionListMustBeIncreasing(BadRequest)
-```
-
-## `CorrectQuizOptionListMustBeNonEmpty`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “correct quiz option list must be non-empty”: Telegram sends “Bad Request: correct quiz option list must be non-empty” (the error catalogue).
-
-What to do: A quiz (type="quiz") was sent without correct_option_ids: give the 0-based indexes of its correct options, at least one, or send a regular poll.
-
-```python
-class CorrectQuizOptionListMustBeNonEmpty(BadRequest)
-```
-
-## `CountryCodeMustBeEncodedInUtf8`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “country code must be encoded in utf-8”: Telegram sends “Bad Request: country code must be encoded in UTF-8” (the error catalogue).
-
-What to do: tdlib checks country codes only in what a user sends (order info for a payment, Telegram Passport data); no Bot API method sends one, so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class CountryCodeMustBeEncodedInUtf8(BadRequest)
-```
-
-## `CustomEmojiAlternativeTextMustBeEncodedInUtf8`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “custom emoji alternative text must be encoded in utf-8”: Telegram sends “Bad Request: custom emoji alternative text must be encoded in UTF-8” (the error catalogue).
-
-What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in RichTextCustomEmoji.alternative_text: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
-
-```python
-class CustomEmojiAlternativeTextMustBeEncodedInUtf8(BadRequest)
-```
-
-## `CustomEmojiNotFound`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “custom emoji not found”: Telegram sends “Bad Request: custom emoji not found” (the error catalogue).
-
-What to do: tdlib doesn't know the custom emoji of a chat or profile photo made from a custom emoji sticker; no Bot API method sets such a photo, so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class CustomEmojiNotFound(BadRequest)
-```
-
-## `CustomTitleChangeForbidden`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “custom_title_change_forbidden”: Telegram sends “Bad Request: CUSTOM_TITLE_CHANGE_FORBIDDEN” (the error catalogue).
-
-What to do: Telegram's servers refused the change of the custom title with CUSTOM_TITLE_CHANGE_FORBIDDEN, after the Bot API server's own check of the bot's rights over this administrator (set_chat_administrator_custom_title) had passed.
-
-```python
-class CustomTitleChangeForbidden(BadRequest)
-```
-
-## `CustomTitleEmojiNotAllowed`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “custom_title_emoji_not_allowed”: Telegram sends “Bad Request: CUSTOM_TITLE_EMOJI_NOT_ALLOWED” (the error catalogue).
-
-What to do: custom_title of set_chat_administrator_custom_title contains an emoji (CUSTOM_TITLE_EMOJI_NOT_ALLOWED), which a custom title can't have: pass it without emoji.
-
-```python
-class CustomTitleEmojiNotAllowed(BadRequest)
-```
-
-## `CustomTitleInvalid`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “custom_title_invalid”: Telegram sends “Bad Request: CUSTOM_TITLE_INVALID” (the error catalogue).
-
-What to do: Telegram's servers refused custom_title of set_chat_administrator_custom_title (CUSTOM_TITLE_INVALID): pass 0-16 characters without emoji.
-
-```python
-class CustomTitleInvalid(BadRequest)
-```
-
-## `DataInvalid`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “data_invalid”: Telegram sends “Bad Request: DATA_INVALID” (the error catalogue).
-
-What to do: Telegram's servers rejected data the request refers to (DATA_INVALID), on a request about a message: check that chat_id and message_id still name an existing message of that chat.
-
-```python
-class DataInvalid(BadRequest)
-```
-
-## `DiceEmojiMustBeEncodedInUtf8`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “dice emoji must be encoded in utf-8”: Telegram sends “Bad Request: dice emoji must be encoded in UTF-8” (the error catalogue).
-
-What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the emoji of send_dice: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
-
-```python
-class DiceEmojiMustBeEncodedInUtf8(BadRequest)
 ```

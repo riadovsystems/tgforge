@@ -1793,10 +1793,24 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     specified", which a bot gets only wrapped ("Can't parse BotCommandScope: …", a `chat_member` scope's user_id; the
     td text of an `inlineKeyboardButtonTypeUser` is never sent by the Bot API server): batch 10b hints it with that
     wrapper. Checked against telegram-bot-api 5df614c and tdlib f10611e.
-  - [ ] Error hints, batch 8 — business accounts and business messages, gifts, stories, verification (55; 8a and 8b
+  - [x] Error hints, batch 8 — business accounts and business messages, gifts, stories, verification (55; 8a and 8b
     merged, DEC-157), as batch 1a. Verified the same way. It hints "wrong message identifier specified", and must
     land before the next release: until then the unreleased `WrongMessageIdentifier` (batch 3a) takes that text, and
-    a class of its own after a release would narrow `except WrongMessageIdentifier` (DEC-185).
+    a class of its own after a release would narrow `except WrongMessageIdentifier` (DEC-185). Done: the 52 pending
+    of area "business, gifts and stories", which is done (the other 3 are covered by the hand-named
+    `NotEnoughRights`, `NotEnoughRightsToSend` and `MessageCantBeForwarded`): business connections and the chats of
+    business messages, forwards, copies and widgets refused as business (`business_connection_id`, which those
+    methods don't document), `set_business_account_username`, `transfer_business_account_stars`, gift identifiers
+    and the upgrade and transfer prices, `FORM_SUBMIT_DUPLICATE`, `get_unique_gift`, the story content, active period
+    and identifiers of `post_story`, `repost_story`, `edit_story` and `delete_story`, `STORIES_TOO_MUCH`,
+    `STORY_NOT_MODIFIED`, the XTR price of suggested posts; seen only from a modified Bot API server: story music,
+    albums, empty content, web files, story messages, yet-unsent story and message ids, more than 100 business
+    messages to delete, an empty connection identifier; no Bot API method known to cause them: the user-only paths
+    (story viewers, reposts and deletions as a user, the Stars balance checks of users and paid messages),
+    `BOOSTS_REQUIRED`; none nested. "wrong message identifier specified" now raises its own class instead of the
+    unreleased `WrongMessageIdentifier`, before any release. No entry of the area was about verification.
+    telegram-bot-api reads repost_story's story id from `story_id`, not the documented `from_story_id`: the hint of
+    "invalid story to repost specified" says so. Checked against telegram-bot-api 5df614c and tdlib f10611e.
   - [ ] Error hints, batch 9a — the rest (area `bot settings, webhooks and misc`, 68 in all): bot settings, commands,
     menu button, webhooks, `getUpdates`, as batch 1a. Verified the same way.
   - [ ] Error hints, batch 9b — the rest: games, passport, managed bots, rich web page blocks, raw MTProto codes and
@@ -1816,6 +1830,10 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     It also hints "invalid user_id specified" (area "inline, callbacks and web apps", left by batch 7b), reached by a
     bot only inside "Can't parse BotCommandScope: …" (a `BotCommandScopeChatMember` whose user_id is 0 or negative, in
     set_my_commands, delete_my_commands, get_my_commands): nested under it (DEC-187).
+    It must land before the next release: until then the unreleased `UsernameIsInvalid` (batch 8) takes "Can't parse
+    InlineKeyboardButton: LoginUrl bot username is invalid" (the entry "loginUrl bot username is invalid", reached by
+    a bot only inside that wrapper), and the wrapper's class after a release would narrow `except UsernameIsInvalid`
+    (DEC-185, DEC-187).
   - [ ] Error hints, batch 10c — request parsing of Client.cpp: mistyped parameters ("… must be of type …", "… must be
     an Object"), as batch 1a. Verified the same way.
   - [ ] Error hints, batch 10d — request parsing of Client.cpp: missing, empty and invalid values ("… is empty", "… is

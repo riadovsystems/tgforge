@@ -32,12 +32,14 @@ __all__ = [
     "BasicGroupIsTooSmall",
     "BasicGroupNotFound",
     "BlockIsNotAllowed",
+    "BoostsRequired",
     "BotAppInvalid",
     "BotBlocked",
     "BotIsntOwned",
     "BotKicked",
     "BotNotMember",
     "BotsCantSendScheduledMessages",
+    "BusinessConnectionNotFound",
     "BusinessMessagesCantBeSentAsEphemeralRepliesTo",
     "ButtonDataInvalid",
     "ButtonInChannelChat",
@@ -48,6 +50,8 @@ __all__ = [
     "CantAccessChat",
     "CantAccessChatToCopyMessageFrom",
     "CantAccessChatToForwardMessagesFrom",
+    "CantAccessStory",
+    "CantAccessStoryToRepost",
     "CantAccessTopic",
     "CantAccessUser",
     "CantAddAnotherOwnerToChat",
@@ -86,6 +90,7 @@ __all__ = [
     "CantFindRealFilePath",
     "CantForceQuizModeAndRegularPollSimultaneously",
     "CantForceVideoProcessing",
+    "CantForwardMessagesAsBusiness",
     "CantForwardMessagesToSpecificMessageThread",
     "CantForwardNegativeNumberOfMessages",
     "CantForwardScheduledMessages",
@@ -121,6 +126,7 @@ __all__ = [
     "CantSendSuggestedPostsWithMethod",
     "CantSendToBots",
     "CantSendWebFile",
+    "CantSendWidgetsAsBusiness",
     "CantSetSupergroupStickerSet",
     "CantUnpinAllMessages",
     "CantUnrestrictSelf",
@@ -140,9 +146,12 @@ __all__ = [
     "CantUseMediaOfSpecifiedTypeInAlbum",
     "CantUseMessageEffectsInChat",
     "CantUseMessageEffectsInMethod",
+    "CantUseStory",
+    "CantUseWebFile",
     "CantUseWebFileAsAudio",
     "CantUseWebFileToCreateSticker",
     "CantUseWebPhotoAsProfilePhoto",
+    "CantUseWebPhotoAsStory",
     "CaptionIsTooLong",
     "ChannelDirectMessagesTopicMustBeSpecified",
     "ChannelInvalid",
@@ -174,6 +183,7 @@ __all__ = [
     "ChatMemberStatusCantBeChangedInPrivateChats",
     "ChatMemberTagCantBeChangedInPrivateChats",
     "ChatMigrated",
+    "ChatMustBePrivateChat",
     "ChatNotFound",
     "ChatNotModified",
     "ChatStickerSetCanBeSetOnlyForSupergroups",
@@ -193,6 +203,7 @@ __all__ = [
     "ChecklistsCantBeSentToChannelDirectMessagesChats",
     "CityMustBeEncodedInUtf8",
     "Conflict",
+    "ConnectionIedntifierMustBeNonEmpty",
     "ContactMustBeNonEmpty",
     "CorrectQuizOptionListMustBeIncreasing",
     "CorrectQuizOptionListMustBeNonEmpty",
@@ -218,9 +229,11 @@ __all__ = [
     "EntityMustContainTgEmojiOrTgTimeUrl",
     "ExtendedMediaCantBeAddedToInvoice",
     "ExtendedMediaInvalid",
+    "FailedToEditStory",
     "FailedToFindAnimation",
     "FailedToFindSticker",
     "FailedToGetUrlContent",
+    "FailedToRepostStory",
     "FailedToReuploadFile",
     "FailedToReuploadTheFile",
     "FailedToUploadFile",
@@ -246,14 +259,19 @@ __all__ = [
     "FirstFileIdIsInvalid",
     "FirstNameMustBeEncodedInUtf8",
     "Forbidden",
+    "FormSubmitDuplicate",
     "FrozenParticipantMissing",
     "GenerationHasAlreadyBeenFinished",
+    "GiftNotFound",
     "GroupChatWasDeleted",
     "GroupMembersAreHiddenByDefaultInChannels",
     "GroupNotFound",
     "GroupSendFailed",
     "HaveNoAccessToChat",
+    "HaveNoAccessToGiftReceiver",
+    "HaveNoAccessToNewGiftOwner",
     "HaveNoAccessToUser",
+    "HaveNotEnoughTelegramStars",
     "HeightOfPhotoIsTooBig",
     "InlineKeyboardButtonCopiedTextMustBeEncodedInUtf8",
     "InlineKeyboardButtonError",
@@ -276,8 +294,12 @@ __all__ = [
     "InputMessageContentMustBeNonEmpty",
     "InputMessageContentTypeMustBeInputMessageTextOr",
     "InputStickerMustBeNonEmpty",
+    "InputStoryContentMustBeNonEmpty",
     "InputThumbnailNotSpecified",
     "InvalidAmountOfGramCentsSpecified",
+    "InvalidAmountOfTelegramStarsSpecified",
+    "InvalidAmountOfTelegramStarsToTransferSpecified",
+    "InvalidAudioFileIdentifierSpecified",
     "InvalidBasicGroupIdentifier",
     "InvalidBotUserIdSpecified",
     "InvalidCacheTimeSpecified",
@@ -287,6 +309,7 @@ __all__ = [
     "InvalidFileHttpUrlSpecified",
     "InvalidFileId",
     "InvalidForumTopicIdentifierSpecified",
+    "InvalidGiftIdentifierSpecified",
     "InvalidIconColorSpecified",
     "InvalidInlineMessageContentSpecified",
     "InvalidInlineMessageIdentifierSpecified",
@@ -323,12 +346,17 @@ __all__ = [
     "InvalidSendDateSpecified",
     "InvalidStickerEmojis",
     "InvalidStickerSetNameIsSpecified",
+    "InvalidStoryActivePeriodSpecified",
+    "InvalidStoryAlbumIdentifierSpecified",
+    "InvalidStoryIdentifierSpecified",
+    "InvalidStoryToRepostSpecified",
     "InvalidSubscriptionPricingSpecified",
     "InvalidSupergroupIdentifier",
     "InvalidTgEmojiOrTgTimeUrlSpecified",
     "InvalidTopicIdentifierSpecified",
     "InvalidUserIdentifier",
     "InvalidUserIdentifierSpecified",
+    "InvalidVideoDurationSpecified",
     "InvalidWidgetIdentifierSpecified",
     "InvalidWidgetSizeSpecified",
     "InviteLinkMustBeNonEmpty",
@@ -378,6 +406,7 @@ __all__ = [
     "MessageContentTypeCantBeUsedInAlbum",
     "MessageEntityPreCodeLanguageMustBeEncodedInUtf8",
     "MessageEntityTextUrlUrlMustBeEncodedInUtf8",
+    "MessageHasNoFile",
     "MessageHasWrongType",
     "MessageIdInvalid",
     "MessageIdentifiersMustBeInStrictlyIncreasingOrder",
@@ -413,6 +442,7 @@ __all__ = [
     "MessagesCanSelfDestructOnlyInPrivateChats",
     "MessagesCantBeExplicitlySentToSavedMessagesTopic",
     "MessagesCantBePinnedOnlyForSelfInChat",
+    "MessagesMustNotBeSentToSelf",
     "MethodCanBeUsedToSetThumbnailOnlyForCustomEmoji",
     "MethodCantBeUsedToSetThumbnailOfCustomEmojiSticker",
     "MethodForSupergroupsOnly",
@@ -468,6 +498,7 @@ __all__ = [
     "PollsCantBeSentToChannelDirectMessagesChats",
     "PollsCantBeSentToPrivateChat",
     "PostalCodeMustBeEncodedInUtf8",
+    "PremiumAccountRequired",
     "PricePartLabelMustBeEncodedInUtf8",
     "PricePartMustBeNonEmpty",
     "PriorityMustBeBetween1And32",
@@ -516,6 +547,18 @@ __all__ = [
     "StickerSetNotFound",
     "StickerSetTitleMustBeNonEmpty",
     "StickersetInvalid",
+    "StoriesTooMuch",
+    "StoryCantBeDeleted",
+    "StoryCantBeEdited",
+    "StoryCantBeReposted",
+    "StoryIsNotSentYet",
+    "StoryIsTooOld",
+    "StoryMustBeOutgoing",
+    "StoryNotFound",
+    "StoryNotModified",
+    "StoryToRepostNotFound",
+    "StoryUploadHasBeenAlreadyCompleted",
+    "StoryViewersArentAvailable",
     "StreetLineMustBeEncodedInUtf8",
     "StringsMustBeEncodedInUtf8",
     "SuggestedPostNotFound",
@@ -550,6 +593,7 @@ __all__ = [
     "TooManyCountriesSpecified",
     "TooManyCustomEmojiIdentifiersSpecified",
     "TooManyInlineQueryResultsSpecified",
+    "TooManyMessagesIdentifiersSpecified",
     "TooManyMessagesToForward",
     "TooManyMessagesToSendAsAlbum",
     "TooManyRequests",
@@ -560,6 +604,7 @@ __all__ = [
     "TotalPriceIsTooBig",
     "TotalPriceMustBePositive",
     "TrendingStickerSetsWereUpdated",
+    "TriedToSendTooManyStoriesAboveDailyLimit",
     "TypeMustBeNonNull",
     "UnallowedCharactersInStartParameterAreUsed",
     "UnallowedChatSpecified",
@@ -600,6 +645,7 @@ __all__ = [
     "UserPrivacyRestricted",
     "UserRestrictedReceivingOfVideoNoteMessages",
     "UserRestrictedReceivingOfVoiceNoteMessages",
+    "UsernameIsInvalid",
     "UsersCanBeRequestedInPrivateChatsOnly",
     "VCardMustBeEncodedInUtf8",
     "VenueAddressMustBeEncodedInUtf8",
@@ -621,6 +667,7 @@ __all__ = [
     "WidthOfPhotoIsTooBig",
     "WrongAnimationMimeTypeSpecified",
     "WrongCountryCodeSpecified",
+    "WrongCoverTimestampSpecified",
     "WrongDirectMessagesTopicIdentifierSpecified",
     "WrongFileIdOrFileIsTemporarilyUnavailable",
     "WrongFileIdentifier",
@@ -632,6 +679,7 @@ __all__ = [
     "WrongLiveLocationProximityAlertRadiusSpecified",
     "WrongMainFrameTimestampSpecified",
     "WrongMessageIdentifier",
+    "WrongMessageIdentifierSpecified",
     "WrongPhoneNumberSpecified",
     "WrongPollDataSpecified",
     "WrongPollMessageSpecified",
@@ -643,6 +691,10 @@ __all__ = [
     "WrongStickerFileIdSpecified",
     "WrongStickerFileSpecified",
     "WrongStickerPositionSpecified",
+    "WrongStoryFileSpecified",
+    "WrongStoryIdentifierSpecified",
+    "WrongTransferPriceSpecified",
+    "WrongUpgradePriceSpecified",
     "WrongVenueLocationSpecified",
     "WrongVideoNoteLength",
     "error_class",
@@ -1448,6 +1500,22 @@ class BlockIsNotAllowed(BadRequest):
     )
 
 
+class BoostsRequired(BadRequest):
+    """``error_code`` 400 with a description containing “boosts_required”: Telegram sends “Bad Request: BOOSTS_REQUIRED”
+    (the error catalogue, DEC-185).
+
+    Hint: Telegram's code for an action the chat needs more boosts for (BOOSTS_REQUIRED), which tdlib knows from posting
+    stories to a channel. The Bot API posts stories only to business accounts (post_story, repost_story), so no Bot API
+    method is known to cause it.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram's code for an action the chat needs more boosts for (BOOSTS_REQUIRED), which tdlib knows from "
+        "posting stories to a channel. The Bot API posts stories only to business accounts (post_story, repost_story), "
+        "so no Bot API method is known to cause it."
+    )
+
+
 class BotAppInvalid(BadRequest):
     """``error_code`` 400 with a description containing “bot_app_invalid”: Telegram sends “Bad Request: BOT_APP_INVALID”
     (the error catalogue, DEC-185).
@@ -1475,6 +1543,21 @@ class BotsCantSendScheduledMessages(BadRequest):
     hint: ClassVar[str] = (
         "Bots cannot schedule messages: keep the schedule on your side (a job queue, cron or asyncio timer) and send "
         "the message when it is due."
+    )
+
+
+class BusinessConnectionNotFound(BadRequest):
+    """``error_code`` 400 with a description containing “business connection not found”: Telegram sends “Bad Request:
+    business connection not found” (the error catalogue, DEC-185).
+
+    Hint: business_connection_id is empty or names no business connection of the bot: pass it exactly as the
+    BusinessConnection of a business_connection update, or the business_connection_id of a business message, gave it.
+    """
+
+    hint: ClassVar[str] = (
+        "business_connection_id is empty or names no business connection of the bot: pass it exactly as the "
+        "BusinessConnection of a business_connection update, or the business_connection_id of a business message, gave "
+        "it."
     )
 
 
@@ -1597,6 +1680,38 @@ class CantAccessChatToForwardMessagesFrom(BadRequest):
     hint: ClassVar[str] = (
         "The from_chat_id of forward_message, forward_messages or copy_messages names a chat the bot can't access (it "
         "left or was removed, or the chat is private): forward only from chats the bot is still in."
+    )
+
+
+class CantAccessStory(BadRequest):
+    """``error_code`` 400 with a description containing “can't access the story”: Telegram sends “Bad Request: can't
+    access the story” (the error catalogue, DEC-185).
+
+    Hint: tdlib can't reach the chat that posted the story of a new story message; the Bot API server never sends a
+    story as new message content (forward_message and copy_message take story messages by another path), so a bot sees
+    this only from a modified Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib can't reach the chat that posted the story of a new story message; the Bot API server never sends a "
+        "story as new message content (forward_message and copy_message take story messages by another path), so a bot "
+        "sees this only from a modified Bot API server; ask its operator."
+    )
+
+
+class CantAccessStoryToRepost(BadRequest):
+    """``error_code`` 400 with a description containing “can't access the story to repost”: Telegram sends “Bad Request:
+    can't access the story to repost” (the error catalogue, DEC-185).
+
+    Hint: tdlib can't reach the chat of a story that a user account reposts; a bot reposts with repost_story, which
+    takes another path and answers "invalid story to repost specified" instead, so no Bot API method is known to cause
+    it.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib can't reach the chat of a story that a user account reposts; a bot reposts with repost_story, which "
+        'takes another path and answers "invalid story to repost specified" instead, so no Bot API method is known to '
+        "cause it."
     )
 
 
@@ -2157,6 +2272,22 @@ class CantForceVideoProcessing(BadRequest):
     )
 
 
+class CantForwardMessagesAsBusiness(BadRequest):
+    """``error_code`` 400 with a description containing “can't forward messages as business”: Telegram sends “Bad
+    Request: can't forward messages as business” (the error catalogue, DEC-185).
+
+    Hint: forward_message or copy_message got a business_connection_id, which neither method documents: messages can't
+    be forwarded or copied on behalf of a business account, so send the content anew with the send method of its kind
+    (send_message, send_photo, …) and business_connection_id.
+    """
+
+    hint: ClassVar[str] = (
+        "forward_message or copy_message got a business_connection_id, which neither method documents: messages can't "
+        "be forwarded or copied on behalf of a business account, so send the content anew with the send method of its "
+        "kind (send_message, send_photo, …) and business_connection_id."
+    )
+
+
 class CantForwardMessagesToSpecificMessageThread(BadRequest):
     """``error_code`` 400 with a description containing “can't forward messages to a specific message thread”: Telegram
     sends “Bad Request: can't forward messages to a specific message thread” (the error catalogue, DEC-185).
@@ -2632,6 +2763,20 @@ class CantSendWebFile(BadRequest):
     )
 
 
+class CantSendWidgetsAsBusiness(BadRequest):
+    """``error_code`` 400 with a description containing “can't send widgets as business”: Telegram sends “Bad Request:
+    can't send widgets as business” (the error catalogue, DEC-185).
+
+    Hint: send_widget or send_shared_widget got a business_connection_id, which neither method documents: widgets can't
+    be sent on behalf of a business account, so send them without business_connection_id.
+    """
+
+    hint: ClassVar[str] = (
+        "send_widget or send_shared_widget got a business_connection_id, which neither method documents: widgets can't "
+        "be sent on behalf of a business account, so send them without business_connection_id."
+    )
+
+
 class CantSetSupergroupStickerSet(BadRequest):
     """``error_code`` 400 with a description containing “can't set supergroup sticker set”: Telegram sends “Bad Request:
     can't set supergroup sticker set” (the error catalogue, DEC-185).
@@ -2745,6 +2890,21 @@ class CantUploadStickerFileWrongFileType(BadRequest):
         "Telegram's servers answered the upload of a sticker file (upload_sticker_file, a new file of an InputSticker "
         "or a set thumbnail) with media other than a document: check that the file, or what its URL serves, is a "
         "sticker file of the format given."
+    )
+
+
+class CantUseWebFile(BadRequest):
+    """``error_code`` 400 with a description containing “can't use a web file”: Telegram sends “Bad Request: can't use a
+    web file” (the error catalogue, DEC-185).
+
+    Hint: A media file of a business message (a send or edit method with business_connection_id) is one Telegram keeps
+    only as a link to a file on the web, which business messages can't send: send the file as a new upload instead.
+    """
+
+    hint: ClassVar[str] = (
+        "A media file of a business message (a send or edit method with business_connection_id) is one Telegram keeps "
+        "only as a link to a file on the web, which business messages can't send: send the file as a new upload "
+        "instead."
     )
 
 
@@ -2906,6 +3066,22 @@ class CantUseMediaOfSpecifiedTypeInAlbum(BadRequest):
     )
 
 
+class CantUseStory(BadRequest):
+    """``error_code`` 400 with a description containing “can't use the story”: Telegram sends “Bad Request: can't use
+    the story” (the error catalogue, DEC-185).
+
+    Hint: tdlib refused the identifier of a story that is not sent yet where only a sent story's is allowed (reactions
+    to stories, story albums), which only user accounts use; the Bot API's story methods don't reach this check, so no
+    Bot API method is known to cause it.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib refused the identifier of a story that is not sent yet where only a sent story's is allowed (reactions "
+        "to stories, story albums), which only user accounts use; the Bot API's story methods don't reach this check, "
+        "so no Bot API method is known to cause it."
+    )
+
+
 class CantUseWebFileAsAudio(BadRequest):
     """``error_code`` 400 with a description containing “can't use web file as an audio”: Telegram sends “Bad Request:
     can't use web file as an audio” (the error catalogue, DEC-185).
@@ -2933,6 +3109,21 @@ class CantUseWebFileToCreateSticker(BadRequest):
         "The file_id given for a sticker (an InputSticker, or the thumbnail of set_sticker_set_thumbnail) is of a web "
         "file, one Telegram keeps only as a link to another site: upload the file as an InputFile, or pass the file_id "
         "of a document stored on Telegram's servers."
+    )
+
+
+class CantUseWebPhotoAsStory(BadRequest):
+    """``error_code`` 400 with a description containing “can't use web photo as a story”: Telegram sends “Bad Request:
+    can't use web photo as a story” (the error catalogue, DEC-185).
+
+    Hint: tdlib got a story photo or video that is a file on the web; the Bot API server takes the content of post_story
+    and edit_story only as a new upload, so a bot sees this only from a modified Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got a story photo or video that is a file on the web; the Bot API server takes the content of "
+        "post_story and edit_story only as a new upload, so a bot sees this only from a modified Bot API server; ask "
+        "its operator."
     )
 
 
@@ -3279,6 +3470,22 @@ class ChatMemberTagCantBeChangedInPrivateChats(BadRequest):
     )
 
 
+class ChatMustBePrivateChat(BadRequest):
+    """``error_code`` 400 with a description containing “chat must be a private chat”: Telegram sends “Bad Request: chat
+    must be a private chat” (the error catalogue, DEC-185).
+
+    Hint: A method called with business_connection_id got a chat_id that is not a private chat's (a group, supergroup or
+    channel id, or 0): a business account's messages are sent, edited, pinned and read only in its private chats, so
+    pass the chat.id of the business message (a positive int).
+    """
+
+    hint: ClassVar[str] = (
+        "A method called with business_connection_id got a chat_id that is not a private chat's (a group, supergroup "
+        "or channel id, or 0): a business account's messages are sent, edited, pinned and read only in its private "
+        "chats, so pass the chat.id of the business message (a positive int)."
+    )
+
+
 class ChatStickerSetCanBeSetOnlyForSupergroups(BadRequest):
     """``error_code`` 400 with a description containing “chat sticker set can be set only for supergroups”: Telegram
     sends “Bad Request: chat sticker set can be set only for supergroups” (the error catalogue, DEC-185).
@@ -3568,6 +3775,22 @@ class CityMustBeEncodedInUtf8(BadRequest):
     hint: ClassVar[str] = (
         "tdlib checks the city of an address only in what a user sends (order info for a payment, a Telegram Passport "
         "address); no Bot API method sends an address, so a bot sees this only from a modified Bot API server; ask its "
+        "operator."
+    )
+
+
+class ConnectionIedntifierMustBeNonEmpty(BadRequest):
+    """``error_code`` 400 with a description containing “connection iedntifier must be non-empty”: Telegram sends “Bad
+    Request: connection iedntifier must be non-empty” (the error catalogue, DEC-185).
+
+    Hint: tdlib got an empty business connection identifier; the Bot API server answers an empty business_connection_id
+    itself with "business connection not found", so a bot sees this only from a modified Bot API server; ask its
+    operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got an empty business connection identifier; the Bot API server answers an empty business_connection_id "
+        'itself with "business connection not found", so a bot sees this only from a modified Bot API server; ask its '
         "operator."
     )
 
@@ -3912,6 +4135,22 @@ class ExtendedMediaInvalid(BadRequest):
     )
 
 
+class FailedToEditStory(BadRequest):
+    """``error_code`` 400 with a description containing “failed to edit story”: Telegram sends “Bad Request: failed to
+    edit story” (the error catalogue, DEC-185).
+
+    Hint: Telegram's answer to edit_story held no story, or another story than the one edited, which tdlib doesn't
+    expect, so it reports the edit as failed although it may have been made; nothing in the request is known to cause
+    it.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram's answer to edit_story held no story, or another story than the one edited, which tdlib doesn't "
+        "expect, so it reports the edit as failed although it may have been made; nothing in the request is known to "
+        "cause it."
+    )
+
+
 class FailedToFindAnimation(BadRequest):
     """``error_code`` 400 with a description containing “failed to find the animation”: Telegram sends “Bad Request:
     failed to find the animation” (the error catalogue, DEC-185).
@@ -3938,6 +4177,21 @@ class FailedToFindSticker(BadRequest):
     hint: ClassVar[str] = (
         "Only saving a recent sticker of a user account gives this, when tdlib could not refresh the sticker's file; "
         "tdlib never does that for a bot account, so the Bot API never returns it."
+    )
+
+
+class FailedToRepostStory(BadRequest):
+    """``error_code`` 400 with a description containing “failed to repost story”: Telegram sends “Bad Request: failed to
+    repost story” (the error catalogue, DEC-185).
+
+    Hint: Telegram's answer to repost_story held no story, which tdlib doesn't expect, so it reports the repost as
+    failed although it may have been made; nothing in the request is known to cause it, so check before reposting again.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram's answer to repost_story held no story, which tdlib doesn't expect, so it reports the repost as "
+        "failed although it may have been made; nothing in the request is known to cause it, so check before reposting "
+        "again."
     )
 
 
@@ -4271,6 +4525,22 @@ class FirstNameMustBeEncodedInUtf8(BadRequest):
     )
 
 
+class FormSubmitDuplicate(BadRequest):
+    """``error_code`` 400 with a description containing “form_submit_duplicate”: Telegram sends “Bad Request:
+    FORM_SUBMIT_DUPLICATE” (the error catalogue, DEC-185).
+
+    Hint: Telegram's code for a payment form submitted a second time (FORM_SUBMIT_DUPLICATE): send_gift, upgrade_gift,
+    transfer_gift and transfer_business_account_stars pay through such a form, and this payment was already submitted
+    once, so check whether the earlier request went through before you repeat it.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram's code for a payment form submitted a second time (FORM_SUBMIT_DUPLICATE): send_gift, upgrade_gift, "
+        "transfer_gift and transfer_business_account_stars pay through such a form, and this payment was already "
+        "submitted once, so check whether the earlier request went through before you repeat it."
+    )
+
+
 class FrozenParticipantMissing(BadRequest):
     """``error_code`` 400 with a description containing “frozen_participant_missing”: Telegram sends “Bad Request:
     FROZEN_PARTICIPANT_MISSING” (the error catalogue, DEC-185).
@@ -4298,6 +4568,18 @@ class GenerationHasAlreadyBeenFinished(BadRequest):
     hint: ClassVar[str] = (
         "Only tdlib's file generation requests (a generated file already finished) give this, and the Bot API's "
         "methods never call them: seen from a bot, the Bot API server in use is a modified one; ask its operator."
+    )
+
+
+class GiftNotFound(BadRequest):
+    """``error_code`` 400 with a description containing “gift not found”: Telegram sends “Bad Request: gift not found”
+    (the error catalogue, DEC-185).
+
+    Hint: The name given to get_unique_gift names no unique gift: pass UniqueGift.name exactly as the bot received it.
+    """
+
+    hint: ClassVar[str] = (
+        "The name given to get_unique_gift names no unique gift: pass UniqueGift.name exactly as the bot received it."
     )
 
 
@@ -4357,6 +4639,36 @@ class HaveNoAccessToChat(BadRequest):
     )
 
 
+class HaveNoAccessToGiftReceiver(BadRequest):
+    """``error_code`` 400 with a description containing “have no access to the gift receiver”: Telegram sends “Bad
+    Request: have no access to the gift receiver” (the error catalogue, DEC-185).
+
+    Hint: tdlib has no access to the receiver of send_gift (user_id, or chat_id of a channel), though the Bot API server
+    found it: pass a receiver the bot can reach.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib has no access to the receiver of send_gift (user_id, or chat_id of a channel), though the Bot API "
+        "server found it: pass a receiver the bot can reach."
+    )
+
+
+class HaveNoAccessToNewGiftOwner(BadRequest):
+    """``error_code`` 400 with a description containing “have no access to the new gift owner”: Telegram sends “Bad
+    Request: have no access to the new gift owner” (the error catalogue, DEC-185).
+
+    Hint: transfer_gift's new_owner_chat_id is a chat tdlib doesn't know, so the gift can't be addressed to it: pass the
+    id of a user the bot has seen in an update, and note the method's rule that the chat must have been active in the
+    last 24 hours.
+    """
+
+    hint: ClassVar[str] = (
+        "transfer_gift's new_owner_chat_id is a chat tdlib doesn't know, so the gift can't be addressed to it: pass "
+        "the id of a user the bot has seen in an update, and note the method's rule that the chat must have been "
+        "active in the last 24 hours."
+    )
+
+
 class HaveNoAccessToUser(BadRequest):
     """``error_code`` 400 with a description containing “have no access to the user”: Telegram sends “Bad Request: have
     no access to the user” (the error catalogue, DEC-185).
@@ -4369,6 +4681,22 @@ class HaveNoAccessToUser(BadRequest):
         "The bot has no access to this user: Telegram lets a bot use a user only once it has seen them (a message, a "
         "callback query, a chat member update); take user_id from such an update, as for create_new_sticker_set's "
         "owner."
+    )
+
+
+class HaveNotEnoughTelegramStars(BadRequest):
+    """``error_code`` 400 with a description containing “have not enough telegram stars”: Telegram sends “Bad Request:
+    have not enough Telegram Stars” (the error catalogue, DEC-185).
+
+    Hint: tdlib found the account's own Telegram Stars balance too low; it checks so only for user accounts and for paid
+    messages, which the Bot API server sends with no price, so no Bot API method is known to cause it. The bot's balance
+    is in get_my_star_balance, a business account's in get_business_account_star_balance.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib found the account's own Telegram Stars balance too low; it checks so only for user accounts and for "
+        "paid messages, which the Bot API server sends with no price, so no Bot API method is known to cause it. The "
+        "bot's balance is in get_my_star_balance, a business account's in get_business_account_star_balance."
     )
 
 
@@ -4673,6 +5001,21 @@ class InputStickerMustBeNonEmpty(BadRequest):
     )
 
 
+class InputStoryContentMustBeNonEmpty(BadRequest):
+    """``error_code`` 400 with a description containing “input story content must be non-empty”: Telegram sends “Bad
+    Request: input story content must be non-empty” (the error catalogue, DEC-185).
+
+    Hint: tdlib got a story without content; the Bot API server refuses post_story and edit_story without content itself
+    ("Story content isn't specified"), so a bot sees this only from a modified Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got a story without content; the Bot API server refuses post_story and edit_story without content "
+        'itself ("Story content isn\'t specified"), so a bot sees this only from a modified Bot API server; ask its '
+        "operator."
+    )
+
+
 class InputFileIsNotSpecified(BadRequest):
     """``error_code`` 400 with a description containing “inputfile is not specified”: Telegram sends “Bad Request:
     inputFile is not specified” (the error catalogue, DEC-185).
@@ -4748,6 +5091,50 @@ class InvalidAmountOfGramCentsSpecified(BadRequest):
         'The SuggestedPostPrice with currency="TON" in suggested_post_parameters has an amount outside the range '
         "Telegram allows for suggested posts: pass the price in nanograms within the range its amount documents, or "
         "leave price out for an unpaid post."
+    )
+
+
+class InvalidAmountOfTelegramStarsSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “invalid amount of telegram stars specified”: Telegram sends
+    “Bad Request: invalid amount of Telegram Stars specified” (the error catalogue, DEC-185).
+
+    Hint: The SuggestedPostPrice with currency="XTR" in suggested_post_parameters has an amount outside the range
+    Telegram allows for suggested posts: pass the price in Telegram Stars within the range its amount documents, or
+    leave price out for an unpaid post.
+    """
+
+    hint: ClassVar[str] = (
+        'The SuggestedPostPrice with currency="XTR" in suggested_post_parameters has an amount outside the range '
+        "Telegram allows for suggested posts: pass the price in Telegram Stars within the range its amount documents, "
+        "or leave price out for an unpaid post."
+    )
+
+
+class InvalidAmountOfTelegramStarsToTransferSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “invalid amount of telegram stars to transfer specified”:
+    Telegram sends “Bad Request: invalid amount of Telegram Stars to transfer specified” (the error catalogue, DEC-185).
+
+    Hint: transfer_business_account_stars got a star_count below 1 (0, negative or none): pass a positive number of
+    Telegram Stars within the method's documented range.
+    """
+
+    hint: ClassVar[str] = (
+        "transfer_business_account_stars got a star_count below 1 (0, negative or none): pass a positive number of "
+        "Telegram Stars within the method's documented range."
+    )
+
+
+class InvalidAudioFileIdentifierSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “invalid audio file identifier specified”: Telegram sends “Bad
+    Request: invalid audio file identifier specified” (the error catalogue, DEC-185).
+
+    Hint: tdlib got music for a story that is not an audio file on Telegram's servers; the Bot API server adds no music
+    to the stories it posts, so a bot sees this only from a modified Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got music for a story that is not an audio file on Telegram's servers; the Bot API server adds no music "
+        "to the stories it posts, so a bot sees this only from a modified Bot API server; ask its operator."
     )
 
 
@@ -4881,6 +5268,22 @@ class InvalidForumTopicIdentifierSpecified(BadRequest):
     hint: ClassVar[str] = (
         "tdlib got a forum topic id that is no valid one: pass message_thread_id exactly as "
         "ForumTopic.message_thread_id or a topic message gave it, never one made by hand."
+    )
+
+
+class InvalidGiftIdentifierSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “invalid gift identifier specified”: Telegram sends “Bad
+    Request: invalid gift identifier specified” (the error catalogue, DEC-185).
+
+    Hint: owned_gift_id (of convert_gift_to_stars, delete_business_account_gift, upgrade_gift or transfer_gift) is
+    empty, not in the form Telegram gives it, or names a gift of a chat the bot can't access: pass it exactly as
+    get_business_account_gifts (OwnedGiftRegular, OwnedGiftUnique) or a GiftInfo / UniqueGiftInfo gave it.
+    """
+
+    hint: ClassVar[str] = (
+        "owned_gift_id (of convert_gift_to_stars, delete_business_account_gift, upgrade_gift or transfer_gift) is "
+        "empty, not in the form Telegram gives it, or names a gift of a chat the bot can't access: pass it exactly as "
+        "get_business_account_gifts (OwnedGiftRegular, OwnedGiftUnique) or a GiftInfo / UniqueGiftInfo gave it."
     )
 
 
@@ -5417,6 +5820,66 @@ class InvalidStickerSetNameIsSpecified(BadRequest):
     )
 
 
+class InvalidStoryActivePeriodSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “invalid story active period specified”: Telegram sends “Bad
+    Request: invalid story active period specified” (the error catalogue, DEC-185).
+
+    Hint: post_story or repost_story got an active_period other than 21600, 43200, 86400 or 172800 seconds (6, 12, 24 or
+    48 hours): pass one of these.
+    """
+
+    hint: ClassVar[str] = (
+        "post_story or repost_story got an active_period other than 21600, 43200, 86400 or 172800 seconds (6, 12, 24 "
+        "or 48 hours): pass one of these."
+    )
+
+
+class InvalidStoryAlbumIdentifierSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “invalid story album identifier specified”: Telegram sends “Bad
+    Request: invalid story album identifier specified” (the error catalogue, DEC-185).
+
+    Hint: tdlib got a story album identifier that is not valid; the Bot API server adds the stories it posts to no
+    album, so a bot sees this only from a modified Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got a story album identifier that is not valid; the Bot API server adds the stories it posts to no "
+        "album, so a bot sees this only from a modified Bot API server; ask its operator."
+    )
+
+
+class InvalidStoryIdentifierSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “invalid story identifier specified”: Telegram sends “Bad
+    Request: invalid story identifier specified” (the error catalogue, DEC-185).
+
+    Hint: delete_story got a story_id of 0 or less, or none (the Bot API server reads a negative one as 0): pass the id
+    of a Story the bot posted for the business account, as post_story or repost_story returned it.
+    """
+
+    hint: ClassVar[str] = (
+        "delete_story got a story_id of 0 or less, or none (the Bot API server reads a negative one as 0): pass the id "
+        "of a Story the bot posted for the business account, as post_story or repost_story returned it."
+    )
+
+
+class InvalidStoryToRepostSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “invalid story to repost specified”: Telegram sends “Bad
+    Request: invalid story to repost specified” (the error catalogue, DEC-185).
+
+    Hint: repost_story's story can't be reposted as given: from_chat_id is not the chat of a user (the source business
+    account) the bot can reach, or the story's id is 0 or less. telegram-bot-api, the open-source Bot API server, reads
+    that id from a parameter named story_id instead of the documented from_story_id, so with it repost_story sends 0 and
+    fails here whatever from_story_id is.
+    """
+
+    hint: ClassVar[str] = (
+        "repost_story's story can't be reposted as given: from_chat_id is not the chat of a user (the source business "
+        "account) the bot can reach, or the story's id is 0 or less. telegram-bot-api, the open-source Bot API server, "
+        "reads that id from a parameter named story_id instead of the documented from_story_id, so with it "
+        "repost_story sends 0 and fails here whatever from_story_id is."
+    )
+
+
 class InvalidSubscriptionPricingSpecified(BadRequest):
     """``error_code`` 400 with a description containing “invalid subscription pricing specified”: Telegram sends “Bad
     Request: invalid subscription pricing specified” (the error catalogue, DEC-185).
@@ -5501,6 +5964,20 @@ class InvalidUserIdentifierSpecified(BadRequest):
     hint: ClassVar[str] = (
         "A user_id of the request is not a valid user identifier (0 or out of range), as in delete_message_reaction: "
         "pass User.id as an int, as received in an update."
+    )
+
+
+class InvalidVideoDurationSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “invalid video duration specified”: Telegram sends “Bad Request:
+    invalid video duration specified” (the error catalogue, DEC-185).
+
+    Hint: The duration of an InputStoryContentVideo (post_story, edit_story) is negative or above 60 seconds: pass the
+    video's precise duration, 0-60, or leave it out.
+    """
+
+    hint: ClassVar[str] = (
+        "The duration of an InputStoryContentVideo (post_story, edit_story) is negative or above 60 seconds: pass the "
+        "video's precise duration, 0-60, or leave it out."
     )
 
 
@@ -6180,6 +6657,22 @@ class MessageContentTypeCantBeUsedInAlbum(BadRequest):
     )
 
 
+class MessageHasNoFile(BadRequest):
+    """``error_code`` 400 with a description containing “message has no file”: Telegram sends “Bad Request: message has
+    no file” (the error catalogue, DEC-185).
+
+    Hint: tdlib could not build the media of a game or story business message; a game the bot sends with
+    business_connection_id always has it, and the Bot API server sends no story messages, so a bot sees this only from a
+    modified Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib could not build the media of a game or story business message; a game the bot sends with "
+        "business_connection_id always has it, and the Bot API server sends no story messages, so a bot sees this only "
+        "from a modified Bot API server; ask its operator."
+    )
+
+
 class MessageHasWrongType(BadRequest):
     """``error_code`` 400 with a description containing “message has wrong type”: Telegram sends “Bad Request: message
     has wrong type” (the error catalogue, DEC-185).
@@ -6595,6 +7088,22 @@ class MessagesCantBePinnedOnlyForSelfInChat(BadRequest):
     hint: ClassVar[str] = (
         "tdlib was asked to pin a message for the bot alone, which only a private chat allows; pin_chat_message always "
         "pins for everyone, so a bot sees this only from a modified Bot API server; ask its operator."
+    )
+
+
+class MessagesMustNotBeSentToSelf(BadRequest):
+    """``error_code`` 400 with a description containing “messages must not be sent to self”: Telegram sends “Bad
+    Request: messages must not be sent to self” (the error catalogue, DEC-185).
+
+    Hint: A method called with business_connection_id got the business account's own chat as chat_id
+    (BusinessConnection.user_chat_id): business messages go to the account's chats with other users, so pass the chat.id
+    of the business message instead.
+    """
+
+    hint: ClassVar[str] = (
+        "A method called with business_connection_id got the business account's own chat as chat_id "
+        "(BusinessConnection.user_chat_id): business messages go to the account's chats with other users, so pass the "
+        "chat.id of the business message instead."
     )
 
 
@@ -7241,6 +7750,22 @@ class PostalCodeMustBeEncodedInUtf8(BadRequest):
         "tdlib checks the postal code of an address only in what a user sends (order info for a payment, a Telegram "
         "Passport address); no Bot API method sends an address, so a bot sees this only from a modified Bot API "
         "server; ask its operator."
+    )
+
+
+class PremiumAccountRequired(BadRequest):
+    """``error_code`` 400 with a description containing “premium_account_required”: Telegram sends “Bad Request:
+    PREMIUM_ACCOUNT_REQUIRED” (the error catalogue, DEC-185).
+
+    Hint: Telegram's code for an action that only a Telegram Premium account may take (PREMIUM_ACCOUNT_REQUIRED), which
+    tdlib knows from posting stories: the account the request acts for lacks Telegram Premium, which the bot can't
+    change, so leave the action out for that account.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram's code for an action that only a Telegram Premium account may take (PREMIUM_ACCOUNT_REQUIRED), which "
+        "tdlib knows from posting stories: the account the request acts for lacks Telegram Premium, which the bot "
+        "can't change, so leave the action out for that account."
     )
 
 
@@ -7913,6 +8438,181 @@ class StickersetInvalid(BadRequest):
     )
 
 
+class StoriesTooMuch(BadRequest):
+    """``error_code`` 400 with a description containing “stories_too_much”: Telegram sends “Bad Request:
+    STORIES_TOO_MUCH” (the error catalogue, DEC-185).
+
+    Hint: Telegram's code for an account that already has as many active stories as it may (STORIES_TOO_MUCH):
+    post_story and repost_story can post more for that business account only after some stories expire or are deleted
+    with delete_story.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram's code for an account that already has as many active stories as it may (STORIES_TOO_MUCH): "
+        "post_story and repost_story can post more for that business account only after some stories expire or are "
+        "deleted with delete_story."
+    )
+
+
+class StoryCantBeDeleted(BadRequest):
+    """``error_code`` 400 with a description containing “story can't be deleted”: Telegram sends “Bad Request: story
+    can't be deleted” (the error catalogue, DEC-185).
+
+    Hint: tdlib refused to delete a story that the account may not delete, on the path user accounts use; delete_story
+    deletes a business account's story by another path without this check, so no Bot API method is known to cause it.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib refused to delete a story that the account may not delete, on the path user accounts use; delete_story "
+        "deletes a business account's story by another path without this check, so no Bot API method is known to cause "
+        "it."
+    )
+
+
+class StoryCantBeEdited(BadRequest):
+    """``error_code`` 400 with a description containing “story can't be edited”: Telegram sends “Bad Request: story
+    can't be edited” (the error catalogue, DEC-185).
+
+    Hint: edit_story got a story_id of 0 or less, or none (the Bot API server reads a negative one as 0), which names no
+    story that can be edited: pass the id of a Story the bot posted for the business account, as post_story or
+    repost_story returned it.
+    """
+
+    hint: ClassVar[str] = (
+        "edit_story got a story_id of 0 or less, or none (the Bot API server reads a negative one as 0), which names "
+        "no story that can be edited: pass the id of a Story the bot posted for the business account, as post_story or "
+        "repost_story returned it."
+    )
+
+
+class StoryCantBeReposted(BadRequest):
+    """``error_code`` 400 with a description containing “story can't be reposted”: Telegram sends “Bad Request: story
+    can't be reposted” (the error catalogue, DEC-185).
+
+    Hint: tdlib refused to repost a story whose content is protected, on the path user accounts use; repost_story takes
+    another path without this check, so no Bot API method is known to cause it.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib refused to repost a story whose content is protected, on the path user accounts use; repost_story takes "
+        "another path without this check, so no Bot API method is known to cause it."
+    )
+
+
+class StoryIsNotSentYet(BadRequest):
+    """``error_code`` 400 with a description containing “story is not sent yet”: Telegram sends “Bad Request: story is
+    not sent yet” (the error catalogue, DEC-185).
+
+    Hint: tdlib refused the viewers of a story that is not sent yet; only user accounts get the viewers of their
+    stories, so no Bot API method is known to cause it.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib refused the viewers of a story that is not sent yet; only user accounts get the viewers of their "
+        "stories, so no Bot API method is known to cause it."
+    )
+
+
+class StoryIsTooOld(BadRequest):
+    """``error_code`` 400 with a description containing “story is too old”: Telegram sends “Bad Request: story is too
+    old” (the error catalogue, DEC-185).
+
+    Hint: tdlib refused the viewers of a story whose viewer list has expired; only user accounts get the viewers of
+    their stories, so no Bot API method is known to cause it.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib refused the viewers of a story whose viewer list has expired; only user accounts get the viewers of "
+        "their stories, so no Bot API method is known to cause it."
+    )
+
+
+class StoryMustBeOutgoing(BadRequest):
+    """``error_code`` 400 with a description containing “story must be outgoing”: Telegram sends “Bad Request: story
+    must be outgoing” (the error catalogue, DEC-185).
+
+    Hint: tdlib refused the viewers of a story another account posted; only user accounts get the viewers of their own
+    stories, so no Bot API method is known to cause it.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib refused the viewers of a story another account posted; only user accounts get the viewers of their own "
+        "stories, so no Bot API method is known to cause it."
+    )
+
+
+class StoryNotFound(BadRequest):
+    """``error_code`` 400 with a description containing “story not found”: Telegram sends “Bad Request: story not found”
+    (the error catalogue, DEC-185).
+
+    Hint: tdlib doesn't know the story of a new story message, or a story a user account deletes; the Bot API server
+    sends no story as new message content and deletes a business account's story by another path (delete_story), so a
+    bot sees this only from a modified Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib doesn't know the story of a new story message, or a story a user account deletes; the Bot API server "
+        "sends no story as new message content and deletes a business account's story by another path (delete_story), "
+        "so a bot sees this only from a modified Bot API server; ask its operator."
+    )
+
+
+class StoryToRepostNotFound(BadRequest):
+    """``error_code`` 400 with a description containing “story to repost not found”: Telegram sends “Bad Request: story
+    to repost not found” (the error catalogue, DEC-185).
+
+    Hint: tdlib doesn't know a story that a user account reposts; repost_story takes another path and answers "invalid
+    story to repost specified" instead, so no Bot API method is known to cause it.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib doesn't know a story that a user account reposts; repost_story takes another path and answers \"invalid "
+        'story to repost specified" instead, so no Bot API method is known to cause it.'
+    )
+
+
+class StoryUploadHasBeenAlreadyCompleted(BadRequest):
+    """``error_code`` 400 with a description containing “story upload has been already completed”: Telegram sends “Bad
+    Request: story upload has been already completed” (the error catalogue, DEC-185).
+
+    Hint: tdlib couldn't cancel the posting of a story by deleting it, because its upload had already completed; only
+    user accounts delete a story while it is being posted, so no Bot API method is known to cause it.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib couldn't cancel the posting of a story by deleting it, because its upload had already completed; only "
+        "user accounts delete a story while it is being posted, so no Bot API method is known to cause it."
+    )
+
+
+class StoryViewersArentAvailable(BadRequest):
+    """``error_code`` 400 with a description containing “story viewers aren't available”: Telegram sends “Bad Request:
+    story viewers aren't available” (the error catalogue, DEC-185).
+
+    Hint: tdlib refused the viewers of a live story, which has no viewer list; only user accounts get the viewers of
+    their stories, so no Bot API method is known to cause it.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib refused the viewers of a live story, which has no viewer list; only user accounts get the viewers of "
+        "their stories, so no Bot API method is known to cause it."
+    )
+
+
+class StoryNotModified(BadRequest):
+    """``error_code`` 400 with a description containing “story_not_modified”: Telegram sends “Bad Request:
+    STORY_NOT_MODIFIED” (the error catalogue, DEC-185).
+
+    Hint: Telegram's code for a story edit that changes nothing (STORY_NOT_MODIFIED): edit_story gave the content,
+    caption and areas the story already has; skip the call when nothing changed, or treat this error as done.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram's code for a story edit that changes nothing (STORY_NOT_MODIFIED): edit_story gave the content, "
+        "caption and areas the story already has; skip the call when nothing changed, or treat this error as done."
+    )
+
+
 class StreetLineMustBeEncodedInUtf8(BadRequest):
     """``error_code`` 400 with a description containing “street line must be encoded in utf-8”: Telegram sends “Bad
     Request: street line must be encoded in UTF-8” (the error catalogue, DEC-185).
@@ -8525,6 +9225,22 @@ class TooManyInlineQueryResultsSpecified(BadRequest):
     )
 
 
+class TooManyMessagesIdentifiersSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “too many messages identifiers specified”: Telegram sends “Bad
+    Request: too many messages identifiers specified” (the error catalogue, DEC-185).
+
+    Hint: tdlib got more than 100 messages to delete for a business account; the Bot API server refuses more than 100
+    message_ids of delete_business_messages itself ("Too many message identifiers specified"), so a bot sees this only
+    from a modified Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got more than 100 messages to delete for a business account; the Bot API server refuses more than 100 "
+        'message_ids of delete_business_messages itself ("Too many message identifiers specified"), so a bot sees this '
+        "only from a modified Bot API server; ask its operator."
+    )
+
+
 class TooManyMessagesToForward(BadRequest):
     """``error_code`` 400 with a description containing “too many messages to forward”: Telegram sends “Bad Request: too
     many messages to forward” (the error catalogue, DEC-185).
@@ -8650,6 +9366,22 @@ class TrendingStickerSetsWereUpdated(BadRequest):
         "tdlib's list of trending sticker sets (a list for user accounts) changed while more of it was being loaded; "
         "no Bot API method asks for trending sticker sets, so a bot sees this only from a modified Bot API server; ask "
         "its operator."
+    )
+
+
+class TriedToSendTooManyStoriesAboveDailyLimit(BadRequest):
+    """``error_code`` 400 with a description containing “tried to send too many stories above daily limit”: Telegram
+    sends “Bad Request: tried to send too many stories above daily limit” (the error catalogue, DEC-185).
+
+    Hint: tdlib gives each story it posts a temporary identifier, counted per chat since the Bot API server started, and
+    ran out of them after about 147 million stories posted for the same business account; the count starts again when
+    the Bot API server restarts.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib gives each story it posts a temporary identifier, counted per chat since the Bot API server started, "
+        "and ran out of them after about 147 million stories posted for the same business account; the count starts "
+        "again when the Bot API server restarts."
     )
 
 
@@ -9179,6 +9911,23 @@ class UserPrivacyRestricted(BadRequest):
     )
 
 
+class UsernameIsInvalid(BadRequest):
+    """``error_code`` 400 with a description containing “username is invalid”: Telegram sends “Bad Request: username is
+    invalid” (the error catalogue, DEC-185).
+
+    Hint: set_business_account_username got a username Telegram doesn't allow: 5-32 Latin letters, digits and
+    underscores, starting with a letter, with no "__" and no "_" at the end, and not starting with admin, telegram,
+    support, security, settings, contacts, service or telegraph; or pass an empty one to remove the username.
+    """
+
+    hint: ClassVar[str] = (
+        "set_business_account_username got a username Telegram doesn't allow: 5-32 Latin letters, digits and "
+        'underscores, starting with a letter, with no "__" and no "_" at the end, and not starting with admin, '
+        "telegram, support, security, settings, contacts, service or telegraph; or pass an empty one to remove the "
+        "username."
+    )
+
+
 class UsersCanBeRequestedInPrivateChatsOnly(BadRequest):
     """``error_code`` 400 with a description containing “users can be requested in private chats only”: Telegram sends
     “Bad Request: users can be requested in private chats only” (the error catalogue, DEC-185).
@@ -9492,6 +10241,20 @@ class WrongCountryCodeSpecified(BadRequest):
     )
 
 
+class WrongCoverTimestampSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “wrong cover timestamp specified”: Telegram sends “Bad Request:
+    wrong cover timestamp specified” (the error catalogue, DEC-185).
+
+    Hint: The cover_frame_timestamp of an InputStoryContentVideo (post_story, edit_story) is negative: pass the time in
+    seconds of a frame of the video, or leave it out for the first frame.
+    """
+
+    hint: ClassVar[str] = (
+        "The cover_frame_timestamp of an InputStoryContentVideo (post_story, edit_story) is negative: pass the time in "
+        "seconds of a frame of the video, or leave it out for the first frame."
+    )
+
+
 class WrongDirectMessagesTopicIdentifierSpecified(BadRequest):
     """``error_code`` 400 with a description containing “wrong direct messages topic identifier specified”: Telegram
     sends “Bad Request: wrong direct messages topic identifier specified” (the error catalogue, DEC-185).
@@ -9637,6 +10400,22 @@ class WrongMessageIdentifier(BadRequest):
         "tdlib got a message identifier that is not one of a message on Telegram's servers; the Bot API server turns "
         "every message_id into such an identifier, so a bot sees this only from a modified Bot API server; ask its "
         "operator."
+    )
+
+
+class WrongMessageIdentifierSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “wrong message identifier specified”: Telegram sends “Bad
+    Request: wrong message identifier specified” (the error catalogue, DEC-185).
+
+    Hint: tdlib got a message identifier that is not one of a message on Telegram's servers (of a business message, or
+    of get_game_high_scores); the Bot API server turns every message_id into such an identifier, so a bot sees this only
+    from a modified Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got a message identifier that is not one of a message on Telegram's servers (of a business message, or "
+        "of get_game_high_scores); the Bot API server turns every message_id into such an identifier, so a bot sees "
+        "this only from a modified Bot API server; ask its operator."
     )
 
 
@@ -9800,6 +10579,67 @@ class WrongStickerFileIdSpecified(BadRequest):
     hint: ClassVar[str] = (
         "The sticker_file_id of an InlineQueryResultCachedSticker contains a dot, so it was taken for a URL, and "
         "stickers can't be sent by URL in inline mode: pass the file_id of a sticker (Sticker.file_id)."
+    )
+
+
+class WrongStoryFileSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “wrong story file specified”: Telegram sends “Bad Request: wrong
+    story file specified” (the error catalogue, DEC-185).
+
+    Hint: Telegram's servers refused the story of a story message the bot forwarded or copied (forward_message,
+    forward_messages, copy_message, copy_messages) as empty or unusable (MEDIA_EMPTY): the story may have been deleted
+    or be out of the bot's reach, so leave that message out.
+    """
+
+    hint: ClassVar[str] = (
+        "Telegram's servers refused the story of a story message the bot forwarded or copied (forward_message, "
+        "forward_messages, copy_message, copy_messages) as empty or unusable (MEDIA_EMPTY): the story may have been "
+        "deleted or be out of the bot's reach, so leave that message out."
+    )
+
+
+class WrongStoryIdentifierSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “wrong story identifier specified”: Telegram sends “Bad Request:
+    wrong story identifier specified” (the error catalogue, DEC-185).
+
+    Hint: tdlib got a story identifier of a story that is not sent yet; the Bot API server reads story_id within the ids
+    of sent stories, so a bot sees this only from a modified Bot API server; ask its operator.
+    """
+
+    hint: ClassVar[str] = (
+        "tdlib got a story identifier of a story that is not sent yet; the Bot API server reads story_id within the "
+        "ids of sent stories, so a bot sees this only from a modified Bot API server; ask its operator."
+    )
+
+
+class WrongTransferPriceSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “wrong transfer price specified”: Telegram sends “Bad Request:
+    wrong transfer price specified” (the error catalogue, DEC-185).
+
+    Hint: transfer_gift got a star_count other than the price Telegram asks for transferring this gift: pass the gift's
+    OwnedGiftUnique.transfer_star_count exactly. From transfer_business_account_stars, Telegram priced the transfer
+    differently from its star_count, which tdlib doesn't expect and no change of the request is known to fix.
+    """
+
+    hint: ClassVar[str] = (
+        "transfer_gift got a star_count other than the price Telegram asks for transferring this gift: pass the gift's "
+        "OwnedGiftUnique.transfer_star_count exactly. From transfer_business_account_stars, Telegram priced the "
+        "transfer differently from its star_count, which tdlib doesn't expect and no change of the request is known to "
+        "fix."
+    )
+
+
+class WrongUpgradePriceSpecified(BadRequest):
+    """``error_code`` 400 with a description containing “wrong upgrade price specified”: Telegram sends “Bad Request:
+    wrong upgrade price specified” (the error catalogue, DEC-185).
+
+    Hint: upgrade_gift got a star_count below the price Telegram asks for upgrading this gift: pass the gift's
+    upgrade_star_count, or 0 when the upgrade is prepaid (prepaid_upgrade_star_count above 0).
+    """
+
+    hint: ClassVar[str] = (
+        "upgrade_gift got a star_count below the price Telegram asks for upgrading this gift: pass the gift's "
+        "upgrade_star_count, or 0 when the upgrade is prepaid (prepaid_upgrade_star_count above 0)."
     )
 
 
@@ -10056,6 +10896,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't use the media of the specified type in the album", CantUseMediaOfSpecifiedTypeInAlbum),
     (400, "custom emoji alternative text must be encoded in utf-8", CustomEmojiAlternativeTextMustBeEncodedInUtf8),
     (400, 'field "phone_number" must contain a valid phone number', FieldPhoneNumberMustContainValidPhoneNumber),
+    (400, "invalid amount of telegram stars to transfer specified", InvalidAmountOfTelegramStarsToTransferSpecified),
     (400, "messageentityprecode.language must be encoded in utf-8", MessageEntityPreCodeLanguageMustBeEncodedInUtf8),
     (400, 'tag "span" must have class "tg-spoiler" at byte offset', TagSpanMustHaveClassTgSpoilerAtByteOffset),
     (400, "can't force quiz mode and regular poll simultaneously", CantForceQuizModeAndRegularPollSimultaneously),
@@ -10094,6 +10935,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "messages can self-destruct only in private chats", MessagesCanSelfDestructOnlyInPrivateChats),
     (400, "rich text email address must be encoded in utf-8", RichTextEmailAddressMustBeEncodedInUtf8),
     (400, "there is no live location in the message to edit", ThereIsNoLiveLocationInMessageToEdit),
+    (400, "tried to send too many stories above daily limit", TriedToSendTooManyStoriesAboveDailyLimit),
     (400, "unallowed characters in start_parameter are used", UnallowedCharactersInStartParameterAreUsed),
     (400, "user restricted receiving of video note messages", UserRestrictedReceivingOfVideoNoteMessages),
     (400, "user restricted receiving of voice note messages", UserRestrictedReceivingOfVoiceNoteMessages),
@@ -10154,6 +10996,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "checklist task identifier must be positive", ChecklistTaskIdentifierMustBePositive),
     (400, "checklist task text length must not exceed", ChecklistTaskTextLengthMustNotExceed),
     (400, "correct quiz option list must be non-empty", CorrectQuizOptionListMustBeNonEmpty),
+    (400, "invalid amount of telegram stars specified", InvalidAmountOfTelegramStarsSpecified),
     (400, "invalid profile photo identifier specified", InvalidProfilePhotoIdentifierSpecified),
     (400, "invalid profile tab specified for the chat", InvalidProfileTabSpecifiedForChat),
     (400, "invoice photo url must be encoded in utf-8", InvoicePhotoUrlMustBeEncodedInUtf8),
@@ -10181,6 +11024,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "invalid forum topic identifier specified", InvalidForumTopicIdentifierSpecified),
     (400, "invalid inline message content specified", InvalidInlineMessageContentSpecified),
     (400, "invalid price for paid message specified", InvalidPriceForPaidMessageSpecified),
+    (400, "invalid story album identifier specified", InvalidStoryAlbumIdentifierSpecified),
     (400, "message is not an animated emoji message", MessageIsNotAnimatedEmojiMessage),
     (400, "remote file identifier must be non-empty", RemoteFileIdentifierMustBeNonEmpty),
     (400, "too big amount of the currency specified", TooBigAmountOfCurrencySpecified),
@@ -10190,15 +11034,19 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't enable self-destruction for media", CantEnableSelfDestructionForMedia),
     (400, "can't use message effects in the method", CantUseMessageEffectsInMethod),
     (400, "chat to forward messages from not found", ChatToForwardMessagesFromNotFound),
+    (400, "connection iedntifier must be non-empty", ConnectionIedntifierMustBeNonEmpty),
     (400, "input message content must be non-empty", InputMessageContentMustBeNonEmpty),
+    (400, "invalid audio file identifier specified", InvalidAudioFileIdentifierSpecified),
     (400, "invalid message repeat period specified", InvalidMessageRepeatPeriodSpecified),
     (400, "method is available only in supergroups", MethodForSupergroupsOnly),
     (400, "polls can't be sent to the private chat", PollsCantBeSentToPrivateChat),
     (400, "receive an entity with incorrect length", ReceiveEntityWithIncorrectLength),
     (400, "receive an entity with incorrect offset", ReceiveEntityWithIncorrectOffset),
     (400, "reference name must be encoded in utf-8", ReferenceNameMustBeEncodedInUtf8),
+    (400, "story upload has been already completed", StoryUploadHasBeenAlreadyCompleted),
     (400, "there is no text in the message to edit", NoTextToEdit),
     (400, "too many inline query results specified", TooManyInlineQueryResultsSpecified),
+    (400, "too many messages identifiers specified", TooManyMessagesIdentifiersSpecified),
     (400, "venue provider must be encoded in utf-8", VenueProviderMustBeEncodedInUtf8),
     (400, "video stickers can't be uploaded by url", VideoStickersCantBeUploadedByUrl),
     (400, "at least one chat type must be allowed", AtLeastOneChatTypeMustBeAllowed),
@@ -10226,7 +11074,9 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "chat to forward messages to not found", ChatToForwardMessagesToNotFound),
     (400, "country code must be encoded in utf-8", CountryCodeMustBeEncodedInUtf8),
     (400, "inline query result must be non-empty", InlineQueryResultMustBeNonEmpty),
+    (400, "input story content must be non-empty", InputStoryContentMustBeNonEmpty),
     (400, "invalid sticker set name is specified", InvalidStickerSetNameIsSpecified),
+    (400, "invalid story active period specified", InvalidStoryActivePeriodSpecified),
     (400, "message to delete reactions not found", MessageToDeleteReactionsNotFound),
     (400, "message with widget to edit not found", MessageWithWidgetToEditNotFound),
     (400, "parameter offset must be non-negative", ParameterOffsetMustBeNonNegative),
@@ -10245,6 +11095,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "download offset must be non-negative", DownloadOffsetMustBeNonNegative),
     (400, 'field "first_name" must be non-empty', FieldFirstNameMustBeNonEmpty),
     (400, "generation has already been finished", GenerationHasAlreadyBeenFinished),
+    (400, "have no access to the new gift owner", HaveNoAccessToNewGiftOwner),
     (400, "invalid message identifier specified", InvalidMessageIdentifierSpecified),
     (400, "invalid poll media content specified", InvalidPollMediaContentSpecified),
     (400, "parameter limit must be non-negative", ParameterLimitMustBeNonNegative),
@@ -10268,6 +11119,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "dimensions of the photo are too big", DimensionsOfPhotoAreTooBig),
     (400, "download limit must be non-negative", DownloadLimitMustBeNonNegative),
     (400, "first name must be encoded in utf-8", FirstNameMustBeEncodedInUtf8),
+    (400, "have no access to the gift receiver", HaveNoAccessToGiftReceiver),
     (400, "invalid widget identifier specified", InvalidWidgetIdentifierSpecified),
     (400, "message can't be used in the method", MessageCantBeUsedInMethod),
     (400, "message with poll to stop not found", MessageWithPollToStopNotFound),
@@ -10283,8 +11135,10 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "administrator list is inaccessible", AdministratorListIsInaccessible),
     (400, "bots can't send scheduled messages", BotsCantSendScheduledMessages),
     (400, "can't ban members in private chats", CantBanMembersInPrivateChats),
+    (400, "can't forward messages as business", CantForwardMessagesAsBusiness),
     (400, "can't send message without content", CantSendMessageWithoutContent),
     (400, "invalid number of colors specified", InvalidNumberOfColorsSpecified),
+    (400, "invalid story identifier specified", InvalidStoryIdentifierSpecified),
     (400, "invalid topic identifier specified", InvalidTopicIdentifierSpecified),
     (400, "last name must be encoded in utf-8", LastNameMustBeEncodedInUtf8),
     (400, "performer must be encoded in utf-8", PerformerMustBeEncodedInUtf8),
@@ -10297,15 +11151,19 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "trending sticker sets were updated", TrendingStickerSetsWereUpdated),
     (400, "unknown profile photo id specified", UnknownProfilePhotoIdSpecified),
     (400, "widget html code must be non-empty", WidgetHtmlCodeMustBeNonEmpty),
+    (400, "wrong message identifier specified", WrongMessageIdentifierSpecified),
     (400, "wrong scheduled message identifier", WrongScheduledMessageIdentifier),
     (400, "can't promote members in the chat", CantPromoteMembersInChat),
     (400, "entity beginning at utf-16 offset", EntityBeginningAtUtf16Offset),
     (400, "invalid chat identifier specified", InvalidChatIdentifierSpecified),
+    (400, "invalid gift identifier specified", InvalidGiftIdentifierSpecified),
     (400, "invalid media timestamp specified", InvalidMediaTimestampSpecified),
     (400, "invalid message content specified", InvalidMessageContentSpecified),
     (400, "invalid paid media file specified", InvalidPaidMediaFileSpecified),
+    (400, "invalid story to repost specified", InvalidStoryToRepostSpecified),
     (400, "invalid user identifier specified", InvalidUserIdentifierSpecified),
     (400, "keywords must be encoded in utf-8", KeywordsMustBeEncodedInUtf8),
+    (400, "messages must not be sent to self", MessagesMustNotBeSentToSelf),
     (400, "new permissions must be non-empty", NewPermissionsMustBeNonEmpty),
     (400, "paid media type must be non-empty", PaidMediaTypeMustBeNonEmpty),
     (400, "priority must be between 1 and 32", PriorityMustBeBetween1And32),
@@ -10317,6 +11175,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "unknown chat identifier specified", UnknownChatIdentifierSpecified),
     (400, "unknown user identifier specified", UnknownUserIdentifierSpecified),
     (400, "unsupported target chat specified", UnsupportedTargetChatSpecified),
+    (400, "can't access the story to repost", CantAccessStoryToRepost),
     (400, "can't forward scheduled messages", CantForwardScheduledMessages),
     (400, "can't return to kicked from chat", CantReturnToKickedFromChat),
     (400, "can't set supergroup sticker set", CantSetSupergroupStickerSet),
@@ -10328,6 +11187,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "have no write access to the chat", NoWriteAccess),
     (400, "inline message must be non-empty", InlineMessageMustBeNonEmpty),
     (400, "invalid post send date specified", InvalidPostSendDateSpecified),
+    (400, "invalid video duration specified", InvalidVideoDurationSpecified),
     (400, "message sender is not accessible", MessageSenderIsNotAccessible),
     (400, "message sender must be non-empty", MessageSenderMustBeNonEmpty),
     (400, "parameter limit must be positive", ParameterLimitMustBePositive),
@@ -10337,6 +11197,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "there are no messages to forward", ThereAreNoMessagesToForward),
     (400, "unmatched end tag at byte offset", UnmatchedEndTagAtByteOffset),
     (400, "wrong sticker position specified", WrongStickerPositionSpecified),
+    (400, "wrong story identifier specified", WrongStoryIdentifierSpecified),
     (400, "can't add chats as chat members", CantAddChatsAsChatMembers),
     (400, "can't ban chats in basic groups", CantBanChatsInBasicGroups),
     (400, "can't change private chat photo", CantChangePrivateChatPhoto),
@@ -10351,21 +11212,28 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "message to be replied not found", ReplyMessageNotFound),
     (400, "reply_to_monoforum_peer_invalid", ReplyToMonoforumPeerInvalid),
     (400, "unclosed end tag at byte offset", UnclosedEndTagAtByteOffset),
+    (400, "wrong cover timestamp specified", WrongCoverTimestampSpecified),
     (400, "wrong sticker_file_id specified", WrongStickerFileIdSpecified),
     (400, "can't edit chat administrators", CantEditChatAdministrators),
+    (400, "can't send widgets as business", CantSendWidgetsAsBusiness),
     (400, "can't use web file as an audio", CantUseWebFileAsAudio),
+    (400, "can't use web photo as a story", CantUseWebPhotoAsStory),
     (400, "custom_title_emoji_not_allowed", CustomTitleEmojiNotAllowed),
     (400, "failed to get http url content", FailedToGetUrlContent),
+    (400, "have not enough telegram stars", HaveNotEnoughTelegramStars),
     (400, "height of the photo is too big", HeightOfPhotoIsTooBig),
     (400, "inline keyboard button web app", InlineKeyboardButtonWebApp),
     (400, "invalid basic group identifier", InvalidBasicGroupIdentifier),
     (400, "invalid country code specified", InvalidCountryCodeSpecified),
     (400, "invalid remote file identifier", InvalidRemoteFileIdentifier),
     (400, "state must be encoded in utf-8", StateMustBeEncodedInUtf8),
+    (400, "story viewers aren't available", StoryViewersArentAvailable),
     (400, "the message must have a sender", MessageMustHaveSender),
     (400, "title must be encoded in utf-8", TitleMustBeEncodedInUtf8),
     (400, "vcard must be encoded in utf-8", VCardMustBeEncodedInUtf8),
+    (400, "wrong transfer price specified", WrongTransferPriceSpecified),
     (400, "wrong venue location specified", WrongVenueLocationSpecified),
+    (400, "business connection not found", BusinessConnectionNotFound),
     (400, "button type must be non-empty", ButtonTypeMustBeNonEmpty),
     (400, "can't get stat about the file", CantGetStatAboutFile),
     (400, "channel_monoforum_unsupported", ChannelMonoforumUnsupported),
@@ -10386,6 +11254,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "text must be encoded in utf-8", TextMustBeEncodedInUtf8),
     (400, "there are no messages to send", ThereAreNoMessagesToSend),
     (400, "width of the photo is too big", WidthOfPhotoIsTooBig),
+    (400, "wrong upgrade price specified", WrongUpgradePriceSpecified),
     (400, "button row must be non-empty", ButtonRowMustBeNonEmpty),
     (400, "can't force video processing", CantForceVideoProcessing),
     (400, "can't promote or demote self", CantPromoteOrDemoteSelf),
@@ -10420,6 +11289,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "background must be non-null", BackgroundMustBeNonNull),
     (400, "can't update pinned message", CantUpdatePinnedMessage),
     (400, "can't use forwarded message", CantUseForwardedMessage),
+    (400, "chat must be a private chat", ChatMustBePrivateChat),
     (400, "checklist must be non-empty", ChecklistMustBeNonEmpty),
     (400, "checklist must have at most", ChecklistMustHaveAtMost),
     (400, "failed to reupload the file", FailedToReuploadTheFile),
@@ -10448,6 +11318,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "message to react not found", MessageToReactNotFound),
     (400, "message to unpin not found", MessageToUnpinNotFound),
     (400, "unexpected conversion type", UnexpectedConversionType),
+    (400, "wrong story file specified", WrongStoryFileSpecified),
     (400, "address must be non-empty", AddressMustBeNonEmpty),
     (400, "can't find real file path", CantFindRealFilePath),
     (400, "can't leave private chats", CantLeavePrivateChats),
@@ -10467,6 +11338,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "reaction sender not found", ReactionSenderNotFound),
     (400, "sticker must be non-empty", StickerMustBeNonEmpty),
     (400, "sticker_set_name is empty", StickerSetNameIsEmpty),
+    (400, "story to repost not found", StoryToRepostNotFound),
     (400, "unallowed media specified", UnallowedMediaSpecified),
     (400, "unallowed video mime type", UnallowedVideoMimeType),
     (400, "wrong poll data specified", WrongPollDataSpecified),
@@ -10482,6 +11354,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "message can't be deleted", MessageCantBeDeleted),
     (400, "message thread not found", MessageThreadNotFound),
     (400, "message to pin not found", MessageToPinNotFound),
+    (400, "premium_account_required", PremiumAccountRequired),
     (400, "reply markup is too long", ReplyMarkupIsTooLong),
     (400, "sticker must not be null", StickerMustNotBeNull),
     (400, "suggested post not found", SuggestedPostNotFound),
@@ -10506,17 +11379,20 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "mtproto_cluster_invalid", MtprotoClusterInvalid),
     (400, "photo must be non-empty", PhotoMustBeNonEmpty),
     (400, "sender_chat_id is empty", SenderChatIdIsEmpty),
+    (400, "story can't be reposted", StoryCantBeReposted),
     (400, "the chat is not a forum", TheChatIsNotAForum),
     (400, "title must be non-empty", TitleMustBeNonEmpty),
     (400, "user_privacy_restricted", UserPrivacyRestricted),
     (400, "venue must be non-empty", VenueMustBeNonEmpty),
     (400, "video must be non-empty", VideoMustBeNonEmpty),
     (400, "wrong video note length", WrongVideoNoteLength),
+    (400, "can't access the story", CantAccessStory),
     (400, "can't access the topic", CantAccessTopic),
     (400, "can't use file of type", CantUseFileOfType),
     (400, "chat is not accessible", ChatIsNotAccessible),
     (400, "custom emoji not found", CustomEmojiNotFound),
     (400, "extended_media_invalid", ExtendedMediaInvalid),
+    (400, "failed to repost story", FailedToRepostStory),
     (400, "file must be non-empty", FileMustBeNonEmpty),
     (400, "inline keyboard button", InlineKeyboardButtonError),
     (400, "invalid sticker emojis", InvalidStickerEmojis),
@@ -10526,6 +11402,8 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "message poll not found", MessagePollNotFound),
     (400, "name must be non-empty", NameMustBeNonEmpty),
     (400, "photo can't be deleted", PhotoCantBeDeleted),
+    (400, "story can't be deleted", StoryCantBeDeleted),
+    (400, "story must be outgoing", StoryMustBeOutgoing),
     (400, "text must be non-empty", TextMustBeNonEmpty),
     (400, "total price is too big", TotalPriceIsTooBig),
     (400, "user_permission_denied", UserPermissionDenied),
@@ -10540,16 +11418,21 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "failed to upload file", FailedToUploadFile),
     (400, "file size has changed", FileSizeHasChanged),
     (400, "file_id not specified", FileIdNotSpecified),
+    (400, "form_submit_duplicate", FormSubmitDuplicate),
     (400, "message is not a poll", MessageIsNotPoll),
     (400, "message text is empty", MessageTextIsEmpty),
     (400, "poll can't be stopped", PollCantBeStopped),
     (400, "sticker set not found", StickerSetNotFound),
+    (400, "story can't be edited", StoryCantBeEdited),
+    (400, "story is not sent yet", StoryIsNotSentYet),
     (400, "type must be non-null", TypeMustBeNonNull),
     (400, "unknown generation_id", UnknownGenerationId),
     (400, "unsupported start tag", UnsupportedStartTag),
     (400, "block is not allowed", BlockIsNotAllowed),
     (400, "can't find the photo", CantFindPhoto),
+    (400, "can't use a web file", CantUseWebFile),
     (400, "custom_title_invalid", CustomTitleInvalid),
+    (400, "failed to edit story", FailedToEditStory),
     (400, "message was not sent", MessageWasNotSent),
     (400, "reply_markup_invalid", ReplyMarkupInvalid),
     (400, "send_as_peer_invalid", SendAsPeerInvalid),
@@ -10560,6 +11443,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "button_data_invalid", ButtonDataInvalid),
     (400, "can't restrict self", CantRestrictSelf),
     (400, "can't send web file", CantSendWebFile),
+    (400, "can't use the story", CantUseStory),
     (400, "chat info not found", ChatInfoNotFound),
     (400, "chat is deactivated", ChatIsDeactivated),
     (400, "chat is not a forum", ChatIsNotAForum),
@@ -10567,10 +11451,12 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "chat_admin_required", ChatAdminRequired),
     (400, "file_part_1_missing", FilePart1Missing),
     (400, "invite_request_sent", InviteRequestSent),
+    (400, "message has no file", MessageHasNoFile),
     (400, "message is too long", MessageIsTooLong),
     (400, "message send failed", MessageSendFailed),
     (400, "the bot isn't owned", BotIsntOwned),
     (400, "topic has no drafts", TopicHasNoDrafts),
+    (400, "username is invalid", UsernameIsInvalid),
     (400, "button_url_invalid", ButtonUrlInvalid),
     (400, "can't be forwarded", MessageCantBeForwarded),
     (400, "can't copy message", CantCopyMessage),
@@ -10579,6 +11465,7 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "message_id_invalid", MessageIdInvalid),
     (400, "quote_text_invalid", QuoteTextInvalid),
     (400, "stickerset_invalid", StickersetInvalid),
+    (400, "story_not_modified", StoryNotModified),
     (400, "topic_not_modified", TopicNotModified),
     (400, "unclosed start tag", UnclosedStartTag),
     (400, "can't find end of", CantFindEndOf),
@@ -10601,7 +11488,10 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "member not found", MemberNotFound),
     (400, "message_too_long", MessageTooLong),
     (400, "query is too old", QueryIsTooOld),
+    (400, "stories_too_much", StoriesTooMuch),
+    (400, "story is too old", StoryIsTooOld),
     (400, "user_bot_invalid", UserBotInvalid),
+    (400, "boosts_required", BoostsRequired),
     (400, "bot_app_invalid", BotAppInvalid),
     (400, "channel_invalid", ChannelInvalid),
     (400, "channel_private", ChannelPrivate),
@@ -10611,11 +11501,13 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "invalid file_id", InvalidFileId),
     (400, "not in the chat", NotInChat),
     (400, "peer_id_invalid", PeerIdInvalid),
+    (400, "story not found", StoryNotFound),
     (400, "topic not found", TopicNotFound),
     (400, "user is deleted", UserIsDeleted),
     (400, "wrong file type", WrongFileType),
     (400, "chat not found", ChatNotFound),
     (400, "file not found", FileNotFound),
+    (400, "gift not found", GiftNotFound),
     (400, "msg_id_invalid", MsgIdInvalid),
     (400, "user not found", UserNotFound),
     (400, "data_invalid", DataInvalid),
