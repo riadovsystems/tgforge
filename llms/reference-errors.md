@@ -262,6 +262,16 @@ What to do: The user blocked the bot: stop sending to them (mark them inactive) 
 class BotBlocked(Forbidden)
 ```
 
+## `BotCantBeEdited`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “the bot can't be edited”: Telegram sends “Bad Request: the bot can't be edited” (the error catalogue).
+
+What to do: tdlib refused a user account's change to a bot it doesn't own; a bot changes only itself, by a path without this check, so the Bot API never returns it.
+
+```python
+class BotCantBeEdited(BadRequest)
+```
+
 ## `BotIsntOwned`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “the bot isn't owned”: Telegram sends “Bad Request: the bot isn't owned” (the error catalogue).
@@ -282,6 +292,26 @@ What to do: The bot was removed from this chat: stop sending there until it is a
 class BotKicked(Forbidden)
 ```
 
+## `BotMustBeOwned`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “bot must be owned”: Telegram sends “Bad Request: bot must be owned” (the error catalogue).
+
+What to do: tdlib refused to change the media previews of a bot that the user account doesn't own; media previews are managed only by user accounts (tdlib refuses a bot's request for them first), so the Bot API never returns it.
+
+```python
+class BotMustBeOwned(BadRequest)
+```
+
+## `BotMustHaveMainMiniApp`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “bot must have the main mini app”: Telegram sends “Bad Request: bot must have the main Mini App” (the error catalogue).
+
+What to do: tdlib refused the media previews of a bot without a main Mini App; media previews are read and managed only by user accounts (tdlib refuses a bot's request for them first), so the Bot API never returns it.
+
+```python
+class BotMustHaveMainMiniApp(BadRequest)
+```
+
 ## `BotNotMember`
 
 Error (tgforge.errors). `error_code` 403 with a description containing “bot is not a member of”.
@@ -290,6 +320,16 @@ What to do: Add the bot to the chat first (as an administrator to post in a chan
 
 ```python
 class BotNotMember(Forbidden)
+```
+
+## `BotSettingMustBeNonEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “bot setting must be non-empty”: Telegram sends “Bad Request: bot setting must be non-empty” (the error catalogue).
+
+What to do: tdlib got an empty item in the list of settings to change; the Bot API server builds one item for each parameter of set_my_settings it gets, never an empty one, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class BotSettingMustBeNonEmpty(BadRequest)
 ```
 
 ## `BotsCantSendScheduledMessages`
@@ -382,6 +422,16 @@ What to do: An inline button's url is not a valid link: use an absolute http://,
 class ButtonUrlInvalid(BadRequest)
 ```
 
+## `CallbackQueryModeMustBeNonEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “callback query mode must be non-empty”: Telegram sends “Bad Request: callback query mode must be non-empty” (the error catalogue).
+
+What to do: tdlib got a callback query mode setting without a mode; the Bot API server builds the mode from set_my_settings' callback_query_mode and answers any value other than "default", "auto" or "inline" itself, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class CallbackQueryModeMustBeNonEmpty(BadRequest)
+```
+
 ## `CantAccessChat`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't access the chat”: Telegram sends “Bad Request: can't access the chat” (the error catalogue).
@@ -450,6 +500,16 @@ What to do: tdlib can't use the user the request names: the bot has not met them
 
 ```python
 class CantAccessUser(BadRequest)
+```
+
+## `CantAccessVerifiedEntity`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't access the verified entity”: Telegram sends “Bad Request: can't access the verified entity” (the error catalogue).
+
+What to do: The user or chat whose verification is changed is out of the bot's reach: remove_user_verification and remove_chat_verification go on with an id the bot has never met, which then fails here. Pass the id of a user or chat as Telegram gave it to the bot, e.g. one it verified with verify_user or verify_chat.
+
+```python
+class CantAccessVerifiedEntity(BadRequest)
 ```
 
 ## `CantAddAnotherOwnerToChat`
@@ -550,6 +610,16 @@ What to do: tdlib does not change the photo of this kind of chat: set_chat_photo
 
 ```python
 class CantChangeChatPhoto(BadRequest)
+```
+
+## `CantChangeCommandsInChannelChats`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't change commands in channel chats”: Telegram sends “Bad Request: can't change commands in channel chats” (the error catalogue).
+
+What to do: The chat_id of the scope (BotCommandScopeChat, BotCommandScopeChatAdministrators or BotCommandScopeChatMember) of set_my_commands, delete_my_commands or get_my_commands is a channel's: commands are shown in private chats, groups and supergroups only, so pass one of those chats.
+
+```python
+class CantChangeCommandsInChannelChats(BadRequest)
 ```
 
 ## `CantChangeMediaTypeInAlbum`
@@ -890,84 +960,4 @@ What to do: leave_chat got the chat_id of a channel's direct messages chat (Chat
 
 ```python
 class CantLeaveChannelDirectMessagesChatsLeaveParentChatInstead(BadRequest)
-```
-
-## `CantLeavePrivateChats`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't leave private chats”: Telegram sends “Bad Request: can't leave private chats” (the error catalogue).
-
-What to do: tdlib refused to leave a private chat while deleting a chat folder together with its chats, a user-only feature; the Bot API's methods never cause this (leave_chat for a private chat fails with ChatMemberStatusCantBeChangedInPrivateChats), so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class CantLeavePrivateChats(BadRequest)
-```
-
-## `CantMergeFiles`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't merge files”: Telegram sends “Bad Request: can't merge files …/… and …/….
-
-What to do: tdlib found two records of one file whose sizes differ (both are in the message) and could not join them: pass the file_id exactly as received in an update, or upload the file again with InputFile.
-
-```python
-class CantMergeFiles(BadRequest)
-```
-
-## `CantMergeFilesDifferentEncryptionKeys`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't merge files.
-
-What to do: tdlib found two records of one file with different encryption keys and could not join them: pass the file_id exactly as received in the update that carried the file, or upload the file again with InputFile.
-
-```python
-class CantMergeFilesDifferentEncryptionKeys(BadRequest)
-```
-
-## `CantMergeFilesFirstIdentifierIsInvalid`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't merge files.
-
-What to do: tdlib, joining two records of one file, found no file for the first id (both ids are in the message), an internal error of the Bot API server's tdlib: send the request again; if it repeats, upload the file with InputFile.
-
-```python
-class CantMergeFilesFirstIdentifierIsInvalid(BadRequest)
-```
-
-## `CantMergeFilesSecondIdentifierIsInvalid`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't merge files.
-
-What to do: tdlib, joining two records of one file, found no file for the second id (both ids are in the message), an internal error of the Bot API server's tdlib: send the request again; if it repeats, pass the file as InputFile instead of a file_id.
-
-```python
-class CantMergeFilesSecondIdentifierIsInvalid(BadRequest)
-```
-
-## `CantParseEntities`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't parse entities”.
-
-What to do: The text is not valid for parse_mode: escape <, > and & in HTML (special characters in MarkdownV2) and close every tag; the description names the byte offset.
-
-```python
-class CantParseEntities(BadRequest)
-```
-
-## `CantPromoteChatsToChatAdministrators`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't promote chats to chat administrators”: Telegram sends “Bad Request: can't promote chats to chat administrators” (the error catalogue).
-
-What to do: tdlib was asked to make a chat (a channel) an administrator; promote_chat_member takes a user_id only, so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class CantPromoteChatsToChatAdministrators(BadRequest)
-```
-
-## `CantPromoteMembersInChat`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't promote members in the chat”: Telegram sends “Bad Request: can't promote members in the chat” (the error catalogue).
-
-What to do: Telegram doesn't let members of this chat be promoted, whatever the bot's rights: promote_chat_member works in supergroups and channels; a channel's direct messages chat (Chat.is_direct_messages) takes its administrators from its parent channel.
-
-```python
-class CantPromoteMembersInChat(BadRequest)
 ```

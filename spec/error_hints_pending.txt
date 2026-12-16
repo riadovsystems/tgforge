@@ -5,15 +5,9 @@
 400 accepted gift types aren't specified
 400 animated sticker must be uploaded as an inputfile
 400 block must be non-empty
-400 bot must be owned
-400 bot must have the main mini app
 400 bot not found
-400 bot setting must be non-empty
 400 bot username must be empty for login_url buttons in rich messages
 400 botcommandscope must be an object
-400 callback query mode must be non-empty
-400 can't access the verified entity
-400 can't change commands in channel chats
 400 can't delete history of
 400 can't parse "max_tip_amount" as number
 400 can't parse accepted gift types json object
@@ -91,19 +85,10 @@
 400 can't parse suggested tip amount as number
 400 can't parse suggested_tip_amounts json object
 400 can't parse user identifier as a number
-400 can't use specified scope in private chats
 400 can't use the action
-400 can't use web photo as a preview
-400 certificate size is too big
 400 chat identifier is empty
 400 chat identifier must be a valid integer
 400 chatadministratorrights must be an object
-400 command description length must not exceed
-400 command description must be encoded in utf-8
-400 command description must be non-empty
-400 command length must not exceed
-400 command must be encoded in utf-8
-400 command must be non-empty
 400 community not found
 400 correct option identifier must be of type number
 400 custom emoji identifier must be of type string
@@ -160,7 +145,6 @@
 400 inputinvoicemessagecontent payload must be encoded in utf-8
 400 inputsticker must be an object
 400 invalid background color specified
-400 invalid bot user identifier specified
 400 invalid chat_id specified
 400 invalid community identifier
 400 invalid correct option identifier specified
@@ -168,7 +152,6 @@
 400 invalid date specified
 400 invalid date-time format specified
 400 invalid horizontal alignment specified
-400 invalid language code specified
 400 invalid list item type specified
 400 invalid map properties specified
 400 invalid profile photo type specified
@@ -176,7 +159,6 @@
 400 invalid receiver_user_id specified
 400 invalid rich text specified
 400 invalid section heading size specified
-400 invalid share denominator specified
 400 invalid sticker format specified
 400 invalid story area type specified
 400 invalid story content type specified
@@ -185,7 +167,6 @@
 400 invalid table cell rowspan specified
 400 invalid user_id specified
 400 invalid vertical alignment specified
-400 invalid webhook url specified
 400 is unsupported for the inline query result
 400 keyboardbutton must be a string or an object
 400 keyword must be a string
@@ -199,10 +180,6 @@
 400 loginurl bot username is invalid
 400 longitude is empty
 400 maskposition must be an object
-400 menu button text must be encoded in utf-8
-400 menu button text must be non-empty
-400 menu button url must be encoded in utf-8
-400 menu button web app
 400 menubutton has unsupported type
 400 menubutton must be an object
 400 message identifier is not specified
@@ -253,9 +230,6 @@
 400 rich message must be non-empty
 400 richblockcaption must be an object
 400 richblocktablecell must be an object
-400 rights_not_modified
-400 secret token contains illegal characters
-400 secret token is too long
 400 shippingoption identifier must be non-empty
 400 shippingoption must be an object
 400 shippingoption title must be non-empty
@@ -272,7 +246,6 @@
 400 tag_invalid
 400 text buttons are not allowed in the inline keyboard
 400 text is too long
-400 the bot can't be edited
 400 the payload must be encoded in utf-8
 400 there are no administrators in the private chat
 400 there is no animation in the request
@@ -303,12 +276,9 @@
 400 user is not an administrator
 400 video sticker must be uploaded as an inputfile
 400 wrong game short name specified
-400 wrong media to edit specified
 400 wrong parameter action in request
 400 wrong point specified in maskposition
 400 wrong source specified
 400 wrong telegram passport element type specified
 400 wrong type of the web page content
-404 method not found
 409 terminated by other setwebhook
-409 terminated by setwebhook request

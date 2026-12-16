@@ -1,5 +1,85 @@
 # Errors (2)
 
+## `CantLeavePrivateChats`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't leave private chats”: Telegram sends “Bad Request: can't leave private chats” (the error catalogue).
+
+What to do: tdlib refused to leave a private chat while deleting a chat folder together with its chats, a user-only feature; the Bot API's methods never cause this (leave_chat for a private chat fails with ChatMemberStatusCantBeChangedInPrivateChats), so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class CantLeavePrivateChats(BadRequest)
+```
+
+## `CantMergeFiles`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't merge files”: Telegram sends “Bad Request: can't merge files …/… and …/….
+
+What to do: tdlib found two records of one file whose sizes differ (both are in the message) and could not join them: pass the file_id exactly as received in an update, or upload the file again with InputFile.
+
+```python
+class CantMergeFiles(BadRequest)
+```
+
+## `CantMergeFilesDifferentEncryptionKeys`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't merge files.
+
+What to do: tdlib found two records of one file with different encryption keys and could not join them: pass the file_id exactly as received in the update that carried the file, or upload the file again with InputFile.
+
+```python
+class CantMergeFilesDifferentEncryptionKeys(BadRequest)
+```
+
+## `CantMergeFilesFirstIdentifierIsInvalid`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't merge files.
+
+What to do: tdlib, joining two records of one file, found no file for the first id (both ids are in the message), an internal error of the Bot API server's tdlib: send the request again; if it repeats, upload the file with InputFile.
+
+```python
+class CantMergeFilesFirstIdentifierIsInvalid(BadRequest)
+```
+
+## `CantMergeFilesSecondIdentifierIsInvalid`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't merge files.
+
+What to do: tdlib, joining two records of one file, found no file for the second id (both ids are in the message), an internal error of the Bot API server's tdlib: send the request again; if it repeats, pass the file as InputFile instead of a file_id.
+
+```python
+class CantMergeFilesSecondIdentifierIsInvalid(BadRequest)
+```
+
+## `CantParseEntities`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse entities”.
+
+What to do: The text is not valid for parse_mode: escape <, > and & in HTML (special characters in MarkdownV2) and close every tag; the description names the byte offset.
+
+```python
+class CantParseEntities(BadRequest)
+```
+
+## `CantPromoteChatsToChatAdministrators`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't promote chats to chat administrators”: Telegram sends “Bad Request: can't promote chats to chat administrators” (the error catalogue).
+
+What to do: tdlib was asked to make a chat (a channel) an administrator; promote_chat_member takes a user_id only, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class CantPromoteChatsToChatAdministrators(BadRequest)
+```
+
+## `CantPromoteMembersInChat`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't promote members in the chat”: Telegram sends “Bad Request: can't promote members in the chat” (the error catalogue).
+
+What to do: Telegram doesn't let members of this chat be promoted, whatever the bot's rights: promote_chat_member works in supergroups and channels; a channel's direct messages chat (Chat.is_direct_messages) takes its administrators from its parent channel.
+
+```python
+class CantPromoteMembersInChat(BadRequest)
+```
+
 ## `CantPromoteOrDemoteSelf`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't promote or demote self”: Telegram sends “Bad Request: can't promote or demote self” (the error catalogue).
@@ -400,6 +480,16 @@ What to do: This method cannot attach a message effect (forwards and copies keep
 class CantUseMessageEffectsInMethod(BadRequest)
 ```
 
+## `CantUseSpecifiedScopeInPrivateChats`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't use specified scope in private chats”: Telegram sends “Bad Request: can't use specified scope in private chats” (the error catalogue).
+
+What to do: A BotCommandScopeChatAdministrators or BotCommandScopeChatMember scope of set_my_commands, delete_my_commands or get_my_commands names a private chat, which has no administrators or members to pick: use BotCommandScopeChat for a private chat, or pass a group or supergroup.
+
+```python
+class CantUseSpecifiedScopeInPrivateChats(BadRequest)
+```
+
 ## `CantUseStory`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't use the story”: Telegram sends “Bad Request: can't use the story” (the error catalogue).
@@ -440,6 +530,16 @@ What to do: The file_id given for a sticker (an InputSticker, or the thumbnail o
 class CantUseWebFileToCreateSticker(BadRequest)
 ```
 
+## `CantUseWebPhotoAsPreview`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't use web photo as a preview”: Telegram sends “Bad Request: can't use web photo as a preview” (the error catalogue).
+
+What to do: tdlib refused a media preview of a bot that is a file on the web; media previews are added only by user accounts (tdlib refuses a bot's request for them first), so the Bot API never returns it.
+
+```python
+class CantUseWebPhotoAsPreview(BadRequest)
+```
+
 ## `CantUseWebPhotoAsProfilePhoto`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't use web photo as profile photo”: Telegram sends “Bad Request: can't use web photo as profile photo” (the error catalogue).
@@ -468,6 +568,16 @@ What to do: A caption is limited to 1024 characters after entity parsing: shorte
 
 ```python
 class CaptionIsTooLong(BadRequest)
+```
+
+## `CertificateSizeIsTooBig`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “certificate size is too big”: Telegram sends “Bad Request: certificate size is too big (… bytes)” (the error catalogue).
+
+What to do: The certificate uploaded to set_webhook is larger than 3 MB (3145728 bytes), the limit of the Bot API server: upload only the public key certificate (a PEM file of a few KB), or leave certificate out when the webhook's certificate is signed by a trusted authority.
+
+```python
+class CertificateSizeIsTooBig(BadRequest)
 ```
 
 ## `ChannelDirectMessagesTopicMustBeSpecified`
@@ -858,114 +968,4 @@ What to do: tdlib was asked to give a chat (a channel) a member status in a basi
 
 ```python
 class ChatsCantBeMembersOfBasicGroups(BadRequest)
-```
-
-## `ChecklistMustBeNonEmpty`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “checklist must be non-empty”: Telegram sends “Bad Request: checklist must be non-empty” (the error catalogue).
-
-What to do: The checklist reached Telegram empty: pass send_checklist or edit_message_checklist an InputChecklist with a title and tasks, never None.
-
-```python
-class ChecklistMustBeNonEmpty(BadRequest)
-```
-
-## `ChecklistMustHaveAtLeast1Task`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “checklist must have at least 1 task”: Telegram sends “Bad Request: checklist must have at least 1 task” (the error catalogue).
-
-What to do: InputChecklist.tasks is empty: a checklist needs 1-30 tasks, each an InputChecklistTask with its own positive id.
-
-```python
-class ChecklistMustHaveAtLeast1Task(BadRequest)
-```
-
-## `ChecklistMustHaveAtMost`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “checklist must have at most”: Telegram sends “Bad Request: checklist must have at most … tasks” (the error catalogue).
-
-What to do: InputChecklist.tasks holds more tasks than the number in the message (the Bot API documents 1-30): split them into several checklists.
-
-```python
-class ChecklistMustHaveAtMost(BadRequest)
-```
-
-## `ChecklistTaskIdentifierMustBePositive`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “checklist task identifier must be positive”: Telegram sends “Bad Request: checklist task identifier must be positive” (the error catalogue).
-
-What to do: An InputChecklistTask.id is 0 or negative: number the tasks from 1, each id unique among the tasks of the checklist.
-
-```python
-class ChecklistTaskIdentifierMustBePositive(BadRequest)
-```
-
-## `ChecklistTaskMustBeNonEmpty`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “checklist task must be non-empty”: Telegram sends “Bad Request: checklist task must be non-empty” (the error catalogue).
-
-What to do: An item of InputChecklist.tasks reached Telegram without content: give every item an InputChecklistTask with a positive id and a text of 1-100 characters.
-
-```python
-class ChecklistTaskMustBeNonEmpty(BadRequest)
-```
-
-## `ChecklistTaskTextLengthMustNotExceed`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “checklist task text length must not exceed”: Telegram sends “Bad Request: checklist task text length must not exceed …” (the error catalogue).
-
-What to do: The text of an InputChecklistTask is longer than the limit in the message (1-100 characters after entities parsing): shorten it, or split the task in two.
-
-```python
-class ChecklistTaskTextLengthMustNotExceed(BadRequest)
-```
-
-## `ChecklistTitleLengthMustNotExceed`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “checklist title length must not exceed”: Telegram sends “Bad Request: checklist title length must not exceed …” (the error catalogue).
-
-What to do: InputChecklist.title is longer than the limit in the message (1-255 characters after entities parsing): shorten the title and move the details into the tasks.
-
-```python
-class ChecklistTitleLengthMustNotExceed(BadRequest)
-```
-
-## `ChecklistsCantBeSentToChannelChats`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “checklists can't be sent to channel chats”: Telegram sends “Bad Request: checklists can't be sent to channel chats” (the error catalogue).
-
-What to do: A channel takes no checklists: send_checklist (with business_connection_id) got a channel's chat_id, or forward_message(s) or copy_message(s) would put a checklist message there; send the list as text instead.
-
-```python
-class ChecklistsCantBeSentToChannelChats(BadRequest)
-```
-
-## `ChecklistsCantBeSentToChannelDirectMessagesChats`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “checklists can't be sent to channel direct messages chats”: Telegram sends “Bad Request: checklists can't be sent to channel direct messages chats” (the error catalogue).
-
-What to do: A channel's direct messages chat (Chat.is_direct_messages) takes no checklists: send_checklist got its chat_id, or forward_message(s) or copy_message(s) would put a checklist message there; send the list as text instead.
-
-```python
-class ChecklistsCantBeSentToChannelDirectMessagesChats(BadRequest)
-```
-
-## `CityMustBeEncodedInUtf8`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “city must be encoded in utf-8”: Telegram sends “Bad Request: city must be encoded in UTF-8” (the error catalogue).
-
-What to do: tdlib checks the city of an address only in what a user sends (order info for a payment, a Telegram Passport address); no Bot API method sends an address, so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class CityMustBeEncodedInUtf8(BadRequest)
-```
-
-## `Conflict`
-
-Error (tgforge.errors). `error_code` 409: another way of receiving updates is active for this bot.
-
-What to do: Run one bot instance, and use either long polling or a webhook, not both.
-
-```python
-class Conflict(TelegramError)
 ```

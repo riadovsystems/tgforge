@@ -4290,6 +4290,205 @@ errors:
     hint: >-
       upgrade_gift got a star_count below the price Telegram asks for upgrading this gift: pass the gift's
       upgrade_star_count, or 0 when the upgrade is prepaid (prepaid_upgrade_star_count above 0).
+  # --- Catalogue entries (DEC-185), batch 9a: bot settings, commands, menu button, webhooks, getUpdates ------------
+  - entry: "bot must be owned"
+    error_code: 400
+    name: BotMustBeOwned
+    hint: >-
+      tdlib refused to change the media previews of a bot that the user account doesn't own; media previews are
+      managed only by user accounts (tdlib refuses a bot's request for them first), so the Bot API never returns it.
+  - entry: "bot must have the main mini app"
+    error_code: 400
+    name: BotMustHaveMainMiniApp
+    hint: >-
+      tdlib refused the media previews of a bot without a main Mini App; media previews are read and managed only by
+      user accounts (tdlib refuses a bot's request for them first), so the Bot API never returns it.
+  - entry: "bot setting must be non-empty"
+    error_code: 400
+    name: BotSettingMustBeNonEmpty
+    hint: >-
+      tdlib got an empty item in the list of settings to change; the Bot API server builds one item for each parameter
+      of set_my_settings it gets, never an empty one, so a bot sees this only from a modified Bot API server; ask its
+      operator.
+  - entry: "callback query mode must be non-empty"
+    error_code: 400
+    name: CallbackQueryModeMustBeNonEmpty
+    hint: >-
+      tdlib got a callback query mode setting without a mode; the Bot API server builds the mode from
+      set_my_settings' callback_query_mode and answers any value other than "default", "auto" or "inline" itself, so a
+      bot sees this only from a modified Bot API server; ask its operator.
+  - entry: "can't access the verified entity"
+    error_code: 400
+    name: CantAccessVerifiedEntity
+    hint: >-
+      The user or chat whose verification is changed is out of the bot's reach: remove_user_verification and
+      remove_chat_verification go on with an id the bot has never met, which then fails here. Pass the id of a user or
+      chat as Telegram gave it to the bot, e.g. one it verified with verify_user or verify_chat.
+  - entry: "can't change commands in channel chats"
+    error_code: 400
+    name: CantChangeCommandsInChannelChats
+    hint: >-
+      The chat_id of the scope (BotCommandScopeChat, BotCommandScopeChatAdministrators or BotCommandScopeChatMember)
+      of set_my_commands, delete_my_commands or get_my_commands is a channel's: commands are shown in private chats,
+      groups and supergroups only, so pass one of those chats.
+  - entry: "can't use specified scope in private chats"
+    error_code: 400
+    name: CantUseSpecifiedScopeInPrivateChats
+    hint: >-
+      A BotCommandScopeChatAdministrators or BotCommandScopeChatMember scope of set_my_commands, delete_my_commands or
+      get_my_commands names a private chat, which has no administrators or members to pick: use BotCommandScopeChat
+      for a private chat, or pass a group or supergroup.
+  - entry: "can't use web photo as a preview"
+    error_code: 400
+    name: CantUseWebPhotoAsPreview
+    hint: >-
+      tdlib refused a media preview of a bot that is a file on the web; media previews are added only by user
+      accounts (tdlib refuses a bot's request for them first), so the Bot API never returns it.
+  - entry: "certificate size is too big"
+    error_code: 400
+    name: CertificateSizeIsTooBig
+    hint: >-
+      The certificate uploaded to set_webhook is larger than 3 MB (3145728 bytes), the limit of the Bot API server:
+      upload only the public key certificate (a PEM file of a few KB), or leave certificate out when the webhook's
+      certificate is signed by a trusted authority.
+  - entry: "command description length must not exceed"
+    error_code: 400
+    name: CommandDescriptionLengthMustNotExceed
+    hint: >-
+      The description of a BotCommand of set_my_commands is longer than 256 characters once the whitespace around it
+      is stripped: shorten it.
+  - entry: "command description must be encoded in utf-8"
+    error_code: 400
+    name: CommandDescriptionMustBeEncodedInUtf8
+    hint: >-
+      tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram
+      saw invalid UTF-8 in the description of a BotCommand: the request was changed after tgforge encoded it, by a
+      proxy or a modified Bot API server in between.
+  - entry: "command description must be non-empty"
+    error_code: 400
+    name: CommandDescriptionMustBeNonEmpty
+    hint: >-
+      A BotCommand of set_my_commands has an empty description, or one of whitespace only: give every command a
+      description of 1-256 characters.
+  - entry: "command length must not exceed"
+    error_code: 400
+    name: CommandLengthMustNotExceed
+    hint: >-
+      The command of a BotCommand of set_my_commands is longer than 32 characters once the whitespace around it and a
+      leading "/" are stripped: shorten it to 1-32 characters (lowercase English letters, digits and underscores).
+  - entry: "command must be encoded in utf-8"
+    error_code: 400
+    name: CommandMustBeEncodedInUtf8
+    hint: >-
+      tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram
+      saw invalid UTF-8 in the command of a BotCommand: the request was changed after tgforge encoded it, by a proxy or
+      a modified Bot API server in between.
+  - entry: "command must be non-empty"
+    error_code: 400
+    name: CommandMustBeNonEmpty
+    hint: >-
+      The command of a BotCommand of set_my_commands is empty once the whitespace around it and a leading "/" are
+      stripped ("", " " or "/"): give it 1-32 characters (lowercase English letters, digits and underscores), without
+      the "/".
+  - entry: "invalid bot user identifier specified"
+    error_code: 400
+    name: InvalidBotUserIdentifierSpecified
+    hint: >-
+      tdlib got another bot's user id to change or read the name, the descriptions or the settings of; the Bot API
+      server always passes the bot's own id (set_my_name, set_my_description, set_my_settings, …), so a bot sees this
+      only from a modified Bot API server; ask its operator.
+  - entry: "invalid language code specified"
+    error_code: 400
+    name: InvalidLanguageCodeSpecified
+    hint: >-
+      language_code of set_my_commands, delete_my_commands, get_my_commands or one of the set_my_name / get_my_name,
+      set_my_description / get_my_description, set_my_short_description / get_my_short_description methods must be
+      empty or exactly two lowercase English letters (an ISO 639-1 code such as "en" or "uk"): "EN", "en-US" or "eng"
+      are refused.
+  - entry: "invalid share denominator specified"
+    error_code: 400
+    name: InvalidShareDenominatorSpecified
+    hint: >-
+      inline_feedback_share_denominator of set_my_settings must be 1, 10, 100 or 1000 (the bot receives one chosen
+      inline result out of that many), or 0 to stop receiving chosen inline results.
+  - entry: "invalid webhook url specified"
+    error_code: 400
+    name: InvalidWebhookUrlSpecified
+    hint: >-
+      The Bot API server can't parse set_webhook's url: a scheme other than https:// or http://, an empty host, a port
+      outside 1-65535, or a character not allowed in the host name, such as a space. Give a full URL such as
+      "https://example.com/webhook".
+  - entry: "menu button text must be encoded in utf-8"
+    error_code: 400
+    name: MenuButtonTextMustBeEncodedInUtf8
+    hint: >-
+      tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram
+      saw invalid UTF-8 in the text of a MenuButtonWebApp: the request was changed after tgforge encoded it, by a proxy
+      or a modified Bot API server in between.
+  - entry: "menu button text must be non-empty"
+    error_code: 400
+    name: MenuButtonTextMustBeNonEmpty
+    hint: >-
+      The MenuButtonWebApp of set_chat_menu_button has an empty text: give it the text shown on the button, or pass
+      MenuButtonDefault or MenuButtonCommands instead.
+  - entry: "menu button url must be encoded in utf-8"
+    error_code: 400
+    name: MenuButtonUrlMustBeEncodedInUtf8
+    hint: >-
+      tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram
+      saw invalid UTF-8 in web_app.url of a MenuButtonWebApp: the request was changed after tgforge encoded it, by a
+      proxy or a modified Bot API server in between.
+  - entry: "menu button web app"
+    error_code: 400
+    name: MenuButtonWebAppError
+    hint: >-
+      The web_app.url of set_chat_menu_button's MenuButtonWebApp is not a valid HTTPS URL (the rest of the text says
+      why): give the Mini App's https:// URL with a full host name.
+  - entry: "rights_not_modified"
+    error_code: 400
+    name: RightsNotModified
+    hint: >-
+      Telegram's code for administrator rights that are already set (RIGHTS_NOT_MODIFIED); tdlib answers
+      set_my_default_administrator_rights with success in that case, so the Bot API is not known to return it. If a
+      method does, the rights it would set are already in place: nothing needs changing.
+  - entry: "secret token contains illegal characters"
+    error_code: 400
+    name: SecretTokenContainsIllegalCharacters
+    hint: >-
+      secret_token of set_webhook may contain only A-Z, a-z, 0-9, _ and -: make one with secrets.token_urlsafe(), or
+      encode other data with base64.urlsafe_b64encode and the trailing "=" stripped.
+  - entry: "secret token is too long"
+    error_code: 400
+    name: SecretTokenIsTooLong
+    hint: >-
+      secret_token of set_webhook is longer than 256 bytes: use 1-256 of the characters A-Z, a-z, 0-9, _ and -, e.g.
+      secrets.token_urlsafe(32).
+  - entry: "the bot can't be edited"
+    error_code: 400
+    name: BotCantBeEdited
+    hint: >-
+      tdlib refused a user account's change to a bot it doesn't own; a bot changes only itself, by a path without
+      this check, so the Bot API never returns it.
+  - entry: "wrong media to edit specified"
+    error_code: 400
+    name: WrongMediaToEditSpecified
+    hint: >-
+      tdlib got no media preview to replace in an edit of a bot's media previews; media previews are managed only by
+      user accounts (tdlib refuses a bot's request for them first), so the Bot API never returns it.
+  - entry: "method not found"
+    error_code: 404
+    name: MethodNotFound
+    hint: >-
+      The Bot API server knows no method of that name: check the name passed to bot.call(), the docs name such as
+      "sendMessage"; or, when base_url points to your own Bot API server, update that server: it is older than the
+      Bot API version that added the method.
+  - entry: "terminated by setwebhook request"
+    error_code: 409
+    name: TerminatedBySetWebhookRequest
+    hint: >-
+      A long-polling get_updates was cut off because set_webhook set a webhook for the bot, from this or another
+      process: run either polling or a webhook, not both; to go on polling, find what sets the webhook and call
+      delete_webhook.
   # --- 409 Conflict ----------------------------------------------------------------------------------------------
   - name: TerminatedByOtherGetUpdates
     error_code: 409

@@ -258,7 +258,7 @@ def register_errors(bot: Bot) -> None:
 | `TerminatedByOtherGetUpdates` | `Conflict` (409) | “terminated by other getupdates request” | Another process is polling with the same token: run exactly one instance of the bot, or revoke the token in @BotFather if you do not know where the other one runs. |
 | `WebhookActive` | `Conflict` (409) | “can't use getupdates method while webhook is active” | A webhook is set for this bot: call delete_webhook before long polling, or keep receiving updates through the webhook. |
 
-The other 634 named errors, from Telegram's error catalogue, are in the [errors
+The other 664 named errors, from Telegram's error catalogue, are in the [errors
 reference](https://tgforge.riadov.app/reference/errors/), each with what to do.
 
 Tell the failures of a call apart by class: `TelegramError`, Telegram refused and nothing was done; `NetworkError` /
@@ -902,7 +902,7 @@ answers bots meet most have a class of their own, and its message ends with what
 | `TerminatedByOtherGetUpdates` | `Conflict` (409) | “terminated by other getupdates request” | Another process is polling with the same token: run exactly one instance of the bot, or revoke the token in @BotFather if you do not know where the other one runs. |
 | `WebhookActive` | `Conflict` (409) | “can't use getupdates method while webhook is active” | A webhook is set for this bot: call delete_webhook before long polling, or keep receiving updates through the webhook. |
 
-The other 634 named errors, from Telegram's error catalogue, are in the [errors
+The other 664 named errors, from Telegram's error catalogue, are in the [errors
 reference](https://tgforge.riadov.app/reference/errors/), each with what to do.
 
 Tell the failures of a call apart by class: `TelegramError`, Telegram refused and nothing was done; `NetworkError` /
@@ -11534,6 +11534,16 @@ What to do: The user blocked the bot: stop sending to them (mark them inactive) 
 class BotBlocked(Forbidden)
 ```
 
+## `BotCantBeEdited`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “the bot can't be edited”: Telegram sends “Bad Request: the bot can't be edited” (the error catalogue).
+
+What to do: tdlib refused a user account's change to a bot it doesn't own; a bot changes only itself, by a path without this check, so the Bot API never returns it.
+
+```python
+class BotCantBeEdited(BadRequest)
+```
+
 ## `BotIsntOwned`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “the bot isn't owned”: Telegram sends “Bad Request: the bot isn't owned” (the error catalogue).
@@ -11554,6 +11564,26 @@ What to do: The bot was removed from this chat: stop sending there until it is a
 class BotKicked(Forbidden)
 ```
 
+## `BotMustBeOwned`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “bot must be owned”: Telegram sends “Bad Request: bot must be owned” (the error catalogue).
+
+What to do: tdlib refused to change the media previews of a bot that the user account doesn't own; media previews are managed only by user accounts (tdlib refuses a bot's request for them first), so the Bot API never returns it.
+
+```python
+class BotMustBeOwned(BadRequest)
+```
+
+## `BotMustHaveMainMiniApp`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “bot must have the main mini app”: Telegram sends “Bad Request: bot must have the main Mini App” (the error catalogue).
+
+What to do: tdlib refused the media previews of a bot without a main Mini App; media previews are read and managed only by user accounts (tdlib refuses a bot's request for them first), so the Bot API never returns it.
+
+```python
+class BotMustHaveMainMiniApp(BadRequest)
+```
+
 ## `BotNotMember`
 
 Error (tgforge.errors). `error_code` 403 with a description containing “bot is not a member of”.
@@ -11562,6 +11592,16 @@ What to do: Add the bot to the chat first (as an administrator to post in a chan
 
 ```python
 class BotNotMember(Forbidden)
+```
+
+## `BotSettingMustBeNonEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “bot setting must be non-empty”: Telegram sends “Bad Request: bot setting must be non-empty” (the error catalogue).
+
+What to do: tdlib got an empty item in the list of settings to change; the Bot API server builds one item for each parameter of set_my_settings it gets, never an empty one, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class BotSettingMustBeNonEmpty(BadRequest)
 ```
 
 ## `BotsCantSendScheduledMessages`
@@ -11654,6 +11694,16 @@ What to do: An inline button's url is not a valid link: use an absolute http://,
 class ButtonUrlInvalid(BadRequest)
 ```
 
+## `CallbackQueryModeMustBeNonEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “callback query mode must be non-empty”: Telegram sends “Bad Request: callback query mode must be non-empty” (the error catalogue).
+
+What to do: tdlib got a callback query mode setting without a mode; the Bot API server builds the mode from set_my_settings' callback_query_mode and answers any value other than "default", "auto" or "inline" itself, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class CallbackQueryModeMustBeNonEmpty(BadRequest)
+```
+
 ## `CantAccessChat`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't access the chat”: Telegram sends “Bad Request: can't access the chat” (the error catalogue).
@@ -11722,6 +11772,16 @@ What to do: tdlib can't use the user the request names: the bot has not met them
 
 ```python
 class CantAccessUser(BadRequest)
+```
+
+## `CantAccessVerifiedEntity`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't access the verified entity”: Telegram sends “Bad Request: can't access the verified entity” (the error catalogue).
+
+What to do: The user or chat whose verification is changed is out of the bot's reach: remove_user_verification and remove_chat_verification go on with an id the bot has never met, which then fails here. Pass the id of a user or chat as Telegram gave it to the bot, e.g. one it verified with verify_user or verify_chat.
+
+```python
+class CantAccessVerifiedEntity(BadRequest)
 ```
 
 ## `CantAddAnotherOwnerToChat`
@@ -11822,6 +11882,16 @@ What to do: tdlib does not change the photo of this kind of chat: set_chat_photo
 
 ```python
 class CantChangeChatPhoto(BadRequest)
+```
+
+## `CantChangeCommandsInChannelChats`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't change commands in channel chats”: Telegram sends “Bad Request: can't change commands in channel chats” (the error catalogue).
+
+What to do: The chat_id of the scope (BotCommandScopeChat, BotCommandScopeChatAdministrators or BotCommandScopeChatMember) of set_my_commands, delete_my_commands or get_my_commands is a channel's: commands are shown in private chats, groups and supergroups only, so pass one of those chats.
+
+```python
+class CantChangeCommandsInChannelChats(BadRequest)
 ```
 
 ## `CantChangeMediaTypeInAlbum`
@@ -12164,6 +12234,8 @@ What to do: leave_chat got the chat_id of a channel's direct messages chat (Chat
 class CantLeaveChannelDirectMessagesChatsLeaveParentChatInstead(BadRequest)
 ```
 
+# Errors (2)
+
 ## `CantLeavePrivateChats`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't leave private chats”: Telegram sends “Bad Request: can't leave private chats” (the error catalogue).
@@ -12243,8 +12315,6 @@ What to do: Telegram doesn't let members of this chat be promoted, whatever the 
 ```python
 class CantPromoteMembersInChat(BadRequest)
 ```
-
-# Errors (2)
 
 ## `CantPromoteOrDemoteSelf`
 
@@ -12646,6 +12716,16 @@ What to do: This method cannot attach a message effect (forwards and copies keep
 class CantUseMessageEffectsInMethod(BadRequest)
 ```
 
+## `CantUseSpecifiedScopeInPrivateChats`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't use specified scope in private chats”: Telegram sends “Bad Request: can't use specified scope in private chats” (the error catalogue).
+
+What to do: A BotCommandScopeChatAdministrators or BotCommandScopeChatMember scope of set_my_commands, delete_my_commands or get_my_commands names a private chat, which has no administrators or members to pick: use BotCommandScopeChat for a private chat, or pass a group or supergroup.
+
+```python
+class CantUseSpecifiedScopeInPrivateChats(BadRequest)
+```
+
 ## `CantUseStory`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't use the story”: Telegram sends “Bad Request: can't use the story” (the error catalogue).
@@ -12686,6 +12766,16 @@ What to do: The file_id given for a sticker (an InputSticker, or the thumbnail o
 class CantUseWebFileToCreateSticker(BadRequest)
 ```
 
+## `CantUseWebPhotoAsPreview`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't use web photo as a preview”: Telegram sends “Bad Request: can't use web photo as a preview” (the error catalogue).
+
+What to do: tdlib refused a media preview of a bot that is a file on the web; media previews are added only by user accounts (tdlib refuses a bot's request for them first), so the Bot API never returns it.
+
+```python
+class CantUseWebPhotoAsPreview(BadRequest)
+```
+
 ## `CantUseWebPhotoAsProfilePhoto`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't use web photo as profile photo”: Telegram sends “Bad Request: can't use web photo as profile photo” (the error catalogue).
@@ -12714,6 +12804,16 @@ What to do: A caption is limited to 1024 characters after entity parsing: shorte
 
 ```python
 class CaptionIsTooLong(BadRequest)
+```
+
+## `CertificateSizeIsTooBig`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “certificate size is too big”: Telegram sends “Bad Request: certificate size is too big (… bytes)” (the error catalogue).
+
+What to do: The certificate uploaded to set_webhook is larger than 3 MB (3145728 bytes), the limit of the Bot API server: upload only the public key certificate (a PEM file of a few KB), or leave certificate out when the webhook's certificate is signed by a trusted authority.
+
+```python
+class CertificateSizeIsTooBig(BadRequest)
 ```
 
 ## `ChannelDirectMessagesTopicMustBeSpecified`
@@ -13106,6 +13206,8 @@ What to do: tdlib was asked to give a chat (a channel) a member status in a basi
 class ChatsCantBeMembersOfBasicGroups(BadRequest)
 ```
 
+# Errors (3)
+
 ## `ChecklistMustBeNonEmpty`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “checklist must be non-empty”: Telegram sends “Bad Request: checklist must be non-empty” (the error catalogue).
@@ -13206,6 +13308,66 @@ What to do: tdlib checks the city of an address only in what a user sends (order
 class CityMustBeEncodedInUtf8(BadRequest)
 ```
 
+## `CommandDescriptionLengthMustNotExceed`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “command description length must not exceed”: Telegram sends “Bad Request: command description length must not exceed …” (the error catalogue).
+
+What to do: The description of a BotCommand of set_my_commands is longer than 256 characters once the whitespace around it is stripped: shorten it.
+
+```python
+class CommandDescriptionLengthMustNotExceed(BadRequest)
+```
+
+## `CommandDescriptionMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “command description must be encoded in utf-8”: Telegram sends “Bad Request: command description must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the description of a BotCommand: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class CommandDescriptionMustBeEncodedInUtf8(BadRequest)
+```
+
+## `CommandDescriptionMustBeNonEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “command description must be non-empty”: Telegram sends “Bad Request: command description must be non-empty” (the error catalogue).
+
+What to do: A BotCommand of set_my_commands has an empty description, or one of whitespace only: give every command a description of 1-256 characters.
+
+```python
+class CommandDescriptionMustBeNonEmpty(BadRequest)
+```
+
+## `CommandLengthMustNotExceed`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “command length must not exceed”: Telegram sends “Bad Request: command length must not exceed …” (the error catalogue).
+
+What to do: The command of a BotCommand of set_my_commands is longer than 32 characters once the whitespace around it and a leading "/" are stripped: shorten it to 1-32 characters (lowercase English letters, digits and underscores).
+
+```python
+class CommandLengthMustNotExceed(BadRequest)
+```
+
+## `CommandMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “command must be encoded in utf-8”: Telegram sends “Bad Request: command must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the command of a BotCommand: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class CommandMustBeEncodedInUtf8(BadRequest)
+```
+
+## `CommandMustBeNonEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “command must be non-empty”: Telegram sends “Bad Request: command must be non-empty” (the error catalogue).
+
+What to do: The command of a BotCommand of set_my_commands is empty once the whitespace around it and a leading "/" are stripped ("", " " or "/"): give it 1-32 characters (lowercase English letters, digits and underscores), without the "/".
+
+```python
+class CommandMustBeNonEmpty(BadRequest)
+```
+
 ## `Conflict`
 
 Error (tgforge.errors). `error_code` 409: another way of receiving updates is active for this bot.
@@ -13215,8 +13377,6 @@ What to do: Run one bot instance, and use either long polling or a webhook, not 
 ```python
 class Conflict(TelegramError)
 ```
-
-# Errors (3)
 
 ## `ConnectionIedntifierMustBeNonEmpty`
 
@@ -14008,6 +14168,8 @@ What to do: The web_app.url of an inline keyboard button or a RichMessageButton 
 class InlineKeyboardButtonWebApp(BadRequest)
 ```
 
+# Errors (4)
+
 ## `InlineKeyboardButtonWebAppUrlMustBeEncodedInUtf8`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “inline keyboard button web app url must be encoded in utf-8”: Telegram sends “Bad Request: inline keyboard button Web App URL must be encoded in UTF-8” (the error catalogue).
@@ -14148,8 +14310,6 @@ What to do: The SuggestedPostPrice with currency="TON" in suggested_post_paramet
 class InvalidAmountOfGramCentsSpecified(BadRequest)
 ```
 
-# Errors (4)
-
 ## `InvalidAmountOfTelegramStarsSpecified`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “invalid amount of telegram stars specified”: Telegram sends “Bad Request: invalid amount of Telegram Stars specified” (the error catalogue).
@@ -14198,6 +14358,16 @@ What to do: tdlib got a login_url button with an invalid bot user id; the Bot AP
 
 ```python
 class InvalidBotUserIdSpecified(BadRequest)
+```
+
+## `InvalidBotUserIdentifierSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invalid bot user identifier specified”: Telegram sends “Bad Request: invalid bot user identifier specified” (the error catalogue).
+
+What to do: tdlib got another bot's user id to change or read the name, the descriptions or the settings of; the Bot API server always passes the bot's own id (set_my_name, set_my_description, set_my_settings, …), so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class InvalidBotUserIdentifierSpecified(BadRequest)
 ```
 
 ## `InvalidCacheTimeSpecified`
@@ -14308,6 +14478,16 @@ What to do: The inline_message_id is not one Telegram issued: pass it exactly as
 
 ```python
 class InvalidInlineMessageIdentifierSpecified(BadRequest)
+```
+
+## `InvalidLanguageCodeSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invalid language code specified”: Telegram sends “Bad Request: invalid language code specified” (the error catalogue).
+
+What to do: language_code of set_my_commands, delete_my_commands, get_my_commands or one of the set_my_name / get_my_name, set_my_description / get_my_description, set_my_short_description / get_my_short_description methods must be empty or exactly two lowercase English letters (an ISO 639-1 code such as "en" or "uk"): "EN", "en-US" or "eng" are refused.
+
+```python
+class InvalidLanguageCodeSpecified(BadRequest)
 ```
 
 ## `InvalidLiveLocationSpecified`
@@ -14620,6 +14800,16 @@ What to do: The date of a delayed send is not a valid Unix time: pass whole seco
 class InvalidSendDateSpecified(BadRequest)
 ```
 
+## `InvalidShareDenominatorSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invalid share denominator specified”: Telegram sends “Bad Request: invalid share denominator specified” (the error catalogue).
+
+What to do: inline_feedback_share_denominator of set_my_settings must be 1, 10, 100 or 1000 (the bot receives one chosen inline result out of that many), or 0 to stop receiving chosen inline results.
+
+```python
+class InvalidShareDenominatorSpecified(BadRequest)
+```
+
 ## `InvalidStickerEmojis`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “invalid sticker emojis”: Telegram sends “Bad Request: invalid sticker emojis” (the error catalogue).
@@ -14750,6 +14940,16 @@ What to do: The duration of an InputStoryContentVideo (post_story, edit_story) i
 class InvalidVideoDurationSpecified(BadRequest)
 ```
 
+## `InvalidWebhookUrlSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invalid webhook url specified”: Telegram sends “Bad Request: invalid webhook URL specified” (the error catalogue).
+
+What to do: The Bot API server can't parse set_webhook's url: a scheme other than https:// or http://, an empty host, a port outside 1-65535, or a character not allowed in the host name, such as a space. Give a full URL such as "https://example.com/webhook".
+
+```python
+class InvalidWebhookUrlSpecified(BadRequest)
+```
+
 ## `InvalidWidgetIdentifierSpecified`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “invalid widget identifier specified”: Telegram sends “Bad Request: invalid widget identifier specified” (the error catalogue).
@@ -14859,6 +15059,8 @@ What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises Unicod
 ```python
 class InvoiceProviderDataMustBeEncodedInUtf8(BadRequest)
 ```
+
+# Errors (5)
 
 ## `InvoiceProviderTokenMustBeEncodedInUtf8`
 
@@ -15040,8 +15242,6 @@ What to do: A reply keyboard button with request_location was sent to a group, a
 class LocationCanBeRequestedInPrivateChatsOnly(BadRequest)
 ```
 
-# Errors (5)
-
 ## `LocationInvalid`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “location_invalid”: Telegram sends “Bad Request: LOCATION_INVALID” (the error catalogue).
@@ -15140,6 +15340,46 @@ What to do: tdlib did not find the member the request names in this chat: take t
 
 ```python
 class MemberNotFound(BadRequest)
+```
+
+## `MenuButtonTextMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “menu button text must be encoded in utf-8”: Telegram sends “Bad Request: menu button text must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the text of a MenuButtonWebApp: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class MenuButtonTextMustBeEncodedInUtf8(BadRequest)
+```
+
+## `MenuButtonTextMustBeNonEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “menu button text must be non-empty”: Telegram sends “Bad Request: menu button text must be non-empty” (the error catalogue).
+
+What to do: The MenuButtonWebApp of set_chat_menu_button has an empty text: give it the text shown on the button, or pass MenuButtonDefault or MenuButtonCommands instead.
+
+```python
+class MenuButtonTextMustBeNonEmpty(BadRequest)
+```
+
+## `MenuButtonUrlMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “menu button url must be encoded in utf-8”: Telegram sends “Bad Request: menu button URL must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in web_app.url of a MenuButtonWebApp: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class MenuButtonUrlMustBeEncodedInUtf8(BadRequest)
+```
+
+## `MenuButtonWebAppError`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “menu button web app”: Telegram sends “Bad Request: menu button Web App …” (the error catalogue).
+
+What to do: The web_app.url of set_chat_menu_button's MenuButtonWebApp is not a valid HTTPS URL (the rest of the text says why): give the Mini App's https:// URL with a full host name.
+
+```python
+class MenuButtonWebAppError(BadRequest)
 ```
 
 ## `MessageAutoDeleteTimeCantBeNegative`
@@ -15642,6 +15882,16 @@ What to do: This method works in supergroups only, not in basic groups: upgrade 
 class MethodForSupergroupsOnly(BadRequest)
 ```
 
+## `MethodNotFound`
+
+Error (tgforge.errors). `error_code` 404 with a description containing “method not found”: Telegram sends “Not Found: method not found” (the error catalogue).
+
+What to do: The Bot API server knows no method of that name: check the name passed to bot.call(), the docs name such as "sendMessage"; or, when base_url points to your own Bot API server, update that server: it is older than the Bot API version that added the method.
+
+```python
+class MethodNotFound(NotFound)
+```
+
 ## `MsgIdInvalid`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “msg_id_invalid”: Telegram sends “Bad Request: MSG_ID_INVALID” (the error catalogue).
@@ -15791,6 +16041,8 @@ What to do: set_user_emoji_status works only for a user who allowed the bot to m
 ```python
 class NotEnoughRightsToChangeUserEmojiStatus(Forbidden)
 ```
+
+# Errors (6)
 
 ## `NotEnoughRightsToSend`
 
@@ -16051,8 +16303,6 @@ What to do: The poll is closed already (stopped before, closed by open_period or
 ```python
 class PollHasAlreadyBeenClosed(BadRequest)
 ```
-
-# Errors (6)
 
 ## `PollMustHaveAtLeastOneAnswerOption`
 
@@ -16364,6 +16614,16 @@ What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises Unicod
 class RichTextUrlMustBeEncodedInUtf8(BadRequest)
 ```
 
+## `RightsNotModified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “rights_not_modified”: Telegram sends “Bad Request: RIGHTS_NOT_MODIFIED” (the error catalogue).
+
+What to do: Telegram's code for administrator rights that are already set (RIGHTS_NOT_MODIFIED); tdlib answers set_my_default_administrator_rights with success in that case, so the Bot API is not known to return it. If a method does, the rights it would set are already in place: nothing needs changing.
+
+```python
+class RightsNotModified(BadRequest)
+```
+
 ## `SaveDraftFailed`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “save draft failed”: Telegram sends “Bad Request: save draft failed” (the error catalogue).
@@ -16392,6 +16652,26 @@ What to do: tdlib got a scheduled message's id to pin; the Bot API server passes
 
 ```python
 class ScheduledMessageCantBePinned(BadRequest)
+```
+
+## `SecretTokenContainsIllegalCharacters`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “secret token contains illegal characters”: Telegram sends “Bad Request: secret token contains illegal characters” (the error catalogue).
+
+What to do: secret_token of set_webhook may contain only A-Z, a-z, 0-9, _ and -: make one with secrets.token_urlsafe(), or encode other data with base64.urlsafe_b64encode and the trailing "=" stripped.
+
+```python
+class SecretTokenContainsIllegalCharacters(BadRequest)
+```
+
+## `SecretTokenIsTooLong`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “secret token is too long”: Telegram sends “Bad Request: secret token is too long” (the error catalogue).
+
+What to do: secret_token of set_webhook is longer than 256 bytes: use 1-256 of the characters A-Z, a-z, 0-9, _ and -, e.g. secrets.token_urlsafe(32).
+
+```python
+class SecretTokenIsTooLong(BadRequest)
 ```
 
 ## `SendAsPeerInvalid`
@@ -16744,6 +17024,8 @@ What to do: tdlib doesn't know a story that a user account reposts; repost_story
 class StoryToRepostNotFound(BadRequest)
 ```
 
+# Errors (7)
+
 ## `StoryUploadHasBeenAlreadyCompleted`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “story upload has been already completed”: Telegram sends “Bad Request: story upload has been already completed” (the error catalogue).
@@ -16884,6 +17166,16 @@ What to do: Another process is polling with the same token: run exactly one inst
 class TerminatedByOtherGetUpdates(Conflict)
 ```
 
+## `TerminatedBySetWebhookRequest`
+
+Error (tgforge.errors). `error_code` 409 with a description containing “terminated by setwebhook request”: Telegram sends “Conflict: terminated by setWebhook request” (the error catalogue).
+
+What to do: A long-polling get_updates was cut off because set_webhook set a webhook for the bot, from this or another process: run either polling or a webhook, not both; to go on polling, find what sets the webhook and call delete_webhook.
+
+```python
+class TerminatedBySetWebhookRequest(Conflict)
+```
+
 ## `TextContainsInvalidUnicodeCharactersAfterDecoding`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse entities: text contains invalid unicode characters after decoding html entities, check for unmatched surrogate code units”, the text of `CantParseEntities` around “Bad Request: text contains invalid Unicode characters after decoding HTML entities, check for unmatched surrogate code units”, or that text alone (the error catalogue).
@@ -17013,8 +17305,6 @@ What to do: Only tdlib's album covers of audio files (made from their title and 
 ```python
 class TitleMustBeEncodedInUtf8(BadRequest)
 ```
-
-# Errors (7)
 
 ## `TitleMustBeNonEmpty`
 
@@ -17696,6 +17986,8 @@ What to do: The Bot API server sets a venue's provider itself ("foursquare" or "
 class VenueProviderMustBeEncodedInUtf8(BadRequest)
 ```
 
+# Errors (8)
+
 ## `VenueTitleMustBeEncodedInUtf8`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “venue title must be encoded in utf-8”: Telegram sends “Bad Request: venue title must be encoded in UTF-8” (the error catalogue).
@@ -17956,6 +18248,16 @@ What to do: main_frame_timestamp of the InputProfilePhotoAnimated is negative: p
 class WrongMainFrameTimestampSpecified(BadRequest)
 ```
 
+## `WrongMediaToEditSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “wrong media to edit specified”: Telegram sends “Bad Request: wrong media to edit specified” (the error catalogue).
+
+What to do: tdlib got no media preview to replace in an edit of a bot's media previews; media previews are managed only by user accounts (tdlib refuses a bot's request for them first), so the Bot API never returns it.
+
+```python
+class WrongMediaToEditSpecified(BadRequest)
+```
+
 ## `WrongMessageIdentifier`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “wrong message identifier”: Telegram sends “Bad Request: wrong message identifier” (the error catalogue).
@@ -17975,8 +18277,6 @@ What to do: tdlib got a message identifier that is not one of a message on Teleg
 ```python
 class WrongMessageIdentifierSpecified(BadRequest)
 ```
-
-# Errors (8)
 
 ## `WrongPhoneNumberSpecified`
 

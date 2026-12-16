@@ -6,6 +6,10 @@ update job; fixes, conveniences and deprecations by hand.
 
 ## Unreleased
 
+- 30 more named errors, each with a hint saying what to do: the errors of the bot's settings, commands and menu
+  button, webhooks and polling, e.g. `InvalidLanguageCodeSpecified`, `CommandMustBeNonEmpty`,
+  `CantUseSpecifiedScopeInPrivateChats`, `InvalidWebhookUrlSpecified`, `SecretTokenContainsIllegalCharacters`, a
+  `BadRequest` each; `TerminatedBySetWebhookRequest`, a `Conflict`; `MethodNotFound`, a `NotFound`.
 - 52 more named errors, each with a hint saying what to do: the errors of business connections and business
   messages, gifts and stories, e.g. `BusinessConnectionNotFound`, `ChatMustBePrivateChat`,
   `InvalidGiftIdentifierSpecified`, `WrongUpgradePriceSpecified`, `InvalidStoryActivePeriodSpecified`,

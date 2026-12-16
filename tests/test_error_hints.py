@@ -863,6 +863,38 @@ HINT_BATCHES = {
         "WrongTransferPriceSpecified",
         "WrongUpgradePriceSpecified",
     ],
+    "9a": [  # bot settings, commands, menu button, webhooks, getUpdates
+        "BotCantBeEdited",
+        "BotMustBeOwned",
+        "BotMustHaveMainMiniApp",
+        "BotSettingMustBeNonEmpty",
+        "CallbackQueryModeMustBeNonEmpty",
+        "CantAccessVerifiedEntity",
+        "CantChangeCommandsInChannelChats",
+        "CantUseSpecifiedScopeInPrivateChats",
+        "CantUseWebPhotoAsPreview",
+        "CertificateSizeIsTooBig",
+        "CommandDescriptionLengthMustNotExceed",
+        "CommandDescriptionMustBeEncodedInUtf8",
+        "CommandDescriptionMustBeNonEmpty",
+        "CommandLengthMustNotExceed",
+        "CommandMustBeEncodedInUtf8",
+        "CommandMustBeNonEmpty",
+        "InvalidBotUserIdentifierSpecified",
+        "InvalidLanguageCodeSpecified",
+        "InvalidShareDenominatorSpecified",
+        "InvalidWebhookUrlSpecified",
+        "MenuButtonTextMustBeEncodedInUtf8",
+        "MenuButtonTextMustBeNonEmpty",
+        "MenuButtonUrlMustBeEncodedInUtf8",
+        "MenuButtonWebAppError",
+        "MethodNotFound",
+        "RightsNotModified",
+        "SecretTokenContainsIllegalCharacters",
+        "SecretTokenIsTooLong",
+        "TerminatedBySetWebhookRequest",
+        "WrongMediaToEditSpecified",
+    ],
 }
 CATALOGUE_HINTS = {error.name: error for error in OVERRIDES.errors if error.entry}
 ENTRIES = {(entry.error_code, entry.pattern): entry for entry in CATALOGUE}
@@ -899,6 +931,7 @@ def test_every_catalogue_hint_is_in_a_batch() -> None:
     assert len(HINT_BATCHES["7a"]) == len(set(HINT_BATCHES["7a"])) == 33
     assert len(HINT_BATCHES["7b"]) == len(set(HINT_BATCHES["7b"])) == 32
     assert len(HINT_BATCHES["8"]) == len(set(HINT_BATCHES["8"])) == 52
+    assert len(HINT_BATCHES["9a"]) == len(set(HINT_BATCHES["9a"])) == 30
 
 
 @pytest.mark.parametrize(("batch", "name"), BATCH_ROWS, ids=[f"{batch}-{name}" for batch, name in BATCH_ROWS])
@@ -917,6 +950,10 @@ def test_a_hinted_entry_raises_its_class_on_every_source_text(batch: str, name: 
         assert entry.area == "stickers"
     if batch.startswith("7"):
         assert entry.area == "inline, callbacks and web apps"
+    if batch.startswith("8"):
+        assert entry.area == "business, gifts and stories"
+    if batch.startswith("9"):
+        assert entry.area == "bot settings, webhooks and misc"
     cls = getattr(e, name)
     assert cls.hint == hint.hint
     assert cls.__bases__ == (getattr(e, hint.parent) if hint.parent else e.ERROR_CLASSES[hint.error_code],)
@@ -1113,7 +1150,7 @@ def test_a_str_that_is_not_utf8_never_reaches_the_server(photo: InputFile | None
             else:
                 bot.send_photo(1, photo, caption="a\udc80b", parse_mode="HTML")
     assert requests == []
-    assert len(UTF8_HINTS) == 46
+    assert len(UTF8_HINTS) == 50
     for name in UTF8_HINTS:
         assert "UnicodeEncodeError" in CATALOGUE_HINTS[name].hint, name
         assert "surrogate" not in CATALOGUE_HINTS[name].hint, name
@@ -1343,3 +1380,26 @@ def test_the_business_and_story_texts_keep_their_own_classes() -> None:
     assert type(e.error_for(400, "Bad Request: Can't access the story")) is e.CantAccessStory
     login = "Bad Request: Can't parse InlineKeyboardButton: LoginUrl bot username is invalid"
     assert type(e.error_for(400, login)) is e.UsernameIsInvalid
+
+
+def test_the_bot_settings_texts_keep_their_own_classes() -> None:
+    """Batch 9a: the menu button texts raise their own classes, no longer the shorter "text must be encoded in UTF-8" /
+    "text must be non-empty" of batch 1a, both unreleased (DEC-185); those texts keep theirs, and the command texts
+    that differ by "description" raise their own."""
+    utf8 = e.error_for(400, "Bad Request: Menu button text must be encoded in UTF-8")
+    assert type(utf8) is e.MenuButtonTextMustBeEncodedInUtf8
+    assert not isinstance(utf8, e.TextMustBeEncodedInUtf8)
+    empty = e.error_for(400, "Bad Request: Menu button text must be non-empty")
+    assert type(empty) is e.MenuButtonTextMustBeNonEmpty
+    assert not isinstance(empty, e.TextMustBeNonEmpty)
+    assert type(e.error_for(400, "Bad Request: Text must be encoded in UTF-8")) is e.TextMustBeEncodedInUtf8
+    assert type(e.error_for(400, "Bad Request: Text must be non-empty")) is e.TextMustBeNonEmpty
+    web_app = "Bad Request: Menu button Web App URL 'http://example.com' is invalid: Only HTTPS links are allowed"
+    assert type(e.error_for(400, web_app)) is e.MenuButtonWebAppError
+    assert type(e.error_for(400, "Bad Request: Command must be non-empty")) is e.CommandMustBeNonEmpty
+    description = e.error_for(400, "Bad Request: Command description must be non-empty")
+    assert type(description) is e.CommandDescriptionMustBeNonEmpty
+    assert type(e.error_for(400, "Bad Request: Command length must not exceed 32")) is e.CommandLengthMustNotExceed
+    conflict = e.error_for(409, "Conflict: terminated by setWebhook request")
+    assert type(conflict) is e.TerminatedBySetWebhookRequest
+    assert not isinstance(conflict, e.TerminatedByOtherGetUpdates)

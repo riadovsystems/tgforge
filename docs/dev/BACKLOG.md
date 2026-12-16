@@ -1811,12 +1811,26 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     unreleased `WrongMessageIdentifier`, before any release. No entry of the area was about verification.
     telegram-bot-api reads repost_story's story id from `story_id`, not the documented `from_story_id`: the hint of
     "invalid story to repost specified" says so. Checked against telegram-bot-api 5df614c and tdlib f10611e.
-  - [ ] Error hints, batch 9a — the rest (area `bot settings, webhooks and misc`, 68 in all): bot settings, commands,
-    menu button, webhooks, `getUpdates`, as batch 1a. Verified the same way.
+  - [x] Error hints, batch 9a — the rest (area `bot settings, webhooks and misc`, 68 in all): bot settings, commands,
+    menu button, webhooks, `getUpdates`, as batch 1a. Verified the same way. Done: 30 of the area's 66 pending (the
+    other 2 are covered by the hand-named `TerminatedByOtherGetUpdates` and `NotEnoughRightsToSend`):
+    `set_my_settings` (the share denominator), the language code of the `…MyCommands`, `…MyName`, `…MyDescription`
+    and `…MyShortDescription` methods, the command scopes and the `BotCommand` texts of `set_my_commands`, the
+    `MenuButtonWebApp` of `set_chat_menu_button`, `remove_user_verification` / `remove_chat_verification` with an id
+    the bot has never met, `set_webhook` (url, secret_token, certificate size), "terminated by setWebhook request"
+    (409) and "method not found" (404); seen only from a modified Bot API server: an empty bot setting or callback
+    query mode, another bot's user id; never from the Bot API: the media preview texts (user-only, CHECK_IS_USER),
+    "the bot can't be edited" (user accounts only) and `RIGHTS_NOT_MODIFIED` (tdlib answers it with success); none
+    nested. The menu button texts now raise their own classes instead of the unreleased `TextMustBeEncodedInUtf8` /
+    `TextMustBeNonEmpty` (batch 1a), before any release. Checked against telegram-bot-api 5df614c and tdlib f10611e.
   - [ ] Error hints, batch 9b — the rest: games, passport, managed bots, rich web page blocks, raw MTProto codes and
-    texts not covered above, as batch 1a. Verified the same way. It hints "game short name must be non-empty", and
-    must land before the next release: until then the unreleased `NameMustBeNonEmpty` (batch 3b) takes that text, and
-    a class of its own after a release would narrow `except NameMustBeNonEmpty` (DEC-185).
+    texts not covered above, as batch 1a. Verified the same way. Left by batch 9a, 36 of area `bot settings, webhooks
+    and misc`: the games (7), the rich web page blocks (11), the raw codes `FROZEN_METHOD_INVALID`, `MSG_WAIT_*`,
+    `PERSISTENT_TIMESTAMP_INVALID`, `TAG_*` (7), "bot not found", the community and date texts, "can't delete history
+    of", "can't use the action", "result is false", the two "toggle dialog … failed", "wrong type of the web page
+    content"; no passport entry is in the area. It hints "game short name must be non-empty", and must land before the
+    next release: until then the unreleased `NameMustBeNonEmpty` (batch 3b) takes that text, and a class of its own
+    after a release would narrow `except NameMustBeNonEmpty` (DEC-185).
   - [ ] Error hints, batch 10a — request parsing of Client.cpp (area `request parsing`, 246 in all, about 49 a batch,
     DEC-157): the "Can't parse … JSON object" / "Failed to parse …" texts (a JSON object or array of a parameter that
     is not valid), as batch 1a. Verified the same way.
