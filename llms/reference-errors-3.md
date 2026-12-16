@@ -834,7 +834,7 @@ class InvalidSendDateSpecified(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “invalid sticker emojis”: Telegram sends “Bad Request: invalid sticker emojis” (the error catalogue).
 
-What to do: Telegram's servers refused an emoji of the sticker (STICKER_EMOJI_INVALID), one the Bot API server took for an emoji: the emoji_list of an InputSticker or of set_sticker_emoji_list takes 1-20 items, each a single emoji.
+What to do: Telegram's servers refused an emoji of the sticker (STICKER_EMOJI_INVALID) that the Bot API server had accepted as a Unicode emoji: replace that emoji in the emoji_list of the InputSticker or of set_sticker_emoji_list.
 
 ```python
 class InvalidStickerEmojis(BadRequest)

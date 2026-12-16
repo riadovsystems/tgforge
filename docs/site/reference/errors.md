@@ -1550,9 +1550,9 @@ class CantUploadStickerFileEmptyFile(BadRequest)
 
 `error_code` 400 with a description containing “can't upload sticker file: empty file”: Telegram sends “Bad Request: can't upload sticker file: empty file” (the error catalogue).
 
-Hint: Telegram's servers answered the upload of a sticker file (upload_sticker_file, a new file of an InputSticker or a set thumbnail) with an empty document: check that the file, or what its URL serves, is a non-empty .WEBP, .PNG, .TGS or .WEBM file of the format given (<https://core.telegram.org/stickers>).
+Hint: Telegram's servers answered the upload of a sticker file (upload_sticker_file, a new file of an InputSticker or a set thumbnail) with an empty document instead of the file: check that the file, or what its URL serves, is a sticker file of the format given.
 
-What to do: Telegram's servers answered the upload of a sticker file (upload_sticker_file, a new file of an InputSticker or a set thumbnail) with an empty document: check that the file, or what its URL serves, is a non-empty .WEBP, .PNG, .TGS or .WEBM file of the format given (<https://core.telegram.org/stickers>).
+What to do: Telegram's servers answered the upload of a sticker file (upload_sticker_file, a new file of an InputSticker or a set thumbnail) with an empty document instead of the file: check that the file, or what its URL serves, is a sticker file of the format given.
 
 ### `CantUploadStickerFileWrongFileType` { #CantUploadStickerFileWrongFileType }
 
@@ -1564,9 +1564,9 @@ class CantUploadStickerFileWrongFileType(BadRequest)
 
 `error_code` 400 with a description containing “can't upload sticker file: wrong file type”: Telegram sends “Bad Request: can't upload sticker file: wrong file type” (the error catalogue).
 
-Hint: Telegram's servers answered the upload of a sticker file (upload_sticker_file, a new file of an InputSticker or a set thumbnail) with media other than a document: check that the file, or what its URL serves, is a .WEBP, .PNG, .TGS or .WEBM file of the format given (<https://core.telegram.org/stickers>).
+Hint: Telegram's servers answered the upload of a sticker file (upload_sticker_file, a new file of an InputSticker or a set thumbnail) with media other than a document: check that the file, or what its URL serves, is a sticker file of the format given.
 
-What to do: Telegram's servers answered the upload of a sticker file (upload_sticker_file, a new file of an InputSticker or a set thumbnail) with media other than a document: check that the file, or what its URL serves, is a .WEBP, .PNG, .TGS or .WEBM file of the format given (<https://core.telegram.org/stickers>).
+What to do: Telegram's servers answered the upload of a sticker file (upload_sticker_file, a new file of an InputSticker or a set thumbnail) with media other than a document: check that the file, or what its URL serves, is a sticker file of the format given.
 
 ### `CantUseEncryptedFile` { #CantUseEncryptedFile }
 
@@ -3902,9 +3902,9 @@ class InvalidStickerEmojis(BadRequest)
 
 `error_code` 400 with a description containing “invalid sticker emojis”: Telegram sends “Bad Request: invalid sticker emojis” (the error catalogue).
 
-Hint: Telegram's servers refused an emoji of the sticker (STICKER_EMOJI_INVALID), one the Bot API server took for an emoji: the emoji_list of an InputSticker or of set_sticker_emoji_list takes 1-20 items, each a single emoji.
+Hint: Telegram's servers refused an emoji of the sticker (STICKER_EMOJI_INVALID) that the Bot API server had accepted as a Unicode emoji: replace that emoji in the emoji_list of the InputSticker or of set_sticker_emoji_list.
 
-What to do: Telegram's servers refused an emoji of the sticker (STICKER_EMOJI_INVALID), one the Bot API server took for an emoji: the emoji_list of an InputSticker or of set_sticker_emoji_list takes 1-20 items, each a single emoji.
+What to do: Telegram's servers refused an emoji of the sticker (STICKER_EMOJI_INVALID) that the Bot API server had accepted as a Unicode emoji: replace that emoji in the emoji_list of the InputSticker or of set_sticker_emoji_list.
 
 ### `InvalidStickerSetNameIsSpecified` { #InvalidStickerSetNameIsSpecified }
 
@@ -6394,9 +6394,9 @@ class StickersetInvalid(BadRequest)
 
 `error_code` 400 with a description containing “stickerset_invalid”: Telegram sends “Bad Request: STICKERSET_INVALID” (the error catalogue).
 
-Hint: Telegram's servers refused the sticker set as invalid, which tdlib takes for a deleted set: check the name given (get_sticker_set tells whether a set of that name exists); the methods that change a set work only on sets created by this bot.
+Hint: Telegram's servers refused the sticker set as invalid (STICKERSET_INVALID): no sticker set has the name given, or it was deleted; check the name passed to get_sticker_set or to the method that changes the set.
 
-What to do: Telegram's servers refused the sticker set as invalid, which tdlib takes for a deleted set: check the name given (get_sticker_set tells whether a set of that name exists); the methods that change a set work only on sets created by this bot.
+What to do: Telegram's servers refused the sticker set as invalid (STICKERSET_INVALID): no sticker set has the name given, or it was deleted; check the name passed to get_sticker_set or to the method that changes the set.
 
 ### `StreetLineMustBeEncodedInUtf8` { #StreetLineMustBeEncodedInUtf8 }
 

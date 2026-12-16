@@ -124,7 +124,7 @@ class CantUploadAudioFileWrongFileType(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't upload sticker file: empty file”: Telegram sends “Bad Request: can't upload sticker file: empty file” (the error catalogue).
 
-What to do: Telegram's servers answered the upload of a sticker file (upload_sticker_file, a new file of an InputSticker or a set thumbnail) with an empty document: check that the file, or what its URL serves, is a non-empty .WEBP, .PNG, .TGS or .WEBM file of the format given (https://core.telegram.org/stickers).
+What to do: Telegram's servers answered the upload of a sticker file (upload_sticker_file, a new file of an InputSticker or a set thumbnail) with an empty document instead of the file: check that the file, or what its URL serves, is a sticker file of the format given.
 
 ```python
 class CantUploadStickerFileEmptyFile(BadRequest)
@@ -134,7 +134,7 @@ class CantUploadStickerFileEmptyFile(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't upload sticker file: wrong file type”: Telegram sends “Bad Request: can't upload sticker file: wrong file type” (the error catalogue).
 
-What to do: Telegram's servers answered the upload of a sticker file (upload_sticker_file, a new file of an InputSticker or a set thumbnail) with media other than a document: check that the file, or what its URL serves, is a .WEBP, .PNG, .TGS or .WEBM file of the format given (https://core.telegram.org/stickers).
+What to do: Telegram's servers answered the upload of a sticker file (upload_sticker_file, a new file of an InputSticker or a set thumbnail) with media other than a document: check that the file, or what its URL serves, is a sticker file of the format given.
 
 ```python
 class CantUploadStickerFileWrongFileType(BadRequest)

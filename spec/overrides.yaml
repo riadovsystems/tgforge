@@ -3309,9 +3309,8 @@ errors:
     error_code: 400
     name: StickersetInvalid
     hint: >-
-      Telegram's servers refused the sticker set as invalid, which tdlib takes for a deleted set: check the name given
-      (get_sticker_set tells whether a set of that name exists); the methods that change a set work only on sets
-      created by this bot.
+      Telegram's servers refused the sticker set as invalid (STICKERSET_INVALID): no sticker set has the name given,
+      or it was deleted; check the name passed to get_sticker_set or to the method that changes the set.
   - entry: "sticker set not found"
     error_code: 400
     name: StickerSetNotFound
@@ -3374,8 +3373,8 @@ errors:
     error_code: 400
     name: InvalidStickerEmojis
     hint: >-
-      Telegram's servers refused an emoji of the sticker (STICKER_EMOJI_INVALID), one the Bot API server took for an
-      emoji: the emoji_list of an InputSticker or of set_sticker_emoji_list takes 1-20 items, each a single emoji.
+      Telegram's servers refused an emoji of the sticker (STICKER_EMOJI_INVALID) that the Bot API server had accepted
+      as a Unicode emoji: replace that emoji in the emoji_list of the InputSticker or of set_sticker_emoji_list.
   - entry: "sticker format must be non-empty"
     error_code: 400
     name: StickerFormatMustBeNonEmpty
@@ -3409,15 +3408,15 @@ errors:
     name: CantUploadStickerFileWrongFileType
     hint: >-
       Telegram's servers answered the upload of a sticker file (upload_sticker_file, a new file of an InputSticker or
-      a set thumbnail) with media other than a document: check that the file, or what its URL serves, is a .WEBP,
-      .PNG, .TGS or .WEBM file of the format given (https://core.telegram.org/stickers).
+      a set thumbnail) with media other than a document: check that the file, or what its URL serves, is a sticker
+      file of the format given.
   - entry: "can't upload sticker file: empty file"
     error_code: 400
     name: CantUploadStickerFileEmptyFile
     hint: >-
       Telegram's servers answered the upload of a sticker file (upload_sticker_file, a new file of an InputSticker or
-      a set thumbnail) with an empty document: check that the file, or what its URL serves, is a non-empty .WEBP,
-      .PNG, .TGS or .WEBM file of the format given (https://core.telegram.org/stickers).
+      a set thumbnail) with an empty document instead of the file: check that the file, or what its URL serves, is a
+      sticker file of the format given.
   - entry: "wrong sticker file specified"
     error_code: 400
     name: WrongStickerFileSpecified

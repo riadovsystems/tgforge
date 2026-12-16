@@ -684,7 +684,7 @@ class StickerSetTitleMustBeNonEmpty(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “stickerset_invalid”: Telegram sends “Bad Request: STICKERSET_INVALID” (the error catalogue).
 
-What to do: Telegram's servers refused the sticker set as invalid, which tdlib takes for a deleted set: check the name given (get_sticker_set tells whether a set of that name exists); the methods that change a set work only on sets created by this bot.
+What to do: Telegram's servers refused the sticker set as invalid (STICKERSET_INVALID): no sticker set has the name given, or it was deleted; check the name passed to get_sticker_set or to the method that changes the set.
 
 ```python
 class StickersetInvalid(BadRequest)

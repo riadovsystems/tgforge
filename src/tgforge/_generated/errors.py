@@ -2526,14 +2526,14 @@ class CantUploadStickerFileEmptyFile(BadRequest):
     Request: can't upload sticker file: empty file” (the error catalogue, DEC-185).
 
     Hint: Telegram's servers answered the upload of a sticker file (upload_sticker_file, a new file of an InputSticker
-    or a set thumbnail) with an empty document: check that the file, or what its URL serves, is a non-empty .WEBP, .PNG,
-    .TGS or .WEBM file of the format given (https://core.telegram.org/stickers).
+    or a set thumbnail) with an empty document instead of the file: check that the file, or what its URL serves, is a
+    sticker file of the format given.
     """
 
     hint: ClassVar[str] = (
         "Telegram's servers answered the upload of a sticker file (upload_sticker_file, a new file of an InputSticker "
-        "or a set thumbnail) with an empty document: check that the file, or what its URL serves, is a non-empty "
-        ".WEBP, .PNG, .TGS or .WEBM file of the format given (https://core.telegram.org/stickers)."
+        "or a set thumbnail) with an empty document instead of the file: check that the file, or what its URL serves, "
+        "is a sticker file of the format given."
     )
 
 
@@ -2542,14 +2542,14 @@ class CantUploadStickerFileWrongFileType(BadRequest):
     “Bad Request: can't upload sticker file: wrong file type” (the error catalogue, DEC-185).
 
     Hint: Telegram's servers answered the upload of a sticker file (upload_sticker_file, a new file of an InputSticker
-    or a set thumbnail) with media other than a document: check that the file, or what its URL serves, is a .WEBP, .PNG,
-    .TGS or .WEBM file of the format given (https://core.telegram.org/stickers).
+    or a set thumbnail) with media other than a document: check that the file, or what its URL serves, is a sticker file
+    of the format given.
     """
 
     hint: ClassVar[str] = (
         "Telegram's servers answered the upload of a sticker file (upload_sticker_file, a new file of an InputSticker "
         "or a set thumbnail) with media other than a document: check that the file, or what its URL serves, is a "
-        ".WEBP, .PNG, .TGS or .WEBM file of the format given (https://core.telegram.org/stickers)."
+        "sticker file of the format given."
     )
 
 
@@ -4804,14 +4804,14 @@ class InvalidStickerEmojis(BadRequest):
     """``error_code`` 400 with a description containing “invalid sticker emojis”: Telegram sends “Bad Request: invalid
     sticker emojis” (the error catalogue, DEC-185).
 
-    Hint: Telegram's servers refused an emoji of the sticker (STICKER_EMOJI_INVALID), one the Bot API server took for an
-    emoji: the emoji_list of an InputSticker or of set_sticker_emoji_list takes 1-20 items, each a single emoji.
+    Hint: Telegram's servers refused an emoji of the sticker (STICKER_EMOJI_INVALID) that the Bot API server had
+    accepted as a Unicode emoji: replace that emoji in the emoji_list of the InputSticker or of set_sticker_emoji_list.
     """
 
     hint: ClassVar[str] = (
-        "Telegram's servers refused an emoji of the sticker (STICKER_EMOJI_INVALID), one the Bot API server took for "
-        "an emoji: the emoji_list of an InputSticker or of set_sticker_emoji_list takes 1-20 items, each a single "
-        "emoji."
+        "Telegram's servers refused an emoji of the sticker (STICKER_EMOJI_INVALID) that the Bot API server had "
+        "accepted as a Unicode emoji: replace that emoji in the emoji_list of the InputSticker or of "
+        "set_sticker_emoji_list."
     )
 
 
@@ -7086,15 +7086,13 @@ class StickersetInvalid(BadRequest):
     """``error_code`` 400 with a description containing “stickerset_invalid”: Telegram sends “Bad Request:
     STICKERSET_INVALID” (the error catalogue, DEC-185).
 
-    Hint: Telegram's servers refused the sticker set as invalid, which tdlib takes for a deleted set: check the name
-    given (get_sticker_set tells whether a set of that name exists); the methods that change a set work only on sets
-    created by this bot.
+    Hint: Telegram's servers refused the sticker set as invalid (STICKERSET_INVALID): no sticker set has the name given,
+    or it was deleted; check the name passed to get_sticker_set or to the method that changes the set.
     """
 
     hint: ClassVar[str] = (
-        "Telegram's servers refused the sticker set as invalid, which tdlib takes for a deleted set: check the name "
-        "given (get_sticker_set tells whether a set of that name exists); the methods that change a set work only on "
-        "sets created by this bot."
+        "Telegram's servers refused the sticker set as invalid (STICKERSET_INVALID): no sticker set has the name "
+        "given, or it was deleted; check the name passed to get_sticker_set or to the method that changes the set."
     )
 
 
