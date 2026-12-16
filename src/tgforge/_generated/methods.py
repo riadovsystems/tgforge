@@ -6271,6 +6271,8 @@ class Methods:
         Example::
 
             sent = bot.send_message(123456789, "Processing your order...")
+            # a message the bot sent: by chat_id and message_id, and the edited Message is returned; a message
+            # sent via the bot in inline mode: by inline_message_id=CallbackQuery.inline_message_id, True returned
             bot.edit_message_text("Order <b>#1042</b> confirmed", 123456789, sent.message_id, parse_mode="HTML")
 
         https://core.telegram.org/bots/api#editmessagetext
@@ -6325,7 +6327,9 @@ class Methods:
 
         Example::
 
-            bot.edit_message_caption(chat_id=123456789, message_id=42)
+            sent = bot.send_photo(123456789, InputFile("sencha.jpg"), caption="Sencha, 100 g: 12 EUR")
+            # a message the bot sent: by chat_id and message_id (inline_message_id= for an inline message)
+            bot.edit_message_caption("Sencha: <s>12</s> 9 EUR", 123456789, sent.message_id, parse_mode="HTML")
 
         https://core.telegram.org/bots/api#editmessagecaption
         """
@@ -6373,7 +6377,14 @@ class Methods:
 
         Example::
 
-            bot.edit_message_media(InputMediaAnimation(media="AgACAgIAAxkBAAIBOWZ"), 123456789, 42)
+            sent = bot.send_message(123456789, "Drawing the chart...")
+            # a text message can be replaced with media; a message the bot sent: by chat_id and message_id
+            chart = InputMediaPhoto(media=InputFile("chart.png"), caption="Sales in May")
+            bot.edit_message_media(chart, 123456789, sent.message_id)
+            # a message sent via the bot in inline mode: by inline_message_id, True returned; no new upload
+            # there, a file_id or a URL instead
+            inline_id = "BAAAAMs4AQC1bGFdWl9fXw"  # CallbackQuery.inline_message_id, from a button under it
+            bot.edit_message_media(InputMediaPhoto(media="AgACAgIAAxkBAAIBOWZ"), inline_message_id=inline_id)
 
         https://core.telegram.org/bots/api#editmessagemedia
         """
@@ -6428,7 +6439,9 @@ class Methods:
 
         Example::
 
-            bot.edit_message_live_location(1.0, 1.0, 123456789, 42)
+            sent = bot.send_location(123456789, 52.5163, 13.3777, live_period=3600)  # the courier, for an hour
+            # a message the bot sent: by chat_id and message_id; editable until live_period ends or it is stopped
+            bot.edit_message_live_location(52.5170, 13.3889, 123456789, sent.message_id, horizontal_accuracy=20)
 
         https://core.telegram.org/bots/api#editmessagelivelocation
         """
@@ -6472,7 +6485,11 @@ class Methods:
 
         Example::
 
-            bot.stop_message_live_location(123456789, 42)
+            sent = bot.send_location(123456789, 52.5163, 13.3777, live_period=3600)  # the courier, for an hour
+            # delivered before live_period ends: the location can't be edited any more; a message the bot
+            # sent: by chat_id and message_id
+            bot.stop_message_live_location(123456789, sent.message_id)
+            bot.send_message(123456789, "Your order has been delivered")
 
         https://core.telegram.org/bots/api#stopmessagelivelocation
         """
@@ -6507,12 +6524,15 @@ class Methods:
 
         Example::
 
-            bot.edit_message_checklist(
-                "example",
-                123456789,
-                42,
-                InputChecklist(title="example", tasks=[InputChecklistTask(id=1, text="Hello")]),
-            )
+            connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+            pack = InputChecklistTask(id=1, text="Pack 200 g of Sencha")
+            hand_over = InputChecklistTask(id=2, text="Hand over to the courier")
+            checklist = InputChecklist(title="Order #1042", tasks=[pack, hand_over])
+            sent = bot.send_checklist(connection_id, 123456789, checklist)
+            # the new checklist: every task to keep, an added one with an id unused in the checklist
+            track = InputChecklistTask(id=3, text="Send the tracking number")
+            checklist = InputChecklist(title="Order #1042", tasks=[pack, hand_over, track])
+            bot.edit_message_checklist(connection_id, 123456789, sent.message_id, checklist)
 
         https://core.telegram.org/bots/api#editmessagechecklist
         """
@@ -6551,7 +6571,10 @@ class Methods:
 
         Example::
 
-            bot.edit_message_widget_data(123456789, 42)
+            card = "<div style='padding:12px;font-family:sans-serif'><b>Sencha</b>: steep 1</div>"
+            sent = bot.send_widget(123456789, card, height=120, chat_data="steep:1")
+            # a message the bot sent: by chat_id and message_id; chat_data belongs to this message, 0-1024 bytes
+            bot.edit_message_widget_data(123456789, sent.message_id, chat_data="steep:2")
 
         https://core.telegram.org/bots/api#editmessagewidgetdata
         """
@@ -6578,7 +6601,10 @@ class Methods:
 
         Example::
 
-            bot.edit_shared_widget_data("example", "example")
+            # Message.widget.id of a widget the bot sent with send_widget(..., is_shared=True), kept by the bot
+            widget_id = "5432109876543210987"
+            # the same public data in every message with the widget, 0-1024 bytes; at most one edit per second
+            bot.edit_shared_widget_data(widget_id, '{"in_stock": 12}', cache_time=60)  # cached for up to 60 s
 
         https://core.telegram.org/bots/api#editsharedwidgetdata
         """
@@ -6611,7 +6637,13 @@ class Methods:
 
         Example::
 
-            bot.edit_message_reply_markup(chat_id=123456789, message_id=42)
+            from tgforge.utils import keyboards
+
+            vote = keyboards.inline_keyboard([keyboards.button("Vote for Sencha", data="vote:sencha")])
+            sent = bot.send_message(-1001234567890, "Tea of the month?", reply_markup=vote)
+            # voting closed: only the keyboard changes; a message the bot sent: by chat_id and message_id
+            results = keyboards.inline_keyboard([keyboards.button("Results", url="https://shop.example.com/vote")])
+            bot.edit_message_reply_markup(results, -1001234567890, sent.message_id)
 
         https://core.telegram.org/bots/api#editmessagereplymarkup
         """
@@ -6644,7 +6676,11 @@ class Methods:
 
         Example::
 
-            bot.stop_poll(123456789, 42)
+            teas = [InputPollOption(text="Sencha"), InputPollOption(text="Assam")]
+            sent = bot.send_poll(-1001234567890, "Which tea should we stock next?", teas)
+            poll = bot.stop_poll(-1001234567890, sent.message_id)  # returns the stopped Poll
+            counts = ", ".join(f"{option.text}: {option.voter_count}" for option in poll.options)
+            bot.send_message(-1001234567890, f"Voting closed. {counts}")
 
         https://core.telegram.org/bots/api#stoppoll
         """
@@ -6687,7 +6723,12 @@ class Methods:
 
         Example::
 
-            bot.edit_ephemeral_message_text(123456789, 1, 1, "Hello")
+            # Message.ephemeral_message_id of the message the bot sent to user 987654321 only
+            # (send_message with ephemeral_message_parameters)
+            ephemeral_id = 17
+            text = "Your order <b>#1042</b> ships today"
+            # the edit may not reach the user, especially while they are offline
+            bot.edit_ephemeral_message_text(-1001234567890, 987654321, ephemeral_id, text, parse_mode="HTML")
 
         https://core.telegram.org/bots/api#editephemeralmessagetext
         """
@@ -6725,7 +6766,9 @@ class Methods:
 
         Example::
 
-            bot.edit_ephemeral_message_media(123456789, 1, 1, InputMediaAnimation(media="AgACAgIAAxkBAAIBOWZ"))
+            ephemeral_id = 17  # Message.ephemeral_message_id of the message the bot sent to user 987654321 only
+            receipt = InputMediaPhoto(media=InputFile("receipt.jpg"), caption="Your receipt for order #1042")
+            bot.edit_ephemeral_message_media(-1001234567890, 987654321, ephemeral_id, receipt)
 
         https://core.telegram.org/bots/api#editephemeralmessagemedia
         """
@@ -6768,7 +6811,9 @@ class Methods:
 
         Example::
 
-            bot.edit_ephemeral_message_caption(123456789, 1, 1)
+            ephemeral_id = 17  # Message.ephemeral_message_id of the photo the bot sent to user 987654321 only
+            caption = "Order #1042: paid, thank you!"  # 0-1024 characters
+            bot.edit_ephemeral_message_caption(-1001234567890, 987654321, ephemeral_id, caption)
 
         https://core.telegram.org/bots/api#editephemeralmessagecaption
         """
@@ -6802,7 +6847,14 @@ class Methods:
 
         Example::
 
-            bot.edit_ephemeral_message_reply_markup(123456789, 1, 1)
+            from tgforge.utils import keyboards
+
+            # in an on_callback_query handler, for a button under an ephemeral message: such a message is
+            # edited by the edit_ephemeral_message_* methods
+            ephemeral_id = 17  # callback_query.message's ephemeral_message_id
+            chosen = keyboards.inline_keyboard([keyboards.button("Sencha ✓", data="tea:sencha")])
+            user_id = callback_query.from_user.id  # the user who pressed the button: the message's receiver
+            bot.edit_ephemeral_message_reply_markup(-1001234567890, user_id, ephemeral_id, chosen)
 
         https://core.telegram.org/bots/api#editephemeralmessagereplymarkup
         """
@@ -6827,7 +6879,12 @@ class Methods:
 
         Example::
 
-            bot.approve_suggested_post(123456789, 42)
+            import time
+
+            # in an on_message handler of the channel's direct messages chat, for a suggested post
+            # (message.suggested_post_info); the bot needs the can_post_messages right in the channel
+            tomorrow = int(time.time()) + 86400  # at most 30 days ahead; omit it if the post already has a date
+            bot.approve_suggested_post(message.chat.id, message.message_id, send_date=tomorrow)
 
         https://core.telegram.org/bots/api#approvesuggestedpost
         """
@@ -6845,7 +6902,10 @@ class Methods:
 
         Example::
 
-            bot.decline_suggested_post(123456789, 42)
+            # in an on_message handler of the channel's direct messages chat, for a suggested post
+            # (message.suggested_post_info); the bot needs the can_manage_direct_messages right in the channel
+            reason = "We only publish posts about tea"  # 0-128 characters, shown to the post's creator
+            bot.decline_suggested_post(message.chat.id, message.message_id, comment=reason)
 
         https://core.telegram.org/bots/api#declinesuggestedpost
         """
@@ -6894,7 +6954,10 @@ class Methods:
 
         Example::
 
-            bot.delete_messages(123456789, [42, 43])
+            steps = [bot.send_message(123456789, f"Step {step} of 3...") for step in (1, 2, 3)]
+            # 1-100 ids; the limits of delete_message apply to each; ids that can't be found are skipped
+            bot.delete_messages(123456789, [sent.message_id for sent in steps])
+            bot.send_message(123456789, "Done!")
 
         https://core.telegram.org/bots/api#deletemessages
         """
@@ -6914,7 +6977,9 @@ class Methods:
 
         Example::
 
-            bot.delete_ephemeral_message(123456789, 1, 1)
+            ephemeral_id = 17  # Message.ephemeral_message_id of the hint the bot sent to user 987654321 only
+            # the deletion may not reach the user, especially while they are offline
+            bot.delete_ephemeral_message(-1001234567890, 987654321, ephemeral_id)
 
         https://core.telegram.org/bots/api#deleteephemeralmessage
         """
@@ -6940,7 +7005,10 @@ class Methods:
 
         Example::
 
-            bot.delete_message_reaction(123456789, 42)
+            # from an on_message_reaction handler: MessageReactionUpdated.message_id and .user.id, or, for a
+            # reaction on behalf of a chat, .actor_chat.id; the bot needs the can_delete_messages right
+            bot.delete_message_reaction(-1001234567890, 42, 987654321)
+            bot.delete_message_reaction(-1001234567890, 43, actor_chat_id=-1009876543210)
 
         https://core.telegram.org/bots/api#deletemessagereaction
         """
@@ -6962,7 +7030,10 @@ class Methods:
 
         Example::
 
-            bot.delete_all_message_reactions(123456789)
+            # a spammer's user id: up to 10000 recent reactions they added in the group are removed;
+            # the bot needs the can_delete_messages right
+            bot.ban_chat_member(-1001234567890, 987654321)
+            bot.delete_all_message_reactions(-1001234567890, 987654321)
 
         https://core.telegram.org/bots/api#deleteallmessagereactions
         """
@@ -14998,6 +15069,8 @@ class AsyncMethods:
         Example::
 
             sent = await bot.send_message(123456789, "Processing your order...")
+            # a message the bot sent: by chat_id and message_id, and the edited Message is returned; a message
+            # sent via the bot in inline mode: by inline_message_id=CallbackQuery.inline_message_id, True returned
             await bot.edit_message_text("Order <b>#1042</b> confirmed", 123456789, sent.message_id, parse_mode="HTML")
 
         https://core.telegram.org/bots/api#editmessagetext
@@ -15052,7 +15125,9 @@ class AsyncMethods:
 
         Example::
 
-            await bot.edit_message_caption(chat_id=123456789, message_id=42)
+            sent = await bot.send_photo(123456789, InputFile("sencha.jpg"), caption="Sencha, 100 g: 12 EUR")
+            # a message the bot sent: by chat_id and message_id (inline_message_id= for an inline message)
+            await bot.edit_message_caption("Sencha: <s>12</s> 9 EUR", 123456789, sent.message_id, parse_mode="HTML")
 
         https://core.telegram.org/bots/api#editmessagecaption
         """
@@ -15100,7 +15175,14 @@ class AsyncMethods:
 
         Example::
 
-            await bot.edit_message_media(InputMediaAnimation(media="AgACAgIAAxkBAAIBOWZ"), 123456789, 42)
+            sent = await bot.send_message(123456789, "Drawing the chart...")
+            # a text message can be replaced with media; a message the bot sent: by chat_id and message_id
+            chart = InputMediaPhoto(media=InputFile("chart.png"), caption="Sales in May")
+            await bot.edit_message_media(chart, 123456789, sent.message_id)
+            # a message sent via the bot in inline mode: by inline_message_id, True returned; no new upload
+            # there, a file_id or a URL instead
+            inline_id = "BAAAAMs4AQC1bGFdWl9fXw"  # CallbackQuery.inline_message_id, from a button under it
+            await bot.edit_message_media(InputMediaPhoto(media="AgACAgIAAxkBAAIBOWZ"), inline_message_id=inline_id)
 
         https://core.telegram.org/bots/api#editmessagemedia
         """
@@ -15155,7 +15237,9 @@ class AsyncMethods:
 
         Example::
 
-            await bot.edit_message_live_location(1.0, 1.0, 123456789, 42)
+            sent = await bot.send_location(123456789, 52.5163, 13.3777, live_period=3600)  # the courier, for an hour
+            # a message the bot sent: by chat_id and message_id; editable until live_period ends or it is stopped
+            await bot.edit_message_live_location(52.5170, 13.3889, 123456789, sent.message_id, horizontal_accuracy=20)
 
         https://core.telegram.org/bots/api#editmessagelivelocation
         """
@@ -15199,7 +15283,11 @@ class AsyncMethods:
 
         Example::
 
-            await bot.stop_message_live_location(123456789, 42)
+            sent = await bot.send_location(123456789, 52.5163, 13.3777, live_period=3600)  # the courier, for an hour
+            # delivered before live_period ends: the location can't be edited any more; a message the bot
+            # sent: by chat_id and message_id
+            await bot.stop_message_live_location(123456789, sent.message_id)
+            await bot.send_message(123456789, "Your order has been delivered")
 
         https://core.telegram.org/bots/api#stopmessagelivelocation
         """
@@ -15234,12 +15322,15 @@ class AsyncMethods:
 
         Example::
 
-            await bot.edit_message_checklist(
-                "example",
-                123456789,
-                42,
-                InputChecklist(title="example", tasks=[InputChecklistTask(id=1, text="Hello")]),
-            )
+            connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+            pack = InputChecklistTask(id=1, text="Pack 200 g of Sencha")
+            hand_over = InputChecklistTask(id=2, text="Hand over to the courier")
+            checklist = InputChecklist(title="Order #1042", tasks=[pack, hand_over])
+            sent = await bot.send_checklist(connection_id, 123456789, checklist)
+            # the new checklist: every task to keep, an added one with an id unused in the checklist
+            track = InputChecklistTask(id=3, text="Send the tracking number")
+            checklist = InputChecklist(title="Order #1042", tasks=[pack, hand_over, track])
+            await bot.edit_message_checklist(connection_id, 123456789, sent.message_id, checklist)
 
         https://core.telegram.org/bots/api#editmessagechecklist
         """
@@ -15278,7 +15369,10 @@ class AsyncMethods:
 
         Example::
 
-            await bot.edit_message_widget_data(123456789, 42)
+            card = "<div style='padding:12px;font-family:sans-serif'><b>Sencha</b>: steep 1</div>"
+            sent = await bot.send_widget(123456789, card, height=120, chat_data="steep:1")
+            # a message the bot sent: by chat_id and message_id; chat_data belongs to this message, 0-1024 bytes
+            await bot.edit_message_widget_data(123456789, sent.message_id, chat_data="steep:2")
 
         https://core.telegram.org/bots/api#editmessagewidgetdata
         """
@@ -15305,7 +15399,10 @@ class AsyncMethods:
 
         Example::
 
-            await bot.edit_shared_widget_data("example", "example")
+            # Message.widget.id of a widget the bot sent with send_widget(..., is_shared=True), kept by the bot
+            widget_id = "5432109876543210987"
+            # the same public data in every message with the widget, 0-1024 bytes; at most one edit per second
+            await bot.edit_shared_widget_data(widget_id, '{"in_stock": 12}', cache_time=60)  # cached for up to 60 s
 
         https://core.telegram.org/bots/api#editsharedwidgetdata
         """
@@ -15338,7 +15435,13 @@ class AsyncMethods:
 
         Example::
 
-            await bot.edit_message_reply_markup(chat_id=123456789, message_id=42)
+            from tgforge.utils import keyboards
+
+            vote = keyboards.inline_keyboard([keyboards.button("Vote for Sencha", data="vote:sencha")])
+            sent = await bot.send_message(-1001234567890, "Tea of the month?", reply_markup=vote)
+            # voting closed: only the keyboard changes; a message the bot sent: by chat_id and message_id
+            results = keyboards.inline_keyboard([keyboards.button("Results", url="https://shop.example.com/vote")])
+            await bot.edit_message_reply_markup(results, -1001234567890, sent.message_id)
 
         https://core.telegram.org/bots/api#editmessagereplymarkup
         """
@@ -15371,7 +15474,11 @@ class AsyncMethods:
 
         Example::
 
-            await bot.stop_poll(123456789, 42)
+            teas = [InputPollOption(text="Sencha"), InputPollOption(text="Assam")]
+            sent = await bot.send_poll(-1001234567890, "Which tea should we stock next?", teas)
+            poll = await bot.stop_poll(-1001234567890, sent.message_id)  # returns the stopped Poll
+            counts = ", ".join(f"{option.text}: {option.voter_count}" for option in poll.options)
+            await bot.send_message(-1001234567890, f"Voting closed. {counts}")
 
         https://core.telegram.org/bots/api#stoppoll
         """
@@ -15414,7 +15521,12 @@ class AsyncMethods:
 
         Example::
 
-            await bot.edit_ephemeral_message_text(123456789, 1, 1, "Hello")
+            # Message.ephemeral_message_id of the message the bot sent to user 987654321 only
+            # (send_message with ephemeral_message_parameters)
+            ephemeral_id = 17
+            text = "Your order <b>#1042</b> ships today"
+            # the edit may not reach the user, especially while they are offline
+            await bot.edit_ephemeral_message_text(-1001234567890, 987654321, ephemeral_id, text, parse_mode="HTML")
 
         https://core.telegram.org/bots/api#editephemeralmessagetext
         """
@@ -15452,7 +15564,9 @@ class AsyncMethods:
 
         Example::
 
-            await bot.edit_ephemeral_message_media(123456789, 1, 1, InputMediaAnimation(media="AgACAgIAAxkBAAIBOWZ"))
+            ephemeral_id = 17  # Message.ephemeral_message_id of the message the bot sent to user 987654321 only
+            receipt = InputMediaPhoto(media=InputFile("receipt.jpg"), caption="Your receipt for order #1042")
+            await bot.edit_ephemeral_message_media(-1001234567890, 987654321, ephemeral_id, receipt)
 
         https://core.telegram.org/bots/api#editephemeralmessagemedia
         """
@@ -15495,7 +15609,9 @@ class AsyncMethods:
 
         Example::
 
-            await bot.edit_ephemeral_message_caption(123456789, 1, 1)
+            ephemeral_id = 17  # Message.ephemeral_message_id of the photo the bot sent to user 987654321 only
+            caption = "Order #1042: paid, thank you!"  # 0-1024 characters
+            await bot.edit_ephemeral_message_caption(-1001234567890, 987654321, ephemeral_id, caption)
 
         https://core.telegram.org/bots/api#editephemeralmessagecaption
         """
@@ -15529,7 +15645,14 @@ class AsyncMethods:
 
         Example::
 
-            await bot.edit_ephemeral_message_reply_markup(123456789, 1, 1)
+            from tgforge.utils import keyboards
+
+            # in an on_callback_query handler, for a button under an ephemeral message: such a message is
+            # edited by the edit_ephemeral_message_* methods
+            ephemeral_id = 17  # callback_query.message's ephemeral_message_id
+            chosen = keyboards.inline_keyboard([keyboards.button("Sencha ✓", data="tea:sencha")])
+            user_id = callback_query.from_user.id  # the user who pressed the button: the message's receiver
+            await bot.edit_ephemeral_message_reply_markup(-1001234567890, user_id, ephemeral_id, chosen)
 
         https://core.telegram.org/bots/api#editephemeralmessagereplymarkup
         """
@@ -15556,7 +15679,12 @@ class AsyncMethods:
 
         Example::
 
-            await bot.approve_suggested_post(123456789, 42)
+            import time
+
+            # in an on_message handler of the channel's direct messages chat, for a suggested post
+            # (message.suggested_post_info); the bot needs the can_post_messages right in the channel
+            tomorrow = int(time.time()) + 86400  # at most 30 days ahead; omit it if the post already has a date
+            await bot.approve_suggested_post(message.chat.id, message.message_id, send_date=tomorrow)
 
         https://core.telegram.org/bots/api#approvesuggestedpost
         """
@@ -15576,7 +15704,10 @@ class AsyncMethods:
 
         Example::
 
-            await bot.decline_suggested_post(123456789, 42)
+            # in an on_message handler of the channel's direct messages chat, for a suggested post
+            # (message.suggested_post_info); the bot needs the can_manage_direct_messages right in the channel
+            reason = "We only publish posts about tea"  # 0-128 characters, shown to the post's creator
+            await bot.decline_suggested_post(message.chat.id, message.message_id, comment=reason)
 
         https://core.telegram.org/bots/api#declinesuggestedpost
         """
@@ -15625,7 +15756,10 @@ class AsyncMethods:
 
         Example::
 
-            await bot.delete_messages(123456789, [42, 43])
+            steps = [await bot.send_message(123456789, f"Step {step} of 3...") for step in (1, 2, 3)]
+            # 1-100 ids; the limits of delete_message apply to each; ids that can't be found are skipped
+            await bot.delete_messages(123456789, [sent.message_id for sent in steps])
+            await bot.send_message(123456789, "Done!")
 
         https://core.telegram.org/bots/api#deletemessages
         """
@@ -15645,7 +15779,9 @@ class AsyncMethods:
 
         Example::
 
-            await bot.delete_ephemeral_message(123456789, 1, 1)
+            ephemeral_id = 17  # Message.ephemeral_message_id of the hint the bot sent to user 987654321 only
+            # the deletion may not reach the user, especially while they are offline
+            await bot.delete_ephemeral_message(-1001234567890, 987654321, ephemeral_id)
 
         https://core.telegram.org/bots/api#deleteephemeralmessage
         """
@@ -15671,7 +15807,10 @@ class AsyncMethods:
 
         Example::
 
-            await bot.delete_message_reaction(123456789, 42)
+            # from an on_message_reaction handler: MessageReactionUpdated.message_id and .user.id, or, for a
+            # reaction on behalf of a chat, .actor_chat.id; the bot needs the can_delete_messages right
+            await bot.delete_message_reaction(-1001234567890, 42, 987654321)
+            await bot.delete_message_reaction(-1001234567890, 43, actor_chat_id=-1009876543210)
 
         https://core.telegram.org/bots/api#deletemessagereaction
         """
@@ -15693,7 +15832,10 @@ class AsyncMethods:
 
         Example::
 
-            await bot.delete_all_message_reactions(123456789)
+            # a spammer's user id: up to 10000 recent reactions they added in the group are removed;
+            # the bot needs the can_delete_messages right
+            await bot.ban_chat_member(-1001234567890, 987654321)
+            await bot.delete_all_message_reactions(-1001234567890, 987654321)
 
         https://core.telegram.org/bots/api#deleteallmessagereactions
         """

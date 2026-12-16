@@ -2148,9 +2148,16 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     with a comment naming where they come from (`BusinessConnection.id`, `Message.widget.id`), as batch 1 did: the
     mock's answers carry only required fields, so a value read from a sent message would skip the call. The
     `get_file` example downloads only when `file_path` is set (`bot.download(file)` then makes no second call).
-  - [ ] Hand examples, batch 3 — editing and deleting: the `editMessage…` and `editEphemeralMessage…` methods,
+  - [x] Hand examples, batch 3 — editing and deleting: the `editMessage…` and `editEphemeralMessage…` methods,
     `editSharedWidgetData`, live location, `stopPoll`, suggested posts, `deleteMessages`, `deleteEphemeralMessage`,
     the reaction deletions (about 19), as batch 1. Verified the same way.
+    Done: 19 methods; `edit_message_text` kept its example with a comment on the address it uses and what it returns,
+    `delete_message` kept its own. Each edit that takes `inline_message_id` says which address it uses: chat_id and
+    message_id of a message the bot sent (the edited `Message` returned), `edit_message_media` also the inline one
+    (`True` returned, no new upload). An ephemeral message's id and an inline message's id are literals with a comment
+    naming where they come from (`Message.ephemeral_message_id`, `CallbackQuery.inline_message_id`): the mock's
+    answers carry only required fields; the suggested-post answers use the `message` payload of a handler in the
+    channel's direct messages chat.
   - [ ] Hand examples, batch 4 — members and invite links: unban, restrict, promote, custom title, member tag, sender
     chats, `setChatPermissions`, the invite-link and subscription-link methods, join requests and their web app (about
     18), as batch 1. Verified the same way.
