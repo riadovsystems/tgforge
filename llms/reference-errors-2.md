@@ -144,7 +144,7 @@ class CantParseCountryCodesJsonObject(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse custom emoji identifiers json object”: Telegram sends “Bad Request: can't parse custom emoji identifiers JSON object” (the error catalogue).
 
-What to do: custom_emoji_ids of get_custom_emoji_stickers is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of custom_emoji_id str values, even for one, not a bare str.
+What to do: custom_emoji_ids of get_custom_emoji_stickers is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of custom_emoji_id str values (a bare id, all digits, gets "Expected an Array of custom emoji identifiers" instead).
 
 ```python
 class CantParseCustomEmojiIdentifiersJsonObject(BadRequest)
@@ -154,7 +154,7 @@ class CantParseCustomEmojiIdentifiersJsonObject(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse emoji list json array”: Telegram sends “Bad Request: can't parse emoji list JSON array” (the error catalogue).
 
-What to do: emoji_list of set_sticker_emoji_list is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of 1-20 emoji, even for one, not a bare str holding an emoji.
+What to do: emoji_list of set_sticker_emoji_list is missing (only bot.call() can leave it out) or not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of 1-20 emoji, even for one, not a bare str holding an emoji.
 
 ```python
 class CantParseEmojiListJsonArray(BadRequest)
@@ -294,7 +294,7 @@ class CantParseLinkPreviewOptionsJsonObject(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse mask position json object”: Telegram sends “Bad Request: can't parse mask position JSON object” (the error catalogue).
 
-What to do: mask_position of set_sticker_mask_position (or of the old png_sticker form of add_sticker_to_set and create_new_sticker_set, which only bot.call() sends) is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a MaskPosition, or leave it out to remove the mask position.
+What to do: mask_position of set_sticker_mask_position (or of the old png_sticker form of add_sticker_to_set, replace_sticker_in_set and create_new_sticker_set, which only bot.call() sends) is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a MaskPosition, or leave it out to remove the mask position.
 
 ```python
 class CantParseMaskPositionJsonObject(BadRequest)
@@ -898,14 +898,4 @@ What to do: message_effect_id works in private chats only: leave it out when sen
 
 ```python
 class CantUseMessageEffectsInChat(BadRequest)
-```
-
-## `CantUseMessageEffectsInMethod`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't use message effects in the method”: Telegram sends “Bad Request: can't use message effects in the method” (the error catalogue).
-
-What to do: This method cannot attach a message effect (forwards and copies keep none of their own): send the content with a send_* method that takes message_effect_id, or drop the effect.
-
-```python
-class CantUseMessageEffectsInMethod(BadRequest)
 ```

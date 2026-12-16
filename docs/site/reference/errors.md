@@ -1564,9 +1564,9 @@ class CantParseCustomEmojiIdentifiersJsonObject(BadRequest)
 
 `error_code` 400 with a description containing “can't parse custom emoji identifiers json object”: Telegram sends “Bad Request: can't parse custom emoji identifiers JSON object” (the error catalogue).
 
-Hint: custom_emoji_ids of get_custom_emoji_stickers is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of custom_emoji_id str values, even for one, not a bare str.
+Hint: custom_emoji_ids of get_custom_emoji_stickers is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of custom_emoji_id str values (a bare id, all digits, gets "Expected an Array of custom emoji identifiers" instead).
 
-What to do: custom_emoji_ids of get_custom_emoji_stickers is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of custom_emoji_id str values, even for one, not a bare str.
+What to do: custom_emoji_ids of get_custom_emoji_stickers is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of custom_emoji_id str values (a bare id, all digits, gets "Expected an Array of custom emoji identifiers" instead).
 
 ### `CantParseEmojiListJsonArray` { #CantParseEmojiListJsonArray }
 
@@ -1578,9 +1578,9 @@ class CantParseEmojiListJsonArray(BadRequest)
 
 `error_code` 400 with a description containing “can't parse emoji list json array”: Telegram sends “Bad Request: can't parse emoji list JSON array” (the error catalogue).
 
-Hint: emoji_list of set_sticker_emoji_list is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of 1-20 emoji, even for one, not a bare str holding an emoji.
+Hint: emoji_list of set_sticker_emoji_list is missing (only bot.call() can leave it out) or not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of 1-20 emoji, even for one, not a bare str holding an emoji.
 
-What to do: emoji_list of set_sticker_emoji_list is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of 1-20 emoji, even for one, not a bare str holding an emoji.
+What to do: emoji_list of set_sticker_emoji_list is missing (only bot.call() can leave it out) or not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of 1-20 emoji, even for one, not a bare str holding an emoji.
 
 ### `CantParseEntities` { #CantParseEntities }
 
@@ -1774,9 +1774,9 @@ class CantParseMaskPositionJsonObject(BadRequest)
 
 `error_code` 400 with a description containing “can't parse mask position json object”: Telegram sends “Bad Request: can't parse mask position JSON object” (the error catalogue).
 
-Hint: mask_position of set_sticker_mask_position (or of the old png_sticker form of add_sticker_to_set and create_new_sticker_set, which only bot.call() sends) is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a MaskPosition, or leave it out to remove the mask position.
+Hint: mask_position of set_sticker_mask_position (or of the old png_sticker form of add_sticker_to_set, replace_sticker_in_set and create_new_sticker_set, which only bot.call() sends) is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a MaskPosition, or leave it out to remove the mask position.
 
-What to do: mask_position of set_sticker_mask_position (or of the old png_sticker form of add_sticker_to_set and create_new_sticker_set, which only bot.call() sends) is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a MaskPosition, or leave it out to remove the mask position.
+What to do: mask_position of set_sticker_mask_position (or of the old png_sticker form of add_sticker_to_set, replace_sticker_in_set and create_new_sticker_set, which only bot.call() sends) is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a MaskPosition, or leave it out to remove the mask position.
 
 ### `CantParseMediaJsonObject` { #CantParseMediaJsonObject }
 

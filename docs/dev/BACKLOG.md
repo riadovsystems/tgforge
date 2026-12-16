@@ -1859,7 +1859,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
   - [ ] Error hints, batch 10b — request parsing of Client.cpp: an item of an array or an object that is not valid
     ("Can't parse BotCommand: …", "Can't parse KeyboardButton: …", "Can't parse sticker: …", the 32 "Can't parse <X>"
     wrappers of the area, one per class, without the four "Can't parse … as (a) Number", which go to batch 10f), as
-    batch 1a. Verified the same way. Split by batch 10a: the area left 201 entries, and the 62 "Can't parse …" /
+    batch 1a. Verified the same way. Split by batch 10a: the area left 201 entries, and the 61 "Can't parse …" /
     "Expected an Array of …" ones with this item's nested entries are over 60; the "Expected an Array of …" texts are
     batch 10f. It nests "failed to parse poll option media" (left by batch 10a) under "Can't parse InputPollOption: …",
     the only text that carries it. Most of these wrapper patterns are substrings of batch 10a's "… JSON object" classes
@@ -1892,14 +1892,16 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
   - [ ] Error hints, batch 10e — request parsing of Client.cpp: the rest (files that must be uploaded as `InputFile`,
     encodings, field combinations, limits), as batch 1a. Verified the same way.
   - [ ] Error hints, batch 10f — request parsing of Client.cpp, split from batch 10b by batch 10a: the "Expected an
-    Array of …" texts (26: an array parameter or field that is no JSON array, e.g. a single value where a list is
+    Array of …" texts (25: an array parameter or field that is no JSON array, e.g. a single value where a list is
     expected) and the four "Can't parse … as (a) Number" texts (`max_tip_amount`, message and user identifiers,
     suggested tip amounts), as batch 1a. Verified the same way.
   - [ ] Error catalogue complete (tgforge): the generator fails when any catalogue entry lacks a hint, naming each
     one (DEC-186: `spec/error_hints_pending.txt` is empty by then; the file and `--pending` go); the guide's errors section (every Telegram error has a named class; catch the class, never the text) and its
     translations; DEC-020 / DEC-127 cross-referenced to the new DEC; a line under `## Unreleased`. Verified by a
     generator test (one entry without a hint → the failure naming it), `python -m codegen` without diff, the full
-    tests, `tests/test_i18n.py`.
+    tests, `tests/test_i18n.py`. Note (batch 10a review): the catalogue's extractor misses texts whose field name is a default argument,
+    e.g. "Can't parse message_ids JSON object" of `get_message_ids` (default `td::Slice("message_ids")`, Client.h:837;
+    forward_messages, copy_messages, delete_messages, delete_business_messages): plain `BadRequest` today, no entry.
   - [ ] Hand examples, batch 1 — setup and bot profile: `getUpdates`, `setWebhook`, `deleteWebhook`,
     `getWebhookInfo`, `getMe`, `logOut`, `close`, `setMySettings`, the `…MyCommands`, `…MyName`, `…MyDescription`,
     `…MyShortDescription`, `…MyProfilePhoto`, `…ChatMenuButton`, `…MyDefaultAdministratorRights` methods, the

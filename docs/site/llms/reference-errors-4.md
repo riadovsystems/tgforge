@@ -1,5 +1,15 @@
 # Errors (4)
 
+## `FailedToGetUrlContent`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “failed to get http url content”.
+
+What to do: Telegram could not download the URL passed as a file: make it publicly reachable over HTTP(S), or upload the file itself with InputFile.
+
+```python
+class FailedToGetUrlContent(BadRequest)
+```
+
 ## `FailedToParseInputPollMedia`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “failed to parse inputpollmedia”: Telegram sends “Bad Request: failed to parse InputPollMedia: …” (the error catalogue).
@@ -908,14 +918,4 @@ What to do: language_code of set_my_commands, delete_my_commands, get_my_command
 
 ```python
 class InvalidLanguageCodeSpecified(BadRequest)
-```
-
-## `InvalidListItemTypeSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “invalid list item type specified”: Telegram sends “Bad Request: invalid list item type specified” (the error catalogue).
-
-What to do: type of an InputRichBlockListItem of a rich message is none of "a", "A", "i", "I" and "1": pass one of them for an ordered list, or leave it out for an unordered one.
-
-```python
-class InvalidListItemTypeSpecified(BadRequest)
 ```

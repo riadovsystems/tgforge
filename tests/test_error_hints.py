@@ -1534,6 +1534,11 @@ def test_the_json_parameter_texts_keep_their_own_classes() -> None:
     assert type(e.error_for(400, "Bad Request: Can't parse stickers JSON object")) is e.CantParseStickersJsonObject
     option = "Bad Request: Can't parse InputPollOption: Failed to parse poll option media: media not found"
     assert type(e.error_for(400, option)) is e.BadRequest
+    # review round 1: a bare custom emoji id (all digits) parses as a JSON number and gets the other text
+    assert "Expected an Array of custom emoji identifiers" in e.CantParseCustomEmojiIdentifiersJsonObject.hint
+    assert "is missing" in e.CantParseEmojiListJsonArray.hint  # no empty check before json_decode (Client.cpp:17633)
+    message_ids = e.error_for(400, "Bad Request: Can't parse message_ids JSON object")
+    assert type(message_ids) is e.BadRequest  # not in the catalogue: the field name is a default argument
 
 
 def _form_field(request: httpx.Request, name: str) -> bytes | None:

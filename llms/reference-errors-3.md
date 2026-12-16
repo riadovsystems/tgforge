@@ -1,5 +1,15 @@
 # Errors (3)
 
+## `CantUseMessageEffectsInMethod`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't use message effects in the method”: Telegram sends “Bad Request: can't use message effects in the method” (the error catalogue).
+
+What to do: This method cannot attach a message effect (forwards and copies keep none of their own): send the content with a send_* method that takes message_effect_id, or drop the effect.
+
+```python
+class CantUseMessageEffectsInMethod(BadRequest)
+```
+
 ## `CantUseSpecifiedScopeInPrivateChats`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't use specified scope in private chats”: Telegram sends “Bad Request: can't use specified scope in private chats” (the error catalogue).
@@ -948,14 +958,4 @@ What to do: Only saving a recent sticker of a user account gives this, when tdli
 
 ```python
 class FailedToFindSticker(BadRequest)
-```
-
-## `FailedToGetUrlContent`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “failed to get http url content”.
-
-What to do: Telegram could not download the URL passed as a file: make it publicly reachable over HTTP(S), or upload the file itself with InputFile.
-
-```python
-class FailedToGetUrlContent(BadRequest)
 ```
