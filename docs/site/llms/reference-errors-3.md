@@ -574,7 +574,7 @@ class InvalidSendDateSpecified(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “invalid subscription pricing specified”: Telegram sends “Bad Request: invalid subscription pricing specified” (the error catalogue).
 
-What to do: create_chat_subscription_invite_link got a subscription_period or subscription_price that tdlib refuses: pass subscription_period=2592000 (30 days) and a subscription_price within its documented range (1-10000 Stars).
+What to do: create_chat_subscription_invite_link got a subscription_period or subscription_price that is missing, zero or negative: pass subscription_period=2592000 (30 days) and a positive subscription_price.
 
 ```python
 class InvalidSubscriptionPricingSpecified(BadRequest)

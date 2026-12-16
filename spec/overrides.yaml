@@ -2679,8 +2679,9 @@ errors:
     error_code: 400
     name: ChatMemberStatusCantBeChangedInPrivateChats
     hint: >-
-      unban_chat_sender_chat got a private chat's chat_id: a private chat has no sender chats to ban or unban; call it
-      for supergroups and channels only.
+      leave_chat or unban_chat_sender_chat got a private chat's chat_id: a bot can't leave a private chat, and a
+      private chat has no sender chats to ban or unban; call these methods for groups, supergroups and channels only
+      (unban_chat_sender_chat for supergroups and channels).
   - entry: "chats can't be members of basic groups"
     error_code: 400
     name: ChatsCantBeMembersOfBasicGroups
@@ -2894,8 +2895,8 @@ errors:
     error_code: 400
     name: CantRestrictChat
     hint: >-
-      ban_chat_sender_chat or unban_chat_sender_chat got a sender_chat_id that Telegram can't ban or unban in this
-      chat: leave that sender chat out of the call.
+      ban_chat_sender_chat or unban_chat_sender_chat got a basic group's chat_id as sender_chat_id: a basic group can't
+      be banned or unbanned as a sender chat; pass the chat_id of a channel or a supergroup.
   - entry: "can't restrict users in basic group chats"
     error_code: 400
     name: CantRestrictUsersInBasicGroupChats
@@ -2907,8 +2908,10 @@ errors:
     error_code: 400
     name: CantLeavePrivateChats
     hint: >-
-      leave_chat got a private chat's chat_id: a bot can't leave a private chat (only the user can block or delete
-      it); call leave_chat for groups, supergroups and channels only.
+      tdlib refused to leave a private chat while deleting a chat folder together with its chats, a user-only feature;
+      the Bot API's methods never cause this (leave_chat for a private chat fails with
+      ChatMemberStatusCantBeChangedInPrivateChats), so a bot sees this only from a modified Bot API server; ask its
+      operator.
   - entry: "can't leave channel direct messages chats; leave the parent chat instead"
     error_code: 400
     name: CantLeaveChannelDirectMessagesChatsLeaveParentChatInstead
@@ -2925,8 +2928,8 @@ errors:
     error_code: 400
     name: UserIsBannedFromChat
     hint: >-
-      tdlib was asked to add a member to a basic group that member was banned from; the Bot API's methods never add
-      members to basic groups, so a bot sees this only from a modified Bot API server; ask its operator.
+      tdlib was asked to add the account itself to (join) a basic group it is banned from; the Bot API's methods never
+      add members or join chats, so a bot sees this only from a modified Bot API server; ask its operator.
   - entry: "user_privacy_restricted"
     error_code: 400
     name: UserPrivacyRestricted
@@ -2992,8 +2995,8 @@ errors:
     error_code: 400
     name: InvalidSubscriptionPricingSpecified
     hint: >-
-      create_chat_subscription_invite_link got a subscription_period or subscription_price that tdlib refuses: pass
-      subscription_period=2592000 (30 days) and a subscription_price within its documented range (1-10000 Stars).
+      create_chat_subscription_invite_link got a subscription_period or subscription_price that is missing, zero or
+      negative: pass subscription_period=2592000 (30 days) and a positive subscription_price.
   - entry: "the chat can't have join requests"
     error_code: 400
     name: ChatCantHaveJoinRequests

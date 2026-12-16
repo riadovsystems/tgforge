@@ -736,7 +736,7 @@ class CantLeaveChannelDirectMessagesChatsLeaveParentChatInstead(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't leave private chats”: Telegram sends “Bad Request: can't leave private chats” (the error catalogue).
 
-What to do: leave_chat got a private chat's chat_id: a bot can't leave a private chat (only the user can block or delete it); call leave_chat for groups, supergroups and channels only.
+What to do: tdlib refused to leave a private chat while deleting a chat folder together with its chats, a user-only feature; the Bot API's methods never cause this (leave_chat for a private chat fails with ChatMemberStatusCantBeChangedInPrivateChats), so a bot sees this only from a modified Bot API server; ask its operator.
 
 ```python
 class CantLeavePrivateChats(BadRequest)
@@ -856,7 +856,7 @@ class CantReplaceVideoStartTimestamp(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't restrict the chat”: Telegram sends “Bad Request: can't restrict the chat” (the error catalogue).
 
-What to do: ban_chat_sender_chat or unban_chat_sender_chat got a sender_chat_id that Telegram can't ban or unban in this chat: leave that sender chat out of the call.
+What to do: ban_chat_sender_chat or unban_chat_sender_chat got a basic group's chat_id as sender_chat_id: a basic group can't be banned or unbanned as a sender chat; pass the chat_id of a channel or a supergroup.
 
 ```python
 class CantRestrictChat(BadRequest)

@@ -524,7 +524,7 @@ class UserIsAdministrator(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “user is banned from the chat”: Telegram sends “Bad Request: user is banned from the chat” (the error catalogue).
 
-What to do: tdlib was asked to add a member to a basic group that member was banned from; the Bot API's methods never add members to basic groups, so a bot sees this only from a modified Bot API server; ask its operator.
+What to do: tdlib was asked to add the account itself to (join) a basic group it is banned from; the Bot API's methods never add members or join chats, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ```python
 class UserIsBannedFromChat(BadRequest)

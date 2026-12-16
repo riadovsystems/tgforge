@@ -434,7 +434,7 @@ class ChatListNotFound(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “chat member status can't be changed in private chats”: Telegram sends “Bad Request: chat member status can't be changed in private chats” (the error catalogue).
 
-What to do: unban_chat_sender_chat got a private chat's chat_id: a private chat has no sender chats to ban or unban; call it for supergroups and channels only.
+What to do: leave_chat or unban_chat_sender_chat got a private chat's chat_id: a bot can't leave a private chat, and a private chat has no sender chats to ban or unban; call these methods for groups, supergroups and channels only (unban_chat_sender_chat for supergroups and channels).
 
 ```python
 class ChatMemberStatusCantBeChangedInPrivateChats(BadRequest)

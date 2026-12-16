@@ -1032,9 +1032,9 @@ class CantLeavePrivateChats(BadRequest)
 
 `error_code` 400 with a description containing “can't leave private chats”: Telegram sends “Bad Request: can't leave private chats” (the error catalogue).
 
-Hint: leave_chat got a private chat's chat_id: a bot can't leave a private chat (only the user can block or delete it); call leave_chat for groups, supergroups and channels only.
+Hint: tdlib refused to leave a private chat while deleting a chat folder together with its chats, a user-only feature; the Bot API's methods never cause this (leave_chat for a private chat fails with ChatMemberStatusCantBeChangedInPrivateChats), so a bot sees this only from a modified Bot API server; ask its operator.
 
-What to do: leave_chat got a private chat's chat_id: a bot can't leave a private chat (only the user can block or delete it); call leave_chat for groups, supergroups and channels only.
+What to do: tdlib refused to leave a private chat while deleting a chat folder together with its chats, a user-only feature; the Bot API's methods never cause this (leave_chat for a private chat fails with ChatMemberStatusCantBeChangedInPrivateChats), so a bot sees this only from a modified Bot API server; ask its operator.
 
 ### `CantMergeFiles` { #CantMergeFiles }
 
@@ -1200,9 +1200,9 @@ class CantRestrictChat(BadRequest)
 
 `error_code` 400 with a description containing “can't restrict the chat”: Telegram sends “Bad Request: can't restrict the chat” (the error catalogue).
 
-Hint: ban_chat_sender_chat or unban_chat_sender_chat got a sender_chat_id that Telegram can't ban or unban in this chat: leave that sender chat out of the call.
+Hint: ban_chat_sender_chat or unban_chat_sender_chat got a basic group's chat_id as sender_chat_id: a basic group can't be banned or unbanned as a sender chat; pass the chat_id of a channel or a supergroup.
 
-What to do: ban_chat_sender_chat or unban_chat_sender_chat got a sender_chat_id that Telegram can't ban or unban in this chat: leave that sender chat out of the call.
+What to do: ban_chat_sender_chat or unban_chat_sender_chat got a basic group's chat_id as sender_chat_id: a basic group can't be banned or unbanned as a sender chat; pass the chat_id of a channel or a supergroup.
 
 ### `CantRestrictMembersInChatUsersMustBeBannedInCorrespondingChannelChat` { #CantRestrictMembersInChatUsersMustBeBannedInCorrespondingChannelChat }
 
@@ -1998,9 +1998,9 @@ class ChatMemberStatusCantBeChangedInPrivateChats(BadRequest)
 
 `error_code` 400 with a description containing “chat member status can't be changed in private chats”: Telegram sends “Bad Request: chat member status can't be changed in private chats” (the error catalogue).
 
-Hint: unban_chat_sender_chat got a private chat's chat_id: a private chat has no sender chats to ban or unban; call it for supergroups and channels only.
+Hint: leave_chat or unban_chat_sender_chat got a private chat's chat_id: a bot can't leave a private chat, and a private chat has no sender chats to ban or unban; call these methods for groups, supergroups and channels only (unban_chat_sender_chat for supergroups and channels).
 
-What to do: unban_chat_sender_chat got a private chat's chat_id: a private chat has no sender chats to ban or unban; call it for supergroups and channels only.
+What to do: leave_chat or unban_chat_sender_chat got a private chat's chat_id: a bot can't leave a private chat, and a private chat has no sender chats to ban or unban; call these methods for groups, supergroups and channels only (unban_chat_sender_chat for supergroups and channels).
 
 ### `ChatMemberTagCantBeChangedInPrivateChats` { #ChatMemberTagCantBeChangedInPrivateChats }
 
@@ -3580,9 +3580,9 @@ class InvalidSubscriptionPricingSpecified(BadRequest)
 
 `error_code` 400 with a description containing “invalid subscription pricing specified”: Telegram sends “Bad Request: invalid subscription pricing specified” (the error catalogue).
 
-Hint: create_chat_subscription_invite_link got a subscription_period or subscription_price that tdlib refuses: pass subscription_period=2592000 (30 days) and a subscription_price within its documented range (1-10000 Stars).
+Hint: create_chat_subscription_invite_link got a subscription_period or subscription_price that is missing, zero or negative: pass subscription_period=2592000 (30 days) and a positive subscription_price.
 
-What to do: create_chat_subscription_invite_link got a subscription_period or subscription_price that tdlib refuses: pass subscription_period=2592000 (30 days) and a subscription_price within its documented range (1-10000 Stars).
+What to do: create_chat_subscription_invite_link got a subscription_period or subscription_price that is missing, zero or negative: pass subscription_period=2592000 (30 days) and a positive subscription_price.
 
 ### `InvalidSupergroupIdentifier` { #InvalidSupergroupIdentifier }
 
@@ -6296,9 +6296,9 @@ class UserIsBannedFromChat(BadRequest)
 
 `error_code` 400 with a description containing “user is banned from the chat”: Telegram sends “Bad Request: user is banned from the chat” (the error catalogue).
 
-Hint: tdlib was asked to add a member to a basic group that member was banned from; the Bot API's methods never add members to basic groups, so a bot sees this only from a modified Bot API server; ask its operator.
+Hint: tdlib was asked to add the account itself to (join) a basic group it is banned from; the Bot API's methods never add members or join chats, so a bot sees this only from a modified Bot API server; ask its operator.
 
-What to do: tdlib was asked to add a member to a basic group that member was banned from; the Bot API's methods never add members to basic groups, so a bot sees this only from a modified Bot API server; ask its operator.
+What to do: tdlib was asked to add the account itself to (join) a basic group it is banned from; the Bot API's methods never add members or join chats, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ### `UserIsBot` { #UserIsBot }
 
