@@ -7466,16 +7466,21 @@ class InputInvoiceMessageContentPayloadMustBeEncodedIn(CantParseInlineQueryResul
     inputInvoiceMessageContent payload must be encoded in UTF-8” (directly or inside another text it wraps, DEC-194), or
     that text alone (the error catalogue, DEC-185, DEC-187).
 
-    Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so
-    Telegram saw invalid UTF-8 in the payload of an InputInvoiceMessageContent (the input_message_content of an inline
-    query result): the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+    Hint: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any
+    request), so the payload of an InputInvoiceMessageContent arrived as JSON text written outside tgforge: results of
+    answer_inline_query (or result of save_prepared_inline_message, answer_web_app_query or answer_guest_query, where
+    the text comes alone) passed as a str, e.g. made with json.dumps, whose payload holds a \\uD800-\\uDFFF escape that
+    is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass InlineQueryResult objects, or a
+    payload of plain text.
     """
 
     hint: ClassVar[str] = (
-        "tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so "
-        "Telegram saw invalid UTF-8 in the payload of an InputInvoiceMessageContent (the input_message_content of an "
-        "inline query result): the request was changed after tgforge encoded it, by a proxy or a modified Bot API "
-        "server in between."
+        "tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any "
+        "request), so the payload of an InputInvoiceMessageContent arrived as JSON text written outside tgforge: "
+        "results of answer_inline_query (or result of save_prepared_inline_message, answer_web_app_query or "
+        "answer_guest_query, where the text comes alone) passed as a str, e.g. made with json.dumps, whose payload "
+        "holds a \\uD800-\\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. "
+        "Pass InlineQueryResult objects, or a payload of plain text."
     )
 
 
@@ -12962,17 +12967,17 @@ class TextButtonsAreNotAllowedInInlineKeyboard(BadRequest):
 
     Hint: A button of an inline keyboard has text but no action: none of url and callback_data non-empty, nor web_app,
     login_url, switch_inline_query, switch_inline_query_current_chat, switch_inline_query_chosen_chat, copy_text,
-    callback_game or pay set. Give it exactly one; a button with text only is a KeyboardButton of a ReplyKeyboardMarkup.
-    This class comes only from the button of a RichTextButton in quote_rich_texts of the reply_parameters: in
-    reply_markup the text comes inside "Can't parse InlineKeyboardButton: …" and raises CantParseInlineKeyboardButton,
-    in a button of a rich message CantParseInputRichBlock, in a result of answer_inline_query
-    CantParseInlineQueryResult.
+    callback_game, pay or disabled set. Give it exactly one; a button with text only is a KeyboardButton of a
+    ReplyKeyboardMarkup. This class comes only from the button of a RichTextButton in quote_rich_texts of the
+    reply_parameters: in reply_markup the text comes inside "Can't parse InlineKeyboardButton: …" and raises
+    CantParseInlineKeyboardButton, in a button of a rich message CantParseInputRichBlock, in a result of
+    answer_inline_query CantParseInlineQueryResult.
     """
 
     hint: ClassVar[str] = (
         "A button of an inline keyboard has text but no action: none of url and callback_data non-empty, nor web_app, "
         "login_url, switch_inline_query, switch_inline_query_current_chat, switch_inline_query_chosen_chat, copy_text, "
-        "callback_game or pay set. Give it exactly one; a button with text only is a KeyboardButton of a "
+        "callback_game, pay or disabled set. Give it exactly one; a button with text only is a KeyboardButton of a "
         "ReplyKeyboardMarkup. This class comes only from the button of a RichTextButton in quote_rich_texts of the "
         'reply_parameters: in reply_markup the text comes inside "Can\'t parse InlineKeyboardButton: …" and raises '
         "CantParseInlineKeyboardButton, in a button of a rich message CantParseInputRichBlock, in a result of "
@@ -13218,15 +13223,15 @@ class PayloadMustBeEncodedInUtf8(BadRequest):
     """``error_code`` 400 with a description containing “the payload must be encoded in utf-8”: Telegram sends “Bad
     Request: the payload must be encoded in UTF-8” (the error catalogue, DEC-185).
 
-    Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so
-    Telegram saw invalid UTF-8 in the payload of send_invoice or create_invoice_link: the request was changed after
-    tgforge encoded it, by a proxy or a modified Bot API server in between.
+    Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so the
+    Bot API server got invalid UTF-8 in the payload of send_invoice or create_invoice_link: the request was changed
+    after tgforge encoded it, by a proxy or a modified Bot API server in between.
     """
 
     hint: ClassVar[str] = (
-        "tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so "
-        "Telegram saw invalid UTF-8 in the payload of send_invoice or create_invoice_link: the request was changed "
-        "after tgforge encoded it, by a proxy or a modified Bot API server in between."
+        "tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so the "
+        "Bot API server got invalid UTF-8 in the payload of send_invoice or create_invoice_link: the request was "
+        "changed after tgforge encoded it, by a proxy or a modified Bot API server in between."
     )
 
 

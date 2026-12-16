@@ -4,6 +4,7 @@ hand-written ``TypeError`` / ``ValueError`` / ``AttributeError`` that name the a
 from __future__ import annotations
 
 import asyncio
+import json
 import re
 import traceback
 from collections.abc import Callable
@@ -25,6 +26,7 @@ from tgforge.types import (
     EphemeralMessageParameters,
     InlineQueryResultArticle,
     InlineQueryResultsButton,
+    InputInvoiceMessageContent,
     InputProfilePhotoStatic,
     InputRichMessage,
     InputTextMessageContent,
@@ -2171,6 +2173,40 @@ def test_the_upload_limit_and_combination_texts_keep_their_own_classes() -> None
         "BotUsernameMustBeEmptyForLoginUrlButtonsInRich": "CantParseInputRichBlock",
         "InputInvoiceMessageContentPayloadMustBeEncodedIn": "CantParseInlineQueryResult",
     }
+
+
+def test_a_str_of_json_text_is_sent_as_it_is_with_its_escapes() -> None:
+    """InputInvoiceMessageContentPayloadMustBeEncodedIn's hint: a result passed as a str of JSON text made with
+    json.dumps keeps a lone \\uD800 escape as six ASCII characters, which tgforge sends unchanged (in a JSON body and
+    in a form field alike) and the Bot API server decodes to invalid UTF-8; a typed payload holding the lone surrogate
+    itself never leaves tgforge."""
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(200, json={"ok": True, "result": True})
+
+    content = {"payload": "\ud800", "title": "t", "description": "d", "currency": "XTR", "prices": []}
+    result = json.dumps({"type": "article", "id": "1", "title": "t", "input_message_content": content})
+    assert "\\ud800" in result and result.isascii()
+    with Bot(TOKEN, transport=httpx.MockTransport(handler)) as bot:
+        bot.call("savePreparedInlineMessage", user_id=1, result=result)
+        bot.call("answerInlineQuery", inline_query_id="1", results=f"[{result}]")
+        with pytest.raises(UnicodeEncodeError):
+            bot.save_prepared_inline_message(
+                1,
+                InlineQueryResultArticle(
+                    id="1",
+                    title="t",
+                    input_message_content=InputInvoiceMessageContent(
+                        title="t", description="d", payload="\ud800", currency="XTR", prices=[]
+                    ),
+                ),
+            )
+    assert len(requests) == 2
+    single, many = (msgspec.json.decode(request.content) for request in requests)
+    assert single["result"] == result  # sent as it is: the server's JSON parser meets the \\ud800 escape
+    assert many["results"] == f"[{result}]"
 
 
 def test_a_new_upload_and_an_ephemeral_message_are_sent_as_the_hints_say() -> None:

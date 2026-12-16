@@ -2016,15 +2016,18 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     InputSticker the sticker wrappers win), the three passport ones (CantParsePassportElementError),
     `InlineQueryResultsButtonMustHaveExactlyOneOptional` (CantParseInlineQueryResultsButton),
     `BotUsernameMustBeEmptyForLoginUrlButtonsInRich` (CantParseInputRichBlock: get_inline_keyboard_button_type without
-    bot ids reads only a RichMessageButton, also sent alone as the button of a RichTextButton in quote_rich_texts, as
-    batch 10d's `UnsupportedRichTextType`) and `InputInvoiceMessageContentPayloadMustBeEncodedIn`
-    (CantParseInlineQueryResult, also alone from the single-result methods, as batch 10d's
-    `InputMessageContentIsNotSpecified`). Plain by DEC-195: "Text buttons are not allowed in the inline keyboard"
-    (get_inline_keyboard_button_type serves an InlineKeyboardButton and a RichMessageButton, and sends it bare for the
-    button of a RichTextButton in quote_rich_texts, which no InlineKeyboardButton wrapper names; wrapped, it raises
-    CantParseInlineKeyboardButton or CantParseInputRichBlock) and "Text is too long" (get_formatted_text, as
-    "Unsupported parse_mode"). 6 wrapper hints (CantParseEmojiList, CantParseMaskPosition,
-    CantParsePassportElementError, CantParseInlineQueryResultsButton, CantParseInputRichBlock,
+    bot ids parses only RichMessageButtons, every one of which "Can't parse InputRichBlock" reports, even the button of
+    a RichTextButton sent alone from quote_rich_texts, as batch 10d's `UnsupportedRichTextType`) and
+    `InputInvoiceMessageContentPayloadMustBeEncodedIn` (CantParseInlineQueryResult, also alone from the single-result
+    methods, as batch 10d's `InputMessageContentIsNotSpecified`). Plain by DEC-195 (restated in review round 1: nest
+    under W when every object the raising function parses is one W's text reports, at any depth, even if a method also
+    sends such an object alone; plain when the function also serves an object W never reports, or reads a method's own
+    parameter): "Text buttons are not allowed in the inline keyboard" (get_inline_keyboard_button_type serves an
+    InlineKeyboardButton and a RichMessageButton: under CantParseInlineKeyboardButton the class would catch
+    RichMessageButton errors that wrapper never reports, under CantParseInputRichBlock reply_markup's
+    InlineKeyboardButton errors; wrapped, it raises CantParseInlineKeyboardButton or CantParseInputRichBlock) and "Text
+    is too long" (get_formatted_text, as "Unsupported parse_mode"). 6 wrapper hints (CantParseEmojiList,
+    CantParseMaskPosition, CantParsePassportElementError, CantParseInlineQueryResultsButton, CantParseInputRichBlock,
     CantParseInlineQueryResult) and the `inside:` hint of RichMessageButton rewritten to name their new subclasses.
     Narrowed, all unreleased: those 6 wrappers lose the 9 reasons to their subclasses; and, synthetic only,
     `FailedToParsePollOptionMedia` (batch 10b, nested) loses "failed to parse poll option media: <a text of this batch>"
@@ -2095,6 +2098,23 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     first (then "only from a modified Bot API server"). Wrong hints are fixed, with one CHANGELOG `## Unreleased` line
     if any changed; the commits used are named in the commit message. Verified by `python -m codegen` without diff and
     the full tests (offline, as always).
+    Note (batch 10e review): td's `json_string_decode` (tdutils `JsonBuilder.cpp`:195-214) turns a \uD800-\uDFFF escape
+    that is not part of a pair into invalid UTF-8, and tgforge sends a str given for an object or list parameter as it
+    is, so JSON text written outside tgforge (json.dumps) reaches a field inside an object parameter with invalid UTF-8;
+    the "… must be encoded in UTF-8" hints of such fields blame only a proxy or a modified server and need that path too
+    (batch 10e's `InputInvoiceMessageContentPayloadMustBeEncodedIn` shows the wording): MessageEntityPreCodeLanguage,
+    MessageEntityTextUrlUrl, Text (an InputMedia or InputPollOption caption or text), LinkPreviewUrl, RichText,
+    RichTextUrl, RichTextEmailAddress, RichTextPhoneNumber, CustomEmojiAlternativeText, MathematicalExpression,
+    AnchorName, ReferenceName, AudioPerformer and AudioTitle (InputMediaAudio), VenueTitle, VenueAddress,
+    VenueIdentifier, VenueType, PhoneNumber, FirstName, LastName, VCard (the input message contents), InvoiceTitle,
+    InvoiceDescription, InvoicePhotoUrl, InvoiceProviderToken, InvoiceProviderData, InvoiceCurrency
+    (InputInvoiceMessageContent), PricePartLabel, ShippingOptionIdentifier, ShippingOptionTitle, Emojis, Keywords,
+    Strings, WidgetHtmlCode, WidgetPublicData, WidgetChatData (the widget message contents),
+    InlineKeyboardButtonCopiedText, InlineKeyboardButtonForwardText, InlineKeyboardButtonLoginUrl,
+    InlineKeyboardButtonSwitchInlineQueryMustBeEncoded, InlineKeyboardButtonText, InlineKeyboardButtonWebAppUrl,
+    KeyboardButtonText, CommandDescription, Command, MenuButtonText, MenuButtonUrl and Language (each
+    `…MustBeEncodedInUtf8`); those of a method's own parameters only (DiceEmoji, GameShortName,
+    InvoiceBotStartParameter, PayloadMustBeEncodedInUtf8) keep their wording.
   - [ ] Release 10.5.1 prepared (tgforge): the `## Unreleased` lines checked against the items above (one per
     user-visible change, DEC-145), then `uv run --group dev python -m codegen.changelog release 10.5.1` and `uv lock`
     in one commit "Release 10.5.1 prepared" (if the daily job has meanwhile brought a new Bot API version, the

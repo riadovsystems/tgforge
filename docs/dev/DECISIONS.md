@@ -8240,22 +8240,35 @@ must be a string". Three are different:
 CantParseInputMedia`, `except CantParseSticker` or `except CantParseMessageEntity` catch an error of a send_message,
 an upload_sticker_file or a quote that names no such object. Inside a wrapper's text the wrapper's row comes first
 (DEC-187), so "Can't parse InputMedia: Unsupported parse_mode" raises `CantParseInputMedia`, "Can't parse sticker:
-Invalid sticker format specified" `CantParseSticker`, and the hints say so; the wrappers' hints keep the reason. The
-rule for the next batches: nest a reason under a wrapper when the function that raises it parses an object a wrapper
-reports, even if a method also sends that object alone; give it a plain class when the function reads a parameter of
-the method itself and the wrappers only reuse it for a field of their objects, or when its bare path is an object the
-wrapper does not name.
+Invalid sticker format specified" `CantParseSticker`, and the hints say so; the wrappers' hints keep the reason.
+
+**The rule** (restated in batch 10e's review as one): nest a reason under a wrapper W when every object the function
+raising it parses is one W's text reports (at any depth), even if a method also sends such an object alone; give it a
+plain class when the function also serves an object W never reports, or reads a method's own parameter. Nested, the
+class takes its text bare and anywhere inside W's text; inside another wrapper's text the outermost wrapper still
+wins (DEC-191). The 10d cases read so: `get_formatted_text` and `get_sticker_format` read the method's own
+parse_mode, sticker_format and format (plain); `get_date_time_formatting_type` serves a MessageEntity and a
+RichTextDateTime, and neither "Can't parse MessageEntity" reports a RichTextDateTime nor "Can't parse
+InputRichBlock" a MessageEntity of a method's entities (plain); `get_rich_text` parses only RichTexts, all of which
+"Can't parse InputRichBlock" reports, a RichText of quote_rich_texts being such an object sent alone
+(`UnsupportedRichTextType`, `InvalidRichTextSpecified` nested); `get_inline_query_result` parses only
+InlineQueryResults, the one result of save_prepared_inline_message, answer_web_app_query and answer_guest_query being
+such an object sent alone (`IsUnsupportedForInlineQueryResult`, `InputMessageContentIsNotSpecified` nested). A text
+two functions raise ("Unsupported type specified": a BotCommandScope and a MessageEntity) is judged by the function
+of its parent's wrapper (DEC-194) when the other one's text always comes inside another wrapper's text
+(`get_text_entity`'s only inside "Can't parse MessageEntity: …"), so the class never takes it.
 
 **Rejected.** Nesting under one of the wrappers (a class that says "Can't parse InputMedia" for a send_message); one
 class per wrapper (DEC-189: one parent; DEC-192: no class for a text that is never outermost); `inside:` (the texts
 are sent bare too).
 
 **Batch 10e** applies the rule to a function serving two objects. `get_inline_keyboard_button_type` reads the action of
-an InlineKeyboardButton ("Can't parse InlineKeyboardButton: …") and of a RichMessageButton, which also comes alone as
-the button of a RichTextButton in quote_rich_texts. "Text buttons are not allowed in the inline keyboard", raised for
-both, is a plain class: nested under `CantParseInlineKeyboardButton` it would make that `except` catch a quote's
-button, an object the wrapper does not name; wrapped, it raises `CantParseInlineKeyboardButton` or
-`CantParseInputRichBlock`, whose hints keep the reason. "Bot username must be empty for login_url buttons in rich
-messages", raised only for a RichMessageButton, is nested under `CantParseInputRichBlock` like batch 10d's
-`UnsupportedRichTextType` (the same object, also sent alone from a quote). "Text is too long" (`get_formatted_text`) is
-plain like "Unsupported parse_mode".
+an InlineKeyboardButton (reply_markup, "Can't parse InlineKeyboardButton: …") and of a RichMessageButton (a button of
+a rich message block, or the button of a RichTextButton, also sent alone from quote_rich_texts). "Text buttons are
+not allowed in the inline keyboard", raised for both, is a plain class: under `CantParseInlineKeyboardButton` it
+would catch RichMessageButton errors that wrapper never reports, under `CantParseInputRichBlock` reply_markup's
+InlineKeyboardButton errors; wrapped, it raises `CantParseInlineKeyboardButton` or `CantParseInputRichBlock`, whose
+hints keep the reason. "Bot username must be empty for login_url buttons in rich messages", raised only for a
+RichMessageButton, every one of which "Can't parse InputRichBlock" reports, is nested under `CantParseInputRichBlock`
+like batch 10d's `UnsupportedRichTextType`. "Text is too long" (`get_formatted_text`) is plain like "Unsupported
+parse_mode".
