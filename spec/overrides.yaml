@@ -4486,9 +4486,9 @@ errors:
     error_code: 409
     name: TerminatedBySetWebhookRequest
     hint: >-
-      A long-polling get_updates was cut off because set_webhook set a webhook for the bot, from this or another
-      process: run either polling or a webhook, not both; to go on polling, find what sets the webhook and call
-      delete_webhook.
+      A long-polling get_updates was cut off because set_webhook was called with a url (even one it then refused),
+      from this or another process: run either polling or a webhook, not both; to go on polling, find what sets the
+      webhook and call delete_webhook.
   # --- 409 Conflict ----------------------------------------------------------------------------------------------
   - name: TerminatedByOtherGetUpdates
     error_code: 409

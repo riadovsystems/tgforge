@@ -11175,15 +11175,15 @@ class TerminatedBySetWebhookRequest(Conflict):
     """``error_code`` 409 with a description containing “terminated by setwebhook request”: Telegram sends “Conflict:
     terminated by setWebhook request” (the error catalogue, DEC-185).
 
-    Hint: A long-polling get_updates was cut off because set_webhook set a webhook for the bot, from this or another
-    process: run either polling or a webhook, not both; to go on polling, find what sets the webhook and call
-    delete_webhook.
+    Hint: A long-polling get_updates was cut off because set_webhook was called with a url (even one it then refused),
+    from this or another process: run either polling or a webhook, not both; to go on polling, find what sets the
+    webhook and call delete_webhook.
     """
 
     hint: ClassVar[str] = (
-        "A long-polling get_updates was cut off because set_webhook set a webhook for the bot, from this or another "
-        "process: run either polling or a webhook, not both; to go on polling, find what sets the webhook and call "
-        "delete_webhook."
+        "A long-polling get_updates was cut off because set_webhook was called with a url (even one it then refused), "
+        "from this or another process: run either polling or a webhook, not both; to go on polling, find what sets the "
+        "webhook and call delete_webhook."
     )
 
 
