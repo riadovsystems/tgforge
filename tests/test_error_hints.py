@@ -2177,8 +2177,8 @@ def test_the_upload_limit_and_combination_texts_keep_their_own_classes() -> None
 
 def test_a_str_of_json_text_is_sent_as_it_is_with_its_escapes() -> None:
     """InputInvoiceMessageContentPayloadMustBeEncodedIn's hint: a result passed as a str of JSON text made with
-    json.dumps keeps a lone \\uD800 escape as six ASCII characters, which tgforge sends unchanged (in a JSON body and
-    in a form field alike) and the Bot API server decodes to invalid UTF-8; a typed payload holding the lone surrogate
+    json.dumps keeps a lone \\uD800 escape as six ASCII characters, which tgforge sends unchanged in its JSON body and
+    the Bot API server decodes to invalid UTF-8; a typed payload holding the lone surrogate
     itself never leaves tgforge."""
     requests: list[httpx.Request] = []
 
